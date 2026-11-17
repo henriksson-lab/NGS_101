@@ -2401,7 +2401,89 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "Associated acceptedPMC4374164 main61/Methods149\u2013159 with whole oligo narrative; mandatory scraper.",
+      "changes": "Eleven visible steps, role-level rNMP nick/old-end classes, computed captured/splint pairing and source primerA footprint, derived parent/copy duplex preserving original block distinction.",
+      "verification": "14 protocol checks pass; pairing0; source guard no failures.",
+      "deferred": [
+        "VOR/linked RNaseH2 source review and exact occupied junctions",
+        "Ion emPCR/run primer polymers and acquisition mask"
+      ],
+      "after": {
+        "dir": "emriboseq__10.1038+nature14183",
+        "protocol": "emRiboSeq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 5,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "emriboseq__10.1038+nature14183/emriboseq.html",
+        "page_status": "built",
+        "html_sha256": "2c94f50068fb6267d2c6557edf2e042106d9f3149642c3ce0ee71ee4728cb617",
+        "visible_words": 1003,
+        "legacy_panels": 0,
+        "visible_diagrams": 3,
+        "visible_steps": 11,
+        "visible_molecular_steps": 11,
+        "visible_sequence_steps": 7,
+        "visible_strand_states": 14,
+        "visible_sequence_states": 9,
+        "visible_max_diagram_width": 1029.61,
+        "visible_max_strand_prefix_columns": 97,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Fragment, quantify and end-prepare DNA",
+          "3 \u00b7 Block all pre-existing accessible3\u2032OH ends",
+          "4 \u00b7 RNaseH2 nicks immediately5\u2032of embedded rNMPs",
+          "5 \u00b7 Remove5\u2032phosphates; denature and snap-cool"
+        ],
+        "hidden_diagrams": 13,
+        "hidden_steps": 26,
+        "hidden_molecular_steps": 25,
+        "hidden_sequence_steps": 11,
+        "hidden_strand_states": 34,
+        "hidden_sequence_states": 16,
+        "hidden_max_diagram_width": 1079.33,
+        "hidden_max_strand_prefix_columns": 66,
+        "hidden_weak_step_labels": [
+          "Copresent source supply classes; not physical separation or fresh duplicate additions",
+          "Sonicate to about 400 bp",
+          "ethanolprecipitation;1.2xAMPure",
+          "Actual NanoDrop analytical allocation before end preparation",
+          "Actual up to 5 \u00b5g DNA selected for end preparation",
+          "NEBNext end repair and dA-tailing",
+          "1.2xAMPure;subsequentbeadscaptureNaCl/PEG",
+          "LigatetrP1beforeendblocking",
+          "Block old free 3\u2032 ends",
+          "AMPurepurification;removebeads",
+          "RNase H2 nicking",
+          "1.8xAMPure",
+          "Remove 5\u2032 phosphates",
+          "AMPurepurification",
+          "Denature and snap-cool"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 0,
+          "unresolved_outputs": 4,
+          "limited_geometry": 1,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 15,
+          "inferred_objects": 6
+        },
+        "score": 9.8,
+        "score_components": {
+          "sequence_sparse_steps": 5.5,
+          "model_limits": 4.3
+        },
+        "reasons": [
+          "4/11 visible steps have no detected fixed sequence",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "iclip__10.1038+nsmb.1838",
@@ -2482,7 +2564,87 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "OriginalpublisherSupplementaryMethods printedpp2\u20134/PDFpp15\u201317; actualp15modifiedprimer/CA; scraper. BamHI offsets from pinned local restriction catalogue.",
+      "changes": "Nine visible molecular steps; computed nonterminal RT landing and local23nt helper duplex; source-conserving designed-site circle rotation; conditional20/19nt source PCR footprints/overhangs and preserved identifiers.",
+      "verification": "18 protocol checks pass; pairing0; source guard no failures; Chrome inspected.",
+      "deferred": [
+        "Actual complete occupied BamHI/PCR products, extra RNA insert sites and helper fragments",
+        "Replicate2/identifier discrepancies and actual acquired primer/Read2/index masks"
+      ],
+      "after": {
+        "dir": "iclip__10.1038+nsmb.1838",
+        "protocol": "iCLIP",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "iclip__10.1038+nsmb.1838/iclip_partial.html",
+        "page_status": "built",
+        "html_sha256": "d44ccaa79dd87325e534959566d74b732e84e5e01963e9e11aa7aa2c543d4c20",
+        "visible_words": 827,
+        "legacy_panels": 0,
+        "visible_diagrams": 3,
+        "visible_steps": 9,
+        "visible_molecular_steps": 9,
+        "visible_sequence_steps": 9,
+        "visible_strand_states": 12,
+        "visible_sequence_states": 11,
+        "visible_max_diagram_width": 1406.1,
+        "visible_max_strand_prefix_columns": 100,
+        "visible_weak_step_labels": [],
+        "hidden_diagrams": 11,
+        "hidden_steps": 28,
+        "hidden_molecular_steps": 27,
+        "hidden_sequence_steps": 10,
+        "hidden_strand_states": 35,
+        "hidden_sequence_states": 13,
+        "hidden_max_diagram_width": 1207.2,
+        "hidden_max_strand_prefix_columns": 98,
+        "hidden_weak_step_labels": [
+          "Inventory decomposition of one actual Immomix addition",
+          "Remove RNA3prime phosphate",
+          "2high-salt/PNK/RNA-ligase-buffer bead washes",
+          "Ligate L3 5P to RNA3OH",
+          "Collect heat/sample-buffer eluate from beads",
+          "NuPAGE\u2192nitrocellulose/film\u2192actual two selected membrane bands",
+          "One actual selected membrane size fraction; other selected fraction retained separately",
+          "ProteinaseK then PK/urea on selected membrane fragment",
+          "Source phenol/CHCl3 phase extraction; aqueous fraction recovered",
+          "Source450\u00b5l aqueous transfer before recentrifugation",
+          "Source400\u00b5l supernatant transfer after recentrifugation",
+          "Source acetate/ethanol precipitation and80percent wash;12\u00b5lresuspension",
+          "RNA+RTprimer+dNTP70C5min then42C",
+          "Source BamHI reopening; no exact full-product claim",
+          "Source acetate/ethanol recovery;9\u00b5lresuspension",
+          "Source35cycles PCR; known primers, full binding/product reference unassembled",
+          "SourceMicrospinG25 desalting",
+          "Selected actual sequencing contribution; pooled-replicate mixing/volumes unassigned"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 2,
+          "unresolved_outputs": 6,
+          "limited_geometry": 1,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 13,
+          "inferred_objects": 16
+        },
+        "score": 5.9,
+        "score_components": {
+          "unmodelled_steps": 2,
+          "model_limits": 3.9
+        },
+        "reasons": [
+          "2 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "2ome-seq__10.1093+nar+gkw810",
@@ -2558,7 +2720,84 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "PublishedMethod1text70/Results102/Fig1 andFile006Method1/Method2boundary205\u2013237; mandatory scraper.",
+      "changes": "Two separate eight-step visible high/low molecular preparations, source primer/adapted core references, digestion versus cleanup and intermolecular CircLigase end chemistry.",
+      "verification": "15 protocol checks pass; source guard no failures; pairing0.",
+      "deferred": [
+        "Actual occupied biological RT stop/ligation products",
+        "Whole PCR/index endpoints and acquired run geometry"
+      ],
+      "after": {
+        "dir": "2ome-seq__10.1093+nar+gkw810",
+        "protocol": "2OMe-seq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "2ome-seq__10.1093+nar+gkw810/2ome-seq.html",
+        "page_status": "built",
+        "html_sha256": "ae0443ba5f0e906af11228d4dd44e7fe4cd931d155d481d495e27ecc0d1f551d",
+        "visible_words": 1199,
+        "legacy_panels": 0,
+        "visible_diagrams": 4,
+        "visible_steps": 9,
+        "visible_molecular_steps": 9,
+        "visible_sequence_steps": 9,
+        "visible_strand_states": 20,
+        "visible_sequence_states": 18,
+        "visible_max_diagram_width": 1484.24,
+        "visible_max_strand_prefix_columns": 70,
+        "visible_weak_step_labels": [],
+        "hidden_diagrams": 8,
+        "hidden_steps": 18,
+        "hidden_molecular_steps": 1,
+        "hidden_sequence_steps": 1,
+        "hidden_strand_states": 2,
+        "hidden_sequence_states": 2,
+        "hidden_max_diagram_width": 951.47,
+        "hidden_max_strand_prefix_columns": 12,
+        "hidden_weak_step_labels": [
+          "Expose aggregate actual PCR supplies; packaging and stockcount unassigned, not an asserted bulk premix",
+          "Source100ngspikeallocation",
+          "Sourcehigh/lowdNTPRT",
+          "SourceRTenzymeheatstop",
+          "SourceRNAtemplateenzymaticdegradation",
+          "SourceAMPureXPrecoverscDNA/removesexcessprimer;notperfectselection",
+          "Source10percentTBEureaPAGE70\u2013300ntslice",
+          "SourcepassivegelDNArecovery",
+          "Sourceethanolprecipitation",
+          "Sourceintermolecularadapter5PtocDNA3OHligation",
+          "SourceMethod1exact15cycles,notMethod2eighteen",
+          "SourceAMPureXPexcessprimerremoval",
+          "Sourceequimolarpoolstockallocation",
+          "Sourcehigh/lowlibraryallocations",
+          "Sourceequimolarlibrarypool",
+          "Select loading aliquot from actualequimolarpool",
+          "PhysicalNGSlibraryidentity"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 0,
+          "unresolved_outputs": 6,
+          "limited_geometry": 2,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 50,
+          "inferred_objects": 0
+        },
+        "score": 6,
+        "score_components": {
+          "model_limits": 6
+        },
+        "reasons": [
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "bid-seq__10.1038+s41587-022-01505-w",
@@ -9942,6 +10181,19 @@
       "commit": "f9afe836",
       "scope": "MethylRAD, NJU-seq, BALI, MOLseq",
       "verification": "88 protocol checks; source guard17exact0fail; pairing0; source review schemas valid; notes rebuilt."
+    },
+    {
+      "commit": "5a8cb5df",
+      "scope": "PCL-seq, CH-ATAC-seq, PHOTON",
+      "verification": "47 protocol checks; source guard16exact0fail1documented extraction exemption; pairing0; source schemas valid; notes1657 current."
     }
-  ]
+  ],
+  "midpass_site_build": {
+    "result": "PASS",
+    "log": "/tmp/20261117-midpass-site.log",
+    "diagrams": "599/599",
+    "published": 505,
+    "relative_links": "all resolve",
+    "scope": "--no-checks snapshot through preceding three-protocol checkpoint; later page edits require final rebuild"
+  }
 }

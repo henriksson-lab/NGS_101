@@ -1,22 +1,22 @@
-"""Original IonTorrent emRiboSeq; RNaseH2 capture, no borrowed Illumina endpoint."""
+"""Original Ion Torrent emRiboSeq; RNaseH2 capture, no borrowed Illumina endpoint."""
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Scene,Segment,oligo,revcomp
+from chemdraw import Construct,Scene,Segment,oligo,revcomp,MolecularState,Workflow,workflow_panel,complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
 from protocol_model import molecule,role
 import seqprimers as sp
-PAGE_FILE='emriboseq.html';TITLE='emRiboSeq — original IonTorrent RNaseH2 end capture';NOTES='01_emriboseq.html'
-SOURCE='<a href="https://doi.org/10.1038/nature14183">Reijns et al.(2015)</a>,associated accepted manuscriptPMC4374164,library preparation/design/analysisMethods.'
+PAGE_FILE='emriboseq.html';TITLE='emRiboSeq — original Ion Torrent RNaseH2 end capture';NOTES='01_emriboseq.html'
+SOURCE='<a href="https://doi.org/10.1038/nature14183">Reijns et al. (2015)</a>, associated accepted manuscript PMC4374164, library preparation, adapter design and analysis Methods.'
 SUMMARY='Attach trP1, block old 3′ ends with ddATP, then nick with RNase H2. A phosphorylated adapter ligates new 3′-OH ends through a biotinylated random splint. Release the nonbiotinylated strand, copy with primer A, size-select and perform Ion Torrent emulsion PCR.'
 CAVEAT='INFERRED — strand assemblies derive from printed original Ion adapters; genomic positions and run primers are unassigned. This is PGM/Proton with OneTouch emPCR,not a later Illumina EndoSeq recipe. No pre-sequencing library amplification is inserted before source second-strand synthesis and gel selection. Random6 is splint degeneracy,notUMI. The printed trP1 bottom has a blocked terminal base outside its maximal paired core; that base is retained rather than silently corrected. Full VOR and source-linked originals remain unreviewed.'
 TRP1_CORE='CCTCTCTATGGGCAGTCGGTGAT';TRP1_TOP=TRP1_CORE+'T';TRP1_BOTTOM='ATCACCGACTGCCCATAGAGAGGC'
 A_TOP='CTGAGTCGGAGACACGCAGGGATGAGATGG';A_BOTTOM=revcomp(A_TOP)+'N'*6;PRIMER_A='CCATCTCATCCCTGCGTGTCTCCGAC'
-CAPTURED=Construct((Segment('trP1top',TRP1_TOP),role('original DNA upstream of RNaseH2nick;genomicsequenceunassigned'),Segment('covalentA-top',A_TOP)),name='INFERRED — nonbiotinylated captured strand')
-FINAL_LIBRARY=Construct((Segment('A-derivednewstrandend',revcomp(A_TOP),'r1',inferred=True),role('reversecomplementofcapturedgenomicDNA'),Segment('trP1reversecomplement',revcomp(TRP1_TOP),'r2',inferred=True)),name='INFERRED — original Ion library reference')
+CAPTURED=Construct((Segment('trP1top',TRP1_TOP),role('captured upstream genomic DNA'),Segment('covalentA-top',A_TOP)),name='INFERRED — nonbiotinylated captured strand')
+FINAL_LIBRARY=Construct((Segment('A-derivednewstrandend',revcomp(A_TOP),'r1',inferred=True),role('copied genomic DNA'),Segment('trP1reversecomplement',revcomp(TRP1_TOP),'r2',inferred=True)),name='INFERRED — original Ion library reference')
 FINAL_CAPTION='INFERRED — newly synthesized complement of captured strand; no biotin or random-splint6 is covalently assigned to it. Source physical terminal chemistry and exact Ion run primers remain separately qualified.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Original Ion Torrent PGM or Proton with OneTouch emulsion PCR. Exact flow and read-length configuration, loaded run primers and emPCR primer polymers remain unassembled.'
 SEQUENCING_ENDING='The source maps the rNMP one base upstream and on the opposite strand from the read 5′ end. No library amplification preceded second-strand synthesis and selection; platform emulsion PCR remains separate. Reads were not deduplicated.'
@@ -27,7 +27,7 @@ def state(label,*,debris=''):
  return sc
 
 def trp1_scene():
- sc=Scene();sc.strand('top',[Segment('trP1core',TRP1_CORE),Segment('trP1T','T')],label='trP1-top;finalbondphosphorothioate')
+ sc=Scene();sc.strand('top',[Segment('trP1core',TRP1_CORE),Segment('trP1T','T')],label='trP1 top; final bond phosphorothioate')
  sc.anneal('bottom',[Segment('bottomcore',TRP1_BOTTOM[:-1]),Segment('blockedterminalC',TRP1_BOTTOM[-1])],to='top',pair=('bottomcore','trP1core'),label='trP1-bottom',mod5='5Phos',mod3='dideoxy',unpaired=('blockedterminalC',))
  sc.ligation_end('top','trP1T',kind='cohesive',polarity='3-prime',owner='adapter');return sc
 
@@ -37,6 +37,90 @@ def a_scene():
  sc.ligation_end('top','Atop',kind='splinted',polarity='5-prime',owner='adapter');return sc
 
 def oligos():return tuple(oligo(n,[Segment(n,x)],mods=m) for n,x,m in [('trP1top',TRP1_TOP,'finalbondphosphorothioate'),('trP1bottom',TRP1_BOTTOM,'5Phos;3-prime dideoxy'),('Atop',A_TOP,'5Phos;3-prime dideoxy'),('Abottom',A_BOTTOM,'5-primebiotin;3-primeC3'),('primerA',PRIMER_A,'')])
+
+def nick_classes(*,stage='before'):
+ """Role-level site classes; no genomic bases or coordinates are assigned."""
+ sc=Scene()
+ if stage=='before':
+  sc.strand('substrate',[role('upstream DNA',inferred=True),role('embedded rNMP',inferred=True),role('downstream DNA',inferred=True)],
+            label='rNMP-containing strand',mod3='old end dd-blocked')
+  sc.strand('opposite',[role('opposite genomic DNA',inferred=True)],label='Opposite strand')
+ else:
+  sc.strand('upstream',[role('upstream DNA',inferred=True)],label='Upstream nick product',mod3='OH')
+  sc.strand('downstream',[role('embedded rNMP / downstream DNA',inferred=True)],label='Downstream nick product',
+            mod5='P' if stage=='nick' else 'OH',mod3='old end dd-blocked')
+ return sc
+
+
+def captured_scene(*,splint=False):
+ sc=Scene();sc.strand('captured',list(CAPTURED),label='INFERRED — captured genomic strand',mod3='dideoxy')
+ if splint:
+  sc.anneal('splint',[Segment('splint A core',revcomp(A_TOP)),Segment('random splint tail','N'*6,placeholder=True)],
+            to='captured',pair=('splint A core','covalentA-top'),unpaired=('random splint tail',),
+            mod5='biotin',mod3='C3',label='Source noncovalent A-bottom')
+  sc.note('splint','Random N6: noncovalent splint; not UMI')
+ return sc
+
+
+def primer_binding():
+ site=revcomp(PRIMER_A);start=A_TOP.find(site)
+ if start<0 or start+len(site)!=len(A_TOP):raise ValueError('Primer A must land at the source A-top outer end')
+ sc=Scene();sc.strand('parent',[Segment('trP1top',TRP1_TOP),role('captured genomic interval',inferred=True),
+                               Segment('A inner bases',A_TOP[:start]),Segment('A priming site',site)],
+                       mod3='dideoxy',label='INFERRED — released template strand')
+ sc.anneal('primer',[Segment('source primer A',PRIMER_A)],to='parent',pair=('source primer A','A priming site'),
+           label='Primer A; extension toward genomic DNA')
+ return sc
+
+
+def second_strand_scene():
+ # This relation checks sequence copying, not the occupied initial ligation.
+ if not revcomp(A_TOP).startswith(PRIMER_A):raise ValueError('New strand must begin with the actual primer A')
+ sc=Scene();sc.strand('parent',list(CAPTURED),label='INFERRED — retained template',mod3='dideoxy')
+ copied=complement_segments(list(CAPTURED))
+ sc.anneal('copy',copied,to='parent',pair=("covalentA-top'",'covalentA-top'),
+           unpaired=tuple(x.name for x in copied if x.is_role_token()),label='INFERRED — newly synthesized complement')
+ return sc
+
+
+def walkthrough():
+ w=Workflow(MolecularState('0 · Purified yeast genomic DNA',tuple(state('genomic DNA with embedded rNMPs; positions unassigned').rows())),track_graph=False)
+ def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+ add('1 · Fragment, quantify and end-prepare DNA',state('sonicated, end-repaired and dA-tailed genomic fragments'),
+     'Source genomic end class; exact fragmentation sites unassigned',
+     'Bioruptor Plus to about400bp; ethanol precipitation and1.2×AMPure, NanoDrop quantification, select up to5µg. Source NEBNext End Repair/dA-Tailing instructions, with1.2×AMPure after end repair. Subsequent bead capture uses final1.25M NaCl/10%PEG8000. These operations prepare existing fragment ends, not embedded-rNMP nick sites.')
+ add('2 · Anneal and ligate the source trP1 pair',trp1_scene(),
+     'Source adapter geometry; complete genomic ligation unassembled',
+     'Anneal95°C5min and cool gradually; NEBNext Quick Ligation with120pmol adapter/µg DNA,16°C14–18h. trP1-top has terminal3′T and a final phosphorothioate bond. Source bottom is5′phosphorylated/3′dideoxy and retains its printed terminalC outside the maximal paired core. That base is not silently deleted; the exact occupied genomic junction remains inferred.')
+ add('3 · Block all pre-existing accessible3′OH ends',nick_classes(),
+     'INFERRED — intended old-end blocked substrate class',
+     'TdT with ddATP,20U TdT/µg,37°C2h, thenAMPure purification and remove beads. Dideoxy addition prevents these old ends from accepting the later A-top adapter. It precedes RNaseH2 so the newly generated capture3′OH is not blocked by this treatment. Blocking yield is not assumed quantitative.')
+ add('4 · RNaseH2 nicks immediately5′of embedded rNMPs',nick_classes(stage='nick'),
+     'INFERRED — upstream3′OH and downstream5′P classes',
+     'Recombinant RNaseH2,10pmol/µg library,37°C2h;80°C20min inactivation,1.8×AMPure. Capture will use the deoxynucleotide3′OH immediately upstream of the embedded ribonucleotide. The rNMP remains on the other nick product; it is not placed on the captured strand terminus. The source Nb.BtsI specificity-control route is separate.')
+ add('5 · Remove5′phosphates; denature and snap-cool',nick_classes(stage='sap'),
+     'INFERRED — new3′OH retained; phosphate removal is a distinct change',
+     'Shrimp alkaline phosphatase5U,37°C1h/µg library,65°C15min inactivation andAMPure. Then95°C5min and snap-cool. SAP removes5′phosphates; it does not remove the new3′OH capture acceptor or silently undo old3′dideoxy blocks. Opposite and downstream strands remain copresent until later physical selection.')
+ add('6 · Supply A-top5′P through the random splint',a_scene(),
+     'Source A-adapter duplex; occupied genomic6nt splint site unassembled',
+     'A adapter120pmol/µg DNA, NEBNext Quick Ligation,16°C14–18h. A-top5′P ligates to the new upstream DNA3′OH. A-top3′dideoxy and A-bottom3′C3 suppress unwanted extension/junctions. A-bottom5′biotin is on a noncovalent strand; its randomN6 is a splint population, not a UMI or covalent six-base barcode.')
+ add('7 · Capture through the noncovalent biotin splint',captured_scene(splint=True),
+     'INFERRED — selected trP1–genomic–A-top strand class',
+     'Use M-280 streptavidin beads following the source vendor boundary. The covalent captured strand carries trP1 and A-top; the biotin-bearing A-bottom splint is its binding partner. Its six occupied genomic-complementary bases remain unassigned. This class does not establish complete ligation or pull-down purity.')
+ add('8 · Release the nonbiotinylated template with NaOH',captured_scene(),
+     'INFERRED — released template; original A-top3′block retained',
+     '0.15M NaOH separates strands; recover nonbiotinylated DNA and ethanol precipitate. The biotinylated splint remains associated with beads and is not the sequencing insert. Original A-top3′dideoxy stays on the template; no unknown healing or block removal is inserted.')
+ add('9 · Anneal primer A; synthesize the complementary strand',primer_binding(),
+     'INFERRED — source primer footprint checked on A-top',
+     'Use actual Phusion FLASH High-Fidelity PCR Master Mix for second-strand synthesis. The26nt primerA occupies the outer26nt of source30nt A-top. Extension copies the four remaining inner A-top bases, genomic interval and trP1. This is one source second-strand synthesis step, not an invented pre-library PCR series. Newly copied DNA does not inherit template biotin/C3/dideoxy modifications.')
+ add('10 · Size-select and allocate the Ion library contribution',second_strand_scene(),
+     'INFERRED — parent plus newly synthesized complementary strand',
+     '2%E-Gel EX selects200–300bp DNA; Bioanalyzer QC/quantification uses analytical material distinct from the selected library contribution. Source OneTouch emulsion PCR follows this selection. The new-strand reference begins with source primerA; its full adapter complement includes the four newly copied A-top bases.')
+ add('11 · OneTouch emPCR and Ion Torrent sequencing',second_strand_scene(),
+     'INFERRED — same pre-emPCR duplex reference; exact run polymers unassembled',
+     'Original readout is Ion Torrent PGM or Proton after OneTouch emPCR. Exact bead/run primer polymers, flows and read lengths remain unassembled; no later Illumina recipe is substituted. Source analysis places the ribonucleotide one base upstream and on the opposite strand from read5′start. That computational coordinate is distinct from the captured molecular3′OH; reads were not deduplicated.')
+ return w
+
 SOURCE_OLIGO_EXCEPTIONS={'trp1_top':'Source spells internal bond as -phosphorothioate-T; shared parser may not rejoin this English-word modification. Local source test checks full printed23base-phosphorothioate-T,retainingterminalT.'}
 
 def inventory(g,key,label,nt_label):
@@ -122,6 +206,7 @@ def render_page():
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_emriboseq.html">Research note and source boundaries</a></p>',
  caveat('<strong>INFERRED — strand assembly and genomic context.</strong> This page follows the associated accepted manuscript, not a fully verified final-version recipe. The printed original Ion adapters are retained; captured genomic sequence, complete strand assembly and run primers remain unassigned. Random N6 is splint degeneracy, not a UMI. No library-PCR series is inserted before second-strand synthesis; platform OneTouch emPCR remains separate.'),
  '<h2>Source preparation</h2><ol><li>Sonicate DNA to about 400 bp, purify and quantify. Select up to 5 µg for end repair/dA-tailing, then ligate trP1 before blocking old free 3′OH ends with TdT/ddATP.</li><li>RNaseH2 creates new 3′OH ends upstream of embedded ribonucleotides. Remove 5′ phosphates with SAP, then denature and snap-cool.</li><li>Ligate A-top 5′ phosphate to a new DNA 3′OH through the random splint. A-top is 3′ dideoxy-blocked; A-bottom has 5′ biotin and a 3′ C3 block.</li><li>Capture on M-280 beads. NaOH releases nonbiotinylated DNA while the biotinylated splint remains with beads.</li><li>PrimerA and the actual Phusion FLASH master mix synthesize the complement. Select 200–300 bp DNA, allocate Bioanalyzer QC material and carry a selected library contribution into OneTouch emPCR.</li></ol>',
+ '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
  '<h2>Known adapter geometry</h2>',panel(trp1_scene().rows(),caption='Source printed trP1 pair: terminal T and blocked bottom C retained; the terminal C outside the maximal paired core is not silently removed'),panel(a_scene().rows(),caption='Source A adapter and noncovalent biotinylated random splint; whole occupied genomic binding context remains inferred'),
  '<h2>Read setup and interpretation</h2><p>Ion Torrent PGM or Proton after OneTouch emulsion PCR. Exact flow/read-length configuration, emPCR primer bodies and loaded run primers remain unassembled. The source maps a ribonucleotide one base upstream and on the opposite strand from the read 5′ end; that coordinate is distinct from the captured upstream DNA 3′OH. The downstream ribonucleotide is not assigned to the captured fragment’s terminus.</p>',
  '<h2>Source scope</h2><p>The original trP1 bottom strand contains a blocked terminal base outside its maximal exact duplex. This page keeps that printed base and its separate unpaired position. Modifications on the original adapter/template are not copied onto newly synthesized DNA. Full VOR, RNaseH2 preparation reference and later detailed emRiboSeq/EndoSeq methods remain outside this source pass. No Illumina recipe is substituted.</p>',

@@ -14,7 +14,7 @@
       "pass_1": {
         "reviewer": "rna_first_capped_pass",
         "date": "2026-10-28",
-        "locations": "Introduction71–83; Results87–110; Discussion288–296",
+        "locations": "Introduction71\u201383; Results87\u2013110; Discussion288\u2013296",
         "finding": "Crosslink truncation and circular-cDNA recovery; barcode deduplication."
       },
       "pass_2": null,
@@ -31,7 +31,7 @@
       "pass_1": {
         "reviewer": "rna_first_capped_pass",
         "date": "2026-10-28",
-        "locations": "Supplementary Methods2048–2195; original PDF15–16 visually inspected",
+        "locations": "Supplementary Methods2048\u20132195; original PDF15\u201316 visually inspected",
         "finding": "Verbatim L3/RT/PCR inventory, modifications, circle closure and downstream reaction order. RT1 exact overlap computed; no mismatch claim."
       },
       "pass_2": null,
@@ -48,7 +48,7 @@
       "pass_1": {
         "reviewer": "rna_first_capped_pass",
         "date": "2026-10-28",
-        "locations": "Corresponding Methods2024–2155",
+        "locations": "Corresponding Methods2024\u20132155",
         "finding": "Compared author-manuscript counterpart with publisher original; publisher governs transcription."
       },
       "pass_2": null,
@@ -75,7 +75,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "Initial capped breadth-first pass; <=3 independent originals; not a complete source or absence review.",
-      "locations": "article: Introduction71–83; Results87–110; Discussion288–296; publisher_supplement: Supplementary Methods2048–2195; original PDF15–16 visually inspected; manuscript_supplement: Corresponding Methods2024–2155",
+      "locations": "article: Introduction71\u201383; Results87\u2013110; Discussion288\u2013296; publisher_supplement: Supplementary Methods2048\u20132195; original PDF15\u201316 visually inspected; manuscript_supplement: Corresponding Methods2024\u20132155",
       "findings": "Crosslink truncation and circular-cDNA recovery; barcode deduplication.; Verbatim L3/RT/PCR inventory, modifications, circle closure and downstream reaction order. RT1 exact overlap computed; no mismatch claim.; Compared author-manuscript counterpart with publisher original; publisher governs transcription.",
       "deferred": [
         "Earlier cited CLIP originals not followed within capped pass; conceptual ancestry only.",
@@ -91,8 +91,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Bounded source-supported public preparation completion using existing closed source set only; no new acquisition/original. Not an absence pass2.",
-      "locations": "nsmb.1838_41594_2010_BFnsmb1838_MOESM21_ESM.pdf: Methods2048–2195, actualPDF15/16 (printed2/3) reread; UV/IP/sourceRNA selection, 7wholeoligoorderings, circle/BamHI/PCR/GA2run54. Existing /tmp/iclip_supp_page15.png and16.png inspected. Main/AMsupp not reopened.",
-      "findings": "The source-supported public schematic preserves the actual post-IP boundary and replicate-1 selection. It exposes bead-release residuals, other selected membrane/cDNA fractions, aqueous transfers, molecular carriers, primer/nucleotide-containing annealing mixture, RNA digestion products until physical cleanup, cDNA circle, source BamHI-site annealing and cleavage, actual two-primer/Immomix supplies and G-25 finishing. Unknown occupied products, primer sites and source efficiency remain explicit; no exact full amplicon has been invented.  The publisher original visibly prints **1 ml** of 10 mM dNTPs and **400 ml** TE; the RT mixture is called **6 µl** while its listed components sum to **7 µl**. The page retains these unresolved source quantities/conventions rather than silently changing units or endorsing an executable recipe. Source replicate-2 versus mapping-label comparison also remains open. The full graph and unresolved chemical checks are available in an expandable section. The original legacy builder/selftest entry points remain; only their publication-only negative assertion was replaced by the valid normal gate and new actual-source/provenance checks.",
+      "locations": "nsmb.1838_41594_2010_BFnsmb1838_MOESM21_ESM.pdf: Methods2048\u20132195, actualPDF15/16 (printed2/3) reread; UV/IP/sourceRNA selection, 7wholeoligoorderings, circle/BamHI/PCR/GA2run54. Existing /tmp/iclip_supp_page15.png and16.png inspected. Main/AMsupp not reopened.",
+      "findings": "The source-supported public schematic preserves the actual post-IP boundary and replicate-1 selection. It exposes bead-release residuals, other selected membrane/cDNA fractions, aqueous transfers, molecular carriers, primer/nucleotide-containing annealing mixture, RNA digestion products until physical cleanup, cDNA circle, source BamHI-site annealing and cleavage, actual two-primer/Immomix supplies and G-25 finishing. Unknown occupied products, primer sites and source efficiency remain explicit; no exact full amplicon has been invented.  The publisher original visibly prints **1 ml** of 10 mM dNTPs and **400 ml** TE; the RT mixture is called **6 \u00b5l** while its listed components sum to **7 \u00b5l**. The page retains these unresolved source quantities/conventions rather than silently changing units or endorsing an executable recipe. Source replicate-2 versus mapping-label comparison also remains open. The full graph and unresolved chemical checks are available in an expandable section. The original legacy builder/selftest entry points remain; only their publication-only negative assertion was replaced by the valid normal gate and new actual-source/provenance checks.",
       "deferred": [
         "Publisherprints1ml10mMdNTP and400mlTE; originalimagep16 confirms literalml. RTmixcalled6ul but listed5+1+0.5+0.5=7ul. Preserve printed quantities/component-sum convention unresolved; no silent repair.",
         "Replicate2 primer GA/shorter suffix differs from mapping text identifier setTG/TC/CA; this preflight does not establish an error. Selectreplicate1CA explicitly, preserve unresolvedcross-replicate comparison.",
@@ -101,6 +101,21 @@
       ],
       "oligo_scraper": "/tmp/unlinked5-iclip-scraper.log (104hits/2representations); whole bundle, original modified orderings verified in stated publisher images/AM passages; source fixture checks retain full orders. No absence inference.",
       "verification": "18 focused PASS incl5whole-sourcefixtures/source-inventory-negative test; graph27steps/1conditional27unresolved0contradictory. Combinedguard4exact0failed0exemptions2wholeunknownexternal; normalgate[]/legacybuildcomplete marker/duplexlint0."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 1,
+      "scope": "Original publisher replicate1 post-IP molecular presentation; no whole occupied product or absence certification.",
+      "locations": "PublisherSupplementaryMethods printedpp2\u20134/PDFpp15\u201317 text2087\u20132175; actualPDFp15 inspected for modified primer/CA; mandatory scraper. Technical BamHI cut offsets from pinned repository restriction catalogue.",
+      "findings": "Nine visible steps; computed nonterminal L3/RT landing, source circle closure,23nt helper duplex plus unpairedAAAA, source-conserving conditional single-site rotation and20/19nt source PCR feet/overhang contributions. Both identifiers preserved. Actual graph still qualifies occupied BamHI/PCR geometry; variant/source quantity issues retained.",
+      "deferred": [
+        "Additional BamHI sites in unknown RNA and complete occupied/helper cut products",
+        "Replicate2/identifier discrepancies",
+        "Actual acquired run-primer polymers/Read2/index acquisition mask"
+      ],
+      "verification": "18 focused protocol checks pass; source guard no failures; pairing0; native Chrome inspected."
     }
   ],
   "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed."

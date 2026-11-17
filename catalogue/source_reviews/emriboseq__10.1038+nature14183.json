@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
-        "locations": "SupplementaryTables1–3: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
+        "locations": "SupplementaryTables1\u20133: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
         "finding": "Separates experimentalemRiboSeq from reusedChIP/Okazakidata. Does not establish exact Ion runprimers/flowconfiguration."
       }
     },
@@ -87,7 +87,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Atmost3originalsandboundedsourceinvestigationpermethod;sourceversionsandpartialmodelboundariesexplicit. Noabstract-onlychemicalreview.",
-      "locations": "Manifest author-manuscript status; completed librarypreparation/designMethods149-159; alignment/processing and no-presequencing-amplification paragraph.; SupplementaryTables1–3: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
+      "locations": "Manifest author-manuscript status; completed librarypreparation/designMethods149-159; alignment/processing and no-presequencing-amplification paragraph.; SupplementaryTables1\u20133: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
       "findings": "OriginalIonlibrarygraph; oldendddblock vsRNaseH2newends; 5P removal, biotinsplintretention/nonbiotinDNArelease; actualsecondstrandsynthesis beforegel/OneTouchemPCR. PrintedtrP1blockedunpairedbaseretained.",
       "deferred": [
         "PublishedVOR,publisherSIandrenderedextendedfigures; secondreader.",
@@ -96,6 +96,21 @@
       ],
       "oligo_scraper": "Mandatoryfull-bundlescraperoutputread;hitsvalidatedagainstsourcecontext. HydEnTable1rendered. Damagezero-hitsnotabsenceevidence;relevantSIunavailable.",
       "verification": "5source-transcriptionchecks;sourceguardtrp1-topEnglishphosphorothioateexceptiontestedstrictlyandbackedbylocalverbatimcheck;2IonemPCRprimersunrepresented;pairing/buildpass."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 1,
+      "scope": "Associated accepted manuscript Ion-route presentation pass; no final-version equivalence or absence finding.",
+      "locations": "PMC4374164 main61 andMethods149\u2013159; complete originalIonadapter/primer narrative; mandatory scraper rerun.",
+      "findings": "Eleven visible steps distinguish pre-existing dd-blocked ends from newRNaseH2 upstream3OH; noncovalent biotin-splint capture/NaOH release; computed source26nt primerA footprint and copying of remaining4nt A-top. Duplex complement derived from parent rather than unrelated placeholder widths.",
+      "deferred": [
+        "Final-version and linked RNaseH2-method source review",
+        "Full occupied adapter/genomic junctions and random-splint bases",
+        "Historical Ion emPCR/run primer polymers and exact acquisition mask"
+      ],
+      "verification": "14 protocol checks pass; source oligo guard no failures; pairing0."
     }
   ],
   "publication_preparation_recheck": {
@@ -103,7 +118,7 @@
     "date": "2026-10-30",
     "type": "bounded_publication_scope_not_absence_pass_2",
     "documents": 1,
-    "scope": "One existingacceptedPMC4374164 XMLoriginal re-inspectedMethods149–159/printedoligos/sourceIonreadout. No finalVOR/laterEndoSeq/vendor/PPT/sourceacquisitionexpansion. Sourcepassclosed.",
+    "scope": "One existingacceptedPMC4374164 XMLoriginal re-inspectedMethods149\u2013159/printedoligos/sourceIonreadout. No finalVOR/laterEndoSeq/vendor/PPT/sourceacquisitionexpansion. Sourcepassclosed.",
     "changes": "Source-knownmolecularsupplies/selectedDNA/QC/knownparent3primeblockretention andnewcopylimits/PhusionFLASHsamepreparedstockNTs/OneTouchinventoryexplicit; literalreviewedtargetlists. Usefulpublicpagewithactualsourcecaveats.",
     "verification": "14focusedPASS including5wholemodifiedsourceoligos; sourceguard3exact0failed1narrowEnglishPSformattingexception/3unassembledinputstates; chemistry29steps4localrelationestablished30unresolved0contradictory; pagebuild/pairing0/normalpublicationgatepasses."
   }

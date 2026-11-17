@@ -30,3 +30,32 @@ Source names NextSeq500; precise run/read/index masks and full historical TruSeq
 ## Current source-qualified public preparation — 2026-10-30
 
 The public page now records the source-positive Method1 high/low pair with optional source spike-in: actual RT, RNase workup,70–300nt cDNA recovery, known5P/3C3 adapter ligation,15-cycle PCR, cleanup/equimolar pooling and selected loading contribution. The original selected SourceItem is unchanged; it describes positive scoped source evidence, not an unread full-recipe obligation. Literal curator target suffixes expand the two source arms without inspecting graph nodes. An inferred-required nucleotide class comes from the same aggregate PCR supplies with unknown formulation. Full RT-stop/occupied molecules, PCR primer/index ordering and read masks remain visibly unassembled. Unknown index facets are not filled from a standard kit name. Fragmented18-cycle Method2 is kept separate. This is a source-qualified public preparation, not complete molecular validation or an accepted missing-information claim. No additional originals were acquired.
+
+
+## 2026-11-17 — separate high/low molecular preparations
+
+🟢 Re-read published PMC5388417 Method1 (text70) and Results102/Fig1, and
+published supplement File006 Method1/Method2 boundary (text205–237). Mandatory
+primer scraper rerun. Two originals inspected in this bounded pass, not a full
+source-absence audit. Method2 is inspected only to preserve the route distinction.
+
+The page now has two connected eight-step visible workflows, one for each
+independent high/low RNA allocation. The source RA3-reverse-complement/random6
+primer, primer-derived cDNA3′OH, RNaseH/cocktail digestion versus physical recovery,
+70–300nt selection and RA5-reverse-complement5′P/3′C3 donor are explicit. Random6
+is priming degeneracy, not a UMI. RNaseH after RT is template cleanup, not an
+RNaseH protection assay. Despite its name, CircLigaseII here performs an
+intermolecular adapter ligation, not circularization.
+
+🟡 Conditional cDNA–adapter cores retain source primer/adapter sequences but
+leave biological RNA, stop sites, occupied ligation and full PCR/index endpoints
+unassembled. Low-dNTP pausing is an enrichment, not a deterministic site-to-stop
+conversion; high dNTP is not a guarantee of complete readthrough. The source
+statements about stopping relative to methylation and read starts relative to RT
+stops remain distinct; no acquired run-primer footprint or exact mask is inferred.
+
+The15-cycle Method1, passive gel diffusion and equimolar physical loading
+contributions remain separate from fragmented Method2/18cycles. The actual
+outer PCR/index polymers require later source-qualified assembly, rather than
+being supplied by the phrase standard TruSeq primers. No missing-information
+claim or complete chemistry validation is made.

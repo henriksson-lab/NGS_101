@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp,MolecularState,Workflow,workflow_panel
+from protocol_model import role
 from illumina import TRUSEQ_SMALL_RNA_RA3,TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -22,6 +23,59 @@ def known_ends():
     sc=inventory('adapter');sc.strand('cdna',[Segment('source_cdna','[cDNA sequence unassembled]',placeholder=True)],mod3='OH')
     sc.ligation_end('adapter','source_adapter',kind='single-strand',polarity='5-prime',owner='adapter',text='Sourceadapter5P;3C3blocksoppositeend')
     sc.ligation_end('cdna','source_cdna',kind='single-strand',polarity='3-prime',owner='substrate',text='SourcecDNA3OH;wholejunctionunassembled');return sc
+
+
+def cdna_class(*,adapted=False,debris=False):
+    parts=[Segment('RA3-derived RT handle',RT_BODY,'r2',inferred=True),
+           Segment('random priming hexamer','N'*6,placeholder=True,inferred=True,note='Primer-derived degeneracy; not a UMI'),
+           role('RNA-derived cDNA to RT stop',inferred=True)]
+    if adapted:parts.append(Segment('ligated reverse-RA5 adapter',ADAPTER,'r1',inferred=True))
+    sc=Scene();sc.strand('cdna',parts,mod3='C3 spacer' if adapted else 'OH',label='INFERRED — selected cDNA class')
+    if debris:sc.strand('debris',[role('RNA cleavage products / free oligos',inferred=True)],label='Copresent until physical cleanup')
+    return sc
+
+
+def library_class():
+    sc=Scene();sc.strand('library',[role('unassembled PCR end',inferred=True),
+        Segment('RA3-derived handle',RT_BODY,'r2',inferred=True),Segment('random priming6','N'*6,placeholder=True,inferred=True),
+        role('copied RNA-derived interval',inferred=True),Segment('reverse-RA5-derived handle',ADAPTER,'r1',inferred=True),
+        role('opposite PCR contribution',inferred=True)],label='INFERRED — adapter-derived library core; PCR endpoints unassembled')
+    return sc
+
+
+def walkthrough(arm):
+    if arm not in ('high','low'):raise ValueError('Choose the source high/low branch')
+    initial=Scene();initial.strand('rna',[role('total RNA plus optional synthetic spike-ins')],label='Source2µg allocation; '+arm+'dNTP')
+    w=Workflow(MolecularState('0 · Separate '+arm+'-dNTP RNA preparation',tuple(initial.rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    add('1 · Supply the RA3-handle random-hexamer RT primer',inventory('rt'),
+        'Whole source primer; no fragmentation in Method1',
+        'Allocate2µg total RNA to this library; where used add100ng of the source in-vitro RNA spike pool. High and low are separate physical preparations, not sequential treatments of the same cDNA. The primer is the reverse complement of TruSeq small-RNA RA3 followed by a primingN6; N6 is not an identifier/UMI. Specific priming sites and spike-mixture composition remain unassigned in this model.')
+    add('2 · AMV RT at '+('1mM' if arm=='high' else '0.004mM')+' dNTP',cdna_class(),
+        'INFERRED — primer-derived cDNA end class; exact stops unassigned',
+        '20µl reaction,0.5U/µl AMV,42°C30min. Concentrations are source-stated; per-base-versus-total convention remains unassigned. '+
+        ('This is the high-dNTP processivity comparison, not a guarantee of complete readthrough at every modified or structured site.' if arm=='high' else
+         'The source reports enhanced stalling one nucleotide downstream of a2′-O-methylated RNA site at limiting dNTP. A population-level enrichment is not a deterministic conversion of every site into a stop.')+
+        ' The diagram leaves RNA-derived sequence and stop location unassigned; no sequence-specific pause is invented.')
+    add('3 · Heat-stop RT, then digest the RNA template',cdna_class(debris=True),
+        'INFERRED — cDNA plus digestion products, before cleanup',
+        '95°C10min inactivates AMV. Add1µl RNaseH and1µl RNase Cocktail Enzyme Mix,37°C30min. These are template-degrading enzymes after RT, distinct from an RNaseH-based methylation-protection assay. RNA cleavage products and free primer are still present until physical recovery; the cDNA3′OH stop end is retained.')
+    add('4 · Recover, size-select and elute cDNA',cdna_class(),
+        'INFERRED — retained70–300nt cDNA class',
+        'AMPureXP recovery removes excess primer without an assumption of perfect selectivity.10%TBE-urea PAGE70–300nt slice; passive diffusion in10mM Tris/1mM EDTA at37°C16h with moderate shaking, then ethanol precipitation. Gel residue/unrecovered DNA remain separate physical fractions; they are not assigned new sequencing ends.')
+    add('5 · Add the5′phosphorylated,3′blocked adapter',known_ends(),
+        'Known source single-strand donor/acceptor end classes',
+        'The DNA adapter is the reverse complement of source small-RNA RA5, with5′phosphate and3′C3 spacer. cDNA3′OH accepts adapter5′P. These modifications distinguish the ligating end from the blocked adapter end; no RNA-ligase/adenylated-adapter recipe from fragmented Method2 is substituted.')
+    add('6 · CircLigaseII seals the intermolecular adapter junction',cdna_class(adapted=True),
+        'INFERRED — conditional adapter-ligated cDNA core',
+        '200U CircLigaseII,65°C6h. Despite the enzyme name, this source step joins two different molecules; it is not cDNA circularization. The expected cDNA–adapter sequence reference retains the original adapter3′C3 block. Whole occupied ligation products, yields and additional reagent/cofactor doses remain unassembled.')
+    add('7 · PCR with source TruSeq primers and remove excess primers',library_class(),
+        'INFERRED — adapter-derived core; whole PCR/index polymers unassembled',
+        '15cycles using source-described standard Illumina TruSeq primers, thenAMPureXP. Exact loaded primer/index members and their occupied geometry remain unassembled, so the diagram marks both outer PCR contributions as roles. Adapter compatibility alone does not supply complete source PCR polymers. Copying DNA does not propagate the adapterC3 chemical block to a newly synthesized strand.')
+    add('8 · Pool normalized contributions and sequence',library_class(),
+        'INFERRED — same library core; physical pooling precedes computational comparison',
+        'Equimolar high/low library contributions are pooled, leaving untransferred library stocks separate, then select a loading contribution forNextSeq500. Actual read/index mask remains unassigned. The source states reads start one nucleotide downstream of the RT stop; this read-coordinate statement is kept distinct from the source low-dNTP stop relative to methylation. Enrichment/scoring/mapping compare populations computationally and do not remove molecules. Fragmented Method2 and its18PCRcycles remain a separate route.')
+    return w
 
 def unknown():
     sc=Scene();sc.strand('unknown',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
@@ -87,6 +141,9 @@ def render_page():
     return assemble_page(g,[head('2OMe-seq'),'<main class="wrap" data-protocol-complete="true"><h1>2OMe-seq</h1><p>Compare reverse-transcription stops at high and low nucleotide concentrations to map candidate RNA 2′-O-methylation sites.</p><p><a href="https://doi.org/10.1093/nar/gkw810">Defining published article</a> · <a href="01_chem.html">Research note</a></p>',
       caveat('Selected published Method1, without fragmentation: two separate 2-µg RNA preparations, shown with the optional source spike-in mixture. Native RNA/cDNA populations, exact RT stops, complete ligation/PCR products, index assignments and sequencing-primer landing remain unassembled. Low-dNTP stopping is not a claim of perfect site specificity or quantitative conversion.'),
       '<h2>Preparation</h2>',table(('Stage','Source operation'),(('Reverse transcribe','High 1 mM or low 0.004 mM dNTP as stated; AMV at42°C for30min. The concentration convention is unassigned.'),('Recover cDNA','Heat stop, RNaseH/cocktail digestion, AMPure,70–300nt PAGE and passive diffusion/ethanol recovery.'),('Ligate','CircLigaseII joins the source 5′-phosphorylated,3′-C3-blocked DNA adapter to cDNA3′OH. Full sealed products remain unknown.'),('Amplify and load','15PCRcycles, AMPure, normalized contributions pooled equimolarly; select a loading contribution for NextSeq500.'))),
+      caveat('INFERRED — the intermediate cDNA/adapter core references below use source primer ends with unassigned RNA/stop intervals. They do not establish actual occupied products, full PCR/index polymers or deterministic methylation-specific stopping.'),
+      '<h2>High-dNTP preparation</h2>',workflow_panel(walkthrough('high')),
+      '<h2>Low-dNTP preparation</h2>',workflow_panel(walkthrough('low')),
       '<h2>Known molecular parts</h2>',panel(inventory('rt').rows(),caption='Whole source RT primer: constant handle and random priming hexamer, not a UMI'),panel(inventory('adapter').rows(),caption='Whole source DNA adapter;5′ phosphate and3′ C3 block'),
       '<h2>Read setup and limits</h2><p>Source acquisition uses NextSeq500. Complete run/index masks and primer landing remain unassembled. The source states that reads begin one nucleotide downstream of the RT stop; stop enrichment and site inference are computational comparisons, not physical removal of every unrelated molecule.</p><p>Fragmented Method2 uses different RNA/cDNA selections and18PCRcycles. It is a separate source alternative and is not merged into this unfragmented15-cycle preparation.</p>',
       '<details><summary>Complete preparation, stocks and unresolved chemistry</summary>',WorkflowSection('High/low physical preparations'),PlanLimitationSection('library'),'</details></main>'])

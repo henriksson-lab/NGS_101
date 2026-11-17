@@ -38,3 +38,34 @@ Exact complete original Ion library/strand assembly, emulsion-PCR and acquired r
 ## Publication preparation review
 
 The source-qualified public page now exposes actual NanoDrop/Bioanalyzer allocations and selected DNA stocks, the molecular ddATP contribution, and components of the same actual Phusion FLASH prepared master mix. Original captured-template3′dideoxy chemistry is retained through release and cleanup; it is not assigned to newly copied DNA. OneTouch supplies remain functional classes with unassembled whole primer polymers. Accepted-manuscript scope and inferred strand assembly remain explicit.
+
+
+## 2026-11-17 — visible RNaseH2 capture and strand-copying trace
+
+🟢 Re-read the associated accepted manuscript PMC4374164 main61 and
+Methods149–159, including the complete Ion adapter/primer order paragraph.
+Mandatory primer scraper rerun. One original inspected in this capped pass;
+final-version and linked-method equivalence remain unreviewed. The added source
+scope is not represented as a complete published-version review.
+
+The public page now connects eleven visible molecular steps: old-end preparation,
+trP1 ligation, ddATP blocking, new RNaseH2 nick, SAP/denaturation, A-adapter ligation,
+biotin-splint capture, NaOH strand release, primerA binding/second-strand synthesis,
+size/QC allocation and Ion OneTouch emPCR/readout. The rNMP is on the downstream
+nick product; the captured upstream deoxynucleotide terminus is3′OH. Original
+end blocking occurs before nicking and is not applied to that newly created end.
+
+🟡 A source-bound primerA view computes its26nt match at the outer end of the
+30nt A-top. Extension copies four inner adapter bases before the captured genomic
+interval and trP1. The source original A-top3′dideoxy block stays on the parent,
+not on the new strand. The displayed duplex derives its complementary segments
+from the captured strand so an arbitrary role-label width cannot shift the known
+adapter pairing. Genomic bases remain unassigned, rather than invented to draw it.
+
+The biotinylated random6 splint remains a separate noncovalent partner; it is not
+incorporated as a UMI or sequencing index. NaOH releases the nonbiotinylated parent
+and leaves the biotin-splint bead fraction separate. Exact initial occupied ligation,
+random-splint genomic bases, RNaseH2-preparation details and historical Ion
+bead/run primer polymers remain unassembled. No library PCR is invented before
+second-strand synthesis/200–300bp selection. The upstream/opposite-strand read
+coordinate is a computational interpretation, not a different molecular nick.

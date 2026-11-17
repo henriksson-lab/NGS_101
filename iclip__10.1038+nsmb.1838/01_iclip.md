@@ -64,3 +64,35 @@ The source-supported public schematic preserves the actual post-IP boundary and 
 The publisher original visibly prints **1 ml** of 10 mM dNTPs and **400 ml** TE; the RT mixture is called **6 µl** while its listed components sum to **7 µl**. The page retains these unresolved source quantities/conventions rather than silently changing units or endorsing an executable recipe. Source replicate-2 versus mapping-label comparison also remains open. The full graph and unresolved chemical checks are available in an expandable section. The original legacy builder/selftest entry points remain; only their publication-only negative assertion was replaced by the valid normal gate and new actual-source/provenance checks.
 
 This bounded follow-up used only the closed original source set above. It is not a complete chemistry or missing-information audit.
+
+
+## 2026-11-17 — original replicate1 circle-opening and PCR references
+
+🟢 Re-read the original publisher Supplementary Methods, printedpp2–4 (PDFpp15–17;
+text2087–2175), and inspected originalPDFp15 for the bold CA experiment identifier,
+whole phosphorylated replicate1 RT primer and L3 modifications. Mandatory scraper
+rerun. One original inspected; this is a bounded presentation pass, not a complete
+missing-information or variant-reconciliation audit.
+
+Nine connected visible molecular steps now show RNA3′dephosphorylation/L3 ligation,
+protein–RNA band recovery, nonterminal RT landing, crosslink-truncated cDNA,
+RNA digestion versus physical recovery, circularization, local BamHI duplex,
+conditional reopening, PCR and selected loading. The original source primer is
+retained, with random3 plus CA as separate structured identifiers. The BamHI-site
+helper has a23nt complementary core and a retained unpaired3′AAAA tail; it is not
+used as a polymerase extension primer.
+
+🟡 A local single-opening reference rotates the entire cDNA at the designed
+BamHI G^GATCC, using the repository pinned restriction catalogue's BamHI
+GGATCC offsets1/5. The constructor conserves every source-derived segment and
+both identifiers. It does not assume that an unknown RNA insert has no additional
+BamHI sites or predict all short helper-strand fragments. Those are explicit
+conditions/limits of the reference, not disclosure-absence claims.
+
+The actual source paired-end PCR primers have20nt and19nt inward footprints on
+that conditional opened reference. Their5′flowcell/read-primer contributions begin
+as overhangs; a derived expected duplex preserves source primer/template sequence,
+three random bases and CA. The actual preparation graph retains unavailable
+occupied BamHI/PCR geometry, and exact acquisition primers/Read2/index mask are
+not inferred from the phrase paired-end. The source reports54nt reads on GA2.
+Existing replicate2/experiment-code and printed volume discrepancies remain public.

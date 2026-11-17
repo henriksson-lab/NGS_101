@@ -2,15 +2,16 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
-from chemdraw import Construct, Scene, Segment, revcomp, feature, panel
+from chemdraw import Construct, Scene, Segment, revcomp, feature, panel,MolecularState,Workflow,workflow_panel,complement_segments
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
                             Terminal, Disposition, MolecularRelation, SequencingPlan)
 from circular import circularize_ssdna, CircularizationGeometry
-from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
+from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2,P5,P7
 
 SOURCE = 'König et al. 2010 doi:10.1038/nsmb.1838, publisher Supplementary Methods pp1–4'
 L3_WRITTEN = '5′-phosphate-UGAGAUCGGAAGAGCGGTTCAG-3′-Puromycin'
@@ -20,9 +21,9 @@ RT_PRIMERS = ('NNNCAAGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC',
               'NNNTGAGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC')
 LINEARIZATION_PRIMER = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 PCR_PRIMERS = (PE_PCR_PRIMER_2, TRUSEQ_P5_FULL)
-BOUNDARY = ('This capped model ends at the original replicate-1 cDNA circle. '
-            'BamHI reopening, source-specific PCR reconstruction, variant discrepancies '
-            'and exact acquired sequencing-primer geometry remain deferred.')
+BOUNDARY = ('Actual occupied BamHI/PCR products remain unassembled. '
+            'Conditional designed-site opening and source-primer end references are available; '
+            'variant discrepancies and exact acquired sequencing-primer geometry remain deferred.')
 
 
 def linear_cdna():
@@ -50,6 +51,114 @@ def l3_scene():
                     polarity='5-prime', owner='adapter')
     return sc
 
+
+
+def rt_binding():
+    """Source nonterminal9nt landing; adapter terminalAG is retained."""
+    dna=linear_cdna();foot=RT_PRIMERS[0][-9:];rc=revcomp(foot)
+    start=L3.replace('U','T').find(rc)
+    if start<0:raise ValueError('Printed RT primer lacks its expected adapter interval')
+    sc=Scene();sc.strand('rna',[role('protein-crosslinked RNA',inferred=True),
+        Segment('L3 upstream',L3[:start]),Segment('L3 binding site',L3[start:start+len(rc)]),
+        Segment('L3 outer end',L3[start+len(rc):])],mod3='Puromycin',label='INFERRED — source RNA–L3 context')
+    sc.anneal('primer',list(dna)[:4],to='rna',pair=('RT landing suffix','L3 binding site'),
+              mod5='P',label='Source replicate1 RT primer')
+    return sc
+
+
+def opening_reference():
+    """Rotate at source-designed BamHI G^GATCC, retaining every segment.
+
+    Source recipe supplies BamHI; the standard cut comes from the repository's
+    pinned restriction_enzymes.json BamHI row (GGATCC, offsets1/5). Other sites in
+    unassigned captured RNA could also be cut; this is a conditional single-opening
+    reference, not a prediction of all products or source disclosure of an insert.
+    """
+    from dataclasses import replace
+    src=linear_cdna();pieces=list(src);middle=pieces[2]
+    site=RT_PRIMERS[0].find('GGATCC')
+    if site<0 or RT_PRIMERS[0].count('GGATCC')!=1:raise ValueError('Selected source RT primer needs its designed BamHI site')
+    cut=site+1;within=cut-len(pieces[0])-len(pieces[1])
+    left=replace(middle,name='BamHI left arm',top=middle.top[:within],inferred=True)
+    right=replace(middle,name='BamHI right arm',top=middle.top[within:],inferred=True)
+    result=Construct([right,*pieces[3:],*pieces[:2],left],name='INFERRED — single-opening cDNA reference')
+    if result.top()!=src.top()[cut:]+src.top()[:cut]:raise ValueError('Opening must rotate, not remove or duplicate circle bases')
+    return result
+
+
+def bamhi_binding():
+    rc=revcomp(LINEARIZATION_PRIMER[:-4]);r=RT_PRIMERS[0];start=r.find(rc)
+    if start<0 or LINEARIZATION_PRIMER[-4:]!='AAAA':raise ValueError('Source linearizer23nt core/AAAA tail mismatch')
+    sc=Scene();sc.strand('window',[*list(linear_cdna())[:2],Segment('RT prefix',r[5:start]),
+        Segment('BamHI duplex site',rc),Segment('RT downstream',r[start+len(rc):])],
+        label='Source RT-primer window; part of circular cDNA')
+    sc.anneal('opener',[Segment('23nt linearizer core',LINEARIZATION_PRIMER[:-4]),Segment('unpaired3prime tail',LINEARIZATION_PRIMER[-4:])],
+              to='window',pair=('23nt linearizer core','BamHI duplex site'),unpaired=('unpaired3prime tail',),
+              label='Source BamHI-site oligo; no extension assigned')
+    sc.mark('window','BamHI duplex site','BamHI GGATCC is within this paired core')
+    return sc
+
+
+def pcr_reference():
+    src=opening_reference()
+    geom=PCRGeometry.exact(src,PCRPrimer('source PE P7',PCR_PRIMERS[0],20),
+        PCRPrimer('source PE P5',PCR_PRIMERS[1],19),
+        statement='Conditional replicate1 cDNA reference opened only at designed BamHI site; actual internal RNA sites and occupied products unassembled.20nt/19nt inward source footprints checked.')
+    # The forward foot ends two bases before the L3-derived interval ends.
+    dna=list(linear_cdna());residual=dna[4].top[-2:]
+    f= [Segment('P7',P7,'p7',inferred=True),Segment('old PE P7 primer arm',PCR_PRIMERS[0][len(P7):],'r2',inferred=True)]
+    rparts=[Segment('P5',P5,'p5',inferred=True),Segment('P5 read1 primer arm',PCR_PRIMERS[1][len(P5):],'r1',inferred=True)]
+    product=Construct([*f,Segment('remaining copied L3',residual,inferred=True),dna[5],dna[0],dna[1],*complement_segments(rparts)],
+                      name='INFERRED — replicate1 conditional PCR product')
+    expected=geom.forward.sequence+src.top()[geom.forward_hit.end:geom.reverse_hit.start]+revcomp(geom.reverse.sequence)
+    if product.top().upper()!=expected.upper():raise ValueError('iCLIP reference loses primer, identifier or template contribution')
+    if {x.feature.id for x in product if x.feature}!={'iclip_umi','iclip_replicate'}:raise ValueError('iCLIP references must preserve both RT identifiers')
+    return product,geom
+
+
+def product_scene():
+    con,_=pcr_reference()
+    return Scene.duplex(list(con),unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),label='INFERRED — conditional PCR-library reference')
+
+
+def walkthrough():
+    initial=Scene();initial.strand('rna',[role('RNaseI-trimmed hnRNPC-bound RNA on beads')],label='Source post-IP material')
+    w=Workflow(MolecularState('0 · Post-IP hnRNP-C/RNA complexes',tuple(initial.rows())),track_graph=False)
+    def add(action,rows,name,note):w.react(action,rows,name=name,note=note)
+    add('1 · Dephosphorylate RNA and ligate the blocked L3 adapter',l3_scene().rows(),
+        'Source5′phosphate donor; protein-bound RNA3′OH acceptor class',
+        'SAP37°C10min, high-salt/PNK/ligase-buffer washes, then source RNA ligase16°C overnight. L3 retains its printed mixedU/T ordering and3′Puromycin block; the adapter5′phosphate joins RNA3′OH. Protein crosslink, RNA sequence and complete ligated occupancy remain unassembled; no full RNA polymer sugar assignment is inferred from a name.')
+    add('2 · Select protein–RNA bands and release peptide-bearing RNA',rt_binding().rows(),
+        'INFERRED — RNA–L3 context and source RT-primer footprint',
+        'Release in NuPAGE buffer70°C5min, gel electrophoresis/nitrocellulose/film, choose two source membrane fractions above40kDa. Each receives ProteinaseK55°C30min then PK/urea repeat, phenol/CHCl3 extraction and ethanol recovery. The selected replicate1 RT primer has3random bases plus CA experiment code and5′phosphate. Its terminal9nt binds an internal L3 interval, leaving the printed outerAG beyond that binding site; no terminal22nt perfect match is fabricated.')
+    add('3 · SSIII extends to the protein crosslink stop',_linear_scene().rows(),
+        'INFERRED — source primer-derived linear cDNA reference',
+        'RNA/primer/dNTP annealing70°C5min then42°C. SSIII42°C10min,50°C40min,55°C20min; hold4°C. The cDNA retains the complete RT primer, copies the upstream L3 interval and an unassigned RNA interval to crosslink stop. The focused cDNA reference does not establish exact peptide occupancy or quantitative truncation. Printed source volume inconsistencies remain stated below.')
+    add('4 · Digest RNA, then physically recover and size-select cDNA',_linear_scene().rows(),
+        'INFERRED — selected cDNA class; digestion and purification are separate',
+        '95°C2min then RNaseA37°C20min produces RNA fragments; ethanol recovery follows.6%TBE-urea gel selects100–175nt and175–350nt classes, recovered separately. No degradation fragment is silently removed before cleanup. This reference selects one class; the other fraction and residual material remain separate in the preparation graph.')
+    circle=circularize_ssdna(linear_cdna(),five_prime_phosphate=True)
+    add('5 · CircLigase closes the cDNA3′OH to its original5′P',circle.rows(),
+        'INFERRED — circular reference conserves the complete RT primer and RNA copy',
+        'CircLigaseII0.75µl with source buffer/MnCl2,60°C1h. Closure joins the RNA-copy end to the random-barcode end, bringing primer regions around a new circular junction. It does not delete the barcode or replace the RT primer with a modern iCLIP2 oligo. Closure yield and exact captured RNA sequence remain unassigned.')
+    add('6 · Anneal the BamHI-site oligo to the circular RT handle',bamhi_binding().rows(),
+        'Known local duplex reference; rest of circle outside this window',
+        'Add source linearizer and FastDigest buffer.95°C2min then70steps starting95°C1min with1°C reduction per cycle. The source linearizer has a23nt complementary core and an unpaired3′AAAA tail. That tail is retained; this is a restriction-site helper, not a polymerase primer extension step.')
+    opened=Scene();opened.strand('opened',list(opening_reference()),mod5='P',mod3='OH',label='INFERRED — designed-site single-opening reference')
+    add('7 · BamHI reopens the circle at its designed GGATCC site',opened.rows(),
+        'INFERRED — rotated strand reference; additional genomic sites unassembled',
+        'FastDigest BamHI3µl,37°C30min, then source ethanol recovery. Standard BamHI G^GATCC cut offsets1/5 come from the repository pinned restriction catalogue. Opening at that site rotates the same cDNA sequence, retaining both identifiers. Additional BamHI sites in the unknown captured RNA could produce other products; this conditional reference does not assume their universal absence. Complete short-opener cut fragments remain unassembled.')
+    add('8 · Add source paired-end PCR primers and amplify',product_scene().rows(),
+        'INFERRED — source-compatible two-ended PCR reference',
+        'One0.3µl paired-end primer mix plus10µl2×Immomix.95°C10min;35cycles95°C10s/65°C10s/72°C20s;72°C3min. On this reference source P7 primer has a20nt inward foot and P5 a19nt opposite foot;5′flowcell/read-primer portions begin as overhangs. Source primer/template contributions and preservation of the random barcode/CA identifier are checked. Actual complete occupied library products remain unassembled in the preparation graph.')
+    add('9 · Desalt and sequence a selected library contribution',product_scene().rows(),
+        'INFERRED — same prepared DNA reference; acquisition boundaries retained',
+        'MicrospinG25 desalting, then selected loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. Actual run-primer polymers and extra index-read mask remain unassigned; the inline random3/experiment2 are distinct from an invented Illumina sample index. Replicate2/identifier discrepancies remain stated below.')
+    return w
+
+
+def _linear_scene():
+    sc=Scene();sc.strand('cdna',list(linear_cdna()),mod5='P',mod3='OH',label='INFERRED — selected linear cDNA reference');return sc
 
 def protocol_graph():
     """Selected replicate-1 post-IP preparation; unknown products stay explicit."""
@@ -148,7 +257,9 @@ def render_page():
     g=protocol_graph()
     return assemble_page(g,(head('iCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>iCLIP</h1>',info('König et al. 2010, <a href="https://doi.org/10.1038/nsmb.1838">Nature Structural &amp; Molecular Biology</a>. Publisher Supplementary Methods governs this selected replicate-1 post-IP preparation.'),
     '<p>Recover crosslink-truncated cDNA by circularizing a phosphorylated RT-primer-derived molecule, reopening its internal BamHI site and amplifying with source Illumina primers. Upstream HeLa UV/RNase-I/hnRNP-C capture is represented by its actual post-IP material boundary.</p>',
-    info('INFERRED — the occupied RNA interval and source-derived cDNA reference are unassigned. Exact whole BamHI products, PCR binding sites and acquired sequencing-primer geometry remain unassembled; this is a source-supported preparation, not a complete base-by-base experimental construct.'),
+    info('INFERRED — the occupied RNA interval and source-derived cDNA reference are unassigned. Exact occupied BamHI/PCR products and acquired sequencing-primer geometry remain unassembled; conditional primer-footprint references below do not establish the whole preparation; this is a source-supported preparation, not a complete base-by-base experimental construct.'),
+    '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
+    panel(pcr_reference()[1].rows(),caption='INFERRED — source PCR feet and5′overhangs on the designed-site single-opening reference.'),
     '<h2>Source oligos</h2>',panel(l3_scene().rows(),caption='Source L3: 5′phosphate, mixed U/T notation and 3′Puromycin retained. Complete sugar partition is unassigned.'),
     '<p>Replicate-1 RT primer: <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer: <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7: <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5: <seq>'+PCR_PRIMERS[1]+'</seq></p>',
     '<h2>Read setup and identifiers</h2><p>The source reports Illumina GA2 sequencing with 54-nt reads. It uses a three-base random barcode and a two-base experiment identifier introduced in RT; this graph selects replicate 1 (CA). The source calls its PCR primers paired-end, which does not alone establish acquired Read 2. No separate index-read mask or exact sequencing-primer landing is invented.</p>',
@@ -159,6 +270,7 @@ def render_page():
 def selftest():
     from checks import Check
     c = Check()
+    pcr_reference();bamhi_binding();rt_binding()
     # Regression for the exact, non-terminal RT landing interval in the printed L3.
     expected = revcomp(L3.replace('U', 'T'))
     c('printed RT1 lands exactly within L3',
