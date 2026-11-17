@@ -3,11 +3,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,Construct,revcomp,MolecularState,Workflow,workflow_panel
+from protocol_model import role
 from nextera import ADAPTOR_S7,S7_RC
 from illumina import P7
 from rt import SMART_HANDLE
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 TITLE='PHOTON selected cell route'
 AUTHORITY='PublishedPMC12078482 Methods192–222/Fig1; publishedSI MOESM1/Table1 originalp6. Two originals, capped selected pass, not a full linked-source or absence audit.'
@@ -42,6 +43,94 @@ def local_interface():
     sc.ligation_end('adapter','adapter_tail',kind='splinted',polarity='3-prime',owner='adapter',text='SourceP7handle3prime beside uncagedRT5prime phosphate')
     sc.ligation_end('cdna','RT_handle',kind='splinted',polarity='5-prime',owner='substrate',text='SourcephotocleavedRT5primeP')
     return sc
+
+
+def rt_binding():
+    poly_t=TAIL[:-2]
+    if set(poly_t)!={'T'} or TAIL[-2:]!='VN':raise ValueError('Unexpected source oligo(dT) anchor')
+    sc=Scene();sc.strand('rna',[role('RNA body',inferred=True),Segment('polyA site','A'*len(poly_t),inferred=True)],label='INFERRED — minimal binding reference')
+    sc.anneal('rt',[Segment('dual-caged handle',ADAPTOR_S7,note='Four N-POM-dTs; not an available splint site before uncaging'),
+                   Segment('internal biotin dT','T',note='/iBiodT/'),Segment('polyT',poly_t),Segment('anchor','VN',placeholder=True)],
+              to='rna',pair=('polyT','polyA site'),unpaired=('dual-caged handle','internal biotin dT','anchor'),
+              mod5='Alexa546/iSpPC',label='Source NPOM-RT primer')
+    return sc
+
+
+def cdna_class(*,uncaged=False,ligated=False,switched=False,random=False):
+    parts=[]
+    if ligated:parts=[Segment('P7 PCR arm',P7,'p7',inferred=True),Segment('ligation tail',P7_TAIL,inferred=True)]
+    parts += [Segment('RT handle',ADAPTOR_S7,'s7',inferred=True,note='N-POM sites uncaged' if uncaged or ligated else 'Four N-POM-dTs, not an available splint site'),
+              Segment('internal biotin dT','T',inferred=True,note='Original primer /iBiodT/; not copied as biotin by PCR'),
+              Segment('random priming N6' if random else 'oligo(dT) anchor','N'*6 if random else TAIL,placeholder=True,inferred=True),
+              role('RNA-derived cDNA / switch' if switched else 'continuing cDNA',inferred=True)]
+    if switched:parts.append(Segment('copied TSO DNA',revcomp(SMART_HANDLE+'GAAT'),'tso',inferred=True))
+    sc=Scene();sc.strand('cdna',parts,mod5='' if ligated else 'P' if uncaged else 'Alexa546/iSpPC',label='INFERRED — '+('random-primed' if random else 'polyA-primed')+' cDNA class')
+    return sc
+
+
+def primer_reference(*,random=False):
+    con=Construct(list(cdna_class(ligated=True,switched=True,random=random).strands['cdna'].segs))
+    geom=PCRGeometry.exact(con,PCRPrimer('PCR_P7',P7,len(P7)),PCRPrimer('PCR_TSO',SMART_HANDLE,len(SMART_HANDLE)),
+        statement='Conditional source-ended WTA reference only; actual complete RNA/switch/occupied photoproducts unassembled.')
+    expected=geom.forward.sequence+con.top()[geom.forward_hit.end:geom.reverse_hit.start]+revcomp(geom.reverse.sequence)
+    if con.top()!=expected:raise ValueError('PHOTON reference loses a source primer/template contribution')
+    return con,geom
+
+
+def amplified_scene():
+    con,_=primer_reference()
+    # The molecular bases are copied; /iBiodT/ itself is not copied to new DNA.
+    return Scene.duplex(list(con),unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),label='INFERRED — WTA DNA reference')
+
+
+def kit_library_class(*,cut=False):
+    sc=Scene()
+    if cut:
+        sc.strand('left',[role('one kit arm',inferred=True),role('target-derived left fragment',inferred=True)],label='Source DASH cut class; geometry unassembled')
+        sc.strand('right',[role('target-derived right fragment',inferred=True),role('opposite kit arm',inferred=True)],label='Other cut product; no perfect depletion implied')
+        sc.strand('uncut',[role('uncut library molecules',inferred=True)],label='Remaining copresent class')
+    else:sc.strand('library',[role('kit library arms / RNA-derived fragment / indexes',inferred=True)],label='INFERRED — Nextera XT library class')
+    return sc
+
+
+def walkthrough():
+    sc=Scene();sc.strand('rna',[role('RNA in prepared HeLa stress-granule sample')],label='Source prepared cells')
+    w=Workflow(MolecularState('0 · Prepared HeLa stress-granule sample',tuple(sc.rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    add('1 · Fix, permeabilize and prime RNA in situ',rt_binding(),
+        'INFERRED — oligo(dT) minimum binding reference',
+        'Fix0.4%PFA10 min at room temperature and wash3×PBS. Permeabilize0.5%Triton/0.4 U/µl RNase inhibitor15 min and wash3×PBS. Both0.5 µM NPOM-RT and0.5 µM NPOM-RT-Random are supplied: oligo(dT) binds poly(A), randomN6 primes other RNA sites. N6 is priming degeneracy, not a declared UMI. The caged5′handle and internal biotin-dT are distinct from the RNA-priming tail.')
+    add('2 · Reverse transcribe in the dark',cdna_class(),
+        'INFERRED — representative polyA-primed cDNA; random-primed class copresent',
+        'Maxima RT10 U/µl,1 mM dNTPs and0.4 U/µl RNase inhibitor:30 min at room temperature on a shaker, then37°C overnight, protected from light. The5′fluorophore/PC cap and four N-POM-dTs keep the cDNA handle caged; they do not prevent the separate3′priming tail from starting RT. No TSO is added at this first RT and no RNA-removal step is inferred from this cDNA-focused view.')
+    add('3 · Uncage selected ROIs by405nm illumination',cdna_class(uncaged=True),
+        'INFERRED — exposed5′phosphate and restored splint-binding dTs',
+        'For the selected cell nucleoli/SG route use2.5 mW and100 µs dwell. This differs from ovarian GC settings37.5 mW/300 µs and the separate25 mW characterization experiment. Light removes the fluorophore/PC cap and uncages four N-POM-dTs, restoring pairing. Yield and intact/off-target classes are unassigned, not perfect spatial exclusion.')
+    add('4 · Release nucleic acids before splinted ligation',cdna_class(uncaged=True),
+        'INFERRED — recovered cDNA class; RNA/carryover retained as unknown',
+        'Proteinase K1:50 in50 mM Tris pH8/50 mM NaCl/0.2%SDS,55°C30 min in dark, then NucleoSpin Gel/PCR Clean-up XS. In this protocol ligation follows extraction, unlike protocols that ligate directly on the slide. Biotin is already on the RT primer, not on the incoming P7 handle.')
+    add('5 · Align the P7-handle3′end beside uncaged cDNA5′P',local_interface(),
+        'Known source local splinted nick; remaining cDNA unassembled',
+        'Prepare a50 µl stock from10 µM Splint and10 µM P7 handle inSTE;95°C2 min and cool to20°C at1°C/min. Transfer only10 µl to the cDNA. Incubate30 min at room temperature in47.5 µl ligase-buffer/RNase-inhibitor mix before adding2.5 µl T4 ligase; then another30 min at room temperature in dark. Two15nt splint arms compute the nick alignment.')
+    add('6 · Ligate, dilute and capture through internal biotin',cdna_class(uncaged=True,ligated=True),
+        'INFERRED — P7-ligated cDNA reference; unligated biotin species may copurify',
+        'Add50 µl water to the50 µl ligation, then100 µl resuspended C1 beads in2×binding buffer. Rotate60 min at room temperature in dark, magnetically remove supernatant, wash3×B&W-T plus RNase inhibitor and1×STE plus inhibitor. Biotin capture alone cannot distinguish all ligated from unligated RT-derived species; subsequent PCR needs the introduced P7 arm. No complete selectivity or recovery is assumed.')
+    add('7 · Continue cDNA synthesis and template switching on beads',cdna_class(uncaged=True,ligated=True,switched=True),
+        'INFERRED — conditional two-ended cDNA reference',
+        '50 µl mix with Maxima RT10 U/µl,1 mM dNTPs and2.5 µM TSO: rotate30 min at room temperature in dark, then42°C90 min at300 rpm; resuspend every30 min. TSO ends rGrGrG and supplies the opposite PCR arm. RNA/switch occupancy and the precise terminal-transfer junction are unassembled. Wash beads3×STE before PCR.')
+    add('8 · Five-cycle Q5 amplification; measure an analytical aliquot',amplified_scene(),
+        'INFERRED — both source PCR primer footprints checked',
+        '55 µl Q5 Hot Start mix with0.45 µM each PCR_TSO/PCR_P7:98°C30 s;5 cycles98°C10 s/65°C30 s/72°C3 min;72°C5 min. PCR copies biotin-containing primer DNA as ordinary sequence, not the biotin modification. Take2.5 µl supernatant into7.5 µl separate SYBR/Q5 qPCR mix. The analytical material is not returned to production; choose additional cycles at one-third saturated signal.')
+    add('9 · Continue the retained reaction, recover WTA and make kit library',kit_library_class(),
+        'INFERRED — historical Nextera XT interface, not a reconstructed adapter product',
+        'Return the original five-cycle reaction for the selected extra cycles; do not add a second fresh polymerase dose. Magnetically collect supernatant,0.8×AMPure cleanup and a separate Qubit assay. Use source Nextera XT FC-131-1024 instructions,0.7×SPRI Select, then TapeStation. Whole loaded adapters/index primers, initial Tn5 products and final read footprints remain unassembled; source P7/PCR_TSO arms do not establish final kit index assignments.')
+    add('10 · DASH targets unwanted library molecules',kit_library_class(cut=True),
+        'INFERRED — cut and uncut molecule classes; guide coordinates unassembled',
+        'For this selected SG route prepare crRNA:tracrRNA duplexes and Cas9 RNP.20 µl10 nM library plus70 µl RNP plus10 µl10×Cas9 buffer,37°C60 min. Sequence-targeted cleavage is molecular fragmentation, not instantaneous physical removal. The displayed fragments are role-level classes, not invented guide sequences/cut sites. The mitochondrial SEQuoia depletion alternative is not merged into this route.')
+    add('11 · Release Cas9, clean and sequence the retained library mixture',kit_library_class(cut=True),
+        'INFERRED — actual cleanup follows cleavage; residual fragments unquantified',
+        'Add1 µl Proteinase K,56°C10 min, then0.8×SPRI Select. Cleanup need not eliminate every cut fragment. Use a separate final TapeStation assay; source acquisition is NextSeq2000 or NovaSeqXPlus, exact read/index mask unassigned. The spatial ROI is selected by illumination; computational read filtering is a different operation.')
+    return w
 
 def unknown():
     sc=Scene();sc.strand('unknown',[Segment('unknown','[unassembled]',placeholder=True)]);return sc
@@ -113,6 +202,7 @@ def protocol_graph():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
+    primer_reference();primer_reference(random=True);rt_binding()
     c('WholeP7handle',seq('p7handle'),'CAAGCAGAAGACGGCATACGAGATCCCATGATCGTCCGA')
     c('WholeSplint',seq('splint'),'CCGAGCCCACGAGACTCGGACGATCATGGG')
     c('WholeTSO',seq('tso'),'AAGCAGTGGTATCAACGCAGAGTGAATGGG')
@@ -147,6 +237,9 @@ def render_page():
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
     content=[head('PHOTON'),'<main class="wrap" data-protocol-complete="true"><h1>'+'PHOTON'+'</h1><p>'+'Photocaged reverse-transcription primers allow spatial illumination to select handles for cDNA recovery. Subsequent splinted ligation and template switching produce a source-qualified sequencing preparation from the selected regions.'+'</p><p><a href="'+'https://doi.org/10.1038/s41467-025-59801-3'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),'<h2>Preparation</h2><ol>'+'<li>Start with prepared HeLa stress-granule samples. Fix, permeabilize and reverse transcribe in the dark using dual-caged oligo(dT) and random primers.</li><li>Illuminate selected regions at 405 nm, release nucleic acids and add a source-prepared splint/P7 handle. Take 10 µl from the 50 µl adapter stock.</li><li>Capture biotin-containing material on C1 beads and continue cDNA extension/template switching. Amplify five cycles; use a separate 2.5 µl analytical qPCR aliquot to choose additional cycles for the retained reaction.</li><li>Quantify recovered WTA by Qubit, then apply the historical Nextera XT interface, clean up and assess the library by TapeStation. The selected stress-granule route applies DASH, proteinase K and cleanup, followed by a separate final TapeStation assay before sequencing.</li>'+'</ol>','<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Caged RT primers', 'Source Alexa546/photocleavable 5′ linker, four N-POM-caged thymidines and internal biotin-dT. Photoproduct occupancy and whole copied molecules remain unassembled.'), ('Splint and P7 handle', 'Whole source oligos support a computed local nick beside the uncaged RT 5′ phosphate. This does not reconstruct the complete cDNA.'), ('Random N6', 'A source priming class, not a declared UMI.'), ('Historical finishing', 'Nextera XT and DASH source interfaces; whole kit adapters, guide sequences and exact read landing remain unassembled.')))]
+    content.extend([caveat('INFERRED — visible intermediate references use source ends with unassigned RNA/switch intervals. Whole photoproduct occupancy, Tn5/kit endpoints and DASH guide/cut geometry remain unassembled.'),'<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),panel(primer_reference()[1].rows(),caption='INFERRED — source P7 and TSO PCR footprints on the conditional WTA reference.')])
+    from html import escape
+    content.append('<h2>Source oligo orders</h2>'+table(('Oligo','Written5′to3′'),[(name,'<code>'+escape(order)+'</code>') for name,order in [('NPOM-RT',RT_WRITTEN+POLYT_WRITTEN),('NPOM-RT-Random',RT_WRITTEN+'NN NNN N'),('Splint',SPLINT),('P7 handle',seq('p7handle')),('TSO',SMART_HANDLE+'GAATrGrGrG'),('PCR_TSO',seq('pcr_tso')),('PCR_P7',seq('pcr_p7'))]]))
     content.append(panel(local_interface().rows(),caption='Source-known splinted handle interface; remaining cDNA and sealed product unassembled'))
     content.extend(['<h2>Read setup</h2><p>'+'NextSeq 2000 or NovaSeq X Plus. Exact run cycles, index members and full read masks are unassigned. The source spatial region is a physical illumination selection, not a post-sequencing computational filter.'+'</p>','<h2>Source limits</h2><p>'+'This page starts from prepared HeLa stress-granule samples; upstream induction/imaging-probe manufacture is outside this boundary. It follows published Methods192–222 and SI1 Table1. Other tissue/ROI illumination settings and the mitochondrial SEQuoia alternative are separate source choices. Full occupied RT/TSO/kit molecules and quantitative photolysis/selection remain unresolved.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details></main>'])
     return assemble_page(g,content)

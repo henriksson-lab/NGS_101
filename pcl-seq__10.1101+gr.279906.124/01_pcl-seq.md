@@ -48,3 +48,36 @@ The public schematic covers the selected published preparation through its physi
 Methods195/199literal0.3MdNTPsand16750percentdextransulfateretainedwithoutmM/currentkitrepair. FullPCchemistry/occupiedjunctions/linkersugarpartitionunknown. Full occupied molecular products, primer landing and unspecified read masks remain unassembled rather than silently supplied from another method or current kit.
 
 Source RT and template-switching supplies expose Maxima, dNTPs, RNase inhibitor and buffer functions. Source KAPA amplification supplies expose polymerase, dNTP and buffer functions without extra additions or a new formulation claim. Both source 0.3 M dNTP statements remain literal; whole stock packaging and concentration convention stay unresolved.
+
+
+## 2026-11-17 — visible fresh-frozen molecular walkthrough
+
+🟢 Re-read published PMC12401048 main Fig. 2 and fresh-frozen Methods (text
+159–201), then inspected Supplemental Table 2 in the rendered original, PDF p.10.
+The mandatory primer scraper was rerun; its split adapter rows were checked against
+that original table rather than treated as whole orders. Two originals inspected;
+this is a capped presentation pass, not a complete missing-information audit.
+
+The public page now connects RT-PC hybridization, first RT, background blocking,
+ROI uncaging, local splinted biotin-adapter ligation, release/capture, bead-bound
+second RT/template switching, ISPCR, Tn5A and P7xx/S5xx amplification in eleven
+visible molecular steps. It retains the actual release/wash collections and the
+distinction between the inline sample/replicate code, seven-base UMI and later
+six-/eight-base sequencing indexes. The adjacent V is not silently made an eighth
+UMI base. Literal mixed U/T Linker ordering and published concentration wording
+remain unchanged.
+
+🟡 Conditional end references now check both inward ISPCR sites for one physical
+primer species and the P7xx/S5xx footprints on an adapter-retaining later fragment.
+The former uses source adapter–RT prefix and the copied TSO DNA handle/GAAT,
+leaving the RNA-derived/switch interval unassigned. The latter retains the source
+ME-long extra AG beyond the fourteen-base S5 foot; it is not normalized to a
+canonical Nextera arm. Source primer/template contributions are enforced in the
+constructors, and all four identifier identities survive into the indexed reference.
+PCR copies DNA sequence, not the original adapter's biotin modification.
+
+These expected references are explicitly inferred and do not replace the actual
+preparation graph's unassembled occupied cDNA, background-blocking, first Tn5
+integration or gap-fill states. Actual index members, RNA sequences and run masks
+are unassigned. No complete absence claim or complete molecular validation follows
+from this pass. FFPE pretreatment remains a distinct branch.

@@ -252,6 +252,21 @@
         "Texts of refs 17 and 28 (citation context only)"
       ],
       "verification": "selftest 5 checks pass; build_page writes ch-atac-seq.html; lint_pairing 0 problems; check_chemistry 18 steps established=2/conditional=0/unresolved=18/contradictory=0; source guard 3 exact checked, 0 failed, 2 inputs without exact states; build_docs note rebuilt; audit_protocol_sources --check pass"
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Published CH-ATAC selected molecular presentation pass; two originals, not full absence review.",
+      "locations": "PublishedSTARMethods1834\u20131863/1884\u20131888, actualPDFp24/e4; publishedTable1common and representativeTn5/HY/P7rows; mandatory scraper rerun.",
+      "findings": "Nine visible steps, computed three-strand HY capture versus free-HY/blocker species, structured source barcode features and conditional filled-end PCR references. Overlap compatibility distinguished from enzyme validation; source discrepancies retained.",
+      "deferred": [
+        "Exact occupied initial Tn5/gap-fill/ligation trajectory",
+        "Actual custom TM primer polymers and index acquisition programme",
+        "MGI selected circle strand/junction and DNB structure"
+      ],
+      "verification": "5 source-boundary checks pass; references build with enforced contributions; pairing0; source guard no failures."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",

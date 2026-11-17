@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import ch_atac as C
 import seqprimers as sp
-from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels
+from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels, workflow_panel
 from page import head, info
 
 OUT = HERE.parent / "ch-atac-seq.html"
@@ -40,7 +40,10 @@ def render() -> str:
         '<h2>Key oligos</h2>',
         info('Supplementary Table 1 writes the indexed Tn5 oligo as <code>A*AGCAGTGG&hellip;</code> with <code>*:Phosphorthioate</code>: the <code>*</code> marks a phosphorothioate <i>bond</i> between the first two bases, so the oligo is 52 bases beginning with the 23-nt SMART handle. The table also marks the PCR P5 primer and the Tn5 ME oligo 5′-phosphorylated. Bonds and 5′ groups are not drawn as bases.'),
         '<seq>', oligos, '</seq>',
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        info('INFERRED — intermediate end-composition references below are computed from the source oligos and reported reactions. The full occupied Tn5 gap/ligation trajectory and MGI circularization/DNB products remain unassembled; primer-compatible ends do not establish those reactions.'),
+        '<h2>Preparation, molecule by molecule</h2>',workflow_panel(C.walkthrough()),
+        panel(C.library_pcr_reference().rows(),caption='INFERRED — source PCR feet and5′overhangs checked on the conditional pre-PCR reference.'),
+        '<details><summary>Full split-pool preparation graph</summary>',protocol_graph_panels(graph, cls="long"),'</details>',
         '<h2>Molecular details</h2>',
         '<h3>(1) Tagment with indexed-handle and Primer-C transposomes</h3>',
         info('Productive fragments receive the SMART handle and Tn5 barcode at one end, and s7 from Primer C at the other.'),
@@ -48,9 +51,9 @@ def render() -> str:
         info('A pre-annealed HY duplex uses its SMART-handle overhang to capture the indexed Tn5 end. The HY head supplies s5. Supplementary Table 1 lists <code>Block_tail_primer_oligo</code> (the bare 23-nt SMART handle) to &ldquo;block free annealing hybridization primers&rdquo;; the STAR Methods hybridize at 37 &deg;C for 90 min and then block in each well (30 min, 37 &deg;C) before pooling.'),
         '<h3>(3) Fill, amplify and add MGI ends</h3>',
         info('The STAR Methods treat the pooled nuclei with T4 polynucleotide kinase and ATP (37 &deg;C, 30 min), re-split them into the final wells, and add a gap-fill mix of T4 DNA polymerase, dNTP and Ampligase DNA ligase (37 &deg;C, 60 min). Proteinase K/SDS lysis (55 &deg;C, 15 min) and a Tween quench follow, then KAPA HiFi PCR in the same well: 72 &deg;C 5 min, 98 &deg;C 3 min, 12 cycles of 98/65/72 &deg;C. Which gaps and nicks the ligase seals is worked out from the oligo layout; the paper does not draw the junctions.'),
-        panel([*duplex.rows(), *annotation_rows(lib)], cls="small", caption="Final DNBSEQ library assembled from Supplementary Table 1. The HY/Tn5 junction is the unique 23-nt overlap between the reverse complement of Barcoded_HY_oligo and the indexed Tn5 transfer strand, computed by ch_atac.hy_tn5_junction(); only the genomic insert is a placeholder."),
+        panel([*duplex.rows(), *annotation_rows(lib)], cls="small", caption="Final DNBSEQ library assembled from Supplementary Table 1. The expected HY/Tn5 junction is the unique 23-nt overlap between the reverse complement of Barcoded_HY_oligo and the indexed Tn5 transfer strand, computed by ch_atac.hy_tn5_junction(); the genomic insert is illustrative, and overlap compatibility alone does not reconstruct the initial enzymatic junctions."),
         sp.section(lib, C.SEQ_PRIMERS, heading="Sequencing",
-                   intro='The PCR library is circularized with a VAHTS Circularization Kit for MGI, made into DNA nanoballs and sequenced on DNBSEQ-T7. The STAR Methods print &ldquo;100 cycles of read1 with dark reaction from 11-33, 44-62, 100 cycles of read2&rdquo;. Those windows fall on the shared handle (11&ndash;33) and on the mosaic end (44&ndash;62) of the modelled Read 1, after the HY barcode (1&ndash;10) and Tn5 barcode (34&ndash;43). The paper calls its primers &ldquo;custom TM (Tn5 modified) sequencing primers&rdquo; but does not print their bases. The standard Nextera primers are therefore placed here by computation, not transcription. The 10-cycle index read follows from the 10-nt i7, not from a printed cycle count.',
+                   intro='The PCR library is circularized with a VAHTS Circularization Kit for MGI, made into DNA nanoballs and sequenced on DNBSEQ-T7. The STAR Methods print &ldquo;100 cycles of read1 with dark reaction from 11-33, 44-62, 100 cycles of read2&rdquo;. Those windows fall on the shared handle (11&ndash;33) and on the mosaic end (44&ndash;62) of the modelled Read 1, after the HY barcode (1&ndash;10) and Tn5 barcode (34&ndash;43). The paper names &ldquo;custom TM (Tn5 modified) sequencing primers&rdquo;; their exact polymers remain unassembled in this model. Standard Nextera placements below are computational references. The 10-cycle index read follows from the 10-nt i7, not from a printed cycle count.',
                    required_roles=("Read 1", "Index 1 (i7)", "Read 2"),
                    read_lengths={"Read 1": 100, "Index 1 (i7)": 10, "Read 2": 100},
                    show_read_content=True),

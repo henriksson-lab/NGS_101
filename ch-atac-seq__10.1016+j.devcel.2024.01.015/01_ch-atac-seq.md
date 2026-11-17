@@ -391,3 +391,35 @@ reported `inputs without exact states` rather than a failure. The error surfaced
 re-reading the table's Modification column and counting the oligo against
 `Block_tail_primer_oligo`. The two MGI PCR primers now carry exact graph states, so the
 guard does check those two against the table text.
+
+
+## 2026-11-17 — visible molecular preparation and computed HY binding
+
+🟢 Re-read the defining published article's STAR Methods, Library construction and
+MGI sequencing (text1834–1863/1884–1888); inspected actual PDFp24/e4 to distinguish
+µl/µM from the text extraction's ml/mM. Read the original Supplementary Table1
+common primers and representative indexed Tn5/HY/P7 rows. Mandatory scraper rerun.
+This two-original capped pass does not certify a complete review or source absence.
+
+The page now has nine connected visible molecular steps instead of relying on a
+split-pool graph with unnamed mixtures. Source HY head, barcoded HY oligo and
+indexed SMART handle are aligned with Scene pairing. A separate blocker-bound
+free-HY species shows that the SMART blocker competes for the same overhang;
+it is not added on top of the occupied capture handle. The source Tn5 and HY
+oligos now carry the same structured cell-identifier metadata as the final library.
+The first A*A phosphorothioate bond is a bond, not a terminal phosphate or extra A.
+
+🟡 Conditional filled-end and indexed reference duplexes preserve the expected
+source-overlap order without claiming that overlap compatibility alone establishes
+physical enzyme products. Actual source PCR primers are checked against the
+pre-PCR reference, so their MGI/index portions begin as5′overhangs rather than
+appearing as pre-existing primer-binding sites. The reference constructors enforce
+source primer/template contribution. Initial Tn5 gaps, Ampligase nick selection,
+whole occupied intermediate products and MGI circular/DNB products remain
+unassembled. The final linear PCR reference does not pretend to draw the DNB.
+
+The full split-pool graph remains expandable. Both pre-existing published
+PCR-index-count and nuclei-loading-range discrepancies remain public. Actual
+custom TM sequencing-primer polymers and the acquired index-read programme are
+model limits; standard Nextera placements and a10nt molecular index width do not
+establish those acquisition details. No new missing-information claim is made.

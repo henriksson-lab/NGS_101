@@ -4,7 +4,8 @@ from __future__ import annotations
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Segment, Scene, feature, revcomp, MolecularState, Workflow
+from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -31,8 +32,8 @@ def indexed_tn5_transfer() -> list[Segment]:
     (Confirmed inside the same table: `Barcoded_HY_oligo_*` opens with
     `ACTCTGCGTTGATACCACTGCTT`, the 23-nt reverse complement of that handle.)
     """
-    return [seg("SMART handle", rt.SMART_HANDLE, "tso"),
-            seg("Tn5 barcode", TN5_BARCODE, "cbc"),
+    return [seg("SMART handle", rt.SMART_HANDLE, "tso", note="Source first A*A bond phosphorothioate; not a 5prime group"),
+            seg("Tn5 barcode", TN5_BARCODE, "cbc", feature=feature("cell_tn5", "cell_barcode", "combinatorial", group="cell_id", part="Tn5")),
             seg("mosaic end", nx.ME, "me")]
 
 
@@ -46,9 +47,95 @@ def hy_head() -> list[Segment]:
 
 def barcoded_hy() -> list[Segment]:
     return [seg("SMART-handle reverse complement", revcomp(rt.SMART_HANDLE), "tso"),
-            seg("HY barcode", HY_BARCODE, "cbc"),
+            seg("HY barcode", HY_BARCODE, "cbc", feature=feature("cell_hy", "cell_barcode", "combinatorial", group="cell_id", part="HY")),
             seg("HY-head reverse complement", revcomp(nx.ADAPTOR_S5), "s5")]
 
+
+
+def hy_complex(*,capture=False,block=False):
+    """Source HY duplex, optionally paired to one source SMART handle.
+
+    Binding is computed; unmodelled genomic ends, Tn5 gaps and occupancy are not
+    supplied by this local window. The blocker and capture are separate classes.
+    """
+    if capture and block:raise ValueError('Capture and blocker compete for the same HY overhang')
+    sc=Scene();sc.strand('hy',barcoded_hy(),label='Source barcoded HY oligo')
+    sc.anneal('head',[seg('HY head',nx.ADAPTOR_S5,'s5')],to='hy',
+              pair=('HY head','HY-head reverse complement'),label='Source HY head')
+    if capture:
+        sc.anneal('transfer',indexed_tn5_transfer(),to='hy',
+                  pair=('SMART handle','SMART-handle reverse complement'),
+                  label='Source indexed Tn5 handle; DNA continuation omitted')
+    if block:
+        sc.anneal('block',[seg('SMART blocker',rt.SMART_HANDLE,'tso')],to='hy',
+                  pair=('SMART blocker','SMART-handle reverse complement'),label='Source free-HY blocker')
+    return sc
+
+
+def loaded_adapter_inventory():
+    sc=Scene();sc.strand('indexed',indexed_tn5_transfer(),label='Indexed Tn5 transfer')
+    sc.anneal('short',[seg('short ME',nx.ME_RC,'me')],to='indexed',pair=('short ME','mosaic end'),mod5='P',label='Source ME complement')
+    return sc
+
+
+def filled_reference(*,indexed=False):
+    """Expected molecular ends, not a simulation of undisclosed gaps or nicks."""
+    source=list(final_library())
+    if indexed:return Construct([Segment(x.name,x.top,x.tag,x.placeholder,True,feature=x.feature) for x in source])
+    # Remove the outer MGI arms and final PCR index; retain both binding arms.
+    return Construct([Segment(x.name,x.top,x.tag,x.placeholder,True,feature=x.feature)
+                      for x in source[1:-2]])
+
+
+def filled_scene(*,indexed=False):
+    c=filled_reference(indexed=indexed)
+    return Scene.duplex(list(c),label='INFERRED — '+('indexed DNA reference' if indexed else 'filled end reference'))
+
+
+def library_pcr_reference():
+    con=filled_reference()
+    geom=PCRGeometry.exact(con,PCRPrimer('MGI P5 primer',MGI_P5+nx.S5,len(nx.S5)),
+        PCRPrimer('indexed MGI P7 primer',MGI_P7+I7_OLIGO_INDEX+nx.S7,len(nx.S7)),
+        statement='Conditional pre-PCR filled-end reference; both source3prime feet and5prime overhangs checked without assigning initial Tn5 gap/ligation products.')
+    wanted=geom.forward.sequence+con.top()[geom.forward_hit.end:geom.reverse_hit.start]+revcomp(geom.reverse.sequence)
+    if wanted.upper()!=filled_reference(indexed=True).top().upper():
+        raise ValueError('CH-ATAC reference loses a source primer/template contribution')
+    return geom
+
+
+def walkthrough():
+    sc=Scene();sc.strand('dna',[role('nuclear genomic DNA')],label='Input nuclei')
+    w=Workflow(MolecularState('0 · Isolated nuclei',tuple(sc.rows())),track_graph=False)
+    def add(action,state,name,note):w.react(action,state.rows(),name=name,note=note)
+    add('1 · Prepare indexed transposomes and split nuclei',loaded_adapter_inventory(),
+        'Source first-round adapter inventory; active transposome not drawn',
+        'Four96-well plates supply384 distinct Tn5-index wells. Anneal the indexed transfer oligo and Primer C with source5′phosphorylated ME complement at95°C2 min, cool to10°C at0.1°C/s, load Tn5 at30°C60 min. This local duplex shows the indexed transfer type; Primer C is the other source end type. The indexed oligo starts A*AG, with a phosphorothioate bond after its first A; it is not an extra base or5′phosphate.')
+    tagged=Scene();tagged.strand('end',[*indexed_tn5_transfer(),role('genomic continuation / Tn5 junction',inferred=True)],label='INFERRED — indexed-end reference')
+    add('2 · Tagment in each first-round well',tagged,
+        'INFERRED — first barcode-bearing end class; exact gaps unassembled',
+        'Tagment55°C30 min, then ice5 min. Source23 µl nuclei plus2 µl indexed Tn5 per well. Productive end classes have indexed SMART/Tn5-barcode at one end and Primer-C s7 at the other. This is an end-composition reference, not a reconstructed first integration/gap-fill reaction. Same-ended molecules are not assumed physically removed or absent.')
+    add('3 · Pool, wash and split into768 HY wells',tagged,
+        'INFERRED — same first-round DNA class in redistributed nuclei',
+        'Pool the first-round wells, pellet500×g5 min, wash twice and resuspend in hybridization buffer. Redistribute to eight96-well plates;8 µl nuclei and2 µl25 µM preannealed HY duplex per well. Pooling changes the population, not the barcode already attached to a molecule. The shown first-round barcode is one representative, not a barcode assigned to every nucleus.')
+    add('4 · Capture the first handle with a second barcode duplex',hy_complex(capture=True),
+        'Known local three-strand binding reference; genomic continuation omitted',
+        'Hybridize37°C90 min. The barcoded HY oligo pairs the HY head through its3′34nt arm and pairs the SMART handle through its5′23nt arm, leaving its10nt barcode between them. Scene computes all three source-strand alignments. The HY barcode is copied in reverse-complement orientation into the drawn sequencing strand; neither barcode is an RNA UMI.')
+    add('5 · Block free HY duplexes before pooling',hy_complex(block=True),
+        'Separate unbound-HY class; not blocker added to the occupied capture site',
+        'Add0.5 µl100 µM Block_tail_primer_oligo,37°C30 min. The SMART-only blocker can occupy the free HY23nt overhang. It is a separate molecular class from the captured three-strand reference above. Then pool, pellet and wash nuclei twice. Neither blocking nor washing establishes perfect specificity or quantitative removal.')
+    add('6 · PNK in the pool; split again into PCR wells',hy_complex(capture=True),
+        'Source local binding reference retained; exact phosphorylated ends unassembled',
+        'T4 PNK plus ATP,37°C30 min; stop with ice-cold OMNI-ATAC wash buffer, filter40 µm, pellet and remove supernatant. Redistribute into one or more96-well plates at8 µl/well. The source does not establish the whole occupied end map in this model; no particular nick is silently declared healed. Source loading-range and PCR-index-count discrepancies remain stated above.')
+    add('7 · Gap-fill and ligate, then lyse nuclei',filled_scene(),
+        'INFERRED — conditional filled, mixed-end DNA reference',
+        'Add2 µl gap-fill mix containing Ampligase, T4 DNA polymerase, dNTPs and buffer;37°C60 min. The unique23nt HY/Tn5 overlap yields this expected end order, but does not prove a complete enzyme trajectory or every nick/gap fate. Lyse with Proteinase K/SDS55°C15 min, then the source-printed10%Tween-10 quench. Opposite s7 derives from Primer C; this is not an additional barcode-writing round.')
+    add('8 · Add MGI arms and final-well index by PCR',filled_scene(indexed=True),
+        'INFERRED — source-primer-compatible indexed reference',
+        'Use5′phosphorylated MGI-P5+s5 primer and MGI-P7+10nt index+s7 primer with KAPA HiFi. The3′s5/s7 portions bind; the MGI arms/index begin as5′overhangs.72°C5 min,98°C3 min;12 cycles98°C10 s/65°C15 s/72°C1 min;72°C5 min,4°C hold. Both primer/template contributions are checked on the conditional filled-end reference. Pool products and purify0.5–1.0×VAHTS DNA Clean Beads; quantify dsDNA.')
+    add('9 · Circularize and make DNBs for DNBSEQ-T7',filled_scene(indexed=True),
+        'INFERRED — same PCR DNA reference; kit circle/DNB products unassembled',
+        'The source uses VAHTS Circularization Kit for MGI followed by DNA nanoballs. The exact selected circular strand, junction and DNB architecture are not reconstructed by this linear library view. Read1 uses100cycles with dark windows11–33 and44–62, then Read2 100cycles. The10nt final index is a molecular width, not a source-transcribed index-read programme. Standard Nextera primer placements below are computational references; actual custom TM primer polymers remain unassembled.')
+    return w
 
 SEQ_PRIMERS = (sp.NEXTERA["R1"], sp.NEXTERA["I1"], sp.NEXTERA["R2"])
 
@@ -58,8 +145,8 @@ def hy_tn5_junction() -> str:
 
     `revcomp(Barcoded_HY_oligo)` reads `s5 · ME · HY-barcode' · SMART handle` and the
     indexed Tn5 transfer strand reads `SMART handle · Tn5 barcode · ME`. Their maximal
-    overlap is the shared handle, so the order of the P5-side segments in the filled-in
-    library follows from the oligo table alone and is not an inference. Raises if the
+    overlap is the shared handle, so the order in a conditional filled-in P5-side reference can be computed.
+    Matching overlap does not prove the occupied intermediate or the exact enzyme trajectory. Raises if the
     overlap ever stops being unique or stops being the handle.
     """
     hy_top = revcomp("".join(s.top for s in barcoded_hy()))
@@ -117,7 +204,7 @@ READ_RECIPE = ("The defining STAR Methods print the DNBSEQ-T7 recipe: 100 cycles
                "after circularization with a VAHTS Circularization Kit for MGI and DNB "
                "preparation. Those dark windows match the modelled read 1 (HY barcode 1-10, "
                "shared handle 11-33, Tn5 barcode 34-43, mosaic end 44-62). The custom TM "
-               "sequencing primer bases are not printed: the Nextera primers drawn here are "
+               "sequencing primer polymers remain unassembled in this model: the Nextera primers drawn here are "
                "placed by computation on the modelled library, and the 10-cycle index read "
                "follows from the 10-nt i7 rather than from a printed cycle count.")
 

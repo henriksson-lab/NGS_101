@@ -63,6 +63,21 @@
       ],
       "oligo_scraper": "Previous mandatory same-bundle scraper and original table-image checks retained; no changed base or modification introduced.",
       "verification": "27focusedPASS/normalgate0/buildPASS/pairing0; combined3sourceguard/chemistry refreshed, no wholechemicalvalidationclaim."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "scope": "Capped published fresh-frozen presentation pass; two originals, no accepted absence claim.",
+      "locations": "Published PMC12401048 main69/Fig2 and159\u2013201; Supplemental Table2 rendered originalPDFp10. Mandatory scraper rerun.",
+      "findings": "Eleven visible molecular steps, computed polyA binding and local nick, conditional symmetric ISPCR and indexed-fragment reference footprints; four identifier identities preserved. Source ME-long extra AG, literal Linker U/T, modifications and printed concentration ambiguities retained.",
+      "deferred": [
+        "Complete occupied tissue RNA/cDNA and template-switch junctions",
+        "Background-blocking and initial Tn5 integration/gap-fill geometry",
+        "Actual index members and complete sequencing run mask"
+      ],
+      "verification": "28 protocol checks pass; page builds; pairing zero invalid duplexes; source guard8 exact,0fail,1 documented adapter-row extraction exemption. Local Chrome rendering inspected.",
+      "documents": 2
     }
   ],
   "linked_information": {

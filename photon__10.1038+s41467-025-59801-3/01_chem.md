@@ -42,3 +42,34 @@ The table's unblocked control RT oligos are not substituted for experimental cag
 Source-qualified public page adds literal stage/reagent inventory with original selected SourceItem retained and covered. Same RT/TS/Q5 supplies expose enzyme, nucleotide and buffer components without fresh duplicate additions. Actual post-WTA Qubit and separate final post-DASH TapeStation allocations preserve analytical/production separation; pre-DASH TapeStation is distinct. Prepared HeLa SG input boundary, exact modified Table1 oligos/local splint, actual10of50ul stock and retainedPCR/no freshenzyme are preserved. Historical NexteraXT/RNP/full occupied cDNA/read geometry remain unassembled. No broad unread obligation was removed.
 
 The public page includes a preparation overview, known molecular components, read scope and a collapsed complete workflow with unresolved-chemistry warnings. Full occupied molecules are not supplied as invented biological sequences. This page is a capped source-supported preparation declaration, not a full linked-original or missing-information audit.
+
+
+## 2026-11-17 — dual photocaging, local ligation and amplification walkthrough
+
+🟢 Re-read published PMC12078482 Fig.1 and main65–78/Methods192–222, and
+inspected the actual Supplementary Table1, PDFp6. Mandatory primer scraper rerun.
+Two-original capped pass; not a complete linked-source or missing-information audit.
+
+The page now has eleven connected visible molecular steps plus whole source
+modified oligo orders. The minimum poly(A) binding view distinguishes the RNA
+priming tail from the dual-caged handle and internal biotin-dT. The randomN6 primer
+is a separate priming class, not a UMI. Illumination exposes5′phosphate and uncages
+four N-POM-dTs so the source splint can pair. Selected SG laser settings are kept
+separate from ovarianGC and25mW characterization experiments.
+
+🟡 Conditional P7-handle–RT prefix–RNA/switch–copiedTSO references check both
+actual PCR primer footprints for both oligo(dT)- and random-primed classes. These
+are expected end structures, not proof of occupied tissue photoproducts or complete
+RT/template-switch reactions. Biotin is attached to the original RT primer, not the
+incoming P7 handle; biotin capture alone cannot chemically distinguish every
+ligated from unligated biotin-bearing species. PCR additionally requires the P7
+arm. DNA copying does not replicate the internal biotin modification.
+
+The workflow keeps the adapter10-of50µl stock allocation, analytical2.5µl qPCR
+sample, continued production-PCR mixture and subsequent physical recovery clear.
+The final kit library remains a role-level source interface: historical NexteraXT
+loaded ends/index polymers, Tn5 integration/gap filling and full acquired read masks
+are unassembled. DASH shows cut and uncut classes followed by ProteinaseK and
+actual bead cleanup; it does not make guide sequences, cut coordinates or perfect
+fragment depletion up. The mitochondrial SEQuoia branch is not merged into the
+selected HeLa-SG route.
