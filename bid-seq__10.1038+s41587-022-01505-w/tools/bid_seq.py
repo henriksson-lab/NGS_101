@@ -76,7 +76,9 @@ def cdna_scene(*,debris=False):
     if {x.feature.id for x in parts if x.feature}!={'bid_random_3','bid_inline','bid_random_5'}:
         raise ValueError('Both source random windows and inline identifier must survive the cDNA reference')
     sc.strand('cdna',parts,label='INFERRED — cDNA reference; exact RNA copy unassigned')
-    if debris:sc.strand('other',[role('RNA fragments / proteins / free primers',inferred=True)],label='Copresent until DNA-column cleanup')
+    if debris:
+        sc.strand('other',[role('RNA fragments / free primers',inferred=True)],label='Copresent until DNA-column cleanup')
+        sc.note('cdna','Reagent proteins remain copresent until cleanup')
     return sc
 
 

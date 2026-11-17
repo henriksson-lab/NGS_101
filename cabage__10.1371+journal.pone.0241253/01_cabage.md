@@ -149,3 +149,33 @@ Mandatory bundle scrapers ran during the closed read-only preflight. Literal cur
 inventory targets were updated without graph enumeration. Research notes and source
 checklists retain deferred linked originals; no accepted absence claim or complete
 chemistry/source audit is asserted.
+
+
+## 2026-11-17 — native-DNA step-by-step protection and finishing
+
+🟢 Re-read published PMC8031414 Methods198–226 (repair, guide/PAM design,
+RNP preassembly, Cas9 and exonuclease reactions, dA-tailing, historicalLSK109
+ligation/cleanup and actual loading), plus original S1Table/C9 spacer-position rows.
+Mandatory scraper rerun; superseded preprint hits remain excluded. Two originals
+in this bounded pass, not a full missing-information audit.
+
+Nine connected visible molecular steps now show nick-repair rationale, source
+C9spacers/PAM-in selection, two-ended Cas9 protection, qualitative exonuclease
+survival with background products still present, heat-release, computed3′dA
+geometry, actual source adapter/motor supply, cleanup and nativeMinION loading.
+The schematicX-width is not a45bp target, mapped genomic interval or protected
+footprint. S1Table GRCh38 target-position annotations are shown as source positions,
+not calculated Cas9 cut sites or a measured target-fragment length.
+
+Digested background, possible residual off-target DNA and released proteins remain
+explicit until cleanup; proteins and nonpolymeric products are annotations, not
+DNA strands. HistoricalLSK109 adapter/motor packaging and occupied junctions
+remain unassembled. The native branch has no production PCR; no nCATS5′
+dephosphorylation or current kit chemistry is imported. The source16.6µl eluate,
+15.8µl retained contribution and0.8µl remainder remain separate from loading supplies.
+
+Whole native target sequence/guide-scaffold pairing and quantitative nuclease
+survival remain unassembled. The published997bp gBlock and its guide rows are an
+available future target for a separately scoped synthetic demonstration, not a
+reason to substitute a synthetic sequence for this nativeC9 reference. No newly
+confirmed source absence or complete chemistry validation is asserted.

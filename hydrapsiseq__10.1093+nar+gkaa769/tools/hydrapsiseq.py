@@ -38,7 +38,7 @@ def selected_substrate(*,abasic=False):
     sc=Scene();sc.strand('rna',[role('upstream RNA N−1',inferred=True),
         role('abasic ribose/backbone site',inferred=True,length_bp=1) if abasic else Segment('selected susceptible U','U',inferred=True),
         role('downstream RNA N+1',inferred=True)],label='INFERRED — one selected U-site class')
-    if abasic:sc.strand('released',[role('base-derived molecular products',inferred=True)],label='Copresent until precipitation')
+    if abasic:sc.note('rna','Released base-derived products remain copresent')
     return sc
 
 

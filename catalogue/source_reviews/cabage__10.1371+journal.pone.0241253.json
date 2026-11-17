@@ -86,6 +86,21 @@
         "Full linked-source/independent audit"
       ],
       "verification": "12focusedPASS;11steps4conditional11unresolved0contradictory; normalpublicationgate[]; pagebuild/pairing0."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Published nativeDNA molecular presentation; not quantitative protection or whole occupied geometry certification.",
+      "locations": "PMC8031414Methods198\u2013226; S1Tables004 C9spacer/GRCh38position/strand rows; mandatory scraper.",
+      "findings": "Nine visible steps, sourceRNP/PAM-in strategy, protected duplex/background/exonuclease classes, protein release as annotation rather than DNA, computed3A-end geometry and native historicalkit/loading boundaries. Source guide positions kept distinct from computed cuts.",
+      "deferred": [
+        "Native genomic/guide-scaffold pairing and quantitative survival/occupied cut footprints",
+        "Whole historical LSK109 adapter/motor/junction geometry",
+        "Optional future separate997bp sourcegBlock branch, not a native-sequence substitution"
+      ],
+      "verification": "12 focused checks pass; page builds; pairing0; source guard no failures."
     }
   ],
   "linked_information": {

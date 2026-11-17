@@ -2901,7 +2901,7 @@
         "source_blocked": false,
         "page": "bid-seq__10.1038+s41587-022-01505-w/bid-seq.html",
         "page_status": "built",
-        "html_sha256": "52f41678f575847062ef9a6288b4d3a1fe35a12cbc02e0989b71a0bd48a3dfa4",
+        "html_sha256": "05187429e6dd07dc50220b18a1fba0b431eccf733f4434ce61e537a4608c0b0d",
         "visible_words": 786,
         "legacy_panels": 0,
         "visible_diagrams": 3,
@@ -3255,7 +3255,7 @@
         "source_blocked": false,
         "page": "hydrapsiseq__10.1093+nar+gkaa769/hydrapsiseq.html",
         "page_status": "built",
-        "html_sha256": "65d26184c3a50f9abd92d2041bf5b76ba7fcb8823a2775adbb822687c11719c2",
+        "html_sha256": "f0e16c76fe8959f2d350d316c0f07e7541482fa84901b039953800a76d6c778e",
         "visible_words": 741,
         "legacy_panels": 0,
         "visible_diagrams": 2,
@@ -3398,7 +3398,15 @@
         "historical_disposition": "candidate",
         "historical_finding": "cell and spatial barcode ligations retain only lengths/placeholders"
       },
-      "status": "queued"
+      "status": "deferred_for_molecular_assembly",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "Rechecked cached published-associated PMC11588347Methods173sonication against source-qualified current notes/model; mandatory bundle scraper rerun. No supersededpreprint chemistry used.",
+      "reason": "Current model deliberately has logical identifiers, not a physical library. scSPRITE-specificY-even fulloligo and PCRgeometry remain unassembled; matching olderSPRITE/parserbarcodes alone cannot justify physical molecule reconstruction.",
+      "deferred": [
+        "Direct source-qualified scSPRITE Y-even fulloligo/ligation-ready geometry and whole PCR pair",
+        "Published-version/associated manuscript limits remain qualified; no absence claim"
+      ]
     },
     {
       "dir": "cabage__10.1371+journal.pone.0241253",
@@ -3472,7 +3480,94 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "PublishedMethods198\u2013226 andS1C9guide-position rows; mandatory scraper.",
+      "changes": "Nine nativeDNA steps through sourceCas9/exonuclease protection and actual nanopore finishing/loading. Sourcepositions distinguished from cutcoordinates; non-DNA products drawn as annotations.",
+      "verification": "12 focused checks pass; pairing0; source guard no failures.",
+      "deferred": [
+        "Native target/fullguide geometry and quantitative nuclease survival",
+        "Whole LSK109 adapter/motor/junction model",
+        "Separate optional original997bp syntheticgBlock illustration"
+      ],
+      "after": {
+        "dir": "cabage__10.1371+journal.pone.0241253",
+        "protocol": "CaBagE",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "cabage__10.1371+journal.pone.0241253/cabage.html",
+        "page_status": "built",
+        "html_sha256": "dd68f36bc9ff108cc3d4e382f0350b736d7c04276aa7fd9c295332ecd95ca7d1",
+        "visible_words": 837,
+        "legacy_panels": 0,
+        "visible_diagrams": 1,
+        "visible_steps": 9,
+        "visible_molecular_steps": 9,
+        "visible_sequence_steps": 1,
+        "visible_strand_states": 10,
+        "visible_sequence_states": 1,
+        "visible_max_diagram_width": 1001.19,
+        "visible_max_strand_prefix_columns": 50,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Repair pre-existing nicks before exonuclease exposure",
+          "3 \u00b7 Cas9 cuts both flanks and stays target-associated",
+          "4 \u00b7 Exonucleases challenge exposed background DNA",
+          "5 \u00b7 Heat-inactivate nucleases and release Cas9",
+          "6 \u00b7 Add3\u2032dA tails with Taq and dATP",
+          "7 \u00b7 Ligate the historical LSK109 adapter/motor supply",
+          "8 \u00b7 Bead-clean and retain a native library aliquot",
+          "9 \u00b7 Prime and load R9.4.1 MinION for48h sequencing"
+        ],
+        "hidden_diagrams": 5,
+        "hidden_steps": 11,
+        "hidden_molecular_steps": 5,
+        "hidden_sequence_steps": 0,
+        "hidden_strand_states": 5,
+        "hidden_sequence_states": 0,
+        "hidden_max_diagram_width": 766.77,
+        "hidden_max_strand_prefix_columns": 44,
+        "hidden_weak_step_labels": [
+          "Expose source motor/adapter inventory",
+          "Repair nicks before exonuclease challenge",
+          "INFERRED target geometry \u2014 Cas9 cleavage at 37\u00b0C for 15 min; retain bound complexes",
+          "INFERRED target geometry \u2014 Incubate exonuclease mixture at 37\u00b0C for 2 h",
+          "INFERRED target geometry \u2014 Heat-release Cas9 and inactivate exonucleases",
+          "INFERRED target geometry \u2014 A-tail at 72\u00b0C for 5 min",
+          "Present adapter and substrate ends",
+          "Ligate adapters for 10 min at room temperature",
+          "Bead recovery, SFB washes and elution",
+          "Retain15.8uL of16.6uL eluate",
+          "Prepare source native-library loading mixture"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 2,
+          "unresolved_outputs": 1,
+          "limited_geometry": 1,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 15,
+          "inferred_objects": 7
+        },
+        "score": 27.4,
+        "score_components": {
+          "sequence_sparse_steps": 13.3,
+          "prose_density": 7.8,
+          "unmodelled_steps": 2,
+          "model_limits": 4.3
+        },
+        "reasons": [
+          "8/9 visible steps have no detected fixed sequence",
+          "837 visible prose words for 1 sequence-bearing reaction steps",
+          "2 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "mnet-seq__10.1016+j.cell.2015.03.027",
@@ -3545,7 +3640,92 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "PublishedResults83/Method201/preprocessing209; scraper rerun; largeGEOdefaultskipped; attemptedmmc1oldline rangeempty/notcounted.",
+      "changes": "Eight visible PolII/RNA steps, correct on-bead phosminusPNK timeline and ATP molecular donor; all source discrepancy/version notices preserved.",
+      "verification": "10 focused checks pass; pairing0; source guard no failures; annotation slots complete.",
+      "deferred": [
+        "Actual2015 library/index polymers and acquired masks/footprints",
+        "Remaining linked source/experiment-specific review and unresolved source differences"
+      ],
+      "after": {
+        "dir": "mnet-seq__10.1016+j.cell.2015.03.027",
+        "protocol": "mNET-seq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 1,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "mnet-seq__10.1016+j.cell.2015.03.027/mnet-seq.html",
+        "page_status": "built",
+        "html_sha256": "396c084209d0da48612ea184ef651324032d8ff88739217f42169dc038e535fa",
+        "visible_words": 1062,
+        "legacy_panels": 0,
+        "visible_diagrams": 1,
+        "visible_steps": 8,
+        "visible_molecular_steps": 8,
+        "visible_sequence_steps": 0,
+        "visible_strand_states": 9,
+        "visible_sequence_states": 0,
+        "visible_max_diagram_width": 1619.21,
+        "visible_max_strand_prefix_columns": 63,
+        "visible_weak_step_labels": [
+          "1 \u00b7 MNase solubilizes chromatin while protected RNA remains associated",
+          "2 \u00b7 Stop MNase and collect soluble chromatin",
+          "3 \u00b7 Immunoprecipitate the selected PolII CTD state",
+          "4 \u00b7 Phosphorylate RNA5\u2032ends on beads, preserving3\u2032OH",
+          "5 \u00b7 Wash, extract and select35\u2013100nt RNA",
+          "6 \u00b7 Convert recovered RNA through the source small-RNA kit interface",
+          "7 \u00b7 Reverse transcribe and amplify the source library",
+          "8 \u00b7 Paired sequencing reports the protected RNA3\u2032end"
+        ],
+        "hidden_diagrams": 1,
+        "hidden_steps": 12,
+        "hidden_molecular_steps": 6,
+        "hidden_sequence_steps": 0,
+        "hidden_strand_states": 8,
+        "hidden_sequence_states": 0,
+        "hidden_max_diagram_width": 1533.96,
+        "hidden_max_strand_prefix_columns": 52,
+        "hidden_weak_step_labels": [
+          "Digest native chromatin with MNase",
+          "Stop digestion with EGTA",
+          "Collect the soluble supernatant",
+          "Capture the selected Pol II CTD state and wash",
+          "Phosphorylate RNA 5\u2032 ends on the IP beads",
+          "Wash the beads, then extract RNA",
+          "Gel-select the source 35\u2013100-nt RNA interval",
+          "Present adapter and substrate ends",
+          "Ligate the kit-family 3\u2032 RNA adapter",
+          "Ligate the kit-family 5\u2032 RNA adapter",
+          "Reverse-transcribe the two-adapter RNA",
+          "Amplify and index the cDNA using the source-named kit"
+        ],
+        "model_level": "limited",
+        "model_signals": {
+          "unmodelled_steps": 0,
+          "unresolved_outputs": 0,
+          "limited_geometry": 3,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 12,
+          "inferred_objects": 0
+        },
+        "score": 29.4,
+        "score_components": {
+          "sequence_sparse_steps": 15.0,
+          "prose_density": 10,
+          "model_limits": 4.4
+        },
+        "reasons": [
+          "8/8 visible steps have no detected fixed sequence",
+          "1062 visible prose words for 0 sequence-bearing reaction steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "snu-seq__10.1093+nar+gkag652",
@@ -10466,6 +10646,11 @@
       "commit": "b9521653",
       "scope": "emRiboSeq, iCLIP, 2OMe-seq",
       "verification": "47 focused checks; source guard8exact0fail1 documented formatting exemption; pairing0; source schemas valid; notes built."
+    },
+    {
+      "commit": "7a1d27f6",
+      "scope": "BID-seq, m6ACE-seq, HydraPsiSeq",
+      "verification": "43 focused checks; source guard8exact0fail1documented ddCparser exemption forBID/m6ACE; Hydra no exact oligos; pairing0; source schemas valid; notes built."
     }
   ],
   "midpass_site_build": {

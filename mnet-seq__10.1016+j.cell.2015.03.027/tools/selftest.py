@@ -30,4 +30,7 @@ if have(c,vendor,label="whole manufacturer-family adapter sequences"):
     compact=re.sub(r'\s+','',vendor.path.read_text())
     c("whole RNA RA5 manufacturer comparator",M.il.TRUSEQ_SMALL_RNA_RA5.replace('T','U') in compact)
     c("whole DNA RA3 manufacturer comparator",M.il.TRUSEQ_SMALL_RNA_RA3 in compact)
+c("on-bead ATP is a molecular donor",g.materials['atp'].kind,M.MaterialKind.MOLECULAR)
+c("kinase consumes ATP structurally",next(p.role for p in g.steps['phosphorylate'].inputs if p.material=='atp'),M.InputRole.STRUCTURAL)
+M.render_page()  # Enforce every existing source-discrepancy/annotation slot.
 c.report()

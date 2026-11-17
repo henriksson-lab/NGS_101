@@ -47,3 +47,39 @@ The insoluble chromatin pellet, unbound immunoprecipitation material and exclude
 The separate original Table S1 is a six-factor CPA CLIP peak-position result table, not an oligo table; both readers inspected its complete body. Document S1 contains the original article, extended methods and Figures S1–S7. Its siRNAs, validation RT-PCR primers and ChIP primers have distinct experimental roles and are not assigned as sequencing-library oligos.
 
 Original GSE60358 metadata contains 28 samples, including 18 mNET-seq extraction descriptions and ten comparator/control descriptions; its instrument fields report HiSeq 2000 and HiSeq 2500. RAW archives and processed bigWig files were not downloaded. Identified linked predecessors, remaining figure contents, experiment-level metadata and software/vendor scope remain explicitly pending in the source review. No source absence is accepted from an unassigned study revision or sample member.
+
+
+## 2026-11-17 — visible PolII-associated RNA end preparation
+
+🟢 Re-read defining published PMC4410947 Results83, Method201 and preprocessing209,
+with the retained source/model version boundaries. Mandatory bundle scraper rerun;
+the20MB GEO text was skipped by its default size guard and is not counted as a
+fresh full inspection in this pass. The attempted old supplementary line range
+on the short mmc1 text contained no content; it is not counted as a newly read
+extended-method section. One defining original supports the added steps. Existing
+independently sourced discrepancy records and vendor/successor comparisons remain
+unchanged current context, not new absence conclusions.
+
+Eight connected visible molecular steps now show MNase soluble-complex recovery,
+PolII CTD-state immunoprecipitation, on-bead5′phosphorylation, extraction/35–100nt
+selection and the qualified kit/paired-read boundary. T4PNK is explicitly
+3′phosphatase-minus; the informative RNA3′OH class is retained. ATP is corrected
+from a condition port to a molecular structural phosphate donor in that actual
+reaction. Focused behavior checks guard that distinction and rendering checks
+ensure every pre-existing source-discrepancy/annotation slot remains present.
+
+The actual2015 ordered polymers, occupied junctions, selected index member and
+acquisition cycles remain unassembled. The page does not use dated2011 or current
+manufacturer-family references, or the2016 successor's enzymes/transfers/gel cut,
+as proof of the actual2015 molecular recipe. In particular no family-derived
+terminal nucleotide or RT-primer footprint is silently assigned. Source Read2's
+first base reports the informative RNA3′end; not every processing-intermediate
+end is interpreted as an elongating-polymerase coordinate. Computational trimming
+and read filtering remain distinct from physical molecular recovery.
+
+Both existing PNKT detergent and chromatin-wash-volume source discrepancies are
+rendered through their graph-owned notices. No source values are silently corrected,
+no imported human NET-seq circularization/linker route is reinstated, and no
+complete molecular or missing-information validation is claimed.
+
+The defining Results83 also explicitly identifies MNase-generated RNA5′OH. The selected post-MNase reference now shows that5′OH-to5′P change; it does not assign a5′OH to the initial uncut RNA.

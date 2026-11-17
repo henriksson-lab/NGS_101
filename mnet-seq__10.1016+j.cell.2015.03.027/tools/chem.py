@@ -5,9 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, feature
+from chemdraw import Construct, Scene, feature, MolecularState, Workflow, workflow_panel
 from pcr import PCRGeometry
-from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
+from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot
 from protocol_model import role
 
 TITLE="mNET-seq — mammalian native elongating transcript sequencing"
@@ -80,10 +80,10 @@ def protocol_graph():
             ((soluble,InputRole.TEMPLATE),(antibodies,InputRole.SELECTION)),(selected,unbound))
     g.discard(unbound,"Material not retained in the selected Pol II immunoprecipitate is removed by washes.")
     kinase=g.input("rna_kinase","T4 PNK, 3-prime phosphatase minus",MaterialKind.CATALYST)
-    atp=g.input("atp","ATP for the on-bead kinase reaction",MaterialKind.CONDITION)
+    atp=g.input("atp","ATP molecular phosphate donor for the on-bead kinase reaction",MaterialKind.MOLECULAR)
     phosphorylated=g.product("phosphorylated_ip","on-bead RNA with phosphorylated 5-prime ends",MaterialKind.MOLECULAR)
     g.react("phosphorylate","Phosphorylate RNA 5′ ends on the IP beads",StepKind.PHOSPHORYLATION,
-            ((selected,InputRole.TEMPLATE),(kinase,InputRole.CATALYST),(atp,InputRole.CONDITION)),(phosphorylated,))
+            ((selected,InputRole.TEMPLATE),(kinase,InputRole.CATALYST),(atp,InputRole.STRUCTURAL)),(phosphorylated,))
     extraction=g.input("rna_extraction","one 1-ml NET-2 wash after the kinase, then Trizol RNA extraction",MaterialKind.CONDITION)
     rna=g.product("extracted_rna","extracted immunoprecipitated RNA",MaterialKind.MOLECULAR,state=RNA)
     g.react("extract_rna","Wash the beads, then extract RNA",StepKind.EXTRACTION,
@@ -148,3 +148,61 @@ def protocol_graph():
         "adapter3","ligase3","ligate3","adapter5","ligase5","ligate5","rt_primer","rt_enzyme","reverse_transcribe",
         "pcr_forward","pcr_index","pcr_enzyme","library_pcr","library"),SOURCE)
     return g.require_publishable()
+
+
+def protected_rna_scene(*,phosphorylated=False,isolated=False,cleaved=True):
+    sc=Scene();sc.strand('rna',[role('protected PolII-associated RNA',inferred=True)],
+        mod5='P' if phosphorylated else 'OH' if cleaved else '',mod3='OH (informative class)',label='INFERRED — selected RNA end class')
+    if not isolated:sc.note('rna','RNA remains associated with selected Pol II complex')
+    return sc
+
+
+def role_scene(con,label):
+    sc=Scene();sc.strand('molecule',list(con),label=label);return sc
+
+
+def walkthrough():
+    w=Workflow(MolecularState('0 · Native chromatin; selected PolII/RNA end reference',tuple(protected_rna_scene(cleaved=False).rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    add('1 · MNase solubilizes chromatin while protected RNA remains associated',protected_rna_scene(),
+        'INFERRED — selected protected3′OH RNA class; actual sequence unassigned',
+        'The defining Results state that MNase-generated RNA5′ends are hydroxylated while PolII retains the nascent3′OH. Start from source isolated chromatin derived from about1.6×10^8cells. MNase40U/µl,37°C90s/1400rpm. The reference shows informative PolII-associated RNA, not a guarantee that every fragment is a nascent active-site end. No global RNA end-repair or inherited human NET-seq linker/circularization route is inserted. Source wash-volume discrepancy remains displayed below.')
+    add('2 · Stop MNase and collect soluble chromatin',protected_rna_scene(),
+        'INFERRED — RNA-containing soluble complex class',
+        'Add25mM EGTA immediately; centrifuge13000rpm5min. Retain soluble supernatant and dilute in9mlNET-2; the insoluble pellet is a real separated fraction. Quenching enzyme activity does not itself purify RNA or dissociate all complexes.')
+    add('3 · Immunoprecipitate the selected PolII CTD state',protected_rna_scene(),
+        'INFERRED — bead-associated protected RNA class',
+        'Source40µg PolII antibody,4°C1h. Wash six times with1mlNET-2 and once withPNKT before the kinase reaction. Selected CTD/antibody experiments must remain separate sample choices; no universal antibody state or complete purity is implied. The0.1%versus0.05%Triton source discrepancy is retained, not silently resolved.')
+    add('4 · Phosphorylate RNA5′ends on beads, preserving3′OH',protected_rna_scene(phosphorylated=True),
+        'INFERRED — intended5′P/3′OH RNA class',
+        'T4PNK3′phosphatase-minus plus1mM ATP in source100µl reaction,37°C6min/1400rpm. ATP is a molecular phosphate donor, not merely a temperature/buffer condition. The phosphatase-minus enzyme choice preserves the informative3′end class; no generic phosphatase-containing RNA end repair is substituted. The source-printed0.05U/ml enzyme concentration remains qualified; no unit correction is invented.')
+    add('5 · Wash, extract and select35–100nt RNA',protected_rna_scene(phosphorylated=True,isolated=True),
+        'INFERRED — recovered source RNA end class',
+        'Wash once in1mlNET-2 after kinase, thenTrizol extraction.8%acrylamide/7M urea gel; recover35–100nt interval using1MNaOAc/1mMEDTA and75%ethanol precipitation. Physical selection excludes other gel fractions; mapping/trimming later is a separate computation. Kinase occurs before extraction, not on a newly added isolated-RNA stock.')
+    add('6 · Convert recovered RNA through the source small-RNA kit interface',role_scene(LIGATED,'Source adapter-bearing RNA roles; whole ends unassembled'),
+        'Source2015 kit-family route; actual historical polymers remain unassigned',
+        'The defining paper names TruSeq Small RNA library preparation. The existing source-qualified kit-family model distinguishes adapter-bearing RNA, RT and PCR roles; it does not identify the actual2015 ordered adapter/index members or complete occupied junctions. Dated2011 manufacturer information and the2016 successor supply useful references but cannot silently assign their exact enzymes, transfer amounts or gel intervals to this experiment.')
+    add('7 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
+        'Source prepared DNA library; no invented barcode width or primer sequence',
+        'Source RNA is converted to cDNA and PCR library through its named kit boundary. Complete historical RT/PCR primer polymers and read entry remain unassembled. The manufacturer family has a six-base RPI reference, which does not assign an index member or acquisition programme to the selected2015 library. No eight-base default or UMI is introduced.')
+    add('8 · Paired sequencing reports the protected RNA3′end',role_scene(FINAL_LIBRARY,'Same source library roles before acquisition'),
+        'Source Read2 first-base relation; exact cycles/primer footprint unassembled',
+        'The defining study reports paired HiSeq2000/2500 data. Read2 first base gives the informative RNA3′end andRead1 gives strand direction. Actual acquired cycle/index masks remain unassigned; the separate ChrRNA-seq51base statement is not borrowed. RNA-processing intermediates can also contribute3′ends, so not every mapped end is equated to an elongating polymerase. Adapter trimming/read filtering do not physically remove library molecules.')
+    return w
+
+
+def render_page():
+    from page import head,info
+    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    g=protocol_graph()
+    return assemble_page(g,[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>mNET-seq</h1>',
+        '<p>'+SUMMARY+'</p>',info(SOURCE),info(CAVEAT),
+        info('INFERRED — visible RNA end references describe a selected informative PolII-associated class with unassigned biological sequence; whole occupied2015 library polymers/geometry remain unassembled.'),
+        AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),AnnotationSlot.AFTER_WORKFLOW,
+        '<h2>Manufacturer-family references</h2><p>These source-positive family oligos are comparators, not assigned2015 experimental inputs.</p>',
+        *['<p>'+x+'</p>' for x in oligos()],
+        '<h2>Paired readout and version limits</h2>',AnnotationSlot.SEQUENCING,
+        '<p>'+SEQUENCING_ENDING+'</p>',PlanLimitationSection('library'),
+        '<details><summary>Full source preparation graph and molecular limits</summary>',WorkflowSection('Selected2015 preparation'),'</details>',
+        '<p><a href="01_mnet_seq.html">Source notes, manufacturer versions and discrepancies</a></p></div>'])

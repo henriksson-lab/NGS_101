@@ -361,6 +361,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 8/8 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/12 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 5 inputs without exact states; Markdown built; audit --check pass (in_progress 1)"
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 1,
+      "scope": "Defining2015 molecular presentation and ATP role correction; no full vendor/linked-source review.",
+      "locations": "PublishedPMC4410947Results83/Method201 andpreprocessing209. Mandatory scraper;20MBGEOdefaultskipped. Attemptedshortmmc1 oldline2497range empty, not counted as section inspection. Existing source discrepancy notices preserved.",
+      "findings": "Eight visible steps preserve on-bead phosminusPNK before extraction and informative3OH/read2 relation. ATP now molecular/structural donor; tests guard role and annotation slots. Actual2015 primer geometry remains unassembled; vendor/successor references not assigned to the experiment. SourceResults83 explicitly supplies selected postMNase5OH-to5P change without assigning it to uncut RNA.",
+      "deferred": [
+        "Source-qualified actual2015 whole adapter/RT/PCR/index polymers and acquired footprint/masks",
+        "Remaining original linked-method and experiment-specific review; existing source differences unresolved"
+      ],
+      "verification": "10 focused checks pass; page builds; all annotation slots accounted for; source guard no failures; pairing0."
     }
   ]
 }
