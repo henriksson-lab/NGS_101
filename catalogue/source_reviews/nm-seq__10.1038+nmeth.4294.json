@@ -130,6 +130,19 @@
         "OtherpublishedSI,ProtocolExchange and fullindependentlinked-sourceaudit"
       ],
       "verification": "16focusedPASS;49steps49unresolved0contradictory; normalgate[];build/pairing0."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "primary-curator-presentation-followup",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Selected positive-source presentation/conditional model illustration; not complete source or absence audit",
+      "locations": "Published MOESM3 SupplementaryProtocol1 steps1\u201319/reagent tables; associated manuscript XML71\u201377/117\u2013133",
+      "findings": "Eight-step biological RNA-class preparation plus separate three-step conditional synthetic13-mer mechanism using EndPath. Final OE lacks dephosphorylation and 5primePNK preserves3primeblock; source synthetic assay not reassigned as tissue library or sequencing adapter.",
+      "oligo_scraper": "Mandatory full-bundle scraper rerun; source13-mer verified in original manuscript; fluorescent control adapter excluded from NGS recipe.",
+      "deferred": [
+        "Applicable historical E7330S kit/primers and linked ProtocolExchange original; exact occupied biological molecules/run geometry."
+      ]
     }
   ],
   "pass_1": null,

@@ -54,3 +54,27 @@ Article reference17 explicitly supplies **N3-kethoxal synthesis** from Weng et a
 ## Public preparation and inventory wiring
 
 The public page retains the published-protocol/accepted-manuscript differences and correction above. N3-kethoxal and DBCO-biotin are molecular contributors, with conditions declared separately. Actual selected DNA contributions preserve stock remainders. C1 bead prewashing and bulk residual beads are explicit. Low-input PCR components derive from each actual25µlQ5 master-mix allocation; bulk Swift supply classes remain source-qualified and unassembled. Input and enriched library loading portions leave separate prepared stocks. No historical kit sequence or whole polymer architecture is supplied by default.
+
+## Connected molecular presentation — 17 November 2026
+
+Re-read the published Supplementary Protocol MOESM1 sections1 and3 (text30–79,
+97–154); the full-bundle oligo scraper was rerun. Only the inspected published
+protocol controls these two presentations. Source-version differences and the
+existing correction notice remain visible; no current Swift/Nextera kit manual
+or guessed adapter sequence is substituted for an unreviewed historical stock.
+
+Separate connected bulk and low-input molecular walkthroughs now expose the
+source-owned accessible-G → azido adduct → clicked biotin → enriched DNA states,
+DNA extraction/RNase cleanup, fragmentation choices, actual control allocations,
+and the different library-finishing routes. The same representative G is a site
+class with explicit inference, not an assigned biological site or literal complete
+fragment. Its adduct is a chemical annotation, not a base mutation. Bulk heating
+removes the reversible tag before the Swift boundary; low-input material remains
+on beads through the source's initial extension/heating/PCR schedule. The low-input
+route does not inherit bulk heat elution or bulk single-end80-cycle context.
+
+Known source quantities and PCR programmes are attached to their reaction changes.
+Native genomic ends, full historical kit/Tn5/primer polymers, capture yields and
+study-specific index allocations remain unassigned. Source-already-declared i5/i7
+roles are retained; they are not fabricated fixed indexes. This is a bounded
+positive-source presentation pass, not a complete source or absence audit.

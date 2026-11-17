@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Construct, Row, Scene, complement_segments
+from chemdraw import Construct, Row, Scene, complement_segments, MolecularState, Workflow, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info, table
@@ -166,14 +166,61 @@ PCR_ITEMS=tuple(key+suffix for key in ("pcr1","pcr2","pcr3","pcr4","pcr5","pcr6"
 SOURCE_INVENTORY=("cells","formaldehyde","fixation_conditions","crosslink","glycine","quench","lysis_buffer","lyse","nla","digest_primary","ligase","proximity","protease","de_crosslink","rnase","purify","nsp","digest_secondary","dilution","circularize","cleanup_circles","forward","reverse","polymerase","pcr_nucleotides","pcr_buffer","pcr_mix","make_pcr_mix","divide_pcr_mix","pool_pcr","pcr_template","template_stock","select_pcr_template","ngs_prep","prepare_library","library","secondary_ligase","loading","library_stock","select_loading") + QC_ITEMS + PCR_ITEMS
 
 
+def walkthrough(g):
+    """Source-qualified class trajectory, not an exact target reconstruction."""
+    def separate(label):
+        sc=Scene()
+        for key,name in (('anchor','anchor-containing genomic fragment class'),('neighbor','physically nearby genomic fragment class')):
+            parts=[role(name,inferred=True)];bottom=complement_segments(parts)
+            sc.strand(key,parts,label=label+' · '+key)
+            sc.anneal(key+'_complement',bottom,to=key,pair=(bottom[0].name,parts[0].name),
+                      unpaired=(bottom[0].name,))
+        return sc
+    w=Workflow(MolecularState('0 · Tissue-culture cells containing a locus of interest',tuple(separate('INFERRED — separate DNA contexts').rows())),track_graph=False)
+    def add(action,scene,name,note):w.react(action,scene.rows(),name=name,note=note)
+    add('1 · Formaldehyde fixation, glycine quench and cell lysis',separate('INFERRED — crosslinked proximity'),
+        'INFERRED — genomic contexts remain distinct DNA polymers',
+        'The tissue-culture recipe is for 10 million cells: add 56 µl 37% formaldehyde to the 1 ml cell suspension, incubate 10 min at room temperature, then add 400 µl 1 M glycine and put on ice. Wash, lyse and expose chromatin with SDS/Triton. Crosslinks preserve physical proximity; they do not create a DNA ligation junction.')
+    add('2 · NlaIII digestion: 400 U, overnight at 37°C',separate('INFERRED — primary restriction fragments'),
+        'INFERRED — separate primary fragments retained in crosslinked material',
+        'NlaIII recognizes CATG. Take separate 5 µl undigested and digested controls and examine digestion; these analytical aliquots do not enter the production stock again. The genomic cut positions, fragment count and off-products are not assigned in this generic class view.')
+    add('3 · First ligation joins DNA fragments held in proximity',g.materials['contact'].state,
+        'INFERRED — covalent chimeric DNA appears after ligation',
+        'After 65°C for 20 min enzyme inactivation, add source ligation buffer/water and 20 U Roche ligase; incubate more than 2 h at room temperature. A 10 µl ligation-control aliquot is removed. One selected chimeric class contains the anchor plus captured primary fragments, whose biological origin, order and count vary.')
+    add('4 · Reverse crosslinks and purify the ligated DNA',g.materials['clean'].state,
+        'INFERRED — DNA ligation joins remain after protein removal',
+        'Proteinase K overnight at 65°C reverses crosslinks; RNase A 10 min at 37°C precedes phenol/chloroform extraction and ethanol precipitation. Retain the purified DNA. Protein crosslinks are removed while the DNA–DNA junctions formed during ligation persist.')
+    add('5 · NspI digestion trims the chimeric DNA',g.materials['trimmed'].state,
+        'INFERRED — secondary fragments can retain several primary fragments',
+        'The source adds 5 µl NspI in a 500 µl digestion, overnight at 37°C. Its RCATGY recognition class contains the NlaIII CATG core, so only a subset of primary sites is cut again. This preserves fragment interiors and multiple captured fragments. Approximate 2 kb products describe the source population, not a fixed molecular length or selected genomic map.')
+    add('6 · Dilute and ligate again to form circular PCR templates',g.materials['circular'].state,
+        'INFERRED — covalently joined chimeric circle class',
+        'Inactivate NspI at 65°C for 25 min. The detailed recipe dilutes to 14 ml and adds a fresh 100 U Roche ligase for overnight ligation at 16°C; the main Methods describe 5 ng/µl DNA to favor intramolecular closure. Precipitate, QIAquick purify and quantify. This is a second ligase addition, not the recovered first stock. Circle ordering is schematic; exact junctions and retained nick states are not established for an occupied molecule.')
+    add('7 · Select 800 ng circles; assemble and divide one PCR setup',g.materials['pcr_template'].state,
+        'INFERRED — same circular templates, distributed among eight reactions',
+        'Source 200 µl setup: 800 ng template, 40 µl 5× PCR buffer, 4 µl 10 mM dNTPs, 10 µl primer set and 4 µl Phire polymerase; water to volume. The source prints 10 mM for the primer set; no unit correction is imposed here. Divide this single setup into eight 25 µl reactions, giving 100 ng template per reaction. Untransferred circle stock remains separate.')
+    add('8 · Outward anchor primers amplify across each circle',g.materials['amplified'].state,
+        'INFERRED — linear anchor-bounded chimeric PCR products',
+        'Choose two outward-facing primers within the anchor-containing primary fragment, directed toward its two neighboring primary restriction sites. Unlike the 4C comparison, TLA primers have no dangling NGS adapters. Source programme: 98°C 30 s; 34 cycles of 98°C 5 s / 55°C 5 s / 72°C 2 min; 72°C 5 min final. Pool the eight completed reactions. This generic drawing does not select a Table2 pair, invent its binding coordinates or claim one unique product.')
+    add('9 · Randomly fragment TLA amplicons and prepare NGS libraries',g.materials['library'].state,
+        'INFERRED — library-end chemistry remains an explicit source boundary',
+        'Supplementary Fig1 distinguishes this extra TLA library-preparation step from the adapter-tailed 4C endpoint. The main Methods delegate Illumina preparation to manufacturer protocols; no particular TruSeq/Nextera kit, tagmentation enzyme, primer sequence or index is assigned by this generic model.')
+    add('10 · Select a loading aliquot and sequence paired ends',g.materials['loading'].state,
+        'INFERRED — chimeric library reference reaches the sequencer',
+        'The article names MiSeq, HiSeq 2000 and HiSeq 2500 paired-end sequencing, without assigning an exact run recipe here. Reads can cross captured genomic junctions. The source maps mates independently because the sequence is reshuffled and splits some unaligned sequence at NlaIII motifs computationally. This does not physically cut or discard the prepared library.')
+    return w
+
+
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
+    g=protocol_graph()
+    return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
         '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
         info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. No study-specific anchor pair, target map or clone is selected; exact cleavage/ligation and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
         info("NlaIII recognizes CATG. The NspI recognition class RCATGY retains that core and therefore re-cuts only a subset of primary sites. TLA keeps captured fragment interiors, then fragments its larger PCR products for sequencing; it does not use the 4C adapter-tailed inverse-PCR endpoint."),
-        "<h2>From spatial proximity to an anchor-spanning library</h2>",
+        '<h2 id="preparation">From spatial proximity to an anchor-spanning library</h2>',
         "<p>Crosslinking preserves proximity before DNA is digested and ligated. NspI trimming and a second ligation produce circular chimeric template classes. Outward primers on an anchor-containing fragment amplify across the circle; the resulting products undergo a separate, unassigned Illumina library preparation.</p>",
+        workflow_panel(walkthrough(g)),
         table(("Source operation","Scope"),(("First and second ligation","Distinct Roche ligase additions: 20U then 100U, separated by de-crosslinking and purification."),("PCR array","One 200µl setup with 800ng template is divided into eight 25µl reactions, then pooled. Component views expose the same aliquots, not fresh reagent additions."),("Diagnostics","Undigested/digested, first-ligation and second-digest aliquots plus Qubit measurement remain analytical. Optional failed-control retries are outside this selected continuation."),("Readout","Paired-end acquisition on source-named Illumina platforms; exact cycle counts, indexes and priming geometry remain unassigned."))),
         '<details><summary>Full source preparation and unresolved chemistry</summary>',
         WorkflowSection("Proximity ligation and inverse-PCR library construction"),'</details>',

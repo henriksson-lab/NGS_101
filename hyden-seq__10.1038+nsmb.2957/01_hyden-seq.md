@@ -39,3 +39,31 @@ Source-local inferred fragment-end assembly and conditional PCR reference can be
 The public graph consumes ARC76/77 once at annealing, carries its retained same-tube component forward into T7 synthesis, and declares the synthesis nucleotide-containing supply with formulation/dose unresolved. One actual source KAPA ReadyMix addition is decomposed into copresent catalyst, nucleotide and buffer classes, not separate fresh doses. ARC140 5′amine/C6 and ARC76/77 terminal phosphorothioates are retained in chemical-state declarations. Actual other library contributions, represented-library aliquot/remainder and pool loading/remainder are explicit. The shared PCR_PRODUCT checker currently treats all structural inputs as primer polymers; it therefore cannot accept the truthful molecular dNTP contribution. Exact primer geometry remains checked; a protocol-local construction invariant validates the actual typed OLIGO ports, actual template and actual amplicon against it. Mutating either an actual primer input or actual product is rejected; nucleotide supplies remain molecular structural inputs. This is a scoped reference relation, not proof of whole experimental recovery or full Methods equivalence.
 
 All inferred reference assemblies and source/version differences above remain visible on the schematic. The full workflow and unresolved molecular checks are available in its expandable section. The capped source pass was not expanded and establishes no confirmed missing-information claim.
+
+## Molecular walkthrough review — 17 November 2026
+
+Re-read the associated published author manuscript's HydEn protocol and end-count
+analysis (PDF477–525), plus publisher Supplementary Table1 and the original rendered
+PDF p4. The whole-bundle oligo scraper was rerun; its concatenated ARC49/ARC76 hit
+is still not an oligo order. The printed rows and phosphorothioate/amino legend
+were checked directly. No new version-of-record equivalence, historical kit or
+linked predecessor recipe is asserted by this bounded two-original follow-up.
+
+The reader-facing preparation is now organized as a connected molecular walkthrough:
+extracted DNA; alkaline cleavage and separate upstream/downstream end classes;
+5′ phosphorylation without claiming 3′ dephosphorylation; ARC140 ligation at the
+captured 5′ end; incoming preannealed ARC76/77 and its random-priming role; conditional
+second-strand reference; indexed PCR; cleanup, pooling and physical readout. The
+ARC76/77 duplex is checked from its actual complementary arms. Unknown random
+priming coordinates do not justify placing N6 against an invented genomic site.
+Primer-arm and final-library references derive from the existing protocol-owned
+constructors and PCR geometry. Their genomic interval stays an unlengthened role,
+and inferred assemblies retain explicit captions and inferred sequence marking.
+
+The source's ARC79-versus-ARC78 naming difference remains visible. Six random
+priming bases remain distinct from the ARC84 sample index. The one-base upstream
+analysis shift is described after the physical readout, not drawn as a base deletion
+or as a new product of a reaction. Complete native fragment occupancy, carried-through
+RNA, yields, study-specific index allocation and loaded read-primer masks remain
+unassigned. This is a presentation and source-transcription pass, not a complete
+biochemical or missing-information audit.

@@ -183,15 +183,72 @@ def protocol_graph():
  return g.require_publishable()
 
 
+def walkthrough(g,branch):
+ from chemdraw import MolecularState,Workflow
+ if branch not in ('bulk','low'):raise ValueError('unknown KAS branch')
+ w=Workflow(MolecularState('0 · '+('1–5 million cells' if branch=='bulk' else '1,000 / 5,000 / 10,000 cells'),tuple(g.materials[branch+'_cells'].state.rows())),track_graph=False)
+ def add(action,key,name,note):
+  state=g.materials[key].state
+  if isinstance(state,Construct):
+   sc=Scene();sc.strand('reference',list(state),label='Library region map; complete strand geometry unassigned');rows=sc.rows()
+  else:rows=state.rows()
+  w.react(action,rows,name=name,note=note)
+ add('1 · Label accessible DNA guanines: 5 mM N3-kethoxal, 10 min at 37°C',branch+'_labelled',
+     'INFERRED — representative G now carries an azido-kethoxal adduct',
+     'Dilute the 500 mM DMSO stock into prewarmed culture medium. Exposed guanine N1/N2 positions react, while Watson–Crick-protected guanines are not asserted labeled. The G remains a guanine base: the installed azide is a chemical handle, not a mutation or a per-base sequencing code.')
+ add('2 · Extract DNA into 25 mM borate, pH 7.0',branch+'_extracted',
+     'INFERRED — adduct-bearing DNA recovered from the cells',
+     ('Bulk: PureLink K182001, elute in 50 µl borate.' if branch=='bulk' else 'Low input: Quick-DNA Microprep Plus D4074, elute in 43 µl borate.')+' Borate preserves the reversible adduct during these source handling steps. Extracted DNA can retain RNA contamination; a DNA-only view is not proof of its absence.')
+ add('3 · DBCO-PEG4-biotin click coupling: 37°C for 90 min',branch+'_clicked',
+     'INFERRED — azide-bearing guanine is now connected to a biotin handle',
+     ('Bulk: 2 µg DNA in 85 µl borate + 10 µl 10× PBS + 5 µl 20 mM DBCO-PEG4-biotin.' if branch=='bulk' else 'Low input: 42.5 µl extracted DNA + 5 µl 10× PBS + 2.5 µl 20 mM DBCO-PEG4-biotin.')+' Shake at 500 rpm. The click reagent reacts with the installed azide; the reversible kethoxal–guanine linkage remains for later source heating.')
+ add('4 · RNase A treatment and DNA Clean & Concentrator cleanup',branch+'_click_cleanup_dna',
+     'INFERRED — recover biotinylated DNA; purity is not assumed complete',
+     ('Bulk: add 5 µl RNase A, 37°C for 15 min.' if branch=='bulk' else 'Low input: add 2.5 µl RNase A, 37°C for 5 min.')+' RNA digestion produces fragments before column separation. Cleanup physically separates material; it is not the RNase reaction itself or a claim that every contaminating RNA molecule is removed.')
+ if branch=='bulk':
+  add('5 · Sonicate 1 µg clicked DNA to 150–350 bp', 'bulk_fragmented',
+      'INFERRED — tagged genomic fragment population',
+      'Dilute the selected 1 µg DNA to 100 µl borate; Bioruptor Pico, 30 cycles of 30 s on / 30 s off. Tagging occurred before fragmentation. The site drawn is one possible retained tagged site, not a statement that every fragment carries one or that shearing places its ends at fixed distances.')
+  add('6 · Reserve 5 µl input; capture the other 95 µl on C1 beads','bulk_enriched',
+      'INFERRED — biotin-bearing DNA enriched through streptavidin binding',
+      'Prewash 10 µl Dynabeads Myone Streptavidin C1 three times and resuspend in 95 µl 2× binding/wash buffer. Incubate DNA/beads 15 min at room temperature, then magnetically remove supernatant and wash five times. The saved input follows its own library route; enrichment does not create a covalent DNA–bead bond or guarantee absolute specificity.')
+  add('7 · Heat-elute enriched DNA; heat the input in parallel','bulk_enriched_heated',
+      'INFERRED — genomic DNA released after reversible tag removal',
+      'Resuspend retained beads in 15 µl water, heat 95°C for 10 min, magnetically separate and transfer the supernatant. Heat the separately saved input under the same conditions; immediately ice both. Residual beads and untransferred stocks are retained separately in the reaction graph. This heat-elution step belongs to the bulk branch.')
+  add('8 · Swift30024 library preparation and PCR','bulk_enriched_library',
+      'Unassembled historical-kit arms remain explicit',
+      'The source names Accel-NGS Methyl-seq30024: 7–8 PCR cycles for input and 12–14 for enriched DNA; library range 200–500 bp. The kit name does not add an unreported bisulfite conversion to KAS-seq. Exact historical end processing, adapter polymers and PCR geometry are not supplied by a modern kit or from another protocol.')
+  add('9 · Sequence input and enriched libraries separately','bulk_enriched_library',
+      'Genomic sequence of enriched fragments, not direct adduct calls',
+      'The published protocol specifies single-end Illumina sequencing, aiming at 30 million reads per sample. The associated manuscript specifies NextSeq500 single-end80 bp; that qualified context is not inherited by the low-input branch. Actual loaded run primers/index masks remain unassembled. Extending aligned reads to 150 bp during analysis does not mean 150 sequenced bases.')
+ else:
+  add('5 · Tagment clicked DNA, then recover 55 µl','low_tagmented',
+      'INFERRED — biotinylated fragments acquire source-Tn5-derived ends',
+      'Use Illumina Tagmentation DNA Enzyme15027865 and Buffer15027866. For 1,000 / 5,000 / 10,000 cells, enzyme volumes are 1.5 / 2 / 5 µl, with the source DNA volumes and 25 µl buffer. Incubate 37°C for 30 min, then DNA Clean & Concentrator cleanup, eluting 55 µl borate. Exact loaded-adapter polymers remain unassembled; do not equate the product to a complete indexed library yet.')
+  add('6 · Reserve 5 µl input; capture the other 50 µl on C1 beads','low_enriched',
+      'INFERRED — tagged DNA retained on beads for the PCR route',
+      'This is a 5-of-55 µl control allocation, not a 5% split. Prewash 5 µl C1 beads, resuspend in 50 µl 2× buffer, bind 15 min at room temperature and wash five times. Resuspend retained beads in 20 µl water; bring the saved 5 µl input to 20 µl separately. Do not perform the bulk heat-elution transfer before this PCR route.')
+  add('7 · Begin synthesis/heating in the source Q5 reaction','low_enriched_extended',
+      'INFERRED — source Tn5-end completion/heating interface; exact products unassembled',
+      'Each input or bead-suspension reaction receives 2.5 µl i5 primer, 2.5 µl i7 primer (source Illumina20027213) and 25 µl NEBNext Ultra II Q5 Master Mix M0544S. The initial programme is 72°C for 5 min then 95°C for 10 min. Polymerase, nucleotides and buffer are co-present components of that one actual master-mix dose; no extra independent dNTP addition is implied.')
+  add('8 · Fifteen cycles of indexed PCR, then remove beads and purify','low_enriched_amplified',
+      'Source-declared i5/i7 roles; exact primer members and arms unresolved',
+      '15 cycles of 98°C10 s / 60°C30 s / 72°C1 min. Magnetically remove beads after PCR; MinElute purification produces a 200–600 bp library. Actual index values, their lengths and complete primer/adapter polymers remain unassigned; labels alone do not establish a cut-and-paste sample sheet.')
+  add('9 · Sequence low-input input and enriched libraries','low_enriched_amplified',
+      'Single-end genomic readout; exact cycle count unassigned',
+      'The published low-input protocol specifies single-end sequencing. It does not acquire the bulk80-cycle context by analogy. Compare enriched fragments against the saved-input library; a peak is fragment-level accessibility/enrichment and does not uniquely locate a labeled G or establish PolII-only origin.')
+ return w
+
+
 def render_page():
  from page import head,caveat,table
- from chemdraw import panel
+ from chemdraw import panel,workflow_panel
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_kas-seq.html">Research note and detailed source differences</a></p>',
  caveat('<strong>INFERRED — representative genomic site.</strong> Every guanine-bearing drawing is a possible accessible site, not a known genomic coordinate or complete labeling of all guanines. Reads report the genomic sequence of enriched fragments; they do not directly locate the adduct. Capture is not assumed exclusive to transcription or PolII. Exact bulk-kit and loaded-Tn5/index oligos remain unassembled.'),
- '<h2>Source-qualified chemical labeling</h2><ol><li>Label cells with 5 mM N3-kethoxal for 10 min at 37°C and recover DNA in borate buffer.</li><li>Couple DBCO-PEG4-biotin to the azide handle. RNase A treatment and cleanup remove RNA and unretained material without asserting perfect purity.</li><li>Bulk: select 1 µg biotinylated DNA for sonication to 150–350 bp; reserve 5 µl input and capture the other 95 µl on prepared C1 beads.</li><li>Low input: tagment first with the source-named Tn5 reagent, recover 55 µl, reserve 5 µl and capture 50 µl. The loaded adapter polymers remain unassembled.</li></ol>',
- panel(TaggedDNA('biotin-clicked G adduct').rows(),caption='INFERRED — representative accessible guanine carrying the source-described clicked label; actual genomic position and atom map unassigned'),
+ '<h2 id="preparation">Bulk preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g,'bulk')),
+ '<h2>Low-input preparation: tagmentation and on-bead amplification</h2>',workflow_panel(walkthrough(g,'low')),
  '<h2>Distinct library branches</h2>',table(('Branch','Physical preparation and read setup'),(('Bulk input and enriched DNA','Heat both at 95°C for 10 min; enriched DNA is transferred as supernatant while residual C1 beads remain separate. Use Swift30024: 7–8 PCR cycles for input, 12–14 for enriched DNA; 200–500 bp library. Associated accepted-manuscript readout: NextSeq500, single-end 80 bp.'),('Low-input input and enriched DNA','Carry retained beads directly to the source PCR; do not insert bulk heat elution. Each reaction uses 25 µl UltraIIQ5 master mix with its co-present polymerase/nucleotide/buffer components, plus source i5/i7 primer allocations. Fifteen cycles follow the initial 72°C/95°C steps. Remove beads after PCR; MinElute cleanup gives a 200–600 bp library. Published protocol: single-end sequencing, cycle count unassigned.'))),
  '<p>Input controls and enriched libraries remain separate. Selected DNA transfers and sequencing portions retain explicit stock remainders; no physical pooling is invented.</p>',
  '<h2>Correction and source-version differences</h2><p>The published correction replaces 100 mM with 100 µM for a synthetic DNA oligo in an in-vitro characterization assay. It does not change the live-cell 5 mM labeling condition. The preparation below follows the published Supplementary Protocol; complete equivalence to the article-associated accepted manuscript is not asserted.</p>',

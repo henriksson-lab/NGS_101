@@ -6,7 +6,7 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
+from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments,MolecularState,Workflow,workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PCRPrimer
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,MolecularRelation
@@ -122,9 +122,59 @@ def protocol_graph():
  return g.require_publishable()
 ADDITIONAL_REVIEWED_SCOPE=('retained_adapter','synthesis_nucleotides','kapa_stock','kapa_nucleotides','kapa_buffer','kapa_components','own_pool_aliquot_selected','own_pool_aliquot_remaining','own_pool_aliquot','other_library_stocks','other_pool_aliquots_selected','other_pool_aliquots_remaining','other_pool_aliquots','sequencing_pool','library_pool','loading_selected','loading_remaining','loading')
 
+def walkthrough():
+ """Connected source-qualified class explanation; not another preparation graph."""
+ def target(label,*,phosphate=False,adapter=False):
+  sc=Scene();parts=([Segment('ARC140',A,'r1')] if adapter else [])+[role('downstream genomic DNA; end/extent unassigned',inferred=True)]
+  sc.strand('target',parts,label=label,mod5='AmMC6' if adapter else ('5Phos' if phosphate else 'OH'))
+  if adapter:sc.note('target','Sealed junction: ARC140 3′OH → captured DNA 5′P; genomic extent not to scale')
+  return sc
+ initial=Scene();initial.strand('genome',[role('genomic DNA with embedded rNMPs; sites and end chemistry unassigned')],label='Extracted DNA; RNA carryover possible')
+ w=Workflow(MolecularState('0 · Extract yeast DNA without RNase A treatment',tuple(initial.rows())),track_graph=False)
+ def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+ hydro=target('Downstream fragment: new 5′OH')
+ hydro.strand('upstream',[role('separate upstream DNA / hydrolyzed rNMP end class',inferred=True)],label='Upstream cleavage fragment; blocked 3′ phosphate class')
+ add('1 · Alkaline hydrolysis: 0.3 M KOH, 55°C for 2 h',hydro,
+     'INFERRED — end classes after cleavage at embedded ribonucleotides',
+     'Use 1 µg extracted DNA. The downstream DNA begins immediately after the hydrolyzed rNMP and has a 5′OH. The other cleavage fragment remains a separate molecule. Native ends and RNA-derived material can also be present; no exact genomic cut map or recovery fraction is assigned.')
+ add('2 · Ethanol precipitate, then heat 85°C for 3 min',target('Recovered downstream DNA, 5′OH'),
+     'INFERRED — selected target class, not complete purified inventory',
+     'Recover DNA and denature before end treatment. This panel follows the downstream capture substrate; omission of other products from this focused view does not claim their complete removal.')
+ add('3 · Phosphorylate 5′OH with 3′-phosphatase-minus T4 PNK',target('Captured-end precursor: 5′P',phosphate=True),
+     'INFERRED — DNA 5′OH → 5′P; blocked 3′ ends are not repaired here',
+     '10 U PNK, 37°C for 30 min; 65°C for 20 min inactivation, then HighPrep PCR bead cleanup. The named enzyme lacks 3′-phosphatase activity. Do not substitute ordinary PNK and imply that the hydrolysis-associated blocked 3′ end becomes extendable.')
+ ready=geometry().scenes[0]
+ # AdapterLigationGeometry owns its actual ligation-ready scene; preserve it.
+ add('4 · Heat 85°C for 3 min; add the 5′amine/C6 ARC140 adapter',ready,
+     'Two separate ligation substrates before sealing',
+     'ARC140 supplies a free 3′OH while captured DNA supplies 5′P. The adapter’s 5′ amino/C6 modification is source-declared and reduces unwanted adapter concatemer formation. These are not a double-stranded adapter or dA-tailed DNA ends.')
+ add('5 · T4 RNA ligase seals ARC140 to the captured DNA 5′ end',target('ARC140–captured DNA reference',adapter=True),
+     'INFERRED — source-supported adapter order and exact joined boundary',
+     '10 U T4 RNA ligase, 25% PEG8000 and 1 mM CoCl3(NH3)6, overnight at room temperature. The bond joins adapter 3′OH to DNA 5′P. Purify with HighPrep PCR beads. Neither the ARC140 block nor this ligation repairs the far genomic end.')
+ priming=target('Ligated substrate; genomic priming site unassigned',adapter=True)
+ priming.strand('ARC76',[Segment('Read2 handle',B,'r2'),Segment('random hexamer','N'*6,placeholder=True,length_bp=6)],label='Incoming ARC76; terminal two phosphorothioate bonds')
+ priming.anneal('ARC77',[Segment('ARC77',ARC77,'r2')],to='ARC76',pair=('ARC77','Read2 handle'),label='Incoming ARC77; terminal two phosphorothioate bonds')
+ add('6 · Heat 85°C for 3 min; anneal preformed ARC76/77, room temperature 5 min',priming,
+     'INFERRED — incoming adapter duplex; genomic footprint deliberately unassigned',
+     'ARC77 pairs with ARC76’s fixed Read2 handle; its N6 3′ tail is available for random genomic priming. N6 is binding degeneracy, not a UMI. The exact complementary genomic site is not fabricated in this diagram; the adapter duplex pairing itself is computed from the published sequences.')
+ second=Scene.duplex([replace(seg,inferred=True) for seg in TEMPLATE],unpaired=tuple(s.name+"'" for s in TEMPLATE if s.is_role_token()),label='INFERRED — second-strand reference')
+ add('7 · T7 DNA polymerase synthesizes the second strand; bead purify',second,
+     'INFERRED — source-derived Read1 / genomic / copied Read2 reference',
+     'Use 4 U T7 DNA polymerase after adapter annealing. This is the conditional later primer-arm architecture already declared by the protocol; exact random priming sites, nucleotide formulation and occupied genomic products remain unassigned. The random primer-defined end is distinct from the captured hydrolysis end.')
+ final=Scene.duplex(list(FINAL_LIBRARY),unpaired=tuple(s.name+"'" for s in FINAL_LIBRARY if s.is_role_token()),label='INFERRED — ARC84 indexed reference')
+ add('8 · KAPA HiFi indexed PCR: ARC49 + ARC84 example',final,
+     'INFERRED — bounded indexed reference after both primer arms are copied',
+     'ARC49 contributes the full P5/Read1 end. ARC84 is P7 + ACATCG + the Read2 arm; the opposite strand displayed here carries its complement. The conditional PCR geometry checks both footprints and the intervening genomic role. Cycle count is not assigned. ARC84 is a printed source example, not a reconstructed index assignment for all study samples.')
+ add('9 · Bead purify, pool selected library aliquots and sequence',final,
+     'INFERRED — same library class; paired-end 50-base source readout',
+     'HighPrep cleanup precedes pooling. Selected amounts from this and other libraries form the sequencing pool; untransferred stocks remain separate in the full reaction graph. HiSeq 2500 paired-end 50-base acquisition is reported. Exact loaded run primers and index mask remain unassigned. Alignment-end counts are shifted one base upstream only during analysis to infer the original rNMP position.')
+ return w
+
+
 def render_page():
  g=protocol_graph().require_publishable()
  return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>HydEn-seq</h1>',info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
+ '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
  '<h2>Capture the hydrolysis-generated end</h2><p>Alkaline hydrolysis exposes DNA 5′OH ends. The source uses 3′-phosphatase-minus T4 PNK, preserving the hydrolysis-associated 3′phosphate class while installing 5′phosphate. T4 RNA ligase joins the 3′OH of ARC140 to that DNA 5′phosphate. ARC140 carries a 5′amine/C6 linker; it is not a free 5′OH adapter.</p>',
  '<h2>Source oligos</h2><seq>',''.join('<p>'+row+'</p>' for row in oligos()),'</seq>',
  '<h2>Library and read setup</h2><p>ARC76/77 is annealed once, then its retained primer component supports T7 DNA synthesis. Its N6 window is random priming, not a UMI. KAPA ReadyMix and ARC49/ARC84 amplify a source-indexed reference. Libraries are purified and actual selected contributions pooled for HiSeq 2500 paired-end 50-base sequencing. ARC84 (ACATCG) is a printed example, not a reconstructed study sample assignment; other pooled members, index read mask and occupied whole fragment remain unassigned.</p>',

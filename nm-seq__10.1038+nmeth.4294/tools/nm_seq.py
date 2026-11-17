@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,MolecularState,Workflow,workflow_panel
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 SOURCE='Dai et al.2017 DOI10.1038/nmeth.4294; published SupplementaryProtocol1 steps1–19 controls the selected preparation; associated manuscript NIHMS922173 supplies qualified mechanism/sequencing context, not final procedural equivalence.'
 PAGE_FILE='nm-seq.html'
@@ -132,6 +133,83 @@ SOURCE_INVENTORY=('control_rna','control_condition','control_kit_prep','control_
  'pnk','atp','pnk_buffer','phosphorylate5','post_pnk_cleanup_column','post_pnk_cleanup','kit_supply','kit_inventory','ligation3_condition','ligation3','kit_finish','select_loading','library_remainder','run_supply','run_condition','cluster_prep','sequencing_input')+tuple(prefix+str(n)for n in (1,2,3,4,5,6,7,8,9)for prefix in ('periodate_','lysine_','oe_program_','oxidation_elimination_','ethylene_glycol_','quench_program_','quench_'))+tuple('cleanup_'+str(n)+suffix for n in (1,2,3,4,5,6,7,8,9)for suffix in ('','_column'))+tuple(prefix+str(n)for n in (1,2,3,4,5,6,7,8)for prefix in ('rsap_','rsap_buffer_','dephosphorylate_'))
 
 
+# Source model assay, not a genomic template or the RNA-library input.
+MODEL_RNA='ACGCGCACCCCCU'
+
+
+def mechanism_workflow():
+    protected=EndPath(MODEL_RNA,frozenset({len(MODEL_RNA)-1}))
+    susceptible=EndPath(MODEL_RNA)
+    def scene(p,q):
+        sc=Scene()
+        for key,path,label in (('protected',p,'Source model: terminal Um'),('susceptible',q,'Source model: terminal U')):
+            parts=[Segment('source model RNA',path.rna,'insert',inferred=True)]
+            sc.strand(key,parts,label=label,mod3=path.end3)
+            if key=='protected':sc.note(key,'Terminal U retains 2′-O-methyl; no vicinal-diol oxidation in this selected path')
+            if path.released:sc.note(key,'Released terminal-residue-derived material remains copresent until physical cleanup')
+        return sc
+    w=Workflow(MolecularState('INFERRED — one conditional cycle on the published synthetic 13-mers',tuple(scene(protected,susceptible).rows())),track_graph=False)
+    protected,susceptible=protected.oxidize(),susceptible.oxidize()
+    w.react('Oxidation: susceptible terminal ribose → dialdehyde',scene(protected,susceptible).rows(),
+            name='INFERRED — mechanistic intermediate, not a separate new reagent addition',
+            note='Terminal Um lacks the required 2′,3′ vicinal diol. The unmodified terminal U can enter the periodate oxidation path. This reference shows conditional chemistry, not quantitative conversion or the source tissue library.')
+    protected,susceptible=protected.eliminate(),susceptible.eliminate()
+    w.react('Elimination: remove one terminal residue; leave RNA 3′phosphate',scene(protected,susceptible).rows(),
+            name='INFERRED — shortened RNA retains a nonligatable 3′end',
+            note='EndPath carries the released residue record; shortening does not mean its products have already been physically removed. Oxidation and elimination occur within the source incubation rather than requiring another fictional enzyme addition.')
+    protected,susceptible=protected.dephosphorylate(),susceptible.dephosphorylate()
+    w.react('Dephosphorylation: restore 3′OH for another cycle',scene(protected,susceptible).rows(),
+            name='INFERRED — protected RNA unchanged; susceptible RNA one residue shorter',
+            note='Phosphatase enables another OED round. The preparative final OE deliberately omits this step. The published synthetic assay uses 10 mM periodate; this does not change the main library recipe’s 20 mM periodate condition.')
+    return w
+
+
+def molecular_walkthrough():
+    def classes(stage):
+        sc=Scene()
+        if stage in ('total','fragmented'):
+            sc.strand('rna',[role('total RNA population' if stage=='total' else 'fragmented RNA; internal Nm positions unassigned',inferred=True)],label='RNA input class')
+            return sc
+        if stage=='library':
+            sc.strand('dna',[role('source DNA-library end; exact polymer unassembled',inferred=True),role('RNA-derived DNA insert',inferred=True),role('opposite DNA-library end; exact polymer unassembled',inferred=True)],label='INFERRED — DNA library class, not sequenced RNA')
+            return sc
+        final=stage in ('final','pnk','ligated')
+        for key,name in (('nm','RNA ending in exposed Nm'),('n','susceptible RNA class; shortening extent unassigned')):
+            parts=[role(name,inferred=True)]
+            if stage=='ligated' and key=='nm':parts.append(role('source 3′adapter contribution; sequence unassembled',inferred=True))
+            sc.strand(key,parts,label='INFERRED — '+('protected 3′end' if key=='nm' else 'susceptible 3′end'),
+                      mod5='phosphate' if stage in ('pnk','ligated') else '',
+                      mod3='phosphate' if final and key=='n' else ('adapter end unassigned' if stage=='ligated' and key=='nm' else 'OH'))
+        return sc
+    w=Workflow(MolecularState('0 · 10 µg DNase-treated total RNA',tuple(classes('total').rows())),track_graph=False)
+    def add(action,stage,name,note):w.react(action,classes(stage).rows(),name=name,note=note)
+    add('1 · Fragment RNA at 95°C for 5 min; stop and column-purify','fragmented',
+        'INFERRED — RNA fragment population with heterogeneous ends',
+        'Published protocol: 10 µg RNA plus 2 µl 10× fragmentation reagent in 20 µl; add 2 µl stop solution and put on ice. RNA Clean & Concentrator cleanup elutes 15 µl. Fragment lengths and modified-site positions are not assigned by this diagram.')
+    add('2 · Repair RNA 3′ends with Antarctic phosphatase','repaired',
+        'INFERRED — terminal 3′OH classes become eligible for OED',
+        'Use 10 U Antarctic phosphatase in 50 µl, 37°C for 30 min, then column-purify and elute 15 µl. Internal Nm is not removed by this end repair. These are selected end classes, not a prediction of complete conversion or purity.')
+    add('3 · Perform eight oxidation–elimination–dephosphorylation cycles','cycles',
+        'INFERRED — exposed Nm stops the selected progressive shortening path',
+        'Each round: 20 mM periodate and 200 mM lysine-HCl pH8.5 in 40 µl, 37°C for 30 min protected from light; quench with 2 µl ethylene glycol. Add 2 U rSAP plus CutSmart buffer directly to the quenched reaction, incubate 37°C for 30 min, then column-purify. Repeat seven more times. A susceptible terminal residue is removed per selected cycle; reaching terminal Nm halts that path. This is not universal degradation or a quantitative enrichment guarantee.')
+    add('4 · Final oxidation/elimination; omit phosphatase','final',
+        'INFERRED — protected 3′OH and susceptible 3′phosphate now differ in ligation compatibility',
+        'Repeat oxidation/elimination and quenching once, but do not perform the rSAP step. Column-purify and elute 32 µl. Terminal Nm retains 3′OH in this selected path; susceptible RNA is shortened and ends in 3′phosphate. The final block is central to enrichment and must not be repaired away before 3′adapter ligation.')
+    add('5 · Add 5′phosphate with 3′-phosphatase-minus T4 PNK + ATP','pnk',
+        'INFERRED — 5′phosphorylation preserves the final 3′block',
+        'Published steps16–18: 10 U PNK and 1 mM ATP in 50 µl, 37°C for 30 min, then column cleanup eluting 8 µl. The source heading says 5′phosphorylation, while step16 says dephosphorylation; the model follows the heading and ATP-supported kinase direction and retains the wording discrepancy below. This enzyme does not restore susceptible 3′phosphate to 3′OH.')
+    add('6 · Ligate the source kit’s 3′adapter overnight at 16°C','ligated',
+        'INFERRED — preferred RNA–adapter product class; nonproductive material remains',
+        'NEBNext E7330S is the source-named kit; the overnight16°C ligation is its explicit protocol override. Protected 3′OH is compatible with this reaction, while the final3′phosphate blocks the selected susceptible class. The exact historical adapter, its ends and occupied junction geometry remain unassembled; the fluorescent synthetic-control adapter is not substituted into the library.')
+    add('7 · Complete the directional small-RNA DNA library','library',
+        'INFERRED — source-positive DNA-library output behind an unresolved kit boundary',
+        'The manuscript describes dual-ligation directional library construction. Exact downstream historical RT/PCR oligos, internal workups and whole-library polymers are not reconstructed from generic small-RNA kit memory. Prepared RNA is converted to a DNA library before sequencing; no RNA intermediate is directly labelled as an NGS-ready molecule.')
+    add('8 · Select a loading aliquot and acquire paired-end reads','library',
+        'INFERRED — same DNA-library class; run-primer geometry unassigned',
+        'The associated manuscript supplies HiSeq2500 paired-end context and 10 pM template. Exact acquired lengths, indexes and loaded primers remain unassigned. Its read analysis interprets the RNA3′end through R2-start pileups; this is not a derived cycle map here. Untreated-input libraries are separate controls with unassembled earlier end handling, not an additional OED branch or an invented physical pool.')
+    return w
+
+
 def render_page():
     from page import head,info
     from chemdraw import panel
@@ -140,13 +218,16 @@ def render_page():
       '<p class="research-notes"><a href="01_nm_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1038/nmeth.4294">Published SupplementaryProtocol1 and associated Nm-seq manuscript</a>'),
       '<h2>Expose protected RNA ends, then build a DNA library</h2>',
       '<p>The selected preparation fragments10µg totalRNA and repairs3′ends. Eight oxidation–elimination–dephosphorylation cycles progressively remove susceptible terminal residues. A final oxidation/elimination omits dephosphorylation, leaving different3′end classes. PNK adds5′phosphate without removing the final3′block, followed by actual column cleanup, overnight3′adapterligation and the source smallRNA-kit library workflow.</p>',
+      info('INFERRED — molecular classes below do not assign biological RNA sequences, Nm sites or complete reaction conversion. The separate 13-mer demonstration uses source synthetic model oligos, not the preparative RNA library. Exact historical kit polymers and run masks remain unassembled.'),
+      workflow_panel(molecular_walkthrough()),
+      '<h2>Why terminal methylation stops shortening</h2>',workflow_panel(mechanism_workflow()),
       panel(end_classes().rows(),caption='Source end classes after finalOE/PNK: selected Nm-ended3′OH versus susceptible shortened3′P. This is not a literal genomic sequence or a prediction of perfect enrichment/ligation.'),
       '<h2>Source wording and version boundaries</h2>',
       '<p>The published protocol controls the preparation:20mMperiodate and30minPNK. Its section heading says5′phosphorylation, whileStep16calls the ATP/PNK reaction5′dephosphorylation. The model uses the heading and ATP-supported kinase direction; the printed wording difference is retained. The associated manuscript uses10mMperiodate in a synthetic-model assay and describes60minPNK for Nm-seq. These values are not imported into the selected supplementary route. Different experimental contexts and unreconciled versions are not declared errors in a reconciled final paper.</p>',
       '<h2>Known finishing stages, unassembled kit geometry</h2>',
       '<p>PublishedStep18purifies the PNKreaction and elutes8µL before Step19libraryconstruction with NEBNextE7330S. The3′ligation override is16°Covernight. The sequencing library is a source-positive DNA product; individual historical adapters, later RT/PCR/workups and whole-library geometry remain unassembled. The fluorescent synthetic ligation-control adapter is not substituted for sequencing reagents. Kit inventories are collections, not invented premixes.</p>',
       '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their actual kit conversion and selected loading contribution are retained as a distinct opaque control branch; earlier end handling and run grouping remain unassigned, without borrowing the treated RNA conditions. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
-      WorkflowSection('Full selected preparation and molecular limits'),'</div>'))
+      '<details><summary>Full repeated reagent workflow and molecular limits</summary>',WorkflowSection('Full selected preparation and molecular limits'),'</details></div>'))
 
 def selftest():
     from checks import Check,Source,have
@@ -166,6 +247,9 @@ def selftest():
         c('source repeats OED seven additional times','Repeat steps 7-12 seven more times.' in text,True)
         c('source explicitly excludes final dephosphorylation','not perform dephosphorylation (steps 10-11)' in text,True)
         c('actual publishedfinishing explicitly constructs smallRNAlibrary','Use RNA from step 18 to construct a small RNA library using NEBNext' in text,True)
+    model_source=Source(sources_root()/'nm-seq__10.1038+nmeth.4294'/'nmeth.4294_PMC5712428.xml.txt','Associated manuscript, synthetic13-mer oxidation assay')
+    if have(c,model_source,label='source model RNA transcription'):
+        c('mechanism reference RNA is the source synthetic13-mer',MODEL_RNA in model_source.path.read_text(),True)
     g=protocol_graph()
     c('eight rounds repair and final ninthOE preserves blocking',sum(k.startswith('dephosphorylate_')for k in g.steps),8)
     c('source post-PNK purification feeds actual ligation',[p.material for p in g.steps['ligation3'].inputs if p.role is R.TEMPLATE],['post_pnk_cleanup_rna'])

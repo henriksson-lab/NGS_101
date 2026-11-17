@@ -32,6 +32,19 @@
         "Splinter et al. Methods58:221\u2013230 (2012), main reference37; predecessor chemistry deferred, not judged irrelevant."
       ],
       "verification": "6 checks passed; protocol page build and pairing lint passed; source-review schema validated."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Selected available-original presentation follow-up, not complete source/absence audit",
+      "locations": "Published main OnlineMethods1097\u20131123; published supplement Fig1 text87\u2013107 and tissue-culture protocol3814\u20133954",
+      "findings": "Ten visible connected molecular steps, source reaction setup/cycling and primer-design guidance; no invented target pair, cut coordinates or generic NGS-kit completion.",
+      "oligo_scraper": "Mandatory full-bundle scraper rerun; relevant hits verified against source text and original table where layout matters.",
+      "reviewer": "primary-curator-presentation-followup",
+      "deferred": [
+        "Full occupied genomic products and source-unassigned library/run geometry; no absence conclusion"
+      ]
     }
   ],
   "missing_claims": [],

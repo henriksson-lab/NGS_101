@@ -39,3 +39,30 @@ whole-library sequence, assay performance, purity or complete molecular validati
 No required source item was excluded or covered without evidence. Earlier prefix-only
 notes describe history. Mandatory bundle scrapers ran during this capped pass; no
 negative sequence-disclosure or complete linked-source audit is claimed.
+
+## Molecular presentation review — 17 November 2026
+
+Re-read published SupplementaryProtocol1 MOESM3, printed PDFpp1–3, steps1–19
+and reagent tables, and associated manuscript XML71–77/117–133 for conditional
+terminal chemistry, the source synthetic13-mer model and qualified readout context.
+Mandatory whole-bundle primer scraping was rerun. The source's synthetic fluorescent
+adapter remains a calibration reagent, not a substituted E7330S library oligo.
+No extra historical kit or ProtocolExchange original was opened in this bounded pass.
+
+The page now leads with a connected molecular class walkthrough: fragmented RNA,
+3′repair, eight OED cycles, final OE without dephosphorylation, 5′phosphorylation
+that preserves the3′block, source3′ligation, opaque directional DNA-library
+completion and sequencing. The full repeated reagent/fraction graph remains in
+an expandable detail. Actual biological sequence, modified sites, quantitative
+cycle efficiency and complete kit polymers remain unassigned.
+
+A separate mechanism view uses the **published synthetic13-mer pair**
+`ACGCGCACCCCCU` / terminal `Um` to show one conditional oxidation → elimination →
+dephosphorylation cycle. It reuses EndPath rather than manually deleting bases.
+This is an inferred mechanism illustration of source model oligos, not the tissue
+RNA library, a new genomic example or a claim that all assay reactions convert
+quantitatively. The synthetic assay's10mM periodate context is not imported into
+the preparative protocol's20mM recipe. Released residue-derived material remains
+copresent until physical cleanup; source shape/amounts of those products are not
+invented. Published wording/version differences remain visible. No missing-
+information conclusion or full chemistry certification is claimed.

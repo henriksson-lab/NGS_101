@@ -41,3 +41,29 @@ Distinct Roche ligase additions (20U at step24 and 100U at step44) replace reuse
 The source PCR setup uses 800ng template in 200µl, then divides into eight25µl reactions and pools them. Component inventory views expose the contents of those same aliquots; they are not physical fractionation or new additions. The printed combined primer-set contribution is not counted twice as two full doses. Source dNTP and buffer contributions are explicit. Unknown kit processing stays a magic boundary, and loading leaves an unresolved remaining library stock. No adapter recipe, target-specific amplicon or read-cycle count is assigned.
 
 Seven focused checks, normal graph gate, build and pairing pass; 65 narrow claims remain unresolved, none contradictory. This is not a full linked-source/absence review.
+
+## Visible molecular preparation — 17 November 2026
+
+Bounded two-original re-read: published main Online Methods1097–1123, and published
+supplement Fig1 explanation87–107 plus tissue-culture protocol3814–3954. Mandatory
+bundle primer scraping was rerun. The generic tissue-culture preparation is retained;
+no study target, genomic cut map or Table2 pair is assigned just to fill a diagram.
+This follow-up does not use the later blood-cell preparation or an inferred current
+NGS kit as the original generic route.
+
+A connected reader-facing Workflow now shows separate genomic molecule classes,
+fixation without DNA joining, NlaIII fragments, proximity-ligated chimeric DNA,
+de-crosslinking, NspI trimming, dilute re-ligation into circles, inverse PCR and
+separate sequencing-library preparation. Existing protocol-owned circular and
+duplex class constructors are reused; exact ligation/primer geometry remains
+unassigned. Critical conditions and the source’s eight-reaction setup/cycling are
+explained alongside their molecular changes. The source prints a10µl10mM primer-set
+contribution; this is retained as printed rather than silently changing units.
+
+Primer-design guidance distinguishes the two outward TLA anchor primers from
+adapter-tailed4C primers, and explains why the primary and secondary restriction
+motifs overlap without asserting a selected target’s cleavage map. Final NGS ends
+remain unknown in the generic source scope, so the drawn final class does not
+invent a TruSeq/Nextera route or index. The source’s independent mapping of paired
+ends is analysis of rearranged molecules, not a library-degradation step. No full
+source audit or confirmed missing-information statement follows from this pass.
