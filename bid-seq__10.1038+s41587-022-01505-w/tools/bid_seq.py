@@ -3,7 +3,8 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Segment,Scene,feature,revcomp,panel
+from chemdraw import Construct,Segment,Scene,feature,revcomp,panel,complement_segments,MolecularState,Workflow,workflow_panel
+from protocol_model import role
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -50,6 +51,86 @@ def adapter3_scene():
 
 def unknown_scene():
     sc=Scene();sc.strand('context',[Segment('occupied product unassembled','[unassembled molecule]',placeholder=True,inferred=True)]);return sc
+
+
+def template_reference(*,three=True,five=False):
+    """Conditional intact-adapter template class; occupied biological RNA unknown."""
+    parts=list(adapter5()) if five else []
+    parts.append(role('biological RNA; sites unassigned',inferred=True))
+    if three:parts.extend(adapter3())
+    return Construct(parts,name='INFERRED — source-ended RNA/DNA template reference')
+
+
+def template_scene(*,five=False,primer=False):
+    con=template_reference(five=five);sc=Scene();sc.strand('template',list(con),mod3='SpC3',label='INFERRED — adapter-bearing template')
+    if primer:
+        sc.anneal('primer',[Segment('source SR RT primer',RT_PRIMER)],to='template',
+                  pair=('source SR RT primer','3′ adapter DNA'),label='Source SR RT primer')
+    return sc
+
+
+def cdna_scene(*,debris=False):
+    con=template_reference(five=True);parts=complement_segments(list(con));sc=Scene()
+    # The non-nucleotide C3 blocker is not a copied template base.
+    if parts[0].top!=RT_PRIMER:raise ValueError('BID expected cDNA must start with actual SR RT primer')
+    if {x.feature.id for x in parts if x.feature}!={'bid_random_3','bid_inline','bid_random_5'}:
+        raise ValueError('Both source random windows and inline identifier must survive the cDNA reference')
+    sc.strand('cdna',parts,label='INFERRED — cDNA reference; exact RNA copy unassigned')
+    if debris:sc.strand('other',[role('RNA fragments / proteins / free primers',inferred=True)],label='Copresent until DNA-column cleanup')
+    return sc
+
+
+def readout_example():
+    """Source model five-mer context, not an actual whole library or rate model."""
+    treated=SitePath('AGUGA',2).treat()
+    sc=Scene();sc.strand('rna',[Segment('model AG',treated.rna[:2]),Segment('designated Psi','U',note='Ψ-BS in treated example; RNA backbone retained'),Segment('model GA',treated.rna[3:])],label='Source model AGΨGA context')
+    sc.mark('rna','designated Psi','Ψ-BS remains in RNA')
+    sc.strand('skip',[Segment('selected deletion copy',treated.copy(skip=True).first_strand,inferred=True)],label='INFERRED — one possible cDNA deletion product')
+    sc.strand('nondelete',[Segment('selected nondeletion copy',treated.copy(skip=False).first_strand,inferred=True)],label='INFERRED — alternative nondeletion product')
+    return sc
+
+
+def library_class():
+    sc=Scene();sc.strand('library',[role('whole SR/NEBNext PCR endpoints and index unassembled',inferred=True)],label='Source library class; core shown above')
+    return sc
+
+
+def walkthrough():
+    initial=Scene();initial.strand('rna',[role('polyA-selected biological RNA')],label='Source10–20ng RNA')
+    w=Workflow(MolecularState('0 · Shared biological RNA preparation',tuple(initial.rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    end=Scene();end.strand('rna',[role('fragmented RNA',inferred=True)],mod5='P',mod3='OH',label='INFERRED — intended repaired end class')
+    add('1 · Fragment RNA and repair both ends',end,
+        'INFERRED — intended5′phosphate/3′OH substrate class',
+        '10–20ng polyA+RNA, fragmentation70°C14min, RNA-column cleanup. First3µl PNK in30µl37°C45min; then a fresh1.5µl PNK plus1.5µl10mM ATP37°C45min. These are two actual enzyme additions, not one duplicated inventory description. Purify to10µl. Whole end distributions and repair yields remain unassigned.')
+    add('2 · Ligate preadenylated DNA adapter to RNA3′OH',template_scene(),
+        'INFERRED — conditional RNA–DNA3-adapter template class',
+        'Source DNA donor is5′App–N5–ATCACG–adapterbody–3′SpC3. Anneal70°C2min/ice, add truncatedKQ RNA ligase2/PEG/RNase inhibitor;25°C2h then16°C10h. Activation AMP is released in productive ligation, not retained as a base. The3′C3 spacer is a non-nucleotide blocker. ATCACG is source inline code; randomN5 is a distinct source window whose molecule-UMI meaning is not assumed.')
+    add('3 · Destroy excess free adapters, then physically recover RNA',template_scene(),
+        'INFERRED — retained RNA-adapter class; selectivity unquantified',
+        'Dilute to47µl,5′deadenylase2µl30°C30min thenRecJf1µl37°C30min. These are chemical/exonuclease changes before physical RNA-column separation. Cleanup is not a guarantee that all unwanted oligos/products disappear. Elute9.3µl; sourceRNA3 covalent junction and biological sequence remain unassembled outside this expected class.')
+    add('4 · Ligate the separate RNA5 adapter',template_scene(five=True),
+        'INFERRED — two-adapter reference with distinct random windows',
+        'Source RNA5 body–N5 joins its3′end to repaired RNA5′P. Anneal70°C2min/ice, RNA ligase1 withATP/PEG at25°C8h, then RNA-column cleanup to10µl. Do not infer a free adapter terminal phosphate from its name. The two N5 windows retain different identities; neither replaces the fixedATCACG inline code.')
+    add('5 · Split the same10µl prepared RNA into input and treated branches',template_scene(five=True),
+        'INFERRED — same template class distributed into distinct aliquots',
+        'Save1.5µl as input and treat8.5µl. Input is diluted to10.5µl; only treated receives45µl fresh2.4MNa2SO3/0.36MNaHSO3 reagent,70°C3h, column binding/wash,200µl desulfonation buffer1h at room temperature, two washes and10.5µl elution. This is actual sample allocation, not two independent biological preparations or a later physical pool.')
+    add('6 · Anneal source SR RT primer after treatment/control processing',template_scene(five=True,primer=True),
+        'INFERRED — exact source primer foot on the intact-adapter reference',
+        'Both10.5µl branches receive1µl2µM SR RT primer,65°C2min/ice. Primer sequenceAGACGTGTGCTCTTCCGATCT pairs the source3′adapter DNA body; random3-window and inlineATCACG are copied after that primer start. The non-nucleotideC3 blocker is not copied as a base. Adduct chemistry acts on RNA and is distinct from DNA readout.')
+    add('7 · SSIV copies RNA; Ψ-BS can yield a cDNA deletion',readout_example(),
+        'INFERRED — source model5mer mechanism, not the biological library sequence',
+        'SSIV50°C1h with source dNTP/DTT/RNaseOUT/buffer. In the modelAGΨGA context, treatedΨ-BS can be copied with a skipped complementary base or without deletion. RNA still contains the residue in both paths. No motif-independent rate, complete conversion or deletion for every adduct is imposed. This model sequence illustrates the copying distinction; its separate small-oligo assay incubation is not substituted for the biological3h treatment.')
+    add('8 · RNaseH degrades templates; recover cDNA physically',cdna_scene(debris=True),
+        'INFERRED — adapter-derived cDNA core with biological interval unassigned',
+        'Add1µl RNaseH,37°C20min, then70°C5min. RNA cleavage products remain in the reaction until DNA Clean and Concentrator separates material. Elute20µl cDNA stock, stored−80°C. The expected copied adapter core preserves both random-window identities and inline barcode; actual RNA deletion/nondeletion sequences and end chemistry remain unassembled.')
+    add('9 · Allocate source PCR contribution and add indexes',library_class(),
+        'Source full PCR/index polymers and occupied product geometry unassembled',
+        'Use4µl of each20µl cDNA stock in one representative15cycle PCR withSR Primer forIllumina and NEBNext indexed primer;16µl nominal stock remains outside that allocation. Exact historical primer bodies/index members remain unassembled, so no current-kit order is invented. Additional PCR count is unassigned.')
+    add('10 · Gel-purify and sequence the two source library branches',library_class(),
+        'Source loading contributions; no invented control pool or QC allocation',
+        '3.5%low-melting agarose purification, then selected NovaSeq6000 single-end100bp loading contributions. Whole final index mask and read footprint remain unassembled. Input/treated comparison, deduplication and mutation calling operate on data; they do not physically delete RNA residues or remove every nondeletion molecule. AdjacentU contexts can leave deletion-position ambiguity.')
+    return w
 
 class Preparation:
     def __init__(self,g,x,prefix=''):self.g=g;self.x=x;self.prefix=prefix
@@ -125,7 +206,7 @@ TREATED_SCOPE=tuple("""bisulfite bisulfite_product bs_reagent bs_conditions bs_c
 
 def render_page():
     g=protocol_graph();sc=Scene();sc.strand('RNA5',list(adapter5()),label='Free source RNA5 adapter; terminal modifications not assigned from its name')
-    return assemble_page(g,(head('BID-seq — RNA adduct and DNA readout'),'<main class="wrap" data-protocol-complete="true"><h1>BID-seq</h1><p>Optimized bisulfite chemistry creates a pseudouridine–bisulfite RNA adduct. SSIV can omit a complementary base while copying that adduct; the RNA residue is not deleted. Shared adapter-ligated RNA is physically divided into input and treated library branches.</p><p><a href="https://doi.org/10.1038/s41587-022-01505-w">Dai et al. (2022)</a> · <a href="01_bid_seq.html">Research note</a></p>',info('Published defining-source preparation, not a successor protocol. INFERRED — source-intended acceptor/end classes and selected adduct/deletion paths do not determine whole transcript sequences, conversion rates or exact occupied library molecules. Unknown historical primer bodies, full landing and index cycles remain unassembled.'),'<h2>Known free adapter stocks</h2>',panel(adapter3_scene().rows(),caption='Source activated DNA3 adapter with non-nucleotide C3 block; N5 random window and printed ATCACG inline barcode do not establish a whole final library.'),panel(sc.rows(),caption='Source RNA5 adapter with a distinct N5 window; molecule-UMI interpretation remains unassigned.'),'<h2>Allocations and read setup</h2><p>The actual 10 µl prepared RNA stock splits into 1.5 µl input and 8.5 µl treated. Both routes reach 10.5 µl before RT. Each 20 µl cDNA stock contributes 4 µl to a representative 15-cycle PCR allocation, leaving 16 µl nominal stock; additional PCR count is unassigned. Gel-purified libraries use NovaSeq6000 SE100. No extra QC aliquot or physical pool between controls is invented.</p>','<details><summary>Full source preparation, both libraries and physical fates</summary>',WorkflowSection('Shared preparation and distinct input/treated outputs'),'</details></main>'))
+    return assemble_page(g,(head('BID-seq — RNA adduct and DNA readout'),'<main class="wrap" data-protocol-complete="true"><h1>BID-seq</h1><p>Optimized bisulfite chemistry creates a pseudouridine–bisulfite RNA adduct. SSIV can omit a complementary base while copying that adduct; the RNA residue is not deleted. Shared adapter-ligated RNA is physically divided into input and treated library branches.</p><p><a href="https://doi.org/10.1038/s41587-022-01505-w">Dai et al. (2022)</a> · <a href="01_bid_seq.html">Research note</a></p>',info('Published defining-source preparation, not a successor protocol. INFERRED — source-intended acceptor/end classes and selected adduct/deletion paths do not determine whole transcript sequences, conversion rates or exact occupied library molecules. Unknown historical primer bodies, full landing and index cycles remain unassembled.'),'<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),'<h2>Known free adapter stocks</h2>',panel(adapter3_scene().rows(),caption='Source activated DNA3 adapter with non-nucleotide C3 block; N5 random window and printed ATCACG inline barcode do not establish a whole final library.'),panel(sc.rows(),caption='Source RNA5 adapter with a distinct N5 window; molecule-UMI interpretation remains unassigned.'),'<h2>Allocations and read setup</h2><p>The actual 10 µl prepared RNA stock splits into 1.5 µl input and 8.5 µl treated. Both routes reach 10.5 µl before RT. Each 20 µl cDNA stock contributes 4 µl to a representative 15-cycle PCR allocation, leaving 16 µl nominal stock; additional PCR count is unassigned. Gel-purified libraries use NovaSeq6000 SE100. No extra QC aliquot or physical pool between controls is invented.</p>','<details><summary>Full source preparation, both libraries and physical fates</summary>',WorkflowSection('Shared preparation and distinct input/treated outputs'),'</details></main>'))
 
 def selftest():
     from checks import Check,Source,have

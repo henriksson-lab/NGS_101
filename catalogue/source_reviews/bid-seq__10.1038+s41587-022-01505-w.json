@@ -290,6 +290,20 @@
         "https://doi.org/10.1038/s41596-023-00917-5"
       ],
       "oligo_scraper": "Full downloaded bundle scanned with tools/scrape_primers.py; selected hits verified in originals, image figure inspected where stated."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 1,
+      "scope": "Bounded defining-source molecular presentation; not whole occupied reaction or absence certification.",
+      "locations": "PublishedPMC10017504Results87\u2013103,Methods231\u2013243; actualadapter/primer paragraphs233\u2013237; mandatory scraper.",
+      "findings": "Ten visible molecular steps; conditional RNA3/RNA5 adapter cores and exact SR RT footprint, source-derived complementary core preserves both random-window identities and inline code. Source AGPsiGA model context illustrates alternative deletion/nondeletion cDNA without removing RNA residue.",
+      "deferred": [
+        "Whole occupied RNA adduct/ligation products and motif-specific rates",
+        "Historical SR/NEBNext PCR/index polymers and acquired final footprint/mask"
+      ],
+      "verification": "15 focused checks pass; page builds; source guard no failures; pairing0."
     }
   ],
   "unlinked_page_implementation": {

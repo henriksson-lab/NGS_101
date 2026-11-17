@@ -2881,7 +2881,98 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "PublishedPMC10017504Results87\u2013103,Methods231\u2013243; actualadapter/primer paragraphs233\u2013237; mandatory scraper.",
+      "changes": "Ten visible molecular steps; conditional RNA3/RNA5 adapter cores and exact SR RT footprint, source-derived complementary core preserves both random-window identities and inline code. Source AGPsiGA model context illustrates alternative deletion/nondeletion cDNA without removing RNA residue.",
+      "verification": "15 focused checks pass; page builds; pairing0; source guard no failures.",
+      "deferred": [
+        "Whole occupied RNA adduct/ligation products and motif-specific rates",
+        "Historical SR/NEBNext PCR/index polymers and acquired final footprint/mask"
+      ],
+      "after": {
+        "dir": "bid-seq__10.1038+s41587-022-01505-w",
+        "protocol": "BID-seq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 20,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "bid-seq__10.1038+s41587-022-01505-w/bid-seq.html",
+        "page_status": "built",
+        "html_sha256": "52f41678f575847062ef9a6288b4d3a1fe35a12cbc02e0989b71a0bd48a3dfa4",
+        "visible_words": 786,
+        "legacy_panels": 0,
+        "visible_diagrams": 3,
+        "visible_steps": 10,
+        "visible_molecular_steps": 10,
+        "visible_sequence_steps": 7,
+        "visible_strand_states": 13,
+        "visible_sequence_states": 9,
+        "visible_max_diagram_width": 1327.96,
+        "visible_max_strand_prefix_columns": 115,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Fragment RNA and repair both ends",
+          "9 \u00b7 Allocate source PCR contribution and add indexes",
+          "10 \u00b7 Gel-purify and sequence the two source library branches"
+        ],
+        "hidden_diagrams": 4,
+        "hidden_steps": 26,
+        "hidden_molecular_steps": 1,
+        "hidden_sequence_steps": 1,
+        "hidden_strand_states": 4,
+        "hidden_sequence_states": 2,
+        "hidden_max_diagram_width": 1327.96,
+        "hidden_max_strand_prefix_columns": 69,
+        "hidden_weak_step_labels": [
+          "Copresent actual PCR components; not physical separation or a claimed master-mix factory",
+          "Fragment70\u00b0C14min",
+          "RNA Clean and Concentrator recovery",
+          "PNK first45min37\u00b0C in30\u00b5l",
+          "Then freshPNK/ATP45min37\u00b0C",
+          "RNA cleanup; actual10\u00b5l eluate",
+          "RNA3 ligation after70\u00b0C2min/ice:25\u00b0C2h then16\u00b0C10h",
+          "Dilute reaction to47\u00b5l; add2\u00b5ldeadenylase30\u00b0C30min",
+          "Then1\u00b5lRecJf37\u00b0C30min",
+          "RNA cleanup; actual9.3\u00b5l eluate",
+          "INFERRED \u2014 partial end view; source RNA5 ligation after70\u00b0C2min/ice;25\u00b0C8h",
+          "Actual shared10\u00b5lRNA allocation:1.5\u00b5linput and8.5\u00b5ltreated",
+          "Dilute actual1.5\u00b5linput to10.5\u00b5l",
+          "SSIV50\u00b0C1h after source primerannealing",
+          "Add1\u00b5lRNaseH37\u00b0C20min",
+          "70\u00b0C5min",
+          "DNA cleanup;20\u00b5lstockstored\u221280\u00b0C",
+          "Actual 4 \u00b5l perPCR allocation from20\u00b5lstock; no invented replicate count",
+          "Actual 15-cycle production PCR",
+          "Actual 3.5% low-melting agarose library purification",
+          "Allocate actual source sequencing contribution",
+          "Add45\u00b5lfreshBIDBSreagent;70\u00b0C3h",
+          "Column binding/firstwash",
+          "Actual200\u00b5lRNA DesulphonationBuffer oncolumn1h roomtemperature",
+          "Two700\u00b5lwashes/elute10.5\u00b5l"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 0,
+          "unresolved_outputs": 4,
+          "limited_geometry": 3,
+          "limited_readouts": 2,
+          "unrepresented_molecules": 65,
+          "inferred_objects": 3
+        },
+        "score": 10.5,
+        "score_components": {
+          "sequence_sparse_steps": 4.5,
+          "model_limits": 6
+        },
+        "reasons": [
+          "3/10 visible steps have no detected fixed sequence",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "m6ace-seq__10.1038+s41467-019-13561-z",
@@ -2972,7 +3063,104 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "PublishedPMC6904561Results39 andMethods170/analysis174; publishedSupplementaryData1 MOESM4Sheet1 adapter/primer/UMI/spike rows; mandatory scraper.",
+      "changes": "Eleven visible steps; selected bulk protection/degradation classes with soluble products until wash; correct postUV input split and later-spike scope. Whole source RT primer including terminal ddC position checked on conditional adapter core; copied core preserves constrained N7B UMI identity.",
+      "verification": "17 focused checks pass; page builds; pairing0; source guard no failures.",
+      "deferred": [
+        "Complete biological occupancy, crosslink/remnant/digestion yields and spike5prime eligibility",
+        "Whole TruSeq PCR/index polymers and final acquired geometry"
+      ],
+      "after": {
+        "dir": "m6ace-seq__10.1038+s41467-019-13561-z",
+        "protocol": "m6ACE-seq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 12,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "m6ace-seq__10.1038+s41467-019-13561-z/m6ace.html",
+        "page_status": "built",
+        "html_sha256": "16d11e3fbcbd7a3d26a4cd231f45d3481904caee973be1ee152be75f0eebc7fa",
+        "visible_words": 939,
+        "legacy_panels": 0,
+        "visible_diagrams": 4,
+        "visible_steps": 11,
+        "visible_molecular_steps": 11,
+        "visible_sequence_steps": 9,
+        "visible_strand_states": 15,
+        "visible_sequence_states": 12,
+        "visible_max_diagram_width": 1555.27,
+        "visible_max_strand_prefix_columns": 111,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Select polyA RNA, fragment and end-repair",
+          "11 \u00b7 Fourteen-cycle Phusion PCR, AMPure and paired-end sequencing"
+        ],
+        "hidden_diagrams": 10,
+        "hidden_steps": 33,
+        "hidden_molecular_steps": 1,
+        "hidden_sequence_steps": 1,
+        "hidden_strand_states": 4,
+        "hidden_sequence_states": 2,
+        "hidden_max_diagram_width": 1555.27,
+        "hidden_max_strand_prefix_columns": 76,
+        "hidden_weak_step_labels": [
+          "Actual RT supply components; bookkeeping, not physical separation or a claimed premix",
+          "SamephysicalPhusionmastermixcomponents; noextraindependentdoses",
+          "Actual initial ethanol precipitation to remove residual salt",
+          "Actual Poly(A)Purist Mag selection",
+          "Actual ethanol recovery of polyA RNA",
+          "RNA fragmentation70\u00b0C7.5min;120\u2013150ntdistribution",
+          "Actual fragment ethanol precipitation",
+          "Actual 10 U PNK37\u00b0C30min beforeATP",
+          "Then actual1mMATP andadditional37\u00b0C30min",
+          "Oligo Clean and Concentrator recovery",
+          "Source3ligation25\u00b0C2h inATP-freebuffer",
+          "Actual AMPure recovery of3ligatedbulkRNA",
+          "Add200pgpreligatedspike to1\u20135\u00b5gligatedpolyARNAs",
+          "65\u00b0C5min thenice2min",
+          "Incubate with8\u00b5ganti-m6A overnight4\u00b0C",
+          "PhysicalpreUV50\u00b5laliquotarray:oneclassandotherdistinctaliquotclasses",
+          "ActualUVtreatmentonphysicallydistinctaliquotarray; nofixedaliquotcount",
+          "Recombineactualtreatedaliquots AFTER UV",
+          "Actual post-UV recombined stock:1%input/99%m6ACE",
+          "Actual PK/SDS elution50\u00b0C1.5hshaking",
+          "Actual RNA ethanol precipitation",
+          "INFERRED \u2014 partialendview; sourceRNA5ligation16\u00b0C16h",
+          "ActualOligoCleanConcentratorrecovery",
+          "Actual SSIII50\u00b0C1h; RNAtemplateretainedunlesssourceworkupchangesit",
+          "Actual70\u00b0C15minstop",
+          "Actual 14-cycle library PCR",
+          "Actual AMPure primer/adaptor-dimer removal",
+          "Allocateactualsequencingcontribution",
+          "ProteinAcapture1.5h4\u00b0C andactualsequentialcoldwashes",
+          "DenaturebeadRNAin10\u00b5lTris65\u00b0C5min/ice2min",
+          "Source1UXRN1 37\u00b0C1h/shaking; selectedprotectedclassonly",
+          "ActualpostXRN1washbuffer1/2/3/TE/Tris"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 0,
+          "unresolved_outputs": 2,
+          "limited_geometry": 4,
+          "limited_readouts": 2,
+          "unrepresented_molecules": 82,
+          "inferred_objects": 4
+        },
+        "score": 8.7,
+        "score_components": {
+          "sequence_sparse_steps": 2.7,
+          "model_limits": 6
+        },
+        "reasons": [
+          "2/11 visible steps have no detected fixed sequence",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "hydrapsiseq__10.1093+nar+gkaa769",
@@ -3047,7 +3235,94 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "PublishedMethods87\u2013101/Results129/Fig1; originalDOCX FigS1image4/caption; mandatory scraper.",
+      "changes": "Eight visible molecular steps separating abasic-site formation/backbone scission and physical workup; source end-state reuse for ATP-free PNK; historicalkit/QC/multiplex/loading boundaries.",
+      "verification": "11 focused checks pass; pairing0; source guard no failures.",
+      "deferred": [
+        "Historical kit edition/oligos and occupied library/read geometry",
+        "Whole biological cleavage/population/calibration and remaining linked sources"
+      ],
+      "after": {
+        "dir": "hydrapsiseq__10.1093+nar+gkaa769",
+        "protocol": "HydraPsiSeq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "hydrapsiseq__10.1093+nar+gkaa769/hydrapsiseq.html",
+        "page_status": "built",
+        "html_sha256": "65d26184c3a50f9abd92d2041bf5b76ba7fcb8823a2775adbb822687c11719c2",
+        "visible_words": 741,
+        "legacy_panels": 0,
+        "visible_diagrams": 2,
+        "visible_steps": 8,
+        "visible_molecular_steps": 8,
+        "visible_sequence_steps": 0,
+        "visible_strand_states": 10,
+        "visible_sequence_states": 0,
+        "visible_max_diagram_width": 930.16,
+        "visible_max_strand_prefix_columns": 40,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Hydrazine attacks susceptible uridine bases",
+          "2 \u00b7 Precipitate and wash before aniline",
+          "3 \u00b7 Aniline causes \u03b2/\u03b4-elimination and backbone scission",
+          "4 \u00b7 Recover the RNA fragments by a second precipitation",
+          "5 \u00b7 ATP-free T4PNK removes only the3\u2032phosphate class",
+          "6 \u00b7 Extract and recover ligation-compatible RNA ends",
+          "7 \u00b7 Convert recovered RNA to the source NEBNext DNA library",
+          "8 \u00b7 QC, multiplex and load a selected DNA-library contribution"
+        ],
+        "hidden_diagrams": 1,
+        "hidden_steps": 12,
+        "hidden_molecular_steps": 4,
+        "hidden_sequence_steps": 0,
+        "hidden_strand_states": 4,
+        "hidden_sequence_states": 0,
+        "hidden_max_diagram_width": 1136.16,
+        "hidden_max_strand_prefix_columns": 25,
+        "hidden_weak_step_labels": [
+          "Hydrazine ring opening/abasic-site formation at susceptible U sites",
+          "NaOAc/Glycoblue ethanol precipitation and washes",
+          "Aniline decomposes abasic sites by \u03b2/\u03b4 elimination",
+          "Ethanol precipitation after aniline; retain RNA fragments",
+          "ATP-free T4PNK3\u2032dephosphorylation, then heat inactivation",
+          "Phenol/chloroform and ethanol recovery after PNK",
+          "Convert recovered RNA to source sequencing library",
+          "Reserve source final-library analyticalmaterial",
+          "Select source library contribution for multiplexing",
+          "Combine distinct source library contributions",
+          "Select actualsource pool loadingaliquot",
+          "Prepare selected source libraryloading concentration"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 2,
+          "unresolved_outputs": 2,
+          "limited_geometry": 0,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 21,
+          "inferred_objects": 0
+        },
+        "score": 28.7,
+        "score_components": {
+          "sequence_sparse_steps": 15.0,
+          "prose_density": 6.5,
+          "unmodelled_steps": 2,
+          "model_limits": 5.2
+        },
+        "reasons": [
+          "8/8 visible steps have no detected fixed sequence",
+          "741 visible prose words for 0 sequence-bearing reaction steps",
+          "2 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "scsprite__10.1101+2020.08.11.242081",
@@ -10186,6 +10461,11 @@
       "commit": "5a8cb5df",
       "scope": "PCL-seq, CH-ATAC-seq, PHOTON",
       "verification": "47 protocol checks; source guard16exact0fail1documented extraction exemption; pairing0; source schemas valid; notes1657 current."
+    },
+    {
+      "commit": "b9521653",
+      "scope": "emRiboSeq, iCLIP, 2OMe-seq",
+      "verification": "47 focused checks; source guard8exact0fail1 documented formatting exemption; pairing0; source schemas valid; notes built."
     }
   ],
   "midpass_site_build": {
@@ -10195,5 +10475,21 @@
     "published": 505,
     "relative_links": "all resolve",
     "scope": "--no-checks snapshot through preceding three-protocol checkpoint; later page edits require final rebuild"
+  },
+  "midpass_shared_ci": {
+    "result": "PASS",
+    "scope": "Parallel CI worker; no fixes needed, no full-site rebuild or push",
+    "checks": [
+      "Renderer/docs2273",
+      "Source tools227",
+      "Sequence catalogue57",
+      "Annealing47",
+      "Nucleotide simulator10",
+      "Presentation audit31",
+      "Samplesheet catalogue1044source+480kittrials0fail",
+      "SixJavaScript/UI suites",
+      "Public alignment24"
+    ],
+    "logs": "/tmp/ci-*-20261117.log"
   }
 }

@@ -68,3 +68,35 @@ unassembled. The selected protection event requires an explicitly eligible
 5′-phosphate/crosslinked substrate; it does not make all unknown spike molecules
 eligible or predict global recovery. Source m6Am/cap geometry remains outside
 that selected ordinary 5′-phosphate event.
+
+
+## 2026-11-17 — visible antibody-protected degradation and library construction
+
+🟢 Re-read published PMC6904561 Results39, Methods170 and analysis174;
+read SupplementaryData1/MOESM4 Sheet1 actual adapter, RT-primer, UMI and spike rows.
+Mandatory scraper rerun. Two originals inspected in this bounded pass, not a
+complete source-absence audit.
+
+Eleven visible molecular steps now follow polyA preparation, bulk PNK, activated
+DNA3-adapter ligation, later spike addition, antibody/UV treatment, postUV input
+allocation, ProteinA/XRN1 enrichment, physical washes/proteinase recovery, RNA5
+ligation, SSIII and source14cycle PCR/PE75 acquisition. The selected bulk5′P
+protection class retains the methylated A while upstream degradation products
+remain copresent until washes. No RNA-base deletion is invented. Input remains
+postUV and bypasses the enriched ProteinA/XRN1 branch; the later preligated spike
+does not inherit earlier bulk PNK or a silently assigned5′phosphate.
+
+🟡 Conditional intact-adapter/productive-copy cores use unassigned biological RNA.
+The full source RT primer includes its initialG paired to the additional terminal
+ddC nucleotide. A blocked cytidine remains a template base, unlike a non-nucleotide
+C3 spacer; its chemical dideoxy block is not copied to new DNA. The constrained
+N7B eight-base UMI feature is preserved in the copied core, with complementary
+placeholder notation retaining the same source identity rather than concrete
+base calls. It is not changed to unrestrictedN8. No source-unstated RNaseH step is
+inserted after SSIII.
+
+Whole occupied biological molecules, protection/copy yields, residual peptide
+geometry, spike-end eligibility and actual full PCR/index/run-primer polymers
+remain unassembled. Reported first-eight Read1 UMI handling and PE75 are kept
+separate from the unassigned index acquisition programme. No final physical
+control pool, perfect purification or extra QC allocation is invented.

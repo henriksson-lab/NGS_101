@@ -54,3 +54,29 @@ whole-library sequence, assay performance, purity or complete molecular validati
 No required source item was excluded or covered without evidence. Earlier prefix-only
 notes describe history. Mandatory bundle scrapers ran during this capped pass; no
 negative sequence-disclosure or complete linked-source audit is claimed.
+
+
+## 2026-11-17 — visible U-base removal, strand scission and end repair
+
+🟢 Re-read published PMC7641733 Methods87–101 and Results129/Fig1, plus the
+published DOCX FigureS1 caption and actual embedded word/media/image4.png.
+The original shows N−1 RNA3′P/N+1 RNA5′P and relative Ψ resistance; the caption
+explicitly identifies ATP-free PNK3′phosphatase while retaining5′P. Mandatory
+primer scraper rerun (zero hits is not an absence finding). Two originals in this
+bounded pass; no current historical-kit-equivalence review was added.
+
+Eight visible connected molecular steps now distinguish hydrazine base-ring
+opening/abasic formation from later aniline β/δ backbone scission, and chemical
+products from actual precipitation/extraction fractions. The selected U-site
+reference uses unassigned flanks; it is not an invented biological RNA sequence,
+quantitative cleavage map or deterministic Ψ-protection prediction. The exact
+source end-state object supplies before/after PNK end chemistry.
+
+The recovered RNA3′OH/5′P classes remain distinct from the subsequent opaque
+historical NEBNext DNA-library interface. No current adapter/RT/PCR polymers or
+final primer sites are fabricated. Actual QC material, source multiplexing,
+retained stocks and selected SE50/10–12pM loading contribution are explained
+separately. Read-start/protection scoring is computational and does not further
+remove RNA residues. Downstream kit edition/oligos and full occupied molecules
+remain unassembled; this is a presentation improvement, not gold-complete chemistry
+or a confirmed missing-information audit.

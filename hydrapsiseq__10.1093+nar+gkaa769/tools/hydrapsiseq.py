@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment,MolecularState,Workflow,workflow_panel
+from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Marchand et al. 2020 doi:10.1093/nar/gkaa769, published Methods and Supplementary Figure S1'
 BOUNDARY=('SourceNEBNextSmallRNAkit identity/revision and exact adapter/RT/PCR/read geometry remain unreviewed; actualsource libraryconstruction is represented as an opaque interface, with no modern kit substitution.')
@@ -31,6 +32,55 @@ class CleavageEvent:
                   label='N+1 fragment',mod5=self.downstream_five_prime)
         sc.note('downstream','The excised U is absent from both RNA fragments; '+self.debris+'.')
         return sc
+
+
+def selected_substrate(*,abasic=False):
+    sc=Scene();sc.strand('rna',[role('upstream RNA N−1',inferred=True),
+        role('abasic ribose/backbone site',inferred=True,length_bp=1) if abasic else Segment('selected susceptible U','U',inferred=True),
+        role('downstream RNA N+1',inferred=True)],label='INFERRED — one selected U-site class')
+    if abasic:sc.strand('released',[role('base-derived molecular products',inferred=True)],label='Copresent until precipitation')
+    return sc
+
+
+def fragment_scene(*,repaired=False,debris='present before physical recovery'):
+    event=CleavageEvent(debris=debris)
+    if repaired:event=event.dephosphorylate()
+    return event.scene()
+
+
+def dna_library_class():
+    sc=Scene();sc.strand('dna',[role('historical kit DNA library; whole ends/indexes unassembled',inferred=True)],label='Source DNA-library class')
+    return sc
+
+
+def walkthrough():
+    w=Workflow(MolecularState('0 · Source50–300ng RNA; selected susceptible U-site reference',tuple(selected_substrate().rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    add('1 · Hydrazine attacks susceptible uridine bases',selected_substrate(abasic=True),
+        'INFERRED — abasic-site class; backbone not yet depicted as cleaved',
+        '50%final hydrazine, on ice30–60min. Base ring opening/abasic-site formation is distinguished from the subsequent aniline-driven backbone scission. The selected U event does not predict every RNA site or quantitative conversion. SourceFigureS1 describes Ψ as no or very low reactivity; structure and other modifications can affect protection, so an uncut site is not automatically Ψ.')
+    add('2 · Precipitate and wash before aniline',selected_substrate(abasic=True),
+        'INFERRED — recovered abasic-RNA class; debris partition unassigned',
+        'Stop with0.3M NaOAc pH5.2/Glycoblue/ethanol,−80°C30min; centrifuge and wash twice80%ethanol. This is actual physical recovery, not chemical restoration of the base. The diagram keeps possible residue-derived carryover because partition/yield are not known; it does not claim perfect removal.')
+    add('3 · Aniline causes β/δ-elimination and backbone scission',fragment_scene(),
+        'Source selected U-scission class: N−1 RNA3′P and N+1 RNA5′P',
+        'Resuspend in1M aniline pH4.5,60°C15min in dark. Consecutive elimination removes the selected residue from the RNA chain: upstream ends atN−1 with3′phosphate, downstream begins atN+1 with5′phosphate. Released residue-derived products remain molecular material before separation. This is fragmentation, not a cDNA mutation or a forced pseudouridine cleavage.')
+    add('4 · Recover the RNA fragments by a second precipitation',fragment_scene(debris='partition after actual precipitation unassigned'),
+        'Source fragment-end identities retained through physical recovery',
+        'The source repeats ethanol precipitation after aniline. RNA fragments are recovered and supernatant/washes separated; exact recovery of very short fragments and chemical debris is unassigned. Cleavage-generated molecular products are not labelled physical waste before this separation.')
+    add('5 · ATP-free T4PNK removes only the3′phosphate class',fragment_scene(repaired=True,debris='PNK products copresent before extraction'),
+        'Source N−1 RNA3′OH; downstream N+1 RNA5′phosphate retained',
+        '10U T4PNK,100mM Tris-HCl pH6.5, source-printed100mM magnesium acetate and5mM β-mercaptoethanol,37°C6h. SupplementalFigureS1 explicitly identifies ATP-free3′phosphatase activity without removal of5′phosphate. Do not treat this as a kinase reaction that first discards/recreates the useful downstream phosphate. Heat inactivate65°C20min.')
+    add('6 · Extract and recover ligation-compatible RNA ends',fragment_scene(repaired=True,debris='residual recovery/carryover unassigned'),
+        'Source recovered fragment-end class; whole fragment sequences unassigned',
+        'Phenol/chloroform extraction and ethanol precipitation, resuspend inRNase-free water. The3′OH enables RNA3-adapter ligation while the5′P enables RNA5-adapter ligation. These source end requirements do not identify the historical commercial adapter sequences or guarantee every population member has those ends.')
+    add('7 · Convert recovered RNA to the source NEBNext DNA library',dna_library_class(),
+        'Source historical-kit interface; individual adapter/RT/PCR products unassembled',
+        'The publication uses NEBNext Small RNA Library kit and manufacturer instructions. Applicable edition/revision, whole oligos, index members, occupied binding and workups remain unassembled in this model; a current kit recipe is not substituted. Sequencing is attached to the produced DNA library, not directly to the preceding RNA intermediate.')
+    add('8 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
+        'Source physical aliquots/pool; full acquired primer geometry unassembled',
+        'BioAnalyzer High Sensitivity DNA andQubit consume analytical material distinct from retained library stock. Select source library contributions into a multiplex pool with other source libraries; select loading material at10–12pM forHiSeq1000 single-read50bp. Pool members/index mask and exact loaded primers remain unassembled. Read starts atN+1 report adjacentU cleavage; calibrated protection scoring and background normalization are computational, not further physical RNA removal or a proof of Ψ identity.')
+    return w
 
 def protocol_graph():
     g=ProtocolGraph('HydraPsiSeq — hydrazine/aniline cleavage and end repair',authority=SOURCE,
@@ -112,6 +162,8 @@ def render_page():
     from protocol_views import assemble_page,WorkflowSection
     return assemble_page(protocol_graph(),(head('HydraPsiSeq — pseudouridine protection from cleavage'),'<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
       '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and SupplementaryFigureS1</a>'),
+      info('INFERRED — the visible reference follows one susceptible U site with unassigned RNA flanks; it does not predict a whole RNA population, stoichiometry or a Ψ cleavage event.'),
+      '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
       '<h2>Read chemical cleavage protection</h2>',
       '<p>Hydrazine acts on susceptible U residues; subsequent aniline treatment breaks the RNA chain at abasic sites. Pseudouridine is relatively protected. The selected cleavage event removes the central U and produces an upstream3′phosphate and downstream5′phosphate. ATP-freePNK removes the3′phosphate while retaining the downstream5′phosphate.</p>',
       panel(CleavageEvent().scene().rows(),caption='One source-described U-cleavage event, not a deterministic RNA population or a Ψ cleavage prediction. Genomic/transcript sequence and conversion fractions remain unassigned.'),
@@ -121,7 +173,7 @@ def render_page():
       '<p>PublishedMethods explicitly converts recovered RNA to a DNA library with NEBNextSmallRNAkit, then assesses it by BioAnalyzerHighSensitivityDNA and Qubit. The graph represents that actual finishing interface; it does not attach sequencing directly to the RNA intermediate. Historicalkit edition, adapter/RT/PCR/workups and whole DNA/read-primer geometry remain unassembled. The reagentcollection is not an invented premix or imported newer kitrecipe.</p>',
       '<h2>Multiplexing, read setup and limits</h2>',
       '<p>Source libraries are multiplexed and sequenced onHiSeq1000 with50bp single-read runs at10–12pM. Analytical material, librarycontributions and loadingaliquots leave explicit retained/untransferred stocks. Pool membership, indexmask and run-primer sites remain unknown. Read5′ends are used for protection profiling; calibrated Ψ levels, exact site identity and cleavage/background efficiency are not established by the local event model.</p>',
-      WorkflowSection('Full selected RNA-to-library preparation and molecular limits'),'</div>'))
+      '<details><summary>Full selected preparation graph and molecular limits</summary>',WorkflowSection('Full selected RNA-to-library preparation and molecular limits'),'</details>','</div>'))
 
 def selftest():
     from checks import Check

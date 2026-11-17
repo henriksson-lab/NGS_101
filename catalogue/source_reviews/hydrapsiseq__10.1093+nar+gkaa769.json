@@ -87,6 +87,20 @@
         "OtherRNA/calibrationcohorts,quantitativescoring,remaininglinkedoriginals/fullindependentreading"
       ],
       "verification": "11focusedPASS;12steps12unresolved0contradictory; normalgate[];build/pairing0."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Published selected U-scission/end-repair presentation pass; historical-kit boundary retained.",
+      "locations": "PMC7641733Methods87\u2013101/Results129/Fig1; publishedDOCX FigS1caption and actual embeddedimage4 original inspected; mandatory scraper rerun.",
+      "findings": "Eight visible steps distinguish hydrazine abasic-site chemistry, aniline scission, physical debris recovery and ATP-free3phosphatase preserving5P. Uses existing source end-state object; opaque historicalkit DNA product/QC/multiplex/SE50 retained.",
+      "deferred": [
+        "Historical NEBNext smallRNA edition, whole adapter/RT/PCR/index polymers and read footprints",
+        "Whole biological occupied molecules, cleavage/calibration rates and remaining linked sources"
+      ],
+      "verification": "11 focused checks pass; page builds; pairing0; source guard no failures/no exact external oligos claimed."
     }
   ],
   "pass_1": null,

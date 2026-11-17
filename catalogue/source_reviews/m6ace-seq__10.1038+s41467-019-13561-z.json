@@ -218,6 +218,20 @@
         "https://doi.org/10.1093/nar/gky1104"
       ],
       "oligo_scraper": "Full downloaded bundle scanned with tools/scrape_primers.py; selected hits verified in originals, image figure inspected where stated."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Bounded defining-source molecular presentation; not whole occupied reaction or absence certification.",
+      "locations": "PublishedPMC6904561Results39 andMethods170/analysis174; publishedSupplementaryData1 MOESM4Sheet1 adapter/primer/UMI/spike rows; mandatory scraper.",
+      "findings": "Eleven visible steps; selected bulk protection/degradation classes with soluble products until wash; correct postUV input split and later-spike scope. Whole source RT primer including terminal ddC position checked on conditional adapter core; copied core preserves constrained N7B UMI identity.",
+      "deferred": [
+        "Complete biological occupancy, crosslink/remnant/digestion yields and spike5prime eligibility",
+        "Whole TruSeq PCR/index polymers and final acquired geometry"
+      ],
+      "verification": "17 focused checks pass; page builds; source guard no failures; pairing0."
     }
   ],
   "unlinked_page_implementation": {

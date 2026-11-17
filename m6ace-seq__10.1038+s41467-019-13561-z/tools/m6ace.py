@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Segment, Scene, feature, revcomp, panel
+from chemdraw import Construct, Segment, Scene, feature, revcomp, panel, complement_segments, MolecularState, Workflow, workflow_panel
+from protocol_model import role
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -71,6 +72,88 @@ def primer_scene():
 SOURCE_OLIGO_EXCEPTIONS={'adapter3':'Source /3ddC/ is an appended physical blocked cytidine nucleotide. Generic source parsing omits this nucleotide; the model retains it. Whole modified original-order fixture and computed full RT-primer pairing verify the narrow transcription-format mapping. No source absence or chemical exception.'}
 def unknown_scene():
     sc=Scene();sc.strand('context',[Segment('occupied product unassembled','[unassembled molecule]',placeholder=True,inferred=True)]);return sc
+
+
+def protected_reference(*,digested=False,washed=False,five=False,antibody=False):
+    """Selected bulk-RNA class; never assigns the later spike a5prime phosphate."""
+    parts=list(five_prime_adapter()) if five else []
+    if not digested:parts.append(role('upstream RNA before protected site',inferred=True))
+    parts.extend([Segment('protected methylated A','A',inferred=True,note='Source selected m6A/m6Am site class; residue remains RNA'),
+                  role('downstream RNA',inferred=True),*list(Adapter().construct())])
+    sc=Scene();sc.strand('rna',parts,mod5='' if five else 'P (selected bulk class)',mod3='ddC: no3′OH',
+                        label='INFERRED — protected bulk-RNA reference')
+    if antibody:sc.mark('rna','protected methylated A','Antibody-protected residue retained')
+    if digested and not washed:
+        sc.strand('soluble',[role('upstream RNA degradation products',inferred=True)],label='Copresent until physical washes')
+    return sc
+
+
+def source_template_reference():
+    # A conditional productive-copy core, not a claim that every crosslinked
+    # molecule or spike traverses all steps successfully.
+    return Construct([*list(five_prime_adapter()),role('retained biological RNA',inferred=True),*list(Adapter().construct())])
+
+
+def whole_rt_binding():
+    con=source_template_reference();sc=Scene();sc.strand('template',list(con)[:-2]+[Segment('complete DNA3 adapter',Adapter().template)],mod3='ddC: no3′OH',label='INFERRED — adapter-bearing RNA/DNA reference')
+    sc.anneal('primer',[Segment('source RT primer',Adapter().rt_primer())],to='template',
+              pair=('source RT primer','complete DNA3 adapter'),label='Source RT primer; includes terminal ddC position')
+    return sc
+
+
+def cdna_reference():
+    parts=complement_segments(list(source_template_reference()))
+    if ''.join(x.top for x in parts[:2])!=Adapter().rt_primer():
+        raise ValueError('m6ACE expected cDNA must begin with whole source RT primer including copied ddC base')
+    if [x.feature.id for x in parts if x.feature]!=['m6ace_umi']:raise ValueError('m6ACE reference must preserve source constrained UMI identity')
+    sc=Scene();sc.strand('cdna',parts,label='INFERRED — productive cDNA core; no copied ddC block')
+    return sc
+
+
+def library_class():
+    sc=Scene();sc.strand('library',[role('whole TruSeq PCR ends/index layout unassembled',inferred=True)],label='Source final library class; copied core above')
+    return sc
+
+
+def walkthrough():
+    initial=Scene();initial.strand('rna',[role('total RNA')],label='Source biological RNA')
+    w=Workflow(MolecularState('0 · Source biological RNA',tuple(initial.rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    primer=Scene();primer.strand('rna',[role('fragmented polyA-derived RNA',inferred=True)],mod5='P',mod3='OH',label='INFERRED — intended bulk repaired-end class')
+    add('1 · Select polyA RNA, fragment and end-repair',primer,
+        'INFERRED — bulk RNA5′P/3′OH class; later spike not yet added',
+        'Ethanol precipitate to remove residual salts, Poly(A)Purist Mag selection and ethanol recovery. Fragment70°C7.5min to source120–150nt distribution, recover by ethanol.10U PNK37°C30min, then add1mM ATP and incubate another30min; the same PNK carries through, not a fresh second dose. Oligo-column cleanup. These conditions apply to bulk RNA, not the later separately prepared spike-in.')
+    add('2 · Ligate activated DNA3 adapter with terminal ddC',protected_reference(),
+        'INFERRED — source-ended bulk RNA class; future protected site shown',
+        '200pmol5′adenylated adapter,400U truncated T4 RNA ligase2 inATP-free buffer/12.5%PEG8000,25°C2h;AMPure cleanup. The terminal3ddC is an additional cytidine nucleotide without3′OH, unlike a non-nucleotideC3 spacer. Productive ligation releases activationAMP; AMP is not retained as an extra template base. The marked A is a selected methylated-site class, not a claim that all fragments contain one.')
+    add('3 · Add preligated spike and bind anti-m6A antibody',protected_reference(antibody=True),
+        'INFERRED — selected bulk class; spike5′end remains separately unassigned',
+        'Add200pg source preligated methylated spike to1–5µg ligated polyA RNA. Denature65°C5min/ice2min, bind8µg anti-m6A overnight4°C inIP buffer/RNasinPlus. The spike is added after bulk PNK; its starting5′chemistry is not silently assigned from that earlier bulk step. Antibody occupancy and complete ligation yields remain unassembled.')
+    add('4 · UV-crosslink aliquots, recombine, save1%input',protected_reference(antibody=True),
+        'INFERRED — selected protected bulk-RNA reference',
+        'Split into50µl aliquots on ice; expose each to0.15J/cm²254nm UV six times. Recombine after exposure, then save1%as input and use99%for enrichment. In parallel, ProteinA beads are BSA-blocked overnight4°C. The input is post-UV and bypasses ProteinA/XRN1; it is not a pre-antibody/pre-UV sample. The marked site is a protection class, not a guaranteed crosslink at every methylated residue.')
+    add('5 · Capture the99%branch and wash; denature before XRN1',protected_reference(antibody=True),
+        'INFERRED — enriched antibody-associated bulk class',
+        'ProteinA capture1.5h4°C, sequential cold wash buffers1/2/3,TE andTris. Denature bead-associated RNA in10µlTris65°C5min/ice2min. These are physical selections/conditions, not loss of all unprotected RNA or proof of specificity; material not recovered remains outside the selected preparation.')
+    add('6 · XRN1 digests5′to3′until the protected residue',protected_reference(digested=True,antibody=True),
+        'INFERRED — selected retained-site class plus soluble products',
+        '1U XRN1,1U/µl RNasinPlus in sourceLiCl/Tris/Mg/DTT buffer,37°C1h shaking1krpm. For eligible5′P/crosslinked bulk RNA, the selected protection path removes upstream nucleotides and retains the methylated A as the new RNA start. Antibody-free/uncrosslinked/inefficient paths and the unassigned5′end spike are not forced into that outcome. Degradation products remain copresent until washing; RNA methylation is not converted into a DNA deletion.')
+    add('7 · Wash digestion products; recover input and enriched RNA',protected_reference(digested=True,washed=True),
+        'INFERRED — selected protected RNA class after actual workup',
+        'Wash enriched beads again with buffers1/2/3,TE andTris. Both savedinput and enriched branches then receiveProteinaseK1mg/ml/SDS elution50°C1.5h shaking and ethanol precipitation. The selected enriched start is shown; savedinput retains its undigested RNA-start distribution. Complete removal of crosslinked peptide remnants or all background molecules is not assumed.')
+    add('8 · Ligate source RNA5 adapter containing N7B UMI',protected_reference(digested=True,washed=True,five=True),
+        'INFERRED — source adapter-bearing retained RNA class',
+        '5pmol RNA5 adapter,10U T4RNA ligase,12.5%PEG8000 and2U/µlRNasinPlus,16°C16h; Oligo-column recovery. The adapter provides a constrained eight-base UMI NNNNNNNB, B=C/G/U inRNA/source C/G/T alphabet in read data; it is not unrestrictedN8. No extra free-adapter terminal phosphate is inferred from its name. Full occupied junctions and spike-end eligibility remain unassembled.')
+    add('9 · Anneal the full RT primer, including its terminal-ddC match',whole_rt_binding(),
+        'INFERRED — exact source adapter/primer relation on a conditional core',
+        '5pmol source RT primer,72°C2min/ice2min. Its firstG pairs to the adapter terminalddC template nucleotide. The same primer binds the source DNA body through the rest of its length; a short primer that omits the extra ddC position is not substituted. These base-pair relations do not establish a whole occupied biological transcript.')
+    add('10 · SSIII copies RNA into a UMI-bearing cDNA core',cdna_reference(),
+        'INFERRED — productive-copy reference; exact biological RNA unassigned',
+        '200U SSIII50°C1h;70°C15min heat stop. The template terminalC base is represented by the primerG, but its chemical dideoxy block is not copied onto new DNA. Copied UMI is a paired/reverse-oriented stand-in for the same constrained source window. Residual RNA/peptide occupancy and successful traversal remain unassembled; no source-unstated RNaseH step is inserted.')
+    add('11 · Fourteen-cycle Phusion PCR, AMPure and paired-end sequencing',library_class(),
+        'Source whole PCR/index polymers and acquired landing geometry unassembled',
+        '14cycles Phusion High-Fidelity PCR mastermix and source TruSeq primers, thenAMPure removes primer/adapter dimers without a perfect-purity assumption. Selected loading contributions useNextSeq PE75. The source analysis registers/trims the first8nt N7B UMI inRead1 and complementary UMI inRead2 before mapping/deduplication. Exact whole PCR/index orders and acquisition index programme remain unassembled; mapping/read-start enrichment are computation, not further physical RNA degradation.')
+    return w
 
 class Preparation:
     def __init__(self,g,x,prefix=''):self.g=g;self.x=x;self.prefix=prefix
@@ -168,7 +251,7 @@ ENRICHED_SCOPE=tuple("""capture capture_kept capture_waste capture_washes denatu
 
 def render_page():
     g=protocol_graph();five=Scene();five.strand('RNA5',list(five_prime_adapter()),label='FreeRNA5adapter; sourceN7B constrains8ntUMI')
-    return assemble_page(g,(head('m6ACE-seq — protected RNA to read-start libraries'),'<main class="wrap" data-protocol-complete="true"><h1>m6ACE-seq</h1><p>Antibody/UV protection and XRN1 enrich RNA fragments whose starts report protected modification sites. The retained RNA nucleotide remains present; this is a read-start signal, not a forced DNA mutation or deletion.</p><p><a href="https://doi.org/10.1038/s41467-019-13561-z">Koh et al. (2019)</a> · <a href="01_m6ace.html">Research note</a></p>',info('Published source-qualified preparation. INFERRED — selected 5′-phosphate/crosslinked protection events and intended ligation end classes do not establish complete digestion, crosslink efficiency, whole transcript sequence or occupied library geometry. The separately added preligated spike has an unassigned starting 5′ end; earlier bulk PNK is not silently applied to it.'),'<h2>Known free adapter components</h2>',panel(adapter3_scene().rows(),caption='Source activated DNA3 adapter with physical terminal ddC nucleotide; the blocker is not a C3 linker and is not inherited as a blocker by PCR copies.'),panel(primer_scene().rows(),caption='Computed full source RT-primer duplex includes the terminal ddC nucleotide as a template position paired to G; this free-component view is not a whole RNA library.'),panel(five.rows(),caption='Source RNA5 adapter with constrained NNNNNNNB UMI, not unrestricted N8.'),'<h2>Control allocation and reads</h2><p>Actual 50 µl UV aliquots are recombined before a 1% input/99% enriched split. Only the enriched branch receives Protein A capture/XRN1. Both branches continue through proteinase recovery, RNA5 ligation, SSIII, fourteen-cycle Phusion PCR, AMPure and NextSeq PE75. Read1 begins with the source eight-base UMI. Unknown full primer bodies, acquired index cycles and final landing remain explicit; no final QC aliquot or physical pool between controls is invented.</p>','<details><summary>Full source preparation, actual UV array and two DNA-library paths</summary>',WorkflowSection('Source preparation and physical fates'),'</details></main>'))
+    return assemble_page(g,(head('m6ACE-seq — protected RNA to read-start libraries'),'<main class="wrap" data-protocol-complete="true"><h1>m6ACE-seq</h1><p>Antibody/UV protection and XRN1 enrich RNA fragments whose starts report protected modification sites. The retained RNA nucleotide remains present; this is a read-start signal, not a forced DNA mutation or deletion.</p><p><a href="https://doi.org/10.1038/s41467-019-13561-z">Koh et al. (2019)</a> · <a href="01_m6ace.html">Research note</a></p>',info('Published source-qualified preparation. INFERRED — selected 5′-phosphate/crosslinked protection events and intended ligation end classes do not establish complete digestion, crosslink efficiency, whole transcript sequence or occupied library geometry. The separately added preligated spike has an unassigned starting 5′ end; earlier bulk PNK is not silently applied to it.'),'<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),'<h2>Known free adapter components</h2>',panel(adapter3_scene().rows(),caption='Source activated DNA3 adapter with physical terminal ddC nucleotide; the blocker is not a C3 linker and is not inherited as a blocker by PCR copies.'),panel(primer_scene().rows(),caption='Computed full source RT-primer duplex includes the terminal ddC nucleotide as a template position paired to G; this free-component view is not a whole RNA library.'),panel(five.rows(),caption='Source RNA5 adapter with constrained NNNNNNNB UMI, not unrestricted N8.'),'<h2>Control allocation and reads</h2><p>Actual 50 µl UV aliquots are recombined before a 1% input/99% enriched split. Only the enriched branch receives Protein A capture/XRN1. Both branches continue through proteinase recovery, RNA5 ligation, SSIII, fourteen-cycle Phusion PCR, AMPure and NextSeq PE75. Read1 begins with the source eight-base UMI. Unknown full primer bodies, acquired index cycles and final landing remain explicit; no final QC aliquot or physical pool between controls is invented.</p>','<details><summary>Full source preparation, actual UV array and two DNA-library paths</summary>',WorkflowSection('Source preparation and physical fates'),'</details></main>'))
 
 def selftest():
     from checks import Check,Source,have

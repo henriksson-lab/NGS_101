@@ -50,3 +50,29 @@ Normal publication checks pass. Full occupied transcripts, ligation junctions,
 mutation fractions, whole primer orders, acquired index mask and read landing
 remain unassembled. The intended end/acceptor view is explicitly qualified; the
 page retains the complete workflow and source/inference limits.
+
+
+## 2026-11-17 — visible adapter, adduct and copying trace
+
+🟢 Re-read published PMC10017504 Results87–103 and Methods231–243, including
+whole adapter/RT orders and separate model-oligo assay. Mandatory scraper rerun;
+one original inspected in this bounded pass, not a source-absence audit.
+
+The page now connects ten molecular steps through the common RNA preparation,
+two adapter ligations, actual input/treated split, primer annealing, adduct copying,
+RNA degradation, production-PCR allocation and gel/SE100 loading. Conditional
+source-ended template/cDNA cores preserve the two distinct random-window features
+and fixedATCACG code. The actual SR RT primer is paired to the source3′DNA
+adapter body; activationAMP and non-nucleotideC3 are not copied as bases.
+
+🟡 Source AGΨGA model context illustrates both a possible complementary-base
+omission and a nondeletion copy. Ψ-BS remains an RNA adduct in both cases.
+Neither model five-mer nor its separate assay incubation replaces biological
+RNA/3h treatment. No motif-independent rate, complete conversion or deletion for
+every adduct is assumed. RandomN5 windows are not upgraded to definitive molecule
+UMIs. Physical exonuclease/column steps remain distinct from computational calling.
+
+Actual occupied RNA/ligation products, full historical SR/NEBNext PCR/index
+polymers and acquired index footprint remain unassembled in the preparation graph.
+No successor procedure or current-kit recipe is substituted. Input and treated
+libraries are not assigned an invented physical pool or QC aliquot.
