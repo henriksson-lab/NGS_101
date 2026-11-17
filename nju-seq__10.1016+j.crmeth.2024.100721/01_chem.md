@@ -31,3 +31,28 @@ The complete fragmentation-end state, tail-ligation catalyst/conditions, termina
 Source-qualified public page adds literal shared-preparation/TR/NC inventories with original selected SourceItem retained and covered. Both source terminal p marks on the whole polyA-ssRNA tail remain. Actual precipitation reagents and PNK ATP/buffer are explicit; PNK3primephosphataseminus is not used to invent RNA3primehealing. Untransferred fragmentedRNA has unresolved fate, not an invented storage instruction. Actual separate TR/NC producers continue through the source historical kit interface; full kit chemistry/read masks remain unassembled. Source5/3 repeat assignment and less50nt PAGE interpretation are publicly qualified. No broad source obligation waived.
 
 The public page includes a preparation overview, known molecular components, read scope and a collapsed complete workflow with unresolved-chemistry warnings. Full occupied molecules are not supplied as invented biological sequences. This page is a capped source-supported preparation declaration, not a full linked-original or missing-information audit.
+
+## Visible treated/control molecular preparation — 17 November 2026
+
+Re-read the published defining original PMC10985248 Results128/Fig1A–C and
+Methods504/508. Mandatory bundle scraping was rerun; the large result workbook
+mmc5 exceeded the ordinary scan size and is not treated as an inspected library
+oligo table. No sequence-absence conclusion follows. The literal poly(A)-RNA
+tail was checked directly in Methods508; both terminalpmarks remain represented.
+
+The page now shows connected molecular classes for rRNA depletion/DNase cleanup,
+RNA fragmentation/physical precipitation, actual matched1µg allocations, incoming
+RNA-tail ligation, treated versus no-MgR processing, cleanup, post-digestion5′PNK,
+historical kit construction and source PAGE/sequencing boundary. The source MgR
+stop class is explicitly **Nm+1**, one residue3′of Nm; the methylated residue itself
+is not silently equated with the accumulated RNA endpoint. The direction is
+3′to5′degradation, not a polymerase-extension arrow or an invented base conversion.
+
+Native fragmentation end chemistry, tail-ligation/sealed ends and MgR entry from
+the literalp-ended reagent remain unresolved. The diagram therefore does not
+silently remove the terminalp, manufacture a3′OH substrate, infer a missing
+phosphatase or claim that every molecule stops perfectly. Post-digestionPNK is
+3′phosphatase-minus and cannot be used to repair an earlier unassembled3′end.
+The source's5/3depletion repetition notation, literal precipitation amounts and
+PAGE“smaller than50nt” wording remain visible and unnormalized. Neither a
+complete historical kit/read map nor a complete source/absence review is asserted.

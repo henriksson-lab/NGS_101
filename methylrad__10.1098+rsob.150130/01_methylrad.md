@@ -54,3 +54,31 @@ The partial graph records source-supported preparation, actual stocks/aliquots a
 ## Public preparation scope
 
 The published main overview/Figure1 and Methods5.1–5.3, plus the original rendered TableS5p6, were reread for publication wiring. The existing positive `main`/`s5` source items remain and are mapped to the corresponding digestion/adapter components. A literal independently reviewed operational inventory covers the selected preparation. The5µl digest aliquot is typed as analytical QC; it never enters production again. Whole genomic molecules, exact end chemistry, index assignments and primer/read geometry remain unresolved on the public page. No precursor recipe, current vendor formulation, or confirmed missing-information claim is introduced.
+
+## Primer-defined reference and visible preparation — 17 November 2026
+
+Re-read published main overview2.1/Fig1 (XML70–74), Methods5.1–5.3
+(XML368–382), and the actual published TableS5 original PDFp6. Mandatory bundle
+scraping was rerun: concatenated sense/antisense hits are not whole single oligos;
+the printed rows, six black-highlighted index positions and3′AminoC6 legend were
+checked directly. Two originals, no linked predecessor or vendor recipe adopted.
+
+The public page now connects extracted DNA, FspEI-selected tag classes, source
+adapter components, cohesive ligation, P1/P2 amplification, PAGE recovery, P3/index
+PCR and sequencing. It explains each primer's3′binding portion and which5′arm is
+added. A **conditional two-different-adapter reference**, using the source’s32-nt
+symmetrically methylated tag class, computes both primer footprints and later copied
+ends. Genomic tag bases and the selected sample index stay variable. The reference
+does not establish occupied restriction products, universal fragment length, adapter
+phosphorylation, an immediately sealed duplex or all ligation-orientation classes.
+It does not replace the partial physical preparation graph with a fabricated sample.
+
+Both rounds derive from the source-written primers. The first reference retains
+the full Read1/Read2 adapter handles. P3 and the index primer extend these to
+P5 and P7/sample-index arms; the index's six Xs remain a source-selected sample
+identifier rather than a UMI. Both adapter ends, the preserved genomic class and
+index feature survive reference assembly. The source’s5′/3′overhang wording conflict
+remains visible; the reference is not evidence that silently resolves it. Loaded
+run-primer/index-acquisition geometry remains unassigned, even though the source
+reports single-end36 acquisition. No full chemistry or missing-information audit
+is claimed by this presentation follow-up.

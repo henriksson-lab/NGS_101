@@ -25,6 +25,20 @@
       ],
       "verification": "38focusedchecks(NJU9/2OMe12/Rho17)pass;guard4exact0failed4independentlyverifiedRhoterminal-ddCformattingexceptions(twouniqueorderings)5unassembledinputsover3graphs. Scopedchemistry0established/122unresolved/0contradictory;notcompletevalidation.",
       "oligo_scraper": "Mandatorybundle runs:NJU351candidates/10files(one16MBresulttableskippednormalcap),2OMe54/3,Rho14/1. Onlyselectedoriginalpointersweresourceevidence."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "primary-curator-presentation-followup",
+      "date": "2026-11-17",
+      "documents": 1,
+      "scope": "Selected positive-source molecular presentation; no complete source or absence review",
+      "locations": "Published PMC10985248 Results128/Fig1A\u2013C and Methods504/508",
+      "findings": "Nine-step matched TR/NC RNA-class walkthrough; source RNA-tail order retains bothpmarks; MgR3to5 degradation and Nm+1 stop class are distinct from the Nm position; no invented end repair, tail entry geometry, kit oligos or cycle masks.",
+      "oligo_scraper": "Mandatory bundle scraper rerun; one large result workbook exceeded ordinary scan size and was not treated as an inspected library oligo table. Literal tail independently verified in Methods508.",
+      "deferred": [
+        "Fragment/tail terminal processing and occupied MgR entry/sealed ligation geometry",
+        "Historical NEB kit polymers; PAGE insert-versus-whole-library wording; exact run/read/index geometry."
+      ]
     }
   ],
   "linked_information": {

@@ -1,11 +1,13 @@
 """Published2026 BALI, selected single-digit RNA demonstration; source-qualified partial molecular graph."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene,Segment,feature,Construct,revcomp,complement_segments,MolecularState,Workflow,workflow_panel
+from protocol_model import role
 from illumina import P7,TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_UNIVERSAL_PRIMER
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 TITLE='BALI published2026 single-digit spatial RNA route'
 AUTHORITY='PublishedPNAS2026PMC13214022 main129–141 andSIAppendix321–389/TableS2originalp32. SIjoint450–555 read onlyforpositivealternativeboundary; no2024preprintauthority. Twooriginals, sourceinvestigationclosed.'
@@ -28,7 +30,7 @@ def inventory(name):
     return None
 
 def chemistry(name):
-    if name=='BL621':return {'polymer':'DNA','sequence':RT_SEQUENCE,'photocleavable_linker_after':3,'written':'TAA/iSpPC/AATAACCCTAGNNNNNNNNACTG'+'T'*30+'VN','after_uncaging':'Source exposed5primephosphate; exactretainedproductnotconstructed'}
+    if name=='BL621':return {'polymer':'DNA','sequence':RT_SEQUENCE,'photocleavable_linker_after':3,'written':'TAA/iSpPC/AATAACCCTAGNNNNNNNNACTG'+'T'*30+'VN','after_uncaging':'Source exposed5primephosphate; conditional retained-prefix reference declared, actual complete occupied cDNA unassembled'}
     if name=='BL617':return {'polymer':'DNA/RNA','rna_positions':tuple(range(len('T'+TRUSEQ_READ1),len('T'+TRUSEQ_READ1)+3))}
     if name in {'BL623','BL624'}:return {'five_prime':'/5deSBioTEG/','source':'PublishedSITableS2p32; desthiobiotinTEGnotordinarybiotin'}
     return None
@@ -120,9 +122,136 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_OPERATIONS, AUTHORITY+' Actual selected physical preparation, allocations, QC and sequencing contribution; no assertion of complete occupied products or yield.')
     return g
 
+
+def root_prefix(*,caged=False):
+    """Inferred root-bearing cDNA prefix; source RNA/switch junction unassembled."""
+    segs=list(inventory('BL621').strands['BL621'].segs)
+    root=segs[1].top
+    parts=([segs[0]] if caged else [])+[Segment('ligation root',root[:7]),Segment('root spacer',root[7:]),*segs[2:]]
+    return [replace(seg,inferred=True) for seg in parts]
+
+
+def ligated_prefix(top_name,bottom_name):
+    # Only the source index bottom strand joins the recipient cDNA reference.
+    # Its paired top strand is the complementary ligation scaffold, not another
+    # covalently concatenated index or a second barcode digit.
+    paired_index(top_name,bottom_name)  # Reject a mismatched source duplex before assembling a product class.
+    top=inventory(top_name).strands[top_name];bottom=inventory(bottom_name).strands[bottom_name]
+    if revcomp(top.segs[0].top)!=root_prefix()[0].top:
+        raise ValueError('BALI source index overhang does not match the retained root')
+    return [replace(seg,inferred=True) for seg in bottom.segs]+root_prefix()
+
+
+def root_index_complex(top_name='BL599',bottom_name='BL623'):
+    sc=paired_index(top_name,bottom_name)
+    sc.anneal('recipient',[root_prefix()[0],role('remaining root / cDNA; omitted',inferred=True)],
+              to='top',pair=('ligation root','topoverhang'),mod5='5Phos',
+              label='INFERRED — uncaged cDNA prefix')
+    sc.ligation_end('recipient','ligation root',kind='cohesive',polarity='5-prime',owner='substrate')
+    sc.ligation_end('bottom','bottomrightflank',kind='cohesive',polarity='3-prime',owner='adapter')
+    sc.note('recipient','Local root window: root 5′P lies next to index-bottom 3′OH; rest of cDNA omitted')
+    return sc
+
+
+def pcr_reference(top_name='BL599',bottom_name='BL623'):
+    """Conditional expected product, not the graph's actual occupied RT product."""
+    prefix=ligated_prefix(top_name,bottom_name)
+    switch=role('cDNA / switch junction',inferred=True)
+    tso=inventory('BL617').strands['BL617'].segs[0].top
+    template=Construct([*prefix,switch,Segment('copied TSO DNA',revcomp(tso),inferred=True)])
+    a0=[replace(seg,inferred=True) for seg in inventory('A0XX').strands['A0XX'].segs]
+    sequence=''.join(seg.top for seg in a0)
+    # The source primer omits the final T, which remains part of the template.
+    foot=INDEX_ARM[:-1]
+    geom=PCRGeometry.exact(template,PCRPrimer('A0XX',sequence,len(foot)),
+                           PCRPrimer('Universal',NEBNEXT_UNIVERSAL_PRIMER,len(TRUSEQ_READ1)),
+                           statement='Conditional source-derived ligated cDNA reference; actual source occupancy/complete RNA and switch junction remain unassigned.')
+    result=Construct([*a0,Segment('template-completed Read2 end',INDEX_ARM[len(foot):],inferred=True),
+                      *prefix[1:],switch,*complement_segments([Segment('Universal',NEBNEXT_UNIVERSAL_PRIMER,inferred=True)])])
+    expected=sequence+template.top()[geom.forward_hit.end:geom.reverse_hit.start]+revcomp(NEBNEXT_UNIVERSAL_PRIMER)
+    if result.top()!=expected:raise ValueError('BALI PCR reference loses a primer/template contribution')
+    # Display P5/Read1 on the left, preserving all copied identifier features.
+    names={'Universal':'P5 / Read1','sourcetruncatedR2body':'Read2 primer body','template-completed Read2 end':'template T','sampleindex':'sample index','terminalUMI':'UMI','spatialcode':'spatial code','RTvariablewindow':'RT N8 (purpose unassigned)','polyT':'primer polyT','RTspacer':'RT spacer'}
+    tags={'Universal':'p5','sourcetruncatedR2body':'r2','template-completed Read2 end':'r2','P7':'p7','sampleindex':'idx','terminalUMI':'umi','spatialcode':'cbc'}
+    result=Construct([replace(seg,name=names.get(seg.name,seg.name),tag=tags.get(seg.name,seg.tag)) for seg in result])
+    return Construct(complement_segments(list(result))),geom
+
+
+def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False):
+    sc=Scene()
+    for region,stage,top,bottom in [('SVZ',svz,'BL599','BL623'),('Cortex',cortex,'BL601','BL624')]:
+        if amplified:
+            con,_=pcr_reference(top,bottom)
+            sc.strand(region,list(con),label='INFERRED — '+region+' PCR reference')
+            bottom=complement_segments(list(con))
+            sc.anneal(region+'_complement',bottom,to=region,pair=(bottom[-1].name,list(con)[0].name),
+                      unpaired=tuple(seg.name for seg in bottom if seg.is_role_token()),label=region+' complementary strand')
+            if annotate:sc.labels(region)
+        else:
+            parts=ligated_prefix(top,bottom) if stage=='ligated' else root_prefix(caged=stage=='caged')
+            parts=parts+[role('cDNA continuation; unassigned',inferred=True)]
+            sc.strand(region,parts,label='INFERRED — '+region+' '+stage,
+                      mod5='deSBioTEG' if stage=='ligated' else '5Phos' if stage=='uncaged' else '')
+            if stage=='ligated':sc.junction(region,'rightflank','ligation root','Conditional index 3′OH–root 5′P join')
+            if stage=='caged':sc.mark(region,'upstreamphotocleavablecap','/iSpPC/ after TAA; protected root')
+    return sc
+
+
+def walkthrough():
+    initial=Scene();initial.strand('rna',[role('RNA in fixed/permeabilized tissue; sequence unassigned')],label='E16.5 brain section')
+    w=Workflow(MolecularState('0 · Tissue section and retained RNA population',tuple(initial.rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    add('1 · Equilibrate, fix, quench and permeabilize the section',initial,
+        'RNA remains in the section; no barcode has been written',
+        'Equilibrate5 min at room temperature then5 min at37°C, remove OCT with PBS. Fix0.5%PFA exactly5 min at room temperature, glycine quench, wash and permeabilize0.5%Triton15 min. The source follows with0.1 NHCl5 min, washes,65°C PBS5 min and ice-cold PBS10 min. Subsequent steps are light protected.')
+    add('2 · BL621 reverse transcription and BL617 template switching',population_scene(),
+        'INFERRED — caged root-bearing cDNA prefix in each selected region',
+        'Prepare14 µl primer/dNTP mix (1.5 µl100 µM BL621,2.5 µl10 mM-each dNTPs),65°C5 min then ice more than2 min, before enzyme addition. Add36 µl SSIV/buffer/TSO/RNAsin/betaine/ETSSB/DTT mix;50 µl total,42°C about16 h on the section. BL621 supplies polyT30/VN and the caged root; BL617 supplies the source T+Read1 handle and3′rGrGrG. Full RNA/cDNA and switched-junction geometry remain unassembled; these are primer-derived prefix classes.')
+    add('3 · Wash, stain nuclei and choose SVZ/cortex ROIs',population_scene(),
+        'INFERRED — separate caged-root populations in the same tissue',
+        'Wash PBS and2×SSC, stain Draq5 at1:1000 for10 min and wash again. SVZ and cortex receive different terminal spatial index pairs. This selected experiment writes one digit per region; the general multidigit workflow is not added to these molecules by analogy.')
+    add('4 · Illuminate SVZ to expose its root 5′phosphate',population_scene('uncaged','caged'),
+        'INFERRED — SVZ root active; cortex root remains caged',
+        'Mount in200 µl2×SSC; source SP5 confocal30 mW405 nm laser at maximum power,5 min per ROI. Light removes the internal photocleavable cap and exposes the5′phosphate of the retained root. Unilluminated material is not removed from the section.')
+    add('5 · Ligate BL599/BL623 to SVZ; wash',population_scene('ligated','caged'),
+        'INFERRED — index-bottom strand extends the illuminated root prefix',
+        'Preanneal the source pair at45 µM in2×SSC (95°C5 min,65°C5 min,4°C;0.1°C/s ramps). Ligate3 µM duplex in50 µl with source-printed T4 ligase100 U/µl at25°C30 min. Its7-base overhang pairs with the root; index-bottom3′OH joins root5′P. The bottom strand contributes PCR arm, six-base UMI, spatial code and5′desthiobiotin-TEG. Cortex remains protected. The original two-strand pairing and selected-root complex are shown below.')
+    add('6 · Illuminate cortex; retain the already labelled SVZ population',population_scene('ligated','uncaged'),
+        'INFERRED — a different ROI becomes ligatable',
+        'After the source SSC/Draq5/ethylene-carbonate washes, illuminate the cortex with the same source settings. This activates previously caged cortex roots; it does not append another digit to the SVZ molecule or turn the SVZ barcode into the cortex code.')
+    add('7 · Ligate BL601/BL624 to cortex; wash',population_scene('ligated','ligated'),
+        'INFERRED — two distinct single-digit spatially tagged cDNA classes',
+        'Use the second annealed index pair under the same source ligation programme and washes. Each ROI carries its own code, while the terminal UMI and amplification-arm roles are shared. Actual conversion, unreacted material and cross-region/background labelling are not quantified by this idealized class drawing.')
+    add('8 · Lyse and purify the encoded material',population_scene('ligated','ligated'),
+        'INFERRED — selected encoded prefixes survive physical recovery',
+        'Source RNA lysis:200 µl at60°C about16 h; the paragraph names0.8 U/ml in RIPA without identifying the active component. Do not import a protease from the joint assay. MinElute recovery elutes25 µl. Encoded and unencoded material can be co-recovered; the reference does not assert perfect enrichment.')
+    add('9 · Use 2 µl for analytical qPCR; amplify a separate 10 µl',population_scene('ligated','ligated',amplified=True),
+        'INFERRED — conditional copied-arm PCR references with separate spatial codes',
+        'Use universal forward primer plus A012 for qPCR; choose production cycling at one-third maximum fluorescence. Production uses A0XX, whose sample-index member remains unassigned, with25 µl2×Q5 master mix and EvaGreen. Programme:98°C3 min, then98°C15 s /68°C20 s /72°C20 s. The conditional references check both footprints and retain the templateT missing from the printed truncated A0XX body; actual complete tissue amplicons remain unassembled. The13 µl unused lysate stays outside production.')
+    add('10 · Clean, quantify, pool and sequence',population_scene('ligated','ligated',amplified=True,annotate=True),
+        'INFERRED — spatial code, terminal UMI and sample index retain different meanings',
+        '0.8×AMPure cleanup elutes20 µl; TapeStation/KAPA library quantification precede pooling. NovaSeq readout: Read1=100 bases for transcript mapping, Read2=200 bases for spatial barcode decoding. This conditional arm reference is not a complete source-qualified run-primer/index-mask map. The N8 RT-primer window retains its unassigned source meaning; it is not silently treated as the terminal six-base UMI.')
+    return w
+
+
+def written_order(name):
+    strand=inventory(name).strands[name]
+    if name=='BL621':return chemistry(name)['written']
+    if name=='BL617':return strand.segs[0].top+'rGrGrG'
+    return ('/5'+strand.mod5+'/' if strand.mod5 else '')+''.join(seg.top for seg in strand.segs)
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
+    for top,bottom in (('BL599','BL623'),('BL601','BL624')):
+        ref,_=pcr_reference(top,bottom)
+        expected={seg.feature for seg in root_prefix()+list(inventory(bottom).strands[bottom].segs)+list(inventory('A0XX').strands['A0XX'].segs) if seg.feature}
+        c('Conditional PCR preserves source identifier features '+bottom,{seg.feature for seg in ref if seg.feature},expected)
+        root_index_complex(top,bottom).rows()
+    try:ligated_prefix('BL599','BL624');mismatch_rejected=False
+    except ValueError:mismatch_rejected=True
+    c('Mismatched spatial-index strands rejected before product assembly',mismatch_rejected,True)
     c('Onlysource2RNAregionsligated',[k for k in g.steps if k.endswith('_ligate')],['svz_ligate','cortex_ligate'])
     c('CortexuncagingfollowsSVZworkup',g.steps['cortex_uncage'].inputs[0].material,'svz_lig_wash_kept')
     c('PCRusesproductionstockafterQC',g.steps['pcr'].inputs[0].material,'unused_lysate_production')
@@ -153,21 +282,26 @@ def selftest():
 
 PAGE_FILE = 'bali.html'
 def render_page():
-    from page import head,info
+    from page import head,info,caveat,table
+    import html
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     g=protocol_graph().require_publishable()
     parts=[head('BALI — light-directed spatial barcoding'),'<div class="wrap" data-protocol-complete="true"><h1>BALI</h1>',
       '<p>Light exposes a ligatable phosphate in selected tissue regions. Source index duplexes append spatial codes to cDNA; terminal index strands also supply a UMI and an amplification handle.</p>',
       info('Source: <a href="https://doi.org/10.1073/pnas.2527896123">Published BALI study, 2026</a>, main and SI Appendix RNA preparation/Table S2. This page selects the single-digit E16.5 brain RNA demonstration: successive illumination/ligation marks SVZ and cortex. The general multidigit, chromatin and joint assays are separate source branches, not extra cycles invented for this specimen.'),
+      caveat('INFERRED — the walkthrough and root/PCR references show source-derived molecular classes, not complete occupied tissue RNA/cDNA or measured ligation products. Actual switched junctions, yields and whole run-primer/index masks remain unassembled. SVZ and cortex are separate populations; the second ROI does not add a second barcode digit to the first.'),
+      '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
       '<h2>Known source components</h2><p>BL621 contains an internal photocleavable linker after its first three bases. Its N8 window is retained with function unassigned. BL617 has three terminal RNA guanosines. The selected terminal indexes have spatial codes, six-base molecular UMIs and 5′ desthiobiotin–TEG modifications; these differ from the PCR sample index.</p>']
+    parts.append(table(('Source oligo','Whole ordering, 5′→3′'),[(name,'<code>'+html.escape(written_order(name))+'</code>') for name in ('BL621','BL617','BL599','BL623','BL601','BL624','universal','A012','A0XX')]))
+    parts.append(panel(root_index_complex().rows(),caption='INFERRED — source index duplex paired to the selected uncaged root prefix. Only the seven-base recipient/overhang pairing is checked here; complete RT and source tissue occupancy remain unassembled.'))
     for name in ('BL621','BL617','universal','A012','A0XX'):
         parts.append(panel(inventory(name).rows(),caption='Source '+name+' ordering; modification/sugar details remain in the full preparation.'))
     for top,bottom,label in [('BL599','BL623','SVZ'),('BL601','BL624','Cortex')]:
         parts.append(panel(paired_index(top,bottom).rows(),caption=label+' source index pair: known 12-bp stem and 7-nt 5′ overhang; whole occupied cDNA junction remains unassembled.'))
     parts += ['<h2>Preparation and reads</h2><p>Reverse transcribe the section with the caged primer and TSO, stain nuclei and select regions. Illuminate and ligate each selected spatial index, then wash before the next region. Recover lysate and use 2 µl of the 25-µl preparation for analytical qPCR; amplify a separate 10-µl portion, leaving 13 µl outside production. Clean and quantify before pooling actual libraries.</p>',
       info('The selected RNA SI specifies 0.8 U/ml in RIPA for overnight lysis without naming that active component. Lysis remains an opaque source boundary; a protease is not borrowed from the joint assay. The main describes a generic 6-nt root and allows 6- or 7-nt ligation interfaces; the selected Table S2 RNA pair has a 7-nt overhang. These are scoped source components, not a silent six-to-seven correction.'),
-      '<p>The source uses NovaSeq with Read 1 = 100 bases for RNA mapping and Read 2 = 200 bases for the spatial barcode. Complete primer landing, sample-index read masks, photocleavage products and sealed junctions remain unresolved. Spatial decoding filters do not physically remove molecules.</p>',PlanLimitationSection('library'),
+      '<p>The source uses NovaSeq with Read 1 = 100 bases for RNA mapping and Read 2 = 200 bases for the spatial barcode. Actual complete primer landing, sample-index read masks and occupied photocleavage/ligation products remain unresolved; the new source-local prefix and PCR references are explicitly conditional. Spatial decoding filters do not physically remove molecules.</p>',PlanLimitationSection('library'),
       '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Selected spatial RNA demonstration'),'</details>',
       '<p><a href="01_bali.html">Source notes and model limits</a></p></div>']
     return assemble_page(g,parts)

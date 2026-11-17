@@ -1115,7 +1115,16 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "deferred_source_boundary",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "Published PMC4214737 Methods47\u201366, genomic library and BAC-probe preparation; mandatory bundle scraper rerun. TableS1 acquisition example retained from prior located curation, not newly read.",
+      "reason": "Full worked primer/library reconstruction depends on selected custom ObliqueBio inline adapters, separately named T7F and standard-PCR order assignments. Current original supports physical preparation but not a complete selected ordering instance; move down queue rather than assign a canonical adapter set.",
+      "deferred": [
+        "Whole custom inline adapter sets, their end chemistry and actual selected barcode values",
+        "Version/source-qualified assignment of separately added T7F and standard PCR primer orders"
+      ],
+      "absence_claim": false
     },
     {
       "dir": "methylrad__10.1098+rsob.150130",
@@ -1194,7 +1203,90 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "PMC4680569 published XML70\u201374/368\u2013382 and original supplement TableS5 renderedp6; mandatory scraper rerun.",
+      "changes": "Eight-step visible molecular class walkthrough; full P1/P2/P3/index source orders, conditional differently adapted32-nt reference with both PCR footprints and source-component conservation. Existing polarity discrepancy and actual-reaction limits retained.",
+      "verification": "26 protocol checks pass; source guard four exact instances, zero failures; pairing lint zero invalid duplexes.",
+      "deferred": [
+        "Occupied digest/ligation products and end phosphorylation",
+        "Study index assignment and loaded read/index geometry"
+      ],
+      "after": {
+        "dir": "methylrad__10.1098+rsob.150130",
+        "protocol": "MethylRAD",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 3,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "methylrad__10.1098+rsob.150130/methylrad.html",
+        "page_status": "built",
+        "html_sha256": "188847f92c35d58032f30774aa5426b95bc67ca99f567920ed7c2e2f7ca7efe2",
+        "visible_words": 842,
+        "legacy_panels": 0,
+        "visible_diagrams": 3,
+        "visible_steps": 8,
+        "visible_molecular_steps": 8,
+        "visible_sequence_steps": 6,
+        "visible_strand_states": 11,
+        "visible_sequence_states": 8,
+        "visible_max_diagram_width": 1356.37,
+        "visible_max_strand_prefix_columns": 59,
+        "visible_weak_step_labels": [
+          "1 \u00b7 FspEI digestion: 4 U, 37\u00b0C for 4 h in 15 \u00b5l",
+          "3 \u00b7 Cohesive adapter ligation at 4\u00b0C for 6\u201312 h"
+        ],
+        "hidden_diagrams": 4,
+        "hidden_steps": 18,
+        "hidden_molecular_steps": 2,
+        "hidden_sequence_steps": 2,
+        "hidden_strand_states": 3,
+        "hidden_sequence_states": 3,
+        "hidden_max_diagram_width": 823.6,
+        "hidden_max_strand_prefix_columns": 34,
+        "hidden_weak_step_labels": [
+          "Actual DNA aliquot for15ul digest; mass within source1\u2013200ng range unassigned",
+          "FspEI digestion37C4h in15ul",
+          "Actual5ul digest analytical1percent agarose gel aliquot",
+          "Source cohesive adapter ligation4C6\u201312h",
+          "Actual7ul ligation mixture selected for20ul PCR1",
+          "First amplification source16\u201322cycles",
+          "Actual PCR product gel-loading allocation, quantity unassigned",
+          "8percent PAGE approximately100bp target-band excision",
+          "Source nuclease-free-water diffusion6\u201312h4C",
+          "Actual25ng gel-recovered DNA for20ul indexPCR",
+          "Second amplification/index introduction source5\u20137cycles",
+          "QIAquick PCR purification",
+          "Actual selected indexed sample contribution to sequencing pool, quantity unassigned",
+          "Figure1 physical pooling after sample indexing",
+          "Actual pooled loading aliquot, quantity unassigned",
+          "Source HiSeq2000 single-end36 sequencing"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 3,
+          "unresolved_outputs": 6,
+          "limited_geometry": 0,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 28,
+          "inferred_objects": 0
+        },
+        "score": 12.8,
+        "score_components": {
+          "sequence_sparse_steps": 3.8,
+          "unmodelled_steps": 3,
+          "model_limits": 6
+        },
+        "reasons": [
+          "2/8 visible steps have no detected fixed sequence",
+          "3 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "nju-seq__10.1016+j.crmeth.2024.100721",
@@ -1271,7 +1363,96 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "Published PMC10985248 Results128/Fig1A\u2013C and Methods504/508; mandatory scraper rerun, literal p-ended RNA tail checked directly.",
+      "changes": "Nine-step treated/control molecular walkthrough; source tail versus enzymatic polyadenylation distinction; MgR3to5 digestion and correctNm+1 endpoint; source fractions/PNK/kit/PAGE limits retained.",
+      "verification": "11 protocol checks pass; pairing lint zero invalid duplexes.",
+      "deferred": [
+        "Occupied tail-ligation/MgR entry and terminal phosphate handling",
+        "Historical NEB kit and exact library/PAGE/run mask interpretation"
+      ],
+      "after": {
+        "dir": "nju-seq__10.1016+j.crmeth.2024.100721",
+        "protocol": "NJU-seq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "nju-seq__10.1016+j.crmeth.2024.100721/nju-seq.html",
+        "page_status": "built",
+        "html_sha256": "1f23a3af7f8694646cc5957a4d69726142a15d61ab8fbf44bb7988a790f39023",
+        "visible_words": 860,
+        "legacy_panels": 0,
+        "visible_diagrams": 2,
+        "visible_steps": 9,
+        "visible_molecular_steps": 9,
+        "visible_sequence_steps": 1,
+        "visible_strand_states": 11,
+        "visible_sequence_states": 2,
+        "visible_max_diagram_width": 1022.5,
+        "visible_max_strand_prefix_columns": 43,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Hybridize rRNA probes; RNase H digestion, then DNase I",
+          "2 \u00b7 Fragment RNA: 95\u00b0C for 10 min, then precipitate",
+          "3 \u00b7 Allocate separate 1 \u00b5g contributions for TR and NC",
+          "5 \u00b7 Source tail ligation: 16\u00b0C overnight, before MgR",
+          "6 \u00b7 MgR treatment versus matched no-MgR control",
+          "7 \u00b7 RNA cleanup, then post-digestion 5\u2032phosphorylation",
+          "8 \u00b7 Construct separate small-RNA DNA libraries; PAGE selection",
+          "9 \u00b7 Sequence the TR and NC library preparations"
+        ],
+        "hidden_diagrams": 2,
+        "hidden_steps": 15,
+        "hidden_molecular_steps": 1,
+        "hidden_sequence_steps": 1,
+        "hidden_strand_states": 2,
+        "hidden_sequence_states": 2,
+        "hidden_max_diagram_width": 837.81,
+        "hidden_max_strand_prefix_columns": 57,
+        "hidden_weak_step_labels": [
+          "Sourcehybridization/RNaseHcycles;exact5/3branchassignmentunassembled",
+          "SourceDNaseIafterrRNAdepletion",
+          "SourceVAHTSRNACleanBeads",
+          "SourceRNAfragmentation",
+          "Add actual source precipitation reagents",
+          "Source10ul3MNaOAc5.2/24ul5ugul glycogen/372ul96percentcoldethanol;literalamountsnotrepaired",
+          "SourceTR/NCpreparationsfromfragmentedRNAstock",
+          "SourcepolyA-ssRNAadaptorligationbeforeMgR",
+          "Source37C30minMgRorNC",
+          "SourceRNACleanandConcentrator5",
+          "Source5phosphorylationAFTERMgR/controlcleanup",
+          "SourcehistoricalNEBsmallRNAkitboundary",
+          "Source6percentPAGE/fragmentslessthan50ntaswritten;insert-versus-wholelibrarysizeassignmentunassembled",
+          "Sourcefinalsequencinglibraryidentity"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 3,
+          "unresolved_outputs": 1,
+          "limited_geometry": 2,
+          "limited_readouts": 2,
+          "unrepresented_molecules": 32,
+          "inferred_objects": 0
+        },
+        "score": 30.4,
+        "score_components": {
+          "sequence_sparse_steps": 13.3,
+          "prose_density": 8.1,
+          "unmodelled_steps": 3,
+          "model_limits": 6
+        },
+        "reasons": [
+          "8/9 visible steps have no detected fixed sequence",
+          "860 visible prose words for 1 sequence-bearing reaction steps",
+          "3 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "bali__10.1073+pnas.2527896123",
@@ -1362,7 +1543,101 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "Published main129\u2013141; SI RNA321\u2013378; TableS2 renderedPDFpp32\u201333; mandatory scraper rerun.",
+      "changes": "Ten-step visible tissue-class workflow with separate SVZ/cortex populations; exact modified whole orders, conditional7nt root/index geometry and copied-arm PCR reference; genotype/UMI/N8/sample-index features preserved. Actual occupied RT/ligation/PCR boundaries retained.",
+      "verification": "28 protocol checks pass including mismatched-duplex rejection and identifier conservation; pairing lint zero invalid duplexes; source guard10 exact strands with zero failures; native Chrome walkthrough inspected and final duplexes/region labels refined.",
+      "deferred": [
+        "Occupied tissue RNA/cDNA and switch junctions",
+        "RNA lysis active component; exact sample indexes/run primer maps"
+      ],
+      "after": {
+        "dir": "bali__10.1073+pnas.2527896123",
+        "protocol": "BALI",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "bali__10.1073+pnas.2527896123/bali.html",
+        "page_status": "built",
+        "html_sha256": "d9b92a1a2d1945007b6f0e1bc28beaf1613aec56511a08ed5e25903d7d3d1d41",
+        "visible_words": 1099,
+        "legacy_panels": 0,
+        "visible_diagrams": 9,
+        "visible_steps": 10,
+        "visible_molecular_steps": 10,
+        "visible_sequence_steps": 9,
+        "visible_strand_states": 19,
+        "visible_sequence_states": 17,
+        "visible_max_diagram_width": 1867.83,
+        "visible_max_strand_prefix_columns": 73,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Equilibrate, fix, quench and permeabilize the section"
+        ],
+        "hidden_diagrams": 9,
+        "hidden_steps": 31,
+        "hidden_molecular_steps": 3,
+        "hidden_sequence_steps": 3,
+        "hidden_strand_states": 10,
+        "hidden_sequence_states": 10,
+        "hidden_max_diagram_width": 958.57,
+        "hidden_max_strand_prefix_columns": 17,
+        "hidden_weak_step_labels": [
+          "Co-present supply functions; no extra doses or assumed aggregate premix/stock count",
+          "RT5min\u219237C5min;papboundarydry5min",
+          "Source500ulPBSremovesOCT",
+          "500ul.5percentPFAexactly5minRT",
+          "1.25Mglycinequickwash+5minRT",
+          "TwoPBS5minwashes",
+          ".5percentTritonX100/PBS15minRT",
+          "ThreePBS5minwashes",
+          ".1NHCl5min",
+          "PBS2quick+one5minwash",
+          "PrewarmedPBS65C5min\u2192icecoldPBS10min",
+          "SourceBL621/dNTPfirst14ulmix65C5min\u2192ice>2minbeforeenzymeaddition;assembled50ulRT+TS42C~16hlightprotected",
+          "PBSonce/2xSSCtwice5min",
+          "Draq5 1:1000in2xSSC10min",
+          "Two2xSSC5minwashes",
+          "SP5confocal30mW405nmmaxpower5minselectedROI;200ul2xSSC/coverslip",
+          "2xSSCquick+5minwash then1xligasebuffer5min",
+          "50ul3uMannealedindex/T4ligase100Uul25C30min",
+          "2xSSC+Draq510min\u21922xSSC+10percentEC5min\u21922xSSC5min",
+          "200ullysisbuffer60C~16h",
+          "SourceMinEluteReactionCleanup/elute25ulEB",
+          "Source2ulqPCRaliquot;Q5/EvaGreen/universal+A012;40cycles98C15s68C20s72C20safter98C3min;thresholdone-thirdplateau",
+          "Source13ulremainingafter2ulQCand10ulproduction; actualstoredfateunassigned",
+          "Source10ulproductionintoQ5/EvaGreenPCR;cyclesfromqPCRthreshold",
+          ".8xAMPure/elute20ulEB",
+          "SourceTapestationD5000andKAPAlibraryquantificationanalyticalallocations",
+          "SourcepoolafterlibraryQC",
+          "NGSpreparationidentity"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 2,
+          "unresolved_outputs": 3,
+          "limited_geometry": 2,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 47,
+          "inferred_objects": 0
+        },
+        "score": 9.5,
+        "score_components": {
+          "sequence_sparse_steps": 1.5,
+          "unmodelled_steps": 2,
+          "model_limits": 6
+        },
+        "reasons": [
+          "1/10 visible steps have no detected fixed sequence",
+          "2 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "molseq__10.1038+s41598-026-41186-y",
@@ -1442,7 +1717,86 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 2,
+      "inspected": "Published main100\u2013104/124\u2013138/166\u2013168; SI Fig1 and printed Table1 PDFpp6\u20138; mandatory scraper rerun.",
+      "changes": "Eight-step source-class workflow, five-step conditional21/42 local letter trace, computed minimal polyA/RT-primer binding, whole modified primers/splints and conditional LD/enrichment footprints; source incoming-letter feature identity preserved across partial interface segments.",
+      "verification": "23 protocol checks pass; pairing lint zero invalid duplexes; source guard matches current source-known graph oligos without failures; native Chrome walkthrough visually inspected.",
+      "deferred": [
+        "Whole co-culture ROI/cap/splint schedule and final-tag geometry",
+        "Complete native RT/Tn5/PCR products, historical kit details and exact index/run primers"
+      ],
+      "after": {
+        "dir": "molseq__10.1038+s41598-026-41186-y",
+        "protocol": "MOLseq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "molseq__10.1038+s41598-026-41186-y/molseq.html",
+        "page_status": "built",
+        "html_sha256": "459616ba796a6220292f16796c4ebe9cb0cfd2b6732b5ce13b00b1cfca2058f6",
+        "visible_words": 960,
+        "legacy_panels": 0,
+        "visible_diagrams": 3,
+        "visible_steps": 13,
+        "visible_molecular_steps": 13,
+        "visible_sequence_steps": 13,
+        "visible_strand_states": 16,
+        "visible_sequence_states": 15,
+        "visible_max_diagram_width": 2393.5,
+        "visible_max_strand_prefix_columns": 82,
+        "visible_weak_step_labels": [],
+        "hidden_diagrams": 11,
+        "hidden_steps": 17,
+        "hidden_molecular_steps": 0,
+        "hidden_sequence_steps": 0,
+        "hidden_strand_states": 5,
+        "hidden_sequence_states": 5,
+        "hidden_max_diagram_width": 1001.19,
+        "hidden_max_strand_prefix_columns": 10,
+        "hidden_weak_step_labels": [
+          "Expose aggregate actual PCR supplies; packaging/stockcount unassigned, not an asserted prepared premix",
+          "Source4percentPFAin1xDPBS; duration unassigned",
+          "SourcepolyTprimer1uM/2xSSC37Covernight",
+          "Source2x30percentformamide/2xSSC47C30min,2xDPBS,2xwater,2xSSC; remove unbound/non-specific primer",
+          "Same-tube components, no physical separation",
+          "SourceMaximaHMinus10Uul37Covernight withTSO, two distinct RNase inhibitors600Uml each",
+          "Source2xSSCtwice/PBStwice afterRT",
+          "Source iterative light-controlled splinted ligation/365nm cleavage/washes; whole round schedule unassembled",
+          "Source final ligation ofSmartSeq3sequence tobarcodedcDNA",
+          "Source50ulwater/.1percentTriton93C4min,aspirate and coolRT",
+          "SourceLD-PCR perTakaraSmartseqV4 instructions; exact cycle count unassembled",
+          "Source0.8xAMPureXP",
+          "SourceNexteraXTFC-131-1024tagmentation; exact loadedoligos/amounts/wholeproducts unassembled",
+          "Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery",
+          "Source furtherPCR addsP5/i5/P7/i7; actual index identities/wholeprimers unassembled",
+          "Select physical sequencing contribution without whole-stock assumption",
+          "SourceMiSeqloading"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 3,
+          "unresolved_outputs": 2,
+          "limited_geometry": 3,
+          "limited_readouts": 1,
+          "unrepresented_molecules": 40,
+          "inferred_objects": 0
+        },
+        "score": 9,
+        "score_components": {
+          "unmodelled_steps": 3,
+          "model_limits": 6
+        },
+        "reasons": [
+          "3 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "pcl-seq__10.1101+gr.279906.124",
@@ -9310,5 +9664,13 @@
     "status": "success",
     "run": "https://github.com/henriksson-lab/NGS_101/actions/runs/43967521610",
     "investigation": "Parallel worker found latest run and tests/build/deploy successful; no CI code change needed."
-  }
+  },
+  "delivery": "At completion of this10-hour pass, commit/push all validated work and verify the resulting GitHub CI; fix any actual failures. Current pre-pass CI was green.",
+  "checkpoints": [
+    {
+      "commit": "440a9ccd",
+      "scope": "HydEn-seq, TLA, KAS-seq, Nm-seq",
+      "verification": "58 protocol checks; shared2273; first-wave source guard5 exact strands, zero failures and5 unassembled input states; pairing zero invalid duplexes; source review records valid. No claim of complete gold-standard chemistry."
+    }
+  ]
 }

@@ -63,6 +63,20 @@
       ],
       "oligo_scraper": "Previous mandatory same-bundle scraper and original table-image checks retained; no changed base or modification introduced.",
       "verification": "25focusedPASS/normalgate0/buildPASS/pairing0; combined3sourceguard/chemistry refreshed, no wholechemicalvalidationclaim."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "primary-curator-presentation-followup",
+      "date": "2026-11-17",
+      "documents": 2,
+      "scope": "Positive-source molecular presentation and conditional root/PCR references, not whole source/absence or actual-tissue reaction validation",
+      "locations": "Published main129\u2013141; published SI in-situRNA321\u2013378; original TableS2 renderedPDFpp32\u201333 (selected RT/TSO/index/PCR rows)",
+      "findings": "Ten-step global tissue-class workflow preserves separate SVZ/cortex populations. Conditional uncaged root prefix and7nt index pairing; index-bottom3end joins root5P. Conditional PCR conserves source identifiers and retains the templateT missing from the printed A0XX body; source whole modified oligos visible. Actual occupied RT/switch/ligation/PCR products and lysis identity remain unassembled.",
+      "oligo_scraper": "Mandatory whole-bundle scraper rerun; concatenated table hits not accepted as oligos. Original selected table rows/modifications inspected.",
+      "deferred": [
+        "Full occupied source RNA/cDNA/switch junctions and ligation yields",
+        "RNA lysis active component, actual library/index assignments and complete loaded run-primer geometry."
+      ]
     }
   ],
   "linked_information": {

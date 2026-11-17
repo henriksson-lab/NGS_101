@@ -44,3 +44,38 @@ The public schematic covers the selected published preparation through its physi
 RNAparagraph0.8Uml/RIPAdoesnotnameactivecomponent; nojointproteaseinheritance. Generic6ntrootversusactualRNA7ntindexscopeexplained,notpublicationerrororrepair. Full occupied molecular products, primer landing and unspecified read masks remain unassembled rather than silently supplied from another method or current kit.
 
 BALI source RT and Q5 supplies now expose their co-present enzyme, nucleotide, inhibitor/companion, dye and buffer functions. The actual 25 µl 2× Q5 master mix is distinct from existing primer inputs. These are views of the same actual source additions, not fresh doses or a proven aggregate premix. Both used and remaining annealed index portions retain the known source duplex geometry.
+
+## Light-directed root/index and PCR references — 17 November 2026
+
+Re-read final published main129–141, in-situ RNA SI321–378, and the original
+TableS2 PDFpp32–33 (selected root/index/TSO/PCR rows). Mandatory bundle oligo
+scraping was rerun; multi-row concatenation hits were not accepted as single
+oligos. Two originals, no2024preprint or unrelated joint/ATAC recipe adopted.
+
+The visible connected preparation now keeps **SVZ and cortex as separate molecular
+populations** on the same section. Illuminating/ligating the second ROI does not
+append a second spatial digit to the already labelled first ROI in this selected
+single-digit experiment. Unilluminated material is not physically removed.
+
+New source-local **conditional** references expose the prefix of an uncaged
+root-bearing cDNA, compute its7-nt pairing with each source index duplex, and
+join the index bottom strand’s3′end to the root5′phosphate. The first3basesTAA and
+internal/iSpPC/ cap are excluded from the retained illuminated prefix; the
+remaining printed RT-primer sequence and N8 feature are retained. The index bottom
+strand contributes desthiobiotin-TEG, the PCR arm, terminal6NUMI and the source
+spatial-code strand. These positive source-defined parts do not establish complete
+RNA/cDNA occupancy, switching junctions, source ligation yield or atom-level
+photocleavage chemistry. All constructed molecular classes are inferred by default.
+
+A separate conditional PCR reference uses the ligated prefix, an unassigned
+RNA-derived/template-switch interval and the copied sourceTSO DNA handle. Both
+actual source primer footprints are checked on that **reference**, not on a
+fabricated tissue RNA. A0XX’s printed Read2 body lacks the finalT of the canonical
+handle; its3′foot matches the first20bases of the terminal index’s21-base PCR arm.
+The remaining templateT is retained during extension. The reference conserves all
+spatial/UMI/N8 features and adds the distinct unassigned sample-index feature.
+A012 is the analytical qPCR member; it is not silently assigned to production
+libraries. Whole modified oligo orders and their binding/contributed regions are
+now visible. The physical graph retains its unresolved complete RT/ligation/PCR
+products and remains a source-qualified partial preparation, rather than acquiring
+a false whole-source biochemical validation.

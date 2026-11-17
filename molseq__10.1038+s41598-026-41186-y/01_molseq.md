@@ -34,3 +34,40 @@ All selected originals were accessible. Remaining full molecular schedules, occu
 ## Current source-qualified public preparation — 2026-10-30
 
 The source-qualified page preserves the actual MOLseq spatial transcriptome sequence through historical library finishing. Two actual RNase inhibitor proteins are explicit RT contributions; final loading selection leaves an untransferred stock. The unchanged selected SourceItem carries positive selected evidence and the literal132nM Tris/run wording, not a broad unreviewed requirement. A literal curator inventory accounts for source inputs/stages. The page shows whole letters and physical iSpPC non-nucleotide boundaries, source5P selected cleaved class and separate byproducts/failed classes. Full ROI schedule, complete cellular/covalent products, kit internals and read landing remain compound/unassembled. Literal132nM Tris and150-cycle kit versus150paired-end read description remain public, without repair or asserted publication error. No preprint/AIP or other SmartSeq recipe is imported. This is a source-qualified public preparation, not complete molecular validation or an accepted missing-information claim. No additional originals were acquired.
+
+## Connected molecular and primer-interface review — 17 November 2026
+
+Re-read published main co-culture100–104 and Methods124–138/166–168, published
+SI Figure1 library schematic text and original Table1 PDFpp6–8. Mandatory bundle
+scraping was rerun; the RT/TSO/letter/splint/LD/enrichment orders and modifications
+were checked against the printed rows. Two originals; no current Nextera/Smartseq
+kit recipe or old preprint is introduced by this follow-up.
+
+The page now exposes connected source-supported molecular classes for polyT
+capture/RT, spatial writing, final SmartSeq3-tag ligation, extraction, LD-PCR,
+tagmentation, tag-side5′enrichment, indexPCR and sequencing. The polyT/polyA binding
+view uses a **minimum binding-site reference**, not an asserted30-nt cellular
+polyA tract or complete transcript. N20 stays a source variable window with
+unassigned purpose. Whole modified ordering strings and all source splints/PCR
+primer bodies are visible.
+
+A separate conditional local trace uses source Splint21 and Splint42 to addL2 to
+the capture handle, uncageL2, and addL4. The5′to3′retained order isL4–L2–prior
+handle, because incoming3′OH joins prior5′P. The original capture handle equals
+theL1 body sequence but is still the primer’s capture handle, not evidence of an
+extra spatial-letter round. Source co-culture labelsL1L3/L2L4 do not establish the
+entire prior cap/ROI/splint history. This local trace is not declared to reconstruct
+that complete experiment, nor does a complete barcode schedule follow solely
+from these two checked interfaces. Capped letter-body views omit the upstream
+T20cap/linker from the local geometry; the whole order remains explicit in the
+table and typed PhotoLetter. Cap/linker-derived products are not counted as
+nucleotides or claimed quantitatively removed before physical washing.
+
+Conditional LD and5′enrichment reference classes check the source primer footprints
+while retaining an unassigned barcode region, RNA-derived DNA and switch/fragment
+interval. They show exactly which custom forward overhang supplies the Nextera
+arm and why the SmartSeq3-binding portion selects tag-side molecules. They do not
+establish actual historical Tn5/gap-fill products, complete cellular RT/PCR
+occupancy, cycle programmes or final index-primer identities. Those unresolved
+physical graph boundaries remain. Published buffer/run wording is retained; no
+complete source or missing-information audit is asserted.
