@@ -57,3 +57,36 @@ The 2026 analysis clips poly(A), masks genomic A-rich regions, filters alignment
 The original GSM5240711 record confirms an Ion Torrent QuantSeq SNU sample with yeast spike-in, biotin capture and PAP. The three article-linked GEO series were scoped separately: GSE165251 contains nuclear/cytoplasmic polyadenylated-RNA controls, GSE172053 contains multiple Hep3B assays, and GSE179306 includes SNU, size-selected and TT-seq contexts. Their child sample/experiment bodies are not all inspected. No raw reads or result archives were downloaded.
 
 The actual author repository landing and embedded README describe preprocessing and analysis for the later study; child script bodies, archived revision equivalence, further vendor sources and remaining supplementary contents remain open in the review. No missing-information claim is accepted.
+
+
+## 2026-11-17 — visible capture/PAP and conditional FWD continuation
+
+🟢 Re-read published2026 PMC13309788 Method120, original Supplementary Methods
+TT/SNU sections text306–391, and dated Lexogen015UG009V0260 FWD process overview
+and AppendixG/p28 (actual PDFp30 inspected). Mandatory primer scraper rerun.
+Three originals at the cap; no Ion guide or older capture original is newly counted
+as re-read in this pass. Their existing qualified endpoint/discrepancy declarations
+remain preserved. Superseded preprints supply no active chemistry.
+
+Nine connected visible steps now show internal4sU–HPDP capture, physical reagent
+cleanup, streptavidin selection, DTT release, recovery/PAP and a conditional2021 FWD
+first-strand/RNA-removal/second-strand/PCR path. DTT is corrected from a condition
+to an actual molecular reducing reagent, with the source5min interval between the
+two100µl elutions retained as a separate condition rather than a duplicate reagent.
+Focused checks guard that role and both platform/annotation rendering boundaries.
+
+🟡 The RNA reference leaves biological sequence, native endpoints and artificial
+polyA length unassigned. No arbitrary polyT length or exact occupied primer pair is
+invented. A label-containing molecule may include older RNA tracts. First-strand
+cDNA keeps the copresent RNA template explicit; RNA-removal products are annotations
+before physical purification; random second-strand synthesis has its own duplex
+class before the final indexed endpoint. Proprietary removal solution is not
+relabeled as a known RNase. PAP adds a tail after the retained nativeRNA3′boundary.
+
+The conditionalFWD endpoint and computed source Read1 entry are preserved alongside
+the separate Ion endpoint; the graph's platform comparison is not evidence for an
+actual sample split. Actual study guide revisions, oligo/index members and complete
+first-cycle geometry remain unassigned. Optional UMI/UDI/REV/CSP modules and
+sonication are not added. Source13PCRcycles andSR100 do not establish that every
+read reaches the nativeRNA3′end. The1mM/1Mwash-version difference remains public,
+and no family/source-absence equivalence is asserted.

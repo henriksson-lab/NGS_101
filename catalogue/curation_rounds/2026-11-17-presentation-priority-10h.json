@@ -3800,7 +3800,93 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "implemented_checks_passed",
+      "source_review_closed": true,
+      "originals": 3,
+      "inspected": "PublishedMethod120/SuppMethods306\u2013391; dated2021FWDguide overview/AppendixG actualp30; mandatory scraper; olderIon/washrefs preserved without newreread.",
+      "changes": "Nine visible capture/PAP and conditionalFWD steps, DTT molecular role plus actualelutioncondition, copresent RNA then second-strand duplex, both platform endpoints/readentry/version annotations preserved.",
+      "verification": "16 focused checks pass; pairing0; source guard no failures; originalFWDarchitecture visually checked.",
+      "deferred": [
+        "Actual study guide/primer/index assignment and occupied first-cycle geometry",
+        "Exact biological/polyA lengths and endreach; remaining source/variant review"
+      ],
+      "after": {
+        "dir": "snu-seq__10.1093+nar+gkag652",
+        "protocol": "SNU-Seq",
+        "catalogue_status": "documented",
+        "source_review_status": "in_progress",
+        "unread_relevant_sources": 0,
+        "unavailable_relevant_sources": 0,
+        "source_blocked": false,
+        "page": "snu-seq__10.1093+nar+gkag652/snu-seq.html",
+        "page_status": "built",
+        "html_sha256": "98d8c675982827eaadf3103ba7f232990f6a8bf6b809d57e40960806b3d30db9",
+        "visible_words": 1268,
+        "legacy_panels": 0,
+        "visible_diagrams": 4,
+        "visible_steps": 9,
+        "visible_molecular_steps": 9,
+        "visible_sequence_steps": 2,
+        "visible_strand_states": 13,
+        "visible_sequence_states": 5,
+        "visible_max_diagram_width": 2080.94,
+        "visible_max_strand_prefix_columns": 52,
+        "visible_weak_step_labels": [
+          "1 \u00b7 Biotinylate pulse-containing RNA without intentional sonication",
+          "2 \u00b7 Clean up excess reagent before streptavidin capture",
+          "3 \u00b7 Bind \u00b5MACS streptavidin columns and wash",
+          "4 \u00b7 Reduce the reversible linkage and recover labelled RNA",
+          "5 \u00b7 Add an artificial polyA tail with bacterial PAP",
+          "6 \u00b7 Conditional FWD oligo(dT) first-strand synthesis",
+          "7 \u00b7 Remove RNA; random-prime the second DNA strand"
+        ],
+        "hidden_diagrams": 2,
+        "hidden_steps": 14,
+        "hidden_molecular_steps": 10,
+        "hidden_sequence_steps": 2,
+        "hidden_strand_states": 22,
+        "hidden_sequence_states": 4,
+        "hidden_max_diagram_width": 2080.94,
+        "hidden_max_strand_prefix_columns": 51,
+        "hidden_weak_step_labels": [
+          "Biotinylate incorporated 4sU thiols",
+          "Clean RNA before streptavidin capture",
+          "Capture biotinylated RNA and wash the column",
+          "Release labelled RNA with DTT",
+          "Recover RNA and remove DNA contamination",
+          "Add artificial poly(A) tails to enriched RNA",
+          "Recover polyadenylated RNA before kit preparation",
+          "Represent separate source-reported platform variants",
+          "INFERRED dated guide assignment \u2014 Reverse-transcribe from the artificial poly(A) tail",
+          "INFERRED dated guide assignment \u2014 Remove the RNA template before second-strand synthesis",
+          "INFERRED dated guide assignment \u2014 Random-prime the second DNA strand",
+          "INFERRED dated guide assignment \u2014 Purify DNA before PCR"
+        ],
+        "model_level": "unresolved",
+        "model_signals": {
+          "unmodelled_steps": 1,
+          "unresolved_outputs": 3,
+          "limited_geometry": 2,
+          "limited_readouts": 2,
+          "unrepresented_molecules": 18,
+          "inferred_objects": 47
+        },
+        "score": 23.8,
+        "score_components": {
+          "sequence_sparse_steps": 11.7,
+          "prose_density": 5.1,
+          "unmodelled_steps": 1,
+          "model_limits": 6
+        },
+        "reasons": [
+          "7/9 visible steps have no detected fixed sequence",
+          "1268 visible prose words for 2 sequence-bearing reaction steps",
+          "1 explicitly unmodelled graph steps",
+          "declared molecular / geometry / readout limits; inspect source availability"
+        ],
+        "historical_disposition": "",
+        "historical_finding": ""
+      }
     },
     {
       "dir": "tf-chrdp__10.3389+fcell.2025.1561540",
@@ -10651,6 +10737,11 @@
       "commit": "7a1d27f6",
       "scope": "BID-seq, m6ACE-seq, HydraPsiSeq",
       "verification": "43 focused checks; source guard8exact0fail1documented ddCparser exemption forBID/m6ACE; Hydra no exact oligos; pairing0; source schemas valid; notes built."
+    },
+    {
+      "commit": "99695db3",
+      "scope": "CaBagE, mNET-seq, non-DNA companion annotation refinements",
+      "verification": "22 focused checks; pairing0; source schemas valid; notes1657 current; sourceguard no failures."
     }
   ],
   "midpass_site_build": {

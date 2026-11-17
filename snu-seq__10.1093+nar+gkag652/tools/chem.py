@@ -4,10 +4,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp, MolecularState, Workflow, workflow_panel
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal, AnnotationSlot)
 from protocol_model import role
 
 TITLE="SNU-Seq — single-nucleotide-resolution 4sU sequencing"
@@ -99,11 +99,12 @@ def protocol_graph():
     react('capture','Capture biotinylated RNA and wash the column',StepKind.AFFINITY_CAPTURE,
           ((cleaned,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(bound,flow))
     g.discard(flow,'The selected library route proceeds with RNA released from the column; the discarded flow-through is not asserted to be all and only old RNA.')
-    dtt=inp('dtt','DTT for labelled-RNA release',MaterialKind.CONDITION)
+    dtt=inp('dtt','DTT molecular reducing reagent for labelled-RNA release',MaterialKind.MOLECULAR)
+    release_program=inp('release_program','Source5min wait between two100µl DTT elutions; not a fresh reducing-reagent dose',MaterialKind.CONDITION)
     eluate=prod('eluate','DTT-eluted RNA containing pulse-incorporated label')
     column=prod('column_after_elution','column/beads after elution; residual contents unassigned')
     react('release','Release labelled RNA with DTT',StepKind.CHEMICAL_CONVERSION,
-          ((bound,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(eluate,column))
+          ((bound,InputRole.TEMPLATE),(dtt,InputRole.STRUCTURAL),(release_program,InputRole.CONDITION)),(eluate,column))
     g.mark_terminal(Terminal(column.id,Disposition.UNRESOLVED,'Remaining column contents and downstream disposal are unassigned; no quantitative elution efficiency is asserted.'))
     recovery=inp('rna_recovery','miRNeasy recovery with on-column DNase I',MaterialKind.CONDITION)
     recovered=prod('recovered','recovered enriched RNA',state=state('enriched RNA','intact source RNA containing pulse-incorporated 4sU'))
@@ -204,3 +205,81 @@ def protocol_graph():
         'The 2026 method explicitly includes modifications. This is a source-version difference; no typographical error or corrected concentration is assumed.'))
     g.declare_reviewed_scope(tuple(reviewed),SOURCE)
     return g.require_publishable()
+
+
+def labelled_rna_reference(*,biotin=False,tailed=False):
+    parts=[role('RNA tract before label; age unassigned',inferred=True),
+           Segment('pulse-incorporated4sU','U',inferred=True,note='Internal4sU reference position, not a declared transcript coordinate'),
+           role('remaining source RNA to native3′boundary',inferred=True)]
+    if tailed:parts.append(role('PAP-added polyA; length unassigned',inferred=True))
+    sc=Scene();sc.strand('rna',parts,label='INFERRED — one label-containing RNA class')
+    sc.mark('rna','pulse-incorporated4sU','4sU–HPDP-biotin linkage' if biotin else 'Pulse-installed4sU remains in RNA')
+    if tailed:sc.mark('rna','PAP-added polyA; length unassigned','Artificial tail follows native RNA3′boundary')
+    return sc
+
+
+def first_strand_reference():
+    sc=Scene();sc.strand('cdna',[role('FWD first-strand handle / polyT primer',inferred=True),
+        role('RNA-complementary cDNA',inferred=True)],label='INFERRED — conditional FWD first-strand class')
+    sc.strand('template',[role('PAP-tailed source RNA',inferred=True)],label='Copresent RNA template; whole hybrid unassembled')
+    return sc
+
+
+def second_strand_reference():
+    parts=[role('FWD Read1-side random-primer arm',inferred=True),
+           role('RNA-derived DNA interval',inferred=True),role('polyA/first-strand opposite-arm junction',inferred=True)]
+    sc=Scene.duplex(parts,unpaired=tuple(x.name+"'" for x in parts),label='INFERRED — conditional second-strand DNA class')
+    sc.note('top','RNA-removal products remain until purification')
+    return sc
+
+
+def walkthrough():
+    w=Workflow(MolecularState('0 · Recovered total RNA after pulse and source spike addition',tuple(labelled_rna_reference().rows())),track_graph=False)
+    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
+    add('1 · Biotinylate pulse-containing RNA without intentional sonication',labelled_rna_reference(biotin=True),
+        'INFERRED — internal4sU capture-handle class; RNA tract ages unassigned',
+        'The2026 SNU route inherits its stated TT-Seq capture preparation while omitting sonication. Use source HPDP-biotin inDMF, room temperature2h in dark with rotation. One RNA can contain both pulse-synthesized and older tracts; label capture does not make every base newly synthesized. The reference marks an internal label, not a5′terminal biotin or an invented transcript sequence.')
+    add('2 · Clean up excess reagent before streptavidin capture',labelled_rna_reference(biotin=True),
+        'INFERRED — recovered biotin-linked RNA class',
+        'Source phase-lock/chloroform separation, isopropanol and sodium-chloride precipitation precede affinity capture. Physical recovery is distinct from cleavage of the reversible label linkage. Reagent/carryover composition and quantitative recovery remain unassigned; no RNA fragmentation is inserted here.')
+    add('3 · Bind µMACS streptavidin columns and wash',labelled_rna_reference(biotin=True),
+        'INFERRED — selected biotin-associated RNA class',
+        'Source100µl µMACS beads per200µl biotinylatedRNA,4°C15min, then column washes at65°C and room temperature. The2026 supplement prints1mMNaCl while the older cited method prints1M; the existing source-version notice is preserved without choosing a concentration. Unbound/wash fractions are actual physical separations, not a claim to remove every older RNA molecule or recover all labelled RNA.')
+    add('4 · Reduce the reversible linkage and recover labelled RNA',labelled_rna_reference(),
+        'INFERRED — DTT-released label-containing RNA; exact occupancy unassembled',
+        'Elute100µl100mM DTT, wait5min, then another100µl DTT. DTT is a molecular reducing reagent in this chemical release, not merely a buffer/temperature condition. Recover immediately usingmiRNeasy with on-columnDNaseI. Remaining bead/column material is not assumed empty, and DNase acts on contaminatingDNA rather than removing the RNA label.')
+    add('5 · Add an artificial polyA tail with bacterial PAP',labelled_rna_reference(tailed=True),
+        'INFERRED — native RNA3′boundary retained before an unassigned-length tail',
+        '150ng enriched RNA,E.coli PAP37°C45min withATP. The template does not need to have a native polyA tail already. PAP extends eligible RNA3′ends; it does not relocate the native endpoint or create a fixed known tail length. Recover with equal-volume isopropanol, one-tenth-volume sodium acetate and0.5µl GlycoBlue; resuspend11–22µl water. Optional rRNA depletion/no-bPAP/no4sU/size-fractionated routes are separate variants.')
+    add('6 · Conditional FWD oligo(dT) first-strand synthesis',first_strand_reference(),
+        'INFERRED — dated2021 FWD guide assignment, actual study primer polymer unassigned',
+        'Source study uses QuantSeq IonTorrent orFWD-for-Illumina with maximum5µl RNA input. This continuation illustrates the dated2021 FWD guide, not a verified physical split between platforms. Its oligo(dT) primer binds the added polyA region and supplies the opposite/read2-side handle. Actual primer ordering and copied tail length remain unassigned; no arbitraryT-length or complete biological binding site is fabricated.')
+    add('7 · Remove RNA; random-prime the second DNA strand',second_strand_reference(),
+        'INFERRED — cDNA/RNA-removal classes before source purification',
+        'TheFWD guide removes RNA withRNA Removal Solution and heat, then random second-strand synthesis supplies theRead1-side linker. This differs fromREV/CSP and from theIon route. Proprietary removal reagents are not relabelled as an identified RNase. RNA-removal products remain material until purification. Random priming is not a UMI barcode or a guarantee that the read reaches the original RNA3′end.')
+    final=Scene.duplex(list(FWD_LIBRARY),unpaired=tuple(x.name+"'" for x in FWD_LIBRARY if x.is_role_token()),label='INFERRED — dated FWD indexed-DNA reference')
+    add('8 · Purify and add library/index ends by13cycle PCR',final,
+        'INFERRED —2021 FWD endpoint; actual study index member/revision unassigned',
+        'Purify the second-strand library, PCR13cycles per2026 study, then postPCR cleanup. The datedFWD guide introduces a six-base i7 family duringPCR and prints the completed architecture/primer sequences; it does not select the actual study index or establish every historical first-cycle intermediate. OptionalUMI/UDI/REV modules are not added. The separateIon reference below introduces its inline barcode in second-strand synthesis instead.')
+    add('9 · QC and sequence towards the RNA/polyA boundary',final,
+        'INFERRED — source SR100 acquisition on conditional FWD endpoint',
+        'Source RNA/libraryQC and single-end100nt acquisition useNextSeq2000 for theFWD implementation;IonChef/Proton is a separate source implementation. The2021 FWD guide Read1 entry points toward RNA thenpolyA, as computed below. Insert length and priming position determine whether an acquired100nt read reaches the native endpoint. PolyA clipping/genomic-A masking andgenomecov−3 are data processing, not proof that every molecule/read ends at the native RNA boundary.')
+    return w
+
+
+def render_page():
+    from page import head,info
+    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    from chemdraw import panel
+    g=protocol_graph();parts=[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>SNU-Seq</h1>',
+        '<p>'+SUMMARY+'</p>',info(SOURCE),info(CAVEAT),AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>Capture, tailing and a conditional FWD continuation</h2>',workflow_panel(walkthrough()),AnnotationSlot.AFTER_WORKFLOW]
+    for title,markup in TOPOLOGY_PANELS:parts.extend(['<h2>'+title+'</h2>',markup])
+    for title,con,caption in EXTRA_MOLECULAR_STATES:
+        sc=Scene.duplex(list(con),unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),label=con.name)
+        parts.extend(['<h2>'+title+'</h2>',panel(sc.rows(),caption=caption)])
+    parts.extend(['<h2>Source acquisition and limits</h2>',AnnotationSlot.SEQUENCING,'<p>'+SEQUENCING_ENDING+'</p>',
+        PlanLimitationSection('ion_library'),PlanLimitationSection('fwd_library'),
+        '<details><summary>Full source preparation and both conditional platform graphs</summary>',WorkflowSection('Source preparation and declared platform alternatives'),'</details>',
+        '<p><a href="01_snu_seq.html">Source notes, kit versions and wash difference</a></p></div>'])
+    return assemble_page(g,parts)

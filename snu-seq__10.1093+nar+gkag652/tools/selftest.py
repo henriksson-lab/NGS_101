@@ -43,4 +43,7 @@ for prefix in ('ion','fwd'):
     constructor=M.ion_library if prefix=='ion' else M.fwd_library
     c(prefix+' reference bases are inferred by default',all(s.inferred for s in constructor() if not s.placeholder))
 c('platform comparison does not assert a checked physical split',g.steps['platform_variants'].kind,StepKind.MAGIC)
+c('DTT release uses a molecular reducing reagent',g.materials['dtt'].kind,M.MaterialKind.MOLECULAR)
+c('DTT contributes to chemical release structurally',next(p.role for p in g.steps['release'].inputs if p.material=='dtt'),M.InputRole.STRUCTURAL)
+M.render_page()  # Every source/version annotation and both endpoints remain renderable.
 c.report()

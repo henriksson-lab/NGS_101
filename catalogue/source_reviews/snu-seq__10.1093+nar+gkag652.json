@@ -11,13 +11,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original JATS 100–124, 288–314, reference 48 at 650–660 and data availability 326",
+        "locations": "Original JATS 100\u2013124, 288\u2013314, reference 48 at 650\u2013660 and data availability 326",
         "finding": "Fresh full-bundle scraper before reading. Source SNU omits intentional sonication, adds bacterial PAP to enriched RNA and uses Lexogen preparation. sf4sU is separate; processing maps aligned-read 3-prime ends and genomic-A masking. Cited preprint DOI has distinct original 2021 v1 and cached 2025 v2; actual source links three GEO series and author GitHub/Zenodo."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original NAR JATS lines 116–124 and 288–314, reference 48 around 650–660",
+        "locations": "Original NAR JATS lines 116\u2013124 and 288\u2013314, reference 48 around 650\u2013660",
         "finding": "SNU-Seq uses the TT-seq 4sU selection without sonication, then bacterial PAP on intact RNA and delegated Lexogen 3-prime library preparation. The article cites Lorenz as the original SNU source; its sf4sU-Seq branch is distinct."
       }
     },
@@ -30,13 +30,13 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original article PDF Methods SNU-Seq paragraph, checked against JATS lines 116–124",
+        "locations": "Original article PDF Methods SNU-Seq paragraph, checked against JATS lines 116\u2013124",
         "finding": "Second format of the defining article; no extra base-level Lexogen oligo table found."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original article PDF text lines 147–156 and 280–296",
+        "locations": "Original article PDF text lines 147\u2013156 and 280\u2013296",
         "finding": "The PDF independently confirms the intact-RNA bPAP branch, with Lexogen performing library preparation; no kit primer table appears in this article format."
       }
     },
@@ -49,14 +49,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original supplement 306–429, especially TT inheritance 323–353 and SNU 360–429; original rendered p18 inspected",
-        "finding": "Read HPDP biotinylation, cleanup, streptavidin capture/washes, DTT release, miRNeasy/DNase; SNU omits sonication. PAP 150 ng / 45 min / 37°C and precipitation, Ion/FWD 13-cycle PCR and SR100. RNA removal/random second strand require actual vendor guides. Genomic-A masking/polyA trimming/bedtools -3 are analysis operations; not all reads proven to reach native RNA end. Printed wash 1 mM NaCl confirmed visually."
+        "locations": "Original supplement 306\u2013429, especially TT inheritance 323\u2013353 and SNU 360\u2013429; original rendered p18 inspected",
+        "finding": "Read HPDP biotinylation, cleanup, streptavidin capture/washes, DTT release, miRNeasy/DNase; SNU omits sonication. PAP 150 ng / 45 min / 37\u00b0C and precipitation, Ion/FWD 13-cycle PCR and SR100. RNA removal/random second strand require actual vendor guides. Genomic-A masking/polyA trimming/bedtools -3 are analysis operations; not all reads proven to reach native RNA end. Printed wash 1 mM NaCl confirmed visually."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper then actual original supplement 297–455; rendered original p18",
-        "finding": "Independently confirms HPDP cleanup/capture/DTT/miRNeasy-DNase inheritance without sonication, optional rRNA-depletion, PAP/precipitation, distinct Ion/FWD, 13-cycle PCR and SR100. Actual printed wash 1 mM NaCl differs from Dölken 1 M; 2026 states modifications, no proven typo."
+        "locations": "Fresh full-bundle scraper then actual original supplement 297\u2013455; rendered original p18",
+        "finding": "Independently confirms HPDP cleanup/capture/DTT/miRNeasy-DNase inheritance without sonication, optional rRNA-depletion, PAP/precipitation, distinct Ion/FWD, 13-cycle PCR and SR100. Actual printed wash 1 mM NaCl differs from D\u00f6lken 1 M; 2026 states modifications, no proven typo."
       }
     },
     {
@@ -68,13 +68,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Printed version header 1–4; SNU Methods 1560–1592",
+        "locations": "Printed version header 1\u20134; SNU Methods 1560\u20131592",
         "finding": "Verified actual v2 posted October 24, 2025. Main methods give no-sonication SNU, bacterial PAP then Ion/FWD, 13-cycle PCR and SR100. This later version is not proof of original 2021 platform/readout; other appendix contents remain bounded to prior located reads."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Cited bioRxiv v2 PDF Methods lines 1560–1587 and ERCC table lines 2684–2778",
+        "locations": "Cited bioRxiv v2 PDF Methods lines 1560\u20131587 and ERCC table lines 2684\u20132778",
         "finding": "Original SNU preprint independently confirms 4sU selection, bacterial PAP, then Lexogen QuantSeq Ion Torrent/FWD. Every oligo scraper hit in the late table is an ERCC spike-in/template PCR or T7 transcription primer, not a QuantSeq kit oligo. This v2 file was posted in 2025 despite the 2021 DOI."
       },
       "scope_correction": "This cache file is actual version 2, printed October 24, 2025. The DOI year 2021 is not its version date; separately recovered version 1 is listed below."
@@ -88,14 +88,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Fresh full TT source-bundle scraper25hits, then actual TT2016 supplement20–50 and reference26 at1114–1117",
-        "finding": "Original TT supplement compares fragmented/non-fragmented RNA and delegates labelled-RNA purification to Dölken2008 DOI10.1261/rna.1136108. Its text does not itself print the full HPDP wash recipe. SNU inherits selection with source-specific modifications, not TT fragmentation or NuGEN library preparation."
+        "locations": "Fresh full TT source-bundle scraper25hits, then actual TT2016 supplement20\u201350 and reference26 at1114\u20131117",
+        "finding": "Original TT supplement compares fragmented/non-fragmented RNA and delegates labelled-RNA purification to D\u00f6lken2008 DOI10.1261/rna.1136108. Its text does not itself print the full HPDP wash recipe. SNU inherits selection with source-specific modifications, not TT fragmentation or NuGEN library preparation."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original TT2016 supplement20–50 and ref26 at1114–1117",
-        "finding": "Independent actual reading confirms purification delegates to Dölken2008. Do not attribute all HPDP details to this TT methods clause."
+        "locations": "Original TT2016 supplement20\u201350 and ref26 at1114\u20131117",
+        "finding": "Independent actual reading confirms purification delegates to D\u00f6lken2008. Do not attribute all HPDP details to this TT methods clause."
       }
     },
     {
@@ -107,13 +107,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Complete actual SOFT sample record1–46",
+        "locations": "Complete actual SOFT sample record1\u201346",
         "finding": "Original 2hr Hep3B SNU sample states yeast spike, RNA biotinylation/streptavidin capture, artificial PAP, QuantSeq Ion Torrent and Ion Proton. Processing clips polyA/filters alignments/computes bedtools3-prime coverage. No selected guide/member/acquired mask assigned from this metadata."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh original SOFT sample1–46",
+        "locations": "Fresh original SOFT sample1\u201346",
         "finding": "Independent entire sample read confirms Ion kit/Proton, yeast spike, bioaffinity/PAP and computational polyA trimming/bedtools3-prime output. Does not assign guide revision, selected index or acquired mask."
       }
     },
@@ -126,13 +126,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Guide110–132,529–650,715–804,1423–1444,1565–1598 and printed revision table1648–1654",
-        "finding": "Actual June13,2018 guide: P1 oligo(dT) RT, RS1/heat/RS2 RNA degradation, A-side random SS primer/inline barcode, E2 synthesis, bead cleanup, PCR and post-PCR purification. AppendixE positive full A/P1 arms and TCAG-BC9–11-CGAT read start. Physical loaded sequencing primer and study barcode not assigned. Reads towards polyA, longer reads may be needed for exact endpoint."
+        "locations": "Guide110\u2013132,529\u2013650,715\u2013804,1423\u20131444,1565\u20131598 and printed revision table1648\u20131654",
+        "finding": "Actual June13,2018 guide: P1 oligo(dT) RT, RS1/heat/RS2 RNA degradation, A-side random SS primer/inline barcode, E2 synthesis, bead cleanup, PCR and post-PCR purification. AppendixE positive full A/P1 arms and TCAG-BC9\u201311-CGAT read start. Physical loaded sequencing primer and study barcode not assigned. Reads towards polyA, longer reads may be needed for exact endpoint."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh original guide110–132,529–650 and1555–1605",
+        "locations": "Fresh original guide110\u2013132,529\u2013650 and1555\u20131605",
         "finding": "Independent source reading confirms P1/oligo(dT), A/random SS and barcode introduced at SS, RNA removal between strands, cleanup and positive library shell/read-start. Barcode naming conventions are not a publication error; historical study member/revision unassigned."
       }
     },
@@ -145,13 +145,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Guide205–248,660–816,948–1028,2041–2075; revision table2276–2285; separately numbered front insert015UI092V0322",
+        "locations": "Guide205\u2013248,660\u2013816,948\u20131028,2041\u20132075; revision table2276\u20132285; separately numbered front insert015UI092V0322",
         "finding": "Actual main guide015UG009V0260 is printed Aug16,2021, with separate critical-recommendations insert. FWD oligo(dT) first strand, RS/heat, SS1/E2 random second strand, cleanup/PCR i7/post-PCR purification. AppendixG full source arms and R1/I1/R2 sequencing primers. FWD towards polyA; REV/CSP distinct. Optional UMI/UDI/addons not selected; study revision/member unassigned."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh actual guide205–235,660–815,2041–2075",
+        "locations": "Fresh actual guide205\u2013235,660\u2013815,2041\u20132075",
         "finding": "Independent reading confirms FWD random-SS-side Read1 towards PAP, RNA removal then SS1/E2 and cleanup/PCR-i7. Longer reads may be needed for native-end reach. Exact source architecture/three sequencing primers positive but study-guide assignment conditional; REV/CSP and optional modules not transferred."
       }
     },
@@ -164,13 +164,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Printed header 1–4 and original methods1310–1388",
+        "locations": "Printed header 1\u20134 and original methods1310\u20131388",
         "finding": "Actual first version July14,2021 recovered separately, verified before chemistry reading after fresh55hit bundle scraper. SNU omits TT sonication, PAP150ng45min37C/isopropanol,13PCR, IonChef/IonProton. No FWD/SR100 in that method. Hep3B12min500uM pulse and yeast spike are version-specific; bedtools-bg-3 is computational. Size-selected branch separate."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper55hits, header and entire methods1295–1385",
+        "locations": "Fresh full-bundle scraper55hits, header and entire methods1295\u20131385",
         "finding": "Independent original version 1 header July14,2021 and bounded methods read: Ion only,13PCR, no FWD or SR100 claim there. Confirms source PAP, version-specific pulse/spike and aligned-end analysis. Size-selected v1 numerical range is not automatically the2026 branch."
       }
     },
@@ -183,14 +183,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Own fresh TT bundle scraper25hits then original text940–974 and rendered originalPDFp13/printed1970; paired2026suppPDFp18",
-        "finding": "Actual HPDP purification original: cleanup before µMACS capture, wash1MNaCl, DTT release and RNeasy recovery. Printed1M confirmed visually versus actual2026p18 1mM. Source explicitlymodified2026 changes capture/recovery context; no dose correction or typo inferred. Other source sections/supplements not fully scoped."
+        "locations": "Own fresh TT bundle scraper25hits then original text940\u2013974 and rendered originalPDFp13/printed1970; paired2026suppPDFp18",
+        "finding": "Actual HPDP purification original: cleanup before \u00b5MACS capture, wash1MNaCl, DTT release and RNeasy recovery. Printed1M confirmed visually versus actual2026p18 1mM. Source explicitlymodified2026 changes capture/recovery context; no dose correction or typo inferred. Other source sections/supplements not fully scoped."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original Dölken localtext940–974 and renderedPDFp13/printed1970, plus original2026suppp18",
-        "finding": "Independent full capture subsection and original-page visual confirm1M versus1mM printed wash concentrations. Qualified source-version difference; do not import Dölken room-temperature capture/100ug/RNeasy into2026 miRNeasy."
+        "locations": "Original D\u00f6lken localtext940\u2013974 and renderedPDFp13/printed1970, plus original2026suppp18",
+        "finding": "Independent full capture subsection and original-page visual confirm1M versus1mM printed wash concentrations. Qualified source-version difference; do not import D\u00f6lken room-temperature capture/100ug/RNeasy into2026 miRNeasy."
       }
     },
     {
@@ -209,7 +209,7 @@
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Actual original series title/summary/design/file/relation fields at 2,9–10,27,33–34",
+        "locations": "Actual original series title/summary/design/file/relation fields at 2,9\u201310,27,33\u201334",
         "finding": "Independent bounded source-specific metadata read; confirms distinct assay contexts. Does not claim all child sample metadata or archives read."
       }
     },
@@ -229,7 +229,7 @@
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Actual original series title/summary/design/file/relation fields at 2,9–10,108,115–116",
+        "locations": "Actual original series title/summary/design/file/relation fields at 2,9\u201310,108,115\u2013116",
         "finding": "Independent bounded source-specific metadata read; confirms distinct assay contexts. Does not claim all child sample metadata or archives read."
       }
     },
@@ -244,12 +244,12 @@
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
         "locations": "Full series title/summary/design, all named sample IDs, supplementary-file and relation fields",
-        "finding": "Mixed SNU, size-selected and TT controls;10 named sample records. Overall design describes Ion SNU and separate ssSNU withoutPAP50–100bp, versus v1 methods70–100bp; no transfer to selected SNU route. RAW archives and result files not downloaded; child sample/experiment bodies remain pending."
+        "finding": "Mixed SNU, size-selected and TT controls;10 named sample records. Overall design describes Ion SNU and separate ssSNU withoutPAP50\u2013100bp, versus v1 methods70\u2013100bp; no transfer to selected SNU route. RAW archives and result files not downloaded; child sample/experiment bodies remain pending."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Actual original series title/summary/design/file/relation fields at 2,9–11,38,45–46",
+        "locations": "Actual original series title/summary/design/file/relation fields at 2,9\u201311,38,45\u201346",
         "finding": "Independent bounded source-specific metadata read; confirms distinct assay contexts. Does not claim all child sample metadata or archives read."
       }
     },
@@ -263,7 +263,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual repository tree/embedded README699–981, especially preprocessing776–785 and Hep3B862 onward",
+        "locations": "Actual repository tree/embedded README699\u2013981, especially preprocessing776\u2013785 and Hep3B862 onward",
         "finding": "Current article-linked repository landing describes later-study processing, genomic-A masking, adapter/quality trimming, alignment and metagenes; README cites2025preprint. Actual child scripts, archived Zenodo equivalence and historical 2021 code not inspected. No whole-repository exclusion or absence claim."
       }
     }
@@ -273,13 +273,13 @@
     "pass_1": {
       "reviewer": "audit_rna_contacts_closeout",
       "date": "2026-10-16",
-      "locations": "Actual2026 main/supplement; v1 and v2 version headers/methods; TT delegation and Dölken original capture; dated guides; originalGEO sample/series and authorrepo landing",
+      "locations": "Actual2026 main/supplement; v1 and v2 version headers/methods; TT delegation and D\u00f6lken original capture; dated guides; originalGEO sample/series and authorrepo landing",
       "finding": "Direct positive chemistry now locally declared. Original2021 Ion-only kept distinct from laterIon/FWD. Actual reference shells shown conditionally, not absent or selected kit identities. Named data children, remaining figures/spike-in tables, author scripts/Zenodo, manufacturer supporting documents and additional cited 3-prime methods remain open."
     },
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Fresh source-specific2026supp297–455, v1header/methods1295–1385, TT20–50/ref26, Dölken940–974+originalvisuals, Ion110–132/529–650/1555–1605, FWD205–235/660–815/2041–2075, boundedGEO",
+      "locations": "Fresh source-specific2026supp297\u2013455, v1header/methods1295\u20131385, TT20\u201350/ref26, D\u00f6lken940\u2013974+originalvisuals, Ion110\u2013132/529\u2013650/1555\u20131605, FWD205\u2013235/660\u2013815/2041\u20132075, boundedGEO",
       "finding": "Independent bounded original readings verify selected chemical route and version/readout distinctions. Metadata parents and positive vendor references do not establish whole linked-source closure or an experimental kit/index member."
     }
   },
@@ -295,7 +295,7 @@
     {
       "claim": "HPDP capture wash NaCl concentration",
       "source_a": "Actual 2026 Supplementary Methods p18 / text 338: 1 mM",
-      "source_b": "Dölken 2008 original p1970 / local text 966–968: 1 M",
+      "source_b": "D\u00f6lken 2008 original p1970 / local text 966\u2013968: 1 M",
       "model_choice": "Capture/wash displayed without selecting salt concentration; both values public in typed source-version notice.",
       "uncertainty": "2026 explicitly includes modifications; no typographical error or corrected dose assumed."
     }
@@ -310,7 +310,7 @@
     "Author repository child scripts and actual archived Zenodo 19616293 code equivalence; current landing is not historical 2021 whole-repository evidence.",
     "Named GEO sample/experiment children beyond GSM5240711 and series metadata; raw/results archives not requested.",
     "Actual guide supporting documents/optional module source scope and other cited 3-prime predecessor methods not fully inventoried/read.",
-    "Dölken original capture subsection read only; its other assay/supplement/source-linked scope remains bounded, not globally excluded."
+    "D\u00f6lken original capture subsection read only; its other assay/supplement/source-linked scope remains bounded, not globally excluded."
   ],
   "history_before_primary_reaudit_2026_10_16": {
     "dir": "snu-seq__10.1093+nar+gkag652",
@@ -325,13 +325,13 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original NAR JATS lines 102–124, 288, 302–314, reference 48 at lines 650–660; scraper run on full bundle",
+          "locations": "Original NAR JATS lines 102\u2013124, 288, 302\u2013314, reference 48 at lines 650\u2013660; scraper run on full bundle",
           "finding": "States SNU-Seq omits TT-seq sonication, enriches 4sU RNA, polyadenylates intact RNA with bacterial PAP, and delegates library prep to Lexogen. Directly cites original Lorenz 2021 SNU-Seq preprint."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Original NAR JATS lines 116–124 and 288–314, reference 48 around 650–660",
+          "locations": "Original NAR JATS lines 116\u2013124 and 288\u2013314, reference 48 around 650\u2013660",
           "finding": "SNU-Seq uses the TT-seq 4sU selection without sonication, then bacterial PAP on intact RNA and delegated Lexogen 3-prime library preparation. The article cites Lorenz as the original SNU source; its sf4sU-Seq branch is distinct."
         }
       },
@@ -344,13 +344,13 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original article PDF Methods SNU-Seq paragraph, checked against JATS lines 116–124",
+          "locations": "Original article PDF Methods SNU-Seq paragraph, checked against JATS lines 116\u2013124",
           "finding": "Second format of the defining article; no extra base-level Lexogen oligo table found."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Original article PDF text lines 147–156 and 280–296",
+          "locations": "Original article PDF text lines 147\u2013156 and 280\u2013296",
           "finding": "The PDF independently confirms the intact-RNA bPAP branch, with Lexogen performing library preparation; no kit primer table appears in this article format."
         }
       },
@@ -363,13 +363,13 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original supplementary Methods lines 306–390, particularly SNU-Seq lines 362–389; scraper run on full bundle",
-          "finding": "Shows TT-seq-derived 4sU enrichment without sonication, 150 ng RNA bacterial PAP 45 min at 37°C, then QuantSeq 3-prime Ion Torrent or Illumina FWD kit, 13 PCR cycles and SE100 sequencing. No separate RNA-adapter ligation is described. No kit oligo bases printed."
+          "locations": "Original supplementary Methods lines 306\u2013390, particularly SNU-Seq lines 362\u2013389; scraper run on full bundle",
+          "finding": "Shows TT-seq-derived 4sU enrichment without sonication, 150 ng RNA bacterial PAP 45 min at 37\u00b0C, then QuantSeq 3-prime Ion Torrent or Illumina FWD kit, 13 PCR cycles and SE100 sequencing. No separate RNA-adapter ligation is described. No kit oligo bases printed."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Original Supplementary Methods PDF text lines 362–390, especially 375–388",
+          "locations": "Original Supplementary Methods PDF text lines 362\u2013390, especially 375\u2013388",
           "finding": "After no-sonication TT-seq enrichment, 150 ng RNA is bPAP-tailed for 45 min at 37 C and enters either QuantSeq Ion Torrent or Illumina FWD with 13 PCR cycles and single-end 100 nt reads. No separate RNA adapter ligation is specified in this branch."
         }
       },
@@ -382,13 +382,13 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original cited bioRxiv v2 introduction lines 215–235 and Methods lines 1560–1587; scraper hits at 2692–2775 examined as spike-in/template primers",
+          "locations": "Original cited bioRxiv v2 introduction lines 215\u2013235 and Methods lines 1560\u20131587; scraper hits at 2692\u20132775 examined as spike-in/template primers",
           "finding": "Defines bacterial PAP followed by oligo(dT) priming and QuantSeq 3-prime kit (Ion Torrent or Illumina FWD), matching the later SNU branch. Scraper hits in late tables concern RNA spike-in/templates, not the proprietary Lexogen library oligos."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Cited bioRxiv v2 PDF Methods lines 1560–1587 and ERCC table lines 2684–2778",
+          "locations": "Cited bioRxiv v2 PDF Methods lines 1560\u20131587 and ERCC table lines 2684\u20132778",
           "finding": "Original SNU preprint independently confirms 4sU selection, bacterial PAP, then Lexogen QuantSeq Ion Torrent/FWD. Every oligo scraper hit in the late table is an ERCC spike-in/template PCR or T7 transcription primer, not a QuantSeq kit oligo. This v2 file was posted in 2025 despite the 2021 DOI."
         }
       },
@@ -401,13 +401,13 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original TT-seq supplementary Methods lines 20–50; source scraper previously run on TT-seq bundle",
+          "locations": "Original TT-seq supplementary Methods lines 20\u201350; source scraper previously run on TT-seq bundle",
           "finding": "Describes 4sU pulse-labelled RNA purification/fragmentation framework inherited by SNU-Seq, but does not determine the later Lexogen kit oligos."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Schwalb TT-seq original supplementary PDF text lines 20–50",
+          "locations": "Schwalb TT-seq original supplementary PDF text lines 20\u201350",
           "finding": "TT-seq performs pulse labeling, RNA extraction, a fragmented/non-fragmented comparison, 4sU affinity purification and NuGEN library prep. SNU inherits the selection route but explicitly omits sonication and substitutes PAP plus Lexogen library preparation."
         }
       },
@@ -420,7 +420,7 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original NCBI GEO GSM5240711 SOFT record lines 2, 19–20, 27 and 38–41; fetched independently from the GEO accession endpoint",
+          "locations": "Original NCBI GEO GSM5240711 SOFT record lines 2, 19\u201320, 27 and 38\u201341; fetched independently from the GEO accession endpoint",
           "finding": "The 2hr_SNU-seq_rep1 record says biotin capture and artificial poly(A) tail, names QuantSeq 3-prime mRNA-seq kit for Ion Torrent, and lists Ion Torrent Proton platform. It does not identify guide revision, selected inline barcode or oligo sequences."
         },
         "pass_2": {
@@ -449,14 +449,14 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Official Lexogen 012UG036V0130 June 2018 user guide lines 110–128, 529–550, 1423–1444 and 1569–1590; source-bundle scraper rerun and hits checked",
-          "finding": "The oligo(dT) RT primer carries Ion P1 sequence and the random second-strand primer carries A adapter. Appendix D gives 48 possible 9–11 nt inline barcodes; Appendix E prints the full library shell and TCAG–barcode–CGAT read start. The 2018 revision and actual barcode for a given SNU sample are not established."
+          "locations": "Official Lexogen 012UG036V0130 June 2018 user guide lines 110\u2013128, 529\u2013550, 1423\u20131444 and 1569\u20131590; source-bundle scraper rerun and hits checked",
+          "finding": "The oligo(dT) RT primer carries Ion P1 sequence and the random second-strand primer carries A adapter. Appendix D gives 48 possible 9\u201311 nt inline barcodes; Appendix E prints the full library shell and TCAG\u2013barcode\u2013CGAT read start. The 2018 revision and actual barcode for a given SNU sample are not established."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Official Lexogen 012UG036V0130 guide text lines 110–128, 529–617, 1423–1559, 1569–1590",
-          "finding": "June 2018 Ion Torrent QuantSeq guide: oligo(dT) primer carries P1 arm; random second-strand primer carries A arm; Appendix D prints barcode sequences, Appendix E prints full final double-stranded library shell and TCAG–barcode–CGAT read start. This is a plausible historical guide, not proof that this exact revision or barcode was used in a given SNU sample."
+          "locations": "Official Lexogen 012UG036V0130 guide text lines 110\u2013128, 529\u2013617, 1423\u20131559, 1569\u20131590",
+          "finding": "June 2018 Ion Torrent QuantSeq guide: oligo(dT) primer carries P1 arm; random second-strand primer carries A arm; Appendix D prints barcode sequences, Appendix E prints full final double-stranded library shell and TCAG\u2013barcode\u2013CGAT read start. This is a plausible historical guide, not proof that this exact revision or barcode was used in a given SNU sample."
         }
       },
       {
@@ -468,14 +468,14 @@
         "pass_1": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Official Lexogen 015UG009V0260 August 2021 guide lines 205–232, 661–680 and 2038–2060; scraper hits checked in Appendix G",
-          "finding": "The oligo(dT) first-strand and random second-strand primers bring linker arms; PCR adds i7. Appendix G prints the Illumina P5–Read1–insert–Read2–i7–P7 shell and sequencing primers. It establishes an available FWD implementation, not the selected index or exact service-kit revision for the paper samples."
+          "locations": "Official Lexogen 015UG009V0260 August 2021 guide lines 205\u2013232, 661\u2013680 and 2038\u20132060; scraper hits checked in Appendix G",
+          "finding": "The oligo(dT) first-strand and random second-strand primers bring linker arms; PCR adds i7. Appendix G prints the Illumina P5\u2013Read1\u2013insert\u2013Read2\u2013i7\u2013P7 shell and sequencing primers. It establishes an available FWD implementation, not the selected index or exact service-kit revision for the paper samples."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Official Lexogen 015UG009V0260 guide text lines 205–231, 661–768, 2038–2060",
-          "finding": "August 2021 QuantSeq Illumina FWD guide: oligo(dT) first-strand primer and random second-strand primer carry linker arms; PCR introduces i7, Appendix G prints the complete P5–Read1–insert–Read2–i7–P7 shell and sequencing primer sequences. Exact SNU sample index and actual service revision are unreported."
+          "locations": "Official Lexogen 015UG009V0260 guide text lines 205\u2013231, 661\u2013768, 2038\u20132060",
+          "finding": "August 2021 QuantSeq Illumina FWD guide: oligo(dT) first-strand primer and random second-strand primer carry linker arms; PCR introduces i7, Appendix G prints the complete P5\u2013Read1\u2013insert\u2013Read2\u2013i7\u2013P7 shell and sequencing primer sequences. Exact SNU sample index and actual service revision are unreported."
         }
       }
     ],
@@ -484,7 +484,7 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Defining article JATS Methods lines 102–124 and ref 48; full original supplement lines 306–390; original Lorenz 2021 preprint Methods lines 1560–1587; cited TT-seq predecessor supplement lines 20–50; GEO GSM5240711 and Lexogen kit names; original GEO GSM5240711 SOFT lines 2/19–20/27/38–41; Lexogen official 2018 Ion and 2021 Illumina FWD guides",
+        "locations": "Defining article JATS Methods lines 102\u2013124 and ref 48; full original supplement lines 306\u2013390; original Lorenz 2021 preprint Methods lines 1560\u20131587; cited TT-seq predecessor supplement lines 20\u201350; GEO GSM5240711 and Lexogen kit names; original GEO GSM5240711 SOFT lines 2/19\u201320/27/38\u201341; Lexogen official 2018 Ion and 2021 Illumina FWD guides",
         "finding": "Followed the direct SNU-Seq predecessor DOI to its original preprint and checked its oligo scraper hits against the text. The preprint confirms PAP-to-oligo(dT) kit path; the original 2026 supplement identifies platform kit branches. The GEO metadata and historical vendor guides still need two independent checks, so exact kit oligo and end geometry claims remain blocked. Independently checked the GEO sample and both dated official guide appendices. The guides provide branch-specific library shells but cannot prove which historical revision or barcode each SNU sample used."
       },
       "pass_2": {
@@ -503,7 +503,7 @@
       {
         "claim": "A separate RNA-adapter ligation occurs before Lexogen reverse transcription in the 2026 SNU-Seq procedure",
         "disposition": "resolved",
-        "evidence": "Original supplement lines 375–388 puts bPAP-tailed RNA directly into Lexogen QuantSeq kit workflow; separate ligation was an unsupported graph invention and has been removed."
+        "evidence": "Original supplement lines 375\u2013388 puts bPAP-tailed RNA directly into Lexogen QuantSeq kit workflow; separate ligation was an unsupported graph invention and has been removed."
       }
     ],
     "conclusion": "Source-backed bPAP-to-QuantSeq order and both vendor library shells are established. The exact historical kit revision, individual reagent oligos, and sample-specific barcode remain blocked."
@@ -518,18 +518,33 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published PMC13309788 JATS Methods 118–120 and Results 174–176; original Supplementary Methods text 306–429 (TT-seq capture 317–341, SNU/bPAP/precipitation/QuantSeq Ion or FWD/13 cycles/SR100 342–372); Lexogen Ion guide 012UG036V0130 Appendix E lines 1434–1609 and FWD guide 015UG009V0260 Appendix G lines 2046–2059",
-      "oligo_scraper": "Bundle scraper run: hits only in Lexogen guides (4 Ion, 12 FWD) and bioRxiv v1/v2; none in the published article or supplement. Ion A/P1 arms and TCAG–barcode–CGAT layout (lines 1579–1587) and FWD Read 1/Read 2 strings (2046–2059) match chem.py.",
-      "findings": "Removed superseded bioRxiv v1/v2 as page authorities (SOURCE, polyadenylate highlight, sequencing ending) under the published-version-first rule; every displayed value (150 ng, PAP 45 min 37°C, Ion/FWD, 13 cycles, SR100, Ion Proton/NextSeq 2000) is now cited to the 2026 Methods/Supplementary Methods. Post-PAP cleanup now names the published 1/10 volume sodium acetate and GlycoBlue. Note restructured with preprint identity kept as history only. Capture/DTT/miRNeasy route, Dölken wash-salt discrepancy and conditional kit architectures verified unchanged.",
+      "locations": "Published PMC13309788 JATS Methods 118\u2013120 and Results 174\u2013176; original Supplementary Methods text 306\u2013429 (TT-seq capture 317\u2013341, SNU/bPAP/precipitation/QuantSeq Ion or FWD/13 cycles/SR100 342\u2013372); Lexogen Ion guide 012UG036V0130 Appendix E lines 1434\u20131609 and FWD guide 015UG009V0260 Appendix G lines 2046\u20132059",
+      "oligo_scraper": "Bundle scraper run: hits only in Lexogen guides (4 Ion, 12 FWD) and bioRxiv v1/v2; none in the published article or supplement. Ion A/P1 arms and TCAG\u2013barcode\u2013CGAT layout (lines 1579\u20131587) and FWD Read 1/Read 2 strings (2046\u20132059) match chem.py.",
+      "findings": "Removed superseded bioRxiv v1/v2 as page authorities (SOURCE, polyadenylate highlight, sequencing ending) under the published-version-first rule; every displayed value (150 ng, PAP 45 min 37\u00b0C, Ion/FWD, 13 cycles, SR100, Ion Proton/NextSeq 2000) is now cited to the 2026 Methods/Supplementary Methods. Post-PAP cleanup now names the published 1/10 volume sodium acetate and GlycoBlue. Note restructured with preprint identity kept as history only. Capture/DTT/miRNeasy route, D\u00f6lken wash-salt discrepancy and conditional kit architectures verified unchanged.",
       "deferred": [
         "Study QuantSeq Ion/FWD guide revisions, ordered primers and barcode/index members",
         "Per-sample platform assignment (comparison boundary remains MAGIC)",
         "Native-end reach of SR100 reads",
         "GEO child sample/experiment records and author repository scripts",
-        "TT-seq 2016/Dölken 2008 predecessor chain beyond prior passes"
+        "TT-seq 2016/D\u00f6lken 2008 predecessor chain beyond prior passes"
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 14 checks pass; page builds; pairing 0 problems; chemistry 20 steps 0 established/0 conditional/22 unresolved/0 contradictory with platform_variants MAGIC warning; source guard 0 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 3,
+      "scope": "Published2026 capture/PAP and conditional datedFWD presentation; not actual study-kit revision assignment.",
+      "locations": "PMC13309788Method120; publishedSupplementaryMethods306\u2013391; dated015UG009V0260FWDoverview/AppendixG actualPDFp30/printed28. Mandatory scraper. ExistingIon/olderwash originals not newly counted as reread.",
+      "findings": "Nine visible steps, internal label/reversible capture, molecular DTT reduction plus source5min elution condition, PAP boundary, copresent first-strand RNA and separate second-strand duplex, conditionalFWD source entry/endpoint. Both existing platform endpoints/annotation slots/version difference retained.",
+      "deferred": [
+        "Actual study guide revisions, ordered primers/index members and occupied first-cycle geometry",
+        "Exact biological/polyA lengths and per-read native-end reach",
+        "Remaining linked-source/variant review; no accepted absence finding"
+      ],
+      "verification": "16 focused checks pass; page builds; source guard no failures; pairing0; actualFWDoriginal architecture visually checked."
     }
   ]
 }
