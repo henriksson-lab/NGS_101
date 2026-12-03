@@ -54,6 +54,17 @@ source columns and are not nucleotide symbols. `+` marks locked nucleotides,
 
 🟢 In the author protocol, round 1 adds Adapter1 using Klenow exo− plus Quick Ligase (steps 25–26). Round 2 hybridizes Adapter2 and extends it with Bst 2.0 DNA polymerase (steps 31–32); it is not a second ligation. The public reaction graph follows these separate operations.
 
+🟡 The round-1 drawing derives the local junction using the hybrid author
+protocol (v1 **Primers**, steps 22–26, and the workbook’s **1st-split barcodes**
+sheet, member 1). The predecessor’s Methods section **DNA BAG first
+split-and-pool barcoding** identifies the restriction product as a 3′ CATG
+overhang and the terminal T and G of the tagging oligo as LNA. Adapter1's
+terminal CATG pairs antiparallel across the four bases and places the
+adapter 3′ hydroxyl beside the recessed recipient 5′ phosphate. The product
+panel marks that inferred bond. The hybrid protocol adds Klenow exo− and
+Quick Ligase in the same step. The local drawing leaves the extent of
+polymerase extension and the full gel-bound product unresolved.
+
 🟢 The paper's analysis Methods additionally print the Read 1 and Read 2
 trimming motifs `CCAAACACACCCAA` and `GAGCGGACTCTGCG`, respectively.
 These are observed adapter-related read motifs, not separately ordered

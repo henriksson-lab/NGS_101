@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct,Scene,Segment,feature,revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight
 from protocol_model import molecule,role
 import seqprimers as sp
@@ -76,9 +76,27 @@ def oligos():
 
 def first_parts(*,switched=False):
     parts=[Segment("capture handle",CAPTURE_HANDLE),Segment("poly(dT)30",CAPTURE_POLYT),
-           Segment("VN anchor","VN",placeholder=True),role("reverse-transcribed transcript; variable length")]
+           Segment("VN anchor","VN",placeholder=True,bottom="BN"),role("reverse-transcribed transcript; variable length")]
     if switched:parts.extend((Segment("untemplated C additions","CCC",inferred=True),Segment("copied2015TSO",revcomp(TSO_DNA))))
     return parts
+
+
+SWITCHED_REFERENCE = Construct(first_parts(switched=True), "Switched first-strand cDNA")
+WTA_PRIMER = Construct([Segment("ISPCR", ISPCR)], "2015 universal PCR primer")
+FIRST_COPY = PrimerExtension(
+    SWITCHED_REFERENCE, WTA_PRIMER, len(WTA_PRIMER),
+    "The 2015 primer pairs to the copied TSO on the actual switched strand.")
+COMPLEMENTARY_COPY = FIRST_COPY.product("ISPCR copy with a site from the capture handle")
+SECOND_COPY = PrimerExtension(
+    COMPLEMENTARY_COPY, WTA_PRIMER, len(WTA_PRIMER),
+    "The same primer species pairs on the new strand at the copied capture handle.")
+WTA_REFERENCE = SECOND_COPY.product("Representative duplex with two ISPCR sites")
+
+
+def _wta_duplex():
+    unpaired = tuple(s.name + "'" for s in WTA_REFERENCE if s.placeholder)
+    return Scene.duplex(list(WTA_REFERENCE), label=WTA_REFERENCE.name, unpaired=unpaired)
+
 
 
 def lysate_scene():
@@ -108,17 +126,31 @@ def protocol_graph():
         ((rna,InputRole.TEMPLATE),(capture,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,),source=source)
     tso=g.input("tso","defining2015 TSO rGrG+G (twoRNA/LNA terminalG)",MaterialKind.OLIGO,
         state=molecule("2015TSO",(Segment("TSODNA",TSO_DNA),Segment("rGrG+G","GGG",note="twoRNA G then oneLNA G"))),source=source)
-    switched=g.product("switched","INFERRED switched single-strand cDNA",MaterialKind.MOLECULAR,state=molecule("switchedssDNA",tuple(first_parts(switched=True))))
+    switched=g.product("switched","INFERRED switched single-strand cDNA",MaterialKind.MOLECULAR,state=molecule("switched first-strand cDNA", tuple(SWITCHED_REFERENCE)),
+                     chemical_state=SWITCHED_REFERENCE)
     g.react("template_switch","INFERRED — template-switch across untemplated C additions",StepKind.TEMPLATE_SWITCHING,
         ((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,),source=source)
-    ispcr=g.input("rna_wta_primer","one physical2015 universalPCR primer species",MaterialKind.OLIGO,state=Construct([Segment("ISPCR",ISPCR)]),source=source)
+    ispcr=g.input("rna_wta_primer","one physical2015 universalPCR primer species",MaterialKind.OLIGO,state=WTA_PRIMER,source=source)
     kapa=g.input("rna_wta_polymerase","KAPAHiFiHotStart;18×(98°C15s,67°C20s,72°C6min)",MaterialKind.CATALYST,source=source)
-    parts=first_parts(switched=True)
-    rwta=g.product("rna_wta","duplex amplified transcript cDNA",MaterialKind.MOLECULAR,
-        state=Scene.duplex(parts,unpaired=tuple(s.name+"'" for s in parts if s.is_role_token() or s.placeholder)))
-    g.react("amplify_rna","INFERRED copied ends — amplify with one universalprimer species",StepKind.PCR,
-        ((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(rwta,),
-        geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason="Actual incoming switchedcDNA is single stranded. Printed universalprimer is one physicalspecies; native first-cycle pairing remains a modelboundary, not a final-library template."),source=source)
+    copied = g.product("wta_first_copy", COMPLEMENTARY_COPY.name, MaterialKind.MOLECULAR,
+                       state=molecule(COMPLEMENTARY_COPY.name, tuple(COMPLEMENTARY_COPY)),
+                       chemical_state=COMPLEMENTARY_COPY)
+    g.react("wta_copy_tso", "Extend ISPCR from the copied TSO end",
+            StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+                                 (kapa, InputRole.CATALYST)), (copied,), geometry=FIRST_COPY, source=source)
+    duplex = g.product("wta_duplex", WTA_REFERENCE.name, MaterialKind.MOLECULAR,
+                       state=_wta_duplex(), chemical_state=WTA_REFERENCE)
+    g.react("wta_copy_capture", "Reuse the same primer on the copied capture handle",
+            StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+                                 (kapa, InputRole.CATALYST)), (duplex,), geometry=SECOND_COPY, source=source)
+    rwta = g.product("rna_wta", "Amplified cDNA duplexes", MaterialKind.MOLECULAR,
+                     state=duplex.state, chemical_state=WTA_REFERENCE)
+    g.react("amplify_rna", "Amplify the duplex class in the same WTA reaction",
+            StepKind.PCR, ((duplex, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+                           (kapa, InputRole.CATALYST)), (rwta,), geometry=PCRGeometry.symmetric(
+                WTA_REFERENCE, PCRPrimer(ispcr.label, ISPCR),
+                statement="Both full inward sites are present in the selected duplex reference."),
+            source=source)
     rbeads=g.input("rna_cleanup_beads","1:1AMPure,25µlEB eluate",MaterialKind.SELECTION)
     rclean=g.product("rna_clean","purified WTAcDNA",MaterialKind.MOLECULAR,state=rwta.state)
     rwaste=g.product("rna_cleanup_waste","WTAAMPure supernatant/washes",MaterialKind.WASTE)
@@ -146,5 +178,5 @@ def protocol_graph():
             reason="The historical kit's physical tagmentation/gap-fill/indexPCR/cleanup recipe and selectedoligos are not reconstructed; generic endpoint or terminalPCR is not substituted.")
         g.sequence(library,SequencingPlan(library=final,acquisition="unspecified",limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate is unassigned","The output tracks first-strandcDNA. Subsequent physicalRNA recovery/degradation is not assigned or called a discard."))
-    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup","rna_library_kit","rna_library_prep","rna_library","dna_library_kit","dna_library_prep","dna_library"),source)
+    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup","rna_library_kit","rna_library_prep","rna_library","dna_library_kit","dna_library_prep","dna_library"),source)
     return g.require_publishable()

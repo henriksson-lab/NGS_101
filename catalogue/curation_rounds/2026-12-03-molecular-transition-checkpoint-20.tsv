@@ -1,0 +1,2 @@
+protocol	layer	status	sources_checked	corrections	deferred	verification
+mario__10.1038+ncomms12023	single-strand ligations and reopened cDNA PCR	implemented locally	Published PMC4931010 Methods JATS lines 145–149 and 171 plus Relinearization and First PCR pre-amplification sections lines 193–199	Checked linker and RT adapter ends and their products; two successive DP5 and DP3 first copies and both sites on derived duplex	Native post-DSN PCR substrates; existing source enzyme discrepancy	11 self-tests; 9 source oligos; page; pairing lint

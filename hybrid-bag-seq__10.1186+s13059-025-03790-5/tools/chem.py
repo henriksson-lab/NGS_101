@@ -1,5 +1,5 @@
 """Local source and reaction model for hybrid-bag-seq."""
-from chemdraw import Construct, Segment, Workflow, feature
+from chemdraw import Construct, Scene, Segment, Workflow, feature
 import seqprimers as sp
 from illumina import P5
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -29,6 +29,13 @@ ADAPTER2_COMMON = "GACCGACTCGCATTACCCTAT"    # Adapter2 5' arm; Adapter3 3' arm
 ADAPTER3_COMMON = "AAGGCTCTTGACACGAAGGATAG"  # Adapter3 5' arm
 P5_EXTENSION = "CGCTGTCC"                    # P5-Adapter3 / Read1-Adapter3 spacer
 
+ROUND1_ADAPTER1_TIP_WRITTEN = "CA+T+G"
+ROUND1_ADAPTER1_BARCODE = "CTAAG"
+ROUND1_ADAPTER1_WRITTEN = (
+    f"{ADAPTER1_COMMON} {ROUND1_ADAPTER1_BARCODE} NNNN {ROUND1_ADAPTER1_TIP_WRITTEN}"
+)
+NLAIII_END = "CATG"
+
 
 # The common arms are the shared overlaps of the printed oligo families; refuse to
 # assemble if a transcription change breaks those overlaps.
@@ -41,6 +48,58 @@ if (CUSTOM_READ1_PRIMER != P5_EXTENSION + ADAPTER3_COMMON
 
 def _ident(name, n, feat, tag):
     return Segment(name, "N" * n, tag, placeholder=True, feature=feat)
+
+
+def _round1_adapter_parts():
+    return [
+        Segment("Adapter1 common arm", ADAPTER1_COMMON, "linker"),
+        Segment("BAG barcode round 1", ROUND1_ADAPTER1_BARCODE, "cbc", feature=BAG_BARCODE),
+        _ident("varietal tag round 1", 4, BAG_VARIETAL, "umi"),
+        Segment("Adapter1 terminal CATG", ROUND1_ADAPTER1_TIP_WRITTEN.replace("+", ""),
+                note="Author workbook first-split member 1, terminal T and G are LNA"),
+    ]
+
+
+def _round1_template():
+    scene = Scene()
+    cut_end = Segment("NlaIII 3′ CATG", NLAIII_END)
+    body = role("local cut-fragment body")
+    scene.strand("overhang", [body, cut_end], label="NlaIII-cut template strand")
+    return scene, cut_end, body
+
+
+def _round1_cut_scene():
+    scene, cut_end, recipient = _round1_template()
+    scene.anneal("recipient", [recipient], to="overhang",
+                 pair=(recipient.name, recipient.name), mod5="P",
+                 unpaired=(recipient.name,), label="recessed recipient strand")
+    return scene, cut_end, recipient
+
+
+def _round1_ligation_scenes():
+    parts = _round1_adapter_parts()
+    tip = parts[-1]
+    cut, cut_end, recipient = _round1_cut_scene()
+    cut.overhang("overhang", cut_end.name, polarity="3-prime", owner="substrate")
+
+    ready, _, _ = _round1_cut_scene()
+    ready.anneal("adapter", parts, to="overhang", pair=(tip.name, cut_end.name),
+                 label="INFERRED — Adapter1 member 1 aligned to the NlaIII overhang")
+    ready.overhang("adapter", tip.name, polarity="3-prime",
+                   text="Source-printed 3′ CA+T+G end")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready, statement=(
+            "INFERRED — local alignment from the hybrid author workbook’s first-split barcode "
+            "sheet and PDF steps 22–26. The original BAG Methods explicitly identify "
+            "the NlaIII 3′ CATG overhang and the two terminal LNA bases."
+        ))
+
+    product, _, _ = _round1_template()
+    product.anneal("joined", [*parts, recipient], to="overhang", pair=(tip.name, cut_end.name),
+                   unpaired=(recipient.name,), label="INFERRED — Adapter1 joined to recipient")
+    product.junction("joined", tip.name, recipient.name, "Adapter1 3′OH joined to recipient 5′P")
+    product.note("joined", "Local ligation junction. The extent of Klenow extension and the full gel-bound product are unassigned.")
+    return cut, geometry, product
 
 
 def bag_final_library() -> Construct:
@@ -63,7 +122,7 @@ def bag_final_library() -> Construct:
         Segment("Adapter1 common arm", ADAPTER1_COMMON, "linker"),
         _ident("BAG barcode round 1", 5, BAG_BARCODE, "cbc"),
         _ident("varietal tag round 1", 4, BAG_VARIETAL, "umi"),
-        Segment("CATG NlaIII site", "CATG"),
+        Segment("CATG NlaIII site", NLAIII_END),
         role("two template bases after CATG", length_bp=2),
         role("template-derived varietal bases", length_bp=4, molecular_feature=BAG_VARIETAL),
         role("remaining DNA- or RNA-derived insert"),
@@ -110,6 +169,7 @@ SPEC = SimpleNamespace(
     SOURCE='Defining source: <a href="https://doi.org/10.1186/s13059-025-03790-5">Li et al., Genome Biology (2025)</a>; hybrid capture-primer sequences and split-pool chemistry are printed in the <a href="https://doi.org/10.17504/protocols.io.rm7vzqr92vx1/v1">linked author protocol</a>.',
     SUMMARY="Acrydite random-TG and poly(dT) primers copolymerized into one gel capture genomic DNA and RNA-derived cDNA from the same nucleus before three rounds of split-pool tagging.",
     CAVEAT=("The tag-bearing end is assembled from the author-protocol common arms; barcodes, varietal tags and the 2N stagger stay placeholders (a 3N round-3 family is also printed). "
+            "INFERRED — the first-round adapter alignment and local ligation junction follow from the NlaIII overhang and printed Adapter1. "
             "The Read 1 order is derived from oligo polarity, not copied from a figure. The Tn5/N7/P7 end is a role because the Nextera adapter is not printed in the hybrid sources. "
             "The Exonuclease I/RNase H step is shown as performed, but its molecular targets are not stated by the protocol. N701 is a family representative. The older BAG capture primers differ from this hybrid version."),
     FINAL_LIBRARY=bag_final_library(),
@@ -131,6 +191,7 @@ SPEC = SimpleNamespace(
     oligos=lambda: (f"5′-{BAG_DNA_CAPTURE_WRITTEN}-3′ — Acrydite random-TG DNA capture primer",
                              f"5′-{BAG_RNA_CAPTURE_WRITTEN}-3′ — Acrydite poly(dT) RNA capture primer",
                              f"5′-{HYBRID_TSO_WRITTEN}-3′ — hybrid template-switch oligo",
+                             f"5′-{ROUND1_ADAPTER1_WRITTEN}-3′ — Adapter1-BC1-vt1-1 (author workbook)",
                              f"5′-{CUSTOM_READ1_PRIMER}-3′ — custom Read 1 primer (Read1-Adapter3; author protocol)",
                              f"5′-{P5_ADAPTER3}-3′ — final P5-Adapter3 PCR primer (author protocol)",
                              f"5′-{N701_PRIMER}-3′ — illustrative Nextera_N701 indexed PCR primer (author workbook)"),
@@ -187,47 +248,49 @@ def _bag_graph(spec):
                 ((copies, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (treated, exo_waste))
     graph.discard(exo_waste, "BAGs are centrifuged and washed with STOP-25/STOP-10; the protocol does not name the digested species")
     nla = graph.input("nlaiii", "NlaIII restriction endonuclease (two sequential reactions)", MaterialKind.CATALYST)
+    cut_scene, ligation_geometry, joined_scene = _round1_ligation_scenes()
     cut = graph.product("cut", "NlaIII-cleaved gel-bound DNA and cDNA copies",
-                        MaterialKind.MOLECULAR, state=copies.state)
+                        MaterialKind.MOLECULAR, state=cut_scene)
     graph.react("digest", "Digest gel-bound copies with NlaIII", StepKind.DIGESTION,
                 ((treated, InputRole.TEMPLATE), (nla, InputRole.CATALYST)), (cut,))
-    current = cut
     reviewed = ["nucleus", "gel_condition", "encapsulate", "rna_capture_primer",
                 "template_switch_oligo",
                 "reverse_transcriptase", "reverse_transcribe", "dna_capture_primer",
                 "klenow", "copy_dna", "exo_rnaseh", "exo_rnaseh_treat", "nlaiii", "digest"]
-    for round_number in (1, 2):
-        prefix = f"round{round_number}"
-        if round_number == 2:
-            naoh = graph.input("naoh_denaturation", "NaOH/Brij-35 denaturation (3 washes) then Tris/NaCl/EDTA/Tween neutralization",
-                               MaterialKind.CONDITION)
-            single = graph.product("denatured", "gel-anchored strands after alkaline denaturation", MaterialKind.MOLECULAR,
-                                   state=current.state)
-            released = graph.product("released_strands", "non-covalently bound strands released by NaOH (inferred fate)", MaterialKind.WASTE)
-            graph.react("denature", "Denature with NaOH and neutralize before round 2", StepKind.STRAND_SEPARATION,
-                        ((current, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (single, released))
-            graph.discard(released, "Supernatants are discarded after each NaOH wash; which strands leave is inferred from the covalent Acrydite anchor, not stated")
-            reviewed.extend(("naoh_denaturation", "denature"))
-            current = single
-        adapter = graph.input(prefix + "_adapter", f"BAG barcode/varietal-tag adapter round {round_number}",
-                              MaterialKind.ADAPTER)
-        enzyme = graph.input(prefix + "_enzyme",
-                             "Klenow exo− and Quick Ligase" if round_number == 1 else "Bst 2.0 DNA polymerase",
-                             MaterialKind.CATALYST)
-        tagged = graph.product(prefix + "_product", f"BAG-tagged molecules after round {round_number}",
-                               MaterialKind.MOLECULAR, state=current.state)
-        step_id = prefix + ("_ligation_extension" if round_number == 1 else "_linear_extension")
-        graph.react(step_id,
-                    "Add first BAG tag by ligation-extension" if round_number == 1 else
-                    "Add second BAG tag by hybridization and Bst extension",
-                    StepKind.LIGATION if round_number == 1 else StepKind.EXTENSION,
-                    ((current, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                     (enzyme, InputRole.CATALYST)), (tagged,),
-                    **({"geometry": AdapterLigationGeometry.unavailable(
-                        "The linked author protocol prints the oligos, but their exact ligated molecular alignment is not yet resolved in this model.")}
-                       if round_number == 1 else {}))
-        reviewed.extend((prefix + "_adapter", prefix + "_enzyme", step_id))
-        current = tagged
+    adapter = graph.input("round1_adapter", "Adapter1-BC1-vt1 (workbook member 1 shown)",
+                          MaterialKind.ADAPTER, state=ROUND1_ADAPTER1_WRITTEN)
+    enzyme = graph.input("round1_enzyme", "Klenow exo− and Quick Ligase", MaterialKind.CATALYST)
+    tagged = graph.product("round1_product", "BAG-tagged molecules after round 1",
+                           MaterialKind.MOLECULAR, state=joined_scene)
+    graph.react("round1_ligation_extension", "Add first BAG tag by ligation-extension",
+                StepKind.LIGATION,
+                ((cut, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)), (tagged,), geometry=ligation_geometry)
+    naoh = graph.input("naoh_denaturation", "NaOH/Brij-35 denaturation (3 washes) then Tris/NaCl/EDTA/Tween neutralization",
+                       MaterialKind.CONDITION)
+    single = graph.product(
+        "denatured", "gel-anchored strands after alkaline denaturation", MaterialKind.MOLECULAR,
+        state=_scene("gel-anchored strands after denaturation", role("DNA- or RNA-derived copy"),
+                     role("first-round BAG tag")))
+    released = graph.product("released_strands", "non-covalently bound strands released by NaOH (inferred fate)",
+                             MaterialKind.WASTE)
+    graph.react("denature", "Denature with NaOH and neutralize before round 2", StepKind.STRAND_SEPARATION,
+                ((tagged, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (single, released))
+    graph.discard(released, "Supernatants are discarded after each NaOH wash; which strands leave is inferred from the covalent Acrydite anchor, not stated")
+    adapter = graph.input("round2_adapter", "BAG barcode/varietal-tag adapter round 2",
+                          MaterialKind.ADAPTER)
+    enzyme = graph.input("round2_enzyme", "Bst 2.0 DNA polymerase", MaterialKind.CATALYST)
+    current = graph.product(
+        "round2_product", "BAG-tagged molecules after round 2", MaterialKind.MOLECULAR,
+        state=_scene("two-round tagged strands", role("DNA- or RNA-derived copy"),
+                     role("first-round BAG tag"), role("second-round BAG tag")))
+    graph.react("round2_linear_extension", "Add second BAG tag by hybridization and Bst extension",
+                StepKind.EXTENSION,
+                ((single, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)), (current,))
+    reviewed.extend(("round1_adapter", "round1_enzyme", "round1_ligation_extension",
+                     "naoh_denaturation", "denature", "round2_adapter", "round2_enzyme",
+                     "round2_linear_extension"))
     strainer = graph.input("strainer", "150 µm PluriStrainer filtration", MaterialKind.SELECTION)
     filtered = graph.product("filtered", "unfused BAGs carrying two-round tags", MaterialKind.MOLECULAR,
                              state=current.state)

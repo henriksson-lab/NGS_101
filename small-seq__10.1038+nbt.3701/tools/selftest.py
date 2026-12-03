@@ -243,14 +243,25 @@ check("SRX is supplied at 50 uM", sm.SRX_CONC_UM, 50)
 check.section("drawings: every multi-strand panel is a chemdraw.Scene")
 import build_page as bp  # noqa: E402
 
-for fn in (bp.scene_rtp_ra3, bp.scene_rp1, bp.scene_mask, bp.scene_lig3, bp.scene_digest,
-           bp.scene_lig5, bp.scene_rt, bp.scene_pcr1, bp.scene_pcr2, bp.scene_read1):
+for fn in (bp.scene_rtp_ra3, bp.scene_rp1, bp.scene_mask, bp.scene_digest,
+           bp.scene_rt, bp.scene_pcr1, bp.scene_pcr2, bp.scene_read1):
     try:
         fn()
         ok = True
     except ValueError:
         ok = False
     check(f"{fn.__name__}: every drawn column base-pairs", ok)
+
+graph = sm.protocol_graph()
+for step, ends in (
+    ("ligate_3p", [("adapter", "5-prime"), ("substrate", "3-prime")]),
+    ("ligate_5p", [("adapter", "3-prime"), ("substrate", "5-prime")]),
+):
+    geometry = graph.steps[step].geometry
+    check(f"{step}: single-strand ends have the expected roles",
+          (geometry.kind, [(end.owner, end.polarity)
+                           for scene in geometry.scenes for end in scene.ligation_ends]),
+          ("single-strand", ends))
 
 src = (HERE / "build_page.py").read_text()
 check("build_page.py positions no strand by hand (no indent=, no markers([...]))",

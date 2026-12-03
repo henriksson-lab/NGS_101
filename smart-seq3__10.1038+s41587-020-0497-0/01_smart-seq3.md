@@ -20,8 +20,24 @@ The author protocol recommends custom 10-base or 8-base indexes. A particular na
 
 ## Deferred source and model work
 
-The exact native transferred adapter geometry, first-cycle PCR relations, custom index member and run assignment need follow-up. Optional final gel selection is outside the chosen branch. This capped pass does not establish a complete chemistry review or accepted missing-information claim.
+The exact native transferred adapter geometry, post-tagmentation index PCR geometry, and custom index member and run assignment need follow-up. Optional final gel selection is outside the chosen branch. This capped pass does not establish a complete chemistry review or accepted missing-information claim.
 
 ## Critical implementation follow-up (2026-10-18)
 
 Retained the independent RNA template beside first-strand and switched cDNA. The PCR output includes an RNA-derived molecular population with unresolved thermal fate and later cleanup recovery; this conceptual class distinction does not assert physical isolation. Copied TSO orientation was rechecked against complement_segments: it already reverses order and complements bases while preserving UMI feature identity.
+
+## Whole-cDNA preamplification audit
+
+Version 3 lists the protected primers in Materials (PDF text lines 75–121)
+and specifies a single asymmetric PCR mix and program in step 6 (lines
+563–745). Published Supplementary Table 1 also records the oligo bases
+(Overview of Conditions sheet, oligo and forward and reverse PCR columns).
+
+On the representative switched single strand, the forward primer pairs
+over all 19 bases of the copied TSO handle. The 3′ end of its mosaic-end
+sequence contributes eight of those bases. The first copy retains the
+transcript UMI and makes the full 20-base dT-derived site for the reverse
+primer. Extension from that new site supplies the complementary strand
+with the full forward primer site. The three views track molecular stages
+of the same PCR mixture. RNA remains co-carried, and its thermal fate
+remains unassigned. Insert sequence and length vary across transcripts.

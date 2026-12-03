@@ -21,6 +21,23 @@ and bioinformatic pipeline (lines 314–333); MOESM3 Supplementary Tables 5 and 
 5. 🟢 Separate Watson and Crick first-round anchored PCRs use the same GSP1 with different short anchor primers (19 cycles); 1% of each is the template for a second round with the GSP2 primer and an anchor/indexing primer (17 cycles). Products are pooled and purified with 1.8× SPRI.
 6. 🟢 Paired-end sequencing with eight-base dual indexing on MiSeq, HiSeq 2500 or HiSeq 4000 (read lengths not stated). Custom Read 1, index and Read 2 primers are combined with the standard Illumina primers at 1 µM. Reads must carry the constant tag GCCGTCGTTTTAT immediately after the UID (Supplementary Note pipeline).
 
+### Local installation of the duplex UID
+
+The adapter audit rechecked the Methods “Library preparation” and Fig. 1a, the
+Supplementary Note “Library construction,” and Supplementary Table 7 (MOESM3).
+The diagram follows one end of a fragment.
+
+- 🟡 The blocked Oligo #2 pairs across the 13-base constant at the 5′ end of
+  phosphorylated Oligo #1. The terminal `/33dT/` contributes a base to that
+  footprint and blocks the 3′ end. Ligation joins the genomic 3′ end to the
+  adapter’s 5′ constant. The 14-base random UID comes after the constant.
+- 🟡 The 5′ adapter has an 8-base 3′ suffix complementary to the site immediately
+  after the UID. Extension copies the UID and constant toward the opposite
+  genomic strand’s 5′ end. The diagram shows an inferred local nick and the
+  reported sealed product as two molecular phases within the same kit reaction.
+  The reviewed sources leave the recipient end’s activation unresolved in this
+  model. The diagram also leaves out the other fragment end and degradation products.
+
 ## Watson/Crick labelling discrepancy (published)
 
 🟢 Supplementary Table 7 assigns the P7-side anchor (`GACTGGAGTTCAGACGT*G*T`) and the P7

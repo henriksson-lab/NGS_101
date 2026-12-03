@@ -210,10 +210,10 @@ inherit the separate sci-ATAC-only SDS pretreatment.
 Both physical aliquots retain this mixture; PCR primer specificity does not
 physically purify modalities. Native RNA and off-target polymer recovery remain
 unassigned. First-strand RT product is ss; the subsequent NEB second-strand
-operation adds a complementary cDNA strand. Actual native mixed states enter
-PCRGeometry.unavailable, while the source-primer-derived terminal references remain
-separate. Native Tn5 ends/gaps and the Amini-based ATAC interior are bounded
-inferences, not exact PCR-transformation proofs.
+operation adds a complementary cDNA strand. The graph follows each native
+mixed aliquot into the first 72 °C hold, then into index cycling using the same
+source mix. The source-primer-derived terminal references remain separate
+from the actual inputs.
 
 Physical PCR-index widths are now role tokens of unassigned length rather than
 10nt placeholders inferred from run cycles. RNA18/10/10/52 acquisition remains
@@ -222,3 +222,36 @@ with index cycles and exact custom-primer applicability deferred. The explicit
 read tables preserve this distinction. Fixed-kidney and single-modality control
 routes, Cusanovich2018 custom sequencing details and exact sci-CAR transposome
 member identity remain deferred.
+
+
+## Initial extension and index cycling
+
+🟢 Published main text (PMC6571013 XML text l. 78) assigns the RNA 3′-tag
+priming sites to the RT primer and cDNA transposition adapter. It assigns
+both ATAC sites to the barcoded transposition adapters. Supplementary
+Materials pp. 17–18 print the indexed P5 and P7 oligos and the two
+amplification programs. The RNA branch holds at 72 °C for 5 minutes and
+the ATAC branch holds for 3 minutes, in each case before denaturation
+and index cycling. The indexed primers and polymerase are present for
+both phases. The RNA-directed branch retains its distinct 55 °C SDS/BSA/P7
+incubation and Tween quench upstream of this program.
+
+🟡 The local first-extension model uses standard Tn5 transfer geometry to
+show a recessed 3′ end copying the stagger and transferred adapter. It shows
+separate end crops for the RNA S7 arm and ATAC S5 and S7 arms. The existing
+Amini-based ATAC adapter interiors remain inferred. The printed PCR-primer
+3′ arms pair to the copied S5/S7 handles in these selected local references.
+The RNA P5 primer has the 18-base RT-derived landing and a non-pairing Read 1
+extension. The sample-specific index tails are installed during amplification,
+with their physical lengths still unassigned. Both aliquots retain other
+molecular classes throughout the two phases.
+
+Reviewed the published Methods supplement PDF text lines 153–242,
+main XML text line 78 and Amini 2014 corrected Supplementary Table 4
+transposon rows 9–13 and 17–18. The printed P5 and P7 primers in the
+published Methods supplement (lines 168–180 and 215–222) place both 3′
+binding arms on a representative filled template for each branch. The
+RNA P5 arm pairs over 18 bases and the ATAC P5 arm over 14 bases. P7
+pairs over 15 bases in both. Each drawing spans the two ends with a
+variable insert. The exact native inserts, fraction of molecules with
+both ends, and selected physical index members remain unassigned.

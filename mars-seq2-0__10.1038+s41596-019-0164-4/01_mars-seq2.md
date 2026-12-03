@@ -1,6 +1,18 @@
 # MARS-seq2.0 — source note
 
-## Active native migration, 2026-10-18
+## First copies in enrichment PCR, 2026-12-03
+
+The 2019 *Nature Protocols* reagent setup prints RT2 and both enrichment
+primers (text lines 681–690). Steps 50–55 (text lines 1324–1404) follow the
+adapter-primed RT2 product through recovery into one enrichment PCR. The
+first-copy diagram checks the P7/Read 2 primer's 3′ end against the copied
+RT1 handle. The P5/Read 1 primer then pairs to the RT2 complement made by
+that copy. The resulting duplex has both inward-facing primer sites and
+retains the well barcode, UMI, and inline pool identity. The two copies
+are modeled within the same primer mix. The insert sequence and partition
+of co-carried material remain outside this molecular example.
+
+## Native migration, 2026-10-18
 
 Source scope: Published2019NatureProtocols main s41596-019-0164-4.pdf.txt reagentsetup637–690, capture714–740, RT974–1043, Exo/pooling1057–1123, second-strand/IVT1170–1237, fragmentation/ligation1255–1322, RT2/PCR1324–1422, acquisition1448–1461 (Step62). Original SupplementTable1 scg_41596_2019_164_MOESM4_ESM.xlsx.txt header/A1–F1 primer rows; original SupplementTable2 scg_41596_2019_164_MOESM5_ESM.xlsx.txt header/ix1–ix10 donor/readbarcode rows. Mirrored files are publisher-original tables with matching manifest identity; protocols.io andMOESM1 not newly reread.
 

@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from chemdraw import Scene, Construct, Segment, feature
+from chemdraw import Scene, Construct, Segment, complement_segments, feature, revcomp
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
@@ -30,6 +30,69 @@ def population_state(label, *populations):
         sc.strand(f"population {index+1}",parts,label=f"{label}: population {index+1}")
     return sc
 
+
+
+SCCC_P5 = "AATGATACGGCGACCACCGAGATCTTCACTCATTCCACACGACTCCTTGCCAGTCTCT"
+SCCC_P7_PREFIX = "GAGACTGGCAAGTACACGTCGCACTCACCATGA"
+SCCC_P7_SUFFIX = "ATCTCGTATGCCGTCTTCTGCTTG"
+
+
+def custom_adapter_parts():
+    # Table S4 writes the terminal P5 linkage as C*T. The * is the
+    # phosphorothioate bond, so only T extends beyond the paired core.
+    span = 12
+    p5_core = SCCC_P5[-span-1:-1]
+    p7_core = SCCC_P7_PREFIX[:span]
+    if revcomp(p5_core) != p7_core:
+        raise ValueError("The published scCC adapter strands must pair at the ligating end")
+    return (
+        [Segment("P5 arm", SCCC_P5[:-span-1], "p5"), Segment("P5 paired core", p5_core),
+         Segment("P5 terminal T", SCCC_P5[-1], note="Terminal C*T phosphorothioate linkage in Table S4")],
+        [Segment("P7 paired core", p7_core), Segment("P7 arm", SCCC_P7_PREFIX[span:]),
+         SAMPLE, Segment("P7 outer handle", SCCC_P7_SUFFIX, "p7")],
+    )
+
+
+def custom_adapter_scene():
+    p5, p7 = custom_adapter_parts()
+    scene = Scene()
+    scene.strand("P5 adapter", p5, label="Table S4 scCC P5 adapter")
+    scene.anneal("P7 adapter", p7, to="P5 adapter", pair=("P7 paired core", "P5 paired core"),
+                 label="Table S4 scCC P7 adapter", mod5="/5Phos/",
+                 unpaired=("P7 arm", SAMPLE.name, "P7 outer handle"))
+    scene.overhang("P5 adapter", "P5 terminal T", polarity="3-prime", text="3′ T ligating overhang")
+    return scene
+
+
+def tailed_fragment_parts():
+    top = [role("sheared junction fragment")]
+    bottom = [*complement_segments(top), Segment("3′ dA tail", "A", inferred=True)]
+    return top, bottom
+
+
+def tailed_fragment_scene():
+    top, bottom = tailed_fragment_parts()
+    scene = Scene()
+    scene.strand("fragment top", top, label="INFERRED — one A-tailed fragment end")
+    scene.anneal("fragment bottom", bottom, to="fragment top", pair=(bottom[0].name, top[0].name),
+                 unpaired=(bottom[0].name,), label="companion strand")
+    scene.overhang("fragment bottom", "3′ dA tail", polarity="3-prime", owner="substrate",
+                   text="source-reported A-tail")
+    return scene
+
+
+def captured_adapter_end():
+    p5, p7 = custom_adapter_parts()
+    top, bottom = tailed_fragment_parts()
+    scene = Scene()
+    scene.strand("joined", [*bottom, *p7], rev=True, label="INFERRED — local P7-side sealed strand")
+    scene.anneal("P5", p5, to="joined", pair=("P5 paired core", "P7 paired core"),
+                 label="paired P5 strand", unpaired=("P5 arm",))
+    scene.anneal("fragment top", top, to="joined", pair=(top[0].name, bottom[0].name),
+                 unpaired=(top[0].name,), label="fragment companion strand")
+    scene.junction("joined", "3′ dA tail", "P7 paired core", "fragment dA 3′OH → P7 5′P")
+    scene.note("joined", "Reciprocal sealing requires a fragment 5′ phosphate. The inspected kit step leaves that end unassigned.")
+    return scene
 
 def _sccc_graph(d, final):
     source = f"{d.citation}; doi:{d.doi}"
@@ -143,15 +206,18 @@ def _sccc_graph(d, final):
     graph.react("end_repair", "End-repair captured junction fragments on the streptavidin beads", StepKind.END_REPAIR,
                 ((captured, InputRole.TEMPLATE), (endrepair, InputRole.CATALYST)), (repaired,))
     tailase = graph.input("tailing_enzyme", "A-tailing enzyme mixture", MaterialKind.CATALYST)
-    tailed = graph.product("tailed_junction", "A-tailed captured junction fragments", MaterialKind.MOLECULAR, state=repaired.state)
+    tailed = graph.product("tailed_junction", "A-tailed captured junction fragments", MaterialKind.MOLECULAR, state=tailed_fragment_scene())
     graph.react("a_tail", "A-tail the captured junction fragments", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailase, InputRole.CATALYST)), (tailed,))
-    adapters = graph.input("custom_adapters", "1 µl preannealed scCC_P5_adapter + scCC_P7_adapter (95 °C 5 min, 70 °C 15 min, 1% ramp to 25 °C) used in place of the kit DNA Adaptor Index", MaterialKind.ADAPTER)
+    adapters = graph.input("custom_adapters", "1 µl preannealed scCC_P5_adapter + scCC_P7_adapter (95 °C 5 min, 70 °C 15 min, 1% ramp to 25 °C) used in place of the kit DNA Adaptor Index", MaterialKind.ADAPTER, state=custom_adapter_scene())
     ligase = graph.input("adapter_ligase", "Nextera Mate Pair on-bead adapter ligase", MaterialKind.CATALYST)
-    tagged = graph.product("adapter_tagged_junction", "custom-adapter-tagged junction fragments", MaterialKind.MOLECULAR, state=tailed.state)
-    graph.react("ligate_custom_adapters", "Ligate the custom scCC P5/P7 adapters", StepKind.LIGATION,
+    tagged = graph.product("adapter_tagged_junction", "custom-adapter-tagged junction fragments", MaterialKind.MOLECULAR, state=captured_adapter_end())
+    graph.react("ligate_custom_adapters", "INFERRED — join the custom scCC adapter to an A-tailed end", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (tagged,),
-                geometry=AdapterLigationGeometry.unavailable("Original Table S4 prints the custom adapters and the Methods specify annealing; this graph has not yet assembled the adapter-end Scene."))
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, adapters.state,
+                    statement="Cell Table S4 and author protocol steps 55–58 establish the adapter arms, the A-tailed "
+                              "substrate class, and ligation. The paired 3′ T and local dA-to-P7 bond are derived."))
     reviewed.extend(("end_repair_enzyme", "end_repair", "tailing_enzyme", "a_tail", "custom_adapters", "adapter_ligase", "ligate_custom_adapters"))
     # The sample index is on the scCC_P7_adapter; this PCR adds none.
     forward = graph.input("junction_forward", "scCC_P5_primer", MaterialKind.OLIGO,
@@ -166,7 +232,7 @@ def _sccc_graph(d, final):
                               (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amp,),
                 geometry=PCRGeometry.unavailable(tagged.state,
                     reason="Exact Table S4 primer states are supplied, but the custom-adapter "
-                           "template ends have not been reconstructed in this graph. PCR adds no sample index."))
+                           "ligation model checks one local end. The occupied opposite end and complete PCR template remain unassigned. PCR adds no sample index."))
     spri = graph.input("junction_final_spri", "0.7× AMPure XP beads", MaterialKind.SELECTION)
     library = graph.product("junction_library", "scCC insertion-junction sequencing library",
                             MaterialKind.LIBRARY, state=final)
@@ -240,14 +306,14 @@ SPEC = SimpleNamespace(
     SOURCE=(f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>; '
             f'author <a href="{AUTHOR_PROTOCOL}">single-cell calling-cards library protocol</a>.'),
     SUMMARY=d.summary,
-    CAVEAT="INFERRED — the endpoint role order is not a reconstructed custom-adapter product. The final Cell Table S4 and author library protocol publish the junction primers and custom adapter oligos below. Their exact landing sites are not yet assembled in this role-level library model.",
+    CAVEAT="INFERRED — Table S4 and the author protocol support the local 3′ T/A adapter join. Full fragment occupancy, reciprocal sealing, and exact whole-library primer sites remain unresolved.",
     FINAL_LIBRARY=FINAL_LIBRARY,
     SEQ_PRIMERS=(),
     FINAL_CAPTION=d.endpoint,
     SEQUENCING_INTRO=d.endpoint,
     READ_LENGTHS=None,
     SEQUENCING_ENDING=d.endpoint,
-    SEQUENCING_UNAVAILABLE="Article Methods (sequencing and analysis: scCC libraries) and the author protocol give the run layout shown below: NextSeq 500, v2 cartridge, 50% PhiX, standard BP10/BP14 for Read 1 and Index 2 and the two custom Table S4 primers for Read 2 and Index 1. No cycle counts are given, and this role-level library model does not yet assemble base-exact adapter ends, so no primer landing is computed; the sample index window varies by library.",
+    SEQUENCING_UNAVAILABLE="Article Methods (sequencing and analysis: scCC libraries) and the author protocol give the run layout shown below: NextSeq 500, v2 cartridge, 50% PhiX, standard BP10/BP14 for Read 1 and Index 2 and the two custom Table S4 primers for Read 2 and Index 1. No cycle counts are given, and the source-limited whole-library geometry leaves the full primer landing sites unassigned; the sample index window varies by library.",
     workflow=_sccc,
     oligos=lambda: OLIGOS,
 )

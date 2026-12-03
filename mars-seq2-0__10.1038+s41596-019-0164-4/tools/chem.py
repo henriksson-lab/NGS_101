@@ -6,9 +6,9 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 from chemdraw import Construct,Scene,Segment,complement_segments,revcomp,feature,oligo
 from dataclasses import replace
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, MolecularRelation, ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
 
 def rc_parts(parts):
@@ -48,26 +48,31 @@ def ligated_state():
  sc.junction("tagged RNA","antisense RNA insert; physical U",adapter_parts()[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
-def rt2_parts(): return [*rt2_head(),*rc_parts(rna_parts())]
-def rt2_state():
+def rt2_parts():
+ # The variable insert is cDNA after RT2 even though its template was RNA.
+ return [*rt2_head(), role("Transcript insert; variable length"), *rc_parts(rna_parts()[:-1])]
+def rt2_state(*copies):
  sc=Scene();sc.strand("second RT cDNA",rt2_parts(),label=RT2_LABEL)
+ for copy in copies:
+  sc.strand(copy.name, list(copy), label=copy.name)
  sc.strand("RNA template",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="independent original RNA–adapter template; not consumed by RT")
  sc.strand("other populations",[role("possible earlier original RNA/ERCC, promoter DNA/DNA hydrolysate, primers and non-tagged RNA fragments; recovery unresolved")],label="independent molecular populations")
  return sc
 def amplified_state():
- sc=Scene();add_duplex(sc,"expected PCR daughter",list(FINAL_LIBRARY),"expected two-primer amplified library; bounded native precursor geometry")
+ sc=Scene();add_duplex(sc,"indexed cDNA",list(FINAL_LIBRARY),"Representative two-primer amplified library")
  sc.strand("prior templates",[role("possible original RNA/ERCC, promoter templates/hydrolysate, RNA–adapter templates, RT2cDNA, free primers and nonamplifying fragments; partition unresolved")],label="independent possible carried original/copy populations")
  return sc
 
 def graph_tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None): return g.input(i,label,kind,state=state)
- def out(i,label,state,kind=MaterialKind.MOLECULAR): return g.product(i,label,kind,state=state)
- def op(i,label,kind,inputs,state,reason="",geometry=None):
-  product=out(i+"_out",label,state)
+ def out(i,label,state,kind=MaterialKind.MOLECULAR,chemical_state=None):
+  return g.product(i,label,kind,state=state,chemical_state=chemical_state)
+ def op(i,label,kind,inputs,state,reason="",geometry=None,chemical_state=None):
+  product=out(i+"_out",label,state,chemical_state=chemical_state)
   g.react(i,label,kind,inputs,(product,),**({"reason":reason} if reason else {}),geometry=geometry)
   return product
  def clean(i,label,x,state=None):
-  selection=inp(i+"_selection",label,MaterialKind.SELECTION);product=out(i+"_out",label,state if state is not None else x.state,x.kind);waste=out(i+"_waste","physically removed cleanup flow-through/washes",None,MaterialKind.WASTE)
+  selection=inp(i+"_selection",label,MaterialKind.SELECTION);product=out(i+"_out",label,state if state is not None else x.state,x.kind,x.chemical_state);waste=out(i+"_waste","physically removed cleanup flow-through/washes",None,MaterialKind.WASTE)
   g.react(i,label,StepKind.CLEANUP,((x,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(product,waste));g.discard(waste,"physically removed wash/flow-through fraction; exact molecular partition remains unassigned")
   return product
  return inp,out,op,clean
@@ -104,10 +109,32 @@ RT2_LABEL="actual RT2-extended single-stranded DNA; no completed P5/P7 arms" if 
 from illumina import P5,P7_RC,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_P5_FULL,P7
 P5_PCR=TRUSEQ_P5_FULL
 P7_PCR=P7+TRUSEQ_READ2
-FINAL_LIBRARY=Construct([Segment("P5",P5,"p5"),Segment("TruSeqRead1 nonoverlap",TRUSEQ_READ1[4:],"r1",inferred=not IS_MARS2),*rc_parts(adapter_parts()[:2]),role("sense transcript3′tag"),Segment("copied N anchor","N",placeholder=True),Segment("copied oligo(dT)","A"*20),Segment("complementary UMI","N"*UMI_NT,"umi",placeholder=True,feature=UMI),Segment("complementary well barcode","N"*WELL_NT,"cbc",placeholder=True,feature=CELL),Segment("TruSeqRead2 complement",revcomp(TRUSEQ_READ2),"r2"),Segment("P7 complement",P7_RC,"p7")],name=PROTOCOL+" expected native PCR daughter")
+P5_PRIMER = Construct([
+    Segment("P5", P5, "p5"),
+    Segment("TruSeq Read 1 arm", TRUSEQ_READ1[4:], "r1"),
+], "P5/Read 1 enrichment primer")
+P7_PRIMER = Construct([
+    Segment("P7", P7, "p7"),
+    Segment("TruSeq Read 2 arm", TRUSEQ_READ2, "r2"),
+], "P7/Read 2 enrichment primer")
+RT2_COPY = Construct(rt2_parts(), "Representative RT2 cDNA")
+FIRST_COPY = PrimerExtension(
+    RT2_COPY, P7_PRIMER, len(HANDLE),
+    "The 3′ end of P7/Read 2 lands on the copied RT1 handle.",
+)
+P7_COPY = FIRST_COPY.product("Representative P7-initiated strand")
+SECOND_COPY = PrimerExtension(
+    P7_COPY, P5_PRIMER, len(RT2),
+    "The 3′ end of P5/Read 1 lands on the RT2 complement made by the first copy.",
+)
+FINAL_LIBRARY = SECOND_COPY.product(PROTOCOL + " representative indexed cDNA")
+PCR_GEOMETRY = PCRGeometry.exact(
+    FINAL_LIBRARY, PCRPrimer(P5_PRIMER.name, P5_PCR), PCRPrimer(P7_PRIMER.name, P7_PCR),
+    statement="Both enrichment primers face inward on the duplex derived from successive copies.",
+)
 # Reverse adapter order in rc_parts is random bases then pool identity, derived from its physical donor.
 SEQ_PRIMERS=sp.TRUSEQ["R1"],sp.TRUSEQ["R2"]
-FINAL_CAPTION="Expected native PCR daughter from source primer flanks; actual PCR input remains RT2-derived single-stranded DNA."
+FINAL_CAPTION="Representative PCR daughter derived from the first P7- and P5-initiated copies of RT2 cDNA."
 SEQUENCING_ENDING=READ_LIMIT
 SEQUENCING_INTRO=READ_LIMIT
 READ_SPECS=(sp.read_spec("Read 1",75 if IS_MARS2 else "unassigned",str(RANDOM_NT)+"adapter random bases+4-base pool barcode then transcript","extract_then_include"),sp.read_spec("Read 2",15 if IS_MARS2 else "unassigned",str(WELL_NT)+"well barcode+"+str(UMI_NT)+"UMI","extract"))
@@ -155,15 +182,27 @@ def protocol_graph():
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
  rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)
  rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")
- copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),rt2_state())
+ copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),tuple(rt2_state().rows()),chemical_state=RT2_COPY)
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
- f=inp("pcr_forward","source P5/Read1 enrichment oligo",MaterialKind.OLIGO,P5_PCR);r=inp("pcr_reverse","source P7/Read2 enrichment oligo",MaterialKind.OLIGO,P7_PCR)
- pol=inp("pcr_mix","KAPAHiFi;example14cycles2at57°C+12at65°C;calibrate11–17" if IS_MARS2 else "KAPA PCR ready mix; source calls nested PCR, exact cycle count unassigned")
- library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY)
- g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual single-stranded RT2copy provided. Full sequential first-cycle geometry is not reconstructed;2014 printed RT2 orientation remains unresolved." if not IS_MARS2 else "Actual RT2single-stranded cDNA supplied; separate full-duplex PCR site view would not represent this input's first-cycle state."))
+ f=inp("pcr_forward","source P5/Read 1 enrichment oligo",MaterialKind.OLIGO,P5_PRIMER)
+ r=inp("pcr_reverse","source P7/Read 2 enrichment oligo",MaterialKind.OLIGO,P7_PRIMER)
+ pol=inp("pcr_mix","KAPA HiFi; example 14 cycles, 2 at 57 °C and 12 at 65 °C")
+ first=op("pcr_copy_rt1","Copy from the RT1-derived end within the enrichment PCR",
+          StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+          tuple(rt2_state(P7_COPY).rows()),geometry=FIRST_COPY,chemical_state=P7_COPY)
+ paired=op("pcr_copy_rt2","Copy from the newly available RT2-derived site in the same PCR",
+           StepKind.EXTENSION,((first,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+           amplified_state(),geometry=SECOND_COPY,chemical_state=FINAL_LIBRARY)
+ g.annotate(DetailView(paired.id,"Both enrichment primer sites",PCR_GEOMETRY.statement,
+                       state=PCR_GEOMETRY.rows()))
+ library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY,
+             chemical_state=FINAL_LIBRARY)
+ g.react("library_pcr","Amplify the representative duplex in the same enrichment PCR",StepKind.PCR,
+         ((paired,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+         (library,),geometry=PCR_GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15} if IS_MARS2 else {},limitation=READ_LIMIT))
- scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
+ scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","pcr_copy_rt1","pcr_copy_rt2","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
  if IS_MARS2: scope.extend(("ligation_cleanup_selection","ligation_cleanup"))
  else: scope.extend(("peer_wells","pool_initial"))
  g.declare_reviewed_scope(scope,SOURCE)

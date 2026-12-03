@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
-from chemdraw import Scene,Segment,feature,revcomp,MolecularState,Workflow,workflow_panel
+from chemdraw import Scene,Segment,feature,complement_segments,MolecularState,Workflow,workflow_panel
 from protocol_model import role,closed_circle
 from dataclasses import replace
 from pcr import PCRGeometry
@@ -32,7 +32,7 @@ def unknown():
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('exosomes','Sourceisolatedexosomestock; source-specificisolationupstreamunassembled',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,stock,product,extra=(),opaque=False):
+    def op(key,label,kind,stock,product,extra=(),state=None):
         nonlocal x
         cat=kind in {S.PCR,S.EXTENSION,S.DIGESTION};c=g.input(key+'_stock',stock,K.CATALYST if cat else K.CONDITION);ins=[(x,R.TEMPLATE),(c,R.CATALYST if cat else R.CONDITION),*extra];kw={}
         if kind==S.PCR:
@@ -40,10 +40,10 @@ def protocol_graph():
             kw['geometry']=PCRGeometry.unavailable(unknown(),reason='Mainpba-fwd/rev andfwd-index/rev-index namesnotmappedheretoTable1Universalprimer/Dindexrows; actualwholeproductsunassembled.')
         if kind==S.MAGIC:kw['reason']='Sourceoperationpositive; fullmoleculargeometry/internalcomponentassignmentunassembled.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
-    def wash(key,label):
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
+    def wash(key,label,*,state=None):
         nonlocal x
-        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; composition/recoveryunassigned',K.MOLECULAR);w=g.product(key+'_waste','Actualsourcewash/cleanupunretainedmaterial',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalworkupnotperfectmolecularselection');x=y
+        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; composition/recoveryunassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Actualsourcewash/cleanupunretainedmaterial',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalworkupnotperfectmolecularselection');x=y
     # Independent reagent preparation; no biological substrate defaults borrowed.
     pad=g.input('padlock','Sourcepadlock15NcomplexTag',K.OLIGO,state=inventory('padlock'),chemical_state={'five_prime':'P','literal_U_positions_1based':(20,39),'scope':'SourceUlettersretained;polymermodificationdetailunassigned'})
     t=g.input('template','Sourceligationtemplate',K.OLIGO,state=inventory('template'));lig=g.input('circle_ligase','SourceT4ligase.01Uul/100nMeach37C30min;buffer/ATP separately inventoried',K.CATALYST);circle=g.product('circle_mix','Sourcecircularizedpadlockplusligationtemplate/unligatedcompanions; closuregeometryunassembled',K.MOLECULAR)
@@ -59,9 +59,16 @@ def protocol_graph():
     aliquot=g.product('capture_20ul','Source20ulcaptureinput',K.MOLECULAR);left=g.product('dilution_remainder','Sourceuntransferreddilution;volumeunassigned',K.MOLECULAR);g.react('capture_aliquot','Actualsource20ulallocation',S.SPLIT,((x,R.TEMPLATE),),(aliquot,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferreddilution'));x=aliquot
     ctb=g.input('ctb_wells','SourceSTVcoatedtubewith50ngbiotinCTBovernightthen2washes;preparedcapturestock',K.SELECTION);b=g.input('capture_condition','Source15minRT',K.CONDITION);y=g.product('captured','SourceCTBboundexosomes/AOCs;occupancy/purityunassigned',K.MOLECULAR);w=g.product('uncaptured','Physicalunretainedcapturematerial',K.WASTE);g.react('capture','Sourceexosomecapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(ctb,R.SELECTION),(b,R.CONDITION)),(y,w));g.discard(w,'Sourcecapturedpreparationnotallvesicles');x=y;wash('wash1','Source2x100ulwashingbuffer')
     block=g.input('block','Source500nMblockingoligo',K.OLIGO,state=inventory('block'),chemical_state={'terminal':'mUmUmUmUmU','scope':'2primeO-methylRNA bases;notordinarydU'})
-    op('bind_rca','Source25ulRCA1nM/block500nM37C15min',S.HYBRIDIZATION,'Sourcebindingtemperature/buffer','SourceRCA-boundreporterpreparation',((take,R.STRUCTURAL),(block,R.STRUCTURAL)));wash('wash2','Source2x100ulwashingbuffer')
-    # AOC primers are components already present on captured exosomes, not free additions.
-    ext=g.input('t4polymerase','Source1.25UT4DNApolymerase/25ulbuffer/dNTP100uMRT15min',K.CATALYST);y=g.product('extended','SourceAOCextensioncopiescomplexTag; someunextendedoligosmayundergo3primeexonucleolysis',K.MOLECULAR);g.react('extend','SourceproximityextensiononboundRCAtemplate;fullgeometryunassembled',S.MAGIC,((x,R.TEMPLATE),(ext,R.CATALYST),(g.input('extension_nts','Actual100uM d(A,T,G,C)TP in25ulT4polymerasebuffer',K.MOLECULAR),R.STRUCTURAL)),(y,),reason='SourceboundAOC/RCAcopyingpositive; exactsubstrate/retainedAOCprimercomponentandfullcopiedproductunassembled.');x=y;wash('wash3','SourcewashbeforePCR')
+    bound = proximity_copy_scene(extended=False)
+    op('bind_rca','Source25ulRCA1nM/block500nM37C15min',S.HYBRIDIZATION,'Sourcebindingtemperature/buffer','SourceRCA-boundreporterpreparation',((take,R.STRUCTURAL),(block,R.STRUCTURAL)),state=bound)
+    wash('wash2','Source2x100ulwashingbuffer',state=bound)
+    # Both annealed components already belong to the washed preparation.
+    ext=g.input('t4polymerase','Source1.25UT4DNApolymerase/25ulbuffer/dNTP100uMRT15min',K.CATALYST)
+    nts=g.input('extension_nts','Actual100uM d(A,T,G,C)TP in25ulT4polymerasebuffer',K.MOLECULAR)
+    y=g.product('extended','SourceAOCextensioncopiescomplexTag; someunextendedoligosmayundergo3primeexonucleolysis',K.MOLECULAR,state=proximity_copy_scene(extended=True))
+    g.react('extend','Sourceproximityextension on washed RCA–reporter preparation',S.EXTENSION,((x,R.TEMPLATE),(ext,R.CATALYST),(nts,R.STRUCTURAL)),(y,))
+    x=y
+    wash('wash3','SourcewashbeforePCR')
     # Explicit components of each single source bulk addition, not extra additions.
     def bulk(key,label,enzyme=False):
         stock=g.input(key+'_bulk',label,K.MOLECULAR)
@@ -97,7 +104,7 @@ def protocol_graph():
     g.react('pool_boundary','Source actual PCR product pooling before QIAquick; no cloning of one product into several samples',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled
     wash('purify','SourceQIAquickPCRpurification')
     lib=g.product('library','SourcePBAsequencinglibrary;wholeprimerlayoutunassembled',K.LIBRARY);g.react('library_identity','Physicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMiSeqv2 300cyclesorNextSeq75SE;perrunexactread/indexmasksunassigned. Bioinformaticminimumreadfiltersarecomputational,notDNAremoval.'))
-    g.add_source_item(SourceItem('selected',AUTHORITY,'Physicalexosome/RCAtemplatecopyingknown;exactcircle/extension/readgeometryunassembled.'));return _publication_coverage(g)
+    g.add_source_item(SourceItem('selected',AUTHORITY,'Physicalexosome/RCAtemplatecopyingknown;local reporter/complexTag pairing derived from published orderings; whole circle/extension/read geometry unassembled.'));return _publication_coverage(g)
 
 def selftest():
     from checks import Check
@@ -110,6 +117,15 @@ def selftest():
     c('RCAstockremainderexplicit',g.terminals['rca_remainder'].disposition,Disposition.STORED)
     c('Captureusesproduced20ul',g.steps['capture'].inputs[0].material,'capture_20ul')
     c('Sourcebindthenwashbeforeextension',g.steps['extend'].inputs[0].material,'wash2_kept')
+    bound = g.materials['wash2_kept'].state
+    extended = g.materials['extended'].state
+    c('Reporter extension is a distinct typed operation', g.steps['extend'].kind, S.EXTENSION)
+    c('Bound local RCA view retains template through extension',
+      extended.strands['rca'].segs, bound.strands['rca'].segs)
+    c('Extension retains the complete bound Ab1 prefix',
+      extended.strands['reporter'].segs[:-1], bound.strands['reporter'].segs)
+    c('ComplexTag keeps the template feature identity',
+      extended.strands['reporter'].segs[-1].feature, bound.strands['rca'].segs[0].feature)
     c('UNGPhusionaddedonesourcemix',[(i.material,i.role)for i in g.steps['pcr'].inputs if i.role==R.CATALYST],[('first_mix_enzyme',R.CATALYST)])
     c('Indexconsumesretainednotnewcatalyst',[(i.material,i.role)for i in g.steps['index'].inputs if i.role==R.CATALYST],[('index_retained_enzyme',R.CATALYST)])
     c('Libraryconsumesretainednotbufferasnewenzyme',[(i.material,i.role)for i in g.steps['library_pcr'].inputs if i.role==R.CATALYST],[('library_retained_enzyme',R.CATALYST)])
@@ -147,6 +163,41 @@ def circular_parts():
     return tuple(inventory('padlock').strands['padlock'].segs)
 
 
+def rca_copy(parts):
+    # Phi29 synthesis uses dUTP in place of dTTP.
+    return [
+        replace(part, top=part.top.replace('T', 'U'), inferred=True)
+        for part in complement_segments(parts)
+    ]
+
+
+def proximity_copy_scene(*, extended):
+    """Align the source Ab1 3′ end to one local RCA repeat and derive its copied tag."""
+    padlock_start, complex_tag, _ = circular_parts()
+    template_tag, binding_site = rca_copy((padlock_start, complex_tag))
+    *reporter, arm = inventory('ab1').strands['ab1'].segs
+    footprint = len(binding_site.top)
+    # Table 1 has one additional 5′ base in the reporter common arm. Show it
+    # outside this template excerpt while retaining the whole source oligo.
+    arm_flank = replace(arm, name='common arm outside RCA excerpt', top=arm.top[:-footprint])
+    arm_site = replace(arm, name='paired reporter 3′ arm', top=arm.top[-footprint:])
+    reporter.extend((arm_flank, arm_site))
+    if extended:
+        copied_tag, = complement_segments((template_tag,))
+        reporter.append(replace(copied_tag, name='copied complexTag', top=copied_tag.top.upper()))
+
+    sc = Scene()
+    sc.strand('rca', (template_tag, binding_site), label='INFERRED local RCA DNA')
+    sc.anneal('reporter', reporter, to='rca', pair=(arm_site.name, binding_site.name),
+              label='INFERRED Ab1 copy through complexTag' if extended else 'Source Ab1 reporter',
+              mod5='thiol-MC6-D')
+    if extended:
+        sc.mark('reporter', 'copied complexTag', 'Copied complexTag; later motif and stop outside excerpt')
+    else:
+        sc.arrow('reporter', 'Copy toward RCA 5′', length=len(template_tag.top))
+    return sc
+
+
 def molecular_class(kind):
     if kind=='circle':
         return list(closed_circle('INFERRED — source intended padlock circle',circular_parts(),
@@ -154,8 +205,7 @@ def molecular_class(kind):
     sc=Scene()
     if kind=='rca':
         # Source d(A,U,G,C)TP produces uracil-containing DNA, not an RNA transcript.
-        repeat=[replace(x,top=revcomp(x.top).replace('T','U'),inferred=True,
-                        note='Computed reverse-complement RCA copy with source dUTP; DNA sugar despite U letter')for x in reversed(circular_parts())]
+        repeat=rca_copy(circular_parts())
         sc.strand('rca',[replace(x,name=x.name+' copy '+str(copy))for copy in (1,2)for x in repeat],
                   label='INFERRED RCA DNA · 2 repeats')
         return sc.rows()
@@ -165,18 +215,11 @@ def molecular_class(kind):
             role('opposite source library end',inferred=True)],label='INFERRED library class')
         return sc.rows()
     parts=list(inventory('ab1').strands['ab1'].segs)
-    if kind=='extended':
-        parts=[replace(x,inferred=True)for x in parts]+[
-            role('other copied RCA sequence, if any',inferred=True),
-            Segment('copied complexTag','N'*15,inferred=True,feature=circular_parts()[1].feature),
-            role('remaining copied sequence; blocker stop unassembled',inferred=True)]
-    sc.strand('reporter',parts,mod5='thiol-MC6-D',
-        label='INFERRED extended Ab1'if kind=='extended'else'Source Ab1 reporter')
-    if kind=='extended':sc.note('reporter','The antibody reporter supplies the extendable 3′ end. ProteinTag and moleculeTag were present before extension; complexTag is copied from the RCA template. Exact copied flanks and covalent product geometry remain unassembled.')
+    sc.strand('reporter',parts,mod5='thiol-MC6-D',label='Source Ab1 reporter')
     return sc.rows()
 
 
-def molecular_walkthroughs():
+def molecular_walkthroughs(g):
     reagent=Workflow(MolecularState('Separate source padlock and ligation template',tuple(inventory('padlock').rows()+inventory('template').rows())),track_graph=False)
     reagent.react('1R · Circularize the 5′-phosphorylated padlock',molecular_class('circle'),
         note='100 nM padlock and 100 nM template, T4 DNA ligase 0.01 U/µl, 1 mM ATP in phi29 buffer; 37°C 30 min. The padlock’s 15 random bases define complexTag. The template is a separate ligation splint and later RCA-primer order, not part of the sealed padlock backbone. Occupied closure and yield remain unassembled.')
@@ -187,10 +230,10 @@ def molecular_walkthroughs():
     assay=Workflow(MolecularState('Prepared antibody–DNA reporter and isolated exosome input',tuple(molecular_class('reporter'))),track_graph=False)
     assay.react('1E · Stain exosomes and capture a selected aliquot through CTB',molecular_class('reporter'),
         note='Prepared pool: 40 probes against 38 proteins, 20 nM each, in PBA buffer at 4°C overnight. Transfer 1 µl, dilute in 25 µl PBA buffer as printed, and select 20 µl for a CTB-coated capture well, 15 min at room temperature. CTB is immobilized through biotin/streptavidin; isolated exosomes and prepared conjugates are the upstream boundary. The nonselected fraction is removed physically; perfect capture is not asserted.')
-    assay.react('2E · Bind RCA templates and the extension-blocking oligo; wash',molecular_class('reporter'),
+    assay.react('2E · INFERRED — Bind RCA templates and the extension-blocking oligo; wash',g.materials['wash2_kept'].state.rows(),
         note='After two washes add 25 µl RCA product at 1 nM plus 500 nM blocking oligo; 37°C 15 min, then wash twice. One repeated RCA template can associate with nearby antibody reporters. The blocker prevents extension into adjacent complexTag monomers; its five terminal mU residues are 2′-O-methyl RNA, not a non-nucleotide spacer. Whole occupied complexes and blocking efficiency remain unassembled.')
-    assay.react('3E · INFERRED — T4 DNA polymerase extends reporters across complexTag',molecular_class('extended'),
-        note='25 µl T4 DNA polymerase buffer, 1.25 U enzyme and 100 µM d(A,T,G,C)TP, room temperature 15 min. This copies a shared physical complex identifier onto reporters already carrying a protein identifier and eight-base molecule identifier. It is not ligation of neighboring antibodies or computational installation of a tag. The diagram does not invent exact copied flanks, blocker stop position or perfect extension.')
+    assay.react('3E · INFERRED — T4 DNA polymerase extends reporters across complexTag',g.materials['extended'].state.rows(),
+        note='25 µl T4 DNA polymerase buffer, 1.25 U enzyme and 100 µM d(A,T,G,C)TP, room temperature 15 min. This copies a shared physical complex identifier onto reporters already carrying a protein identifier and eight-base molecule identifier. It is not ligation of neighboring antibodies or computational installation of a tag. The excerpt ends after the copied complexTag. Figure 1c also describes a copied amplification motif. The paired blocker position, ultimate stop and full product remain unresolved here.')
     assay.react('4E · One source UNG/Phusion addition processes uracil templates and amplifies',molecular_class('library'),
         note='After washing, add the single 30 µl source bulk mixture: Phusion 0.02 U/µl, UNG 0.02 U/µl, pba-fwd/rev, nucleotides and buffer. Incubate 37°C 15 min, 95°C 2 min, then 30 PCR cycles. UNG removes uracil bases; abasic/fragment classes and companions are not asserted physically removed. The source bulk addition supplies both enzymes, not invented separate fresh doses.')
     assay.react('5E · Two index cycles, then 20-fold dilution and 15 library-PCR cycles',molecular_class('library'),
@@ -206,7 +249,7 @@ def render_page():
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
     content=[head('Proximity barcoding assay'),'<main class="wrap" data-protocol-complete="true"><h1>'+'Proximity barcoding assay'+'</h1><p>'+'Antibody–DNA reporters on captured exosomes copy a shared tag from an RCA product. Sequencing these reporter tags links protein measurements to the same physical complex; it does not directly sequence an exosome genome.'+'</p><p><a href="'+'https://doi.org/10.1038/s41467-019-11486-1'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),'<h2>Preparation</h2><ol>'+'<li>Prepare the source padlock/RCA reagent, retaining its primer and uracil-containing DNA components. Allocate the selected RCA contribution and keep its stock remainder separate.</li><li>Begin the assay with isolated exosomes and a prepared antibody–DNA pool. Stain, allocate the source 1 µl contribution, dilute and take the actual 20 µl capture input for CTB-coated wells.</li><li>Bind RCA products and blocking oligo, wash, and extend captured reporters with T4 DNA polymerase. The blocker limits extension into adjacent RCA monomers; complete extension products remain unassembled.</li><li>Add the source UNG/Phusion mixture. Allocate 1 µl of amplification reaction for indexing, then dilute indexed product into the library PCR. Carryover enzyme amount/activity remains unassigned; no extra fresh enzyme is invented.</li><li>Pool the selected PCR product with other actual source PCR contributions and purify with QIAquick before sequencing.</li>'+'</ol>','<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Reporter tags', 'Source eight-base molecule tags are molecular identifiers. Original Table1 underlines the Ab1 proteinTag AACAATGG, immediately before the eight-base moleculeTag; actual antibody/pool assignment remains unselected.'), ('RCA complex tag', 'Fifteen random bases identify a source complex. The RCA template is physically copied onto reporters, not a computationally assigned pixel.'), ('Blocking oligo', 'Whole source sequence with five terminal 2′-O-methyl U residues. These are modified nucleotides, not a non-nucleotide spacer.'), ('UNG', 'Uracil-processing and PCR share one actual source bulk addition. Abasic fragments and other companions are not assumed physically removed by enzyme action alone.')))]
-    content.extend(['<h2>Step by step</h2><p>INFERRED — reagent circles, finite RCA excerpts and reporter-product classes explain the source reaction order. Exact occupied closure/copy/stop geometries and complete library molecules remain unassembled; this adds no new chemistry-validation claim.</p>',*(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Independent uracil-containing RCA reagent preparation','Selected exosome assay: copy a complex tag onto antibody reporters')))])
+    content.extend(['<h2>Step by step</h2><p>INFERRED — reagent circles, finite RCA excerpts and reporter-product classes explain the source reaction order. The reporter 3′ footprint and complexTag copy shown here are computed from the published reagent orderings. Whole occupied closure/copy/stop geometries and complete library molecules remain unresolved.</p>',*(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(g),('Independent uracil-containing RCA reagent preparation','Selected exosome assay: copy a complex tag onto antibody reporters')))])
     content.extend(panel(inventory(name).rows(),caption='Whole published '+name+' reagent; source modification and identifier meanings retained')for name in ('ab1','padlock','template'))
     content.append(panel(inventory('block').rows(),caption='Whole source blocking oligo; five terminal U residues are 2prime-O-methyl RNA'))
     content.extend(['<h2>Read setup</h2><p>'+'MiSeq Reagent Kit v2, 300-cycle kit, or NextSeq 75SE as reported. The MiSeq kit capacity does not assign an actual read/index mask; selected sample-index values and whole primer landing remain unassembled.'+'</p>','<h2>Source limits</h2><p>'+'The biological input boundary is isolated exosomes plus prepared antibody–DNA conjugates, not a complete exosome-isolation/conjugate-manufacturing graph. The selected exosome route does not use the starred STV-only adapter variants in SI1 Table1. Original Table1 pages10–11 underlines proteinTag/sampleTag positions; Ab1 proteinTag is now structured separately. Main primer names are not silently mapped to unverified table members. Unknown occupied circles, reporter extensions and read geometry remain explicit.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details></main>'])

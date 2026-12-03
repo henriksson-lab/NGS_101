@@ -3,7 +3,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry
 import illumina as il
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -49,8 +49,33 @@ def ligated_cdna_scene():
     return sc
 
 HRF_PCR_TEMPLATE=ligated_cdna_scene()
-HRF_PCR_GEOMETRY=PCRGeometry.unavailable(HRF_PCR_TEMPLATE,
-    reason="Tracked PCR target is the blocked3′ single-stranded RT/ligation product; other reaction material, including residual RNA, has separately unresolved recovery. Source primers are known, but the forward-first copying and subsequent reverse-primer phase are not implemented as native first-cycle geometry.")
+HRF_SINGLE_STRAND = Construct(HRF_PCR_TEMPLATE.strands["ligated cDNA"].segs,
+                              "3′-blocked single-strand cDNA")
+FORWARD_PRIMER = Construct([Segment("PCR_forward", HRF_PCR_FORWARD, "p5")], "PCR_forward")
+INDEX_FEATURE = feature("hrf_sample_index", "sample_index", "whitelist",
+                        whitelist="Kielpinski and Vinther Supplementary Table 1")
+REVERSE_PRIMER = Construct([
+    Segment("P7", il.P7, "p7"),
+    Segment("sample index", HRF_INDEXES[0], "cbc", feature=INDEX_FEATURE),
+    Segment("Read 2 arm", il.TRUSEQ_READ2, "r2"),
+], "PCR_REVERSE_INDEX, AGTTCC member")
+FIRST_COPY = PrimerExtension(HRF_SINGLE_STRAND, FORWARD_PRIMER, 23,
+                             "Table S1 gives the 23-base 3′ match to the ligation-adapter arm.",
+                             template_mod3="3NHC3")
+FORWARD_COPY = FIRST_COPY.product("Forward copy with a reverse-primer site")
+SECOND_COPY = PrimerExtension(FORWARD_COPY, REVERSE_PRIMER, len(HRF_RT_RANDOM[:-9]),
+                              "The reverse primer pairs to the copied RT handle; its index is in the 5′ tail.")
+REVERSE_COPY = SECOND_COPY.product("Indexed reverse strand")
+COMPLETE_COPY = PrimerExtension(REVERSE_COPY, FORWARD_PRIMER, len(FORWARD_PRIMER),
+                                "The full forward site is present in the indexed reverse strand.")
+
+
+
+def single_strand(reference):
+    scene = Scene()
+    scene.strand("copy", list(reference), label=reference.name)
+    return scene
+
 
 HRF_FINAL_LIBRARY = Construct((
     Segment("P5 / partial Read 1 PCR primer", HRF_PCR_FORWARD, "p5"),
@@ -61,10 +86,12 @@ HRF_FINAL_LIBRARY = Construct((
     Segment("random-primer coordinate reverse complement", "S" + "N" * 8, placeholder=True,length_bp=9),
     Segment("Index 1 primer site", revcomp(il.TRUSEQ_READ2), "r2"),
     Segment("sample index", revcomp(HRF_INDEXES[0]), "cbc",
-            feature=feature("hrf_sample_index", "sample_index", "whitelist",
-                            whitelist="Kielpinski and Vinther Supplementary Table 1")),
+            feature=INDEX_FEATURE),
     Segment("P7 reverse complement", il.P7_RC, "p7"),
 ), name="HRF-Seq representative indexed library")
+
+if HRF_FINAL_LIBRARY.top() != COMPLETE_COPY.product().top():
+    raise ValueError("HRF library drawing differs from the two source-primer extension products")
 
 HRF_SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 
@@ -73,9 +100,8 @@ TITLE = 'HRF-Seq — hydroxyl-radical RNA accessibility'
 NOTES = '01_hrf_seq.html'
 SOURCE = 'Kielpinski and Vinther, Nucleic Acids Research (2014), <a href="https://doi.org/10.1093/nar/gku167">doi:10.1093/nar/gku167</a>.'
 SUMMARY = 'Hydroxyl radicals cleave solvent-exposed ribose backbones; random-primed RT, a seven-base molecular barcode and paired-end sequencing recover both break and priming coordinates.'
-CAVEAT = 'The selected ribosome/random-RT route probes solvent-exposed ribose. RNaseP/cassette-specific RT is a distinct source variant. Actual ligated cDNA is single stranded and3′aminoblocked; first-cycle PCR geometry remains unavailable rather than a manufactured duplex.'
+CAVEAT = 'The selected ribosome/random-RT route probes solvent-exposed ribose. RNaseP/cassette-specific RT is a distinct source variant. The local PCR copying order is derived from Table S1 on the single-stranded, 3′-aminoblocked ligation product. The copying panels share the same 4+20-cycle PCR program and reagent stock. The probed cDNA body remains symbolic.'
 FINAL_LIBRARY = HRF_FINAL_LIBRARY
-PCR_GEOMETRY = HRF_PCR_GEOMETRY
 FINAL_CAPTION = 'Representative indexed member of the published four-primer family. Read 1 begins with the seven-base molecular barcode; Read 2 reports the random-priming end.'
 SEQ_PRIMERS = HRF_SEQ_PRIMERS
 ACQUIRED_ROLES = ('Read 1', 'Read 2')
@@ -126,20 +152,42 @@ def protocol_graph():
     ligated=g.product("ligated","3′adapter-ligated cDNA",MaterialKind.MOLECULAR,state=HRF_PCR_TEMPLATE)
     g.react("ligate","Ligate the5′phosphorylated barcode adapter to cDNA3′OH",StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("single-strand",rt_product_scene(),ligation_adapter_scene(),statement="Methods CircLigase and TableS1 identify5′PHO adapter/3′NHC3 block; native cDNA3′OH joins adapter5′P. The nonnucleotide3′block remains terminal."))
     ampure=g.input("ligation_beads","AMPureXP cleanup;16µLwater elution",MaterialKind.SELECTION)
-    clean=g.product("pcr_template","purified ligated single-strand cDNA",MaterialKind.MOLECULAR,state=ligated.state)
+    clean=g.product("pcr_template","purified ligated single-strand cDNA",MaterialKind.MOLECULAR,state=ligated.state, chemical_state=HRF_SINGLE_STRAND)
     lig_waste=g.product("ligation_waste","AMPure supernatant/washes",MaterialKind.WASTE)
     g.react("ligation_cleanup","Purify ligated cDNA",StepKind.CLEANUP,((ligated,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean,lig_waste),changes_molecule=False)
     g.discard(lig_waste,"physically excluded in bead purification")
-    f=g.input("library_forward","PCR_forward",MaterialKind.OLIGO,state=HRF_PCR_FORWARD,source="SupplementaryTableS1")
-    r=g.input("library_reverse","PCR_REVERSE_INDEX.14_AGTTCC representative",MaterialKind.OLIGO,state=_hrf_reverse(HRF_INDEXES[0]),source="SupplementaryTableS1")
+    f=g.input("library_forward","PCR_forward",MaterialKind.OLIGO,state=FORWARD_PRIMER,source="SupplementaryTableS1")
+    r=g.input("library_reverse","PCR_REVERSE_INDEX.14_AGTTCC representative",MaterialKind.OLIGO,state=REVERSE_PRIMER,source="SupplementaryTableS1")
     pol=g.input("library_polymerase","Phusion;4cycles98/64/72°C then20cycles98/72°C;5min72°C",MaterialKind.CATALYST)
-    amp=g.product("amplified","indexed PCR product",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    g.react("library_pcr","Amplify and index actual ligated cDNA (4+20cycles)",StepKind.PCR,((clean,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=HRF_PCR_GEOMETRY)
+    first = g.product("forward_copy", "PCR forward-strand copy", MaterialKind.MOLECULAR,
+                      state=single_strand(FORWARD_COPY), chemical_state=FORWARD_COPY)
+    g.react("pcr_first_copy", "Extend PCR_forward on the ligated cDNA in the published PCR program",
+            StepKind.EXTENSION, ((clean, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                                 (pol, InputRole.CATALYST)), (first,), geometry=FIRST_COPY)
+    indexed = g.product("indexed_seed", "Indexed reverse-strand copy", MaterialKind.MOLECULAR,
+                        state=single_strand(REVERSE_COPY), chemical_state=REVERSE_COPY)
+    g.react("pcr_reverse_copy", "Use the newly copied RT handle to prime the indexed strand",
+            StepKind.EXTENSION, ((first, InputRole.TEMPLATE), (r, InputRole.STRUCTURAL),
+                                 (pol, InputRole.CATALYST)), (indexed,), geometry=SECOND_COPY)
+    complete = g.product("indexed_duplex", "Representative indexed duplex",
+                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY, chemical_state=COMPLETE_COPY.product())
+    g.react("pcr_complete_duplex", "Copy the indexed strand to complete the duplex",
+            StepKind.EXTENSION, ((indexed, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                                 (pol, InputRole.CATALYST)), (complete,), geometry=COMPLETE_COPY)
+    amp = g.product("amplified", "Indexed duplex product class after repeated PCR copying",
+                    MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    g.react("library_pcr", "Accumulate indexed duplexes in the same source PCR program",
+            StepKind.PCR, ((complete, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                           (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amp,),
+            geometry=PCRGeometry.exact(
+                FINAL_LIBRARY, PCRPrimer("PCR_forward", FORWARD_PRIMER.top()),
+                PCRPrimer("PCR_REVERSE_INDEX", REVERSE_PRIMER.top()),
+                statement="Both full sites in the derived mature duplex support repeated copying."))
     size=g.input("library_size_selection","AMPure,pool;2%E-gel200–600bp;QiagenPCR column;finalAMPure",MaterialKind.SELECTION)
     library=g.product("library_library","purified HRF sequencing library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     waste=g.product("library_cleanup_waste","out-of-window gel material and purification flowthrough/supernatants",MaterialKind.WASTE)
     g.react("library_cleanup","Purify,pool and size-select200–600bp library",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(library,waste),changes_molecule=False)
     g.discard(waste,"physically excluded by source gel/column/bead transfers")
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="Methods establish paired100. Six-base sample-index sequence comes from TableS1; exact index-read acquisition is not separately specified."))
-    g.declare_reviewed_scope(("input","split","fenton","cleave","ethanol","recover_probed","rt_primer","rt_enzyme","rt","rt_cleanup","rt_recovery","adapter","ligase","ligate","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library_size_selection","library_cleanup","library_library"),SOURCE)
+    g.declare_reviewed_scope(("input","split","fenton","cleave","ethanol","recover_probed","rt_primer","rt_enzyme","rt","rt_cleanup","rt_recovery","adapter","ligase","ligate","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","pcr_first_copy","pcr_reverse_copy","pcr_complete_duplex","library_pcr","library_size_selection","library_cleanup","library_library"),SOURCE)
     return g.require_publishable()

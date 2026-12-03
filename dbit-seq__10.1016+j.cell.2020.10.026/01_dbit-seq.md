@@ -51,3 +51,20 @@ RT output and the template-switched product are single strands, distinct from th
 ### Independent version/run correction
 
 Rechecking the existing Su et al. 2021 original's header and library steps 60–67 identified the correct first author and clarified that the inspected later implementation passage establishes library construction/QC, without positively assigning a run recipe. The 2021 graph and rendered sequencing section therefore use acquisition-unspecified geometry with no read-length values. Liu et al. Cell 2020's HiSeq4000 PE100/100 remains a separate historical statement. This correction adds no new original beyond the three already inspected for the migration and does not infer absence from those passages.
+
+## First PCR copies in the 2021 implementation
+
+The 2021 STAR Protocols original describes the PCR mix and template-switch,
+initial on-bead PCR, bead removal and continued amplification in steps 38–44
+(PMC8132129 XML text lines 931–1005). Table S2, PCR Oligos rows 3–7, gives
+the two primers and template-switch oligo. The 2021 bundle scraper was run
+again and the used rows were checked in the workbook.
+
+The representative switched strand has the inferred complement of the
+template-switch oligo at its 3′ end. Primer 2 pairs there and copies toward the
+B PCR handle, making the complementary site for Primer 1. The next tracked
+copy preserves the UMI and spatial barcodes. Both checked copies occur within
+the initial on-bead PCR. The diagram checks both inward primer sites on that
+derived duplex, then tracks bead removal before continued amplification.
+The insert remains variable. The native tagmented ends and first-cycle geometry
+of the separate indexing PCR remain unassigned.

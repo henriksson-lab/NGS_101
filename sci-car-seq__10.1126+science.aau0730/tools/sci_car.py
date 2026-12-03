@@ -1,21 +1,24 @@
 """Cao et al. sci-CAR RNA/ATAC co-assay."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 seg=Segment
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from protocol_graph import Disposition, Terminal
+from protocol_graph import DetailView, Disposition, Terminal
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from protocol_model import Drawing
 
 TITLE="sci-CAR-seq — joint combinatorial RNA and ATAC profiling"
 NOTES="01_sci-car-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1126/science.aau0730">Cao et al., <i>Science</i> (2018)</a>.'
 SUMMARY="One intact nucleus receives a barcoded poly(dT) RT primer and a separately barcoded Tn5 adapter in the first plate; FACS redistribution supplies a second well index while RNA and ATAC aliquots become separate libraries."
 CAVEAT=("<b>Source scope and inferred adapter sequences.</b> Step order, reagents, conditions, the RT primer (Read 1 partial arm, 8-N UMI, 10-bp RT index, T30VN), the RNA and ATAC P5/P7 PCR primers, the cycle numbers and the RNA read recipe come from the published Supplementary Materials (Materials and Methods, &#8216;Sample processing for cultured cells&#8217;, pp. 16&#8211;18); the article&#8217;s Fig. 1 legend assigns each identifier to a read. The supplementary table workbook (Tables S1&#8211;S13) holds analysis results, not oligos. Dotted segments remain inferred: the mosaic end of the &#8216;i7 only TDE1&#8217; adaptor on the RNA cDNA end (the P7 primer establishes only S7), the interior of the &#8216;indexed TDE1&#8217; ATAC transposons, which follows the Amini 2014 Table 4 architecture (connector, 8-nt index, extended mosaic end) because the article attributes transposase-complex preparation to that reference; the ATAC P5/P7 primers establish only the S5/S7 ends. ATAC libraries were read 51 + 51 with a custom recipe and &#8216;custom primers as previously described&#8217; (Cusanovich 2018, not read here); the ATAC sequencing primers drawn are therefore inferred and ATAC index-read cycles are not stated. "
+        "The initial 72 °C holds are drawn as inferred local gap-fill transitions during the reported PCR programs. Local end crops show gap filling. The primer view pairs both printed 3′ arms on one representative filled target per modality. The insert sequence and native end-class occupancy remain unassigned. "
         "RNA and ATAC first-round indexes are chemically distinct but map to the same first well; their second-round PCR indexes (carried by both PCR primers of each branch) likewise map to the same FACS well. "
         "<b>Variants not drawn:</b> PFA-fixed mouse-kidney nuclei are reverse-crosslinked (SDS, proteinase K, 65 &#176;C 16 h) after sorting and split before second-strand synthesis, which is then done on the AMPure-purified RNA portion only; &#8216;sci-RNA-seq only&#8217; and &#8216;sci-ATAC-seq only&#8217; control branches. "
         "<b>Published predecessor correction:</b> <a href=\"https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx\">Amini 2014 Supplementary Table 4</a>, Correction Notice and corrected rows 1–5, says the first five indexed Tn5 oligo rows were omitted from the original online table and restored on 20 May 2015. Their corrected 8-base i5 values are TATAGCCT, ATAGAGGC, CCTATCCT, GGCTCTGA and AGGCGAAG. This model uses generic index placeholders and does not assign those Amini members to sci-CAR; the inspected Cao 2018 supplementary materials print no barcode lists.")
@@ -117,6 +120,101 @@ def population(*, copied=False, tagged=False, ds=False, rna_tagged=False):
    sc.anneal("second",complement_segments(parts),"cdna",pair=(parts[0].name+"'",parts[0].name),label="second strand; native terminal extent unassigned",unpaired=tuple(x.name+"'" for x in parts if x.is_role_token()))
  return sc
 
+
+def _local_end(adapter, body, *, filled, primer=None):
+    """Selected transferred 5′ end and its recessed acceptor 3′ end."""
+    gap = seg("target stagger", "N" * nx.TAGMENTATION_GAP, placeholder=True, inferred=True)
+    core = seg("target body", body, placeholder=True, inferred=True)
+    donor = [*adapter, gap, core]
+    copied = complement_segments(donor if filled else [core])
+    scene = Scene()
+    scene.strand("transferred", donor, label="INFERRED — selected Tn5-tagged strand")
+    scene.anneal("recessed", copied, to="transferred", pair=(core.name+"'", core.name),
+                 unpaired=tuple(part.name for part in copied if part.placeholder),
+                 label="local copied strand" if filled else "recessed 3′ end")
+    scene.junction("transferred", adapter[-1].name, gap.name, "transferred Tn5→target bond")
+    if not filled:
+        scene.mark("transferred", gap.name, "9-nt stagger on the conditional reference")
+        scene.arrow("recessed", "Copy toward the transferred 5′ handle")
+    elif primer is None:
+        scene.mark("recessed", adapter[0].name+"'", "copied primer-binding handle")
+    else:
+        _show_primer_binding(scene, "recessed", adapter[0].name+"'", primer)
+    return scene
+
+
+def _show_primer_binding(scene, template, anchor, primer, footprint=None, *, primer_id="PCR primer"):
+    """Draw the printed 3′ arm landing on the checked local reference."""
+    tail, arm = primer.segments[:-1], primer.segments[-1]
+    if footprint is not None and footprint < len(arm.top):
+        tail = [*tail, seg("unpaired portion of primer arm", arm.top[:-footprint], "r1")]
+        arm = replace(arm, top=arm.top[-footprint:])
+    scene.anneal(primer_id, [*tail, arm], to=template, pair=(arm.name, anchor),
+                 label=primer.name, unpaired=tuple(part.name for part in tail))
+    scene.arrow(primer_id, "Extend during index cycling")
+
+
+def _local_end_scenes(prefix, *, filled, forward=None, reverse=None):
+    """Regional classes in the same aliquot. Separate end crops leave linkage unassigned."""
+    ends = []
+    if prefix == "rna":
+        donor = complement_segments(RNA.segments[6:8])
+        ends.append(_local_end(donor, "[cDNA fragment]", filled=filled, primer=reverse))
+        if forward is not None:
+            rt = _rt_parts()[:2]
+            rt_scene = Scene()
+            rt_scene.strand("RT", rt, label="native RT-derived handle")
+            rt_scene.anneal("RT complement", complement_segments(rt), to="RT",
+                            pair=(rt[0].name+"'", rt[0].name), label="cDNA second strand")
+            _show_primer_binding(rt_scene, "RT complement", rt[0].name+"'", forward, len(rt[0].top))
+            ends.append(rt_scene)
+    else:
+        ends.append(_local_end(ATAC.segments[2:7], "[chromatin fragment]", filled=filled,
+                               primer=forward))
+        ends.append(_local_end(complement_segments(ATAC.segments[8:13]), "[chromatin fragment]",
+                               filled=filled, primer=reverse))
+    return ends
+
+
+def _filled_reference(prefix):
+    """Representative amplifiable class with unassigned insert length."""
+    insert = seg("Variable insert", "[variable insert]", placeholder=True)
+    if prefix == "rna":
+        parts = [*_rt_parts()[:-1], insert, *RNA.segments[6:8]]
+    else:
+        parts = [*ATAC.segments[2:7], insert, *ATAC.segments[8:13]]
+    return Construct(parts, name=f"sci-CAR {prefix.upper()} representative filled template")
+
+
+def _paired_index_geometry(prefix, forward, reverse):
+    template = _filled_reference(prefix)
+    forward_arm = _rt_parts()[0].top if prefix == "rna" else nx.S5
+    reverse_arm = nx.S7
+    if not forward.top().endswith(forward_arm) or not reverse.top().endswith(reverse_arm):
+        raise ValueError("The printed sci-CAR index primers must end in their declared binding arms")
+    geometry = PCRGeometry.exact(
+        template, PCRPrimer("P5 3′ footprint", forward_arm, len(forward_arm)),
+        PCRPrimer("P7 3′ footprint", reverse_arm, len(reverse_arm)),
+        statement="Both printed 3′ footprints land on the same representative filled target. "
+                  "PCR-primer stocks separately carry the unpaired index and flow-cell tails.")
+    scene = Scene.duplex(list(template), label=template.name,
+                         unpaired=tuple(part.name+"'" for part in template if part.placeholder))
+    _show_primer_binding(scene, "bottom", template.segments[0].name+"'", forward,
+                         len(forward_arm), primer_id="P5 primer")
+    _show_primer_binding(scene, "top", template.segments[-1].name, reverse,
+                         len(reverse_arm), primer_id="P7 primer")
+    return geometry, scene
+
+
+
+def _mixed_end_drawing(ends):
+    rows = [Row(chunks=[("Selected end crops in a mixed aliquot; other molecular classes are co-carried.",
+                         None, False)])]
+    for end in ends:
+        rows.extend(end.rows())
+    return Drawing(tuple(rows))
+
+
 SHOW_READ_CONTENT=False
 READ_SPECS={
  "RNA library":(sp.read_spec("Read 1",18,"N8 UMI + RT-well N10 barcode","extract"),sp.read_spec("Index 1 (i7)",10,"PCR-well i7; physical length unassigned","extract"),sp.read_spec("Index 2 (i5)",10,"PCR-well i5; physical length unassigned","extract"),sp.read_spec("Read 2",52,"RNA-derived cDNA","include")),
@@ -168,9 +266,25 @@ def protocol_graph():
  for prefix,template,library,primers,arm,ratio,anneal,gap in (("rna",released,RNA,RNA_P,il.TRUSEQ_READ1,"0.8×",66,5),("atac",atac,ATAC,ATAC_P,nx.S5,"1×",63,3)):
   f=g.input(prefix+"_p5","printed indexed P5 primer",MaterialKind.OLIGO,state=Construct([seg("P5",il.P5),seg("PCR i5; length unassigned","[i5]","cbc",placeholder=True,feature=feature(prefix+"_pcr_i5","cell_barcode","combinatorial",group="cell_id",part="FACS/PCR well (i5)")),seg("source forward primer arm",arm)],name=prefix+" indexed P5 primer"),source=SM)
   pol=g.input(prefix+"_polymerase",f"NEBNext High-Fidelity 2× PCR Master Mix; 72 °C {gap} min, 18–22 cycles, {anneal} °C anneal",MaterialKind.CATALYST,source=SM)
+  ports=((f,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))
+  filled_ends=_local_end_scenes(prefix, filled=True)
+  filled=g.product(prefix+"_gap_filled","mixed aliquot after the initial hold; selected end classes shown",
+                   MaterialKind.MOLECULAR,state=_mixed_end_drawing(filled_ends),inferred=True,source=SM)
+  g.react(prefix+"_initial_extension",f"INFERRED — fill selected {prefix.upper()}-branch Tn5 gaps in the initial 72 °C hold ({gap} min)",
+          StepKind.EXTENSION,((template,InputRole.TEMPLATE),*ports),(filled,),source=SM)
+  g.annotate(DetailView(filled.id, f"{prefix.upper()} local transition before the initial hold",
+      "INFERRED — standard Tn5 transfer geometry applied to the selected end classes. The local view leaves the nontransferred adapter strand and transposase occupancy open.",
+      state=_mixed_end_drawing(_local_end_scenes(prefix, filled=False))))
+  geometry, primer_scene = _paired_index_geometry(prefix, f.state, p7.state)
+  g.annotate(DetailView(filled.id, f"{prefix.upper()} paired PCR primer footprints",
+      "INFERRED — the printed primers face inward on the same representative filled target. "
+      "The 5′ primer tails carry the selected well indexes. The sample-specific insert and native mixture composition remain unassigned.",
+      state=primer_scene))
   amp=g.product(prefix+"_amplified","indexed target products within mixed aliquot",MaterialKind.MOLECULAR,state=library)
   residual=g.product(prefix+"_pcr_residual","co-carried other modality/RNA and off-target amplification products",MaterialKind.MOLECULAR,state=template.state)
-  g.react(prefix+"_pcr","Gap-fill/extend and index-PCR mixed "+prefix+" aliquot",StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(template.state,reason="Actual incoming mixed native Tn5 product is shown. Primer installation, native gap/end geometry and conditional reference assembly are not proven by an expected final library."))
+  g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed aliquot in the same PCR mix ({anneal} °C anneal)",
+          StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual),
+          geometry=geometry)
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Both physical aliquots retain the mixture; modality-directed PCR does not prove class-specific removal or no amplification at downstream pooling/cleanup."))
   beads=g.input(prefix+"_beads",ratio+" AMPure XP after pooling",MaterialKind.SELECTION,source=SM)
   recovered=g.product(prefix+"_recovered","pooled bead-recovered indexed material",MaterialKind.LIBRARY if prefix=="rna" else MaterialKind.MOLECULAR,state=library)
@@ -191,4 +305,4 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
  return g.require_publishable()
 
-REVIEWED_TARGETS=("nucleus","rt_primer","rt","reverse_transcribe","atac_transposome","atac_tn5","tagment_atac","facs_wells","redistribute","second_polymerase","second_strand","cleanup","purify","split","rna_transposome","rna_tn5","tagment_rna","p7","rna_release","release_rna_tn5","rna_p5","rna_polymerase","rna_pcr","rna_beads","rna_cleanup","rna_recovered","atac_p5","atac_polymerase","atac_pcr","atac_beads","atac_cleanup","atac_gel","atac_size_select","atac_library")
+REVIEWED_TARGETS=("nucleus","rt_primer","rt","reverse_transcribe","atac_transposome","atac_tn5","tagment_atac","facs_wells","redistribute","second_polymerase","second_strand","cleanup","purify","split","rna_transposome","rna_tn5","tagment_rna","p7","rna_release","release_rna_tn5","rna_p5","rna_polymerase","rna_initial_extension","rna_pcr","rna_beads","rna_cleanup","rna_recovered","atac_p5","atac_polymerase","atac_initial_extension","atac_pcr","atac_beads","atac_cleanup","atac_gel","atac_size_select","atac_library")

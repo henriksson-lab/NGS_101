@@ -14,7 +14,7 @@ from circular import ClosedCircle, RCAProduct, rolling_circle
 from assembly_geometry import StrandRetention, BridgedAssembly, OverlapExtension, UnresolvedOverlapExtension, ActivatedEndTransfer, DuplexEndState, LinearFivePrimeAssembly, CircularOverlapReference, DuplexPartition, strands as cohesive_strands
 from cohesive_assembly import CircularCohesiveAssembly, CohesiveFragment
 from end_combinations import EndCombinationGeometry, LoadedEndPool, validate_groups
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, StepKind)
 from restriction import Digest, FilledDigest
@@ -256,6 +256,17 @@ def _transition(graph: ProtocolGraph, step,
     if step.kind is StepKind.MAGIC:
         return Claim(target, question, Status.UNRESOLVED,
                      f"unmodelled transition: {step.reason}")
+    if relation is None and isinstance(step.geometry, PrimerExtension):
+        geometry = step.geometry
+        question = "single-strand priming and copied interval"
+        try:
+            geometry.validate_inputs(graph, step)
+            geometry.validate_outputs(graph, step)
+        except ValueError as exc:
+            return Claim(target, question, Status.CONTRADICTORY, str(exc))
+        status = Status.CONDITIONAL if _uncertain_construct(geometry.product()) else Status.ESTABLISHED
+        return Claim(target, question, status,
+                     "The local 3′ site and copied interval follow the supplied physical strand and primer.")
     if relation is MolecularRelation.LINEAR_COHESIVE_ASSEMBLY:
         geom=step.geometry
         if not isinstance(geom,LinearFivePrimeAssembly):

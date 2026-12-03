@@ -1,8 +1,8 @@
 """Protocol-owned molecular declarations; source scope is deliberately bounded."""
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
 import nextera as nx
 TITLE = 'SMART-seq3 — author protocol V.3'
@@ -23,13 +23,29 @@ TSO_HANDLE='AGAGACAGATTGCGCAATG'
 FWD=nx.S5+nx.ME+'ATTGCGCAATG'
 REV=DT_HANDLE
 UMI=feature('transcript_umi','umi','random')
-DT=(Segment('biotinylated dT handle',DT_HANDLE,note='5-prime /5BiosG/'),Segment('dT30','T'*30),Segment('VN','VN',placeholder=True))
+DT=(Segment('biotinylated dT handle',DT_HANDLE,note='5-prime /5BiosG/'),Segment('dT30','T'*30),Segment('VN','VN',placeholder=True,bottom='BN'))
 TSO=(Segment('biotinylated TSO handle',TSO_HANDLE,note='5-prime /5Biosg/'),Segment('UMI','N'*8,placeholder=True,feature=UMI),Segment('rGrGrG','GGG',note='three riboguanosines'))
 # complement_segments returns reversed segment order with reverse-complemented bases
 # (5-prime CCC, copied UMI, copied TSO handle), preserving molecular features.
 COPIED_TSO=tuple(complement_segments(TSO))
-PREAMP_PRIMERS=Construct((Segment('Fwd PCR',FWD,note='3-prime AA*T*G: two terminal phosphorothioate bonds'),))
-AMPLIFIED=(Segment('forward PCR-derived end',FWD),Segment('copied UMI','N'*8,placeholder=True,feature=UMI),Segment('template-switch boundary','GGG'),role('cDNA copied from RNA'),role('native opposite dT-derived end'))
+FORWARD_PRIMER = Construct((Segment('Fwd PCR', FWD, note='Two terminal phosphorothioate bonds'),),
+                           'Forward PCR primer')
+REVERSE_PRIMER = Construct((Segment('Rev PCR', REV, note='Two terminal phosphorothioate bonds'),),
+                           'Reverse PCR primer')
+SWITCHED = Construct((*DT, role('reverse-transcribed RNA'), *COPIED_TSO),
+                     'Template-switched single-strand cDNA')
+FIRST_COPY = PrimerExtension(
+    SWITCHED, FORWARD_PRIMER, len(TSO_HANDLE),
+    'The printed forward primer pairs across the entire copied TSO handle. Its remaining 5′ bases form a tail.')
+FORWARD_COPY = FIRST_COPY.product('Forward copy with the new reverse-primer site')
+SECOND_COPY = PrimerExtension(
+    FORWARD_COPY, REVERSE_PRIMER, len(REV),
+    'The printed reverse primer pairs to the newly copied dT-primer handle.')
+REVERSE_COPY = SECOND_COPY.product('Reverse copy with the full forward-primer site')
+PREAMP_GEOMETRY = PCRGeometry.exact(
+    FORWARD_COPY, PCRPrimer(FORWARD_PRIMER.name, FWD, len(FWD)),
+    PCRPrimer(REVERSE_PRIMER.name, REV, len(REV)),
+    statement='The derived duplex carries both complete inward primer sites and the copied transcript UMI.')
 I5=role('native custom indexed left end',molecular_feature=feature('sample_i5','sample_index','unknown'))
 I7=role('native opposite custom indexed end',molecular_feature=feature('sample_i7','sample_index','unknown'))
 FINAL_LIBRARY=Construct((I5,Segment('TSO tag','ATTGCGCAATG'),Segment('transcript UMI','N'*8,placeholder=True,feature=UMI),Segment('template-switch boundary','GGG'),role('cDNA fragment'),I7),name='SMART-seq3 retained-TSO class')
@@ -39,8 +55,14 @@ def oligos(): return ('Smartseq3_OligodT30VN — 5′-/5BiosG/'+DT_SEQUENCE+'-3�
 
 def single(label, parts):
     return molecule(label, tuple(parts))
-def duplex(label, parts):
-    return Scene.duplex(parts,unpaired=tuple(p.name+"'" for p in parts if p.is_role_token()))
+def preamp_duplex():
+    scene = Scene()
+    scene.strand('forward', list(FORWARD_COPY), label=FORWARD_COPY.name)
+    scene.anneal('reverse', list(REVERSE_COPY), to='forward',
+                 pair=(REVERSE_COPY.segments[-1].name, FORWARD_COPY.segments[0].name),
+                 label=REVERSE_COPY.name,
+                 unpaired=tuple(part.name for part in REVERSE_COPY if part.placeholder))
+    return scene
 def cleanup(g, current, ident, label):
     out=g.product(ident+'_recovered',label,M.MOLECULAR,state=current.state)
     waste=g.product(ident+'_waste','removed supernatant and washes',M.WASTE)
@@ -61,17 +83,40 @@ def protocol_graph():
     g.react('reverse_transcription','Lyse at 72 C 10 min; RT 42 C 90 min, 10x(50 C 2 min/42 C 2 min), 85 C 5 min',K.REVERSE_TRANSCRIPTION,((rna,I.TEMPLATE),(dt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
     tso_state=Scene();tso_state.strand('TSO',TSO,mod5='/5Biosg/')
     tso=g.input('tso','5-prime biotinylated Smartseq3_N8_TSO with rGrGrG',M.OLIGO,state=tso_state)
-    switched_state=single('template-switched single strand',(*DT,role('reverse-transcribed RNA'),*COPIED_TSO))
-    switched_state.strands['molecule'].mod5='/5Biosg/'
-    switched_state.strand('retained_RNA',(role('independent source RNA template'),),label='RNA beside switched cDNA; no covalent RNA-cDNA join')
-    switched=g.product('switched','single-stranded template-switched cDNA',M.MOLECULAR,state=switched_state)
-    g.react('template_switch','Copy the native template-switch oligo in the same RT',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
-    primers=g.input('preamp_primers','Phosphorothioate-protected Fwd and Rev PCR primers',M.OLIGO,state=PREAMP_PRIMERS)
-    reverse_primer=g.input('preamp_reverse','Rev PCR primer',M.OLIGO,state=Construct((Segment('Rev PCR',REV),)))
-    pol=g.input('preamp_polymerase','KAPA HiFi HotStart polymerase',M.CATALYST)
-    amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,state=duplex('amplified',AMPLIFIED))
+    switched_state = single(SWITCHED.name, tuple(SWITCHED))
+    switched_state.strands['molecule'].mod5 = '/5Biosg/'
+    switched = g.product('switched', SWITCHED.name, M.MOLECULAR, state=switched_state,
+                         chemical_state=SWITCHED)
+    retained_rna = g.product('retained_rna', 'RNA class co-carried into the PCR mix', M.MOLECULAR,
+                             state=single('Retained source RNA', (role('independent source RNA template'),)))
+    g.react('template_switch', 'Copy the native template-switch oligo in the same RT',
+            K.TEMPLATE_SWITCHING, ((first, I.TEMPLATE), (tso, I.STRUCTURAL), (rt, I.CATALYST)),
+            (switched, retained_rna))
+    primers = g.input('preamp_primers', 'Phosphorothioate-protected Fwd PCR primer', M.OLIGO,
+                      state=FORWARD_PRIMER)
+    reverse_primer = g.input('preamp_reverse', 'Phosphorothioate-protected Rev PCR primer', M.OLIGO,
+                             state=REVERSE_PRIMER)
+    pol = g.input('preamp_polymerase', 'KAPA HiFi HotStart polymerase', M.CATALYST)
+    copied = g.product('preamp_forward_copy', FORWARD_COPY.name, M.MOLECULAR,
+                       state=single(FORWARD_COPY.name, tuple(FORWARD_COPY)),
+                       chemical_state=FORWARD_COPY)
+    g.react('preamp_copy_tso', 'Extend Fwd PCR from the copied TSO handle',
+            K.EXTENSION, ((switched, I.TEMPLATE), (primers, I.STRUCTURAL), (pol, I.CATALYST)),
+            (copied,), geometry=FIRST_COPY, source=SOURCE)
+    paired = g.product('preamp_duplex', 'Representative double-stranded cDNA with both primer sites',
+                       M.MOLECULAR, state=preamp_duplex(), chemical_state=REVERSE_COPY)
+    g.react('preamp_copy_dt', 'Extend Rev PCR from the newly copied dT handle in the same mix',
+            K.EXTENSION, ((copied, I.TEMPLATE), (reverse_primer, I.STRUCTURAL), (pol, I.CATALYST)),
+            (paired,), geometry=SECOND_COPY, source=SOURCE)
+    g.annotate(DetailView(paired.id, 'Both preamplification primer sites',
+                          PREAMP_GEOMETRY.statement, state=PREAMP_GEOMETRY.rows()))
+    amp = g.product('amplified', 'Amplified full-length double-stranded cDNA', M.MOLECULAR,
+                    state=paired.state)
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
-    g.react('preamp','Asymmetric preamplification with 0.5 uM Fwd and 0.1 uM Rev; input-dependent cycle count',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(reverse_primer,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched_state,reason='Actual single-strand input is shown; native first-cycle conversion and complete primer-site geometry remain unvalidated.',symmetric_species=False))
+    g.react('preamp', 'Amplify the duplex class in the same PCR program (0.5 µM Fwd, 0.1 µM Rev; input-dependent cycle count)',
+            K.PCR, ((paired, I.TEMPLATE), (retained_rna, I.TEMPLATE), (primers, I.STRUCTURAL),
+                    (reverse_primer, I.STRUCTURAL), (pol, I.CATALYST)),
+            (amp, residual_rna), geometry=PREAMP_GEOMETRY, source=SOURCE)
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     clean=cleanup(g,amp,'cdna_cleanup','Selected optional cDNA cleanup: 0.6:1 PEG/Sera-Mag beads')
     tn=g.input('transposome','Nextera XT Amplicon Tagment Mix; native transferred-oligo geometry unvalidated',M.ADAPTER)
@@ -110,4 +155,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')

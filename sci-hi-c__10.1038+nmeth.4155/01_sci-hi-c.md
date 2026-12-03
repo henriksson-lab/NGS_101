@@ -65,3 +65,15 @@ predecessor/vendor originals; internal biotin geometry and phosphorylation
 propagation; carrier plasmid, wash and final recovery/QC states; right-arm
 PCR junction and sample-specific ten-base index/acquisition. This is one
 capped pass, not complete molecular validation or accepted source absence.
+
+## Conserved ligating ends across the two index families
+
+The published supplementary protocol, steps 2–3 and 9–11, identifies the
+DpnII and dA-tailed substrates. Supplementary Spreadsheet 1 contains 96 pairs
+of bridge oligos and 96 pairs of Y-adapter oligos. The written paired cores and
+ligating tips were checked for every pair in the three oligo sheets. All MKVII
+bridges have the same 5′ GATC tip, and all SeqShort HI strands end in 3′ dT.
+The model pairs each conserved tip to its corresponding recipient and shows
+A1 as the complete adapter example. It leaves individual barcode sequences
+outside the cropped view. The downstream PCR-arm discrepancy discussed
+above remains open.

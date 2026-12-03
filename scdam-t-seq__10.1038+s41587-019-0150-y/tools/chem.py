@@ -5,7 +5,7 @@ from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       feature, revcomp)
 import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal, Disposition)
 
@@ -18,7 +18,7 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-019-0150-y">
 SUMMARY = ("One well-specific CEL-seq2 primer labels transcript cDNA while a different "
            "well-specific forked adapter labels DpnI-cut Dam-methylated DNA. Both carry "
            "T7 promoters, so the two branches are pooled and linearly amplified together.")
-CAVEAT = ("<b>Scope.</b> This page models the explicitly printed 2020 split-barcode example, not an established 2019 experiment-to-oligo allocation. Exact first-cycle PCR geometry, T7 initiation register and run-specific sequencing-primer setup remain unassigned. Candidate other RT products and RNA/DNA carryover are inferred; no observed abundance or complete physical removal is claimed. ""<b>Published concentration inconsistency.</b> The 2020 randomhexRT mix table (PMC7779467 JATS878–884) lists a 20 µM primer stock and 13.33 mM final concentration. Dilution cannot raise that stock concentration; the intended unit remains unverified. This model assigns no corrected reaction concentration. "
+CAVEAT = ("<b>Scope.</b> This page models the explicitly printed 2020 split-barcode example, not an established 2019 experiment-to-oligo allocation. The local first-copy states follow the published primers in the same PCR mix. Insert bodies, the exact T7 initiation register and run-specific sequencing-primer setup remain symbolic or unassigned. Candidate other RT products and RNA/DNA carryover are inferred; no observed abundance or complete physical removal is claimed. ""<b>Published concentration inconsistency.</b> The 2020 randomhexRT mix table (PMC7779467 JATS878–884) lists a 20 µM primer stock and 13.33 mM final concentration. Dilution cannot raise that stock concentration; the intended unit remains unverified. This model assigns no corrected reaction concentration. "
           "<b>Published barcode-example discrepancy.</b> The 2020 Reagents, DamID adapter example prints TGCATATG in its top/bottom oligos and names that barcode in prose (PMC7779467 JATS284–288), but the following split-layout example repeats NNN-GATG-NNN-TCAT from the RNA primer. The model follows the printed DamID oligos, NNN-TGCA-NNN-TATG; the repeated prose example appears copied from the RNA branch and is not used as a second DamID variant. "
           "<b>Published read-label discrepancy.</b> Markodimitraki et al. 2020, Introduction/Overview (PMC7779467 JATS61), assigns transcript sequence to R1 and transcript identifiers to R2. Its data-processing instructions (JATS1102, CEL-Seq2 read processing) instead use R2 for transcript alignment, agreeing with Rooijers et al. 2019, Methods, Demultiplexing (PMC6609448 JATS113). This model follows the latter assignment: RNA R1 carries identifiers and RNA R2 supplies the transcript. The overview labels appear reversed; the precise custom run configuration remains to be checked. "
           "<b>Adapter branch shown:</b> the six-base fork and split 8-nt barcode below "
@@ -245,7 +245,7 @@ def _arna(branch):
            _umi(branch + " UMI part 2"),
            _barcode(branch + " barcode part 2", RNA_BC2 if branch == "RNA" else DNA_BC2, branch + "_cell")]
     parts = [Segment(branch + " RA5", RA5.replace("T", "U"), placeholder=True), *ids,
-             *([Segment("copied poly(U)25", "U" * 25, placeholder=True), Segment("copied anchoring V", "V", placeholder=True)] if branch == "RNA" else [Segment("restored GAUC", "GAUC", placeholder=True)]),
+             *([Segment("copied poly(U)25", "U" * 25, placeholder=True), Segment("copied anchoring V", "V", placeholder=True, bottom="B")] if branch == "RNA" else [Segment("restored GAUC", "GAUC", placeholder=True)]),
              Segment(branch + " payload", "[transcript-derived aRNA]" if branch == "RNA" else "[GATC-derived aRNA]", placeholder=True)]
     sc.strand(branch + " aRNA", parts, label=branch + " aRNA (representative identifier-bearing region)")
     sc.footer("RNA copy of DNA sequence only; the ligated adapter phosphate does not become an RNA sequence modification.", branch + " aRNA")
@@ -283,21 +283,21 @@ def _native_cdna():
         # Reverse-transcribed identifier orientation is reverse-complemented.
         parts = [Segment(branch + " randomhexRT tail", RANDOMHEX_TAIL),
                  Segment(branch + " random primer N6", "NNNNNN", placeholder=True),
-                 Segment(branch + " copied payload", "[copied aRNA fragment]", placeholder=True),
-                 *([Segment("copied anchoring B", "B", placeholder=True), Segment("copied poly(A)25", "A" * 25)] if branch == "RNA" else [Segment("copied GATC", "GATC")]),
+                 Segment(branch + " copied payload", "[transcript-derived insert]" if branch == "RNA" else "[DpnI genomic insert]", placeholder=True),
+                 *([Segment("copied anchoring B", "B", placeholder=True, bottom="V"), Segment("copied poly(A)25", "A" * 25)] if branch == "RNA" else [Segment("copied GATC", "GATC")]),
                  _barcode(branch + " copied barcode part 2", revcomp(bc2), branch + "_cell"),
                  _umi(branch + " copied UMI part 2"),
                  _barcode(branch + " copied barcode part 1", revcomp(bc1), branch + "_cell"),
                  _umi(branch + " copied UMI part 1"),
                  Segment(branch + " copied RA5", revcomp(RA5))]
         sc.strand(branch + " ss cDNA", parts, label=branch + " identifier-bearing randomhexRT cDNA")
-    sc.footer("Two molecular populations in the same reaction. The first PCR cycle extends RP1 on these ss templates; a duplex precursor is not supplied.", "RNA ss cDNA")
+    sc.footer("Two molecular populations in the same reaction. RP1 can prime the copied RA5 region on each single-stranded template.", "RNA ss cDNA")
     return sc
 
 
 def _endpoint(branch, bc1, bc2):
     # RP1 anneals within RA5, leaving its CGATC suffix before identifiers. RPi
-    # initially anneals through randomhexRT's 21-base tail; its other bases are
+    # initially anneals through 21 bases of the copied randomhexRT tail; its other bases are
     # added by PCR, not pre-existing on the ss cDNA input.
     forward_overlap = next(n for n in range(min(len(RA5), len(RNA_PCR1)), 0, -1)
                            if RA5.startswith(RNA_PCR1[-n:]))
@@ -307,7 +307,7 @@ def _endpoint(branch, bc1, bc2):
         Segment("retained RA5 suffix", RA5[forward_overlap:]),
         _umi(branch + " UMI part 1"), _barcode(branch + " barcode part 1", bc1, branch + "_cell"),
         _umi(branch + " UMI part 2"), _barcode(branch + " barcode part 2", bc2, branch + "_cell"),
-        *([Segment("copied poly(dT)25", POLYT), Segment("copied anchoring V", "V", placeholder=True)] if branch == "RNA" else [Segment("restored GATC", "GATC")]),
+        *([Segment("copied poly(dT)25", POLYT), Segment("copied anchoring V", "V", placeholder=True, bottom="B")] if branch == "RNA" else [Segment("restored GATC", "GATC")]),
         Segment(branch + " insert", "[transcript-derived insert]" if branch == "RNA" else "[DpnI genomic insert]", placeholder=True),
         Segment("random hexamer copy", "NNNNNN", placeholder=True),
         Segment("RPi annealing arm reverse complement", revcomp(RNA_PCR_INDEX_ANNEAL), "r2"),
@@ -317,6 +317,74 @@ def _endpoint(branch, bc1, bc2):
 
 RNA = _endpoint("RNA", RNA_BC1, RNA_BC2)
 DNA = _endpoint("DamID", DNA_BC1, DNA_BC2)
+
+SAMPLE_FEATURE = feature("library_index", "sample_index", "fixed")
+RP1_PRIMER = Construct([
+    Segment("RP1 sequence", RNA_PCR1, "p5", note="3′-terminal phosphorothioate bond")
+], "RP1")
+RPI_PRIMER = Construct([
+    Segment("RPi P7", il.P7, "p7"),
+    Segment("RPi sample index", SAMPLE_INDEX, "cbc", feature=SAMPLE_FEATURE),
+    Segment("RPi annealing arm", RNA_PCR_INDEX_ANNEAL, "r2",
+            note="3′-terminal phosphorothioate bond"),
+], "RPi")
+
+
+def _tracked_strand(reference):
+    scene = Scene()
+    scene.strand("strand", list(reference), label=reference.name)
+    return scene
+
+
+def _index_branch(graph, native, key, library, rp1, rpi):
+    """Selected molecular states within the shared mixed indexing reaction."""
+    reference = Construct(native.segs, native.label)
+    overlap = len(RA5) - 5
+    first_copy = PrimerExtension(reference, RP1_PRIMER, overlap,
+                                  "Printed RP1 pairs to the copied RA5 window in the 2020 example.")
+    first_reference = first_copy.product(library.name + " — RP1 strand")
+    # The printed tail is 22 bases. RPi has a 21-base match within it.
+    reverse_copy = PrimerExtension(first_reference, RPI_PRIMER, 21,
+                                    "RPi pairs through 21 of the 22 copied randomhexRT tail bases.")
+    reverse_reference = reverse_copy.product(library.name + " — indexed RPi strand")
+    complete_copy = PrimerExtension(reverse_reference, RP1_PRIMER, len(RP1_PRIMER),
+                                     "The indexed reverse strand carries the full RP1 site.")
+    derived = complete_copy.product()
+    if not PrimerExtension.matches_reference(derived, library):
+        raise ValueError(f"{key} library reference differs from products of the checked local copies")
+
+    precursor = graph.product(key + "_ss", reference.name, MaterialKind.MOLECULAR,
+                              state=_tracked_strand(reference), chemical_state=reference)
+    outputs = (
+        (key + "_rp1_copy", "Extend RP1 on the single-stranded cDNA", rp1, first_copy, first_reference,
+         _tracked_strand(first_reference)),
+        (key + "_rpi_copy", "Extend indexed RPi on the newly copied randomhexRT handle", rpi, reverse_copy,
+         reverse_reference, _tracked_strand(reverse_reference)),
+        (key + "_duplex", "Copy the indexed strand to complete the duplex", rp1, complete_copy, derived,
+         _library_scene(library, native.name.split(" ", 1)[0])),
+    )
+    return precursor, outputs
+
+
+def _copy_index_branch(graph, precursor, outputs, enzyme, rp1, rpi, library):
+    current = precursor
+    for key, label, primer, geometry, reference, scene in outputs:
+        product = graph.product(key, reference.name, MaterialKind.MOLECULAR, state=scene, chemical_state=reference)
+        graph.react(key + "_extend", label + " in the shared indexing PCR mix",
+                    StepKind.EXTENSION, ((current, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                                         (enzyme, InputRole.CATALYST)), (product,), geometry=geometry, source=METHODS)
+        current = product
+    amplified = graph.product(current.id + "_amplified", library.name, MaterialKind.MOLECULAR,
+                              state=current.state, chemical_state=current.chemical_state)
+    graph.react(current.id + "_amplify", "Amplify this duplex class in the same indexing PCR",
+                StepKind.PCR, ((current, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
+                               (rpi, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
+                (amplified,), geometry=PCRGeometry.exact(
+                    library, PCRPrimer("RP1", RP1_PRIMER.top()), PCRPrimer("RPi", RPI_PRIMER.top()),
+                    statement="The full primer footprints are present in the derived representative duplex."),
+                source=METHODS)
+    return amplified
+
 # Exact sequencing-primer identity/custom run setup is not established in this
 # capped pass. Source read roles stay explicit; no standard TruSeq primers added.
 RP = DP = ()
@@ -411,18 +479,31 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "not consumed as if the complete eluate entered RT; detailed QC/remainder allocation deferred"))
     hexprimer = g.input("randomhex", "randomhexRT", MaterialKind.OLIGO, state=_oligo_scene("randomhexRT", RANDOMHEX_RT), source=REAGENTS)
     rt2 = g.input("rt2", "Superscript II; no correction assigned to published concentration inconsistency", MaterialKind.CATALYST, source=METHODS)
-    cdna_state = _mixed(_native_cdna(), aliquot.state, _candidate_cdna())
+    native = _native_cdna()
+    other_components = _mixed(aliquot.state, _candidate_cdna())
+    cdna_state = _mixed(native, other_components)
     cdna = g.product("cdna", "two single-stranded randomhexRT cDNA populations, same tube", MaterialKind.MOLECULAR, state=cdna_state, source=METHODS)
     g.react("randomhex_rt", "Reverse-transcribe fragmented aRNA; retain original RNA and candidate other cDNAs", StepKind.REVERSE_TRANSCRIPTION,
         ((aliquot, InputRole.TEMPLATE), (hexprimer, InputRole.STRUCTURAL), (rt2, InputRole.CATALYST)), (cdna,), source=METHODS)
-    p1 = g.input("rp1", "RP1 (terminal phosphorothioate)", MaterialKind.OLIGO, state=_oligo_scene("RP1", RNA_PCR1, mod3="terminal phosphorothioate"), source=REAGENTS)
-    pi = g.input("rpi", "RPi CGTGAT example (terminal phosphorothioate)", MaterialKind.OLIGO, state=_oligo_scene("RPi", RNA_PCR_INDEX, mod3="terminal phosphorothioate"), source=REAGENTS)
+    p1 = g.input("rp1", "RP1 (terminal phosphorothioate)", MaterialKind.OLIGO, state=_oligo_scene("RP1", RNA_PCR1, mod3="terminal phosphorothioate"), chemical_state=RP1_PRIMER, source=REAGENTS)
+    pi = g.input("rpi", "RPi CGTGAT example (terminal phosphorothioate)", MaterialKind.OLIGO, state=_oligo_scene("RPi", RNA_PCR_INDEX, mod3="terminal phosphorothioate"), chemical_state=RPI_PRIMER, source=REAGENTS)
     enzyme = g.input("pcr_mix", "NEBNext High-Fidelity PCR Master Mix", MaterialKind.CATALYST, source=METHODS)
-    product = g.product("indexed", "indexed mixed RNA/DamID molecular populations", MaterialKind.MOLECULAR,
-        state=_mixed(_library_scene(RNA, "RNA"), _library_scene(DNA, "DamID"), cdna_state), source=METHODS)
-    g.react("pcr", "Terminal indexing PCR on actual ss cDNA; first cycle creates opposite strand", StepKind.PCR,
-        ((cdna, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL), (pi, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
-        geometry=PCRGeometry.unavailable(cdna_state, reason="Actual incoming state is two ss cDNA populations. RP1 primes copied RA5; RPi initially matches only the 21-nt randomhexRT tail. Exact multi-population ss first-cycle geometry is not represented by this model; no pre-existing full RPi arm or duplex is asserted."), source=METHODS)
+    rna_seed, rna_steps = _index_branch(g, native.strands["RNA ss cDNA"], "rna", RNA, p1, pi)
+    dam_seed, dam_steps = _index_branch(g, native.strands["DamID ss cDNA"], "damid", DNA, p1, pi)
+    companion = g.product("pcr_companions", "Other cDNA and carried-through RNA/DNA classes",
+                          MaterialKind.MOLECULAR, state=other_components, source=METHODS)
+    g.react("pcr_input_classes", "Track the two ss cDNA classes and companions in one physical mix",
+            StepKind.GENERIC, ((cdna, InputRole.TEMPLATE),), (rna_seed, dam_seed, companion),
+            changes_molecule=False, source=METHODS)
+    rna_duplex = _copy_index_branch(g, rna_seed, rna_steps, enzyme, p1, pi, RNA)
+    dam_duplex = _copy_index_branch(g, dam_seed, dam_steps, enzyme, p1, pi, DNA)
+    product = g.product("indexed", "Indexed RNA and DamID molecules in the same reaction mixture",
+        MaterialKind.MOLECULAR,
+        state=_mixed(rna_duplex.state, dam_duplex.state, companion.state, native), source=METHODS)
+    g.react("pcr", "Account for co-resident products and unresolved companions after indexing PCR",
+            StepKind.GENERIC, ((rna_duplex, InputRole.TEMPLATE), (dam_duplex, InputRole.TEMPLATE),
+                               (companion, InputRole.TEMPLATE)), (product,),
+            changes_molecule=False, source=METHODS)
     final = _cleanup(g, product, "final_cleanup_1", "indexed library after first purification", "0.8 volume undiluted AMPure XP; two 80% ethanol washes")
     final = _cleanup(g, final, "final_cleanup_2", "indexed library after repeat purification", "repeat 0.8 volume undiluted AMPure XP purification; two 80% ethanol washes")
     # Material classes in one physical library, not a tube split.
@@ -442,6 +523,8 @@ def protocol_graph():
         "fragment_cleanup_beads", "rt2", "pcr_mix", "final_cleanup_1_beads", "final_cleanup_2_beads",
         "cel_rt_reaction", "second_strand", "deproteinize", "digest", "ligate_damid", "pool_wells",
         "pre_ivt_cleanup", "ivt", "arna_cleanup", "fragment", "fragment_cleanup", "allocate_rt",
-        "randomhex_rt", "pcr", "final_cleanup_1", "final_cleanup_2", "readout_classes",
+        "randomhex_rt", "pcr_input_classes", "pcr", "final_cleanup_1",
+        *(key + "_extend" for key, *_ in (*rna_steps, *dam_steps)),
+        "rna_duplex_amplify", "damid_duplex_amplify", "final_cleanup_2", "readout_classes",
         "rna_library", "damid_library"), METHODS)
     return g.require_publishable()

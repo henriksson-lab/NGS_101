@@ -7,7 +7,7 @@ from checks import Check
 from chemdraw import Construct,Scene,Segment,revcomp,feature
 from cohesive_assembly import CohesiveFragment,CircularCohesiveAssembly
 from assembly_geometry import StrandRetention,BridgedAssembly,OverlapExtension,NucleotideBoundary,pcr_product,DuplexEndState,ActivatedEndTransfer,LinearFivePrimeAssembly,CircularOverlapReference,DuplexPartition
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from protocol_graph import ProtocolGraph,Disposition,MaterialKind as K,InputRole as R,StepKind as S,MolecularRelation as M
 from chemistry_validation import Status,check_graph
 
@@ -197,6 +197,45 @@ def run(check):
     check('independent intended-reference check rejects duplicated overlaps',any(c.status is Status.CONTRADICTORY for c in check_graph(g)),True)
     g.materials['b']=replace(mb,state=None)
     check('unknown contributor remains unresolved rather than confirmed contradictory',any(c.status is Status.UNRESOLVED and c.question=='conditional circular reference' for c in check_graph(g)),True)
+
+    check.section('first copying on an explicit single strand')
+    payload = feature('fixture.first_copy_tag', 'umi', 'random')
+    template = Construct([Segment('opposite handle','GGTCAAGT'),
+                          Segment('variable tag','NNNN',placeholder=True,feature=payload),
+                          Segment('first landing','ACGTTGCA')])
+    primer = Construct([Segment('first primer','GGCGTGCAACGT')])
+    opposite = Construct([Segment('opposite primer','CATGGTCAAGT')])
+    extension = PrimerExtension(template, primer, 8, 'fixture first strand', template_mod3='block')
+    first = extension.product()
+    check('first copy carries the primer, variable tag and copied handle', first.top(),
+          'GGCGTGCAACGTNNNNACTTGACC')
+    degenerate = Construct([Segment('source handle','GGTCAAGT'),
+                            Segment('anchor','B',placeholder=True,bottom='V'),
+                            Segment('first landing','ACGTTGCA')])
+    degenerate_first = PrimerExtension(degenerate, primer, 8, 'explicit ambiguity').product()
+    degenerate_second = PrimerExtension(degenerate_first, opposite, 8, 'copy ambiguity again').product()
+    check('successive copies preserve the declared B/V relation',
+          [(part.top, part.bottom) for part in degenerate_second if part.placeholder], [('B','V')])
+    check('first copy preserves structured identifiers', next(s.feature for s in first if s.feature), payload)
+    check.raises('opposite primer cannot bind the original physical strand',
+                 lambda: PrimerExtension(template, opposite, 8, 'wrong initiating strand'))
+    check('opposite primer binds the copied handle', PrimerExtension(first, opposite, 8, 'second strand').site(),
+          (len(first)-8, len(first)))
+    check('checked annealing rows show the template 3′ block',
+          any('block' in row.plain() for row in extension.rows()), True)
+    g = ProtocolGraph('first-copy fixture', authority='fixture', required_output=Disposition.CONSTRUCT)
+    source = g.input('source','one physical strand',K.MOLECULAR,state=template,primary=True)
+    oligo = g.input('oligo','first primer',K.OLIGO,state=primer)
+    enzyme = g.input('enzyme','polymerase',K.CATALYST)
+    copy = g.product('copy','copied strand',K.MOLECULAR,state=first)
+    g.react('extend','copy first strand',S.EXTENSION,((source,R.TEMPLATE),(oligo,R.STRUCTURAL),(enzyme,R.CATALYST)),
+            (copy,),geometry=extension)
+    g.constructed(copy,'fixture')
+    g.declare_reviewed_scope(('source','oligo','enzyme','extend','copy'),'fixture')
+    check('publication accepts a checked first copy',g.publication_problems(),[])
+    g.materials['copy'] = replace(copy,state=Construct([Segment('substituted output','ACGT')]))
+    check('publication rejects an unrelated first-copy output',
+          any('no output preserves the primer' in issue for issue in g.publication_problems()), True)
 
     check.section('reference partition accounting independent of nuclease chemistry')
     parent=Construct((Segment('parent','ACGTCAGTGCTA'),))

@@ -181,15 +181,57 @@ def insert_placeholder(n: int) -> str:
     return "X" * (n - 6) + "...XXX"
 
 
-def ligated_rna(insert_nt: int = TYPICAL_MIRNA_NT) -> Construct:
-    """Small RNA after both ligations: RA5 + UMI + CA + insert + RA3. Single-stranded."""
-    return Construct([
+def ra5_parts():
+    return [
         _seg("RA5", RA5_HANDLE, "r1"),
         _seg("UMI", RA5_UMI_BASE * RA5_UMI_LEN, "umi", placeholder=True),
         _seg("CA", RA5_LINKER, "tso"),
-        _seg("small RNA", insert_placeholder(insert_nt), None, placeholder=True),
-        _seg("RA3", RA3, "r2"),
-    ], name="ligated small RNA")
+    ]
+
+
+def small_rna_segment(insert_nt: int) -> Segment:
+    return _seg("small RNA", insert_placeholder(insert_nt), None, placeholder=True)
+
+
+def ra3_segment() -> Segment:
+    return _seg("RA3", RA3, "r2")
+
+
+def ligated_rna(insert_nt: int = TYPICAL_MIRNA_NT) -> Construct:
+    """Representative ligated strand, with a symbolic small-RNA insert."""
+    return Construct([*ra5_parts(), small_rna_segment(insert_nt), ra3_segment()],
+                     name="ligated small RNA")
+
+
+def rna_ligation(*, add_ra5: bool):
+    """Build the ligation-ready ends and the joined strand from the same parts."""
+    rna = small_rna_segment(TYPICAL_MIRNA_NT)
+    ra3 = ra3_segment()
+    ready = Scene()
+    if add_ra5:
+        left, right = ra5_parts(), [rna, ra3]
+        ready.strand("RA5 adapter", left, mod5="NH2", mod3="OH")
+        ready.strand("RA3-ligated RNA", right, mod5="phosphate", mod3="ddC")
+        adapter = ("RA5 adapter", "CA", "3-prime", "RA5 3′ hydroxyl")
+        substrate = ("RA3-ligated RNA", "small RNA", "5-prime", "RNA 5′ phosphate")
+        statement = "RNA ligase 1 joins the RNA 5′ phosphate to the RA5 3′ hydroxyl."
+    else:
+        left, right = [rna], [ra3]
+        ready.strand("RA3 adapter", right, mod5="rApp", mod3="ddC")
+        ready.strand("small RNA", left, mod3="OH")
+        adapter = ("RA3 adapter", "RA3", "5-prime", "RA3 5′ preadenylated end")
+        substrate = ("small RNA", "small RNA", "3-prime", "RNA 3′ hydroxyl")
+        statement = "Truncated RNA ligase 2 joins the RA3 5′ end to an accessible RNA 3′ hydroxyl."
+    for owner, (strand, segment, polarity, label) in (
+        ("adapter", adapter), ("substrate", substrate),
+    ):
+        ready.ligation_end(strand, segment, kind="single-strand", polarity=polarity,
+                           owner=owner, text=label)
+    joined = Scene()
+    joined.strand("ligated RNA", [*left, *right], mod5="NH2" if add_ra5 else "", mod3="ddC")
+    joined.junction("ligated RNA", left[-1].name, right[0].name, "new phosphodiester bond")
+    joined.labels("ligated RNA")
+    return AdapterLigationGeometry.known("single-strand", ready, statement=statement), joined
 
 
 def free_ra3_rtp_duplex() -> Scene:
@@ -294,13 +336,14 @@ def protocol_graph():
                 ((rna,InputRole.TEMPLATE),(mask,InputRole.STRUCTURAL)),(masked,))
     ra3=graph.input("ra3","pre-adenylated, 3′-blocked RA3 adapter",MaterialKind.ADAPTER)
     rnl2=graph.input("rnl2","T4 RNA ligase 2 truncated KQ",MaterialKind.CATALYST)
-    lig3=graph.product("ligated_3p","RA3-ligated small RNA",MaterialKind.MOLECULAR)
+    ra3_geometry, joined_ra3 = rna_ligation(add_ra5=False)
+    lig3=graph.product("ligated_3p","RA3-ligated small RNA",MaterialKind.MOLECULAR,
+                       state=joined_ra3)
     free_ra3=graph.product("free_ra3","unligated RA3 adapter",MaterialKind.MOLECULAR)
     graph.react("ligate_3p","Ligate RA3 to accessible RNA 3′ ends",StepKind.LIGATION,
                 ((masked,InputRole.TEMPLATE),(ra3,InputRole.STRUCTURAL),
                  (rnl2,InputRole.CATALYST)),(lig3,free_ra3),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "This is a pre-adenylated single-strand RNA ligation; no duplex overhang exists."))
+                geometry=ra3_geometry)
     rtp=graph.input("rtp","biotin-blocked RTP oligo",MaterialKind.OLIGO)
     deadenylase=graph.input("deadenylase","5′ deadenylase",MaterialKind.CATALYST)
     deadenylated=graph.product("deadenylated_ra3","deadenylated free RA3–RTP duplex",
@@ -317,13 +360,13 @@ def protocol_graph():
     graph.discard(adapter_waste,"unligated 3′ adapter is enzymatically destroyed")
     ra5=graph.input("ra5","UMI-bearing RA5 adapter",MaterialKind.ADAPTER)
     rnl1=graph.input("rnl1","T4 RNA ligase 1",MaterialKind.CATALYST)
+    ra5_geometry, joined_ra5 = rna_ligation(add_ra5=True)
     doubly=graph.product("doubly_ligated","RA5/RA3-ligated small RNA",MaterialKind.MOLECULAR,
-                         state=ligated_rna())
+                         state=joined_ra5, chemical_state=ligated_rna())
     graph.react("ligate_5p","Ligate the UMI-bearing RA5 adapter",StepKind.LIGATION,
                 ((lig3,InputRole.TEMPLATE),(ra5,InputRole.STRUCTURAL),
                  (rnl1,InputRole.CATALYST)),(doubly,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "This is a single-strand RNA ligation; no duplex overhang exists."))
+                geometry=ra5_geometry)
     rt=graph.input("reverse_transcriptase","SuperScript II reverse transcriptase",
                    MaterialKind.CATALYST)
     cdna=graph.product("cdna","small-RNA first-strand cDNA",MaterialKind.MOLECULAR)

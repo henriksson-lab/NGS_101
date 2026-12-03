@@ -99,6 +99,43 @@ def y_adapter_geometry():
         "cohesive", sc, lo_sc,
         statement="Ramani et al. Supplementary Spreadsheet 1 prints the complete SeqShort_BC1 HI/LO pair and its modifications; BC1 is representative of 96 Y adapters.")
 
+def indexed_end_geometry(round_number):
+    """Check the conserved ligating overlap seen across the workbook variants."""
+    scene = Scene()
+    adapter_body = Segment("indexed adapter", "[indexed adapter]", placeholder=True)
+    genomic_body = Segment("genomic flank", "[genomic flank]", placeholder=True)
+    if round_number == 1:
+        adapter_tip = Segment("bridge GATC", BRIDGE_F_A1[:4], "me")
+        substrate_tip = Segment("DpnII GATC", DPNII.site, "me")
+        scene.strand("bridge", [adapter_tip, adapter_body], label="BC1 bridge, ligating end")
+        scene.anneal("recipient", [substrate_tip, genomic_body], to="bridge",
+                     pair=(substrate_tip.name, adapter_tip.name),
+                     label="DpnII end", mod5="phosphate")
+        polarity = "5-prime"
+        adapter = "bridge"
+        statement = ("Every MKVII_F/R pair in Supplementary Spreadsheet 1 has the same "
+                     "5′ GATC bridge end. The window shows the overlap with a DpnII "
+                     "recipient; the well-specific index is outside the window.")
+    else:
+        adapter_tip = Segment("Y-adapter dT", Y_HI_A1[-1], "me")
+        substrate_tip = Segment("insert dA", "A", "me")
+        scene.strand("Y adapter", [adapter_body, adapter_tip],
+                     label="BC2 Y adapter, ligating end", mod3="phosphorothioate")
+        scene.anneal("recipient", [genomic_body, substrate_tip], to="Y adapter",
+                     pair=(substrate_tip.name, adapter_tip.name), label="dA-tailed end")
+        polarity = "3-prime"
+        adapter = "Y adapter"
+        statement = ("Every SeqShort_HI/LO pair in Supplementary Spreadsheet 1 has the "
+                     "same 3′ dT end. The window shows the overlap with the dA-tailed "
+                     "recipient from Supplementary Methods steps 9–11.")
+    scene.ligation_end(adapter, adapter_tip.name, kind="cohesive", polarity=polarity,
+                       text=f"adapter {adapter_tip.name}")
+    scene.ligation_end("recipient", substrate_tip.name, kind="cohesive", polarity=polarity,
+                       owner="substrate", text=f"recipient {substrate_tip.name}")
+    return AdapterLigationGeometry.known("cohesive", scene, statement=statement)
+
+
+
 def adapter_workflow():
     start=Scene.duplex([Segment("DpnII fragment", "X"*20+"GATC", placeholder=True)],label="DpnII-digested chromatin")
     w=Workflow(MolecularState("DpnII restriction ends",tuple(start.rows())))
@@ -165,11 +202,15 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.CATALYST)
     bridged = graph.product("bridged", "first-round indexed restriction fragments",
                             MaterialKind.MOLECULAR)
+    round1_end = indexed_end_geometry(1)
+    a1_bridge = bridge_adapter_geometry()
     graph.react("ligate_bridge", "Ligate biotinylated BC1 bridge adaptors",
                 StepKind.LIGATION,
                 ((round1, InputRole.TEMPLATE), (bridge, InputRole.STRUCTURAL),
                  (bridge_ligase, InputRole.CATALYST)), (bridged,),
-                geometry=bridge_adapter_geometry())
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", *round1_end.scenes, *a1_bridge.scenes,
+                    statement=a1_bridge.statement + " " + round1_end.statement))
     other_bridges = graph.input("other_bridges", "the other 95 indexed bridge duplexes",
                                 MaterialKind.ADAPTER, inferred=True,
                                 source=source + " Supplementary Data lists all 96 members")
@@ -180,8 +221,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((other_round1, InputRole.TEMPLATE),
                  (other_bridges, InputRole.STRUCTURAL),
                  (bridge_ligase, InputRole.CATALYST)), (other_bridged,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The A1 duplex is drawn as the representative; the other 95 indexed duplexes are not assembled in this model."))
+                geometry=round1_end)
 
     pool_condition = graph.input("pool_condition", "pool intact first-round nuclei",
                                  MaterialKind.CONDITION)
@@ -275,11 +315,15 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.CATALYST)
     adapter_ligated = graph.product("adapter_ligated", "BC2-tagged contact DNA",
                                     MaterialKind.MOLECULAR)
+    round2_end = indexed_end_geometry(2)
+    a1_y = y_adapter_geometry()
     graph.react("ligate_y_adapter", "Ligate second-round indexed Y adaptors",
                 StepKind.LIGATION,
                 ((tailed_wells[0], InputRole.TEMPLATE), (y_adapter, InputRole.STRUCTURAL),
                  (y_ligase, InputRole.CATALYST)), (adapter_ligated,),
-                geometry=y_adapter_geometry())
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", *round2_end.scenes, *a1_y.scenes,
+                    statement=a1_y.statement + " " + round2_end.statement))
     other_y_adapters = graph.input("other_y_adapters", "the other 95 indexed Y duplexes",
                                    MaterialKind.ADAPTER, inferred=True,
                                    source=source + " Supplementary Data lists all 96 members")
@@ -290,8 +334,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((tailed_wells[1], InputRole.TEMPLATE),
                  (other_y_adapters, InputRole.STRUCTURAL),
                  (y_ligase, InputRole.CATALYST)), (other_ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The A1 Y duplex is drawn as the representative; the other 95 indexed duplexes are not assembled in this model."))
+                geometry=round2_end)
 
     pool2_condition = graph.input("pool2_condition", "pool second-round wells",
                                   MaterialKind.CONDITION)

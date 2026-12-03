@@ -1,12 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Segment, feature
+from chemdraw import Construct, Row, Scene, Segment, feature
 import seqprimers as sp
 from sprite import CompositeIdentifier, ligation_round_rows
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from interaction_capture import FixedMolecularComplex
 
@@ -36,7 +36,7 @@ TITLE="scSPRITE — cell and spatial-complex barcoding"
 NOTES="01_scsprite.html"
 SOURCE='Defining source (published version): Arrastia et al., <a href="https://doi.org/10.1038/s41587-021-00998-1"><i>Nature Biotechnology</i> (2022)</a>, Methods; the catalogue directory is named for the superseded <a href="https://doi.org/10.1101/2020.08.11.242081">bioRxiv preprint (2020)</a>.'
 SUMMARY="Three split-pool ligations barcode intact nuclei; after selecting individual nuclei and fragmenting chromatin, three more rounds extend the same molecules with a spatial-cluster barcode."
-CAVEAT="The first three tag parts identify the cell and participate again in the full six-part spatial-cluster identifier. The original SPRITE Supplementary Table S5 prints the DPM, Odd, Even and Terminal oligo families; the scSPRITE authors' read parser lists all 96 Y barcode strings, which match the older Terminal Bottom barcodes. The complete scSPRITE Y-even ligation oligo and PCR primer pair are not assembled here. The displayed endpoint is a logical tag-order model with unknown physical lengths, adapters and sequencing entry; no TruSeq shell or exact barcode-cycle coordinates are inferred. Source-scope discrepancy: the author pipeline's embedded tag_layout.png shows a five-part DPM–Odd–Even–Odd–Y chain, whereas the published Methods specify six scSPRITE parts. This model follows the scSPRITE Methods; the embedded image's experimental scope remains unassigned."
+CAVEAT="The first three tag parts identify the cell and participate again in the full six-part spatial-cluster identifier. The original SPRITE Supplementary Table S5 prints the DPM, Odd, Even and Terminal oligo families; the scSPRITE authors' read parser lists all 96 Y barcode strings, which match the older Terminal Bottom barcodes. The first five joins show source-qualified local end windows. The DPM-to-Odd window preserves the spacer-blocked opposing strand. The inherited SPRITE guide §3.1 calls the genomic dA overhang 5′ in prose, while its diagram places the matching DPM dT at 3′. For scSPRITE, the published dA-tailing reaction supports the inferred 3′ genomic dA shown here. The complete scSPRITE Y-even ligation oligo and PCR primer pair remain unassigned. The displayed endpoint is a logical tag-order model with unknown physical lengths, adapters and sequencing entry; no TruSeq shell or exact barcode-cycle coordinates are inferred. Source-scope discrepancy: the author pipeline's embedded tag_layout.png shows a five-part DPM–Odd–Even–Odd–Y chain, whereas the published Methods specify six scSPRITE parts. This model follows the scSPRITE Methods; the embedded image's experimental scope remains unassigned."
 TAGS,IDENTIFIERS=single_cell_barcode()
 # This is a logical identifier model, not a reconstructed physical library.
 # Do not acquire a TruSeq shell or exact cycle spans from a family helper.
@@ -66,6 +66,54 @@ def sections(): return [
 
 PUBLISHED="Arrastia et al., Nature Biotechnology 40:64–73 (2022), doi:10.1038/s41587-021-00998-1 (PMC11588347 author manuscript), Methods"
 
+# Quoted terminal substrings from original SPRITE Table S5, representative well 1.
+_DPM_GENOMIC = "T"  # DPM6bot1 3′ end (Table S5 plus 2018 guide §3.1)
+_DPM_OUT = "TGACTTG"  # DPM6bot1 5′ tip
+_ODD_IN, _ODD_OUT = "CAAGTCA", "GACAACT"  # Odd2Top1 / Odd2Bo1 5′ tips
+_EVEN_IN, _EVEN_OUT = "AGTTGTC", "TGACTTG"  # Even2Top1 / Even2Bo1 5′ tips
+_END_SOURCE = ("Arrastia et al. Methods cite the original SPRITE tags. Ligating ends "
+               "use representative Table S5 ordering oligos and the 2018 SPRITE guide §3.1–3.2.")
+
+
+def local_tag_join(recipient, adapter, recipient_tip, adapter_tip, *, dpm_to_odd=False,
+                   polarity="5-prime"):
+    recipient_body = Segment(recipient, f"[{recipient}]", placeholder=True)
+    adapter_body = Segment(adapter, f"[{adapter}]", placeholder=True)
+    incoming = Segment(adapter + " overhang", adapter_tip)
+    outgoing = Segment(recipient + " overhang", recipient_tip, inferred=polarity == "3-prime")
+    ready = Scene()
+    if polarity == "3-prime":
+        ready.strand("incoming", [adapter_body, incoming], label=adapter + " 3′ tip")
+        ready.anneal("recipient", [recipient_body, outgoing], to="incoming",
+                     pair=(outgoing.name, incoming.name), label=recipient + " 3′ tip")
+    else:
+        ready.strand("incoming", [incoming, adapter_body], label=adapter + " 5′P tip", mod5="phosphate")
+        ready.anneal("recipient", [outgoing, recipient_body], to="incoming",
+                     pair=(outgoing.name, incoming.name), label=recipient + " 5′P tip",
+                     mod5="phosphate")
+    ready.ligation_end("incoming", incoming.name, kind="cohesive", polarity=polarity,
+                       text=adapter + " ligating overhang")
+    ready.ligation_end("recipient", outgoing.name, kind="cohesive", polarity=polarity,
+                       owner="substrate", text=recipient + " matching overhang")
+    product = Scene()
+    if polarity == "3-prime":
+        parts = [recipient_body, outgoing, adapter_body]
+        junction = (outgoing.name, adapter_body.name)
+        label = "Genomic 3′ dA to DPM 5′P"
+    elif dpm_to_odd:
+        parts = [adapter_body, outgoing, recipient_body]
+        junction = (adapter_body.name, outgoing.name)
+        label = "Odd 3′OH to DPM 5′P; opposing DPM strand has a 3′ spacer"
+    else:
+        parts = [recipient_body, incoming, adapter_body]
+        junction = (recipient_body.name, incoming.name)
+        label = recipient + " 3′OH to " + adapter + " 5′P"
+    product.strand("joined", parts, label="Selected continuous product strand")
+    product.junction("joined", *junction, text=label)
+    return ready, product
+
+
+
 def protocol_graph():
  source=PUBLISHED
  graph=ProtocolGraph("scSPRITE",authority=source)
@@ -94,6 +142,10 @@ def protocol_graph():
                       MaterialKind.BIOLOGICAL)
  graph.react("da_tail","dA-tail the blunt fragments in nuclei",StepKind.TAILING,
              ((digested,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,))
+ genomic_dpm, genomic_dpm_product = local_tag_join("genomic flank", "DPM", "A", _DPM_GENOMIC,
+                                                    polarity="3-prime")
+ dpm_odd, dpm_odd_product = local_tag_join("DPM", "Odd", _DPM_OUT, _ODD_IN, dpm_to_odd=True)
+ odd_even, odd_even_product = local_tag_join("Odd", "Even", _ODD_OUT, _EVEN_IN)
  cell_tags=graph.input("cell_tags","DPM, Odd and Even tag plates (2.4 µl of 45 µM per well; tags of the original SPRITE paper)",
                        MaterialKind.ADAPTER)
  ligase=graph.input("ligase","Instant Sticky-end Ligase Master Mix + Quick Ligase Buffer + 1,2-propanediol, 20 °C",
@@ -104,8 +156,12 @@ def protocol_graph():
              StepKind.LIGATION,
              ((tailed,InputRole.TEMPLATE),(cell_tags,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(cell_barcoded,),
-             geometry=AdapterLigationGeometry.unavailable(
-                 "The Methods cite the original SPRITE paper for the DPM/Odd/Even tags; their ligation-ready ends are not assembled in this model."))
+             geometry=AdapterLigationGeometry.known("cohesive", genomic_dpm, dpm_odd, odd_even,
+                                                     statement=_END_SOURCE + " INFERRED — the genomic dA tip is shown at 3′ from the published dA-tailing reaction."))
+ graph.annotate(DetailView(cell_barcoded.id, "Selected local strand junctions in the cell barcode",
+                           "INFERRED — sequence windows follow their checked end overlaps; the original spacer blocks the opposing DPM–Odd bond.",
+                           state=[*genomic_dpm_product.rows(), Row(), *dpm_odd_product.rows(),
+                                  Row(), *odd_even_product.rows()]))
  mesh=graph.input("mesh_filter","10 µm pluriStrainer mesh",MaterialKind.SELECTION)
  filtered=graph.product("filtered_nuclei","filtered single nuclei",MaterialKind.BIOLOGICAL)
  clumps=graph.product("nucleus_clumps","nucleus aggregates retained by the mesh",MaterialKind.WASTE)
@@ -138,16 +194,29 @@ def protocol_graph():
              ((complexes,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
              (immobilized,uncaptured))
  graph.discard(uncaptured,"removed on the magnet with the flow-through and washes")
- spatial_tags=graph.input("spatial_tags","Odd, Even and Y-even tag plates (2.4 µl of 4.5 µM per well)",
+ even_odd, even_odd_product = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
+ spatial_tags=graph.input("spatial_tags","Odd and Even spatial-tag plates (2.4 µl of 4.5 µM per well)",
+                          MaterialKind.ADAPTER)
+ internal_tagged=graph.product("internal_spatial_tags","complexes carrying the two internal spatial tags",
+                               MaterialKind.MOLECULAR)
+ graph.react("spatial_tag_ligation","Add Odd and Even spatial tags in two on-bead split-pool ligations (60 min each; stop, pool, wash)",
+             StepKind.LIGATION,
+             ((immobilized,InputRole.TEMPLATE),(spatial_tags,InputRole.STRUCTURAL),
+              (ligase,InputRole.CATALYST)),(internal_tagged,),
+             geometry=AdapterLigationGeometry.known("cohesive", even_odd, odd_even, statement=_END_SOURCE))
+ graph.annotate(DetailView(internal_tagged.id, "Selected local junctions for the two internal spatial tags",
+                           "INFERRED — these strand windows follow the checked conserved overlaps.",
+                           state=[*even_odd_product.rows(), Row(), *odd_even_product.rows()]))
+ terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER)
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
                           MaterialKind.MOLECULAR)
- graph.react("spatial_tag_ligation","Three on-bead split-pool ligations (60 min each; RLT2+ stop, pool, M2 washes)",
+ graph.react("terminal_tag_ligation","Add Y-even in the final on-bead split-pool ligation (60 min; stop, pool, wash)",
              StepKind.LIGATION,
-             ((immobilized,InputRole.TEMPLATE),(spatial_tags,InputRole.STRUCTURAL),
+             ((internal_tagged,InputRole.TEMPLATE),(terminal_tag,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(six_tagged,),
              geometry=AdapterLigationGeometry.unavailable(
-                 "The Methods cite the original SPRITE protocol for spatial tagging; the Odd/Even/Y-even ligation-ready ends are not assembled in this model."))
+                 "The terminal tag is added to an Even-tagged molecule. The parser Y strings establish a barcode set; the physical Y-even ligating strand remains unassigned."))
  reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight (ten tubes)",
                       MaterialKind.CONDITION)
  released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR)

@@ -252,20 +252,9 @@ def step_mask() -> str:
             The mask is species-specific: the published one is for human and mouse."""))
 
 
-def scene_lig3() -> Scene:
-    """Three separate single strands -- nothing pairs, so each starts at column 0."""
-    sc = Scene()
-    sc.strand("small RNA", [seg("small RNA", INSERT, None, placeholder=True)],
-              mod5="p", mod3="OH")
-    sc.strand("+ RA3", [seg("RA3", sm.RA3, "r2")], mod5="rApp", mod3="ddC")
-    sc.strand("= ligated", [seg("small RNA", INSERT, None, placeholder=True),
-                            seg("RA3", sm.RA3, "r2")], mod5="p", mod3="ddC")
-    sc.junction("= ligated", "small RNA", "RA3")
-    return sc
-
-
 def step_lig3() -> str:
-    p = panel(scene_lig3().rows(), cls="long",
+    geometry, product = sm.rna_ligation(add_ra5=False)
+    p = panel([*geometry.rows(), *product.rows()], cls="long",
         caption="(3) T4 RNA ligase 2 truncated KQ, 8% PEG8000, 30 C for 6 h then 4 C "
                 "overnight. No ATP in the reaction. The adapter's rApp is the donor; the "
                 "small RNA's 3'-OH is the acceptor.")
@@ -319,21 +308,9 @@ def step_digest() -> str:
             and as the reverse primer of PCR&nbsp;1."""))
 
 
-def scene_lig5() -> Scene:
-    sc = Scene()
-    ra5 = [seg("RA5", sm.RA5_HANDLE, "r1"), seg("UMI", UMI, "umi", placeholder=True),
-           seg("CA", sm.RA5_LINKER, "tso")]
-    acc = [seg("small RNA", INSERT, None, placeholder=True), seg("RA3", sm.RA3, "r2")]
-    sc.strand("RA5", ra5, mod5="NH2", mod3="OH")
-    sc.strand("+ acceptor", acc, mod5="p", mod3="ddC")
-    sc.strand("= ligated", ra5 + acc, mod5="NH2", mod3="ddC")
-    sc.junction("= ligated", "CA", "small RNA")
-    sc.labels("= ligated")
-    return sc
-
-
 def step_lig5() -> str:
-    p = panel(scene_lig5().rows(), cls="long",
+    geometry, product = sm.rna_ligation(add_ra5=True)
+    p = panel([*geometry.rows(), *product.rows()], cls="long",
         caption="(5) T4 RNA ligase 1 with ATP, 37 C for 1 h. RA5's 5' end is blocked, its "
                 "3'-OH is free, and the acceptor needs a 5'-phosphate.")
     return ("<h3>(4) Ligation of the 5' adapter &mdash; and with it the UMI</h3>\n" + p

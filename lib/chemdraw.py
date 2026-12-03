@@ -793,6 +793,14 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                 getattr(geometry, "action_label", "Present adapter and substrate ends"),
                 workflow.current, ready, getattr(geometry, "statement", "")))
             workflow.current = ready
+        if step.kind is StepKind.EXTENSION and geometry is not None:
+            from pcr import PrimerExtension
+
+            if isinstance(geometry, PrimerExtension):
+                ready = MolecularState("Primer annealed to the single strand", tuple(geometry.rows()))
+                workflow.reactions.append(Reaction("Anneal the primer", workflow.current, ready,
+                                                   geometry.statement))
+                workflow.current = ready
         reagents = [graph.materials[p.material].label for p in step.inputs
                     if p.role is not InputRole.TEMPLATE]
         notes = [("Inputs: " + "; ".join(reagents))] if reagents else []

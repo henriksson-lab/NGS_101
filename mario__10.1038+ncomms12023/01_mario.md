@@ -93,3 +93,16 @@ the printed ES-1 primer and labels the intended phosphate-removal outcome inferr
 This pass does not accept any missing-information claim. Deferred targets include
 linked predecessor/vendor/software sources, other sample branches, actual
 3′phosphatase identity, read lengths and native PCR/restriction/recovery proof.
+
+## Checked RNA ends and first PCR copies
+
+The published Methods specify the linker's 3′ hydroxyl joining an RNA
+5′ phosphate and the preadenylated RT adapter joining an accessible RNA
+3′ hydroxyl. The graph shows the two reactive end pairs and marks each
+product junction. The RNA fragments stay symbolic.
+
+The Methods sections “Relinearization” and “First PCR pre-amplification
+and size selection” describe the BamHI-reopened cDNA and print DP5 and
+DP3. DP5 first binds the reopened cDNA. DP3 then binds the new copy.
+The resulting duplex has both inward-facing sites in the same PCR mix.
+The later DSN treatment leaves the native surviving templates unresolved.

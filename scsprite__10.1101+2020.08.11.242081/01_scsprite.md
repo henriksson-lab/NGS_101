@@ -120,3 +120,25 @@ identified reads and do not establish additional library oligos. The
 new original pipeline files and figure have two independently attributed
 readings in the source review. A fresh independent linked-inventory closure
 is still pending; no publication-absence claim is accepted.
+
+## Local ligation audit
+
+The published Methods, “In-nuclei DNA barcoding” and
+“Spatial barcoding/complex-specific barcoding” (PMC11588347 text lines
+157–185), establish the sequence of operations and cite the original SPRITE
+tags. The representative Plate6-A1/DPM6bot1, Odd2Top1/Odd2Bo1 and
+Even2Top1/Even2Bo1 ordering rows in SPRITE Supplementary Table S5 establish
+the tips. The authors’ 2018 SPRITE guide §3.1–3.2 establishes end orientation
+and the DPM 3′ spacer. The guide prose calls the genomic dA end 5′, while its
+diagram and ligation description place the DPM dT at 3′. For scSPRITE the
+published Methods specify the dA-tailing reaction. The local view uses 3′
+genomic dA inferred from that reaction and the complementary DPM 3′ dT.
+The site checks pair those bases and the complementary seven-base tips
+at the DPM→Odd, Odd→Even and Even→Odd joins. Selected single-strand product
+windows mark the derived bonds. The DPM spacer blocks the opposing bond
+at DPM→Odd.
+
+The 2018 guide describes two classes of terminal tag and draws the one
+that joins Odd (§3.3). The scSPRITE Y-even read strings identify a barcode
+set. The physical Y-even ordering strand and the library PCR sites
+remain open, so the final Y-even operation has its own source limitation.

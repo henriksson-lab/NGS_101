@@ -669,6 +669,11 @@ class ProtocolGraph:
         elif step.kind in {StepKind.EXTENSION, StepKind.TAILING}:
             need(InputRole.TEMPLATE, "needs a substrate")
             need(InputRole.CATALYST, "needs an enzyme")
+            if step.kind is StepKind.EXTENSION and step.geometry is not None:
+                from pcr import PrimerExtension
+
+                if isinstance(step.geometry, PrimerExtension):
+                    step.geometry.validate_inputs(self, step)
         elif step.kind in {StepKind.END_REPAIR, StepKind.PHOSPHORYLATION,
                            StepKind.DEPHOSPHORYLATION}:
             need(InputRole.TEMPLATE, "needs a substrate")
@@ -900,6 +905,15 @@ class ProtocolGraph:
         for step in self.steps.values():
             if not any(self._downstream_terminals(out) for out in step.outputs):
                 problems.append(f"step {step.id!r} does not reach a terminal outcome")
+            if step.kind is StepKind.EXTENSION and step.geometry is not None:
+                from pcr import PrimerExtension
+
+                if isinstance(step.geometry, PrimerExtension):
+                    try:
+                        step.geometry.validate_inputs(self, step)
+                        step.geometry.validate_outputs(self, step)
+                    except ValueError as exc:
+                        problems.append(f"primer extension {step.id!r}: {exc}")
             if step.kind is StepKind.GENERIC and step.changes_molecule:
                 problems.append(f"construct-changing step {step.id!r} has generic chemistry")
             if not step.source.strip():

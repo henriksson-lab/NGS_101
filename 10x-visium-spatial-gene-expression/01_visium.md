@@ -25,7 +25,7 @@ The spatial coordinate is installed during reverse transcription, before cDNA le
 
 - Slide attachment chemistry and the strand left on the slide are not printed in CG000239 Rev F.
 - qPCR is represented as a consumed 1 µL analytical aliquot with its cycle-selection role; its complete fluorescence/threshold reaction is outside the native graph.
-- Native first-cycle PCR geometry remains unassigned for the inferred released single strand and the forked adapter-ligated precursor. Printed oligos and source intermediate patterns are explicit; they do not establish validator coverage of these substrates.
+- First-cycle geometry for the cDNA amplification after KOH transfer remains unassigned. The Rev F sample-index PCR now derives a representative route from the printed fork, as described below.
 
 ## 5. Native graph migration, 2026-10-18
 
@@ -55,3 +55,11 @@ The page displays both named exports with revision and scope. SpatialVDJ selects
 RevA and checks phase, identifier widths and its known universal primer sites. State
 copying preserves features and uncertainty; a successful handoff is not evidence
 that every upstream biochemical reaction has been validated.
+
+## Rev F sample-index PCR fork audit
+
+🟢 CG000239 Rev F §4.5, p. 56, gives one thermal program with the i5/i7 primer pair and a common Amp Mix. Appendix p. 71 prints the native ligation product, the two primer patterns, and the final indexed duplex. The native cDNA duplex carries a long Read 2 arm on one strand and a short adapter stem on the other. The primer scraper was rerun and the p. 71 drawing and printed strands checked in the original.
+
+🟡 The two separated strands support different first copies in the same PCR. The i5 primer uses a 13-base 3′ footprint on the short-arm parent and produces a copy ending at the short stem. The i7 primer uses its entire 21-base footprint on the long-arm parent. Copying that i7-extended strand with i5 yields the full indexed top strand. A further i7 copy yields the complementary indexed strand. Both derived strands are checked against the Appendix product, including the spatial barcode, UMI, and sample-index positions. The graph treats these as molecular states within one thermal program, with later fate unassigned for the short-arm first-copy class.
+
+The transcript, spot barcode, UMI, and selected TT-well bases stay symbolic. This derivation covers the printed barcode-bearing class. Other fragments, PCR yield, pre-fragmentation WTA first-cycle geometry, and the separately owned Rev A export remain outside this audit.

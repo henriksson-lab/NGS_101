@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_handoff import export_material
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -17,7 +17,7 @@ SUMMARY = "Array-bound oligo-dT captures local RNA, installing spatial barcode a
 CAVEAT = ("INFERRED — KOH-released strand identity: the guide prints both cDNA strands but does not "
           "establish the slide attachment chemistry. The model follows transfer of the complementary "
           "second strand. Printed oligo/library patterns are known; individual spot, UMI and index "
-          "members vary. Fragment classes and native PCR binding geometry remain bounded below.")
+          "members vary. The inferred index-copy states follow the printed fork through one sample-index PCR program. Fragment classes and pre-fragmentation PCR geometry remain bounded below.")
 SLIDE_READ1 = il.TRUSEQ_READ1[-22:]
 TSO = "AAGCAGTGGTATCAACGCAGAGTACATrGrGrG"
 SECOND_STRAND_PRIMER = "AAGCAGTGGTATCAACGCAGAG"
@@ -88,12 +88,13 @@ def pre_index_parts():
 
 
 def pre_index_scene():
-    # Source p71 ligation product has a long top arm and only the short adapter
-    # strand below it. It has no P5, P7 or sample index before index PCR.
+    # Rev F Appendix p71 shows a full cDNA duplex with unequal adapter arms.
     sc = Scene(); sc.strand("top", pre_index_parts(), label="adapter-ligated cDNA, before indexing")
     bottom = [Segment("bottom adapter stem", ADAPTER_BOTTOM[:-1], "r2"), Segment("bottom dT junction", "T"),
               *reversed_parts([*capture_parts(), Segment("captured cDNA", "X"*24, placeholder=True, note="Variable transcript; glyph count is drawing width, not length")])]
-    sc.anneal("bottom", bottom, to="top", pair=("bottom adapter stem", "adapter paired stem"), label="source short adapter strand")
+    # The guide prints the reciprocal B/V classes. Keep both when a strand is copied.
+    bottom = [replace(s, bottom="V") if s.name == "anchoring V complement" else s for s in bottom]
+    sc.anneal("bottom", bottom, to="top", pair=("bottom adapter stem", "adapter paired stem"), label="cDNA strand with short adapter arm")
     sc.junction("top", "dA junction", "adapter paired stem", "adapter ligation")
     return sc
 
@@ -106,6 +107,65 @@ def index_primer(which):
     return Construct([Segment("P7 arm", INDEX_I7_PREFIX, "p7"),
         Segment("i7", "N"*10, "cbc", placeholder=True, length_bp=10, feature=I7_FEATURE),
         Segment("i7 3′ footprint", INDEX_I7_SUFFIX, "r2")], name="TT i7 primer")
+
+
+def _index_copy(graph, key, template, primer, polymerase, footprint, label, scope, *, duplex=None):
+    geometry = PrimerExtension(template.chemical_state, primer.state, footprint, scope)
+    copy = geometry.product(label)
+    state = duplex if duplex is not None else molecule(label, tuple(replace(s, inferred=True) for s in copy))
+    product = graph.product(key + "_product", label, MaterialKind.MOLECULAR,
+                            state=state, chemical_state=copy)
+    graph.react(key, label, StepKind.EXTENSION,
+                ((template, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (product,), geometry=geometry)
+    return product
+
+
+def _index_amplification(graph, native, forward, reverse, polymerase):
+    location = "CG000239 Rev F §4.5 and Appendix p71"
+    denaturation = graph.input("index_heat", "Initial 98 °C for 45 s in the sample-index PCR",
+                               MaterialKind.CONDITION, source=location)
+    strands = []
+    for side, label in (("top", "long Read 2 arm"), ("bottom", "short adapter arm")):
+        con = Construct(native.state.strands[side].segs, name=f"Native strand with {label}")
+        strands.append(graph.product("index_" + side, con.name, MaterialKind.MOLECULAR,
+                                      state=molecule(con.name, tuple(con)), chemical_state=con))
+    top, bottom = strands
+    graph.react("index_denature", "Denature the native fork in the sample-index PCR", StepKind.STRAND_SEPARATION,
+                ((native, InputRole.TEMPLATE), (denaturation, InputRole.CONDITION)), strands)
+    short_copy = _index_copy(graph, "index_i5_short", bottom, forward, polymerase, 13,
+                             "INFERRED — first i5 copy ends at the short adapter stem",
+                             location + " supports 13 paired bases at the i5 primer's 3′ end.")
+    if revcomp(INDEX_I7_SUFFIX) in short_copy.chemical_state.top():
+        raise ValueError("The starter copied from the short arm must lack the full i7 footprint")
+    graph.mark_terminal(Terminal(short_copy.id, Disposition.UNRESOLVED,
+                      "This first copy ends before the full i7 primer site; its later fate in the PCR mixture is unassigned."))
+    first_i7 = _index_copy(graph, "index_i7_first", top, reverse, polymerase, len(INDEX_I7_SUFFIX),
+                           "INFERRED — i7 copies the native long-arm strand",
+                           location + " gives the full i7 footprint on the native long-arm strand.")
+    full_i5 = _index_copy(graph, "index_i5_second", first_i7, forward, polymerase, 13,
+                          "INFERRED — i5 copies the i7-extended strand",
+                          location + " gives the shared 13-base i5 footprint; copying now retains the i7 tail.")
+    duplex = Scene.duplex(list(FINAL_LIBRARY), label="Rev F indexed product pattern")
+    full_i7 = _index_copy(graph, "index_i7_complete", full_i5, reverse, polymerase, len(INDEX_I7_SUFFIX),
+                          "INFERRED — i7 copies the fully indexed top strand",
+                          location + " gives the i7 footprint retained on the copied strand.", duplex=duplex)
+    for actual, expected in ((full_i5.chemical_state, duplex.strands["top"].segs),
+                             (full_i7.chemical_state, duplex.strands["bottom"].segs)):
+        if not PrimerExtension.matches_reference(actual, Construct(expected)):
+            raise ValueError("The derived indexed strand must retain the Rev F p71 product sequence and feature positions")
+    indexed = graph.product("visium_amplified", "sample-indexed Visium PCR product",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("visium_pcr", "Amplify the indexed duplex in the same thermal program", StepKind.PCR,
+                ((full_i7, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,),
+                geometry=PCRGeometry.exact(
+                    FINAL_LIBRARY, PCRPrimer(forward.label, forward.state.top(), 13),
+                    PCRPrimer(reverse.label, reverse.state.top(), len(INDEX_I7_SUFFIX)),
+                    statement=location + " supports inward primer binding on the derived indexed duplex."))
+    graph.annotate(DetailView(short_copy.id, "First copy from the short adapter strand",
+                       "INFERRED — i5 installs its tail on this strand. The copied short adapter stem lacks the full i7 footprint. The strand’s later fate in the PCR mixture remains unassigned."))
+    return indexed
 
 
 def final_library():
@@ -204,18 +264,15 @@ def protocol_graph():
     forward=g.input("visium_forward","Dual Index TT i5 primer pattern",MaterialKind.OLIGO,state=index_primer("i5"),source=SOURCE+" Appendix p71")
     reverse=g.input("visium_reverse","Dual Index TT i7 primer pattern",MaterialKind.OLIGO,state=index_primer("i7"),source=SOURCE+" Appendix p71")
     pol=g.input("visium_polymerase","Step4.5 Amp Mix; cycles input-dependent per guide table",MaterialKind.CATALYST)
-    indexed=g.product("visium_amplified","sample-indexed Visium PCR product",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    g.react("visium_pcr","Add P5/P7 and both10-base sample indexes by PCR",StepKind.PCR,
-            ((ligclean,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(indexed,),
-            geometry=PCRGeometry.unavailable(ligclean.state,reason="Actual input is the source pre-index forked molecule, without P5/P7/indexes. "
-                "Both printed primer patterns are supplied; native fork/first-cycle binding geometry is not implemented by the duplex PCR validator."))
+    indexed=_index_amplification(g,ligclean,forward,reverse,pol)
     library=_cleanup(g,"index_size_select",indexed,"Step4.6 double-sided SPRIselect0.6X/0.8X;35 µL elution",final=True,double=True)
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",
         "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","wta_forward","wta_reverse","wta_polymerase","wta",
         "cdna_cleanup_beads","cdna_cleanup","fragmentation","fragment","endprep","end_prep","frag_size_select_beads","frag_size_select",
-        "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_forward","visium_reverse","visium_polymerase","visium_pcr",
+        "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_forward","visium_reverse","visium_polymerase",
+        "index_heat","index_denature","index_i5_short","index_i7_first","index_i5_second","index_i7_complete","visium_pcr",
         "index_size_select_beads","index_size_select","index_size_select_product"),SOURCE)
     g.annotate(DetailView("reverse_transcribe","Slide-primer docking","Sequence pattern is printed; slide attachment chemistry remains unassigned.",state=capture_scene()))
     g.require_publishable()

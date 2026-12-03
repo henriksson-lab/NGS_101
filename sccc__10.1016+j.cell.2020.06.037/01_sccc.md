@@ -101,3 +101,9 @@ PCR limitation scenes use incoming templates. Linear-DNA digestion does not itse
 establish physical disposal of all hydrolysis products, so their later partition
 remains unresolved. The ownership migration supplies no full chemistry validation
 or accepted missing-information conclusion.
+
+## Local ligation pilot
+
+🟡 The published Table S4 oligos pair over a 12-base core and leave one 3′ T on P5. The terminal C*T notation records a phosphorothioate bond. The source A-tailed fragment class provides the complementary end. The derived local product shows the fragment dA 3′ hydroxyl joined to the printed P7 5′ phosphate. The P5 strand remains paired and reciprocal sealing is conditional on a fragment 5′ phosphate. The checked originals leave that recipient end unassigned.
+
+Reviewed the published Methods XML text lines 232–234, publisher Supplementary Table S4 PDF page 6, and the author library protocol 10.17504/protocols.io.xwifpce steps 30–31 and 55–58. The pilot resolves one local adapter end. Exact sheared-fragment coordinates, full product occupancy at both ends, and whole-template PCR geometry remain open.

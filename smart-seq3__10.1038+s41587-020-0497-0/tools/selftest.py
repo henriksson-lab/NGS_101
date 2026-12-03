@@ -20,4 +20,16 @@ if have(c,t):
  c('native protected forward primer',p.FWD[:-3]+p.FWD[-3]+'*'+p.FWD[-2]+'*'+p.FWD[-1] in text,True)
  c('native protected reverse primer',p.REV[:-3]+p.REV[-3]+'*'+p.REV[-2]+'*'+p.REV[-1] in text,True)
 
+g = p.protocol_graph()
+first = g.steps['preamp_copy_tso']
+second = g.steps['preamp_copy_dt']
+pcr = g.steps['preamp']
+c('native forward primer pairs across all 19 TSO handle bases', first.geometry.anneal_nt, 19)
+c('the first copy supplies the second extension template', second.inputs[0].material, first.outputs[0])
+c('the second copy supplies the later asymmetric PCR template', pcr.inputs[0].material, second.outputs[0])
+c('copied cDNA retains the same eight-base transcript UMI on both strands',
+  [[(part.feature, len(part)) for part in strand if part.feature]
+   for strand in (p.FORWARD_COPY, p.REVERSE_COPY)],
+  [[(p.UMI, 8)], [(p.UMI, 8)]])
+
 c.report()

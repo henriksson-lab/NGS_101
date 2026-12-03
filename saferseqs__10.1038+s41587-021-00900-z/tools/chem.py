@@ -4,12 +4,11 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from batch_ngs import duplex_fragment, seg
-from chemdraw import Construct, MolecularState, Segment, Workflow, feature, revcomp
+from batch_ngs import seg
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from molecular_consensus import CopiedDuplexUID
 
 TITLE = "SaferSeqS — copied duplex UID with strand-specific enrichment"
 NOTES = "01_saferseqs.html"
@@ -24,7 +23,9 @@ CAVEAT = ("Supplementary Table 7 publishes the adapters, PCR shells and custom s
           "and a representative index. The main endpoint is the product of the Table 7 "
           "<i>Crick</i> primer set; the Table 7 <i>Watson</i> product is drawn separately. "
           "The Methods name the strands and read orientation the other way round (see the "
-          "source-discrepancy notice).")
+          "source-discrepancy notice). INFERRED — the local duplex views derive pairing and "
+          "copied bases from the published oligos. The genomic sequence and the other fragment "
+          "end are schematic.")
 
 UID = feature("saferseqs_duplex_uid", "umi", "random", group="duplex_uid", part="shared")
 I5 = feature("saferseqs_i5", "sample_index", "unknown")
@@ -114,26 +115,79 @@ SEQUENCING_INTRO = ("Supplementary Table 7 says the custom read, index and Read 
 SEQUENCING_UNAVAILABLE = ""
 
 
-def workflow():
-    chemistry = CopiedDuplexUID(14)
-    w = Workflow(MolecularState("End-repaired genomic fragment",
-                                tuple(duplex_fragment("blunt dephosphorylated DNA").rows())))
-    uid_end = AdapterLigationGeometry.unavailable(
-        "Supplementary Table 7 publishes both adapter oligos, but their two-ended placement "
-        "on the genomic duplex is not yet encoded as an exact ligation geometry.")
-    w.ligate_adapter("Ligate the UID-bearing 3′ adapter", uid_end,
-            chemistry.three_prime_adapter().rows(), name="3′-adapter-ligated duplex",
-            note="The adapter is installed at the two 3′ fragment ends after dephosphorylation and blunting.")
-    five_prime_end = AdapterLigationGeometry.unavailable(
-        "Supplementary Table 7 publishes the 5′ adapter, but its two-ended placement on the "
-        "genomic duplex is not yet encoded as an exact ligation geometry.")
-    w.ligate_adapter("Extend the UID and ligate the 5′ adapter", five_prime_end,
-            chemistry.copied_barcode().rows(), name="duplex-barcoded library",
-            note="Extension copies one random UID into both strands before redundant amplification.")
-    w.react("Partition into Watson- and Crick-specific hemi-nested PCRs",
-            chemistry.strand_families().rows(), name="oriented target families",
-            note="A second nested PCR adds sample indices and further target specificity.")
-    return w
+# Supplementary Note, "Library construction", Fig. 1a and Supplementary Table 7.
+ADAPTER_LANDING = "AGATCGGA"
+ADAPTER_DISTAL = "AGAGCACACGTCTGAACTCCAGTC"
+BLOCKING_OLIGO = "GCCGUCGUUUUAT"  # terminal T is the printed /33dT/
+
+
+def uid_installation_scenes():
+    """Show one selected fragment end, with the original 3′ end at right."""
+    genomic = seg("original fragment", "X" * 22, placeholder=True)
+    opposite = seg("opposite fragment strand", "X" * 22, placeholder=True)
+    constant = Segment("3′ adapter constant", ADAPTER_CONSTANT, "umi")
+    uid = seg("original random UID", "N" * 14, "umi", placeholder=True, feature=UID)
+    landing = Segment("5′ adapter landing site", ADAPTER_LANDING, "r1")
+    distal = Segment("distal 3′ adapter arm", ADAPTER_DISTAL, "r2")
+    blocker = Segment("blocking oligo", BLOCKING_OLIGO, inferred=True)
+    adapter = [constant, uid, landing, distal]
+
+    substrate = Scene()
+    substrate.strand("original", [genomic], mod3="OH")
+    substrate.anneal("opposite", [opposite], to="original",
+                     pair=(opposite.name, genomic.name), mod5="OH")
+    substrate.ligation_end("original", genomic.name, kind="blunt", polarity="3-prime",
+                           owner="substrate", text="selected genomic 3′-OH")
+
+    reagent = Scene()
+    reagent.strand("oligo #1", adapter, mod5="P", mod3="/3SpC3/")
+    reagent.anneal("oligo #2", [blocker], to="oligo #1",
+                  pair=(blocker.name, constant.name), mod3="/33dT/")
+    reagent.ligation_end("oligo #1", constant.name, kind="blunt", polarity="5-prime",
+                         text="adapter 5′ phosphate at duplex end")
+
+    ligated = Scene()
+    ligated.strand("original plus adapter", [genomic, *adapter], mod3="/3SpC3/")
+    ligated.anneal("opposite", [opposite], to="original plus adapter",
+                   pair=(opposite.name, genomic.name), mod5="OH")
+    ligated.anneal("oligo #2", [blocker], to="original plus adapter",
+                   pair=(blocker.name, constant.name), mod3="/33dT/")
+    ligated.junction("original plus adapter", genomic.name, constant.name,
+                     "genomic 3′ end to adapter 5′ end")
+
+    primer = Scene()
+    primer.strand("5′ adapter", [Segment("5′ adapter", il.TRUSEQ_READ1, "r1")])
+    paired_primer = Segment("5′ adapter terminal landing segment",
+                            il.TRUSEQ_READ1[-len(ADAPTER_LANDING):], "r1")
+    primer_tail = Segment("5′ adapter unpaired arm",
+                          il.TRUSEQ_READ1[:-len(ADAPTER_LANDING)], "r1")
+    uid_copy = seg("complementary UID", "N" * 14, "umi",
+                   placeholder=True, feature=UID)
+    constant_copy = Segment("copied adapter constant", revcomp(ADAPTER_CONSTANT),
+                            "umi", inferred=True)
+    extended_adapter = [primer_tail, paired_primer, uid_copy, constant_copy]
+
+    copied = Scene()
+    copied.strand("original plus adapter", [genomic, *adapter], mod3="/3SpC3/")
+    copied.anneal("opposite", [opposite], to="original plus adapter",
+                  pair=(opposite.name, genomic.name))
+    copied.anneal("extended 5′ adapter", extended_adapter, to="original plus adapter",
+                  pair=(paired_primer.name, landing.name), unpaired=(primer_tail.name,))
+    copied.mark("extended 5′ adapter", constant_copy.name,
+                "extended 3′ end reaches the original opposite strand’s 5′ end")
+
+    sealed = Scene()
+    sealed.strand("original plus adapter", [genomic, *adapter], mod3="/3SpC3/")
+    sealed.anneal("opposite plus copied adapter", [*extended_adapter, opposite],
+                  to="original plus adapter", pair=(paired_primer.name, landing.name),
+                  unpaired=(primer_tail.name,))
+    sealed.junction("opposite plus copied adapter", constant_copy.name, opposite.name,
+                    "extended adapter 3′ end to original strand’s 5′ end")
+    return substrate, reagent, ligated, primer, copied, sealed
+
+
+def _state(name: str, scene: Scene) -> MolecularState:
+    return MolecularState(name, tuple(scene.rows()))
 
 
 def oligos():
@@ -161,7 +215,6 @@ from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
-from molecular_consensus import uid_segment
 
 def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                     primers: tuple = (), read_uses: dict | None = None,
@@ -169,9 +222,9 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                     watson_read_uses: dict | None = None) -> ProtocolGraph:
     graph = ProtocolGraph("SaferSeqS — copied duplex UID with strand-specific enrichment",
                           authority=authority)
-    dna = graph.input("genomic_dna", "end-repaired genomic duplex DNA",
+    dna = graph.input("genomic_dna", "genomic duplex DNA",
                       MaterialKind.BIOLOGICAL,
-                      state=molecule("end-repaired genomic DNA", (role("original Watson strand"),
+                      state=molecule("genomic DNA", (role("original Watson strand"),
                                                                    role("original Crick strand"))),
                       primary=True)
     user = graph.input("user_enzyme", "USER enzyme (NEB M5505L, 3 U, 15 min 37 °C)",
@@ -181,54 +234,61 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
     graph.react("user_pretreat", "Pretreat DNA with USER enzyme to excise uracils",
                 StepKind.DIGESTION,
                 ((dna, InputRole.TEMPLATE), (user, InputRole.CATALYST)), (excised,))
+    substrate, reagent, ligated, primer, copied_end, sealed_end = uid_installation_scenes()
     phosphatase = graph.input("phosphatase", "Accel-NGS 2S end-repair 1/2 reagents",
                               MaterialKind.CATALYST)
     dephosphorylated = graph.product("dephosphorylated", "blunt dephosphorylated duplex DNA",
-                                    MaterialKind.MOLECULAR, state=dna.state)
+                                    MaterialKind.MOLECULAR,
+                                    state=_state("blunt genomic fragment end", substrate))
     graph.react("dephosphorylate", "Accel-NGS 2S end repair 1 and 2: dephosphorylate and repair fragment ends (2.0× and 1.8× SPRI)",
                 StepKind.DEPHOSPHORYLATION,
                 ((excised, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
                 (dephosphorylated,))
     uid_adapter = graph.input("uid_adapter", "custom 50 µM random-UID-bearing 3-prime adapter (replaces kit Y2)",
-                              MaterialKind.ADAPTER,
+                              MaterialKind.ADAPTER, state=_state("paired 3′ adapter", reagent),
                               source=authority + " Supplementary Table 7")
     ligase3 = graph.input("three_prime_ligase", "3-prime adapter ligase",
                           MaterialKind.CATALYST)
     uid_ligated = graph.product("uid_ligated", "3-prime UID-adapter-ligated duplex",
-                                MaterialKind.MOLECULAR, state=CopiedDuplexUID(14).three_prime_adapter())
+                                MaterialKind.MOLECULAR, state=_state("one adapter strand ligated", ligated))
     graph.react("ligate_uid", "Ligation 1: ligate the UID-bearing 3-prime adapter (1.2× SPRI)",
                 StepKind.LIGATION,
                 ((dephosphorylated, InputRole.TEMPLATE), (uid_adapter, InputRole.STRUCTURAL),
                  (ligase3, InputRole.CATALYST)), (uid_ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The published oligo pair is transcribed on the protocol page; its "
-                    "two-ended placement on the genomic duplex is not yet encoded as an exact geometry."))
+                geometry=AdapterLigationGeometry.known(
+                    "blunt", substrate, reagent,
+                    statement="INFERRED — Table 7 oligo #2 pairs through the 5′ end of "
+                    "oligo #1. The Supplementary Note identifies the genomic 3′ end as the "
+                    "ligation site. The adapter’s random UID follows its constant segment."))
     extension = graph.input("extension_polymerase", "UID-copying DNA polymerase",
                             MaterialKind.CATALYST)
     udg = graph.input("udg", "uracil DNA glycosylase (degrades 3-prime Adapter Oligo #2)",
                       MaterialKind.CATALYST,
                       source=authority + " Supplementary Note, Library construction")
-    copied = graph.product("uid_copied", "duplex with the UID copied into both strands",
-                           MaterialKind.MOLECULAR, state=CopiedDuplexUID(14).copied_barcode())
-    graph.react("copy_uid", "Ligation 2 (concerted): extend the annealed 5-prime adapter through the UID while UDG degrades the blocking oligo",
-                StepKind.EXTENSION,
-                ((uid_ligated, InputRole.TEMPLATE), (extension, InputRole.CATALYST),
-                 (udg, InputRole.CATALYST)),
-                (copied,))
-    five_adapter = graph.input("five_prime_adapter", "custom 42 µM 5-prime adapter (replaces kit B2)",
-                               MaterialKind.ADAPTER,
+    five_adapter = graph.input("five_prime_adapter",
+                               "custom 42 µM 5-prime adapter (replaces kit B2)",
+                               MaterialKind.ADAPTER, state=_state("5′ adapter primer", primer),
                                source=authority + " Supplementary Table 7")
+    copied = graph.product("uid_copied", "duplex UID copied up to the local nick",
+                           MaterialKind.MOLECULAR,
+                           state=_state("inferred copied end before sealing", copied_end))
+    graph.react("copy_uid", "INFERRED — Ligation 2 copy phase: the 5′ adapter primes on "
+                "the 8-base landing site and copies N14 and the constant segment as UDG "
+                "degrades the blocking oligo",
+                StepKind.EXTENSION,
+                ((uid_ligated, InputRole.TEMPLATE), (five_adapter, InputRole.STRUCTURAL),
+                 (extension, InputRole.CATALYST), (udg, InputRole.CATALYST)), (copied,))
     ligase5 = graph.input("five_prime_ligase", "5-prime adapter ligase",
                           MaterialKind.CATALYST)
     sealed = graph.product("sealed", "duplex-barcoded library precursor",
-                           MaterialKind.MOLECULAR, state=copied.state)
-    graph.react("ligate_five_prime", "Ligation 2 (concerted): seal the extended 5-prime adapter to the 5-prime fragment end (1.05× SPRI)",
-                StepKind.LIGATION,
-                ((copied, InputRole.TEMPLATE), (five_adapter, InputRole.STRUCTURAL),
-                 (ligase5, InputRole.CATALYST)), (sealed,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The published 5-prime adapter is transcribed on the protocol page; its "
-                    "two-ended placement on the genomic duplex is not yet encoded as an exact geometry."))
+                           MaterialKind.MOLECULAR,
+                           state=_state("inferred sealed local duplex UID", sealed_end))
+    graph.react("ligate_five_prime", "INFERRED — Ligation 2 seal phase: ligate the copied "
+                "adapter to the original 5′ end (1.05× SPRI). The Supplementary Note reports "
+                "the bond in the same reaction as copying. Activation of the recipient 5′ "
+                "end remains unresolved in this model.",
+                StepKind.NICK_SEALING,
+                ((copied, InputRole.TEMPLATE), (ligase5, InputRole.CATALYST)), (sealed,))
     lib_primer1 = graph.input("library_primer_1", "Library amplification primer #1 (2 µM)",
                               MaterialKind.OLIGO, source=authority + " Supplementary Table 7")
     lib_primer2 = graph.input("library_primer_2", "Library amplification primer #2 (2 µM)",
@@ -243,8 +303,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                  (lib_primer2, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The library-amplification primers are transcribed, but the "
-                    "two-ended adapter geometry of the genomic library is not encoded."))
+                    sealed_end, reason="The local diagram resolves one end. The whole-fragment "
+                    "substrate and both primer placements are outside this model."))
     watson = graph.product("watson_template", "library aliquot for the Watson-specific PCR",
                            MaterialKind.MOLECULAR, state=sealed.state)
     crick = graph.product("crick_template", "library aliquot for the Crick-specific PCR",

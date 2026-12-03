@@ -112,7 +112,7 @@ def dna_window(con: Construct, start: int, end: int, *, prefix: str, whole_place
     return tuple(result)
 
 
-def pcr_product(geometry, forward: Construct, reverse: Construct, *, name: str) -> Construct:
+def pcr_product(geometry, forward: Construct, reverse: Construct, *, name: str, whole_placeholders: bool = False) -> Construct:
     """Reference amplicon from explicit primer polymers and inward binding sites.
 
     Untemplated terminal additions, error rates and PCR yield are not predicted.
@@ -122,7 +122,8 @@ def pcr_product(geometry, forward: Construct, reverse: Construct, *, name: str) 
         raise ValueError('amplicon derivation needs exact template and binding sites')
     if forward.top()!=geometry.forward.sequence or reverse.top()!=geometry.reverse.sequence:
         raise ValueError('primer polymers differ from the binding geometry')
-    middle=dna_window(geometry.template,geometry.forward_hit.end,geometry.reverse_hit.start,prefix='template: ')
+    middle=dna_window(geometry.template,geometry.forward_hit.end,geometry.reverse_hit.start,
+                      prefix='template: ', whole_placeholders=whole_placeholders)
     return Construct(tuple(replace(s,name='forward: '+s.name) for s in forward)+middle+
                      tuple(replace(s,name='reverse copy: '+s.name) for s in complement_segments(tuple(reverse))),name)
 

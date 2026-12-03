@@ -17,7 +17,7 @@ Padlock: `5′/Phos/GCTATTATGATGTCTCAGGUNNNNNNNNNNNNNNNAGAUCGGAAGAGCGTCGTGTAGGGA
 Ligation template/RCA primer: `CTGAGACATCATAATAGCGGACGATCATCCAGCACT`.
 Blocking oligo, original p11: `CTAGTGCTGGATGATCGTCCmUmUmUmUmU` (five 2′-O-methyl RNA bases).
 
-🟢 Literal padlock U characters and phosphate are preserved; the terminal blocker mU modifications are not silently changed to DNA dU. The helper retains one complete Ab1 ordering and its UMI, but the fixed proteinTag boundary is not assigned locally. The full forty-conjugate pool and antibody-specific proteinTag mapping remain unassembled. Main PCR names pba-fwd/rev, fwd-index/rev-index and library-fwd/rev are not automatically equated to the table's differently named Universal-primer/D-index rows. Table1 starred orderings are explicitly for the streptavidin validation and are not used for exosome PBA.
+🟢 Literal padlock U characters and phosphate are preserved; the terminal blocker mU modifications are not silently changed to DNA dU. The helper retains one complete Ab1 ordering, with its fixed proteinTag located from the published underlining and its random UMI. The full forty-conjugate pool and antibody-specific proteinTag mapping remain unassembled. Main PCR names pba-fwd/rev, fwd-index/rev-index and library-fwd/rev are not automatically equated to the table's differently named Universal-primer/D-index rows. Table1 starred orderings are explicitly for the streptavidin validation and are not used for exosome PBA.
 
 ## Order and physical provenance
 
@@ -45,3 +45,10 @@ The public page includes a preparation overview, known molecular components, rea
 🟢 Re-read published main Methods for separate RCA preparation, exosome capture, proximity extension and amplification. Visually inspected original SI1 Table1 pages10–11: its caption says proteinTag/sampleTag are underlined. Ab1 underlining identifies AACAATGG at bases23–30, before the eight-base moleculeTag. This original graphical evidence resolves the prior unassembled proteinTag boundary for Ab1 without assigning its antibody/pool membership. The blocker retains five terminal 2′-O-methyl U residues.
 
 🟡 Nine visible steps preserve independent reagent and exosome branches. Computed two-repeat RCA excerpts use source dUTP to show uracil-containing DNA, not RNA; finite repeat count and copied reporter flanks/stop remain inferred. UNG base removal and physical cleanup are distinct. Source bulk UNG/Phusion addition and downstream co-transferred catalyst limits remain explicit; no extra fresh enzyme or unverified PCR-name mapping is introduced. Five selected original-source oligo/modification guards complement the existing suite. This is a bounded presentation review, not complete source or reaction validation.
+
+
+## Local reporter copy
+
+🟡 Main Figure 1c and Methods “Preparation of RCA products” and “Proximity barcoding,” with published Supplementary Table 1 pages 10–11, support a local paired excerpt. The last 20 bases of the Ab1 3′ arm pair to the RCA copy of the padlock’s first 20 bases. The preceding Ab1 base remains beyond the shown template window. The adjacent 15-base complexTag is copied from that same RCA strand while the reporter retains its proteinTag and moleculeTag. The graph's extension consumes the washed reporter–RCA preparation and its visible steps use the paired and copied local states.
+
+Figure 1c also describes transfer of a standard amplification motif, and the Methods state that the blocker limits copying into the next repeat. The excerpt ends after the complexTag. It leaves the occupied blocker position, terminal copy boundary and complete PCR products unresolved. This focused review used the published main article and Supplementary Table 1 and makes no absence claim.

@@ -10,10 +10,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from assembly_geometry import pcr_product
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
@@ -76,26 +77,52 @@ def sensor_scene():
 
 SRO = Construct(sro_segments(), name="MQ barcode 1 SRO")
 
-FINAL_LIBRARY = Construct([
+REVERSE_P5 = Construct([Segment("Reverse P5 primer", ROUND1_REVERSE_P5, "r1")], "Reverse P5 primer")
+FORWARD_MQ = Construct([
+    Segment("Partial Read 2 handle", ROUND1_FORWARD_HANDLE, "r2"),
+    Segment("MQ binding stem", MQ_SRO_STEM),
+], "Forward MQ primer")
+I5_PRIMER = Construct([
     Segment("P5", il.P5, "p5"),
-    Segment("i5 index", "I" * 8, "cbc", placeholder=True, inferred=True, feature=I5_FEATURE),
-    Segment("round-1 reverse P5 primer / Read 1 site", ROUND1_REVERSE_P5 + "T", "r1"),
-    Segment("N5-7 complement", "N" * N_DRAWN, placeholder=True),
-    Segment("MQ barcode 1 (reverse complement)", revcomp(MQ_BARCODE_1), "cbc", feature=ANALYTE_BARCODE),
-    Segment("MQ SRO stem (reverse complement)", revcomp(MQ_SRO_STEM)),
-    Segment("round-1 forward handle (reverse complement)", revcomp(ROUND1_FORWARD_HANDLE), "r2"),
-    Segment("i7 index (reverse complement)", "I" * 8, "cbc", placeholder=True, inferred=True, feature=I7_FEATURE),
-    Segment("P7 reverse complement", il.P7_RC, "p7"),
-], name="smol-seq MQ barcode-1 library")
+    Segment("i5 index", "N" * 8, "cbc", placeholder=True, inferred=True, feature=I5_FEATURE),
+    Segment("i5 landing arm", ROUND2_I5_3PRIME, "r1"),
+], "Forward i5 primer")
+I7_PRIMER = Construct([
+    Segment("P7", il.P7, "p7"),
+    Segment("i7 index", "N" * 8, "cbc", placeholder=True, inferred=True, feature=I7_FEATURE),
+    Segment("i7 landing arm", ROUND2_I7_3PRIME, "r2"),
+], "Reverse i7 primer")
+
+FIRST_COPY = PrimerExtension(SRO, REVERSE_P5, len(SRO_P5_HANDLE) - 1,
+                             "Supplementary Data 1 puts the first copied A immediately 5′ of the paired footprint.")
+P5_COPY = FIRST_COPY.product("Reverse P5 copy of the SRO")
+SECOND_COPY = PrimerExtension(P5_COPY, FORWARD_MQ, len(MQ_SRO_STEM),
+                              "Forward MQ pairs to the copied SRO stem and contributes its Read 2 handle.")
+MQ_COPY = SECOND_COPY.product("Forward MQ copy with the new partial handle")
+COMPLETE_COPY = PrimerExtension(MQ_COPY, REVERSE_P5, len(REVERSE_P5),
+                                "The full Reverse P5 site is now present on the other strand.")
+ROUND1_LIBRARY = COMPLETE_COPY.product("Round-1 duplex with partial handles")
+ROUND1_GEOMETRY = PCRGeometry.exact(
+    ROUND1_LIBRARY, PCRPrimer("Reverse P5", REVERSE_P5.top()),
+    PCRPrimer("Forward MQ", FORWARD_MQ.top()),
+    statement="Both full primer sites are present after the partial handles are copied.")
+ROUND2_GEOMETRY = PCRGeometry.exact(
+    ROUND1_LIBRARY, PCRPrimer("Forward i5", I5_PRIMER.top(), len(ROUND2_I5_3PRIME)),
+    PCRPrimer("Reverse i7", I7_PRIMER.top(), len(ROUND2_I7_3PRIME)),
+    statement="The published 3′ arms land on the round-1 duplex. The symbolic index windows lie in 5′ tails.")
+FINAL_LIBRARY = pcr_product(ROUND2_GEOMETRY, I5_PRIMER, I7_PRIMER,
+                            name="smol-seq MQ barcode-1 library", whole_placeholders=True)
 
 SEQ_PRIMERS = sp.standard_primers(FINAL_LIBRARY, ("Read 1",))
 if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",)):
     raise ValueError("smol-seq final library: " + "; ".join(problems))
-# The round-2 primer 3' ends must land on the round-1 product they extend.
-for _p in (ROUND2_I5_3PRIME, ROUND2_I7_3PRIME):
-    _top = "".join(s.top for s in FINAL_LIBRARY)
-    if _p not in _top and revcomp(_p) not in _top:
-        raise ValueError(f"round-2 primer 3' end {_p} has no site on the round-1 product")
+
+
+def single_strand(reference):
+    scene = Scene()
+    scene.strand("copy", list(reference), label=reference.name)
+    return scene
+
 
 FINAL_CAPTION = ("INFERRED — 8-nt i5/i7 windows drawn; index lengths are not stated. MQ barcode-1 amplicon: "
                  "Read 1 crosses the N5–7 diversity bases, then the 8-nt analyte barcode and the MQ stem.")
@@ -117,21 +144,36 @@ def _library_prep(graph, sample, prefix, label, pcr1_cycles, primers):
     kit = graph.input(prefix + "_oligo_cleanup", "Monarch PCR & DNA cleanup kit (oligonucleotide protocol)",
                       MaterialKind.SELECTION)
     clean = graph.product(prefix + "_clean", f"purified {label} SRO pool with spike-ins", MaterialKind.MOLECULAR,
-                          chemical_state=SRO)
+                          state=single_strand(SRO), chemical_state=SRO)
     w0 = graph.product(prefix + "_oligo_cleanup_waste", "column flow-through and washes", MaterialKind.WASTE)
     graph.react(prefix + "_purify", f"Pool replicates, add spike-in controls and purify the {label} single-stranded SROs",
                 StepKind.CLEANUP, ((sample, InputRole.TEMPLATE), (kit, InputRole.SELECTION)), (clean, w0))
     graph.discard(w0, "column flow-through and washes")
-    r1 = graph.product(prefix + "_round1", f"{label} round-1 product with partial P5/P7 handles", MaterialKind.MOLECULAR,
-                       state=FINAL_LIBRARY, inferred=True)
-    graph.react(prefix + "_pcr1", f"Round-1 PCR adds partial P5/P7 handles ({pcr1_cycles} cycles)", StepKind.PCR,
-                ((clean, InputRole.TEMPLATE), (rev1, InputRole.STRUCTURAL), (fwd1, InputRole.STRUCTURAL),
-                 (pol, InputRole.CATALYST)), (r1,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY, reason="Round-1 product and full library are drawn as one final construct; the intermediate is not separately represented."))
+    first = graph.product(prefix + "_first_copy", "Reverse P5 copy", MaterialKind.MOLECULAR,
+                          state=single_strand(P5_COPY), chemical_state=P5_COPY)
+    graph.react(prefix + "_extend_p5", "Copy the released SRO from its Reverse P5 site",
+                StepKind.EXTENSION, ((clean, InputRole.TEMPLATE), (rev1, InputRole.STRUCTURAL),
+                                     (pol, InputRole.CATALYST)), (first,), geometry=FIRST_COPY)
+    second = graph.product(prefix + "_second_copy", "Forward MQ copy with the partial handle", MaterialKind.MOLECULAR,
+                           state=single_strand(MQ_COPY), chemical_state=MQ_COPY)
+    graph.react(prefix + "_extend_mq", "Copy from the newly available MQ stem site",
+                StepKind.EXTENSION, ((first, InputRole.TEMPLATE), (fwd1, InputRole.STRUCTURAL),
+                                     (pol, InputRole.CATALYST)), (second,), geometry=SECOND_COPY)
+    seed = graph.product(prefix + "_round1_seed", "Duplex carrying both round-1 partial handles",
+                         MaterialKind.MOLECULAR, state=ROUND1_LIBRARY)
+    graph.react(prefix + "_complete_round1", "Copy the partial handle onto the opposite strand",
+                StepKind.EXTENSION, ((second, InputRole.TEMPLATE), (rev1, InputRole.STRUCTURAL),
+                                     (pol, InputRole.CATALYST)), (seed,), geometry=COMPLETE_COPY)
+    r1 = graph.product(prefix + "_round1", f"{label} round-1 product with partial P5/P7 handles",
+                       MaterialKind.MOLECULAR, state=ROUND1_LIBRARY)
+    graph.react(prefix + "_pcr1", f"Accumulate partial-handle duplexes in the same round-1 program ({pcr1_cycles} cycles total)",
+                StepKind.PCR, ((seed, InputRole.TEMPLATE), (rev1, InputRole.STRUCTURAL),
+                               (fwd1, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+                (r1,), geometry=ROUND1_GEOMETRY)
     kit2 = graph.input(prefix + "_pcr_cleanup", "Monarch PCR & DNA cleanup kit (PCR protocol); 1:5 dilution",
                        MaterialKind.SELECTION)
     r1c = graph.product(prefix + "_round1_clean", f"purified {label} round-1 product", MaterialKind.MOLECULAR,
-                        state=FINAL_LIBRARY, inferred=True)
+                        state=r1.state)
     w1 = graph.product(prefix + "_pcr_cleanup_waste", "primers and flow-through", MaterialKind.WASTE)
     graph.react(prefix + "_pcr1_cleanup", "Clean up round-1 PCR and dilute 1:5", StepKind.CLEANUP,
                 ((r1, InputRole.TEMPLATE), (kit2, InputRole.SELECTION)), (r1c, w1))
@@ -140,7 +182,7 @@ def _library_prep(graph, sample, prefix, label, pcr1_cycles, primers):
     graph.react(prefix + "_pcr2", "Round-2 PCR adds i5/i7 indices and complete P5/P7 (100 µL, 8 cycles)", StepKind.PCR,
                 ((r1c, InputRole.TEMPLATE), (rev2i5, InputRole.STRUCTURAL), (rev2i7, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (r2,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY, reason="Index values are selected per library and not printed."))
+                geometry=ROUND2_GEOMETRY)
     kit3 = graph.input(prefix + "_size_select", "Monarch PCR cleanup then NucleoMag NGS beads at 1.2×",
                        MaterialKind.SELECTION)
     lib = graph.product(prefix + "_library", f"{label} sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
@@ -150,7 +192,7 @@ def _library_prep(graph, sample, prefix, label, pcr1_cycles, primers):
     graph.discard(w2, "bead supernatant and washes")
     graph.sequence(lib, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
                                        acquired_roles=("Read 1",), read_lengths={"Read 1": 50}))
-    return [prefix + x for x in ("_oligo_cleanup", "_clean", "_oligo_cleanup_waste", "_purify", "_round1", "_pcr1",
+    return [prefix + x for x in ("_oligo_cleanup", "_clean", "_oligo_cleanup_waste", "_purify", "_extend_p5", "_extend_mq", "_complete_round1", "_round1", "_pcr1",
                                  "_pcr_cleanup", "_round1_clean", "_pcr_cleanup_waste", "_pcr1_cleanup", "_round2",
                                  "_pcr2", "_size_select", "_library", "_size_select_waste", "_cleanup")]
 
@@ -187,12 +229,12 @@ def protocol_graph():
                 StepKind.THERMAL_TREATMENT, ((retained, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (boiled, spent))
     graph.discard(spent, "magnetically retained; the supernatant is collected")
     rev1 = graph.input("round1_reverse_p5", "Round-1 Reverse P5 primer", MaterialKind.OLIGO,
-                       state=ROUND1_REVERSE_P5, source="Supplementary Data 1")
+                       state=REVERSE_P5, source="Supplementary Data 1")
     fwd1 = graph.input("round1_forward_mq", "Round-1 Forward MQ primer", MaterialKind.OLIGO,
-                       state=ROUND1_FORWARD_MQ, source="Supplementary Data 1")
-    i5 = graph.input("round2_i5", "Round-2 Forward i5 primer (index value selected per library)", MaterialKind.OLIGO,
+                       state=FORWARD_MQ, source="Supplementary Data 1")
+    i5 = graph.input("round2_i5", "Round-2 Forward i5 primer (index value selected per library)", MaterialKind.OLIGO, state=I5_PRIMER,
                      source="Supplementary Data 1")
-    i7 = graph.input("round2_i7", "Round-2 Reverse i7 primer (index value selected per library)", MaterialKind.OLIGO,
+    i7 = graph.input("round2_i7", "Round-2 Reverse i7 primer (index value selected per library)", MaterialKind.OLIGO, state=I7_PRIMER,
                      source="Supplementary Data 1")
     pol = graph.input("pcr_polymerase", "PCR polymerase (not named in Methods)", MaterialKind.CATALYST)
     primers = (rev1, fwd1, i5, i7, pol)

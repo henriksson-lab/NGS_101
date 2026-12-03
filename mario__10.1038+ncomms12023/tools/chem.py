@@ -17,8 +17,8 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Disposition, Terminal, MolecularRelation)
 from protocol_model import molecule, role
 
@@ -49,7 +49,7 @@ CAVEAT = (
     "linker-to-read transfer of the internal biotin-dT as T is derived. rRNA depletion "
     "(DSN selected here for ES-1; GeneRead applies to ES-2/MEF), the dual-cross-linked ES-indirect "
     "branch are separate source variants. The selected ES-1 pathway includes DSN rRNA-cDNA depletion. "
-    "The two PCR steps use their actual ss or post-DSN precursors; exact first-cycle duplex geometry is not asserted.")
+    "The first PCR view follows the two copies from reopened single-stranded cDNA. Native post-DSN strand pairing remains unassigned.")
 
 LINKER_DNA = (mc.RNA_LINKER_LEFT + "T" + mc.RNA_LINKER_RIGHT).replace("U", "T")
 ES1_INDEX = "AGGT"
@@ -123,6 +123,8 @@ def rnp_state(*, mod5="OH", mod3="P", linked=False):
     for name in ("RNA1", "RNA2"):
         parts = list(linker_parts()) + [role(name + " fragment")] if linked else [role(name + " fragment")]
         sc.strand(name, parts, label="independent RNA in one retained protein complex", mod5=mod5, mod3=mod3)
+        if linked:
+            sc.junction(name, "RNA linker right arm", name + " fragment", "linker-to-RNA bond")
         sc.note(name, "protein contact retains the RNAs; it is not a covalent RNA–protein–RNA strand")
     return sc
 
@@ -138,6 +140,26 @@ def chimera_parts():
 def rt_adapter_parts():
     return (Segment("RT adapter core", mc.RT_ADAPTER, note="source /5rApp/ precursor"),
             Segment("terminal ddC", "C", note="source /3ddC/; blocked3′end"))
+
+
+def rna_ligation_geometry(*, is_linker):
+    scene = Scene()
+    recipient = role("variable RNA fragment")
+    if is_linker:
+        scene.strand("adapter", linker_parts(), label="RNA linker", mod5="OH", mod3="OH")
+        scene.strand("recipient", [recipient], mod5="phosphate", mod3="phosphate")
+        tip, adapter_end, rna_end = "RNA linker right arm", "3-prime", "5-prime"
+        statement = "The RNA linker 3′ hydroxyl joins the recipient RNA 5′ phosphate."
+    else:
+        scene.strand("adapter", rt_adapter_parts(), label="RT adapter", mod5="rApp", mod3="ddC")
+        scene.strand("recipient", [recipient], mod3="OH")
+        tip, adapter_end, rna_end = "RT adapter core", "5-prime", "3-prime"
+        statement = "An accessible RNA 3′ hydroxyl joins the RT adapter's preadenylated 5′ end."
+    scene.ligation_end("adapter", tip, kind="single-strand", polarity=adapter_end)
+    scene.ligation_end("recipient", recipient.name, kind="single-strand",
+                       polarity=rna_end, owner="substrate")
+    return AdapterLigationGeometry.known("single-strand", scene, statement=statement)
+
 
 
 def hybrid_state():
@@ -197,9 +219,7 @@ def protocol_graph():
     g.react("ligate_linker", "Ligate the linker 3′ end to RNA 5′ ends", StepKind.LIGATION,
             ((p5rna, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL),
              (rnl1, InputRole.CATALYST)), (linked,),
-            geometry=AdapterLigationGeometry.unavailable(
-                "Single-stranded RNA ligation: the linker's 3′-OH joins variable RNA 5′-P ends; "
-                "the 5′-OH linker cannot self-ligate. No duplex end geometry applies."))
+            geometry=rna_ligation_geometry(is_linker=True))
     pnk_buf = g.input("pnk_ph65", "'T4 PNK (3′-phosphatase minus)' in pH 6.5 PNK buffer without "
                       "ATP, 37 °C 20 min (as printed)", MaterialKind.CATALYST)
     oh3 = g.product("oh3", "linker–RNA with 3′-OH (intended)", MaterialKind.MOLECULAR,
@@ -259,17 +279,14 @@ def protocol_graph():
                    MaterialKind.CATALYST)
     adapted = g.product("adapted", "RNA with 3′ RT adapter", MaterialKind.MOLECULAR,
                         state=molecule("adapter-ligated chimera RNA",
-                                       (role("RNA1 fragment"), role("linker"),
-                                        role("RNA2 fragment"), role("RT adapter")),
-                                       junctions=(("RNA2 fragment", "RT adapter",
+                                       (*chimera_parts(), *rt_adapter_parts()),
+                                       junctions=(("RNA2 fragment", "RT adapter core",
                                                    "pre-adenylated 3′ ligation"),)))
     g.react("ligate_rt_adapter", "Ligate the pre-adenylated RT adapter to RNA 3′ ends",
             StepKind.LIGATION,
             ((sheared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (rnl2, InputRole.CATALYST)), (adapted,),
-            geometry=AdapterLigationGeometry.unavailable(
-                "Single-stranded 3′ ligation of the 5′-adenylated, 3′-ddC adapter to variable "
-                "RNA 3′-OH ends; no duplex end geometry applies."))
+            geometry=rna_ligation_geometry(is_linker=False))
     rt_primer = g.input("rt_primer", "5′-phosphorylated ES-1 RT primer", MaterialKind.OLIGO,
                         state=molecule("5′phosphorylated ES-1 RT primer", rt_primer_parts()))
     ssiii = g.input("ssiii", "SuperScript III with T4 gp32, 50 °C 45 min, 55 °C 20 min; "
@@ -316,28 +333,44 @@ def protocol_graph():
     bamhi = g.input("bamhi", "FastDigest BamHI, 37 °C 30 min; 2× SPRISelect",
                     MaterialKind.CATALYST)
     linear = g.product("linear", "relinearized cDNA", MaterialKind.MOLECULAR,
-                       state=molecule("relinearized ES-1 cDNA", tuple(LINEAR_CDNA)))
+                       state=molecule("relinearized ES-1 cDNA", tuple(LINEAR_CDNA)),
+                       chemical_state=LINEAR_CDNA)
     g.react("relinearize", "Anneal Cut_oligo and cut the RT-primer BamHI site",
             StepKind.DIGESTION,
             ((circle, InputRole.TEMPLATE), (cut_oligo, InputRole.STRUCTURAL),
              (bamhi, InputRole.CATALYST)), (linear,))
-    dp5 = g.input("dp5", "DP5 truncated forward primer", MaterialKind.OLIGO, state=mc.DP5)
-    dp3 = g.input("dp3", "DP3 truncated reverse primer", MaterialKind.OLIGO, state=mc.DP3)
+    dp5 = g.input("dp5", "DP5 truncated forward primer", MaterialKind.OLIGO, state=Construct([Segment("DP5", mc.DP5)]))
+    dp3 = g.input("dp3", "DP3 truncated reverse primer", MaterialKind.OLIGO, state=Construct([Segment("DP3", mc.DP3)]))
     hifi = g.input("nebnext_hifi", "NEBNext High-Fidelity 2× PCR Master Mix",
                    MaterialKind.CATALYST)
-    pre_amp_state = Construct([
-        Segment("DP3 site", mc.DP3),
-        role("antisense chimera cDNA; variable RT extent"),
-        *list(LINEAR_CDNA)[2:-1],
-        Segment("DP5-derived opposite arm", revcomp(mc.DP5)),
-    ], name="DP5/DP3 pre-amplicon")
+    first = PrimerExtension(LINEAR_CDNA, dp5.state,
+                            len(mc.DP5), "DP5 binds the 3′ arm of the reopened cDNA.")
+    first_reference = first.product("Representative DP5 copy")
+    copied = g.product("dp5_copy", first_reference.name, MaterialKind.MOLECULAR,
+                       state=molecule(first_reference.name, tuple(first_reference)),
+                       chemical_state=first_reference)
+    g.react("copy_dp5", "Extend DP5 on the reopened cDNA",
+            StepKind.EXTENSION, ((linear, InputRole.TEMPLATE), (dp5, InputRole.STRUCTURAL),
+                                 (hifi, InputRole.CATALYST)), (copied,), geometry=first)
+    second = PrimerExtension(first_reference, dp3.state,
+                             len(mc.DP3), "DP3 binds the copied RT-adapter-derived arm.")
+    pre_amp_state = second.product("Representative duplex with DP5 and DP3 sites")
+    duplex = g.product("dp_duplex", pre_amp_state.name, MaterialKind.MOLECULAR,
+                       state=pre_amp_state)
+    g.react("copy_dp3", "Extend DP3 from the first copy in the same PCR mix",
+            StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (dp3, InputRole.STRUCTURAL),
+                                 (hifi, InputRole.CATALYST)), (duplex,), geometry=second)
+    geometry = PCRGeometry.exact(pre_amp_state, PCRPrimer("DP3", mc.DP3), PCRPrimer("DP5", mc.DP5),
+                                 statement="DP3 and DP5 face inward on the derived duplex.")
+    g.annotate(DetailView(duplex.id, "DP5 and DP3 sites on the derived duplex",
+                          geometry.statement, state=geometry.rows()))
     pre = g.product("preamp", "ES-1 DP5/DP3 pre-amplified cDNA; cycles titrated to80–100ng, no pre-DSN gel",
                     MaterialKind.MOLECULAR, state=pre_amp_state)
-    g.react("preamplify", "ES-1: pre-amplify with DP5/DP3 for DSN depletion", StepKind.PCR,
-            ((linear, InputRole.TEMPLATE), (dp5, InputRole.STRUCTURAL),
+    g.react("preamplify", "ES-1: continue DP5/DP3 amplification for DSN depletion",
+            StepKind.PCR,
+            ((duplex, InputRole.TEMPLATE), (dp5, InputRole.STRUCTURAL),
              (dp3, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (pre,),
-            geometry=PCRGeometry.unavailable(linear.state,
-                reason="Actual BamHI-reopened first-strand cDNA is single stranded. Exact primer sequences are known, but a duplex with both initial primer sites is not supplied."))
+            geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
     dsn_prep=g.input("dsn_preparation", "1.8×SPRI; ES-1 80–100ng, skip150–350gel;98°C2min then68°C5h reannealing", MaterialKind.CONDITION)
     dsn=g.input("dsn", "DSN1U/µl2µl;68°C25min, stopsolution and1.8×SPRI", MaterialKind.CATALYST)
     surviving=g.product("dsn_survivors", "ES-1 surviving cDNA population after DSN; native ss/ds ends unassigned", MaterialKind.MOLECULAR,
@@ -390,7 +423,7 @@ def protocol_graph():
         "Both statements are in the published Methods; the printed mix is a pH 6.5 PNK "
         "buffer without ATP (line 149).",
         "The enzyme actually used for 3′ dephosphorylation is unresolved."))
-    g.declare_reviewed_scope(("rnps", "uv", "crosslink", "rnase_i", "fragment", "ipb", "t1_beads", "immobilize", "pnk_minus", "phosphorylate_rna", "linker", "rnl1", "ligate_linker", "pnk_ph65", "dephosphorylate", "pnk_linker", "phosphorylate_linker", "rnl1_dilute", "proximity_ligate", "elution", "proteinase", "extract", "linker_cdna_oligo", "t7_exo", "remove_terminal_linker", "rnase_iii", "shear", "rt_adapter", "rnl2", "ligate_rt_adapter", "rt_primer", "ssiii", "reverse_transcribe", "c1_beads", "capture", "rnase_h", "release", "circligase", "circularize", "cut_oligo", "bamhi", "relinearize", "dp5", "dp3", "nebnext_hifi", "preamplify", "dsn_preparation", "dsn", "dsn_deplete", "pe1", "pe2", "final_pcr", "final_selection", "final_select", "selected_library"), source)
+    g.declare_reviewed_scope(("rnps", "uv", "crosslink", "rnase_i", "fragment", "ipb", "t1_beads", "immobilize", "pnk_minus", "phosphorylate_rna", "linker", "rnl1", "ligate_linker", "pnk_ph65", "dephosphorylate", "pnk_linker", "phosphorylate_linker", "rnl1_dilute", "proximity_ligate", "elution", "proteinase", "extract", "linker_cdna_oligo", "t7_exo", "remove_terminal_linker", "rnase_iii", "shear", "rt_adapter", "rnl2", "ligate_rt_adapter", "rt_primer", "ssiii", "reverse_transcribe", "c1_beads", "capture", "rnase_h", "release", "circligase", "circularize", "cut_oligo", "bamhi", "relinearize", "dp5", "dp3", "nebnext_hifi", "copy_dp5", "copy_dp3", "preamplify", "dsn_preparation", "dsn", "dsn_deplete", "pe1", "pe2", "final_pcr", "final_selection", "final_select", "selected_library"), source)
     return g.require_publishable()
 
 

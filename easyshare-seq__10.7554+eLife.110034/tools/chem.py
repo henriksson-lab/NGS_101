@@ -9,8 +9,8 @@ import nextera as nx
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SourceClaim,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SourceClaim,
                             SourceDiscrepancy, StepKind, Disposition, Terminal, SequencingPlan, Highlight)
 from protocol_model import molecule, role
 
@@ -25,7 +25,7 @@ SUMMARY=("Fixed nuclei are tagmented with a mixed Tn5-A/Tn5-B2S transposome and 
          "Streptavidin separates cDNA from ATAC fragments, and an N5XX PCR index completes each library.")
 CAVEAT=("Representative Round1_001/Round2_001 are shown. N501(RNA) and N502(ATAC) are distinct illustrative N5XX choices, as the published joint run distinguishes modalities with different Index2 values; actual run mapping remains unassigned. Each well or sub-library "
         "substitutes another published family member. Fragment-end classes and the 72 °C gap fill "
-        "are derived from the published oligos, not drawn by the source.")
+        "are inferred from the published oligos. The PCR views show selected molecules with two inward primer sites and a variable insert.")
 R1_001="GGTTAGCGTCTCGT"
 R1_001_SCAFFOLD="CCGAGCCCACGAGACGCTAACCTCT"
 R2_001="CAAGCAGAAGACGGCATACGAGATTCTGGCAAGA"
@@ -82,7 +82,6 @@ def _library(name,payload_parts,index):
 RNA,RP=_library("easySHARE-seq RNA library",[seg("cDNA insert","X"*42,placeholder=True),*_polya(),_umi()],"AGCGCTAG")
 ATAC,AP=_library("easySHARE-seq ATAC library",[seg("accessible chromatin insert","X"*42,placeholder=True)],"GATATCGA")
 ATAC_TEMPLATE=Construct([seg("Tn5-A end (S5 + ME)",nx.READ1_PRIMER,"r1"),seg("accessible chromatin insert","X"*42,placeholder=True),*_barcode_end()],name="released ATAC fragment after 72 °C fill-in")
-CDNA_TEMPLATE=Construct([seg("TSO-derived S5 + ME + GGG",TSO[3:].replace("U","T"),"r1"),seg("full-length cDNA","X"*42,placeholder=True),*_polya(),_umi(),*_barcode_end()],name="template-switched barcoded cDNA")
 RNA_TEMPLATE=Construct([seg("Tn5-A end (S5 + ME)",nx.READ1_PRIMER,"r1"),seg("cDNA insert","X"*42,placeholder=True),*_polya(),_umi(),*_barcode_end()],name="Tn5-A-tagmented cDNA after 72 °C fill-in")
 FINAL_LIBRARIES=(("RNA library",RNA,RP,"Tn5-A-fragmented cDNA: Read 2 reads the UMI and poly(T); Index 1 reads BC1–TCT–BC2.","Published run: Read 1 150, Index 1 17, Index 2 8, Read 2 150 cycles (NovaSeq 6000 S4)."),
                  ("ATAC library",ATAC,AP,"Tn5-A/Tn5-B2S fragment carrying the same three-part cellular identity.","Published run: Read 1 150, Index 1 17, Index 2 8, Read 2 150 cycles (NovaSeq 6000 S4)."))
@@ -119,7 +118,9 @@ def population(label,*parts):
 
 
 def rt_parts():
-    return [Segment("B2SRT handle",TN5_B2S),_umi(),Segment("T/iBiodT/T24","T"*26,note="secondT is internalbiotin-dT"),Segment("VN","VN",placeholder=True),role("first-strand antisense cDNA; variable length")]
+    return [Segment("B2SRT handle",TN5_B2S),_umi(),Segment("T/iBiodT/T24","T"*26,note="second T is internal biotin-dT"),
+            Segment("VN","VN",placeholder=True,bottom="BN"),
+            Segment("first-strand antisense cDNA; variable length","X"*42,placeholder=True)]
 
 
 def barcode_prefix(rounds):
@@ -186,14 +187,44 @@ def protocol_graph():
     g.discard(awaste,"Physicalcolumnpurification")
     tso=g.input("tso","rU×3/rG×3 sourceTSO",MaterialKind.OLIGO,state=_exact("sourceTSO",TSO))
     rt2=g.input("ts_rt","MaximaHMinus;25°C30min,42°C90min",MaterialKind.CATALYST)
-    switched=g.product("switched","INFERRED template-switchedsscDNA",MaterialKind.MOLECULAR,state=molecule("switchedsscDNA",tuple([*barcode_prefix(2),*rt_parts(),role("copiedTSOend; nativejunction/extent unassigned",inferred=True)])))
-    g.react("template_switch","INFERRED nativeend — on-bead templateswitch",StepKind.TEMPLATE_SWITCHING,((bound,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),(switched,))
-    n5c=g.input("cdna_n5","representativeRNA N501; same index reused at finalRNA PCR",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),_n5("AGCGCTAG"),Segment("S5",nx.S5)]))
-    i7=g.input("i7_long","source i7-TruSeq-long",MaterialKind.OLIGO,state=_exact("i7long",I7_TRUSEQ_LONG))
-    q5c=g.input("cdna_q5","Q5;13–15cycles,66°Canneal/3minextension",MaterialKind.CATALYST)
-    full=Construct([Segment("P5",il.P5),_n5(),*list(CDNA_TEMPLATE)],name="amplifiedfull-lengthcDNA; sourceprimer-derivedreference")
-    cdna=g.product("cdna_amplified","duplexfull-lengthcDNA",MaterialKind.MOLECULAR,state=full)
-    g.react("cdna_pcr","INFERRED endpoint — sourcecDNA PCR13–15cycles",StepKind.PCR,((switched,InputRole.TEMPLATE),(n5c,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(q5c,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(switched.state,reason="Actualinput is single-strand template-switchedcDNA; full first-cycle pairing/copyextent unresolved, not an expectedduplex used as template."))
+    switched_reference = Construct([
+        *barcode_prefix(2), *rt_parts(),
+        Segment("template-switch C tract", revcomp(TSO[-3:]), inferred=True),
+        Segment("copied TSO DNA handle", revcomp(TSO[3:-3]), inferred=True),
+    ], name="Representative switched first-strand cDNA")
+    switched = g.product("switched", switched_reference.name, MaterialKind.MOLECULAR,
+                         state=molecule(switched_reference.name, tuple(switched_reference)),
+                         chemical_state=switched_reference, inferred=True)
+    g.react("template_switch","INFERRED native end — on-bead template switch",StepKind.TEMPLATE_SWITCHING,((bound,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),(switched,))
+    n5c=g.input("cdna_n5","representative RNA N501; same index reused at final RNA PCR",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),_n5("AGCGCTAG"),Segment("S5",nx.S5)], name="N501"))
+    i7=g.input("i7_long","source i7-TruSeq-long",MaterialKind.OLIGO,state=_exact("i7-TruSeq-long",I7_TRUSEQ_LONG))
+    q5c=g.input("cdna_q5","Q5; 13–15 cycles, 66 °C anneal / 3 min extension",MaterialKind.CATALYST)
+    first = PrimerExtension(switched_reference, n5c.state, len(nx.S5),
+                            "N501 lands on the copied TSO DNA handle. The template-switch tract is inferred.")
+    first_reference = first.product("Representative first copy with a complementary P7 end")
+    copied = g.product("cdna_first_copy", first_reference.name, MaterialKind.MOLECULAR,
+                       state=molecule(first_reference.name, tuple(first_reference)),
+                       chemical_state=first_reference)
+    g.react("cdna_copy_tso", "Copy from the TSO-derived site in the cDNA PCR",
+            StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), (n5c, InputRole.STRUCTURAL),
+                                 (q5c, InputRole.CATALYST)), (copied,), geometry=first)
+    second = PrimerExtension(first_reference, i7.state, len(I7_TRUSEQ_LONG),
+                             "The i7 primer lands on the P7 complement copied from the second ligation barcode.")
+    full = second.product("Representative full-length cDNA duplex")
+    duplex = g.product("cdna_duplex", full.name, MaterialKind.MOLECULAR, state=full)
+    g.react("cdna_copy_p7", "Copy from the newly available P7 site in the same PCR",
+            StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (i7, InputRole.STRUCTURAL),
+                                 (q5c, InputRole.CATALYST)), (duplex,), geometry=second)
+    cdna_geometry = PCRGeometry.exact(
+        full, PCRPrimer("i7-TruSeq-long", I7_TRUSEQ_LONG), PCRPrimer("N501", N501),
+        statement="Both primers face inward on the reference derived from the first two copies.")
+    cdna=g.product("cdna_amplified","duplex full-length cDNA",MaterialKind.MOLECULAR,state=full)
+    g.react("cdna_pcr", "Amplify full-length cDNA in the same PCR",
+            StepKind.PCR, ((duplex, InputRole.TEMPLATE), (n5c, InputRole.STRUCTURAL),
+                           (i7, InputRole.STRUCTURAL), (q5c, InputRole.CATALYST)), (cdna,),
+            geometry=cdna_geometry, relations=(MolecularRelation.PCR_PRODUCT,))
+    g.annotate(DetailView(duplex.id, "Full-length cDNA primer sites",
+                          cdna_geometry.statement, state=cdna_geometry))
     cb=g.input("cdna_cleanup_beads","0.7×lowercutoff;25µlTris",MaterialKind.SELECTION)
     clean=g.product("cdna_clean","purifiedfull-lengthcDNA",MaterialKind.MOLECULAR,state=full)
     cwaste=g.product("cdna_cleanup_waste","0.7×supernatant/washes",MaterialKind.WASTE)
@@ -211,9 +242,26 @@ def protocol_graph():
     n5a=g.input("atac_n5","representativeATAC N502; different fromRNA N501",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),_n5("GATATCGA"),Segment("S5",nx.S5)]))
     rpol=g.input("rna_q5","Q5;72°C6min,5cycles66°Canneal",MaterialKind.CATALYST)
     apol=g.input("atac_q5","Q5;72°C6min,15–17cycles66°Canneal",MaterialKind.CATALYST)
-    for key,template,primer,pol,final,primers,ratios in (("rna",rna,n5c,rpol,RNA,RP,"0.5×upper/0.8×lower"),("atac",atac,n5a,apol,ATAC,AP,"0.55×upper/1.4×lower")):
-        raw=g.product(key+"_pcr_product","indexed "+key+" PCRproduct",MaterialKind.MOLECULAR,state=final)
-        g.react(key+"_pcr","INFERRED gap-fill geometry — source "+key+" PCR",StepKind.PCR,((template,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(raw,),geometry=PCRGeometry.unavailable(template.state,reason="Actualnative pre-PCR tagmentedpopulation;72°Cincubation is interpreted as gapfill but fullnative first-cycle geometry is not reconstructed. Sourceprimer-derived finishedlibrary is separate."))
+    for key,template,reference,primer,pol,final,primers,ratios in (
+        ("rna",rna,RNA_TEMPLATE,n5c,rpol,RNA,RP,"0.5×upper/0.8×lower"),
+        ("atac",atac,ATAC_TEMPLATE,n5a,apol,ATAC,AP,"0.55×upper/1.4×lower"),
+    ):
+        ports = ((primer, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST))
+        filled = g.product(key+"_filled", "INFERRED "+key+" pool after the initial hold; representative filled target shown",
+                           MaterialKind.MOLECULAR, state=reference, inferred=True)
+        g.react(key+"_initial_hold", "INFERRED — fill selected Tn5 ends during the initial 72 °C hold",
+                StepKind.EXTENSION, ((template, InputRole.TEMPLATE), *ports), (filled,))
+        geometry = PCRGeometry.exact(
+            reference, PCRPrimer(primer.label, primer.state.top(), len(nx.S5)),
+            PCRPrimer("i7-TruSeq-long", I7_TRUSEQ_LONG),
+            statement="Both printed primers face inward on the selected filled target. "
+                      "The insert length and proportions of fragment-end classes remain unassigned.")
+        raw=g.product(key+"_pcr_product","indexed "+key+" PCR product",MaterialKind.MOLECULAR,state=final)
+        g.react(key+"_pcr", "Copy the indexing tail and amplify in the same "+key+" PCR mix",
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *ports), (raw,),
+                geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
+        g.annotate(DetailView(filled.id, f"{key.upper()} finishing PCR primer sites",
+                              geometry.statement, state=geometry))
         selection=g.input(key+"_final_beads",ratios+" custombeads,25µlTris",MaterialKind.SELECTION)
         library=g.product(key+"_library","purified "+key+" sequencinglibrary",MaterialKind.LIBRARY,state=final)
         waste=g.product(key+"_final_waste","sizeexcluded bead/supernatant/washfractions",MaterialKind.WASTE)
@@ -227,5 +275,5 @@ def protocol_graph():
         "The model uses the Supplementary file 1 sequence.",
         "The table value has no Tn5 mosaic end and does not match the RT primer's shared handle or the round-1 scaffold arm; the workbook value does both.",
         "The origin and resolution of the table value remain unassigned within the inspected published-source scope."))
-    g.declare_reviewed_scope(("nuclei","tn5_a_oligo","tn5_b2s_oligo","tn5_reverse","tn5","tagment","rt_primer","rt","reverse_transcribe","ligase","round1_barcodes","ligate_round1","pool_condition","redistribute","round2_barcodes","ligate_round2","reversal_condition","reverse_crosslinks","streptavidin","streptavidin_split","minelute","atac_cleanup","tso","ts_rt","template_switch","cdna_n5","i7_long","cdna_q5","cdna_pcr","cdna_cleanup_beads","cdna_cleanup","tn5_a_only_adapter","tn5_a_only","tagment_cdna","rna_tagment_cleanup_beads","rna_tagment_cleanup","atac_n5","rna_q5","atac_q5","rna_pcr","atac_pcr","rna_final_beads","rna_final_cleanup","rna_library","atac_final_beads","atac_final_cleanup","atac_library"),SOURCE)
+    g.declare_reviewed_scope(("nuclei","tn5_a_oligo","tn5_b2s_oligo","tn5_reverse","tn5","tagment","rt_primer","rt","reverse_transcribe","ligase","round1_barcodes","ligate_round1","pool_condition","redistribute","round2_barcodes","ligate_round2","reversal_condition","reverse_crosslinks","streptavidin","streptavidin_split","minelute","atac_cleanup","tso","ts_rt","template_switch","cdna_n5","i7_long","cdna_q5","cdna_copy_tso","cdna_copy_p7","cdna_pcr","cdna_cleanup_beads","cdna_cleanup","tn5_a_only_adapter","tn5_a_only","tagment_cdna","rna_tagment_cleanup_beads","rna_tagment_cleanup","atac_n5","rna_q5","atac_q5","rna_initial_hold","atac_initial_hold","rna_pcr","atac_pcr","rna_final_beads","rna_final_cleanup","rna_library","atac_final_beads","atac_final_cleanup","atac_library"),SOURCE)
     return g.require_publishable()

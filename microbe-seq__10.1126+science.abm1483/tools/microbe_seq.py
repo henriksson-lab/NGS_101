@@ -10,6 +10,7 @@ v1 supplementary Methods (media-1, text lines 40–113) and Table S6 (media-3, l
 217–700).  They are therefore labelled as preprint-derived and drawn ``inferred``; the
 published version may differ.
 """
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -17,10 +18,10 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, feature, revcomp
+from chemdraw import Construct, complement_segments, feature, revcomp
 
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 TITLE = "Microbe-seq — droplet single-microbe genome sequencing"
@@ -56,17 +57,40 @@ def _bead_barcode(part: str, n: int, label: str):
                                group="microbeseq_bead_barcode", part=part))
 
 
-FINAL_LIBRARY = Construct([
-    seg("P5PE1-derived end", "[P5PE1 primer: bases not printed]", "p5", placeholder=True),
+BEAD_PRIMER_REGION = Construct([
     seg("hydrogel-oligo arm", revcomp(BC1_OLIGO_3P), "r1", inferred=True),
     _bead_barcode("bc1", BC1_LENGTHS[0], "barcode 1 (8–11 nt)"),
     seg("barcode linker", revcomp(BC1_OLIGO_5P), inferred=True),
     _bead_barcode("bc2", BC2_LENGTH, "barcode 2"),
     seg("bead Tn5-adapter arm", BEAD_TN5_ARM, "me", inferred=True),
-    seg("copied mosaic-end bases", TN5_COPIED, "me", inferred=True),
-    seg("single-microbe genomic DNA", "X" * 40, placeholder=True),
+], name="Bead primer, resolved region")
+
+FILLED_TARGET = Construct([
+    seg("Tn5-adapter landing for bead primer", BEAD_TN5_ARM, "me", inferred=True),
+    seg("remaining mosaic-end bases", TN5_COPIED, "me", inferred=True),
+    seg("single-microbe genomic DNA", "X" * 40, placeholder=True, inferred=True),
     seg("mosaic end (rc)", nx.ME_RC, "me", inferred=True),
     seg("Nextera i7 primer arm (rc)", nx.S7_RC, "r2", inferred=True),
+], name="Representative gap-filled S5/S7 fragment")
+
+BEAD_COPY = PrimerExtension(
+    Construct(complement_segments(FILLED_TARGET.segments), "Complementary strand after gap fill"),
+    BEAD_PRIMER_REGION,
+    len(BEAD_TN5_ARM),
+    "INFERRED — the Table S6-derived bead arm copies a representative gap-filled S5/S7 product. "
+    "This checks one priming direction and leaves the bead's complete 5′ end and opposite "
+    "droplet priming unassigned.",
+)
+_copied = BEAD_COPY.product().segments[len(BEAD_PRIMER_REGION.segments):]
+PREINDEX_STRAND = Construct([
+    *BEAD_PRIMER_REGION,
+    *(replace(copied, name=reference.name)
+      for copied, reference in zip(_copied, FILLED_TARGET.segments[1:], strict=True)),
+], name="Representative bead-copied strand before bulk indexing")
+
+FINAL_LIBRARY = Construct([
+    seg("P5PE1-derived end", "[P5PE1 primer: bases not printed]", "p5", placeholder=True),
+    *PREINDEX_STRAND,
     seg("i7 sample index", "I" * 8, "cbc", placeholder=True, inferred=True,
         feature=feature("sample_index_i7", "sample_index", "unknown")),
     seg("P7 (rc)", il.P7_RC, "p7", inferred=True),
@@ -121,27 +145,43 @@ def protocol_graph():
     graph.discard(twaste, "fragments lacking the S5-adapter end are not primed by the bead primer")
     bead = graph.input("barcode_bead_primer",
                        "photocleavable hydrogel-bead primer: hydrogel oligo + barcode 1 + linker + barcode 2 + Tn5 arm",
-                       MaterialKind.OLIGO, inferred=True,
+                       MaterialKind.OLIGO, state=BEAD_PRIMER_REGION, inferred=True,
                        source=PREPRINT + " (Table S6 extension oligos; initiating hydrogel oligo not printed)")
     opposite = graph.input("opposite_primer", "opposite (S7-side) droplet primer: presence and identity not printed", MaterialKind.OLIGO,
                            inferred=True, source=PREPRINT + " (the PCR reagent primer content is not itemised)")
-    polymerase = graph.input("droplet_polymerase", "Phusion PCR reagents", MaterialKind.CATALYST)
-    barcoded = graph.product("barcoded_fragments", "bead-barcoded genomic amplicons", MaterialKind.MOLECULAR)
-    graph.react("barcode_pcr", "Merge bead/PCR droplets: 72 °C 4 min gap fill, then 10 PCR cycles", StepKind.PCR,
+    polymerase = graph.input("droplet_polymerase", "Phusion PCR reagents; initial 72 °C 4 min hold then 10 cycles",
+                            MaterialKind.CATALYST)
+    filled = graph.product("gap_filled", FILLED_TARGET.name, MaterialKind.MOLECULAR,
+                           state=FILLED_TARGET, inferred=True, source=PREPRINT)
+    graph.react("gap_fill", "INFERRED — fill the tagmented ends during the initial barcoding hold",
+                StepKind.EXTENSION,
                 ((tagged, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+                 (opposite, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (filled,), source=PREPRINT)
+    barcoded = graph.product("barcoded_fragments", "bead-barcoded genomic amplicons",
+                             MaterialKind.MOLECULAR, state=PREINDEX_STRAND,
+                             inferred=True, source=PREPRINT)
+    graph.react("barcode_pcr", "Cycle the same bead/PCR droplets",
+                StepKind.PCR,
+                ((filled, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (opposite, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (barcoded,),
                 source=PREPRINT,
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                    reason="The hydrogel-oligo bases and the opposite droplet primer are not printed in the preprint."))
+                geometry=PCRGeometry.unavailable(FILLED_TARGET,
+                    reason="The opposite droplet primer remains unassigned. See the checked bead-primer arm below."))
+    graph.annotate(DetailView(filled.id, "Bead primer copying at the filled S5 end",
+                             BEAD_COPY.statement, state=BEAD_COPY.rows()))
     size_filter = graph.input("droplet_size_filter", "droplet size-filter device", MaterialKind.SELECTION)
-    kept = graph.product("filtered_droplets", "size-filtered barcoded droplets", MaterialKind.MOLECULAR)
+    kept = graph.product("filtered_droplets", "size-filtered barcoded droplets", MaterialKind.MOLECULAR,
+                         state=PREINDEX_STRAND, inferred=True, source=PREPRINT)
     merged = graph.product("merged_droplets", "enlarged post-PCR merged droplets (possible multi-microbe)", MaterialKind.WASTE)
     graph.react("size_filter", "Remove droplets that merged during PCR", StepKind.SELECTION,
                 ((barcoded, InputRole.TEMPLATE), (size_filter, InputRole.SELECTION)), (kept, merged),
                 source=PREPRINT)
     graph.discard(merged, "the size-filter device removes most enlarged droplets")
     ampure = graph.input("ampure_1p1x", "PFO emulsion breaking, 1.1× AMPure", MaterialKind.SELECTION)
-    pooled = graph.product("purified_amplicons", "purified pooled barcoded amplicons", MaterialKind.MOLECULAR)
+    pooled = graph.product("purified_amplicons", "purified pooled barcoded amplicons",
+                           MaterialKind.MOLECULAR, state=PREINDEX_STRAND,
+                           inferred=True, source=PREPRINT)
     cwaste = graph.product("cleanup_waste", "oil phase and unretained small DNA", MaterialKind.WASTE)
     graph.react("break_purify", "Break the emulsion and purify the aqueous phase", StepKind.CLEANUP,
                 ((kept, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (pooled, cwaste), source=PREPRINT)
@@ -155,8 +195,8 @@ def protocol_graph():
                 ((pooled, InputRole.TEMPLATE), (p5pe1, InputRole.STRUCTURAL),
                  (i7, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
                 source=PREPRINT,
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                    reason="P5PE1 bases and its landing on the hydrogel-oligo arm are not printed."))
+                geometry=PCRGeometry.unavailable(PREINDEX_STRAND,
+                    reason="The P5PE1 primer is named, and its bases and landing remain unassigned."))
     ampure2 = graph.input("ampure_0p8x", "0.8× AMPure", MaterialKind.SELECTION)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
                             inferred=True, source=PREPRINT)
@@ -171,7 +211,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "microbes", "droplet_loading", "partition", "lysis_mix", "lysis", "mda_primers",
         "phi29", "mda", "transposome", "tn5", "tagment", "barcode_bead_primer",
-        "opposite_primer", "droplet_polymerase", "barcode_pcr", "droplet_size_filter",
+        "opposite_primer", "droplet_polymerase", "gap_fill", "barcode_pcr", "droplet_size_filter",
         "size_filter", "ampure_1p1x", "break_purify", "p5pe1", "index_primer_i7",
         "library_polymerase", "index_pcr", "ampure_0p8x", "final_cleanup", "library"), PREPRINT)
     return graph.require_publishable()

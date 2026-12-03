@@ -38,3 +38,21 @@ Published article PMC11724362 (JATS `nar_gkae1312_PMC11724362.xml.txt`): Methods
 🟢 For the **template-switching** branch, Table S1 specifies a stub labelled "V4 DNA stub" `/5Acryd/CGATGACG/PC/CTACACGACGCTCTTCCGATCT`, template-switching oligo `AAGCAGTGGTATCAACGCAGAGTACATrGrGrG`, cDNA forward/reverse primers `CTACACGACGCTCTTCCGATCT` and `AAGCAGTGGTATCAACGCAGAGT`, and adapter-ligation oligos `/5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTCAC/3ddC` and `/5AmMC6/GCTCTTCCGATCT`. The table also gives the indexed PCR primers and marks the terminal `*` as a phosphorothioate linkage.
 
 🟡 The barcode windows shown as numbered positions in Table S1 vary by bead. Their exact members are in Tables S2–S5; one arbitrary member must not be substituted for the family. The source therefore resolves the invariant structural and amplification oligos, while exact read placement requires choosing either the v1 IVT or v2 template-switching branch and a barcode/index instance.
+
+## TS adapter end and local ligation product
+
+The published Methods (XML text line 117), corrected Table S1 (workbook text
+lines 47–48), and Supplementary Protocol 2 (Table 2 and steps 5–7, text
+lines 172–180 and 413–450) establish the dA-tailed fragment class, the
+modified adapter strands, and their annealing before ligation. The
+bundle's primer scraper was run, and the adapter sequences and modifications
+were checked against both printed tables.
+
+🟡 The terminal 12 bases of the paired core leave the REV strand's 3′ T
+exposed. The fragment 3′ dA pairs with that T and its 3′ hydroxyl joins the
+FWD strand's reported 5′ phosphate. The FWD strand retains its distal
+3′ dideoxy-C block, and REV retains its 5′ amino modification. The local
+product follows the barcode-bearing fragment at one end. Reciprocal
+sealing requires a fragment 5′ phosphate, which remains unassigned in
+this source scope. Full fragment and index-primer landing geometry remain
+unresolved.

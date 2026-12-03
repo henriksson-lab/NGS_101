@@ -278,3 +278,14 @@ minimum. The 8-cycle Index 1 length is the SRX barcode length from Supplementary
 the protocol does not print an acquired index-cycle count. The sequencing-plan limitation
 on the page now says so.
 
+
+## Single-strand adapter geometry
+
+The 2016 Online Methods and Supplementary Table 2 specify the adapter
+order and modifications. The 2018 detailed protocol's adapter-ligation
+section and steps 10–18 specify the reactive ends. The graph and page
+share the same single-strand views. RA3 supplies the preadenylated 5′ end
+for the first join to accessible RNA 3′ hydroxyl. RA5 contributes its
+3′ hydroxyl to the second join, on RA3-ligated molecules with an RNA 5′
+phosphate. Both products carry a marked bond, and the RA5 product retains
+the UMI. The view selects the ligatable strand and its ends.

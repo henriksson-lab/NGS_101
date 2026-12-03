@@ -43,3 +43,9 @@ The earlier generic schematic described a quenched capture strand, a separate "r
 - PCR polymerase and spike-in sequences are not given in the inspected Methods/Supplementary Data 1.
 - Index lengths/values and index-read cycles are not stated.
 - Predecessor SSA sources (Yang et al., Coonahan et al., etc., line 61) were not followed in this capped pass.
+
+## First-copy pilot
+
+🟡 The source-written Reverse P5 primer has a checked 21-base 3′ footprint on the released single-stranded SRO. It copies the extra T that completes the Read 1 site, then the diversity window, analyte barcode, and stem. Forward MQ uses the new stem-complement site and introduces the partial opposite handle. A subsequent copy makes the round-1 duplex with both partial handles. These states belong to one round-1 PCR program. Both source-written round-2 arms land on the purified round-1 product. Only round 2 contributes the outer P5/P7 handles and sample-index windows.
+
+Reviewed the published Methods PDF text lines 793–825 and Supplementary Data 1 workbook lines 55–75. The displayed SRO is the MQ barcode-1 example with six diversity bases. The chosen sample-index values and actual index-read configuration remain open.

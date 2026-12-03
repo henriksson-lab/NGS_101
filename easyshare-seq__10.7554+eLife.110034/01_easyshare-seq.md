@@ -79,3 +79,20 @@ The source is the published eLife2026 version of record, not a preprint recipe. 
 The local graph owns the named reagents, source order, physical branch decisions, primers, endpoint and read declarations. Independent molecular populations occupy separate Scene rows; subsequent RNA-template fate and complete native end geometry remain explicit model boundaries. Curator-written review targets are local and are not derived from graph contents. This is a capped migration pass, not a completed missing-information audit; no missing-information claim is accepted.
 
 Existing barcode identities are attached to the actual native barcode/primer segments as well as their endpoint complements; orientation transforms preserve identity without treating the reported sequencing base as the physical copied base.
+
+## PCR primer geometry
+
+The published Methods (PMC13384510 text, lines 454–466) and Supplementary
+file 1 (PCR oligos and barcode sheets) support three distinct PCR substrates.
+On the switched first-strand cDNA, N501 lands through S5 on the copied TSO DNA
+handle and copies the barcoded strand. The i7 primer lands on the resulting
+P7 complement and supplies the opposing strand. These are first copies in
+the published full-length cDNA PCR. The switch junction and variable insert
+are shown as a representative model.
+
+Both finishing reactions begin with a 72 °C hold, modelled as inferred gap
+fill in the same PCR mix as later cycling. The selected RNA target retains the
+barcoded RT end from the amplified cDNA and gains a Tn5-A end. The selected ATAC
+target carries a Tn5-A end and the barcoded B2S end. The model checks both
+inward sites and the indexed product in each case. The gap-fill mechanism,
+native fragment distribution and insert lengths remain inferred or unassigned.

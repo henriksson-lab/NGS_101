@@ -58,3 +58,9 @@ Model boundaries: Nativeforward-first/reverse-secondPCR molecularproof; RNaseP/c
 Independent reader inspected Published PMC4005689 Methods33–49. Actual blocked single-strand ligation precursor/PCR geometry is sound, but RT template RNA recovery remains unresolved through delegated RNAClean purification.
 
 Added explicit molecular RNA-template output and unresolved downstream recovery after RT. PCR Scene is explicitly the tracked cDNA target component; it does not assert an RNA-free tube or infer template destruction in RNAClean. This correction used that bounded review and the existing source scope; no additional original was read by the implementation reviewer. No publication-absence claim is accepted.
+
+## First-copy pilot
+
+🟡 Methods and Supplementary Table 1 support a three-copy progression within the published PCR program. PCR_forward pairs by 23 bases to the 3′-blocked single-strand ligation product and copies toward the template 5′ end. The indexed reverse primer then uses the newly copied 21-base RT handle. Copying that indexed strand from the complete forward site gives the duplex that supports repeated amplification. The model checks both physical primer landings, preserves the molecular barcode, and carries the original 3′ block on the template drawing. The probed insert stays symbolic.
+
+Reviewed the published Methods XML text lines 39–40 and Supplementary Table 1 text lines 64–110. The pilot supersedes the earlier first-cycle limitation. The RNase P/cassette branch, exact index-read acquisition, and downstream RNA recovery remain open.

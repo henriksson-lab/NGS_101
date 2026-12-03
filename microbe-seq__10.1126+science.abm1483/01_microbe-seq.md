@@ -39,6 +39,18 @@ Defining source: Zheng et al., 2022, *High-throughput, single-microbe genomics w
 - The earlier model drew a standard dual-index Nextera library: an i5 index, the standard Nextera Read 1 primer, a 16-nt barcode with no linker, and 150 + 150 reads. None of that is in the inspected source. It now follows the preprint: single Nextera i7 index, a bead barcode 1 (8–11 nt) + 22-nt linker + barcode 2 (8 nt) upstream of the Tn5 S5/ME arm, a custom unprinted Read-1 primer, and the 45/8/remaining read configuration.
 - The model adds the droplet size filter, emulsion breaking and both AMPure cleanups. Preprint MDA, tagmentation and PCR programs are on the steps.
 
+## Gap filling and barcode copying (2026-12-03 bounded pass)
+
+🟡 Supplementary Methods lines 48–61 and 73–101 give the tagmentation,
+bead synthesis, initial hold, droplet PCR and bulk indexing order. The
+model shows inferred gap filling and cycling in the same droplet program.
+On a representative filled S5/S7 fragment, the Table S6-derived bead
+arm has a checked {{= len(microbe_seq.BEAD_TN5_ARM) }}-base landing. Copying
+from that end yields the displayed pre-index strand carrying both bead
+barcodes. This model leaves the complete bead 5′ end and opposite droplet
+priming unassigned. The bulk indexing PCR now shows this unindexed
+precursor. Its P5PE1 primer is named in the preprint and remains unplaced.
+
 ## Open questions
 
 - Every preprint-derived item above, until it is compared with the published article and supplement. No open route remains: the one indexed green copy is the preprint, so this needs a hand-obtained *Science* article and supplement.

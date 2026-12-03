@@ -12,5 +12,6 @@ if have(c,src,label='published modified oligos'):
     text=re.sub(r'\s+','',src.path.read_text())
     for name,seq in [('RT_random_primer',chem.HRF_RT_RANDOM),('RT_structure_cassette',chem.HRF_RT_CASSETTE),('LIGATION_ADAPTER_RB','PHO-'+chem.HRF_LIGATION_ADAPTER+'3NHC3'),('PCR_forward',chem.HRF_PCR_FORWARD),*((f'indexed primer {index}',chem._hrf_reverse(index)) for index in chem.HRF_INDEXES)]:
         c(name+' source transcription',seq in text,True)
-c('PCR preserves actual ligated single-strand precursor',g.steps['library_pcr'].geometry.template is g.materials['pcr_template'].state,True)
+c('First copy uses the actual ligated single-strand precursor',
+  g.steps['pcr_first_copy'].geometry.template is g.materials['pcr_template'].chemical_state, True)
 c.report()

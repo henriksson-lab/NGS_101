@@ -14,9 +14,9 @@ from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       complement_segments, feature, oligo, revcomp)
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind)
 
 seg=Segment
 
@@ -41,7 +41,9 @@ CAVEAT = ("The exact A and B whitelist entries vary by channel. This page uses A
           "read by Read 2 and the first-strand 3′ end carries the template-switch-oligo "
           "complement. The P5 oligo in Table S2 carries a fixed i5 (TAGATCGC), drawn here "
           "as its source-defined fixed index. The detailed native graph selects the 2021 implementation reference (including its 0.8× cDNA cleanup), not an asserted reconstruction of the 2020 Table S2. The 2020 Cell Methods instead use 0.6× cDNA fractionation.  The antibody-tag (ADT) branch (0.6× supernatant, 2× "
-          "AMPure, 10-cycle PCR with P7 and P5-cite primers, pooled 1:9) is not drawn.")
+          "AMPure, 10-cycle PCR with P7 and P5-cite primers, pooled 1:9) is not drawn. "
+          "The first two copies use an inferred switched end and a representative variable "
+          "transcript. The paired primer view checks the resulting duplex.")
 
 BARCODE_A = feature("spatial_barcode_a", "spatial_barcode", "whitelist",
                     group="spatial_barcode", part="flow A",
@@ -76,8 +78,8 @@ if LIGATION_SPLINT != revcomp(B_LINKER + A_LINKER):
 def a_oligo() -> list[Segment]:
     return [seg("A linker", A_LINKER, "me"),
             seg("barcode A", A1_BARCODE, "cbc", feature=BARCODE_A),
-            seg("poly(dT)15", "T" * A_POLYT_NT), seg("V", "V", placeholder=True),
-            seg("N", "N", placeholder=True)]
+            seg("poly(dT)15", "T" * A_POLYT_NT), seg("V", "V", placeholder=True, bottom="B"),
+            seg("N", "N", placeholder=True, bottom="N")]
 
 
 def b_oligo() -> list[Segment]:
@@ -153,13 +155,10 @@ def ligation_scene() -> Scene:
     return sc
 
 
-def amplified_scene() -> Scene:
-    first = [*b_oligo(), seg("A linker", A_LINKER, "me"),
-             *[s for s in a_oligo() if s.name != "A linker"],
-             seg("cDNA", "X" * 34, placeholder=True),
-             seg("template-switch oligo complement", revcomp(TSO_DNA), "r2")]
-    return Scene.duplex(first, label="spatially barcoded cDNA amplicon",
-                        unpaired=("V'", "N'", "cDNA'"))
+def amplified_scene(duplex: Construct) -> Scene:
+    return Scene.duplex(list(duplex), label="Representative spatially barcoded cDNA amplicon",
+                        unpaired=tuple(part.name+"'" for part in duplex if part.placeholder))
+
 
 
 # STAR Protocols Table S2: the P5 oligo ends in the Nextera S5/mosaic end (Tn5 side) and
@@ -220,7 +219,7 @@ def workflow() -> Workflow:
         name="sealed B–A ligation",
         note="The B 3′-OH is joined to the A 5′-phosphate at the central nick.")
     w.react("Recover biotinylated material, template-switch and PCR-amplify",
-            amplified_scene().rows(), name="spatially barcoded cDNA")
+            amplified_scene(primer_copies()[2]).rows(), name="spatially barcoded cDNA")
     w.react("Tagment with Nextera XT and index by PCR",
             Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name,
                          unpaired=("cDNA insert (transcript sense)'", "N complement'",
@@ -242,13 +241,28 @@ def oligos():
 
 
 def first_cdna_parts(*, switched=False):
-    parts=[*a_oligo(),role("transcript-derived cDNA; variable length")]
-    if switched:parts.append(Segment("template-switch oligo complement",revcomp(TSO_DNA)))
+    parts = [*a_oligo(), seg("variable transcript-derived cDNA", "X" * 34, placeholder=True)]
+    if switched:
+        parts.append(Segment("template-switch oligo complement", revcomp(TSO_DNA), inferred=True))
     return parts
 
 
 def joined_cdna_parts(*, switched=False):
     return [*b_oligo(),*first_cdna_parts(switched=switched)]
+
+
+def primer_copies():
+    switched = Construct(joined_cdna_parts(switched=True), "Representative switched B–A cDNA")
+    primer2 = Construct([Segment("Primer 2", PRIMER_2)])
+    primer1 = Construct([Segment("Primer 1", B_PCR_HANDLE)])
+    first = PrimerExtension(switched, primer2, len(PRIMER_2),
+                            "Primer 2 lands on the copied template-switch handle.")
+    opposite = first.product("Representative first copy with the complementary B handle")
+    second = PrimerExtension(opposite, primer1, len(B_PCR_HANDLE),
+                             "Primer 1 lands on the B-handle complement made by Primer 2.")
+    duplex = second.product("Representative two-primer B–A duplex")
+    return first, second, duplex
+
 
 
 def protocol_graph():
@@ -280,17 +294,64 @@ def protocol_graph():
     graph.discard(waste,"Source capture/wash transfers remove supernatants; component recovery is not quantitatively assigned")
     tso=graph.input("tso","TableS2 TSO rGrG+G; Maxima buffer/Ficoll/dNTP",MaterialKind.OLIGO,
         state=molecule("TSO",(Segment("DNA part",PRIMER_2+"GAAT"),Segment("modified guanosines","GGG",note="rGrG+G"))),source=detailed)
-    switched=graph.product("switched","single-stranded switched B–A cDNA",MaterialKind.MOLECULAR,
-        state=molecule("switched ss cDNA",tuple(joined_cdna_parts(switched=True))))
-    graph.react("template_switch","Template-switch recovered cDNA (RT30min,42°C90min)",StepKind.TEMPLATE_SWITCHING,
-        ((recovered,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,),source=detailed)
-    p1=graph.input("primer1","TableS2 Primer1",MaterialKind.OLIGO,state=Construct([Segment("Primer1",B_PCR_HANDLE)]),source=detailed)
-    p2=graph.input("primer2","TableS2 Primer2",MaterialKind.OLIGO,state=Construct([Segment("Primer2",PRIMER_2)]),source=detailed)
-    pol=graph.input("preamp_polymerase","KAPA HiFi HotStart; five cycles on beads, then monitored amplification",MaterialKind.CATALYST)
-    amplicon=graph.product("amplified","duplex B–A cDNA amplicon",MaterialKind.MOLECULAR,state=amplified_scene())
-    graph.react("preamp","Amplify with Primer1/Primer2",StepKind.PCR,
-        ((switched,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplicon,),
-        geometry=PCRGeometry.unavailable(switched.state,reason="Actual incoming cDNA is single stranded; native first-cycle primer pairing is not implemented. Known final amplicon is not substituted as its template."),source=detailed)
+    first_copy, second_copy, duplex_reference = primer_copies()
+    switched = graph.product("switched", "single-stranded switched B–A cDNA",
+                             MaterialKind.MOLECULAR,
+                             state=molecule(first_copy.template.name, tuple(first_copy.template)),
+                             chemical_state=first_copy.template, inferred=True)
+    graph.react("template_switch", "INFERRED — derive the recovered cDNA's template-switch end",
+                StepKind.TEMPLATE_SWITCHING,
+                ((recovered, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
+                 (rt, InputRole.CATALYST)), (switched,), source=detailed)
+    p1 = graph.input("primer1", "Table S2 Primer 1", MaterialKind.OLIGO,
+                     state=second_copy.primer, source=detailed)
+    p2 = graph.input("primer2", "Table S2 Primer 2", MaterialKind.OLIGO,
+                     state=first_copy.primer, source=detailed)
+    pol = graph.input("preamp_polymerase", "KAPA HiFi HotStart PCR master mix",
+                      MaterialKind.CATALYST)
+    first_product = graph.product("first_pcr_copy", second_copy.template.name,
+                                  MaterialKind.MOLECULAR,
+                                  state=molecule(second_copy.template.name, tuple(second_copy.template)),
+                                  chemical_state=second_copy.template)
+    graph.react("copy_tso_end", "INFERRED — extend Primer 2 in the first on-bead PCR cycles",
+                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), (p2, InputRole.STRUCTURAL),
+                                     (pol, InputRole.CATALYST)),
+                (first_product,), geometry=first_copy, source=detailed)
+    duplex = graph.product("preamp_duplex", duplex_reference.name, MaterialKind.MOLECULAR,
+                           state=amplified_scene(duplex_reference), chemical_state=duplex_reference)
+    graph.react("copy_b_end", "INFERRED — extend Primer 1 from the new site in the same PCR mix",
+                StepKind.EXTENSION, ((first_product, InputRole.TEMPLATE),
+                                     (p1, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+                (duplex,), geometry=second_copy, source=detailed)
+    geometry = PCRGeometry.exact(
+        duplex_reference, PCRPrimer("Primer 1", B_PCR_HANDLE),
+        PCRPrimer("Primer 2", PRIMER_2),
+        statement="The two inward sites are checked on the duplex derived from the first two copies.")
+    graph.annotate(DetailView(duplex.id, "Primer 1 and Primer 2 sites in the derived duplex",
+                              geometry.statement, state=geometry.rows()))
+    bead_pcr = graph.product("bead_pcr_product", "B–A amplicons in the first PCR mixture",
+                             MaterialKind.MOLECULAR, state=duplex.state,
+                             chemical_state=duplex_reference)
+    primer_mix = ((p1, InputRole.STRUCTURAL), (p2, InputRole.STRUCTURAL),
+                  (pol, InputRole.CATALYST))
+    graph.react("preamp_on_beads", "Complete the five initial PCR cycles",
+                StepKind.PCR, ((duplex, InputRole.TEMPLATE), *primer_mix),
+                (bead_pcr,), geometry=geometry, source=detailed)
+    magnet = graph.input("magnet", "Magnetic Dynabead separation", MaterialKind.SELECTION)
+    released = graph.product("released_cdna_duplex", "Released B–A duplexes in the PCR solution",
+                             MaterialKind.MOLECULAR, state=duplex.state,
+                             chemical_state=duplex_reference)
+    removed_beads = graph.product("removed_dynabeads", "Removed Dynabeads and retained material",
+                                  MaterialKind.WASTE)
+    graph.react("remove_dynabeads", "Magnetically remove the Dynabeads after the first PCR",
+                StepKind.SELECTION, ((bead_pcr, InputRole.TEMPLATE), (magnet, InputRole.SELECTION)),
+                (released, removed_beads), changes_molecule=False, source=detailed)
+    graph.discard(removed_beads, "STAR Protocols step 42 physically removes the beads.")
+    amplicon = graph.product("amplified", "duplex B–A cDNA amplicon", MaterialKind.MOLECULAR,
+                             state=duplex.state, chemical_state=duplex_reference)
+    graph.react("preamp", "Continue amplification with Primer 1 and Primer 2 after bead removal",
+                StepKind.PCR, ((released, InputRole.TEMPLATE), *primer_mix),
+                (amplicon,), geometry=geometry, source=detailed)
     clean_beads=graph.input("cdna_beads","2021 steps45–59:0.8×KAPA Pure,15µl elution",MaterialKind.SELECTION)
     clean=graph.product("clean_cdna","purified cDNA for tagmentation",MaterialKind.MOLECULAR,state=amplicon.state)
     clean_waste=graph.product("cdna_waste","0.8×supernatant and ethanol washes",MaterialKind.WASTE)
@@ -321,5 +382,5 @@ def protocol_graph():
     graph.discard(final_waste,"2021step66 follows physical supernatant/wash removals")
     graph.sequence(final,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
         limitation="Geometry-only2021 TableS2 endpoint reference; acquired reads/cycles unassigned. Published2020PE100/100 remains a separate historical narrative, not a run declaration for this later implementation. Exact2020oligo-table identity unresolved."))
-    graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)
+    graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","copy_tso_end","copy_b_end","preamp_on_beads","magnet","remove_dynabeads","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)
     return graph.require_publishable()

@@ -94,3 +94,12 @@ Smart-seq2 predecessor; WTA PCR binding geometry still unplaced in the generic c
 This pass re-read one original: the defining2015 accepted manuscript, Online Methods310–368. The2016 oligo/reagent comparison remains historical evidence from earlier bounded checks; it is not substituted. Source capture includes the pooled genomic supernatant, all four bead washes and10µl tipwash. RT/WTA has actual single-strand first/switched cDNA and one physical ISPCR species; the staged graph is a mechanistic decomposition of the source reaction, not a claim that TSO was added in a separate tube. Untemplated C additions/copy extent remain inferred. GenomiPhiV2 MDA and PicoPLEX are alternatives. Historical NexteraXT native adapter/index/PCR geometry remains unassigned; no modern kit or generic shell is substituted. Run platform is source-named HiSeq2500 fast mode or MiSeq; acquired read roles, cycles and selected physical index members remain unassigned.
 
 The local graph owns the named reagents, source order, physical branch decisions, primers, endpoint and read declarations. Independent molecular populations occupy separate Scene rows; subsequent RNA-template fate and complete native end geometry remain explicit model boundaries. Curator-written review targets are local and are not derived from graph contents. This is a capped migration pass, not a completed missing-information audit; no missing-information claim is accepted.
+
+## First-cycle WTA model
+
+The 2015 accepted manuscript (Online Methods, lines 319–345) specifies one
+ISPCR oligo and one 18-cycle WTA program. The representative switched cDNA
+first copies from the TSO-derived site. The copied capture handle then
+supplies the opposite site for the same oligo. Both checked copies and the
+subsequent symmetric PCR use the same physical reaction. The insert and
+template-switch extent remain variable. This model uses the 2015 TSO.

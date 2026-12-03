@@ -9,7 +9,7 @@ The two branches use different beads (v1 vs v2) and different library constructi
 they split before encapsulation rather than after a shared RT.
 """
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
@@ -42,7 +42,9 @@ CAVEAT = (
     'SOURCE DISCREPANCY — v2 (TS) bead stub: Methods prints /5Acryd/CGATGACG(PC)CTACACGACGCTCTTC-3′, '
     'while Table S1 lists a "V4 DNA stub" ending …CTCTTCCGATCT; the Methods full-length v2 primer '
     'ends in (T)18, Table S1 in (T)19. The model uses neither for drawn bases. '
-    'The TS ligation adapter is shown as a reagent; its annealed end geometry is not drawn.')
+    'INFERRED — the TS adapter alignment and local 3′ dA-to-adapter bond are derived from '
+    'the printed adapter strands and the reported dA-tailed substrate. The companion junction '
+    'requires a fragment 5′ phosphate, which remains unassigned for this model.')
 
 FINAL_LIBRARY = Construct((
     role("PE1 / Illumina Read 1 end"), CELL, UMI, role("oligo(dT)"),
@@ -66,6 +68,66 @@ _TS_SEQ = ("TS branch: R1 28 cycles (8+4+8 cell barcode/linker + 8 UMI), i7 8 cy
            "cycles (insert), per Methods 'inDrops-2 (TS) sequencing library preparation'.")
 
 
+TS_LIGATION_FWD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
+TS_LIGATION_REV = "GCTCTTCCGATCT"
+
+
+def ts_adapter_parts():
+    """Split Table S1's adapter at its checked terminal pairing."""
+    span = len(TS_LIGATION_REV) - 1
+    core = TS_LIGATION_FWD[:span]
+    if revcomp(core) != TS_LIGATION_REV[:span]:
+        raise ValueError("The published inDrops-2 ligation strands do not pair")
+    return (
+        [Segment("FWD paired core", core),
+         Segment("FWD distal arm", TS_LIGATION_FWD[span:], "r2"),
+         Segment("Terminal ddC", "C", note="Table S1 /3ddC terminator")],
+        [Segment("REV paired core", TS_LIGATION_REV[:span]),
+         Segment("REV terminal T", TS_LIGATION_REV[span:])],
+    )
+
+
+def ts_adapter_scene():
+    forward, reverse = ts_adapter_parts()
+    scene = Scene()
+    scene.strand("FWD", forward, label="Table S1 Ligation FWD", mod5="/5Phos/", mod3="blocked")
+    scene.anneal("REV", reverse, to="FWD", pair=("REV paired core", "FWD paired core"),
+                 label="Table S1 Ligation REV", mod5="/5AmMC6/")
+    scene.overhang("REV", "REV terminal T", polarity="3-prime", text="INFERRED — 3′ T ligating overhang")
+    return scene
+
+
+def ts_fragment_parts():
+    body = [role("Read 1 site"), CELL, UMI, role("oligo(dT)"), role("3-prime transcript insert")]
+    return body, [*body, Segment("3′ dA tail", "A", inferred=True)], complement_segments(body)
+
+
+def ts_ligation_fragment():
+    body, tailed, partner = ts_fragment_parts()
+    scene = Scene()
+    scene.strand("tailed", tailed, label="INFERRED — barcode-end fragment with a dA tail")
+    scene.anneal("companion", partner, to="tailed", pair=(partner[0].name, body[-1].name),
+                 unpaired=tuple(part.name for part in partner if part.placeholder))
+    scene.overhang("tailed", "3′ dA tail", polarity="3-prime", owner="substrate",
+                   text="source-reported A-tail")
+    return scene
+
+
+def ts_ligation_product():
+    body, tailed, partner = ts_fragment_parts()
+    forward, reverse = ts_adapter_parts()
+    scene = Scene()
+    scene.strand("joined", [*tailed, *forward],
+                 label="INFERRED — fragment joined to adapter FWD", mod3="blocked")
+    scene.anneal("companion", partner, to="joined", pair=(partner[0].name, body[-1].name),
+                 unpaired=tuple(part.name for part in partner if part.placeholder))
+    scene.anneal("REV", reverse, to="joined", pair=("REV paired core", "FWD paired core"),
+                 label="paired adapter REV", mod5="/5AmMC6/")
+    scene.junction("joined", "3′ dA tail", "FWD paired core", "fragment dA 3′OH → FWD 5′P")
+    scene.note("joined", "Reciprocal sealing requires a fragment 5′ phosphate. Its occupancy is unassigned.")
+    return scene
+
+
 def oligos():
     """Table S1 (corrected workbook) strings, verbatim apart from removed spaces."""
     return (
@@ -79,8 +141,8 @@ def oligos():
         "TSO 5′-AAGCAGTGGTATCAACGCAGAGTACATrGrGrG-3′",
         "cDNA FWD primer 5′-CTACACGACGCTCTTCCGATCT-3′",
         "cDNA REV primer 5′-AAGCAGTGGTATCAACGCAGAGT-3′",
-        "Ligation FWD primer 5′-/5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTCAC/3ddC/-3′",
-        "Ligation REV primer 5′-/5AmMC6/GCTCTTCCGATCT-3′ (annealed with Ligation FWD)",
+        f"Ligation FWD primer 5′-/5Phos/{TS_LIGATION_FWD}/3ddC/-3′",
+        f"Ligation REV primer 5′-/5AmMC6/{TS_LIGATION_REV}-3′ (annealed with Ligation FWD)",
         "Forward PCR index primer 5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′",
         "PE2-ind1 5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTG*T-3′ (* phosphorothioate; ind2–6 differ in the 6-nt index)",
     )
@@ -107,9 +169,9 @@ def protocol_graph() -> ProtocolGraph:
     graph = ProtocolGraph(d.title, authority=source)
     reviewed: list[str] = []
 
-    def inp(ident_, label, kind):
+    def inp(ident_, label, kind, **kw):
         reviewed.append(ident_)
-        return graph.input(ident_, label, kind)
+        return graph.input(ident_, label, kind, **kw)
 
     def step(ident_, label, kind, inputs, outputs, **kw):
         reviewed.append(ident_)
@@ -224,9 +286,8 @@ def protocol_graph() -> ProtocolGraph:
              "in this role-level model."))
     fs = inp("ts_fs_enzyme", "NEB FS DNA Library Prep Kit fragmentation/end-prep enzymes",
              MaterialKind.CATALYST)
-    fragments = prod("ts_fragments", "end-repaired, dA-tailed barcode-end fragment",
-                     (role("Read 1 site"), CELL, UMI, role("oligo(dT)"),
-                      role("3-prime transcript insert"), role("3-prime dA")))
+    fragments = graph.product("ts_fragments", "end-repaired, dA-tailed barcode-end fragment",
+                              MaterialKind.MOLECULAR, state=ts_ligation_fragment())
     internal = graph.product("ts_internal_fragments", "internal or TSO-end fragments",
                              MaterialKind.MOLECULAR,
                              state=molecule("internal fragment", (role("cDNA fragment"),)))
@@ -234,18 +295,18 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.FRAGMENTATION, ((amplified, InputRole.TEMPLATE), (fs, InputRole.CATALYST)),
          (fragments, internal))
     adapter = inp("ts_ligation_adapter", "annealed Ligation FWD/REV adapter (55 nM)",
-                  MaterialKind.ADAPTER)
+                  MaterialKind.ADAPTER, state=ts_adapter_scene())
     ligase = inp("ts_ligase", "NEB FS kit ligation reagents", MaterialKind.CATALYST)
-    ligated = prod("ts_ligated", "adapter-ligated barcode-end fragment",
-                   (role("Read 1 site"), CELL, UMI, role("oligo(dT)"),
-                    role("3-prime transcript insert"), role("PE2 / Illumina Read 2 site")))
-    step("ts_ligate", "Ligate the modified adapter (15 min, 20 °C), 0.8× SPRI",
+    ligated = graph.product("ts_ligated", "adapter-ligated barcode-end fragment",
+                            MaterialKind.MOLECULAR, state=ts_ligation_product())
+    step("ts_ligate", "INFERRED — ligate the modified adapter at one dA-tailed end (15 min, 20 °C), 0.8× SPRI",
          StepKind.LIGATION,
          ((fragments, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
           (ligase, InputRole.CATALYST)), (ligated,),
-         geometry=AdapterLigationGeometry.unavailable(
-             "Table S1 prints both adapter strands (5′-phosphate/3′-ddC FWD; 5′-amino REV) and says "
-             "they are annealed; the resulting end geometry is not drawn in this role-level model."))
+         geometry=AdapterLigationGeometry.known(
+             "cohesive", fragments.state, adapter.state,
+             statement="Methods, Supplementary Protocol 2 step 6, and corrected Table S1 support the dA-tailed "
+                       "fragment and both modified adapter strands. The 12-base alignment leaves an adapter 3′ T."))
     graph.mark_terminal(Terminal(internal.id, Disposition.UNRESOLVED, (
         "Not separated in the source: fragments without the bead Read 1 end can ligate the adapter "
         "but lack the Forward PCR index primer site, so they are not expected to be amplified.")))
@@ -259,8 +320,8 @@ def protocol_graph() -> ProtocolGraph:
          ((ligated, InputRole.TEMPLATE), (fidx, InputRole.STRUCTURAL),
           (ridx, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (ts_lib,),
          geometry=PCRGeometry.unavailable(
-             final, reason="Table S1 prints both indexing primers; this role-level model does "
-             "not place them on drawn bases."))
+             ligated.state, reason="The local adapter end is reconstructed. Full fragment and "
+             "index primer landing geometry remain unassigned."))
     graph.sequence(ts_lib, SequencingPlan(limitation=_TS_SEQ))
     reviewed.append("ts_library")
     graph.declare_reviewed_scope(reviewed, source)

@@ -199,3 +199,116 @@ class PCRGeometry:
             rows.append(Row(chunks=[("reverse primer site unavailable — " + self.statement,
                                      None, False)]))
         return rows
+
+
+@dataclass(frozen=True)
+class PrimerExtension:
+    """One verified primer extending on a physical single strand.
+
+    The caller supplies the supported 3′ footprint. The template may contain
+    symbolic regions outside that footprint. A terminal template modification
+    is drawn on the original strand and is outside the copied sequence.
+    """
+
+    template: Construct
+    primer: Construct
+    anneal_nt: int
+    statement: str
+    template_mod3: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.statement.strip() or not 0 < self.anneal_nt <= len(self.primer):
+            raise ValueError("Primer extension needs a positive footprint and source scope")
+        start, end = self.site()
+        if start == 0:
+            raise ValueError("No template remains beyond the paired primer 3′ end")
+        self._split(self.template, start, end)
+
+    def site(self) -> tuple[int, int]:
+        suffix = self.primer.top()[-self.anneal_nt:].upper()
+        if set(suffix) - set("ACGT"):
+            raise ValueError("Primer extension needs explicit DNA at the paired 3′ end")
+        self._split(self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
+        target = self.template.top().upper()
+        site = revcomp(suffix)
+        start = target.find(site)
+        if start < 0 or target.find(site, start + 1) != -1:
+            raise ValueError("Primer 3′ footprint must land uniquely on the physical strand")
+        return start, start + len(site)
+
+    @staticmethod
+    def _split(reference: Construct, start: int, end: int):
+        from assembly_geometry import dna_window
+
+        prefix = dna_window(reference, 0, start, prefix="5′ / ", whole_placeholders=True)
+        binding = dna_window(reference, start, end, prefix="site / ", whole_placeholders=True)
+        suffix = dna_window(reference, end, len(reference), prefix="3′ / ", whole_placeholders=True)
+        if any(part.placeholder for part in binding):
+            raise ValueError("Primer footprint cannot use symbolic bases")
+        return prefix, binding, suffix
+
+    def product(self, name: str = "Copied strand") -> Construct:
+        from dataclasses import replace
+        from chemdraw import complement_segments
+
+        copied, _, _ = self._split(self.template, *self.site())
+        complement = []
+        for source, part in zip(reversed(copied), complement_segments(copied), strict=True):
+            if source.bottom is not None:
+                # The new top is the old bottom reversed. Keep its explicit
+                # complement available if this product is itself copied.
+                part = replace(part, bottom=source.top[::-1])
+            if part.placeholder and not part.is_role_token():
+                part = replace(part, top=part.top.upper())
+            complement.append(part)
+        return Construct([*self.primer, *complement], name=name)
+
+    @staticmethod
+    def _reference(material):
+        return material.chemical_state if material.chemical_state is not None else material.state
+
+    @staticmethod
+    def matches_reference(actual, reference: Construct) -> bool:
+        """Compare the strand bases and identifier positions independent of labels."""
+        if not isinstance(actual, Construct) or actual.top().upper() != reference.top().upper():
+            return False
+        def features(construct):
+            return tuple(part.feature for part in construct for _ in part.top)
+        return features(actual) == features(reference)
+
+    def validate_inputs(self, graph, step) -> None:
+        from protocol_graph import InputRole, MaterialKind
+
+        templates = [graph.materials[port.material] for port in step.inputs
+                     if port.role is InputRole.TEMPLATE]
+        primers = [graph.materials[port.material] for port in step.inputs
+                   if port.role is InputRole.STRUCTURAL
+                   and graph.materials[port.material].kind is MaterialKind.OLIGO]
+        if len(templates) != 1 or not self.matches_reference(self._reference(templates[0]), self.template):
+            raise ValueError("the template does not match the declared single-strand copying geometry")
+        if len(primers) != 1 or not self.matches_reference(self._reference(primers[0]), self.primer):
+            raise ValueError("the primer does not match the declared single-strand copying geometry")
+        scene = templates[0].state
+        if isinstance(scene, Scene):
+            if len(scene.strands) != 1:
+                raise ValueError("the tracked template scene must represent one physical strand")
+            strand = next(iter(scene.strands.values()))
+            if strand.mod3 != self.template_mod3 or not self.matches_reference(Construct(strand.segs), self.template):
+                raise ValueError("the drawn strand or its terminal modification differs from the copying template")
+
+    def validate_outputs(self, graph, step) -> None:
+        expected = self.product()
+        if not any(self.matches_reference(self._reference(graph.materials[key]), expected) for key in step.outputs):
+            raise ValueError("no output preserves the primer and copied template region")
+
+    def rows(self) -> list[Row]:
+        template_5, template_site, template_3 = self._split(self.template, *self.site())
+        primer_5, primer_site, _ = self._split(self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
+        scene = Scene()
+        scene.strand("template", [*template_5, *template_site, *template_3],
+                     label=self.template.name, mod3=self.template_mod3)
+        scene.anneal("primer", [*primer_5, *primer_site], to="template",
+                     pair=(primer_site[-1].name, template_site[0].name),
+                     label=self.primer.name, unpaired=tuple(part.name for part in primer_5))
+        scene.arrow("primer", "Copy the template toward its 5′ end")
+        return scene.rows()

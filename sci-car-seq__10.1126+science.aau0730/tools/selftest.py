@@ -27,4 +27,19 @@ c("P7 primer 5' part",revcomp(il.P7_RC),"CAAGCAGAAGACGGCATACGAGAT")
 c("P7 primer 3' S7 part",nx.S7,"GTCTCGTGGGCTCGG")
 c("ATAC P5 primer 3' S5 part",nx.S5,"TCGTCGGCAGCGTC")
 c("RNA cycles",M.READ_LENGTHS["RNA library"],{"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52})
+c.section("mixed aliquots through local extension and index cycling")
+g = M.protocol_graph()
+for prefix, precursor, forward_nt in (("rna", "rna_released", 18), ("atac", "atac_branch", 14)):
+    hold = g.steps[prefix+"_initial_extension"]
+    pcr = g.steps[prefix+"_pcr"]
+    c(prefix+" initial hold follows the incoming mixed aliquot", hold.inputs[0].material, precursor)
+    c(prefix+" cycling consumes the product of the hold", pcr.inputs[0].material, hold.outputs[0])
+    c(prefix+" both phases use the same primer and polymerase additions", pcr.inputs[1:], hold.inputs[1:])
+    geometry = pcr.geometry
+    forward = geometry.forward_hit
+    reverse = geometry.reverse_hit
+    c(prefix+" printed primer arms face inward on one filled template",
+      (geometry.availability, forward.strand, forward.start, forward.end,
+       reverse.strand, reverse.end - reverse.start, reverse.end),
+      ("exact", "bottom", 0, forward_nt, "top", 15, len(geometry.template.top())))
 c.report()
