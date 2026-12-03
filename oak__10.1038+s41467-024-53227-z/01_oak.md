@@ -32,3 +32,14 @@ Curator-written local review targets identify the source/implementation scope; t
 ### Implementation review corrections
 
 Implementation correction retains the installed source aliquot i5, P5 and full R1 primer arm in the cDNA-PCR product, with a distinct carried DNA population and bounded complementary-strand geometry. RNA-only Read1 explicitly retains the original3′v3 N16/N12 scope; Multiome native widths remain unassigned. These corrections reference the original source pass above; no additional originals were read.
+
+## Representative RNA-only aliquot PCR
+
+Published Methods (PMC11499997, JATS line 190) print the TSO recognition
+primer and the example aliquot-index primer. The original CG000183 Rev A
+Appendix p. 54 supplies the 3′ v3 bead handle. In the corresponding
+representative RNA-only cDNA, the TSO primer pairs with the inferred copied
+TSO site, and the aliquot primer pairs with the newly copied bead handle.
+The resulting duplex has two checked inward sites. The precise
+template-switch junction, whole native PCR population, historical Multiome
+geometry and later library preparation remain open.

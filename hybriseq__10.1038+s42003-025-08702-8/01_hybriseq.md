@@ -25,3 +25,16 @@ Pellet cells after round3PCR, collect and pool reaction solutions, column recove
 🟡 The local RNA splint sequence is a candidate derived by complementing the published probe arms; its segments are inferred by construction. It is not an independently verified biological RNA sequence in every cell.
 
 Known local probe and barcode interfaces can be computed from the supplied strands. Full RNA target sequence, sealed products, all pool allocations/recovery and full production-PCR/read geometry remain unassembled, not claimed absent. No full biochemical validation or source absence audit.
+
+## Local split-pool junctions and round 3 priming
+
+Published Methods (PMC12365068, JATS lines 172–176) and Supplementary
+Data 6–9 specify the two ligation linkers and the representative A1
+barcode orders. Linker 1 pairs the terminal 15 bases of the right probe
+handle to the barcode 1 donor. Linker 2 pairs the terminal 15 bases of
+barcode 1 to the barcode 2 donor. The checked views show the inferred
+local join between the reporter 3′ hydroxyl and each donor 5′ phosphate.
+Each linker retains its 3′ phosphate block. The third-round A1 reverse
+primer's last 15 bases pair to the distal barcode 2 arm. The graph
+identifies this round as a PCR and leaves its full forward-primer
+geometry and occupied reporter population unresolved.

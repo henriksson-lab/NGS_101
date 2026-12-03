@@ -34,3 +34,13 @@ Capped first source/model pass, not a missing-information audit. Mandatory full-
 🟢 Methods270's final1ulQubit and1ulBioanalyzer aliquots are separate QC material from remaining production library. Source working volumes and loaded fraction remain unassembled. Both source controls, early concentration/QA allocations, full historical kit/adaptor polymers and actual read geometry remain publication obligations. The original unreviewed_assembly item stays uncovered; none of these partial workflow boundaries is substituted for full assembly evidence.
 
 The exact manifest identifies the selected eLife v2 source URL. Its original JATS publication date is2December2020; the earlier14December2020 wording may refer to a version-release date but was not established by this current metadata. Publication and version-update dates are separate referents; no publication-error claim or v1/preprint equivalence follows. No new original was acquired during this implementation.
+
+## SMRTbell preparation boundaries
+
+The published SAMOSA Methods (eLife v2 text line 270) describe DNA
+damage repair followed by end repair, preparation of the SMRTbell adapter
+working stock by annealing, ligation, exonuclease treatment, and two
+physical bead cleanups. These stages are separate in the graph. The
+ligation takes the annealed adapter stock and the end-prepared DNA.
+Exact historical adapter polymers, ligation-facing ends and lesion
+repair products remain unassigned.

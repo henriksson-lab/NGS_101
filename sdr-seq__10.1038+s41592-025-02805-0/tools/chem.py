@@ -38,7 +38,7 @@ def mixture(stage):
  sc.strand('originalgenome',[role('original genomicDNA; sourcefixation/nativefragmentextentunassigned')],label='independentoriginalDNA')
  sc.strand('originalRNA',[role('originalpolyARNAwithphysicalU orretainedprocessingproducts; RNAfateunassigned')],label='independentRNA')
  if stage!='fixed':sc.strand('RTcDNA',[*rt_parts(),role('antisensetranscriptcDNA; actual firststrand')],label='originalRTprimer+newnormalDNAcDNA; possibleoriginal retained')
- if stage in ('dropletPCR','recovered','dnaindexed','rnaindexed'):
+ if stage in ('dropletPCR','dnaindexed','rnaindexed'):
   d=[*cell_parts(),role('nativecopiedCS/gDNA targetchain; primer/endgeometryunassigned'),Segment('sourceR2Ntargetingoverhang',R2N)]
   r=[*cell_parts(),role('nativecopiedCSjunction; relativeplacementbounded'),role('retainedRTsamplebarcode',length_bp=8,molecular_feature=RT_SAMPLE),role('retainedN8UMI',length_bp=8,molecular_feature=UMI),role('targetedcDNA'),Segment('sourceRNAR2overhang',R2)]
   if stage in ('dnaindexed','rnaindexed'):
@@ -56,9 +56,13 @@ def protocol_graph():
  def inp(i,l,k=M.CONDITION,state=None):return g.input(i,l,k,state=state)
  def op(i,l,k,x,extra,state,reason=None):
   y=g.product(i+'_out',l,M.MOLECULAR,state=state);g.react(i,l,k,((x,I.TEMPLATE),*extra),(y,),**({'reason':reason} if reason else {}),**({'changes_molecule':False} if k==K.GENERIC else {}));return y
- def clean(i,l,x,bounded=False):
-  sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+'retainedfraction',M.MOLECULAR,state=x.state);w=g.product(i+'_waste','physicalnonretainedfraction; exactclassesunassigned',M.WASTE)
-  g.react(i,l,K.MAGIC if bounded else K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w),**({'reason':'Sourceexplicitguidecleanup step; detailednativeconditions/partitionnotread in3-originalcap.'} if bounded else {}));g.discard(w,'Actualsourcephysicalcleanupfractions; modalitypurity notpresumed.');return y
+ def clean(i,l,x):
+  selection=inp(i+'_selection',l,M.SELECTION)
+  retained=g.product(i+'_out',l+' retained fraction',M.MOLECULAR,state=x.state)
+  waste=g.product(i+'_waste','Physical nonretained fraction; composition unassigned',M.WASTE)
+  g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(selection,I.SELECTION)),(retained,waste))
+  g.discard(waste,'Physical cleanup waste; the retained fraction may still contain other molecular classes.')
+  return retained
  cell=g.input('fixed_cells','sourcefixed/permeabilizedcell input; selectedglyoxalroute',M.BIOLOGICAL,state=mixture('fixed'),primary=True)
  rtprimer=inp('rt_primer','sourceV2RT_primer1_8 representativefamily',M.OLIGO,ss('RTprimer',rt_parts()))
  rt=inp('rt_enzyme','MaximaHMinus;sourceprimaryEP0752; detailedmaterialsEP0751catalogdifference retainedunassigned',M.CATALYST)
@@ -85,9 +89,9 @@ def protocol_graph():
  x=op('uv','UVtreat sourcebarcodingreaction; nativephotochemistrybounded',K.MAGIC,x,((uv,I.CONDITION),),x.state,reason='Directprotocol namesUVtreatment but nativeguide/linkerchemistryunread; no inventedphotolinker.')
  y=g.product('mixed_amplicons','jointcellbarcodedgDNA/cDNAamplicons pluspossibleoriginals',M.MOLECULAR,state=mixture('dropletPCR'))
  g.react('droplet_pcr','TargetedmultiplexPCR inactualmixedbarcodingdroplet',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(rf,I.STRUCTURAL),(dr,I.STRUCTURAL),(rr,I.STRUCTURAL),(bead,I.STRUCTURAL),(pcrpol,I.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='ActualgDNA/ss-cDNA/RNA/nativebead mixture; panel-specific firstcycles/complete beadgeometryunassigned.'))
- breaker=inp('breaker','Sourceemulsionbreaking; nativereagent/orderdetailsunread')
- y=op('break_emulsion','Breaksourceemulsion beforePCRproductcleanup',K.MAGIC,y,((breaker,I.CONDITION),),mixture('recovered'),reason='Detailedprotocol explicitlybreaksemulsions; exactguide6nativeworkupunread.')
- y=clean('recover_amplicons','SourceTapestriv2Step6PCRproductcleanup',y,True)
+ breaker=inp('breaker','Emulsion-breaking condition; native workup details outside the modeled scope')
+ y=op('break_emulsion','Break the emulsion to release the mixed PCR products',K.GENERIC,y,((breaker,I.CONDITION),),y.state)
+ y=clean('recover_amplicons','Clean up the mixed PCR products (Tapestri v2 guide, step 6)',y)
  dna=g.product('dna_aliquot','15µl recoveredmixedamplicons forDNAindexPCR',M.MOLECULAR,state=y.state)
  rna=g.product('rna_aliquot','15µl recoveredmixedamplicons forRNAindexPCR',M.MOLECULAR,state=y.state)
  rem=g.product('remaining_amplicons','unallocatedrecoveredmixedamplicons',M.MOLECULAR,state=y.state)
@@ -100,7 +104,7 @@ def protocol_graph():
  for name,input_,reverse,stage,lens in [('dna',dna,di7,'dnaindexed',{'Read 1':161,'Read 2':161,'Index 1 (i7)':8,'Index 2 (i5)':8}),('rna',rna,ri7,'rnaindexed',{'Read 1':76,'Read 2':46,'Index 1 (i7)':8,'Index 2 (i5)':8})]:
   output=g.product(name+'_indexed',name+'preferentialindexedcopies withpossibleotherclasses',M.MOLECULAR,state=mixture(stage))
   g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(i5,I.STRUCTURAL),(reverse,I.STRUCTURAL),(mix,I.CATALYST)),(output,),geometry=PCRGeometry.unavailable(input_.state,reason='Actualrecoveredmixture; primerchoice supplies preferentialamplification, no modalitypurificationclaim.'))
-  output=clean(name+'_cleanup','Sourcev2Guide7.7librarycleanup/8quantify-normalize',output,True)
+  output=clean(name+'_cleanup','Clean up the indexed library (Tapestri v2 guide, step 7.7)',output)
   lib=g.product(name+'_library',name+'sequencinglibrary; co-recoveredclassesnotassumedabsent',M.LIBRARY,state=output.state)
   g.react(name+'_retain','Retain'+name+'nativeindexedlibrary',K.GENERIC,((output,I.TEMPLATE),),(lib,),changes_molecule=False)
   g.sequence(lib,SequencingPlan(read_lengths=lens,acquired_roles=tuple(lens),limitation=SEQUENCING_ENDING+' Nativeprimer/targetgeometrybounded.'))

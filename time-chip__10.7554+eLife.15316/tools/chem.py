@@ -47,7 +47,12 @@ def protocol_graph():
  for n in (1,2,3):x=cleanup(g,'bead_wash'+str(n),x,'Source5minwash:20mMHepespH7.7/20mMKCl/500 M NaCl LITERALPUBLISHEDVALUE/3mMCaCl2/5mMEGTA/0.5%NP40/1mMDTT/proteaseinhibitors; NaCl formulationunresolved, notnormalizedto500mM')
  rnase=g.input('rnase','SourceDNase-freeRNaseA',K.CATALYST);buffer=g.input('elution_buffer','Source250ul10mMTrispH8/100mMNaCl/10mMEDTA/0.5%SDS',K.CONDITION)
  eluted=g.product('eluate','SourceDNA-bearingeluate includingreleasedmaterial; completeprotein/RNA/beadfates notassembled',K.MOLECULAR);beadrest=g.product('spent_beads','Physicaluntransferredbead-associatedfraction; capture/releaseyieldunknown',K.WASTE)
- g.react('elute','SourceDNAelution10min30C withRNaseA; noproteinaseKorspecificdeproteolysisinvented',S.MAGIC,((x,R.TEMPLATE),(rnase,R.CATALYST),(buffer,R.CONDITION)),(eluted,beadrest),reason='Sourceelution/RNaseAknown;wholecomplexreleaseandfractionstates unassembled.');g.discard(beadrest,'Separatephysicalspentcapturematerial, noquantitative releaseassertion.')
+ g.react(
+  'elute', 'DNA elution with RNase A present during the 10 min incubation at 30 °C', S.EXTRACTION,
+  ((x, R.TEMPLATE), (rnase, R.CATALYST), (buffer, R.CONDITION)),
+  (eluted, beadrest),
+ )
+ g.discard(beadrest, 'Physical bead fraction excluded from downstream DNA purification.')
  x=cleanup(g,'phenol_chloroform',eluted,'Sourcephenol/chloroformextraction')
  x=cleanup(g,'chloroform',x,'Sourcechloroformextraction')
  x=cleanup(g,'column',x,'SourceQiagenPCRpurificationcolumn')

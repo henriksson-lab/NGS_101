@@ -51,6 +51,8 @@ def selftest():
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every DNA molecular output continues to an operation or explicit terminal',not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c('Source input and IP remain separate downstream libraries',{'library','input_library'}<=set(g.terminals))
+    c('Second elution uses the retained beads from the first', g.steps['elute_2'].inputs[0].material, 'ip_beads_1')
+    c('IP organic workup consumes the recovered eluates', g.steps['ip_organic_step'].inputs[0].material, 'ip_eluate')
     c('RNase products remain molecular until source organic extraction',all(g.materials[mid].kind is not K.WASTE for mid in g.steps['rnase'].outputs))
     c.report()
 
@@ -123,7 +125,25 @@ def protocol_graph():
     g.react('allocate_input','Represent source input and IP aliquots separately; amounts unassigned',S.SPLIT,((current,R.TEMPLATE),),(ip,control))
     current=operation(g,'capture','Source antiDIG-coupledProteinGDynabeads2hRT; uncoupled beads separate negativecontrol',S.BINDING,ip,DigPopulation('captured'),'source antiDIG-coupledProteinGDynabeads',reagent_kind=K.SELECTION,reagent_role=R.SELECTION)
     current=cleanup(g,'ip_wash','Source sixLiCl/Igepal/deoxycholate washes then twoTrisNaCl washes; transfer beads',current,current.state)
-    current=operation(g,'elute','Source twice15min65C SDS-buffer elution; exact tag/antibody partition unquantified',S.GENERIC,current,current.state,'source50mMTrispH8/1mMEDTA/1%SDS')
+    elution_buffer = g.input('elute_stock', 'Source SDS elution buffer', K.CONDITION)
+    eluates = []
+    for number in (1, 2):
+        eluate = g.product(f'ip_eluate_{number}', f'IP DNA eluate {number}',
+                           K.MOLECULAR, state=unassembled('released IP DNA'))
+        beads = g.product(f'ip_beads_{number}', f'IP bead fraction after elution {number}',
+                          K.MOLECULAR, state=current.state)
+        g.react(f'elute_{number}', f'Elute captured DNA from the beads, round {number}',
+                S.EXTRACTION, ((current, R.TEMPLATE), (elution_buffer, R.CONDITION)),
+                (eluate, beads), changes_molecule=False)
+        eluates.append(eluate)
+        current = beads
+    g.mark_terminal(Terminal(current.id, Disposition.UNRESOLVED,
+                             'Residual bead material after the second elution remains unassigned.'))
+    current = g.product('ip_eluate', 'Recovered IP eluate preparation', K.MOLECULAR,
+                        state=unassembled('released IP DNA; eluate composition unassigned'))
+    g.react('recover_eluates', 'Carry both elutions into the IP DNA workup', S.POOL,
+            tuple((eluate, R.TEMPLATE) for eluate in eluates), (current,),
+            changes_molecule=False)
     # Recovery includes the actual source aqueous extraction and precipitation, not assumed molecular disappearance.
     for ident,branch in (('ip',current),('input',control)):
         recovered=cleanup(g,ident+'_organic','Source phenol/chloroform extraction of '+ident+'DNA',branch,unassembled('source '+ident+' DNA; residual tag/protein/RNA recovery unquantified'))
@@ -134,7 +154,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq2000 endpoint; full molecular/read geometry remains unassembled.'))
     # Literal independently reviewed source inventory. The two branch labels are
     # the actual matched input/IP source scopes, not graph-discovered targets.
-    g.declare_reviewed_scope(('nuclei','hela_extract','dig_dutp','initiate','stop_stock','stop','nuclei_recovery_condition','nuclei_recovery_step','proteolyze_stock','proteolyze','organic_first_condition','organic_first_step','rnase_stock','rnase','organic_second_condition','organic_second_step','shear_stock','shear','debris_spin_condition','debris_spin_step','allocate_input','capture_stock','capture','ip_wash_condition','ip_wash_step','elute_stock','elute'),g.authority)
+    g.declare_reviewed_scope(('nuclei','hela_extract','dig_dutp','initiate','stop_stock','stop','nuclei_recovery_condition','nuclei_recovery_step','proteolyze_stock','proteolyze','organic_first_condition','organic_first_step','rnase_stock','rnase','organic_second_condition','organic_second_step','shear_stock','shear','debris_spin_condition','debris_spin_step','allocate_input','capture_stock','capture','ip_wash_condition','ip_wash_step','elute_stock','elute_1','elute_2','recover_eluates'),g.authority)
     for k in ('ip','input'):
         g.declare_reviewed_scope(tuple(k+t for t in ('_organic_condition','_organic_step','_ethanol_condition','_ethanol_step','_kit','_library_boundary')),g.authority)
     g.add_source_item(SourceItem('pending_originals','Cell-free assay/nuclei preparation and historical IlluminaChIP-seq kit originals','Main Methods64/68 refs27/28 and Methods80 named kit; source-specific complete versions remain unreviewed.'))

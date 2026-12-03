@@ -41,3 +41,12 @@ The original control material is copresent, not an independent unpooled control 
 The original gated_si and pending_vendor items remain uncovered. Locus-specific primers and independent target-amplicon producers, historical PacBio/Zymo/DRIP chemistry, final-VOR applicability, analytical allocations and full run geometry remain substantive limits. No sequencing terminal is added solely to bypass the existing hold, and no missing-information claim or graph-generated source coverage is introduced. The existing private preview is rebuilt and remains explicitly incomplete, without a completion marker.
 
 The source does not locate the genomic plasmid spike relative to optional S9.6 enrichment. This resolved spike route is therefore limited to the non-enriched genomic branch. The enriched branch retains the unassembled control timing/copresence obligation; no post-IP spike schedule is attributed to the manuscript.
+
+## Locus PCR on the recovered conversion product
+
+The associated Methods (PMC7669280, lines 140–144) place locus PCR after
+bisulfite treatment, desulfonation, and physical recovery. The PCR view
+now uses the incoming recovered population, keeping the exposed
+uracil-bearing strand class distinct from other DNA, RNA-associated
+material, and the plasmid control where used. Exact locus primer sites
+and whole products remain open.

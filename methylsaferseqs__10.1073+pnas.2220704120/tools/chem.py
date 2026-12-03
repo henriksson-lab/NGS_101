@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene,Segment,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
@@ -13,9 +13,6 @@ AUTHORITY='PublishedPMC10104560 main244/250–274/398–410;publishedSIwholeTabl
 INITIAL='Source cfDNA molecular preparation; extraction/sourcecohort identityunassigned; originalcytosinemethylationretained'
 READOUT='SourceNovaSeq6000PE100 WGS. LMandLA arephysicallydifferent libraries fromsharedoriginalUIDs; nativeLMbisulfiteconvertschemicalCtoU thenPCRreportsT, whilecopiedLAhasunmodifiedCs. No quantitativeperfectduplexyield/strandpartition/conversionguarantee.'
 DEFERRED='HistoricalSaferSeqSpreligation/fullligation/primerlandinggeometry andvendororiginals;sourcePanel48/hemi-nestedvalidationbranchesnotassembled. SelectedWGSbothbranchesretained,notmistakenforoneconcatenatedmolecule.'
-
-def inventory_state(label):return None
-def inventory_chemistry(label):return None
 
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_ARM_READ2
 from chemdraw import feature
@@ -50,6 +47,23 @@ SOURCE_OLIGO_EXCEPTIONS={'base_ligate_oligo_0':'PublishedSIwholeTableS1originalp
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def copy_primer_footprint():
+    adapter = ordered_sequence('Source3primeadapter')
+    site = revcomp(R2_ARM)
+    if not adapter.endswith(site):
+        raise ValueError('The copy-primer footprint must match the printed adapter tail')
+    scene = Scene()
+    scene.strand('ligated template',[Segment('methylated adapter window',site,
+                                             note='Source adapter cytosines are methylated')],
+                 label='Local source 3′ adapter window in the ligated template')
+    scene.anneal('copy primer',[Segment('spacer-side dT and dU block','T'*10+'U'),
+                               Segment('copy primer 3′ arm',R2_ARM)],
+                 to='ligated template',pair=('copy primer 3′ arm','methylated adapter window'),
+                 mod5='dual biotin /iSp18/')
+    return scene
+
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
@@ -78,6 +92,10 @@ def protocol_graph():
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('base_preligation','SourceSaferSeqSpreligationcomponent; no endrepair/dAtail reaction assigned',S.MAGIC,'SourcecitedSaferSeqSpreparation; exacthistoricalinternalsunreviewed','SourcecfDNApreligationmixture; actualpreparativeoperationsandendsunassembled')
     op('base_ligate','SourceYadapterligationwithmethylatedcustomadaptors',S.LIGATION,'SourcebaseSaferSeqSligationcomponentunreviewed','SourceadapterligatedoriginalswithmethylatedadapterCsoutsideUID;partial/unligatedclassesremain',('Source3primeadapter','Source5primeadapter'))
+    g.annotate(DetailView(x.id,'INFERRED — biotin-dU copy-primer footprint',
+                          'The 3′ arm pairs with the methylated adapter window. The primer '
+                          'and the copied strand retain the source capture-side modifications.',
+                          state=copy_primer_footprint()))
     op('copy','Source3denaturation/copyingrounds;singleprimer5uM,notexponentialPCR',S.EXTENSION,'KAPAHiFiHotStartUracilPlus7959052001','Sourceoriginal/copiedhybridsplusadditionalunpairedcopiedstrands/freeprimer/reagents; nativeDNAmarksnotcopied',('Sourcebiotin-dUcopyprimer',))
     beads=g.input('capture_beads','SourceStreptavidinMyOneDynabeadsT1',K.SELECTION);bound=g.product('bound','Sourcebead-associateddualbiotincopiesincludingoriginal/copiedhybrids',K.MOLECULAR);unbound=g.product('capture_unbound','Physicalunretainedsourcefraction; exactcontent/fateunassigned',K.MOLECULAR);g.react('capture','Sourcecopiedstrandcapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'No perfectcaptureorunboundpurityassumed.'))
     h=g.input('heat_water','Source22.5ulwater75C2mintwice; samebeadpreparationsequentially',K.CONDITION);original1=g.product('original1','Sourcefirst22.5ulsupernatantoriginal-strandenrichedfraction;copycarryoverunquantified',K.MOLECULAR);remain1=g.product('remain1','Sourcebead-retainedcopiedstrandsplusremainingoriginals',K.MOLECULAR);g.react('heat1','Sourcefirstheat/magneticseparation',S.STRAND_SEPARATION,((bound,R.TEMPLATE),(h,R.CONDITION)),(original1,remain1));original2=g.product('original2','Sourcesecond22.5ulsupernatant',K.MOLECULAR);remain2=g.product('remain2','Sourcebead-retainedcopiesaftertwoheatreleases',K.MOLECULAR);g.react('heat2','Sourcesecondheat/magneticseparation',S.STRAND_SEPARATION,((remain1,R.TEMPLATE),(h,R.CONDITION)),(original2,remain2));native=g.product('native_pool','Sourcecombined45ulsupernatantforLM',K.MOLECULAR);g.react('pool_originals','Actualtwoeluatescombined',S.POOL,((original1,R.TEMPLATE),(original2,R.TEMPLATE)),(native,))

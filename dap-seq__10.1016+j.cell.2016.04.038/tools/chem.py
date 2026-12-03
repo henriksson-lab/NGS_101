@@ -44,8 +44,29 @@ def protocol_graph():
     bound=g.product('dna_bound','SourceHaloTFbead-retainedDNApreparation; unbound/offtarget/unligated populations andrecoveryunassigned',K.MOLECULAR);unbound=g.product('dna_unbound','ActualnonretainedDNA/workupfraction, laterfateunassigned',K.MOLECULAR)
     g.react('dna_capture','SourceincubatepreparednativeDNA librarywithwashedHaloTFbeads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(tfbeads,R.SELECTION),b.cond('dna_binding_conditions','Actualsourcebindingconditions/quantitiesunassembled')),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Nonretainedcapturefraction notimplicitlysequenced.'));b.x=bound
     b.clean('dna_wash','SourcewashDNA-boundTFbeads')
-    b.op('elute','SourceeluteDNAafterbeadwash',S.MAGIC,(b.cond('elution_conditions','Exactsourceelutionchemistry/fractionsunassembled'),),reason='Sourceelution positive; complete releasedDNA/bead/protein molecularclasses andcarryoverunassembled.')
-    b.op('index_pcr','SourceamplifyrecoveredDNAwithindexedTruSeqprimers',S.MAGIC,(b.stock('indexed_pcr_preparation','ActualsourceindexedTruSeqPCRstock; completeprimers/enzymes/NTs/cyclesunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='NativeDAPpost-bindingamplification positive; exactinputstock/endgeometry/wholeprimers/cycles delegated tounavailableSI. Do notborrowampDAP20cycles or2017recipe.')
+    precursor = Scene()
+    precursor.strand('eluate', [Segment('truncated adapter library', '[eluted native DNA fragments with short adapter]',
+                                       placeholder=True)],
+                     label='Post-binding DNA eluate; physical primer sites unresolved')
+    eluted = g.product('elute_product', 'DNA eluted from the washed capture beads',
+                       K.MOLECULAR, state=precursor)
+    beads = g.product('elution_beads', 'Capture beads and any retained material', K.MOLECULAR)
+    g.react('elute', 'Elute DNA from the washed capture beads', S.EXTRACTION,
+            ((b.x, R.TEMPLATE), b.cond('elution_conditions', 'Source elution operation; chemistry unassigned')),
+            (eluted, beads))
+    g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED, 'Fate after elution is unassigned.'))
+    stock = g.input('indexed_pcr_preparation', 'Source indexed TruSeq amplification supplies', K.MOLECULAR)
+    forward = g.product('indexed_forward', 'Forward priming role within source supplies; oligo unassigned', K.OLIGO)
+    reverse = g.product('indexed_reverse', 'Reverse priming role within source supplies; oligo unassigned', K.OLIGO)
+    polymerase = g.product('indexed_polymerase', 'Source PCR catalyst; identity unassigned', K.CATALYST)
+    g.react('index_pcr_inventory', 'Represent primer and catalyst roles of the source PCR supplies',
+            S.GENERIC, ((stock, R.TEMPLATE),), (forward, reverse, polymerase), changes_molecule=False)
+    b.x = eluted
+    b.op('index_pcr', 'Amplify the recovered DNA with indexed TruSeq primers', S.PCR,
+         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)),
+         geometry=PCRGeometry.unavailable(eluted.state,
+             reason='The associated Methods name indexed TruSeq primers. The exact ordered primers, '
+                    'cycle count and landing sites on the eluted native library remain unassigned.'))
     b.split('load_aliquot','Actualsequencingloadallocation, amountunassembled','SelectedDAPsequencingaliquot','UntransferredpurifiedDAPpreparation; exactfateunassembled')
     lib=g.product('library','SourceDAP-seqselectednativeDNAcapturelibrary',K.LIBRARY);g.react('load','SourceHiSeq2500100bpSRsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='AssociatedAMHiSeq2500100bpSR; fulladapter/primerlanding/indexmask unassembled. Nativeinputbeforebinding, notampDAPmethylation-erasedinput orChIProute. Unreadpublishedcorrection/finalbodyequivalence unresolved.'))
@@ -59,6 +80,8 @@ def selftest():
     c('TFbeadfactoryactuallywashed',g.steps['tf_selection_component'].inputs[0].material,'tf_wash_kept')
     c('NoPCRerasurebeforebinding',list(g.steps).index('index_pcr')>list(g.steps).index('dna_capture'),True)
     c('ElutionuseswashedboundDNA',g.steps['elute'].inputs[0].material,'dna_wash_kept')
+    c('Indexing references the physical eluate', g.steps['index_pcr'].geometry.template is
+      g.materials['elute_product'].state, True)
     c('ProteinpreparationnotprimaryDNAtemplate',g.materials['tf_expression_preparation'].primary,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.cell.2016.04.038_PMC4907330.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.cell.2016.04.038')):

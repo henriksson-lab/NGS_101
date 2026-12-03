@@ -42,3 +42,15 @@ Closed inspected scopes: Published PMC3814878 main XML/PDF: Introduction41–45 
 Remaining real obligations: Documentation-only source hold recommended; preserve exact supporting_methods item, no replacement by an opaque finished-library declaration. Genuine RI/trapping/cloning predecessors Dijkwel1991/Mesner2009/Mesner2011 and actual publisher SupplementalMethods remain uninspected; no recursive retrieval in this pass. Do not import fragmented polyA/cDNA GenomeAnalyzerIIx supplier instructions into genomic origin libraries. No default host/vector/adapter/PCR or run geometry. A later source-supported producer needs the real ten-isolation/duplicate library stock/QC/pool allocation and physical source separations, then true NGS finishing/readout. Existing unknown disposal and carryover populations remain explicit.
 
 This is a documentation-only adjudication. The source-supported operational/component work is retained, but no module, source-inventory mapping, terminal or builder is changed. All original required source items stay uncovered. No missing preparation is supplied by an opaque endpoint or by kit/platform resemblance, and no information is claimed confirmed absent. No new originals were acquired and no architecture expansion was undertaken.
+
+## Replication-intermediate preparation
+
+The defining Methods (PMC3814878 text line 229) links the previously
+reported preparation of these origin libraries. The [2011 original
+Methods](https://genome.cshlp.org/content/21/3/377) identifies EcoRI
+digestion and subsequent recovery of the bubble-trapped fraction.
+The graph now stages isolation, digestion and physical selection.
+The [publisher supplement](https://genome.cshlp.org/content/suppl/2013/08/20/gr.155218.113.DC1/Supplemental_Material.pdf)
+was reached directly. Its analytical methods describe the fragment-level
+origin calls. The exact cloning and native genomic NGS construction
+remain open.

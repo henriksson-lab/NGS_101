@@ -27,3 +27,12 @@ LM2: /52-Bio/GACTGGAGTTCAGACGTGTGC
 🟢 LA: USER3µl+EB37µl at37°C60min cleaves primerdU on bead-associated copies. Magnetic separation retains40µlsupernatant, removing bead/primer remnants only at this physical step. LA100µlPCR uses5µMfullprimers and KAPAHiFiHotStartK2601, distinct fromLMuracil-tolerant mix. Both branch PCR programs:98°C45s,8cycles98°C15s/60°C30s/72°C30s.180µlSPRISelect/elute100µlEB.100ng of each branch is allocated to WGS while remainder is unresolved;50µlUltraQ5/primers2µM,98°C30s then7cycles98°C10s/65°C75s. NovaSeq6000PE100 sequences the two separately indexed libraries; source index cycle counts remain unassigned.
 
 Five narrowly documented whole-text exceptions cover one modified adapter and the same two wrapped WGS primer rows in each separate branch. Whole modified fixtures retain every fixed base; the local3adapter test normalizes the complete actual source ordering, and the original page is independently reviewable. Remaining exact reaction/primer landing/strand geometry and base/vendor originals are unresolved; no full molecular validation, final source audit or accepted missing-information claim.
+
+## Local capture-primer landing
+
+The published copying description (PMC10104560 Methods line 400) and
+Supplementary Table S1 support a checked terminal footprint for the
+dual-biotin, dU-containing copy primer on the methylated 3′ adapter.
+The model shows the source spacer, dT block and dU on the unpaired
+primer side. This establishes local pairing while leaving complete
+ligation products, native ends and downstream indexing sites open.

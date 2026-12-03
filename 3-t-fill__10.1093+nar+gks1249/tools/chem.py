@@ -2,13 +2,62 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment
+import illumina as il
+from chemdraw import Scene, Segment, feature, revcomp
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
+
+# Supplementary Table 3, 3′T-fill rows. The Mpx_01 3′ dT has a preceding
+# phosphorothioate bond, and the reverse strand carries a 5′ phosphate.
+MPX_01 = "CGTGAT"
+# The literal Table 3 sequence has 15 added Ts after the 58-base P5 arm.
+RT_TAIL = "T" * 15 + "VN"
+MPX_FEATURE = feature("three_t_fill_mpx", "sample_index", "fixed")
+
+
+def p7_ligation():
+    backbone = Segment("P7 PE arm", il.PE_PCR_PRIMER_2)
+    barcode = Segment("Mpx 01", MPX_01, feature=MPX_FEATURE)
+    tip = Segment("adapter dT", "T", note="Preceding phosphorothioate bond")
+    barcode_rc = Segment("opposite Mpx 01", revcomp(barcode.top), feature=MPX_FEATURE)
+    backbone_rc = Segment("opposite P7 PE arm", revcomp(backbone.top))
+    adapter_bottom = [barcode_rc, backbone_rc]
+    insert = Segment("cDNA insert flank", "[cDNA]", placeholder=True)
+    tail = Segment("cDNA dA", "A", inferred=True)
+
+    def paired_adapter():
+        sc = Scene()
+        sc.strand("P7 top", [backbone, barcode, tip], label="P7_T1_for_Mpx_01")
+        sc.anneal("P7 bottom", adapter_bottom, to="P7 top",
+                  pair=(backbone_rc.name, backbone.name),
+                  label="P7_T1_rev_Mpx_01", mod5="5′ phosphate")
+        return sc
+
+    stock = paired_adapter()
+    ready = paired_adapter()
+    ready.anneal("cDNA", [insert, tail], to="P7 top", pair=(tail.name, tip.name),
+                 label="INFERRED representative dA-tailed cDNA end")
+    ready.ligation_end("P7 top", tip.name, kind="cohesive", polarity="3-prime")
+    ready.ligation_end("cDNA", tail.name, kind="cohesive", polarity="3-prime",
+                       owner="substrate")
+
+    sealed = Scene()
+    sealed.strand("joined", [insert, tail, *adapter_bottom],
+                  label="INFERRED dA to adapter 5′-phosphate junction")
+    sealed.anneal("P7 top", [backbone, barcode, tip], to="joined",
+                  pair=(tip.name, tail.name), label="P7 adapter top strand")
+    sealed.junction("joined", tail.name, barcode_rc.name)
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready,
+        statement="Published Main Methods and Supplementary Table 3 establish "
+                  "the dA preparation and P7_T1_Mpx_01 3′ dT adapter end."
+    )
+    return stock, geometry, sealed
+
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
@@ -25,10 +74,6 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
@@ -45,7 +90,7 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
-SOURCE='PublishedPMC3597643 Methods46–59/Fig1; correctionPMC3695521 changesculture sugar1to2percent. SupplementTable1 reviewed; detailedMethods/TableS3unread within3originalcap.'
+SOURCE='PublishedPMC3597643 Methods46–59/Fig1; correctionPMC3695521 changesculture sugar1to2percent. Supplementary Table 3 first page reviewed for this ligation pass.'
 def protocol_graph():
     g=ProtocolGraph('3primeT-fill — selected published main path',authority=SOURCE,representation='published_instance')
     x=g.input('rna','10ugDNaseI-treatedtotalyeastRNAwithsourceIVTspikecontrols',K.MOLECULAR,primary=True)
@@ -53,7 +98,13 @@ def protocol_graph():
     x=clean(g,'rna_clean',x,'1.5xAMPure;12.8ulelution')
     rtin=g.product('rt_input','11.2ulof12.8uleluate',K.MOLECULAR);rem=g.product('rna_remainder','Remaining1.6uleluate;fateunassigned',K.MOLECULAR)
     g.react('rna_aliquot','ActualRTinputfraction',S.SPLIT,((x,R.TEMPLATE),),(rtin,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Unassignedremainder'))
-    primer=g.input('rt_primer','BiotinylatedP5_dT16VN;wholeTableS3sequenceunreviewed',K.OLIGO,state=scene('rt_primer','[source biotinylated P5-dT16VN]'))
+    rt_state = Scene()
+    rt_state.strand("BioP5_dT16VN", [Segment("P5 PE arm", il.TRUSEQ_P5_FULL),
+                                    Segment("literal Table 3 poly(dT)", RT_TAIL[:-2]),
+                                    Segment("VN anchor", RT_TAIL[-2:], placeholder=True)],
+                    label="BioP5_dT16VN", mod5="5′ biotin")
+    primer = g.input("rt_primer", "5′-biotinylated BioP5_dT16VN",
+                     K.OLIGO, state=rt_state)
     x=op(g,'rt',rtin,'SSII42C50min/70C15min;actinomycinD/RNasin',S.REVERSE_TRANSCRIPTION,reagent='SSII/dNTP/DTT/actinomycinD/RNasin',structural=(primer,))
     x=clean(g,'rt_clean',x,'1.5xAMPure;40ulelution')
     x=op(g,'second_strand',x,'RNaseH/DNApolymeraseI16C2.5h',S.EXTENSION,reagent='RNaseH/DNApolymeraseI/dNTPbuffer',product='BiotinylatedduplexDNAclasses plusRNAfragments/unextendedsubstrates/reagents')
@@ -65,7 +116,17 @@ def protocol_graph():
     x=clean(g,'end_wash',x,'TwoB&Wwashes/EBwash')
     x=op(g,'a_tail',x,'Klenowexo-minus/dATP37C30min',S.TAILING,reagent='Klenowexo-minus/NEBuffer2/dATP')
     x=clean(g,'tail_wash',x,'TwoB&Wwashes/EBwash')
-    x=op(g,'ligate',x,'P7_T1_Mpxlinker/T4DNAligase20C15min',S.LIGATION,reagent='T4DNAligase/Quickligationbuffer')
+    adapter_state, ligation_geometry, sealed_end = p7_ligation()
+    adapter = g.input("p7_adapter", "P7_T1_Mpx stock, displayed Mpx_01",
+                      K.ADAPTER, state=adapter_state)
+    ligase = g.input("ligase", "T4 DNA ligase", K.CATALYST)
+    ligation_buffer = g.input("ligation_buffer", "Quick Ligation buffer", K.CONDITION)
+    ligated = g.product("ligate_product", "Adapter-ligated preparation with physical "
+                        "companions, local junction shown", K.MOLECULAR, state=sealed_end)
+    g.react("ligate", "P7_T1_Mpx adapter ligation", S.LIGATION,
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+             (ligation_buffer, R.CONDITION)), (ligated,), geometry=ligation_geometry)
+    x = ligated
     x=clean(g,'ligation_wash',x,'FourB&Wwashes/EBwash;50ulresuspension')
     prod=g.product('pcr_beads','24ulof50ulbeadresuspension',K.MOLECULAR);left=g.product('bead_remainder','26ulbeads;fateunassigned',K.MOLECULAR)
     g.react('pcr_aliquot','Actual24of50ulPCRinput',S.SPLIT,((x,R.TEMPLATE),),(prod,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Unassignedremainder'))
@@ -74,8 +135,8 @@ def protocol_graph():
     x=op(g,'cluster',x,'LoadfinallibrariesontocBot;clusterpreparationinternalsunassembled',reagent='SourcecBotflowcell/clusterreagents',product='Surface-boundclustertemplatesplusphysicalcompanions;no liquidlibraryidentitysubstitution')
     x=op(g,'t_fill',x,'Replaceprimingbuffer;genomicV2primerannealanddT-onlyextension60C5min',S.EXTENSION,reagent='SourceunlabeleddTTP/nonhotstartPhusion/TaqE/HFbuffer',structural=(g.input('seq_primer','GenomicDNASequencingprimerV2;historicalwholesequenceunassembled',K.OLIGO,state=scene('seq_primer','[source genomic V2]')),),product='OnclusterprimerextendedthroughpolyAstretch;remainingtemplates/reagentsretained;stop/slippageefficiencynotpredicted')
     lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='PublishedHiSeq2000;barcodeviaoppositepaired-endread. SourceTableS3andrungeometryunreviewed;noexactread-cycleclaim. Mapping/polyA/internalprimingfilters occurafteracquisition.'))
-    g.add_source_item(SourceItem('pending','DetailedsupplementTableS3/historicalkit/readgeometry','Sourceunreviewedwithin3originalcap;noabsenceclaim.'));return g
+    g.sequence(lib,SequencingPlan(limitation='PublishedHiSeq2000;barcodeviaoppositepaired-endread. Exactrungeometryunassembled;noexactread-cycleclaim. Mapping/polyA/internalprimingfilters occurafteracquisition.'))
+    g.add_source_item(SourceItem('pending','HistoricalPCRandsequencingprimers/remainingreadgeometry','Pendingreviewofhistoricalreagentsandreaddata;noabsenceclaim.'));return g
 
 def selftest():
     from checks import Check,Source,have
@@ -89,5 +150,16 @@ def selftest():
     c('Incompleteendpointnotpublishable',bool(g.publication_problems()),True)
     src=Source(sources_root()/'3-t-fill__10.1093+nar+gks1249'/'PMC3695521_PMC3695521.xml.txt','get_sources --slugs 3-t-fill__10.1093+nar+gks1249')
     if have(c,src,label='formalcorrection'):c('Correctionaffectsculturesugar','2% glucose and galactose' in src.path.read_text(),True)
+    table = Source(src.path.parent /
+                   "nar_gks1249_supp_supp_gks1249_nar-02564-met-k-2012-File009.pdf.txt",
+                   "Published Supplementary Table 3, 3′T-fill rows")
+    if have(c, table, label="Supplementary Table 3"):
+        rows = set(table.path.read_text().splitlines())
+        c("Mpx 01 top arm and phosphorothioate match Table 3",
+          il.PE_PCR_PRIMER_2 + MPX_01 + "*T" in rows, True)
+        c("Mpx 01 opposite arm and 5′ phosphate match Table 3",
+          "[Phos]" + revcomp(il.PE_PCR_PRIMER_2 + MPX_01) in rows, True)
+        c("Full RT oligo and 5′ biotin match Table 3",
+          "[Btn]" + il.TRUSEQ_P5_FULL + RT_TAIL in rows, True)
     c.report()
 if __name__=='__main__':selftest()

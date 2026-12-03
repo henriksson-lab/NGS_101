@@ -1,8 +1,8 @@
 """OAK source-owned fixed-carrier recovery and mixed-input aliquot graph."""
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
-from pcr import PCRGeometry
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
+from protocol_graph import DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight
 import illumina as il
 import seqprimers as sp
 TITLE="OAK — overloading and unpacking droplet barcodes"
@@ -45,13 +45,15 @@ READ_SPECS_NOTE="Published acquired cycle counts are positive source facts; phys
 
 def oligos():return tuple(name+" —5′-"+value+"-3′" for name,value in (("TSO recognition primer",RNA_TSO_PCR),("representative aliquot i5 primer",RNA_ALIQUOT_I5),("partialP5 primer",RNA_PARTIAL_P5),("representative library i7 primer",RNA_LIBRARY_I7)))
 
+V3_RT_HANDLE = 'CTACACGACGCTCTTCCGATCT'
+
 def carrier(label,*,copied=False,atac=False,duplex=False):
     sc=Scene()
     sc.strand("chromatin",[role("independent "+("tagged/ATAC-derived" if atac else "genomic")+" DNA population; native ends unassigned")],label=label+" DNA population")
     parts=[role("cellular RNA")]
     if copied:
         if not atac:
-            parts=[Segment("sourcev3 partialR1","CTACACGACGCTCTTCCGATCT"),*identities(v3=True),Segment("poly(dT)30","T"*30),role("first-strand antisense cDNA"),role("copiedTSO end; native full extent unassigned")]
+            parts=[Segment("sourcev3 partialR1",V3_RT_HANDLE),*identities(v3=True),Segment("poly(dT)30","T"*30),role("first-strand antisense cDNA"),role("copiedTSO end; native full extent unassigned")]
         else:
             parts=[role("source historical Multiome bead-derived RT end; full internal barcode/UMI order unassigned",inferred=True),*identities(),role("RNA-derived cDNA and TSOcopy; full native assembly unassigned",inferred=True)]
     sc.strand("transcripts",parts,label=label+(" amplified cDNA strand-class; complete duplex geometry unassigned" if duplex else " single-strand cDNA population" if copied else " independent RNA population"))
@@ -87,12 +89,44 @@ def aliquot_indexed_cdna(*,multiome=False):
     sc.strand("carried DNA",[role("independent ATAC/chromatin background; amplification/recovery unassigned" if multiome else "independent genomic/background DNA; recovery unassigned")],label="carried independent DNA population")
     return sc
 
+def rna_only_aliquot_priming(g, template, i5):
+    representative = Construct([
+        Segment("representative v3 partial R1 bead handle", V3_RT_HANDLE),
+        *identities(v3=True), Segment("bead poly(dT)", "T"*30),
+        role("first-strand cDNA and variable template-switch junction", inferred=True),
+        Segment("inferred copied TSO site", revcomp(RNA_TSO_PCR), inferred=True),
+    ], name="Representative switched first-strand OAK RNA cDNA")
+    first = PrimerExtension(
+        representative, Construct([Segment("TSO recognition primer", RNA_TSO_PCR)]),
+        len(RNA_TSO_PCR), "The TSO primer pairs with the inferred copied TSO site.")
+    second = PrimerExtension(
+        first.product("Representative TSO-primed copy"), i5.state, len(V3_RT_HANDLE),
+        "The aliquot primer's 3′ end pairs with the newly copied bead handle.")
+    duplex = second.product("Representative aliquot-indexed RNA cDNA duplex")
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer("aliquot i5", RNA_ALIQUOT_I5), PCRPrimer("TSO recognition", RNA_TSO_PCR),
+        statement="Both primers face inward on the representative RNA-only duplex derived in two successive copies.")
+    for title, copying in (
+        ("TSO recognition on representative first strand", first),
+        ("Aliquot primer on newly copied bead handle", second),
+    ):
+        g.annotate(DetailView(template.id, "INFERRED — "+title,
+                              copying.statement, state=copying.rows()))
+    g.annotate(DetailView(template.id, "INFERRED — paired RNA-only aliquot PCR sites",
+                          geometry.statement, state=geometry.rows()))
+    return geometry
+
+
+
 def rna_finish(g,key,template,final):
     i5=g.input(key+"_i5","source example aliquot i5 primer",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),Segment("aliquot i5",I5_VALUE,feature=ALIQUOT),Segment("R1",R1_ARM)]))
     tso=g.input(key+"_tso","source TSO recognition primer",MaterialKind.OLIGO,state=RNA_TSO_PCR)
     pol=g.input(key+"_cdna_pol","source standard Chromium cDNA PCR reagents; exact historical formulation/cycles unassigned",MaterialKind.CATALYST)
     amplified=g.product(key+"_cdna","aliquot-indexed cDNA target plus carried mixed background",MaterialKind.MOLECULAR,state=aliquot_indexed_cdna(multiome=key=="multi_rna"))
-    g.react(key+"_cdna_pcr","Amplify cDNA with source i5/TSO primers",StepKind.PCR,((template,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(template.state,reason="Actual aliquot input contains ss cDNA (RNA-only) or mixed preamplified cDNA/ATAC (Multiome). Expected endpoint is not the PCR template; full historical native ends unassigned."))
+    geometry = rna_only_aliquot_priming(g, template, i5) if key == "rna" else PCRGeometry.unavailable(
+        template.state, reason="Mixed preamplified cDNA and ATAC enter this Multiome aliquot. "
+                               "Native primer landings remain unassigned.")
+    g.react(key+"_cdna_pcr","Amplify cDNA with source i5/TSO primers",StepKind.PCR,((template,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=geometry)
     kit=g.input(key+"_kit","Chromium3′v3 librarykit PN1000095; optional2–4aliquot pooling; source fragmentation/endrepair/ligation recipe delegated",MaterialKind.CONDITION)
     ligated=g.product(key+"_ligated","actual vendor-prepared pre-index cDNA fragments",MaterialKind.MOLECULAR,state=molecule("pre-index cDNA fragments",(role("fragmented/adapter-ligated cDNA; complete native ends unassigned"),)))
     g.react(key+"_construct","Prepare source cDNA sublibrary before indexing",StepKind.MAGIC,((amplified,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(ligated,),reason="Historical source-named fragmentation/endrepair/adapter-ligation and recovery are bounded; no generic completed library is substituted for precursor.")

@@ -7,11 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
+from assembly_geometry import pcr_product
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import SequencingPlan, Disposition, Terminal
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            StepKind, Terminal)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 
 RT_HANDLE = "ACGACGCTCTTCCGATCT"
 RT_BARCODES = (
@@ -52,41 +52,48 @@ I7 = feature("sccare_i7", "sample_index", "whitelist",
              whitelist="N701–N724 in Supplementary Table 1")
 
 
-def _dna_library() -> Construct:
-    """N501/N701 representative, assembled only from source-printed parts."""
-    return Construct([
-        Segment("P5", il.P5, "p5"),
-        Segment("i5 (N501)", N501_INDEX, "cbc", feature=I5),
-        Segment("S5", nx.S5, "s5"),
-        Segment("left mosaic end", nx.ME, "me"),
+def _preamp_references():
+    """Intended duplex PCR products after the mixed preamplification."""
+    distal = [
+        Segment("right mosaic end reverse complement", nx.ME_RC, "me", inferred=True),
+        Segment("S7 reverse complement", nx.S7_RC, "s7", inferred=True),
+    ]
+    dna = Construct([
+        Segment("S5", nx.S5, "s5", inferred=True),
+        Segment("left mosaic end", nx.ME, "me", inferred=True),
         Segment("contact-junction DNA", "X" * 46, placeholder=True),
-        Segment("right mosaic end reverse complement", nx.ME_RC, "me"),
-        Segment("S7 reverse complement", nx.S7_RC, "s7"),
-        Segment("i7 (N701) reverse complement", revcomp(N701_INDEX), "cbc", feature=I7),
-        Segment("P7 reverse complement", il.P7_RC, "p7"),
-    ], name="scCARE-seq DNA-contact library (N501/N701 representative)")
-
-
-def _rna_library() -> Construct:
-    """Hybrid TruSeq-i5/Nextera-i7 RNA branch shown in Extended Data Fig. 1."""
-    return Construct([
-        Segment("P5", il.P5, "p5"),
-        Segment("i5 (T501)", T501_INDEX, "cbc", feature=I5),
-        Segment("TruSeq Read 1 arm", il.TRUSEQ_READ1, "r1"),
+        *distal,
+    ], name="DNA-contact preamplification product reference")
+    rna = Construct([
+        Segment("A5-PreA", RNA_PRIMER, "r1", inferred=True),
         Segment("UMI", UMI, "umi", placeholder=True, feature=UMI_FEATURE),
         Segment("RT barcode", RT_BARCODES[0], "cbc", feature=CELL),
         Segment("oligo(dT)VN / cDNA boundary", POLYT, placeholder=True),
         Segment("cDNA insert", "X" * 42, placeholder=True),
-        Segment("mosaic end reverse complement", nx.ME_RC, "me"),
-        Segment("S7 reverse complement", nx.S7_RC, "s7"),
+        *distal,
+    ], name="cDNA preamplification product reference")
+    return dna, rna
+
+
+DNA_PREAMP, RNA_PREAMP = _preamp_references()
+
+
+def _indexed_library(template, forward_arm, index, label, name):
+    return Construct([
+        Segment("P5", il.P5, "p5"),
+        Segment(f"i5 ({label})", index, "cbc", feature=I5),
+        forward_arm,
+        *tuple(template)[1:],
         Segment("i7 (N701) reverse complement", revcomp(N701_INDEX), "cbc", feature=I7),
         Segment("P7 reverse complement", il.P7_RC, "p7"),
-    ], name="scCARE-seq RNA library (T501/N701 representative)")
+    ], name=name)
 
 
-DNA = _dna_library()
+DNA = _indexed_library(DNA_PREAMP, tuple(DNA_PREAMP)[0], N501_INDEX, "N501",
+                       "scCARE-seq DNA-contact library (N501/N701 representative)")
+RNA = _indexed_library(RNA_PREAMP, Segment("TruSeq Read 1 arm", il.TRUSEQ_READ1, "r1"),
+                       T501_INDEX, "T501", "scCARE-seq RNA library (T501/N701 representative)")
 DNA_P = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2", "R2"))
-RNA = _rna_library()
 RNA_P = (sp.TRUSEQ["R1"], sp.NEXTERA["I1"], sp.TRUSEQ["I2"], sp.NEXTERA["R2"])
 for _library, _primers in ((DNA, DNA_P), (RNA, RNA_P)):
     _problems = sp.verify(_library, _primers, required_roles=tuple(p.role for p in _primers))
@@ -104,8 +111,9 @@ CAVEAT = ("Step order, enzymes and conditions come from the published article's 
           "digested ends directly with T4 DNA ligase, so the drawn contact junction is a reconstituted "
           "GATC (derived from MboI specificity, not printed). The role of the LIANTI carrier ssDNA in "
           "the lysis buffer is not explained. Pre-amplification uses the printed common (N7-PreA), DNA "
-          "(N5-PreA) and RNA (A5-PreA) primers together; which primer pair copies which molecule is "
-          "inferred from their sequences, and the pre-amplified products are not drawn base by base. "
+          "(N5-PreA) and RNA (A5-PreA) primers together; Extended Data Fig. 1a shows the intended DNA/Common and RNA/Common pairs. "
+          "The indexing steps show inferred "
+          "duplex products of preamplification with checked primer landings; each PCR still receives a mixed aliquot. "
           "The Tn5 preparation text says the transposase was loaded with an 'annealed barcoded "
           "adapter', whereas Supplementary Table 1 prints unbarcoded Tn5-N5/Tn5-N7; the model uses the "
           "printed adapters. Read lengths and index cycles are not stated (Methods: 'sequenced on the "
@@ -163,14 +171,19 @@ def population(*, copied=False, ds=False, contact=False, carrier=False, tagged=F
         parts=_rt_parts()
         if tagged:
             parts.append(Segment("native Tn5-derived cDNA end; transferred extent and gap unassigned", "[Tn5-derived cDNA end]", placeholder=True))
-        if preamp:
-            parts=[Segment("A5-PreA installed prefix", "CCCTAC"), *parts]
         sc.strand("cdna", parts, label="cDNA population; second strand present" if ds else "first-strand cDNA")
         if ds:
             sc.anneal("second",complement_segments(parts),"cdna",pair=(parts[0].name+"'",parts[0].name),label="second strand; native extent unassigned",unpaired=tuple(x.name+"'" for x in parts if x.is_role_token()))
     sc.strand("rna", [Segment("native RNA; retention through nuclear washes unassigned", "[RNA]", placeholder=True)], label="RNA population; not the copied cDNA")
     if carrier:
         sc.strand("carrier", [Segment("carrier ssDNA", CARRIER)], label="independent carrier; recovery/amplification fate unassigned")
+    if preamp:
+        for name, template in (("dna_preamp", DNA_PREAMP), ("cdna_preamp", RNA_PREAMP)):
+            segments = tuple(template)
+            sc.strand(name, segments, label=template.name)
+            sc.anneal(name + "_complement", complement_segments(segments), name,
+                      pair=(segments[0].name + "'", segments[0].name))
+            sc.note(name + "_complement", "INFERRED — target duplex from the common preamplification")
     return sc
 
 
@@ -223,7 +236,7 @@ def protocol_graph():
     pre_state = population(copied=True, ds=True, contact=True, carrier=True, tagged=True, preamp=True)
     pre = g.product("preamplified", "pre-amplified single-cell library", MaterialKind.MOLECULAR, state=pre_state)
     g.react("preamplify", "Pre-amplify each well with the three-primer mix", StepKind.PCR, ((tagged, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL), (dna_pre, InputRole.STRUCTURAL), (rna_pre, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (pre,),
-            geometry=PCRGeometry.unavailable(tagged.state, reason="Methods add common, DNA and RNA primers (40 µM each) as one mix; the per-molecule primer pairing (N5-PreA/N7-PreA on contact fragments, A5-PreA/N7-PreA on cDNA) is inferred from sequence and the products are not drawn base by base."))
+            geometry=PCRGeometry.unavailable(tagged.state, reason="Extended Data Fig. 1a shows intended N5-PreA/N7-PreA and A5-PreA/N7-PreA pairs in one well. The native tagged landing duplexes before the first PCR extension remain unassigned."))
     exo = g.input("exo_i", "Exonuclease I 2 µl of 5 U/µl, 37 °C 60 min, 80 °C 20 min", MaterialKind.CATALYST)
     cleaned = g.product("exo_treated", "pre-amplified library with excess primers degraded", MaterialKind.MOLECULAR, state=pre_state)
     spent = g.product("degraded_primers", "ExoI-degraded pre-amplification primers", MaterialKind.MOLECULAR)
@@ -234,18 +247,34 @@ def protocol_graph():
     g.react("split", "Split each well into two new 96-well plates", StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (dna, rna))
     # Both aliquots retain the mixed DNA/cDNA/carrier preparation. Primer choice
     # changes amplification eligibility; it is not a physical modality separation.
-    for prefix, aliquot, library, primers, forward, cycles, anneal in (
-        ("dna", dna, DNA, DNA_P, N501, 4, 60),
-        ("rna", rna, RNA, RNA_P, T501, 10, 65)):
-        f=g.input(prefix+"_forward", "N501" if prefix=="dna" else "T501", MaterialKind.OLIGO,
+    for prefix, aliquot, template, library, primers, forward_name, forward, forward_anneal, cycles, anneal in (
+        ("dna", dna, DNA_PREAMP, DNA, DNA_P, "N501", N501, nx.S5, 4, 60),
+        ("rna", rna, RNA_PREAMP, RNA, RNA_P, "T501", T501, RNA_PRIMER, 10, 65)):
+        f=g.input(prefix+"_forward", forward_name, MaterialKind.OLIGO,
                   state=Construct([Segment("indexed forward primer", forward)],name=prefix+" indexed forward primer"),source=src_t1)
         r=g.input(prefix+"_reverse", "N701", MaterialKind.OLIGO,state=Construct([Segment("N701",N701)],name="N701"),source=src_t1)
         pol=g.input(prefix+"_polymerase",f"Q5 High-Fidelity 2× Master Mix; {cycles} cycles, {anneal} °C anneal",MaterialKind.CATALYST)
         amplified=g.product(prefix+"_amplified","indexed target amplification products within mixed well material",MaterialKind.MOLECULAR,state=library)
         residual=g.product(prefix+"_pcr_residual", "unresolved co-carried DNA/cDNA/carrier/RNA and off-target amplification products",MaterialKind.MOLECULAR,state=pre_state)
-        g.react(prefix+"_pcr",f"Index-PCR the mixed {prefix}-directed aliquot ({cycles} cycles)",StepKind.PCR,
-                ((aliquot,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,residual),
-                geometry=PCRGeometry.unavailable(pre_state,reason="Actual input is the mixed three-primer preamplification product; native end and per-molecule primer geometry are not resolved. Final source-primer-derived target is a separate endpoint reference."))
+        geometry = PCRGeometry.exact(
+            template, PCRPrimer(forward_name, forward, anneal_nt=len(forward_anneal)),
+            PCRPrimer("N701", N701, anneal_nt=len(nx.S7)),
+            statement="Supplementary Table 1 and Extended Data Fig. 1a. Inferred target duplex "
+                      "from the shared preamplification, present as a reference within the mixed aliquot.",
+            amplicon_id=amplified.id,
+        )
+        expected = pcr_product(geometry, f.state, r.state, name=library.name, whole_placeholders=True)
+        if expected.top() != library.top():
+            raise ValueError(f"{library.name} differs from its indexed primer product")
+        g.react(prefix+"_pcr", f"INFERRED — index-PCR the mixed {prefix}-directed aliquot ({cycles} cycles)",
+                StepKind.PCR, ((aliquot,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
+                (r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,residual),
+                geometry=geometry)
+        g.annotate(DetailView(
+            prefix + "_pcr", f"{forward_name}/N701 indexing primers",
+            "INFERRED — primer binding on the intended preamplified duplex within the mixed aliquot.",
+            state=geometry,
+        ))
         g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR specificity does not physically purify the aliquot; class-specific persistence and recovery in pooled column/bead cleanups remain unassigned."))
         column=g.input(prefix+"_column","Pooled DNA Clean and Concentrator-5; fivefold DNA binding buffer",MaterialKind.SELECTION)
         column_out=g.product(prefix+"_column_out","column-recovered pooled indexed material",MaterialKind.MOLECULAR,state=library)

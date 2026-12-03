@@ -1,6 +1,6 @@
 # Molecular transition fallback audit
 
-Status: 80 distinct protocols have a recorded pass, with one sci-CAR-seq
+Status: 100 distinct protocols have a recorded pass, with one sci-CAR-seq
 recheck. The original first 40 entries all have recorded dispositions.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
@@ -235,6 +235,40 @@ records checked HyRAD regional end geometry, distinct SLIC-seq adapter
 processing phases, NAIL-seq tagging footprints and both scRICA-seq first
 copies. Continue with scEDU-seq, scComplete-seq, HybriSeq and DAP-seq. Prioritize
 source-supported strand starts, consumed precursors and local adapter ends.
+
+The [ninth catalogue batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-ninth-pass.tsv)
+records the scEdU-seq local adapter join, conditional scComplete-seq
+reverse footprint, HybriSeq barcode ligation windows and the actual
+DAP-seq eluted PCR precursor. The [tenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-tenth-pass.tsv)
+checks the QTI-seq closure landmarks and routes SMRF-seq PCR from the
+recovered conversion product. SAMOSA tracks annealed adapters into
+ligation, and MethylSaferSeqS checks the biotin-dU primer footprint.
+
+Next inspect scRepli-seq, D-NAscent, ini-seq and Bubble-seq for
+unresolved end geometry or historical reagent handoffs. Start from the named original
+preparation instead of importing a matching endpoint from a later kit.
+
+The [eleventh catalogue batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-eleventh-pass.tsv)
+checks regional scRepli-seq adapter and primer windows and makes the
+source-backed repair, elution and restriction steps explicit in
+D-NAscent, ini-seq and Bubble-seq. The [twelfth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-twelfth-pass.tsv)
+starts with the OAK RNA-only primer copies and RELACS opened adapter
+arms, keeping each next reaction tied to its actual precursor. It also checks
+Time-ChIP elution and SDR-seq emulsion release and cleanup, where the
+main improvement is tracking the retained fraction into the next reaction.
+PA-m6A-seq and 3P-seq distinguish kit-family ordering from geometry that
+can be checked against printed oligos. scCARE-seq checks both indexing
+paths on representative duplexes from the mixed preamplification. 3′T-fill
+checks the printed cohesive P7 adapter and models one regional bond.
+
+For the next refinement, inspect how the shared workflow renderer exposes
+PCR geometry. The scCARE-seq indexing diagrams use the existing annotation
+hook because the graph workflow currently displays ligation and extension
+geometry but omits PCR pairing views. Check existing page annotations before
+making these views automatic to avoid duplicating them. Treat rendering
+and support for multiple template references in one physical PCR as
+separate changes. Require source-supported first-copy substrates before
+replacing the scCARE-seq preamplification fallback.
 
 ## Review and disposition
 

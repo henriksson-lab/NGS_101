@@ -42,3 +42,13 @@ The curator-written inventory is literal and does not enumerate graph constructi
 Closed inspected scopes: Published PMC5137433 main XML/PDF: Methods62–80 actual nuclei/cell-freeDIGlabel/proteinaseK/RNaseA/shear/IP/input/workup and historicalkit delegation; actualFigure1PDFp3 original initiation/IP/NGSconcept; Published supplementaryFile010PDF: Actual originalTableS1p9 complete validationPCRprimer role rows; p13TableS1–S3 captions and S1–S8legend scope, no genomicNGSadapter substitution; Published supplementaryFile011XLSX: Firstsheet/title identity and initial coordinate-row scope only: TableS2ini-seqpeakcoordinates, not a kit/primer original; biological coordinate data not adopted.
 
 No additional originals were acquired, no predecessor or kit recipe was imported, and no shared architecture was changed. Existing private builders remain stable and have no finished-page markers.
+
+## Sequential IP elution and library input
+
+The defining Methods (PMC5137433 text lines 70–72 and 80) specify two
+SDS-buffer elutions from the captured beads, followed by organic
+extraction and ethanol recovery of the IP and input DNA. The second
+elution consumes the residual first-elution beads. The model carries
+both released portions into one IP workup, an inference from the
+reported single IP preparation. Residual bead material and the
+historical Illumina library kit internals remain unassigned.

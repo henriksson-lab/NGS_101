@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -18,38 +18,133 @@ class B:
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
-    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False,state=None):
+        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def pcr(self,key,label,forward,reverse,**kw):
-        # Source one bulk preparation: produced components are copresent, not physical fractions.
-        chemicals=kw.pop('primer_chemicals',{})
-        stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
-        specs=[('f',K.OLIGO,forward,R.STRUCTURAL),('r',K.OLIGO,reverse,R.STRUCTURAL),('enzyme',K.CATALYST,None,R.CATALYST),('nt',K.MOLECULAR,None,R.STRUCTURAL),('buffer',K.CONDITION,None,R.CONDITION)]
-        out=[];ins=[]
-        for suffix,kind,state,role in specs:
-            z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
-        self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
-    def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
-
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
-
-def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
-    import re
-    parts=[Segment(name+' '+str(i),part,placeholder=bool(re.search('[NRYKMSWBDHV]',part))) for i,part in enumerate(re.split('([NRYKMSWBDHV]+)',seq)) if part]
-    s=Scene();s.strand('oligo',parts,mod5=mod5,mod3=mod3);return s
-
 AUTHORITY='AssociatedEnglishAMNIHMS676610/PMC4396828core140–150/Scheme1text; publishedEnglishmainHTTP403/actualSIblocked. Oneoriginalread, noGermanedition/preprint equivalence.'
 def source_rna_end():
     s=Scene();s.strand('rna',[Segment('sourceprocessedRNAclass','[RNA body unassembled]',placeholder=True,note='Sourceintended5P/3OHligation-readyRNAclass; fullsequence/enddistributionandprocessingyieldunassigned')],mod5='P',mod3='OH');return s
+
+KIT_GUIDE = (
+    "Illumina TruSeq Small RNA Sample Preparation Guide, part 15004197 Rev. C "
+    "(2011), pp. 3–4, 19–28"
+)
+
+
+def region(label, *, molecular_feature=None):
+    return Segment(label, f"[{label}]", placeholder=True, inferred=True,
+                   feature=molecular_feature)
+
+
+def kit_adapter(end, polarity):
+    name = f"{end}′ RNA adapter region"
+    scene = Scene()
+    scene.strand("adapter", [region(name)])
+    scene.ligation_end("adapter", name, kind="single-strand", polarity=polarity,
+                       text=f"Kit-family {polarity[0]}′ ligating end")
+    return scene
+
+
+def ligated_rna(*, five_prime_adapter=False):
+    body = region("protected RNA fragment")
+    adapter3 = region("3′ RNA adapter region")
+    parts = [body, adapter3]
+    if five_prime_adapter:
+        adapter5 = region("5′ RNA adapter region")
+        parts.insert(0, adapter5)
+    scene = Scene()
+    scene.strand("RNA", parts, mod5=None if five_prime_adapter else "P")
+    scene.mark("RNA", body.name, "3′ adapter junction", through=adapter3.name)
+    if five_prime_adapter:
+        scene.mark("RNA", adapter5.name, "5′ adapter junction", through=body.name)
+    return scene
+
+
+def build_library(b):
+    """Expand the named kit at documented family scope on the recovered RNA."""
+    g = b.g
+    adapter3 = kit_adapter(3, "5-prime")
+    adapter5 = kit_adapter(5, "3-prime")
+    b.op(
+        "ligate3", "TruSeq Small RNA family: ligate the adapter to the RNA 3′ end",
+        S.LIGATION, (
+            b.stock("adapter3", "Kit-family 3′ adapter, exact reagent unassigned",
+                    K.ADAPTER, state=adapter3),
+            b.cat("ligase3", "Kit-family 3′ adapter ligase"),
+        ),
+        geometry=AdapterLigationGeometry.known(
+            "single-strand", b.x.state, adapter3,
+            statement="Kit-family adapter 5′ end ligated to the recovered RNA 3′ hydroxyl. "
+                      "Actual adapter bases and chemical activation are unassigned.",
+        ),
+        state=ligated_rna(), product="RNA bearing the kit-family 3′ adapter",
+    )
+    b.op(
+        "ligate5", "TruSeq Small RNA family: ligate the adapter to the RNA 5′ end",
+        S.LIGATION, (
+            b.stock("adapter5", "Kit-family 5′ adapter, exact reagent unassigned",
+                    K.ADAPTER, state=adapter5),
+            b.cat("ligase5", "Kit-family 5′ adapter ligase"),
+        ),
+        geometry=AdapterLigationGeometry.known(
+            "single-strand", b.x.state, adapter5,
+            statement="Kit-family adapter 3′ end ligated to the RNA 5′ phosphate. "
+                      "Actual adapter bases and end modifications are unassigned.",
+        ),
+        state=ligated_rna(five_prime_adapter=True), product="RNA bearing both kit-family adapters",
+    )
+    cdna = Scene()
+    cdna.strand("cDNA", [
+        region("3′ adapter-derived cDNA"),
+        region("protected RNA-derived cDNA"),
+        region("5′ adapter-derived cDNA"),
+    ])
+    b.op(
+        "reverse_transcribe", "TruSeq Small RNA family: copy the adapter-ligated RNA",
+        S.REVERSE_TRANSCRIPTION, (
+            b.stock("rt_primer", "Kit-family RT primer binding the 3′ adapter region", K.OLIGO),
+            b.cat("rt_enzyme", "Kit-family reverse transcriptase"),
+        ),
+        state=cdna, product="Single-stranded first cDNA with adapter-derived PCR regions",
+    )
+    library = Construct([
+        region("5′ adapter and common primer region"),
+        region("protected RNA-derived insert"),
+        region("3′ adapter and indexed primer region"),
+        region("sample index", molecular_feature=feature("sample_index", "sample_index", "unknown")),
+    ], name="TruSeq Small RNA family library regions")
+    b.op(
+        "library_pcr", "TruSeq Small RNA family: amplify and index the first-strand cDNA",
+        S.PCR, (
+            b.stock("pcr_common", "Kit-family common PCR primer", K.OLIGO),
+            b.stock("pcr_indexed", "Kit-family indexed PCR primer, selected member unassigned", K.OLIGO),
+            b.cat("pcr_polymerase", "Kit-family PCR enzyme mixture"),
+        ),
+        geometry=PCRGeometry.unavailable(
+            cdna, reason="Both primer regions are adapter-derived on the actual first-strand "
+            "precursor. Exact landed bases and selected index primer are unassigned. "
+            "The other primer acts on the complementary copy made during PCR.",
+        ),
+        state=library, product="Indexed small-RNA library, represented at kit-family scope",
+    )
+    b.aliquot("loading", "Allocate the preparation for sequencing", state=library)
+    endpoint = g.product("library", "PA-m6A-seq sequencing library", K.LIBRARY, state=library)
+    g.react("library_load", "Submit the prepared library for sequencing", S.GENERIC,
+            ((b.x, R.TEMPLATE),), (endpoint,), changes_molecule=False)
+    g.sequence(endpoint, SequencingPlan(
+        library=library, acquisition="unspecified",
+        limitation="The manuscript names the kit and reports sequencing. Study-specific "
+                   "primer landings, instrument, run mask and gel selection are unassigned.",
+    ))
+    g.add_source_item(SourceItem(
+        "kit_family", KIT_GUIDE,
+        "Kit-family input ends, ligation order, first-strand cDNA and indexed PCR. "
+        "The guide does not establish the study’s kit revision, actual oligos, "
+        "enzyme conditions, gel selection or sequencing settings.",
+    ))
+
 
 def protocol_graph():
     b=B('PA-m6A-seq associatedEnglishsource preparation',AUTHORITY,'ActualHeLacells; upstreamcultureconditionsoutsidegraph',K.BIOLOGICAL);g=b.g
@@ -65,9 +160,7 @@ def protocol_graph():
     b.op('end_process','SourcefurtherprocessedRNA5P/3OHclass, exactenzymesunassembled',inputs=(b.stock('end_stock','Actualsourceendprocessingmolecularreagentstock; identity/orderinginternalchemistryunassembled, noinventedPNK'),),state=source_rna_end(),product='Sourceend-processedRNAmixture withintended5P/3OHclass; fullsubstrates/residualendsunassembled')
     kept=g.product('released_rna','SourcePK/TRIzolrecoveredRNApreparation; peptidecarryover/enddistributionunassigned',K.MOLECULAR,state=source_rna_end());residue=g.product('workup_other','ActualotherPK/wash/TRIzolworkupfractions, laterfatesunassigned',K.MOLECULAR)
     g.react('pk_rna_workup','SourcePKdigestion/wash/TRIzolRNAextraction; exactwashscheduleunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cat('pk','ActualsourceProteinaseK, dose/conditionsunassembled'),b.stock('trizol','ActualsourceTRIzolRNAworkuppreparation')),(kept,residue),reason='SourcepositivePKremovesantibody/peptidesbeforelibraryconstruction; exactwashschedule/fractionation/peptidecarryoverunassembled. No perfectdeproteinizationornewcapturestepinferred.');g.mark_terminal(Terminal(residue.id,Disposition.UNRESOLVED,'Otherworkupfractionsnotreturnedtoproduction.'));b.x=kept
-    b.op('library_construct','SourceIlluminaTruSeqSmallRNAPrepKitlibraryboundary',inputs=(b.stock('smallrna_kit','ActualhistoricalTruSeqSmallRNAlibrarymolecularpreparedstock; wholeadapters/NTs/RTprimers/index/PCRchemistryunassembled'),),product='SourcesmallRNAsequencinglibrarypreparation; wholeproducts/index/readgeometryunassembled')
-    b.aliquot('loading','Actualsequencingallocation, amountunassembled')
-    b.finish('library','PA-m6A-seqsourcequalifiedRNAsequencinglibrary','AssociatedEnglishmain statesIlluminaTruSeqSmallRNA/highthroughputsequencing; exactinstrument/runmask/wholeadapter/primerlandingsunassembled.4SUchemicalpositionsremainmarked/unassigned, notconvertedtoCmerelybecauseT-to-Creadsignatureisobserved.')
+    build_library(b)
     prior=b.x;b.x=g.input('igg_control_input','Actualseparate4SU-mRNAparallelIgGvalidationpreparation, originalallocationunassembled',K.MOLECULAR,primary=True)
     b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')))
     g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceparallelIgGvalidationboundary; nozero-backgroundclaimorproductionlibrarymerge.'));b.x=prior
@@ -81,7 +174,9 @@ def selftest():
     c('FullmRNAIPprecedesUV',g.steps['uv'].inputs[0].material,'m6a_ip_bound')
     c('T1trimfollowsactualUVmixture',g.steps['rnase_t1'].inputs[0].material,'uv_product')
     c('EndprocessingbeforePKworkup',g.steps['pk_rna_workup'].inputs[0].material,'end_process_product')
-    c('KitusesactualrecoveredRNA',g.steps['library_construct'].inputs[0].material,'released_rna')
+    c('Kit uses the recovered RNA', g.steps['ligate3'].inputs[0].material, 'released_rna')
+    c('PCR geometry uses the actual first-strand precursor scene',
+      g.steps['library_pcr'].geometry.template is g.materials['reverse_transcribe_product'].state, True)
     c('NoPNKinventedfromsourceends',all('pnk'not in k for k in g.materials),True)
     c('Controlnotsequencedproduction',g.terminals['igg_control_product'].disposition,Disposition.QC)
     c('UnboundIPfractionnotreturned',g.terminals['m6a_ip_unbound'].disposition,Disposition.UNRESOLVED)

@@ -7,7 +7,12 @@ from checks import Check,Source,have
 from storage import sources_root
 c=Check()
 import chem as M
-M.protocol_graph()
+graph=M.protocol_graph()
+rna_geometry=graph.steps["rna_cdna_pcr"].geometry
+c("RNA aliquot PCR checks both opposing primer sites",
+  (rna_geometry.forward_hit.strand,rna_geometry.reverse_hit.strand),("bottom","top"))
+c("RNA-only bead architecture is not assigned to the Multiome aliquot",
+  graph.steps["multi_rna_cdna_pcr"].geometry.availability,"unavailable")
 source=Source(sources_root()/H.parent.name/"s41467-024-53227-z_PMC11499997.xml.txt","Defining2024 OAK published Methods")
 if have(c,source):
     text="".join(source.path.read_text().split())

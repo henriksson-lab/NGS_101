@@ -99,7 +99,7 @@ class FootprintDNA:
 class SMRFPopulation:
     stage:str
     control:bool=False
-    def rows(self):
+    def scene(self):
         if self.stage not in {'native','restricted','bisulfite','amplified','library'}:raise ValueError('unsupported SMRF-seq population')
         sc=Scene()
         sc.strand('dna',[role('original looped-out genomic strand with selected exposed C-to-U class; full desulfonation intermediates unassembled' if self.stage in {'bisulfite','amplified','library'} else 'original genomic DNA strands with native R-loop class; no coordinates assigned')],label='original genomic DNA')
@@ -108,7 +108,10 @@ class SMRFPopulation:
         if self.stage in {'amplified','library'}:sc.strand('daughter',[role('selected PCR descendant duplexes; DNA-U copying yields reference-orientedT calls, no remaining uracil required in descendants')],label='daughter DNA, independent molecules')
         if self.control:sc.strand('plasmid_control',[role('source linearized/denatured plasmid spike and possible descendants; conversion, recovery and any copying unassembled')],label='source plasmid-control material')
         sc.strand('other',[role('other nucleic acids, protein/reagent fragments and possible background; recovery unquantified')],label='other physical material')
-        return sc.rows()
+        return sc
+
+    def rows(self):
+        return self.scene().rows()
 
 def graph_for_branch(direct=False,enriched=False):
     if direct and enriched:raise ValueError('source direct-conversion branch is not the extracted-DNA S9.6 enrichment branch')
@@ -145,7 +148,8 @@ def graph_for_branch(direct=False,enriched=False):
     r=g.input('reverse','source locus-specificTableS2reverse primer, exact gated sequence unreviewed',K.OLIGO)
     enzyme=g.input('phusion_u','source PhusionU F555S;0.2mMdNTPs,0.8µMprimers,30–35cycles; optional1Mbetaine',K.CATALYST)
     amplified=g.product('amplified','source2–4kb locus amplicons plus original/carryover material',K.MOLECULAR,state=SMRFPopulation('amplified',control=not direct and not enriched))
-    g.react('pcr','Source uracil-tolerant PhusionU locusPCR; original DNA/RNA not physically erased',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(Scene(),reason='Exact gated locus-specific primers and template/strand assembly unreviewed.'))
+    g.react('pcr','Source uracil-tolerant PhusionU locusPCR; original DNA/RNA not physically erased',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state.scene(),
+                reason='The recovered bisulfite-treated population is the locus-PCR precursor. Exact locus-specific primer landings remain unassigned.'))
     current=cleanup(g,'pcr_cleanup','Source1xAMPure after PCR',amplified,amplified.state)
     other=g.input('other_amplicons','source other nonoverlapping amplicons, less20products per run; equal amounts',K.MOLECULAR,state=population('independently prepared source target amplicons'))
     pooled=g.product('pooled','source pooled nonoverlapping amplicons; no synthetic sample index assumed',K.MOLECULAR,state=SMRFPopulation('amplified',control=not direct and not enriched))

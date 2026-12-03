@@ -17,3 +17,13 @@
 🟢Libraryforward `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGC*T*C` (terminalC retained). Short/ADTreverses canonicalP7+[8nti7]+`GTGACTGGAGTTCCT`; HTOreverseP7+[8nti7]+`GTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T`; longreverseP7+[8nti7]+`GTGACTGGAGTTCAGACGTGT`. Fullhistoricalbeadarm/cellbarcode/UMI/readlandings unassembled. SourceFigureS1assignscellbarcode/UMI meanings but not lengths here.50ngselectedRNAcDNAlibraryinputwithtwoSEQuoiaRibodepletionreactions anduntransferredstock retained; actualvendorworkup opaque. BioanalyzerQC thenactualindexed4librarypool/selectedaliquots+remainders; NovaSeq6000PE150. Stoichiometry/indexselection/completephysicalreadmask unassigned.
 
 🟡Deferred: directly linked historical10xv3.1/manual andSEQuoiavendorrevision, wholebeadbarcodes/UMI/capturearms/ADTHTOconjugates, occupiedTS/copyproducts. Two publishedoriginals closed; no predecessorconstructorimport or acceptedabsenceaudit.
+
+## Same-GEM RNA preparation and representative preamp site
+
+Published Methods (PMC12276002 JATS lines 72–76) distinguish
+polyadenylation and reverse transcription within the same GEM program.
+The graph now uses the co-present enzyme and capture stocks for the two
+phases. The printed reverse preamplification primer in Supplementary
+Table S2 supports a checked conditional 19-base 3′ footprint on a
+copied LNA-TSO body. The forward site and complete RNA, ADT and HTO
+products remain unresolved.

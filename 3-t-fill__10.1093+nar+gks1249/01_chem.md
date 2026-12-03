@@ -2,7 +2,7 @@
 
 Wilkening et al. (2013), An efficient method for genome-wide polyadenylation site mapping and RNA quantification. DOI10.1093/nar/gks1249; corrigendum DOI10.1093/nar/gkt364.
 
-🟢 Published main PMC3597643, Figure1/Methods42–59, Supplementary Table1 and formal corrigendum PMC3695521 were inspected. This consumes three originals; the detailed supplement containing Methods/TableS3 remains available but unreviewed. Mandatory bundle primer scraping completed; hits in that unread document do not become adopted sequences.
+🟢 The earlier curation pass inspected the published main PMC3597643, Figure 1 and Methods 42–59, Supplementary Table 1 and formal corrigendum PMC3695521. The ligation follow-up reread the main library methods and inspected Table 3 on the first page of File009.pdf. The bundle primer scraper was rerun for this follow-up.
 
 🟢 The formal correction DOI10.1093/nar/gkt364 changes YPD glucose and YPGal galactose from1% to2% in the culture Methods. It does not correct a library oligo or T-fill reagent. The selected molecular graph starts from isolated DNase-treated RNA and does not perpetuate the erroneous growth composition.
 
@@ -10,10 +10,10 @@ Wilkening et al. (2013), An efficient method for genome-wide polyadenylation sit
 
 🟢 The cBot priming buffer is replaced with unlabeled dTTP, genomic sequencing primerV2, non-hot-start Phusion and TaqE; 60°C5min primes and fills through the poly(A) tract before labeled acquisition. Both polymerases remain declared; the main says Taq is crucial for complete filling. This is a preparative on-cluster extension, not a computational trimming trick or a relabeling of an ordinary poly(A)-containing read. Final acquisition is HiSeq2000; the barcode is read from the opposite paired-end direction. Exact run lengths/index coordinates and historical primer sequences are unassembled in this capped pass.
 
-🟡 P5_dT16VN, P7_T1_Mpx, PE1.0/PE2.0 and genomicV2 are retained as source-named inputs. No whole sequence is transcribed from the unreviewed TableS3 or filled from a later kit by name. No derived construction/Scene claims perfect T-fill, exact polymerase stop positions or capture purity. Mapping-quality/poly(A)/internal-priming filters occur after sequencing and do not physically remove library molecules. Private incomplete graph only; no accepted absence claim.
+🟢 Supplementary Table 3, first page, lists both written 5′→3′ P7_T1_Mpx_01 strands. The top has the historical PE arm, barcode CGTGAT and a final dT preceded by a phosphorothioate bond. Its partner has a 5′ phosphate and is complementary through the barcode and PE arm. The graph derives the opposite strand and checks it against the separately printed sequence.
 
-Open source scope:
+🟡 The representative adapter therefore has a one-base 3′ dT overhang. Its paired dA-tailed cDNA end is derived from the dA-tailing step in the main Methods. The ligated scene shows the bond between the cDNA 3′ end and the printed adapter 5′ phosphate. The other cDNA strand and any other ligation outcomes are outside this regional view. The physical ligation product enters the bead washes and then the source PCR aliquot.
 
-- PublishedFile006.doc detailed Methods/TableS3: available, unreviewed because main/Table1/correction used the three-original cap.
-- Historical P5_dT16VN/P7_T1_Mpx/PE1.0/PE2.0/genomicV2 complete sequence and endpoint geometry.
-- Source-listed alternative3primeBpmI/Internal preparations are comparison branches, not extra counted protocols here.
+🟢 The source name BioP5_dT16VN in Table 3 and the main Methods suggests dT16. The printed Table 3 sequence places 15 added Ts after the 58-base P5 PE arm, then VN. The P5 arm itself ends in T. The model displays the literal sequence with its 5′ biotin. Whether the source counted the P5-terminal T or printed a different count from the ordered oligo remains open.
+
+The fallback remains for source-named PE1.0/PE2.0 priming on the whole bead-bound template and for historical cBot cluster-generation internals. Exact genomic DNA sequencing primer V2 identity and run geometry remain open. The detailed Methods supplement covers comparison pathways outside this ligation pass. No source-absence claim is made.

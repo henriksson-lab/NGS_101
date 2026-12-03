@@ -21,3 +21,12 @@
 Sourcecap remains2. Fullnativechromatin, occupiedhairpinligation/opening/maturePCRproducts, actualbarcode/ChIPassignment, historicalkitinternals and protocol-specificyields remainunassembled. Mainlinked detailedprotocol DOI10.1038/protex.2018.098 is ordinaryunread, not inaccessible or confirmed absent. This privatepartial model is not a complete source/chemical or absence audit.
 
 The source hairpin body contains an additional leadingA before the canonical NEBNext hairpin sequence; the local constructor preserves it and verifies the complete modified order against Table2. PCRmaster and primer components are physically present during USER incubation and are carried forward as those same components into PCR, with no fresh duplicate doses. Two separateprimerstocks are grouped for inventory bookkeeping, not claimed to be one preparedpremix.
+
+## Local adapter opening before PCR
+
+The published ChIP library Methods (PMC6281648 text line 189) specifies
+USER opening before cycling in the same PCR mixture. The model derives
+two local opened arms from the representative ordered hairpin and marks
+the termini adjoining the excised dU. PCR uses the opened-adapter view
+with the carried reagents. Complete occupied fragments and physical
+primer landings remain unassigned.

@@ -16,6 +16,8 @@ A pre-existing cohort of SNAP-tagged histones is covalently labeled, then its as
 
 🟢 Wash beads3×5min, then elute DNA in250µl10mM Tris pH8,100mM NaCl,10mM EDTA,0.5% SDS,10min30°C with DNase-free RNaseA. Phenol/chloroform, then chloroform extraction and Qiagen PCR-purification column precede PicoGreen quantification. No proteinaseK, formaldehyde crosslinking, anti-HA antibody or TruSeq RNA first/second-strand synthesis is imported from the separate comparator assays.
 
+🟡 The graph keeps RNase A in the elution incubation. The DNA-bearing eluate enters phenol/chloroform extraction, while the spent bead fraction follows a separate path. The extent of RNA digestion, DNA release and protein carryover remains open.
+
 ## Apparent published unit problem
 
 Main353 and the actual published PDFp18 both print wash-buffer **500 M NaCl**, beside20mM Hepes/20mM KCl/3mM CaCl2/5mM EGTA/0.5% NP40/1mM DTT/protease inhibitors. This is an apparent unit error; its intended value is unresolved. The model retains the literal source with a warning and does not silently replace it with500mM. The original PDF also prints50mg BSA for bead preblocking; this literal value is retained without a proposed correction. Ordinary PDF text extraction changes someµ symbols to m; the rendered original, not that extraction artifact, establishes200µg/ml yeast tRNA and250µl elution volume. These distinctions prevent a repository extraction problem from being mislabeled as a publication error.

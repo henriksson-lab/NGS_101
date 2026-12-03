@@ -8,4 +8,6 @@ PolyA RNA is selected from30µg totalRNA. The source5′phosphorylated3′biotin
 
 The released RNA receives a5′App DNA adapter with3′C3 spacer; its body matches canonical INDEX2_PRIMER_RC, with chemistry supplied explicitly here. Gel-purified75–300nt RNAs enter the cited strand-specific mRNA-seq protocol31. That predecessor/detailed historical protocol was not followed; exact later RT/PCR/read geometry remains opaque. A current/V2 lab protocol is not silently substituted. The source says Illumina reads begin at residues corresponding to RNA3′ends, with reverse-complemented reads used as tags. Later middle-image basecalling is described as a subsequent improvement, not forced into the original runs.
 
+🟡 The printed splint supports a checked local register between a representative terminal poly(A) tract and the RNA arm of the mixed adapter. The modeled enrichment hands its retained fraction directly to this ligation. The full native tail and occupied fraction remain variable.
+
 🟡 The local ordered mixed-adapter type cannot flatten to ordinary DNA. Selected tail-copying and RNaseH-release examples conserve actual residue inventory while keeping physical RNA separate from reported DNA bases. Nine local checks pass. The full source-review checklist remains incomplete; no accepted source absence or finished schematic is asserted.

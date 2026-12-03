@@ -13,3 +13,12 @@
 ## Unresolved source update
 
 A linked published correction [10.1016/j.cell.2016.08.063](https://doi.org/10.1016/j.cell.2016.08.063) was identified during discovery and explicitly requested through the standard declaredDOIsource. Retrieval found no open full text; its scope remains unread. We do not assume it is chemistry-neutral or call a particular source value erroneous. The original associatedAM scope cannot establish final/corrected equivalence. Actualnamedmmc1/mmc5PDFs and correction are needed. The directly linked later detailed protocol and vendor instructions remain ordinary unread, not source-absence evidence. One source original was actually read; failed retrievals are not extra original readings. No accepted missing-information claim.
+
+## Post-binding PCR precursor
+
+The associated manuscript (PMC4907330, Experimental Procedures line
+148) describes bead washing, DNA elution and amplification with indexed
+TruSeq primers. The graph now tracks the eluted DNA separately from the
+beads and uses the eluate as the PCR geometry reference. Its exact
+short-adapter ends, ordered primer strands, cycle count and binding sites
+remain unassigned.

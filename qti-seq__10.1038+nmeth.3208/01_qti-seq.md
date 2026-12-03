@@ -19,3 +19,13 @@
 🟢 Phusion0.5U/0.2mMdNTP/0.5µMeachprimer/1×HFbuffer,12cycles98°C10s/60°C20s/72°C10s after98°C30s.8%nativePAGE~120bpband, BioanalyzerQC, actualequal-amountbarcodedlibrarypool withsourceotherlibrarycontributions/selectedaliquots anduntransferredstocks.3–5pMHiSeqloading. Processing25–35ntreads/12ntPsiteoffset is computational; it does not establish a complete physicalrunmask or exact initiationselectivity.
 
 🟡 Deferred: publishedfullMethodsbody, directlylinkedvendor/predecessorrecipes, exactgradientfractions, Øchemistry/cleavageends and fulloccupiedcDNA/circle/PCR/readgeometry. No sourceabsence or completechemistryaudit.
+
+## Regional cDNA circle
+
+The associated manuscript (PMC4344187, Methods line 132) reports
+CircLigase II treatment of the recovered first-strand cDNA followed by
+APE1 reopening. The closed-state diagram preserves the printed 5′
+phosphate-bearing primer order, including its non-nucleotide Ø linker,
+and shows the inferred terminal bond to the representative extension.
+The reopened strand enters PCR, with exact APE1 cleavage chemistry and
+primer landings still open.

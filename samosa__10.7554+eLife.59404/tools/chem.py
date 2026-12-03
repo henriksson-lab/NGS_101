@@ -51,6 +51,9 @@ def selftest():
     x=AdenineMarks('AACA',frozenset({0}),frozenset({0,3}))
     c('Native and experimental methylation sharechemicalmark',x.physical,frozenset({0,3}))
     c('Methylation preserves DNAalphabet',x.sequence,'AACA')
+    c('End repair uses damaged-DNA repair output',g.steps['repair'].inputs[0].material,'damage_repair_product')
+    c('SMRTbell ligation consumes the separately annealed working stock',
+      g._producer[g.steps['ligate'].inputs[1].material],'anneal_adaptor')
     c('Exonuclease reaction retains debris before cleanup',g.steps['exonuclease'].outputs,('exonuclease_product',))
     c('First physical cleanup consumes post-digestion mixture',g.steps['cleanup_one_step'].inputs[0].material,'exonuclease_product')
     c('Actual two MNase templates are allocated before separate processing',tuple(g.steps['mnase_allocations'].outputs),('mnase_first','mnase_second'))
@@ -166,13 +169,22 @@ def protocol_graph():
     x=cleanup(g,'ethanol','Source NaOAc/GlycoBlue/3volEtOHovernight−20C;spin/70%EtOHwash/EB',x,x.state)
     x=op(g,'shear','Selected original G-tube3380g1min approximately10kb; variantMNase experiments omit',S.FRAGMENTATION,x,x.state,'source G-tube; no in-vitroarray0.8x substitution')
     x=cleanup(g,'concentrate','Source0.45xAMPurePB concentration',x,x.state)
-    x=op(g,'repair','Source historical PacBio DNA damage repair and end repair',S.MAGIC,x,x.state,'source manufacturer repair modules; exact polymer/end changes unreviewed')
-    ds=mixture(('sourceSMRTbelladaptor',(role('unique source SMRTbellhairpin adapters,100µMstock/20µMannealed; exact polymers and identifier meaning unassigned'),)))
-    donor=g.input('adaptor','Source85C5min/RT30s/4Chold annealedSMRTbell adaptors',K.ADAPTER,state=ds)
+    x=op(g,'damage_repair','Repair DNA damage before end preparation',S.CHEMICAL_CONVERSION,
+         x,pop('DNA after the damage-repair phase; individual lesion and repair products unassigned'),
+         'PacBio DNA damage-repair reagents',K.CATALYST,R.CATALYST)
+    x=op(g,'repair','Prepare DNA ends for SMRTbell ligation',S.END_REPAIR,
+         x,pop('end-prepared marked genomic DNA; individual strand termini unassigned'),
+         'PacBio end-repair reagents',K.CATALYST,R.CATALYST)
+    ds=mixture(('source SMRTbell adapter',(role('annealed hairpin adapter; exact sequence and end geometry unassigned'),)))
+    adapter_stock=g.input('adapter_stock','Source unique PacBio SMRTbell adapter stock',K.ADAPTER)
+    anneal_condition=g.input('adapter_temperature','Source SMRTbell adapter working-stock annealing program',K.CONDITION)
+    donor=g.product('adaptor','Annealed SMRTbell adapter working stock',K.ADAPTER,state=ds)
+    g.react('anneal_adaptor','Anneal the SMRTbell adapter working stock',S.THERMAL_TREATMENT,
+            ((adapter_stock,R.TEMPLATE),(anneal_condition,R.CONDITION)),(donor,))
     enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST)
     ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=pop('source covalent SMRTbell-linked markedDNA molecules plus unligatedDNA/adaptor/reagents; exact assembly unreviewed'))
     g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(ds,),'Historical SMRTbell end/hairpin assembly unreviewed; no source-absence assertion.'))
-    x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.MAGIC,ligated,pop('SMRTbell library plus exonucleolyticDNA remnants and other carryover; exact susceptibility/recovery unresolved'),'source historical exonuclease module')
+    x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.DIGESTION,ligated,pop('SMRTbell library plus exonucleolyticDNA remnants and other carryover; exact susceptibility/recovery unresolved'),'source historical exonuclease module',K.CATALYST,R.CATALYST)
     x=cleanup(g,'cleanup_one','First source0.45xAMPurePB cleanup',x,x.state)
     x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',x,x.state)
     qubit=g.product('qubit_1ul','Actual1ul final-library Qubit analytical allocation',K.QC)

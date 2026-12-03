@@ -110,7 +110,15 @@ def protocol_graph():
     x=op(g,'label','SelectedHU branch:40µg/mlBrdU plus200mMHU25min before pronaseS-release, then45minS-phase',S.MAGIC,x,pop('physical BrdU-bearing newly replicatedDNA plus unlabelledDNA/cellular components; incorporation positions/fractions unassigned'),'Source cell-replication/incubation environment; actual contributors supplied separately',additional=((brdu,R.STRUCTURAL),(hu,R.STRUCTURAL),(pronase,R.CATALYST)))
     x=op(g,'chase','Source400µg/mlthymidine chase;15minlater freshYPD+thymidine; replication continues, harvest times unresolved TableS1',S.MAGIC,x,x.state,'Actual400ug/ml thymidine-containing chase culture; nocodazoleG2/M timing unassembled',K.MOLECULAR,R.STRUCTURAL)
     x=op(g,'extract','Source genomicDNA extraction envelope:phenol/chloroform,RNaseA,proteinaseK,ethanol; exact internal order unassembled',S.MAGIC,x,pop('recovered BrdU-containingHMWgenomicDNA and possible carryover; extraction physical partitions unassembled'),'source genomic extraction conditions; no flow-cytometry SYTOX or BrdU-IP substitution')
-    x=op(g,'repair','Source NEBE6050 end repair and genomic M6630FFPErepair; exact internal order/mark retention at repaired sites unreviewed',S.MAGIC,x,pop('source repaired HMWgenomicDNA; no added unsourced dA-tail; actual analogue retention at repaired sites unresolved'),'Actual E6050 and M6630 repair-supply inventory; packaging/component recipes unassembled, no premix asserted',K.MOLECULAR,R.STRUCTURAL)
+    end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
+    nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
+    repaired=g.product('repair_product','Repaired high-molecular-weight genomic DNA and co-carried species',
+                       K.MOLECULAR,state=pop('BrdU-bearing genomic DNA after source end and nick repair; '
+                                             'exact analogue retention at repaired sites unassigned'))
+    g.react('repair','End-repair the genomic DNA and repair nicks before bead cleanup',S.END_REPAIR,
+            ((x,R.TEMPLATE),(end_repair,R.CATALYST),(nick_repair,R.CATALYST)),(repaired,),
+            source='Associated Methods line 118 names both modules without fixing their internal order.')
+    x=repaired
     x=cleanup(g,'repair_cleanup','SelectedHU/depletion source0.4xAMPureXP cleanup',x,x.state)
     ds=mixture(('source1D adaptor',(role('originalLSK109 adaptor polymer and motor association; exact geometry unreviewed'),)))
     donor=g.input('adapter','source1DLSK109 adaptor',K.ADAPTER,state=ds);enzyme=g.input('ligase','source QuickT4DNA ligaseE6065',K.CATALYST)

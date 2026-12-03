@@ -66,3 +66,16 @@ Source allocations are explicit: 500–800 ng of purified WGA DNA enters Eco57I 
 The graph retains each positive source cleanup: 1.7× AMPure after WGA, 1.8× after Eco57I, 1.7× after end repair, on-bead A-tailing with 1.8× PEG/NaCl, 1.0× PEG/NaCl after ligation and 0.9× AMPure after library PCR. Released SEQXE fragments and genomic polymers are separate digestion outputs; short-fragment depletion is physical, while later SEQXE trimming and G1 normalization are computational. Residual templates, primers or adaptors within a retained fraction have unresolved component-specific recovery. Source repeat-cleanup criteria remain attached to the operations; no particular sample is asserted to have required repeats.
 
 Deferred: applicable SeqPlex generation/manual and native ordered primer species; NEXTflex DNA Barcodes – 48 native physical strands/end geometry, cut coordinates, complete first-cycle PCR products, index member/width and index cycles; component-specific cleanup recoveries; analytical QC sample volumes; complete membership/volumes of the ~40-cell sequencing pools; linked Kadota 2017/Sasagawa 2013 originals and other article sections not reread here. Native kit priming is explicitly unresolved rather than promoted to a verified transition. The existing missing-information audit status remains unchanged.
+
+## Catalogue-linked NEXTflex window
+
+The selected single-index kit in Reagents and Step 58 is Bioo Scientific
+NEXTflex DNA Barcodes–48, catalogue 514104. The matching manufacturer
+guide V13.05, Fig. 2 and Appendix A, provides the A/T interface and
+ordered adapter arms. The representative model checks a 12-base stem,
+the dA/dT landing, and marks one inferred recipient-to-adapter bond.
+It also checks the TPC1 footprint on a conditional copy of the
+catalogue P5 arm and the TPC2 footprint on the other source arm.
+The manufacturer index window is symbolic. Actual study revision,
+adapter member, acquired index cycles and whole first-cycle products
+remain unassigned. [Bioo Scientific guide](https://search.cosmobio.co.jp/cosmo_search_p/search_gate2/docs/BIO_/514104.20140221.pdf)

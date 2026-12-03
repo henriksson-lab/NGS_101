@@ -27,11 +27,31 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def t7_local_join():
+    flank = Segment('genomic flank','X'*12,placeholder=True)
+    a_tail = Segment('genomic 3′ dA','A')
+    t_tip = Segment('adapter 3′ dT','T')
+    ready = Scene()
+    ready.strand('DNA',[flank,a_tail],mod3='OH')
+    ready.anneal('T7 adapter tip',[t_tip],to='DNA',pair=(t_tip.name,a_tail.name),
+                 label='Local tip of the source T7 adapter')
+    ready.ligation_end('DNA',a_tail.name,kind='cohesive',polarity='3-prime',owner='substrate')
+    ready.ligation_end('T7 adapter tip',t_tip.name,kind='cohesive',polarity='3-prime')
+    geometry = AdapterLigationGeometry.known(
+        'cohesive',ready,statement='Published Methods describe a T-overhang adapter for dA-tailed genomic fragments.')
+    product = Scene()
+    arm = Segment('T7 adapter arm','[T7 adapter arm]',placeholder=True,inferred=True)
+    product.strand('joined DNA',[flank,a_tail,arm],label='INFERRED local ligation product')
+    product.junction('joined DNA',a_tail.name,arm.name,'DNA 3′ hydroxyl to adapter 5′ end')
+    return geometry, product
+
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),symmetric=False):
+    def op(key,label,kind,reagent,product,oligos=(),symmetric=False,geometry=None,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -40,9 +60,9 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
+        if kind==S.LIGATION:kw['geometry']=geometry or AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
@@ -69,13 +89,21 @@ def protocol_graph():
     click=g.product('click_product','Source covalently biotin-linked EdU-containing DNA in fixed cells; conversion yield unassigned',K.MOLECULAR)
     g.react('click','Source50ul in-situ EdUClick biotin substitution',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(azide,R.STRUCTURAL),(copper,R.CATALYST)),(click,));x=click
     clean('click_wash','Source PBSwash/resuspend0.25percentBSA/PBS10ugmlDAPI/20um mesh')
-    op('sort','Source index-sort single cells into384wells each5ul mineral oil',S.MAGIC,'Source BD FACS Influx gating excludes debris/doublets; physical partition occupancy unassembled','Source selected single-cell well classes with unselected cell fractions unassigned')
+    sorter=g.input('sort_stock','Source FACS gating and oil-covered wells',K.CONDITION)
+    sorted_wells=g.product('sort_product','Source selected indexed well collection',K.MOLECULAR)
+    outside=g.product('sort_outside','Cells and material outside the selected wells',K.MOLECULAR)
+    g.react('sort','Index-sort selected cells into individual wells',S.PARTITION,
+            ((x,R.TEMPLATE),(sorter,R.CONDITION)),(sorted_wells,outside),changes_molecule=False)
+    g.mark_terminal(Terminal(outside.id,Disposition.UNRESOLVED,'Fate outside the selected wells is unassigned.'))
+    x=sorted_wells
     split('chosen_cell','Chosen source single-cell well','Other sorted wells/uncollected cells remain outside selected route; not implicitly discarded')
     op('lysis','Source100nllysis55C2h/80C20min',S.DEPROTEINIZATION,'Source10nlproteinaseK/10nlCutSmart/80nlwater','Source cell DNA/RNA and proteolysis products; no perfect nuclear purification')
     op('digest','Source100nlNlaIII mix37C4h/65C30min',S.DIGESTION,'Source NlaIII/declaredCutSmart formulation','Source NlaIII-cut DNA and residual substrates; exact end classes unassembled')
     op('endprep','Source100nl endrepair37C30min/75C20min; apparent PNK formulation discrepancy retained',S.END_REPAIR,'Source Klenow large fragment; PNK named inmain54 butmain176 lists buffer twice, exactenzymeaddition unresolved; dNTP/ATP/Mg/PEG/BSA','Source end-repaired fragment preparation; exact PNK composition/end distributions unassembled')
     op('atail','Source100nl Atailing72C15min',S.TAILING,'Source AmpliTaq360/dATP/KCl/PEG/BSA','Source A-tailed fragment classes plus unprocessed/offproducts')
-    op('ligate','Source50nl5mM T7adapters+150nl ligasemix;4C20min16C16h65C20min',S.LIGATION,'Source T4 DNA ligase/Mg/Tris/DTT/ATP/PEG/BSA','Source T7/cellbarcode/UMI-bearing ligation classes; all physical molecules retained beforeworkup',('Source T7promoter T-overhang adapter with cellbarcode/UMI; Table2unreviewed',))
+    ligation_geometry, ligated = t7_local_join()
+    op('ligate','Source50nl5mM T7adapters+150nl ligasemix;4C20min16C16h65C20min',S.LIGATION,'Source T4 DNA ligase/Mg/Tris/DTT/ATP/PEG/BSA','Source T7/cellbarcode/UMI-bearing ligation classes; all physical molecules retained beforeworkup',('Source T7 promoter T-overhang adapter with cell barcode and UMI',),
+       geometry=ligation_geometry,state=ligated)
     op('pool_cells','Source plate contents centrifuged300g1min to oil-coated reservoirs; aggregate cell pool',S.GENERIC,'Physical pooling of indexed wells; individual members unassembled','Source pooled aqueous/oil preparation')
     clean('oil_remove','Source separate aqueous phase from residual mineral oil by centrifugation')
     c=g.input('streptavidin','Source MyOne StreptavidinC1 beads; historicalworkup unreviewed',K.SELECTION)

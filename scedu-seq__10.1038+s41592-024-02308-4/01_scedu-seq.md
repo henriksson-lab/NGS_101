@@ -35,3 +35,11 @@ The N6 portion is a random priming window, not an assigned UMI. Annealing65°C5m
 🟢 Main188 literally specifies NextSeq500/NextSeq2000 with100cyclesR1(cell index/UMI) and100cyclesR2(sample index). This wording is retained as a limitation; no molecular read mask or index orientation is manufactured. The read spans/actual barcode widths need the directly linked published originals and full library assembly.
 
 No method ancestry is asserted from matching T7/small-RNA handles. The cited adapter predecessor and kit originals are unreviewed. Source items remain open, not confirmed absent.
+
+## Local adapter geometry
+
+Published Methods (PMC11239516 lines 162 and 176) specify index sorting
+and the joining of a T-overhang adapter to dA-tailed genomic fragments.
+The graph separates sorted wells from material outside those wells and
+checks a representative local T/A pair before the marked ligation bond.
+Complete adapter bodies and the occupied reaction population remain open.

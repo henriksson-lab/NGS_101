@@ -84,7 +84,7 @@ PAGE_FILE='bubble-seq.html'
 TITLE='Bubble-seq'
 NOTES='01_bubble-seq.html'
 SOURCE='<a href="https://doi.org/10.1101/gr.155218.113">Defining article</a>; Published PMC3814878 Introduction41–45, Results49 and Methods221–233; EuropePMC archive member inventory'
-CAVEAT='Selected genomic replication-bubble route. Trapping/cloning precedents are explicitly source-named but unreviewed; nearby cDNA-library/RNA-seq instructions are a separate assay and are not imported. EuropePMC supplementary zip contains article figures only; actual publisher Supplemental Methods uninspected, web tool could not access its index. This is not evidence of absence.'
+CAVEAT='Selected genomic replication-bubble route. The defining article links the earlier origin-library preparation, including EcoRI digestion and bubble trapping. Detailed cloning and genomic sequencing-library chemistry remain unassigned. The adjacent cDNA preparation is a separate assay.'
 READOUT='Source pooled cloned genomic origin libraries sequenced on IlluminaGenomeAnalyzerII. Exact NGS construction, run and index geometry unresolved; read-depth origin calls and filters are computational.'
 PREVIEWS=(("Source-qualified operation graph","library"),)
 
@@ -92,11 +92,13 @@ PREVIEWS=(("Source-qualified operation graph","library"),)
 class BubblePopulation:
     stage:str
     def __post_init__(self):
-        if self.stage not in {'genomic','trapped','cloned','pooled','library'}:raise ValueError('unsupported bubble-seq state')
+        if self.stage not in {'genomic','restricted','trapped','cloned','pooled','library'}:raise ValueError('unsupported bubble-seq state')
     def rows(self):
         sc=Scene()
-        if self.stage in {'genomic','trapped'}:
-            sc.strand('bubble',[role('EcoRI-bounded genomic replication-bubble restriction fragment class; branch/end topology unassembled')],label='replication-intermediate DNA class')
+        if self.stage in {'genomic','restricted','trapped'}:
+            region = ('Genomic replication intermediates before restriction digestion' if self.stage=='genomic'
+                      else 'EcoRI-bounded replication-bubble fragments; exact topology unassigned')
+            sc.strand('bubble',[role(region)],label='replication-intermediate DNA class')
             sc.strand('other',[role('nonbubble genomic DNA and other original material; selected fraction not perfectly pure')],label='other physical material')
         else:
             sc.strand('clones',[role('pooled cloned origin-associated restriction-fragment DNA; host/vector propagation and exact cloned topology unassembled')],label='cloned genomic origin-associated DNA')
@@ -106,11 +108,27 @@ class BubblePopulation:
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     dna=g.input('genomic','source log-phaseGM06990 chromosomalDNA; ten RI isolations per duplicate library',K.MOLECULAR,state=BubblePopulation('genomic'),primary=True)
-    isolation=g.input('ri_predecessors','source RI isolation/EcoRI fragment preparation and bubble trapping per named1991/2009/2011 predecessors; exact recipe unreviewed',K.CONDITION)
-    trapped=g.product('trapped','source bubble-trapped genomic origin preparation',K.MOLECULAR,state=BubblePopulation('trapped'))
-    other=g.product('isolation_other','physical RI/trap companion fractions; exact identity and disposition not reconstructed',K.MOLECULAR,state=unassembled('unselected companion DNA/other material; source-specific separation unreviewed'))
-    g.react('isolate_trap','Source RI isolation and agarose bubble trapping; no invented enzyme/end or separation details',S.MAGIC,((dna,R.TEMPLATE),(isolation,R.CONDITION)),(trapped,other),reason='Original main defers preparation to named directly cited sources; source actual separation/fragment fates remain unassembled.')
-    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Do not assert molecular disposal without inspected preparation original.'))
+    isolation=g.input('ri_predecessors','Source replication-intermediate preparation',K.CONDITION)
+    intermediates=g.product('replication_intermediates','Genomic preparation for EcoRI digestion',
+                            K.MOLECULAR,state=BubblePopulation('genomic'))
+    g.react('isolate_ri','Recover replication-intermediate DNA',S.EXTRACTION,
+            ((dna,R.TEMPLATE),(isolation,R.CONDITION)),(intermediates,),
+            source='Mesner et al. 2013 Methods and cited Mesner et al. 2011 preparation')
+    ecori=g.input('ecori','EcoRI used in the cited origin-library preparation',K.CATALYST)
+    fragments=g.product('ecori_fragments','Restriction fragments including bubble-bearing molecules',
+                        K.MOLECULAR,state=BubblePopulation('restricted'))
+    g.react('ecori_digest','Digest with EcoRI to create the restriction-fragment population',S.DIGESTION,
+            ((intermediates,R.TEMPLATE),(ecori,R.CATALYST)),(fragments,),
+            source='Mesner et al. 2011, Bubble trapping and origin library preparation')
+    agarose=g.input('agarose_trap','Agarose trapping and fragment recovery',K.SELECTION)
+    trapped=g.product('trapped','Recovered bubble-trapped origin preparation',
+                      K.MOLECULAR,state=BubblePopulation('trapped'))
+    other=g.product('isolation_other','Other DNA and workup fractions',K.MOLECULAR,
+                    state=unassembled('material outside the recovered origin fraction'))
+    g.react('isolate_trap','Select and recover bubble-containing fragments from agarose',S.SELECTION,
+            ((fragments,R.TEMPLATE),(agarose,R.SELECTION)),(trapped,other),
+            changes_molecule=False,source='Mesner and Hamlin 2009, §§2.1–2.2 and 3.1–3.2')
+    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Exact fate of the material outside the recovered fraction remains unassigned.'))
     cloning=g.input('cloning','source cloning of origin DNA; actual host/vector/reaction details require chemistry originals',K.CONDITION)
     clones=g.product('clones','source cloned genomic origin library',K.MOLECULAR,state=BubblePopulation('cloned'))
     g.react('clone_boundary','Source cloning/propagation boundary; NGS rather than cDNA branch',S.MAGIC,((trapped,R.TEMPLATE),(cloning,R.CONDITION)),(clones,),reason='Main Results49 says after cloning; exact cloning chemistry/vector/propagation not inferred from other assays.')
@@ -121,5 +139,5 @@ def protocol_graph():
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
     g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source GenomeAnalyzerII sequencing; molecular ends/adapters/run geometry unreviewed.'))
-    g.add_source_item(SourceItem('supporting_methods','Actual publisher SupplementalMethods and directly named RI/trapping/cloning originals','https://genome.cshlp.org/content/suppl/2013/08/20/gr.155218.113.DC1 ; web tool could not access index, HTTP disposition unknown. EuropePMCzip contained only article figures.'))
+    g.add_source_item(SourceItem('supporting_methods','Exact genomic library finishing and full cloning recipe','Defining Methods and publisher Supplemental_Material.pdf were reviewed. See the directly cited 2011 preparation and GEO GSE38809 for a follow-up on source-specific construction.'))
     return g

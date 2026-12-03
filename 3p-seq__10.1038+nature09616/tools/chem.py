@@ -59,6 +59,29 @@ class MixedAdapter:
     def selected_rt_extension(self,polyA_length):
         if type(polyA_length)is not int or polyA_length<0:raise ValueError('ExplicitpolyAlengthrequired')
         return RT_PRIMER+'T'*polyA_length
+def capture_ligation_geometry(adapter):
+    """Check a representative local poly(A) end against the printed splint."""
+    adapter_site, tail_site = SPLINT[:len(adapter.rna)], SPLINT[len(adapter.rna):]
+    tail = Segment('terminal poly(A)', 'A' * len(tail_site), inferred=True)
+    rna_arm = Segment('RNAarm', adapter.rna)
+    dna_arm = Segment('DNAarm', adapter.dna)
+    sc = Scene()
+    sc.strand('mRNA', [tail], mod3='OH')
+    sc.anneal('splint', [Segment('adapter site', adapter_site),
+                         Segment('tail site', tail_site)],
+              to='mRNA', pair=('tail site', tail.name))
+    sc.anneal('adapter', [rna_arm, dna_arm], to='splint',
+              pair=(rna_arm.name, 'adapter site'), mod5='phosphate', mod3='biotin')
+    sc.ligation_end('mRNA', tail.name, kind='splinted', polarity='3-prime',
+                    owner='substrate', text='Terminal RNA 3′ hydroxyl')
+    sc.ligation_end('adapter', rna_arm.name, kind='splinted', polarity='5-prime',
+                    owner='adapter', text='Adapter RNA 5′ phosphate')
+    return AdapterLigationGeometry.known(
+        'splinted', sc, statement='Representative terminal poly(A) register on the printed DNA splint. '
+        'Full native tails and the occupied fraction remain variable.',
+    )
+
+
 @dataclass(frozen=True)
 class SelectedRNaseHRelease:
     upstream:str
@@ -73,10 +96,16 @@ class SelectedRNaseHRelease:
 def protocol_graph():
     g=ProtocolGraph('3P-seq — associatedoriginal2010/2011libraryMethods',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','Source30ugnematodetotalRNA;growth/extractionreference29unreviewed',K.MOLECULAR,primary=True)
-    x=op(g,'poly_a',x,'SourceDynabeadsOligo(dT)25polyAenrichment',reagent='Historicalnamedkitinternals/fractiongeometryunreviewed',product='SourcepolyA-enrichedpreparation;kitremnantfatesunassembled')
+    selection = g.input('oligo_dt_beads', 'Dynabeads Oligo(dT)25', K.SELECTION)
+    enriched = g.product('poly_a_enriched', 'Recovered poly(A)-enriched RNA', K.MOLECULAR)
+    excluded = g.product('poly_a_excluded', 'Material excluded by poly(A) enrichment', K.WASTE)
+    g.react('poly_a', 'Poly(A) RNA enrichment', S.AFFINITY_CAPTURE,
+            ((x, R.TEMPLATE), (selection, R.SELECTION)), (enriched, excluded))
+    g.discard(excluded, 'Physically excluded fraction with unassigned composition.')
+    x = enriched
     a=MixedAdapter();adapter=g.input('capture_adapter','Source5P-RNA/DNAchimera-3biotin',K.ADAPTER,state=a.scene(),chemical_state=a);splint=g.input('splint','SourceDNApolydTsplint',K.OLIGO,state=Scene());g.materials[splint.id].state.strand('splint',[Segment('sourceSplint',SPLINT)])
     enzyme=g.input('rnl2','SourceRnlIIRNAligase1U16h',K.CATALYST);mix=g.product('ligated','SourceRNA3endmixedadapterclassesplusunligatedRNA/adapters/splint/remnants',K.MOLECULAR)
-    g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=AdapterLigationGeometry('unavailable','unavailable',(a.scene(),),'ActualmixedadapterandDNA-splintknown;completeend/substratejunctiongeometryunassembled.'))
+    g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a))
     x=clean(g,'ligation_workup',mix,'Sourcephenolextractionandprecipitation')
     x=op(g,'t1',x,'SourcepartialRNaseT122C20min',S.DIGESTION,reagent='SourceRNaseT1cutsafterG',catalyst=True,product='Adapter-bearing3terminalRNAfragmentsplusotherRNApieces/splint/adapter/remnants;nodigestiondiscard')
     beads=g.input('capture_beads','Source100ulM280streptavidinbeads',K.SELECTION);bound=g.product('bound','Sourcebiotin-adapterassociatedRNA/beadcomplexesplusunquantifiedcarryover',K.MOLECULAR);other=g.product('capture_other','Sourcephysicallyseparatedunboundfraction',K.WASTE)

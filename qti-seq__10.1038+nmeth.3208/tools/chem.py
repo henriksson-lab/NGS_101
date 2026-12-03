@@ -5,6 +5,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
+from circular import CircularizationGeometry
+from protocol_model import closed_circle, role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -12,13 +14,13 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
@@ -34,7 +36,7 @@ class B:
         for suffix,kind,state,role in specs:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
+        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(self.x.state if isinstance(self.x.state,Scene) else unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
     def finish(self,key,label,plan):
         y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
 
@@ -96,8 +98,27 @@ def protocol_graph():
     g.react('rt_components','Copresenttemplate andretainedexternalprimer, notphysicalfractions/freshaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     b.op('rt','SourceSSIII200U/RNaseOUT40U, vendorprogrammeunassembled',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Actual200USSIII'),b.cat('rt_inhib','Actual40URNaseOUT'),b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT')))
     b.clean('cdna_band','Source10percentTBEureaPAGE~100ntextendedcDNA/300mMNaCl1mMEDTArecovery')
-    b.op('circle','Source20ulCircLigaseII100U60C1h80C10min',S.MAGIC,(b.cat('circligase','Actual100UCircLigaseII'),b.cond('circle_buffer','Actual1xCircLigasebuffer/2.5mMMnCl2/1Mbetaine')),product='Sourcecircularized/unreactedssDNAclasses; exactwholeproduct/endclosureunassembled')
-    b.op('linearize','Source7.5UAPE137C1hrelinearization',S.DIGESTION,(b.cat('ape1','Actual7.5UAPE1'),b.cond('ape_buffer','Actual20mMTrisacetate/50mMKacetate/10mMMgacetate/1mMDTT')),product='SourceAPE1processedlinear/circular/unreactedclasses; Øidentity/cleavagebond/terminalchemistryunassembled')
+    primer_reference=SourceRTPrimer()
+    cdna_parts=(Segment('5′ primer DNA',primer_reference.left),
+                role('printed Ø linker; exact chemistry unassigned'),
+                Segment('3′ primer DNA',primer_reference.right[:-2]),
+                Segment('variable VN priming bases',primer_reference.right[-2:],placeholder=True),
+                role('RT extension; native sequence and length variable'))
+    circle=closed_circle('Representative QTI cDNA circle',cdna_parts,
+                         closure_label='INFERRED — cDNA 3′ end joined to primer 5′ phosphate')
+    b.op('circle','Circularize the recovered single-stranded cDNA with CircLigase II',
+         S.CIRCULARIZATION,(b.cat('circligase','Source CircLigase II'),
+                            b.cond('circle_buffer','Source CircLigase buffer, MnCl2 and betaine')),
+         product='Circularized and co-carried unreacted cDNA classes',state=circle,
+         geometry=CircularizationGeometry.known(
+             'single-strand intramolecular ligation',
+             statement='The source prints a 5′-phosphorylated RT primer and applies CircLigase II to the recovered extended strand.'))
+    linear=Scene()
+    linear.strand('reopened',[role('APE1-reopened single-stranded cDNA; exact ends unassigned')],
+                  label='Representative reopened cDNA precursor')
+    b.op('linearize','Reopen the cDNA circle with APE1',S.DIGESTION,
+         (b.cat('ape1','Source APE1'),b.cond('ape_buffer','Source acetate, magnesium and DTT buffer')),
+         product='APE1-processed linear and co-carried circular cDNA classes',state=linear)
     b.clean('linear_band','Source10percentdenaturingPAGE~100ntlinearproduct/recovery')
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',oligo(PCR_F),oligo(PCR_R))
     b.clean('pcr_band','Source8percentnativePAGE~120bpband/recovery')

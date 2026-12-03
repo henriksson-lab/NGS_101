@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
@@ -12,8 +12,8 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -59,6 +59,24 @@ AUTHORITY='Published PMC12276002Methods62–89 plus actualSI TableS2p2/FigS1p4. 
 def tso_scene():
     s=Scene();s.strand('tso',[Segment('literalsourceU-bearingbody',LNA_PREFIX),Segment('source terminalrG2','GG',note='Two explicitlyprintedrG residues'),Segment('source terminalLNA','G',note='Source +G LNA, not ordinaryDNA residue')],mod5='biotin');return s
 
+def copied_tso_precursor(*, show_primer=False):
+    footprint = PRE_R[1:]
+    if not LNA_PREFIX.replace('U','T').startswith(footprint):
+        raise ValueError('Preamp reverse primer no longer matches the ordered TSO body')
+    scene = Scene()
+    scene.strand('copied TSO',[Segment('copied TSO arm',revcomp(footprint),inferred=True)],
+                 label='INFERRED local cDNA window from RNA-derived class')
+    scene.strand('companions',[Segment('recovered mixture','[other RNA cDNA, ADT and HTO classes]',
+                                       placeholder=True)],
+                 label='Co-carried preparations')
+    if show_primer:
+        scene.anneal('reverse primer',[Segment('unpaired 5′ base',PRE_R[0]),
+                     Segment('reverse primer 3′ footprint',footprint)],to='copied TSO',
+                     pair=('reverse primer 3′ footprint','copied TSO arm'))
+    return scene
+
+
+
 def indexed_scene(tail):
     s=Scene();s.strand('reverse',[Segment('sourceP7',P7),Segment('source8nti7','N'*8,placeholder=True,feature=feature('sccomplete.i7','sample_index','unknown')),Segment('source right body',tail)]);return s
 
@@ -67,16 +85,21 @@ def protocol_graph():
     b.aliquot('cells_input','Actualsource21.5ulcellpoolselectedfor75ulGEMmix','Actual21.5ulpreparedPBMCmixture','UntransferredpreparedPBMCpool, fateunassigned')
     tso=g.input('lna_tso','Source3ul100uMLNA-TSO',K.OLIGO,state=tso_scene(),chemical_state={'source_ordering':LNA_ORDER,'five_prime':'biotin','literal_U_retained':True,'body_sugar_partition':'unassigned from literal U spelling alone','terminal_LNA':True})
     b.op('gem','Source75ulv3.1mixtureencapsulationonChipG',inputs=((tso,R.STRUCTURAL),b.stock('rt_reagent','Actual18.8ulRTReagentB molecularstock, internalNT/wholecaptureformulationunassembled'),b.cat('rt_enzyme','Source8.7ulRTEnzymeC'),b.cat('pap','Source3ul50UulPAP'),b.stock('atp','Source18ul10mMATP covalentsubstrate'),b.stock('capture_beads','Actualhistoricalv3.1gelbead/capturearmstock, wholeoligosunassembled',chemical_state={'cell_barcode':feature('sccomplete.cell','cell_barcode','unknown'),'umi':feature('sccomplete.umi','umi','unknown'),'lengths':'unassembled'}),b.cond('reducing','Source2ulReducingAgentB')))
-    b.op('pap37','Source37C25min permitsRNApolyadenylation, allGEMstocksretained',inputs=(b.cond('pap_program','Source37C25min'),),product='SourceRNA/capture/protein-tagmixture withPAPtailingclasses; occupiedends/lengths/recoveryunassembled')
-    b.op('rt53','Source53C45minRT/TSthen85C5min',inputs=(b.cond('rt_program','Source53C45min/85C5min, originalRTenzyme/PAP/TSO/beads/NTstocksretained; nofreshprimers'),),product='SourcecDNAofRNA plusADT/HTOreporterDNAs, free/reactionresidualclasses unassembled')
+    b.op('pap37','Source37C25min permitsRNApolyadenylation, allGEMstocksretained',S.TAILING,inputs=((g.materials['pap'],R.CATALYST),
+         (g.materials['atp'],R.STRUCTURAL),b.cond('pap_program','Source37C25min')),product='SourceRNA/capture/protein-tagmixture withPAPtailingclasses; occupiedends/lengths/recoveryunassembled')
+    b.op('rt53','Source53C45minRT/TSthen85C5min',S.REVERSE_TRANSCRIPTION,inputs=((g.materials['rt_enzyme'],R.CATALYST),(g.materials['capture_beads'],R.STRUCTURAL),b.cond('rt_program','Source53C45min/85C5min, originalRTenzyme/PAP/TSO/beads/NTstocksretained; nofreshprimers'),),product='SourcecDNAofRNA plusADT/HTOreporterDNAs, free/reactionresidualclasses unassembled')
     b.clean('recover','SourceRecoveryAgentdemulsification/Dynabeads/silanecleanup followinghistoricalv3.1; eluteDNAstock')
     b.aliquot('udg_input','Source30uleluteselected','Actual30ulelutedDNA','Otherrecoveredelutedstock, amount/fateunassembled')
-    b.op('udg','Source7ulUDGmix/37C30min85C5min',S.DIGESTION,(b.cat('udg_enzyme','Source3.5ulUDG-DNAglycosylaseNEBM0280S'),b.cond('udg_buffer','Source3.5ulUDGbuffer')),product='Source37ulDNA/cleavagepreparation; unreactedTSOremovalintended, cleavagepositions/completeproductsunassembled')
+    b.op('udg','Source7ulUDGmix/37C30min85C5min',S.DIGESTION,(b.cat('udg_enzyme','Source3.5ulUDG-DNAglycosylaseNEBM0280S'),b.cond('udg_buffer','Source3.5ulUDGbuffer')),product='Source37ulDNA/cleavagepreparation; unreactedTSOremovalintended, cleavagepositions/completeproductsunassembled',state=copied_tso_precursor())
     # Same source100ulpreparedpreampmix contributes three actual whole oligos and molecularNT/enzyme components.
     stock=g.input('preamp_stock','Actualsourcepreampreagentstock:50ul2xAmpMix, final1.5uMforward/reverse/.005uMHTOadd,100ultotalwith37ulDNA',K.MOLECULAR)
     f=g.product('preamp_f','Samepreampforward',K.OLIGO,state=oligo(PRE_F));r=g.product('preamp_r','Samepreampreverse',K.OLIGO,state=oligo(PRE_R));h=g.product('preamp_h','SamepreampHTOadditive',K.OLIGO,state=oligo(HTO_ADD),chemical_state={'source_ordering':SOURCE_ORDERINGS['HTOadd'],'PS_last_two_bonds':True});e=g.product('preamp_enzyme','SameAmpMixenzyme',K.CATALYST);nt=g.product('preamp_nt','SameAmpMixnucleotidecomponent',K.MOLECULAR);buf=g.product('preamp_buffer','Samepreparedpreampconditions',K.CONDITION)
     g.react('preamp_components','Copresentcomponentsofonepreparedpreampstock, notphysicalfractions',S.GENERIC,((stock,R.TEMPLATE),),(f,r,h,e,nt,buf),changes_molecule=False)
-    b.op('preamp','Source100ul12cyclepreamp98C15s63C20s72C1min;98C3mininitial/final72C1min',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='WholeoccupiedRNA/ADT/HTOcDNAprimersites/molecularproductsunassembled; exactthreepreampoligosretained.'))
+    g.annotate(DetailView(b.x.id,'INFERRED — preamplification reverse-primer footprint',
+                          'The 19-base 3′ arm can bind a copied TSO on a representative RNA cDNA. '
+                          'The forward site, tag populations and complete PCR remain unassigned.',
+                          state=copied_tso_precursor(show_primer=True)))
+    b.op('preamp','Source100ul12cyclepreamp98C15s63C20s72C1min;98C3mininitial/final72C1min',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='WholeoccupiedRNA/ADT/HTOcDNAprimersites/molecularproductsunassembled; exactthreepreampoligosretained.'))
     sm=g.product('small_aliquot','Actual25ulsmallcDNAbranch',K.MOLECULAR);lg=g.product('large_aliquot','Actual25ullargeRNA/ADT/HTObranch',K.MOLECULAR);st1=g.product('stored1','Actual25ulstoredaliquot1',K.MOLECULAR);st2=g.product('stored2','Actual25ulstoredaliquot2',K.MOLECULAR)
     g.react('four_aliquots','Source100ulamplifiedpreparation dividedintofourequal25ulaliquots',S.SPLIT,((b.x,R.TEMPLATE),),(sm,lg,st1,st2));g.mark_terminal(Terminal(st1.id,Disposition.UNRESOLVED,'Source−20Clongtermstorage'));g.mark_terminal(Terminal(st2.id,Disposition.UNRESOLVED,'Source−20Clongtermstorage'))
     b.x=lg

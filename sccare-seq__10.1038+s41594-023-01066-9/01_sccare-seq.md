@@ -103,9 +103,8 @@ target amplification, not physical modality purification.
 
 🟡 Scene populations distinguish ss RT cDNA, complementary second-strand cDNA,
 chromatin/contact DNA, native RNA and independent carrier. Native RNA and carrier
-recovery/amplification remain unassigned. Actual incoming tagged/preamp states
-are used for PCRGeometry.unavailable; final source-primer-derived libraries are
-separate references, without claiming native first-cycle/gap/end proof. ExoI
+recovery/amplification remain unassigned. The input to the three-primer preamplification remains the tagged population
+with native first-cycle duplex geometry unresolved. ExoI
 hydrolysis remains chemically distinct from later physical column/bead removal.
 
 The published Tn5 “barcoded adapter” wording versus unbarcoded Table1 oligos
@@ -115,3 +114,17 @@ does not finish historical linked-source or absence review.
 
 
 Implementation correction after independent review: tagged cDNA now explicitly retains a Tn5-derived terminal role through the tagged/preamp mixed populations. Transfer extent and gap geometry remain unassigned; no new bases or physical purification are inferred.
+
+### Index PCR primer geometry
+
+Extended Data Fig. 1a (published article PDF page 15) sketches the two
+intended pairs in the same preamplification mix and the separate DNA and RNA
+index PCRs. Supplementary Table 1 (MOESM3, N7-PreA/N5-PreA/A5-PreA and
+N501/N701/T501 rows) supplies the sequences used to place the indexing primers
+on representative preamplified duplexes. Each mixed aliquot carries both
+representatives. N501 binds the S5 arm of the DNA-contact product, T501 binds
+the A5-PreA sequence of the cDNA product, and N701 binds the S7-facing site on
+either. The model checks that copying the retained template interval with the
+complete indexed primers yields the corresponding library. These are inferred
+product geometries. Native tagmentation gap and first-cycle geometry, insert
+sequence and size, and class-specific recovery remain unassigned.

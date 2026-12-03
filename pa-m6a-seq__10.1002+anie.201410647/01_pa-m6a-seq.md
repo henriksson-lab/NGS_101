@@ -12,6 +12,12 @@
 
 🟢 NormalrabbitIgG versusanti-m6ArabbitIgG is a separateparallelphysicalIPvalidationcontrol (Figure1a), not an antibody mixture in the productioncapture. The21mer4SU/m6Amodelsubstrate/Sangercloningvalidation is outside the genomicRNAsequencingbranch. No associated validationoligos are inherited as libraryprimers. Sourceaverage~23ntpeakwidth is computedanalysis, not thephysicalRNasefragmentdistributionaround30nt.
 
-🟢 Sourceknownligation-readyRNAclass5P/3OH is drawn as a localenddescriptor; actualRNAstrand/endspecificity and wholehistoricalTruSeqSmallRNAadapterends/RTprimers/indexes/PCRconditions/readlayout remainunassembled. Sourceendprocessingenzymeidentities are not supplied by modernkitdefault or inferredT4PNK. No chemicalC-to-T/m6Aconversion assigned.
+🟢 The manuscript specifies the intended 5′ phosphate and 3′ hydroxyl termini for the processed RNA class. The graph preserves those local termini on the RNA recovered after the proteinase K/TRIzol workup. Individual RNA sequences, end distributions, and the enzymes used for end processing remain unassigned.
 
-🟡 Neededactualoriginals: publishedEnglisharticlebody at [Wiley](https://onlinelibrary.wiley.com/doi/10.1002/anie.201410647) and actual [associatedSI](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf). No guessedpublisherSIpath/Germanpaperornewerprotocolsubstitution. No confirmed missing-information claim; libraryinternals remaina source-qualifiedopaque boundary.
+## Sequencing-library preparation
+
+🟡 The associated English manuscript (lines 141–150, Scheme 1) names Illumina TruSeq Small RNA Prep Kit. The [manufacturer’s 2011 Rev. C guide](https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf), part 15004197, pp. 3–4 and 19–28, supports the kit-family order. The graph starts with the recovered PA-m6A-seq RNA, attaches the 3′ adapter at the RNA 3′ hydroxyl, then attaches the 5′ adapter at the RNA 5′ phosphate. The RT primer binds in the 3′ adapter region, and first-strand synthesis copies toward the 5′ adapter. The PCR consumes that single-stranded cDNA. Adapter-derived regions support amplification, and an indexed PCR primer introduces the sample index.
+
+The guide establishes the kit-family reaction order and molecular regions. The study’s exact kit revision, ordered adapter and primer strands, index member, endogenous 4SU sites, final gel selection and sequencing settings remain unassigned in the model. The RNA-derived cDNA retains a variable insert region and the graph does not assign T-to-C read outcomes to particular chemical positions.
+
+The published [English article](https://onlinelibrary.wiley.com/doi/10.1002/anie.201410647) and [associated supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf) remain retrieval targets for study-specific details. A retrieval gap does not establish that the details are absent from the source.

@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,feature,revcomp
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 TITLE='HybriSeq: selected standard96well DNA-probe reporter preparation'
@@ -31,6 +31,40 @@ def barcode_scene(n):
     s.anneal('linker',[Segment('link_stem',link[:15]),Segment('link_overhang',link[15:])],to='barcode',pair=('link_stem','bc_prefix'),unpaired=('link_overhang',),mod3='P')
     s.ligation_end('barcode','bc_prefix',kind='splinted',polarity='5-prime',owner='adapter',text='SourcePNK5P donor; linker3P blocks its own3end, partialacceptorcontextunassembled')
     return s
+
+def barcode_join(n):
+    donor = BC1 if n == 1 else BC2
+    linker = LINK1 if n == 1 else LINK2
+    recipient = RIGHT if n == 1 else BC1
+    stem = 15
+    ready = Scene()
+    ready.strand('linker', [Segment('donor splint arm', linker[:stem]),
+                            Segment('recipient splint arm', linker[stem:])], mod3='phosphate')
+    recipient_tip = Segment('reporter 3′ arm', recipient[-len(linker[stem:]):])
+    donor_tip = Segment('barcode 5′ arm', donor[:stem])
+    ready.anneal('reporter', [recipient_tip], to='linker',
+                 pair=(recipient_tip.name, 'recipient splint arm'), mod3='OH')
+    ready.anneal('barcode', [donor_tip], to='linker',
+                 pair=(donor_tip.name, 'donor splint arm'), mod5='phosphate')
+    result = Scene()
+    result.strand('reporter', [recipient_tip, donor_tip,
+                  Segment('representative well barcode', donor[stem:stem+7], 'cbc',
+                          feature=feature('hybri_bc'+str(n),'cell_barcode','unknown')),
+                  Segment('barcode donor distal arm', donor[stem+7:])],
+                  label='INFERRED local A1 reporter product')
+    result.junction('reporter', recipient_tip.name, donor_tip.name,
+                    'reporter 3′ hydroxyl to barcode 5′ phosphate')
+    return ready, result
+
+
+def round3_landing():
+    scene = Scene()
+    scene.strand('reporter', [Segment('round 2 distal arm', BC2[-15:])])
+    scene.anneal('round 3 reverse primer', [Segment('3′ footprint', BC3[-15:])],
+                 to='reporter', pair=('3′ footprint', 'round 2 distal arm'))
+    return scene
+
+
 
 def unknown():
     s=Scene();s.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return s
@@ -59,8 +93,24 @@ def protocol_graph():
         adapters=inp('round'+str(n)+'_adapters','Source96wellprepared5Pbarcode/linkerplate,2.31ul5.4uMperwell; drawnfamilycomponent,fullpooldistributionunassembled',K.ADAPTER,R.STRUCTURAL,state=barcode_scene(n),chemical_state={'representative_A1':BC1 if n==1 else BC2,'linker_3P':LINK1 if n==1 else LINK2,'cell_barcode_nt':7,'source_linker_geometry':'barcode_scene('+str(n)+') localfamilyinterface,notwholeplatemixture'})
         prep=inp('round'+str(n)+'_preparation','SourceactualT4ligation/quenching/washstockpreparations,fullphysicalallocationsunassembled',K.MOLECULAR,R.STRUCTURAL)
         op('round'+str(n),'Source96wellphysicalsplit22.69ulcells/500perwell+2.31uladapter;25C2h/2ul62.5uMquencher30min/25ulEDTAwash10min;physicalpool/pellet/washes',S.MAGIC,(adapters,prep,))
+        ready, joined = barcode_join(n)
+        g.annotate(DetailView(x.id, 'INFERRED — round '+str(n)+' representative junction',
+                              'Local A1 windows check adjacent reporter and barcode termini on the blocked linker. This is a representative product conditional on ligation.',
+                              state=[*ready.rows(), *joined.rows()]))
         # These are real pool-wide operations; individual96well/remainingstock fractions are unassembled, not falsely one-input POOL claims.
-    op('round3','SourcefinalcellpoolThermoPolnormalized23k/ml;460cells/well,round3well-specificreverse andforwardprimersKAPA20cycles',S.MAGIC,(inp('round3_stock','SourceKAPAReadyMix+forward/round3reverseprimerpreparation; samebulkenzyme/nucleotidecomponentsunassembled',K.MOLECULAR,R.STRUCTURAL,chemical_state={'representative_A1_reverse':BC3,'source_pcr_cycles':20}),))
+    round3_pool = inp('round3_stock','Source KAPA ReadyMix and forward primer preparation',
+                      K.MOLECULAR,R.STRUCTURAL)
+    round3_reverse = inp('round3_reverse','Well-specific round 3 reverse primer family',
+                         K.OLIGO,R.STRUCTURAL, chemical_state={'representative_A1_reverse':BC3})
+    landing = round3_landing()
+    footprint_template = Scene()
+    footprint_template.strand('reporter', [Segment('round 2 distal arm', BC2[-15:])])
+    op('round3','Round 3 PCR in the normalized well preparations (20 cycles)',S.PCR,
+       (round3_pool,round3_reverse),PCRGeometry.unavailable(
+           footprint_template,reason='The A1 reverse-primer footprint is checked locally. Complete forward geometry and occupied reporters remain unassembled.'))
+    g.annotate(DetailView(x.id,'INFERRED — round 3 A1 primer footprint',
+                          'The last 15 bases of the reverse primer pair with the distal round 2 barcode arm.',
+                          state=landing))
     supern=g.product('round3_supernatant','SourcecollectedPCRreactionDNA solutionsfromallround3wells; fullpoolallocationunassembled',K.MOLECULAR);pellet=g.product('round3_cells','Source500g1mincellpelletfraction; laterfateunassigned',K.MOLECULAR);g.react('round3_collect','SourcePCRsolutioncollectionaftercellpelleting',S.SPLIT,((x,R.TEMPLATE),),(supern,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Separatedcellsnotsequencingreads.'));x=supern
     clean('round3_clean','SourceallcollectedPCRsolutionspooled/columnpurified; detailedmultiwellpoolpartitionunassembled')
     q=g.product('tapestation','SourceTapeStationQCaliquot,amountunassigned',K.MOLECULAR);k=g.product('qc_kept','RetainedpooledPCRstock',K.MOLECULAR);g.react('qc','SourceanalyticalTapeStationQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(q,k));g.mark_terminal(Terminal(q.id,Disposition.QC,'AnalyticalQCnotreturned.'));x=k
