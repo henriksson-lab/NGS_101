@@ -2,13 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-
-def unknown(label):
- s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
@@ -17,7 +14,7 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -25,8 +22,26 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def library_pcr(g, template, adapter):
+ primer = g.input(
+    'library_pcr_primer', 'Source Ad_top_FC_capture_A_tail PCR primer', K.OLIGO,
+    state=oligo_scene('Ad_top', adapter.top, mod3='PS bond before terminal T'),
+ )
+ catalyst = g.input('library_pcr_enzyme', 'Phusion Hot Start', K.CATALYST)
+ product = g.product(
+    'library_pcr_product', 'Amplified duplexes with reaction companions remaining',
+    K.MOLECULAR, state=template.state,
+ )
+ geometry = PCRGeometry.symmetric(
+    template.state, PCRPrimer('Ad_top_FC_capture_A_tail', adapter.top, len(adapter.top)),
+    statement='Published Supplementary Methods p. 4 shows the same primer binding inward at both ends.',
+ )
+ g.react(
+    'library_pcr', 'Single-primer PCR with 1 µM Ad_top, 20–22 cycles at 98/65/72°C for 10/30/30 s', S.PCR,
+    ((template, R.TEMPLATE), (primer, R.STRUCTURAL), (catalyst, R.CATALYST)),
+    (product,), geometry=geometry,
+ )
+ return product
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -70,8 +85,14 @@ def protocol_graph():
  x=op(g,'end_repair',x,'50ulKlenow/T4DNApolymerase/T4PNK,dNTP,T4ligaseATPbuffer25C45min',S.END_REPAIR)
  x=op(g,'tail',x,'80ulTaq3.2U,dATP100uM,Mg1.5mM,72C15min',S.TAILING)
  x=cleanup(g,'prelig_cleanup',x,'SourceFermentasPCRpurificationbeforeligation')
- inv=SourceAdapter();ad=g.input('adapter','Sourceunindexedadapterduplex,topterminalPSbond/bottom5phosphate',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','2000UT4DNAligase/ATPbuffer25C1h;sourceadapterannealing85→20Cthen4Cseparatestockconditioning',K.CATALYST);y=g.product('ligated','Sourceadapter-endedDNAandfreeadapter/otherligationclasses/remnants;wholejunctionunassembled',K.MOLECULAR);g.react('ligation','Sourcesingle-adapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(inv.scene(),),statement='PublishedSITableactualterminalPS-T/bottom5P andmain3A-tailedDNA;fullselectedgenomicjunctionunassembled.'))
- x=cleanup(g,'postlig_cleanup',y,'SourceFermentasPCRpurification');x=pcr(g,'library_pcr',x,'PhusionHotStart,1uM SINGLEsourceAd_topprimer,20–22cycles98C10s/65C30s/72C30s;selectedexactcyclesunassigned',(('SourceAd_top_FC_capture_A_tailPCRprimer',oligo_scene('Ad_top',inv.top,mod3='PSbondbeforeterminalT')),))
+ inv=SourceAdapter()
+ library = Construct([
+    Segment('left adapter arm', inv.top),
+    Segment('unknown genomic insert', 'N' * 22, placeholder=True),
+    Segment('right adapter arm', revcomp(inv.top)),
+ ], name='Supplementary Methods unindexed adapter-ended duplex')
+ ad=g.input('adapter','Sourceunindexedadapterduplex,topterminalPSbond/bottom5phosphate',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','2000UT4DNAligase/ATPbuffer25C1h;sourceadapterannealing85→20Cthen4Cseparatestockconditioning',K.CATALYST);y=g.product('ligated','Source adapter-ended DNA with companion ligation products',K.MOLECULAR,state=library);g.react('ligation','Sourcesingle-adapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(inv.scene(),),statement='PublishedSITableactualterminalPS-T/bottom5P andmain3A-tailedDNA;fullselectedgenomicjunctionunassembled.'))
+ x=cleanup(g,'postlig_cleanup',y,'SourceFermentasPCRpurification');x=library_pcr(g,x,inv)
  x=cleanup(g,'postpcr_cleanup',x,'SourceFermentasPCRpurification');x=assay(g,'library_quant',x,'Sourceconcentrationassay;method/amountunassigned')
  lawn=g.input('flowcell','IndependentsourceIlluminaGAIIxflowcellC/Dsurfaceprimers;C2deoxyU/D8oxoG/surfacechemistryunassembled',K.MOLECULAR,primary=True);probes=g.input('capture_oligos','Sourcecolumn-synthesizedOSSeq366target40meroligopool;actualmembersunreviewed;notUMIs',K.OLIGO);st=g.input('flowcell_conditions','Sourceoligostock95C5min;100nM30ul/lane96→40C18min;Illuminav4extension/wash/denature',K.CONDITION);modified=g.product('modified_lawn','ExtendedimmobilizedDprimer-probes plusremainingC/Dlawn;removedtemplateoligosnotincorporatedasDNA',K.MOLECULAR);removed=g.product('probe_templates_removed','Physicallywashedsourcecaptureoligotemplates/inactivecomplementarystrands',K.WASTE);g.react('modify_lawn','Source Dprimer extension fromhybridizedcaptureoligo then templatewash',S.MAGIC,((lawn,R.TEMPLATE),(probes,R.STRUCTURAL),(st,R.CONDITION)),(modified,removed),reason='Actualsourceanneal/extension/denature sequence;surfaceoligo8oxoG/deoxyU andcompletegeometrynotassembled.');g.discard(removed,'Sourceoriginalcapturetemplateandsecondstrandwashedoffflowcell;newcovalentDextensionretained.')
  library_stock=x;x,rest=split(g,'capture_input',library_stock,('Source22.5ul40–56.6ng/ullibraryallocation;95C5min thenbuffer30ultotal','Unusedlibraryamount/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitentirestockconsumption.'))

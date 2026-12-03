@@ -224,6 +224,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 10/10 pass (9 Table 5 oligo transcriptions + PS mark); page builds; pairing 0 problems; chemistry 0 established/1 conditional/16 unresolved/0 contradictory; source guard 6 exact checked, 0 failed, 2 inputs without exact states (inferred bead scaffold, vendor Chromium i7 Kit N primer); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-480",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods, ICICLE-seq library preparation; Supplementary file 5 Table 5, SI-P5-22 and Tn5ME-s7 rows",
+      "oligo_scraper": "ICICLE bundle searched and hits checked against Table 5",
+      "findings": "Checked the SI-P5-22 3′ landing on the inferred barcode precursor scaffold and marked the reverse pool at the Tn5ME-s7 R2N segment.",
+      "deferred": [
+        "Exact historical bead and kit primer",
+        "Joint linear ATAC and exponential ADT GEM geometry"
+      ],
+      "scope": "Post-GEM ATAC indexing PCR only",
+      "verification": "10 protocol checks, 8 source oligos, build and pairing passed"
     }
   ]
 }

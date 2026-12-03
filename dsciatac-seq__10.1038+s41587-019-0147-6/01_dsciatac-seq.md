@@ -20,3 +20,16 @@ Tn5, then processed by the shared droplet workflow. Cells are loaded above Poiss
 droplet may hold several cells (distinguished by Tn5 barcode; BAP `--tn5-aware`) and
 several beads. The in-droplet bead release, inferred gap fill, droplet PCR, emulsion
 break, AMPure cleanups and second PCR follow the dscATAC-seq note.
+
+
+## Indexed transposome precursor, 2026-12-03
+
+The dsciATAC worksheet of published Supplementary Table 6 prints a
+5′-phosphorylated ME complement with 14 ordinary nucleotides and terminal
+dideoxy-C. Both indexed Read 1 and Read 2 adaptors therefore carry a
+15-base distal ME duplex. The terminal C counts as a physical base in the
+duplex. The separate end label marks its lack of a 3′ hydroxyl.
+
+The graph shows those annealed inputs entering Tn5 loading before the
+well-specific tagmentation. The displayed Read 1 barcode is a representative
+member; the relative amounts and pairings of loaded complexes are unassigned.

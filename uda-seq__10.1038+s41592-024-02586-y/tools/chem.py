@@ -4,17 +4,17 @@ The graph follows the representative Multiome (sn3'-RNA + ATAC) UDA-seq workflow
 published Methods (Wang et al., Nature Methods 2025, PMC12165859): "i7-only Tn5
 transposome assembly", "Multiome (sn3'-RNA and ATAC-seq) UDA-seq" and its subsections,
 and the shared "sc-RNA-seq library construction".  Oligos are transcribed from
-Supplementary Table 7 (MOESM8, sheet "primer summary").  10x Genomics kit sequences
-(gel-bead oligos, ATAC enzyme B adapters) are not disclosed by the paper and are
-marked inferred.
+Supplementary Table 7 (MOESM8, sheet "primer summary"). The selected ATAC bead
+oligo is from CG000338 Rev B. Its native UDA product placement is inferred.
 """
 import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature
+from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
 
@@ -27,13 +27,16 @@ SUMMARY=("Fixed cells or nuclei are intentionally overloaded into 10x droplets f
          "droplet-compatible modalities; this page draws the published Multiome RNA + ATAC route.")
 CAVEAT=("UDA-seq wraps several 10x assay chemistries (3′/5′ RNA, VDJ, CRISPR, Multiome). This "
         "graph draws the Multiome route. Supplementary Table 7 prints the UDA index primers and "
-        "the RNA-route i7-only Tn5 cassette. The 10x gel-bead oligos and ATAC enzyme B adapters "
-        "are not disclosed by the paper; their regions are drawn as inferred. Sequencing was on "
+        "the RNA-route i7-only Tn5 cassette. The matching 10x kit guide prints the ATAC bead oligo "
+        "and its spacer. Its placement in the UDA precursor is inferred. Native adapter and "
+        "splint geometry remain unresolved. Sequencing was on "
         "MGISeq-T7; no library conversion or read primers are described in the inspected text, "
         "so read contents are derived from the drawn construct rather than primer landings.")
 
 AUTH="https://doi.org/10.1038/s41592-024-02586-y"
-KIT=AUTH+" (10x Genomics Multiome kit sequence not disclosed; inferred region)"
+KIT=AUTH+" (kit-derived regions and study implementation)"
+ATAC_KIT="10x Genomics CG000338 Rev B Appendix, Multiome Gel Beads A (PN-2000261)"
+ATAC_SPACER="CGCGTCTG"
 
 # Supplementary Table 7, sheet "primer summary".
 P5_PRIMER=il.P5[:22]                   # "P5 primer" AATGATACGGCGACCACCGAGA
@@ -114,12 +117,45 @@ def rna_library():
     ], name="UDA-seq Multiome RNA library")
 
 
+def atac_bead_parts():
+    """Vendor-printed stock oligo; the study does not identify a bead member."""
+    return [
+        seg("P5", il.P5, "p5"),
+        seg("10x droplet barcode (round 1)", "N" * 16, "cbc", placeholder=True,
+            feature=droplet_feature()),
+        seg("10x ATAC spacer", ATAC_SPACER),
+    ]
+
+
+def atac_bead_scene():
+    scene = Scene()
+    scene.strand("bead", atac_bead_parts(), label="10x guide Multiome ATAC bead oligo")
+    return scene
+
+
+def barcoded_precursors():
+    """Selected pre-well-PCR ATAC strand and co-carried RNA modality."""
+    scene = Scene()
+    scene.strand("atac", [
+        *atac_bead_parts(),
+        seg("S5", nx.S5, "s5", inferred=True),
+        seg("mosaic end", nx.ME, "me", inferred=True),
+        role("accessible genomic DNA", inferred=True),
+        role("opposite native transposase end", inferred=True),
+    ], label="inferred ATAC barcode-bearing strand")
+    scene.junction("atac", "10x ATAC spacer", "S5", "inferred spacer-to-S5 boundary")
+    scene.strand("gex", [role("co-carried barcoded cDNA; native ends unassigned")],
+                 label="separate RNA modality")
+    return scene
+
+
 def atac_library():
     """Representative Multiome ATAC UDA-seq library, P5 to P7'."""
     return Construct([
         seg("P5", il.P5, "p5", inferred=True),
         seg("10x droplet barcode (round 1)", "N"*16, "cbc", placeholder=True, inferred=True,
             feature=droplet_feature()),
+        seg("10x ATAC spacer", ATAC_SPACER),
         seg("s5", nx.S5, "s5", inferred=True),
         seg("mosaic end", nx.ME, "me"),
         seg("accessible genomic DNA", "X"*34, placeholder=True),
@@ -140,7 +176,7 @@ FINAL_LIBRARIES=(
      "INFERRED — 10x bead-derived droplet barcode, UMI and poly(dT) regions; well index from the Truseq-i5 primer, sample i7 from the Nextera-i7 primer.",
      "RNA branch"),
     ("Representative Multiome ATAC library",ATAC,(),
-     "INFERRED — 10x bead and ATAC-adapter regions; the well index comes from the Nextera-i7 index primer.",
+     "INFERRED — UDA product places the vendor-printed 10x ATAC spacer directly before s5. The well index comes from the Nextera-i7 index primer.",
      "ATAC branch"),
 )
 READ_SPECS={
@@ -151,7 +187,7 @@ READ_SPECS={
         sp.read_spec("Read 2",150,"cDNA from the Tn5 end","include")),
     "Representative Multiome ATAC library":(
         sp.read_spec("Read 1",100,"accessible genomic DNA","include"),
-        sp.read_spec("Index 2 (i5)",None,"16-bp 10x droplet barcode (derived from construct)","extract"),
+        sp.read_spec("Index 2 (i5)",None,"8-bp spacer and 16-bp 10x droplet barcode interval on the inferred library; actual MGI index-read layout unassigned","extract"),
         sp.read_spec("Index 1 (i7)",None,"8-bp well index (round 2)","extract_and_demultiplex"),
         sp.read_spec("Read 2",100,"accessible genomic DNA","include")),
 }
@@ -200,12 +236,16 @@ def protocol_graph():
             ((tagged,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(droplets,empty))
     g.discard(empty,"partitioning oil is removed at droplet release")
     enzymes=g.input("gem_enzymes","10x in-GEM reverse transcriptase and ligase",MaterialKind.CATALYST)
+    precursor = barcoded_precursors()
     barcoded=g.product("droplet_barcoded","nuclei with droplet-barcoded cDNA and ATAC fragments",
-                       MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    g.react("gem_rt_ligation","In-GEM RT and ATAC barcode ligation (37 °C 45 min, 25 °C 30 min)",
+                       MaterialKind.MOLECULAR,state=precursor,inferred=True,source=ATAC_KIT)
+    g.react("gem_rt_ligation","INFERRED ATAC precursor — In-GEM RT and ATAC barcode ligation (37 °C 45 min, 25 °C 30 min)",
             StepKind.MAGIC,((droplets,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                             (enzymes,InputRole.CATALYST)),(barcoded,),
-            reason="Kit-internal reactions: the 10x bead oligo, splint and TSO structures are not disclosed by the paper.")
+            reason="The published route names ATAC ligation. The guide supports the bead oligo and its inferred spacer-to-S5 product boundary. Native splint, termini and RNA/TSO structures remain unassigned.")
+    g.annotate(DetailView("gem_rt_ligation", "10x guide ATAC bead oligo",
+                          "CG000338 Rev B prints the P5, N16 barcode window and eight-base spacer for PN-2000261. The occupied ligation geometry remains unassigned.",
+                          state=atac_bead_scene()))
 
     recovery=g.input("recovery_agent","125 µL recovery agent; oil removed; 120 µL PBS added",
                      MaterialKind.CONDITION)
@@ -226,7 +266,8 @@ def protocol_graph():
     digested=g.product("digested","deproteinized well contents",MaterialKind.MOLECULAR)
     g.react("deproteinize","Proteinase K digestion and heat inactivation",StepKind.DEPROTEINIZATION,
             ((well,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(digested,))
-    purified=g.product("purified","SILANE-purified nucleic acids (10 µL EB)",MaterialKind.MOLECULAR)
+    purified=g.product("purified","SILANE-purified nucleic acids (10 µL EB)",MaterialKind.MOLECULAR,
+                       state=precursor, inferred=True, source=ATAC_KIT)
     _cleanup(g,"silane","Dynabeads SILANE purification",digested,purified,"SILANE supernatant and washes")
 
     i5=g.input("truseq_i5","Truseq-i5 index primer (well-unique)",O,state=tuple(truseq_i5_index_primer()))
@@ -240,7 +281,9 @@ def protocol_graph():
             "63 °C 30 s / 72 °C 1 min, 72 °C 1 min)",StepKind.PCR,
             ((purified,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),
              (p5,InputRole.STRUCTURAL),(i7w,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(indexed,),
-            geometry=PCRGeometry.unavailable(RNA,reason="Four primers act on two kit-defined template classes whose 10x end sequences are not disclosed."))
+            geometry=PCRGeometry.unavailable(
+                precursor, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
+                "The opposite native ATAC terminus and RNA primer sites remain unassigned."))
     pooled=g.product("pooled","half of each well's product pooled and purified (1.6× XP, 160 µL EB)",MaterialKind.MOLECULAR)
     unpooled=g.product("unpooled_half","the other half of each well's PCR product",MaterialKind.MOLECULAR)
     xp=g.input("xp_beads","AMPure XP beads",MaterialKind.SELECTION)
@@ -260,7 +303,7 @@ def protocol_graph():
     atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"atac_pcr","ATAC enrichment with Partial P5 and P7 primer (98 °C 45 s, 7–9 × 98 °C 20 s / "
          "67 °C 30 s / 72 °C 20 s, 72 °C 1 min)",atac_in,(p5,p7),kapa,atac_amp,ATAC,
-         "Methods name a 'Partial P5' primer absent from Supplementary Table 7; the bead-derived P5 end is not disclosed.")
+         "Methods name a 'Partial P5' primer absent from Supplementary Table 7; exact post-indexing PCR precursor and effective primer identity remain unresolved.")
     atac_lib=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC,inferred=True,source=KIT)
     atac_size_waste=g.product("atac_size_waste","fragments outside 0.5–1.4× XP",MaterialKind.WASTE)
     g.react("atac_size","Double-sided size selection (0.5–1.4× XP, 25.5 µL EB)",StepKind.SELECTION,

@@ -293,3 +293,17 @@ and converted with `doctext.py`. `scrape_primers.py` put Supplementary Table 6 f
 recognised P7/S7/ME in the index primers and adaptors, but did not flag `nextera.S5` in
 the 96 barcoded Tn5 oligos (only `nextera.ME`). Reaction order came from reading the
 methods.
+
+
+## dscATAC first droplet PCR copy, 2026-12-03
+
+The published Supplementary Note assigns first copying to the released bead
+oligo, and Table 6 prints its 14-base 3′ s5 arm. For the representative
+gap-filled s5/s7 class, the complementary s5 site is at the 3′ end of the
+strand being copied. The diagram now shows extension across the genomic
+region in the correct direction and follows the resulting daughter into
+the remaining cycles of the same droplet PCR.
+
+The physical gap fill and this selected tagmentation class remain inferred.
+The model leaves the bead-bound precursor’s unpublished 5′ sequence,
+study-specific index member and full paired cycle unassigned.

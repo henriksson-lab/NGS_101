@@ -1,6 +1,6 @@
 {
   "dir": "g4access__10.1038+s41588-023-01437-4",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "published_main_preview",
@@ -39,6 +39,18 @@
       ],
       "oligo_scraper": "Mandatory whole-bundle /tmp/ngs41-g4access-scraper.log:200 sequence-like hits in MOESM3 workbook; pointers only, original workbook not inspected/adopted.",
       "verification": "Notes/reference/source-review only; no molecular graph or selftest justified."
+    },
+    {
+      "round": "molecular-audit-480",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Human Raji G4access post-size-selection E7645S molecular precursor.",
+      "documents": 2,
+      "locations": "Esnault et al. 2023 published full-text copy at https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics, matching title and DOI, gel selection and “G4access library preparation”; actual NEB E7645S/E7103 manual v6.1_5/20, Fig. 1 and NEBNext End Prep.",
+      "findings": "The Methods identify the 50-ng aliquot of 0–100 bp fragments, E7645S and paired Raji library. The private model now follows the native end-repair/dA step using the corresponding period kit manual, with a symbolic genomic duplex and opposed dA tails.",
+      "deferred": [
+        "Official PDF acquisition, exact oligo-kit adapter and index identity, upstream recovery stock geometry and final PCR/read architecture. No raw read analysis."
+      ]
     }
   ],
   "linked_information": {
@@ -51,10 +63,10 @@
   "pending_sources": [
     {
       "url": "https://www.nature.com/articles/s41588-023-01437-4.pdf",
-      "why": "Exact official defining main PDF returned HTML-notPDF through standard declared source; full preparation Methods remain unread."
+      "why": "The official PDF standard route returned HTML; the published Methods were read in a publicly readable full-text copy. Official PDF not yet cached."
     }
   ],
-  "conclusion": "Uncollected source-retrieval hold; identity/abstract scope only, no complete preparation or accepted absence.",
+  "conclusion": "The defining Methods and period-matched E7645S guide support a private end-prep molecular model. Complete library chemistry and relevant source review remain open; no accepted absence.",
   "independent_implementation_recheck": [
     {
       "round": "2026-10-30-ngs-expansion-41",

@@ -37,6 +37,18 @@
         "Directlylinkedhistoricalvendor/predecessororiginals andfullmolecularproducts/readlandings"
       ],
       "oligo_scraper": "Mandatorywholebundlerun QTI71/HyPro234/PA0hits; actualsourcepointersverified, QTIoriginalPDFp10modifiedorderingsviewed."
+    },
+    {
+      "round": "molecular-audit-480",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "HyPro-seq PNCTR-repeat generic human RNA library cDNA/end-prep precursor under the named E7765 kit.",
+      "documents": 2,
+      "locations": "Yap et al. 2022 published PMC8791277 STAR Methods “HyPro-seq and data analysis,” text line 632 and Key Resources E6350/E7765 rows; NEB E7760/E7765 manual Version 7.0_4/25, product overview and §§4.1–4.5 (random priming, first-strand synthesis, dUTP second-strand reaction, cDNA cleanup, end prep).",
+      "findings": "The dated manual supplies conditional first-strand and dUTP-marked second-strand structure, bead recovery and opposed dA tails for the named kit. Revisions and oligo choices for the actual study remain unassigned. No other HyPro branch inherited.",
+      "deferred": [
+        "Historical E6350/E7765 versions, adapter/primer families, native full ligation and PCR product, and exact read docking. No raw read analysis in this pass."
+      ]
     }
   ],
   "linked_information": {

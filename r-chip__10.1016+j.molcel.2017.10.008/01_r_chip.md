@@ -47,6 +47,21 @@ partly duplex with a5′N9-handle overhang; it is not replaced by the final PCR 
 Barcode-primer first copying can create the opposite handle, but no complete native
 PCR phase proof is asserted. Source14/16cycle test aliquots are separate from final
 PCR stock; tests are consumed asQC, and finalPCR count is chosen by thatQC.
+
+### Founding PCR copies
+
+🟡 The 2017 strand-specific library Methods and the 2019 reference protocol,
+steps 69–78 and Table 1, support the following representative PCR path.
+After denaturation, the long barcode primer anneals by its 3′ end to oligo A
+on the covalently ligated N9 copy. Its P5 tail and five-base index are initially
+unpaired. Extension copies the N9 handle. The short PCR primer then binds the
+copied handle on the opposite strand, yielding a duplex with inward sites for
+both primers. The graph derives both copies independently within the QC and
+production reactions. Only the original N9 strand carries the inverted cap.
+The depicted path needs no assumption about whether oligo B sealed to the
+captured template. The complete population and the fate of the other strands
+remain open.
+
 Glycogen/sodiumacetate/ethanol precipitation precedes140–350bp gel recovery.
 
 The source2019 centrifugation passage prints16000g15min at80°C after−80°C precipitation.
@@ -54,5 +69,5 @@ The page exposes that wording; no corrected spin temperature is assigned. Origin
 16–18cycles/130–350bp and2019 test14/16(18ifweak)/140–350bp are separate source versions;
 the graph now chooses the2019 reference and states why. Source-positive single-end40
 is retained; unknown index acquisition is not rendered as an absent index read.
-Original2017 supplement/ChIP predecessor, native first-copy PCR/cap bonds, template
+Original2017 supplement/ChIP predecessor, inverted cap bonds, template
 phosphorylation and exact barcode acquisition remain deferred. No absence claim accepted.

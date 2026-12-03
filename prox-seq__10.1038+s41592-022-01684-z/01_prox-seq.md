@@ -53,3 +53,7 @@ Select actual publishednonPFAplate chemistry: covalentA–BssDNA reporter direct
 Deferred scope: Drop-seq/10x dualRNA/PLA nativechemistry remains a separate implementation, not collapsed into selectedplate path. Complete nativefirst-cycle/primer/endassembly and selectedi5 member/physicalwidth remain unassigned; acquired8indexcycles do not prove molecularwidth. Table10 targetbarcodefamily is shownasunknown8ntmembers; actualantibodytargetpair foranycell isnot assigned.
 
 Verification: 5 source tests;13steps/2established15unresolved0contradictory. Allfourpages build; sourceguard17checked/0failed/9unassigned; pairing0; review schema checked. No sourceabsence/status upgrade follows.
+
+## First-copy precursor in the plate PCR
+
+The plate Supplementary Methods add Oligo_dTGT and U_fwd to the same lysate PCR. From the Table 8 primer and Table 10 probe-B sequences, the terminal `GT` on Oligo_dTGT pairs to the reporter's `AC` immediately before its 29-A tail. The printed primer has 30 dTs, leaving one dT in its 5′ overhang beside the handle. The first complementary copy exposes the full U_fwd site. U_fwd then starts a daughter strand six bases into the original probe A. The model displays both copies in sequence and preserves the mixed lysate and the constrained UMI. The exact later index assignments and recovery of all lysate classes remain open. [Defining paper and supplement](https://doi.org/10.1038/s41592-022-01684-z)

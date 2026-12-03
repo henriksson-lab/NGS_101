@@ -20,6 +20,22 @@ S9.6 binds3µg WCNA overnight4°C. M280 sheep-anti-mouse Dynabeads bind2h4°C; a
 
 UNG37°C15min then98°C10min precedes addition of Phusion,98°C2min and18PCRcycles98/60/72, final72°C10min. UNG base excision is distinct from disappearance of an entire strand. The local selected-event state retains AP-bearing copy classes, possible remaining uracil, free uracil and unresolved original-DNA/RNA-remnant recovery; heating records unresolved strand/fragment fates, not a purification. Final Zymo cleanup and Qubit/BioanalyzerQC follow. Gel extraction is a conditional response to detected adapter dimer, not an obligatory universal step. Source HiSeq2500 paired-end150 applies to RDIP; separate whole-transcriptome RNA-seq single-end100 is not substituted.
 
+
+### Post-UNG amplification precursor
+
+🟡 The cited [directional RNA-seq precursor by Parkhomchuk et al.](https://doi.org/10.1093/nar/gkp596)
+explains why removing uracil from the copied strand before amplification can
+retain direction while permitting the adapter-bearing original DNA to serve as a
+template. RDIP begins with a native hybrid and modifies the older approach.
+The predecessor's FC-102-1002 and PE-102-1002 library kits do not identify
+the downstream TruSeq adapter and primers used by RDIP.
+
+The schematic shows one inferred eligible adapter-bearing original DNA
+strand in the post-UNG and warmed mixture. The processed copy, free uracil and
+RNA-remnant populations remain explicit. This view gives the native PCR
+substrate without assigning a sequence to either adapter-derived end or
+predicting the amplification recovery of all molecules.
+
 ## Published discrepancies and unresolved notation
 
 - SIpp20prints sonication200ng/ml, while the following RNaseI mix specifies100µl containing20µg. These imply different concentrations; the model does not normalize or choose a corrected value. Main describes400–600bp fragments versus SI approximately400bp.
@@ -30,7 +46,7 @@ UNG37°C15min then98°C10min precedes addition of Phusion,98°C2min and18PCRcycl
 
 ## Remaining work
 
-Historical complete adapter/primer polymers, second-strand nucleotide formulation and replacement geometry, actual tail reagent, UNG/heat/Phusion products and run-primer landing remain unassembled. Main reference49, Parkhomchuk et al.2009 DOI10.1093/nar/gkp596, is a cited precursor not followed under the cap; no whole-recipe import. Source reagents and other linked originals, residual recovery and independent source review remain open. All selected originals are available; there is no new manual retrieval request merely for unassigned experimental values. This remains a private incomplete operational model.
+Historical complete adapter/primer polymers, second-strand nucleotide formulation and replacement geometry, actual tail reagent, UNG/heat/Phusion products and run-primer landing remain unassembled. The cited Parkhomchuk paper was reviewed for the directional amplification principle; its different kit and unreviewed linked oligo documentation do not establish the RDIP template sequence. Source reagents and other linked originals, residual recovery and independent source review remain open. All selected originals are available; there is no new manual retrieval request merely for unassigned experimental values. This remains a private incomplete operational model.
 
 
 ## Bounded publication review — 2026-10-30

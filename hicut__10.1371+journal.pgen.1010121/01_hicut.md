@@ -23,3 +23,7 @@ AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTAT
 🟡 Its computed parts are canonicalP5 + fixedi5`TAGATCGC` + NexteraS5 + first10ntME. Each i7 isP7 + selected8ntsampleindex + NexteraS7 + first7ntME. These are local sequence decompositions, not proof of complete loaded-Tn5 oligos or an inherited vendor recipe. S4 contains12unique i7 orderings; printedi7_11 andi7_12 rows repeat identically. The model permits source-listed indexes without assigning a study-specific member; N8 means unassigned sampleindex, not degenerate synthesis or UMI. A narrow universal-i5 text-guard exception covers extraction of the wrapped cell, backed by the complete printed source fixture and actualp1 image; shared parser unchanged.
 
 Full reagent factories, exact loaded pAG-Tn5 structures, occupied contact/junction/library products, final primer landing and cleanup yields remain unassembled. This capped private partial model is not a complete source/chemical review or accepted missing-information audit.
+
+## Local PCR primer intervals
+
+Table S4 gives the i5 and i7 primer sequences, ending in 10 and 7 bases of the mosaic end respectively. The private model pairs each terminal interval to its inferred complementary template in a separate view. Full priming spans, loaded transposase oligos and the connection through a single contact fragment remain open.

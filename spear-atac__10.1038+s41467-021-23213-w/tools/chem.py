@@ -3,8 +3,8 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Row, Segment, feature, oligo, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 TITLE="Spear-ATAC — single-cell ATAC CRISPR screening"
@@ -13,8 +13,10 @@ SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-021-23213-w">Pi
 SUMMARY="A 10x scATAC-derived workflow captures accessible chromatin and enriches guide identity from the same barcoded nuclei."
 CAVEAT=("Supplementary Data 8 prints the five Spear-ATAC primers (oMCB1672, oSP1735, oSP2053, "
         "oSP1594 and the indexed P7 primer) and they are drawn verbatim. The 10x scATAC v1 "
-        "bead oligo and ATAC index primers are vendor material named but not printed here, and "
-        "the pSP618 vector sequence between the guide barcode and the spacer is described only in "
+        "bead oligo and ATAC index primers come from the v1 reagent guide CG000168 Rev A. "
+        "INFERRED: the gap-fill transition is placed before the first full-length GEM copy. "
+        "The GEM drawing follows one genomic ATAC strand; the guide-specific branch is shown "
+        "as a co-product of the same incubation. The pSP618 vector sequence between the guide barcode and the spacer is described only in "
         "words, so that stretch is a placeholder. Variable cell, guide and sample indexes remain "
         "typed fields, not missing bases.")
 
@@ -45,6 +47,23 @@ ATAC=Construct([
  seg("right mosaic end reverse complement",nx.ME_RC,"me"),seg("S7 reverse complement",nx.S7_RC,"s7"),
  seg("i7 reverse complement","N"*8,"cbc",placeholder=True,feature=I7),seg("P7 reverse complement",il.P7_RC,"p7")],
  name="Spear-ATAC chromatin library")
+V1_ATAC = "10x Chromium Single Cell ATAC v1 PN-1000110, CG000168 Rev A, Appendix Step 2.5"
+ATAC_CORE = ATAC.segments[2:-2]
+GEL_BEAD_PRIMER = Construct(ATAC.segments[:3], name="10x gel-bead oligo PN-2000132")
+ATAC_TEMPLATE = Construct(complement_segments(ATAC_CORE),
+                          name="gap-filled ATAC template strand")
+GEM_COPY = PrimerExtension(
+    ATAC_TEMPLATE, GEL_BEAD_PRIMER, len(nx.S5),
+    statement="10x CG000168 Rev A Step 2.5 shows the gel-bead primer and single-stranded product.")
+ATAC_GEM_COPY = GEM_COPY.product("10x-barcoded single-stranded ATAC copy")
+
+
+def single_strand(construct):
+ scene = Scene()
+ scene.strand(construct.name, construct.segments)
+ return scene
+
+
 AP=(sp.NEXTERA["R1"],sp.NEXTERA["I1"],sp.NEXTERA["I2"],sp.NEXTERA["R2"])
 
 GUIDE=Construct([
@@ -99,19 +118,27 @@ def protocol_graph():
  graph.react("partition","Partition tagmented nuclei with gel-bead barcodes",StepKind.PARTITION,
              ((tagged,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(gems,excluded))
  graph.discard(excluded,"empty and multiplet GEMs are excluded from accepted cells")
- bead=graph.input("bead_primer","published P5–16-nt-cell-barcode–S5 gel-bead oligo",MaterialKind.OLIGO,
-                  source=source)
+ bead=graph.input("bead_primer","P5–16-nt-cell-barcode–S5 gel-bead oligo PN-2000132",
+                  MaterialKind.OLIGO,state=GEL_BEAD_PRIMER,source=V1_ATAC)
  opposite=graph.input("opposite_primer","oSP1735 sgRNA-backbone primer spiked into the GEM master mix (1.2 µL of 50 µM)",
                       MaterialKind.OLIGO,source=source,
                       state=Construct((Segment("oSP1735",OSP1735),),name="oSP1735"))
  polymerase=graph.input("polymerase","gap-fill and PCR polymerase",MaterialKind.CATALYST)
- shared=graph.product("shared_pool","shared cell-barcoded ATAC/guide-associated product pool",
-                      MaterialKind.MOLECULAR,source=source)
- graph.react("gem_pcr","Gap-fill and amplify the shared barcoded material",StepKind.PCR,
-             ((gems,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
-              (opposite,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(shared,),
-             geometry=PCRGeometry.unavailable(ATAC,
-                 reason="The paper defines the shared barcode and branches but not one contiguous pre-branch molecule."))
+ filled=graph.product("gem_gap_filled","gap-filled fragments in GEMs (genomic ATAC member shown)",
+                      MaterialKind.MOLECULAR,state=Construct(ATAC_CORE),source=V1_ATAC)
+ graph.react("gem_gap_fill","INFERRED — fill the tagmentation gaps before full-length GEM copying",StepKind.EXTENSION,
+             ((gems,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,),source=V1_ATAC)
+ atac_copy=graph.product("gem_atac_copy","single-stranded ATAC copy with the gel-bead barcode",
+                         MaterialKind.MOLECULAR,state=single_strand(ATAC_GEM_COPY),
+                         chemical_state=ATAC_GEM_COPY,source=V1_ATAC)
+ guide_copy=graph.product("gem_guide_copies","guide-associated copies co-amplified with oSP1735",
+                          MaterialKind.MOLECULAR,source=source)
+ graph.react("gem_pcr","In the same GEM incubation (15 cycles), copy genomic ATAC fragments linearly "
+             "and amplify guide-associated fragments exponentially",
+             StepKind.EXTENSION,
+             ((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+              (opposite,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+             (atac_copy,guide_copy),source=source+"; "+V1_ATAC)
  atac_f=graph.input("atac_forward","SI-PCR Primer B / P5-side primer",MaterialKind.OLIGO,
                     source=source)
  atac_r=graph.input("atac_reverse","indexed N7xx ATAC primer",MaterialKind.OLIGO,
@@ -119,12 +146,13 @@ def protocol_graph():
  atac_full=graph.product("atac_full_library","finished scATAC-seq library (~150 nM in 20 µL)",
                          MaterialKind.LIBRARY,state=ATAC,source=source)
  graph.react("atac_pcr","Complete the chromatin-accessibility sequencing library",StepKind.PCR,
-             ((shared,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),
+             ((atac_copy,InputRole.TEMPLATE),(guide_copy,InputRole.TEMPLATE),
+              (atac_f,InputRole.STRUCTURAL),
               (atac_r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(atac_full,),
              geometry=PCRGeometry.exact(
                  ATAC,PCRPrimer("oSP1594 / SI-PCR Primer B",OSP1594),
                  PCRPrimer("indexed N7xx",nx.n7xx_primer("N"*8)),
-                 statement="The supplementary protocol prints the P5-side primer and indexed N7xx architecture."))
+                 statement="CG000168 Rev A Appendix Step 4.1 prints SI-PCR Primer B and the indexed N7xx architecture."))
  atac_lib=graph.product("atac_library","scATAC library aliquot taken to sequencing",
                         MaterialKind.LIBRARY,state=ATAC,source=source)
  guide_in=graph.product("guide_input","2.5 µL scATAC-library aliquot used for sgRNA enrichment",
@@ -202,13 +230,18 @@ def protocol_graph():
      "no inspected original prints those bases. They are drawn as a placeholder; the Addgene pSP618 plasmid "
      "(GenBank MW852482) was not read in this pass. Only the oMCB1672 site, the oSP2053 annealing site and "
      "the two Illumina ends are source-exact."))
+ graph.annotate(Highlight("gem_atac_copy","The two GEM products have different amplification modes",
+     "CG000168 Rev A Appendix Step 2.5 gives the genomic ATAC copy: gel-bead P5, "
+     "cell barcode and partial Read 1 at the copied end, with no sample index. "
+     "Pierce et al. add oSP1735 to the same GEM mix for exponential guide-specific amplification. "
+     "The depicted genomic route is one molecular member of that pool."))
  graph.annotate(Highlight("bead_primer","The 10-bp sgRNA barcode is the alternative read-out",
      "Barcodes adjacent to the Nextera Read 1 adapter allow sgRNA identity to be read directly from the scATAC "
      "library, but the authors recommend the targeted amplification shown here and the oMCB1672 custom Read 1 "
      "primer; the barcode window is kept as a typed, unassigned field."))
  graph.declare_reviewed_scope((
      "nuclei","transposome","tn5","tagment","gem_loading","partition","bead_primer",
-     "opposite_primer","polymerase","gem_pcr","atac_forward","atac_reverse",
+     "opposite_primer","polymerase","gem_gap_fill","gem_pcr","atac_forward","atac_reverse",
      "atac_pcr","atac_full_library","split_library","atac_library","guide_input",
      "guide_linear_primer","linear_polymerase","guide_extension","minelute_pcr1",
      "pcr1_cleanup","streptavidin_beads","streptavidin_capture","guide_forward",

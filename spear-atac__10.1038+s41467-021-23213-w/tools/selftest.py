@@ -4,4 +4,5 @@ import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chem
 from checks import Check
+chem.protocol_graph()
 Check().report()

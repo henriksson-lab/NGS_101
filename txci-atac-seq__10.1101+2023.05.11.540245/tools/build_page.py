@@ -46,7 +46,7 @@ def render() -> str:
         panel(T.transposome_scene("A").rows(), cls="small", caption="Adaptor A supplies the s5 end recognized by the 10x bead oligo."),
         panel(T.transposome_scene("B").rows(), cls="small", caption="Adaptor B supplies one plate barcode and the partial TruSeq Read 2 site."),
         '<h2>Key oligos</h2>', '<seq>', oligos, '</seq>',
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"), render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Molecular details</h2>',
         '<h3>(1) Pre-index nuclei in a 96-well Tn5 plate</h3>',
         info('Each well has one 8-nt Tn5 barcode. 20,000 nuclei per well are tagmented at 37 &deg;C for 1 h and chilled on ice without a stop buffer; nuclei are then pooled, washed in TMG and overloaded (100,000&ndash;200,000 per lane) into the Chromium ATAC workflow.'),

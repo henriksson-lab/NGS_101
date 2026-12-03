@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
 from chemdraw import Construct, Scene, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
@@ -201,6 +201,31 @@ def final_rows():
     return sc.rows()
 
 
+def spatial_ligation_geometry(barcode, donor_arm, substrate, acceptor_arm, linker, linker_name):
+    """Draw adjacent barcode and substrate ends on the same published splint."""
+    donor = "barcode 3′ arm"
+    acceptor = "substrate 5′ arm"
+    left_site = "linker site for barcode"
+    right_site = "linker site for substrate"
+    if linker != revcomp(donor_arm + acceptor_arm):
+        raise ValueError(f"{linker_name} does not pair across the declared Spatial-CUT&Tag nick")
+    n = len(acceptor_arm)
+    scene = Scene()
+    scene.strand("barcode", [seg(donor, donor_arm)], mod3="OH", label=barcode)
+    scene.anneal("linker", [seg(right_site, linker[:n]), seg(left_site, linker[n:])],
+                 to="barcode", pair=(left_site, donor), label=linker_name)
+    scene.anneal("substrate", [seg(acceptor, acceptor_arm)], to="linker",
+                 pair=(acceptor, right_site), above=True, mod5="P", label=substrate)
+    if scene.strands["barcode"].span(donor)[1] != scene.strands["substrate"].span(acceptor)[0]:
+        raise ValueError(f"{linker_name} misplaces a ligation end")
+    scene.ligation_end("barcode", donor, kind="splinted", polarity="3-prime", text="barcode 3′ hydroxyl")
+    scene.ligation_end("substrate", acceptor, kind="splinted", polarity="5-prime",
+                       owner="substrate", text="substrate 5′ phosphate")
+    return AdapterLigationGeometry.known(
+        "splinted", scene, statement=f"The 2022 oligo orders place the two ends on consecutive sites of {linker_name}. "
+                                    "T4 ligase seals the barcode 3′ hydroxyl to the substrate 5′ phosphate.")
+
+
 def protocol_graph() -> ProtocolGraph:
     auth = SCIENCE + " (" + SCIENCE_SUPP + ")"
     g = ProtocolGraph("Spatial-CUT&Tag", authority=auth)
@@ -267,12 +292,9 @@ def protocol_graph() -> ProtocolGraph:
             "37 °C 30 min, wash NEBuffer 3.1",
             StepKind.LIGATION, ((tagged, InputRole.TEMPLATE), (linker1, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (a_prod,),
-            geometry=reported_adapter_end(
-                "barcode-A oligo", kind="splinted", polarity="3-prime",
-                terminal_sequence=nx.ME,
-                statement="Linker 1's 3' half pairs the barcode-A 3' mosaic end; its 5' "
-                          "half pairs the 5'-phosphorylated extension of the transferred "
-                          "Tn5ME-A strand (2022 sequence)."))
+            geometry=spatial_ligation_geometry(
+                "barcode A", nx.ME, "transferred Tn5ME-A", TN5_ME_A_EXTENSION,
+                LIGATION_LINKER_1, "ligation linker 1"))
     linker2 = g.input("barcode_b", "barcode B1–B50 annealed to ligation linker 2; "
                       "1 µL of 25 µM per channel",
                       MaterialKind.ADAPTER, state=(BARCODE_B_OLIGO_1, LIGATION_LINKER_2))
@@ -282,11 +304,9 @@ def protocol_graph() -> ProtocolGraph:
             "37 °C 30 min, wash DPBS",
             StepKind.LIGATION, ((a_prod, InputRole.TEMPLATE), (linker2, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (ab_prod,),
-            geometry=reported_adapter_end(
-                "barcode-B oligo", kind="splinted", polarity="3-prime",
-                terminal_sequence=LINKER_2_B_SIDE,
-                statement="Ligation linker 2 is the reverse complement of the barcode-B "
-                          "3' end followed by the 5'-phosphorylated barcode-A 5' end."))
+            geometry=spatial_ligation_geometry(
+                "barcode B", LINKER_2_B_SIDE, "A-barcoded fragment", LINKER_2_A_SIDE,
+                LIGATION_LINKER_2, "ligation linker 2"))
     pk = g.input("lysis", "TAPS washes; 0.1% SDS in 10 mM TAPS, 60 °C 2 h in a wet box, "
                  "then 65 °C 1 h with rotation", MaterialKind.CONDITION)
     lysate = g.product("lysate", "reverse-crosslinked tissue lysate", MaterialKind.MOLECULAR,

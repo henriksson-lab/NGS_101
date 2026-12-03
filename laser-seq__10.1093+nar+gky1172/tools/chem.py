@@ -68,9 +68,31 @@ class PrimerBackbone:
         if any(not isinstance(n,DNA) for n in self.nodes):raise ValueError('non-nucleotide links and variable copies cannot be erased into an ordinary DNA sequence')
         return ''.join(n.sequence for n in self.nodes)
     def written(self):return ('circle(' if self.circular else '/5Phos/')+''.join(n.sequence if isinstance(n,DNA) else n.code if isinstance(n,Spacer) else '['+n.origin+']' for n in self.nodes)+(')' if self.circular else '')
-    def scene(self):
-        sc=Scene();segs=[Segment(n.name,n.sequence) if isinstance(n,DNA) else Segment(n.name,'[C18 linker]' if isinstance(n,Spacer) else '['+n.origin+']',placeholder=True,note='Non-nucleotide covalent node, no base length' if isinstance(n,Spacer) else '') for n in self.nodes]
-        sc.strand('backbone',segs,label='source circle, opened for display' if self.circular else 'source primer/cDNA',mod5='' if self.circular else 'phosphate');return sc
+    def scene(self, *, forward_pcr=False):
+        sc = Scene()
+        segments = []
+        for node in self.nodes:
+            if isinstance(node, DNA):
+                if forward_pcr and node.name == 'five':
+                    footprint = revcomp(P5[-20:])
+                    prefix, match, suffix = node.sequence.partition(footprint)
+                    if not match or suffix:
+                        raise ValueError('oBZ287 footprint must end at the first C18 spacer')
+                    segments.extend((Segment(node.name, prefix), Segment('oBZ287 site', match)))
+                else:
+                    segments.append(Segment(node.name, node.sequence))
+            elif isinstance(node, Spacer):
+                segments.append(Segment(node.name, '[C18 linker]', placeholder=True,
+                                        note='Non-nucleotide covalent node, no base length'))
+            else:
+                segments.append(Segment(node.name, '[' + node.origin + ']', placeholder=True))
+        sc.strand('backbone', segments,
+                  label='source circle, opened for display' if self.circular else 'source primer/cDNA',
+                  mod5='' if self.circular else 'phosphate')
+        if forward_pcr:
+            sc.anneal('oBZ287', [Segment('5′ tail', P5[:-20]), Segment('3′ footprint', P5[-20:])],
+                      to='backbone', pair=('3′ footprint', 'oBZ287 site'), unpaired=('5′ tail',))
+        return sc
 
 @dataclass(frozen=True)
 class RTMixture:
@@ -144,12 +166,12 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     f=g.input('pcr_f','Source oBZ287 forward primer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('pcr_r','Source barcoded reverse-primer family TableS1; selected member not assigned',K.OLIGO)
     supplies=g.input('pcr_supplies','ActualsourcePCRpreparation supplies; dose/stockcount/freshversusretainedcatalyst provenance unassembled, no borrowedpolymeraseidentity',K.MOLECULAR)
-    target=g.product('pcr_template','Same source circularcDNA/primer/reagentcontext; copresentfunctionsrepresentedseparately, notphysicalfractionation',K.MOLECULAR)
+    target=g.product('pcr_template','Same source circularcDNA/primer/reagentcontext; copresentfunctionsrepresentedseparately, notphysicalfractionation',K.MOLECULAR,state=out.state,chemical_state=circle)
     f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=oligo_scene('forward',P5));r_retained=g.product('pcr_reverse','Sameunknownmember ofsourcebarcodedreverseprimerfamily',K.OLIGO)
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((out,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
     amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.MOLECULAR)
-    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(Scene(),reason='Exact linker-containing template traversal/polymerase response and primer/end assembly unreviewed.'))
+    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(circle.scene(forward_pcr=True),reason='The Table S1 oBZ287 3′ footprint pairs locally. Full two-primer geometry and polymerase traversal of the C18 spacers remain open.'))
     amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))

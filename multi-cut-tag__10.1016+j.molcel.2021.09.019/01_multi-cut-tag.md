@@ -3,12 +3,7 @@
 ## Sources read
 
 - 🟢 Gopalan et al. 2021, DOI `10.1016/j.molcel.2021.09.019`, PMC full text and STAR Methods.
-- 🟢 Supplementary Table 1 in the bioRxiv supplement (`2021.04.27.441642_media-1.pdf`): complete target-coded A/B oligos, Tn5MErev and custom sequencing primers.
-- 🟡 Provenance of the sequences: the published Table S1 (PMC `NIHMS1743381-supplement-2.pdf`) sits behind PMC's
-  download gate and Europe PMC reports the manuscript as not open access (checked 2026-10-17). The preprint
-  Table S1 is used only because the published one could not be read; the published STAR Methods name the same
-  `P5_i5_N_Universal_Connector_A` / `P7_i7_N_Universal_Connector_B` series and custom read/index primers. Any
-  difference between the two Table S1 versions is unchecked.
+- 🟢 Published [Table S1](https://ars.els-cdn.com/content/image/1-s2.0-S109727652100753X-mmc1.pdf), extracted text lines 47–105. It lists the complete target-coded A/B oligos, phosphorylated Tn5MErev and custom sequencing primers.
 
 ## Reaction order (published STAR Methods, PMC8604773 XML text lines 161–181; bounded pass 2026-10-17)
 
@@ -22,11 +17,7 @@
   phenol:chloroform extraction and ethanol precipitation.
 - 🟢 Bulk PCR in NEBNext HiFi 2x master mix: 72 °C 5 min gap fill, 98 °C 30 s, 17 cycles of 98 °C 10 s / 63 °C 30 s,
   72 °C 1 min; 1.1x AMPure XP cleanup.
-- 🔴/🟡 The barcoded i5 and i7 amplification primers are named but their sequences are not in the preprint
-  Table S1, and the published Table S1 could not be read. The schematic's P5–i5 and i7–P7 arms are therefore
-  inferred; their positions are constrained only by the custom Index2/Index1 primers, which read toward the
-  library ends from the Read 1/Read 2 sites. (Earlier versions of this repository wrongly said Table S1 prints
-  these primer families; that was a model error, not a publication error.)
+- 🟡 The bulk method names barcoded i5 and i7 amplification primers. Published Table S1 lists adapter-loading and sequencing oligos. The full PCR primer boundaries remain open, and the schematic marks the P5–i5 and i7–P7 arms as inferred from the custom index-primer context.
 - 🟢 Single-cell: no concanavalin A, Dig-wash washes with 600 g pelleting, equal volume of 20 mM MgCl2, then 10x
   scATAC GEMs with 72 °C 5 min and a single 98/59/72 °C cycle (vendor recommends more, to avoid
   incorporating uninserted adapters), SILANE/AMPure cleanup, 14-cycle sample-index PCR and double AMPure size
@@ -44,7 +35,7 @@
 
 ## Completion and sequencing
 
-🟢 Bulk libraries receive a 72 °C, 5-minute gap fill, then 17 PCR cycles with indexed i5 and i7 primers. The source run is Read 1 72 cycles, Read 2 72 cycles, Index 1 8 cycles and Index 2 8 cycles. Both genomic reads begin with 8-nt antibody barcode + 15-nt connector + 19-nt mosaic end; the paper trims these first 42 bases before alignment.
+🟢 Bulk libraries receive a 72 °C, 5-minute gap fill. The diagram shows an A/B fragment with opposing 9-nt gaps before this hold and a duplex afterwards. Bulk libraries then receive 17 PCR cycles with indexed i5 and i7 primers. The source run is Read 1 72 cycles, Read 2 72 cycles, Index 1 8 cycles and Index 2 8 cycles. Both genomic reads begin with 8-nt antibody barcode + 15-nt connector + 19-nt mosaic end; the paper trims these first 42 bases before alignment.
 
 🟢 The custom sequencing primers are Read1 `TCGTCGGCAGCGTCTCCACGC`, Read2 `GTCTCGTGGGCTCGGCTGTCCCTGTCC`, Index1 `GGACAGGGACAGCCGAGCCCACGAGAC`, and Index2 `GCGTGGAGACGCTGCCGACGA`.
 

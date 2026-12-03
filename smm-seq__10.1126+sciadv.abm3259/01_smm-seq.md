@@ -22,3 +22,7 @@ The6nt UID is structured as a UMI; `/ideoxyU/` remains DNAU, not T or N. Adapter
 🟢1.5×AMPure/elute23µl; wholeRCAproduct goes to50µlPCR with25µlNEBNextUltraIIQ5 and listed1µlP5/P7dualindexoligos. Preserve source wording rather than assuming undocumented index identities or concentration. PCR98°C30s,98°C10s/65°C75s,go-to-step2eighttimes,65°C5min.0.7×AMPure/elute30µlTE; separateQubit, pool and NovaSeqPE150. The conventional control uses undiluted ligation material and USER before PCR; USER is deliberately not inserted into the selected SMM path, whose dumbbell U remains intact during pulse-RCA.
 
 Whole hairpin text matching is exempted narrowly because the shared parser splits `TC /ideoxyU/` across hits. A local test normalizes the complete published modified ordering and checks every base; the explicit raw fixture and original page locator are in the module. This is not an exemption from source verification. Open: historical kit components, exact fold/Hpy cleavage/sealed junctions/RCA/PCR/read geometry and intended pulse loop. No confirmed missing disclosure, full validation or public schematic is claimed.
+
+## PCR substrate after pulse-RCA
+
+Figure 1A shows a single strand with alternating copies of the original strands separated by adapter spacers. The model carries this topology through cleanup into PCR. The adapter spacers contain the PCR priming sites. The exact dual-index primer registers and full library remain open.

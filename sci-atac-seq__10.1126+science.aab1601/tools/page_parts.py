@@ -38,7 +38,7 @@ def preamble(protocol: str, *, complete: bool = False,
     if caveat is None and protocol == S.SCI15:
         caveat = ('<div class="caveat"><b>Inferred PCR indices.</b> The 2015 Supplementary Materials (Materials and Methods, “Sample Processing”) amplify 20 cycles “while incorporating standard Nextera library barcodes following the protocol described in” Adey 2014 and Amini 2014, and state that after the first three experiments the authors “switched to a set of 10bp library barcodes that were otherwise identical to the standard Nextera library adapters”. No PCR-primer bases are printed. Dotted 8-nt PCR indices draw the standard Nextera-kit variant of the first three experiments (8-bp length and four-part barcode order also in the authors’ GEO record GSM1647121); the later 10-nt variant is not drawn. Tn5 release, gap fill and PCR mix follow the cited Amini 2014 protocol by reference. '
                   '<b>Inferred Index 2 priming.</b> The supplement sequences on a MiSeq (v2 300-cycle kit, paired 51-bp reads, custom recipe) with custom primers “as described in” Adey 2014 and Amini 2014; Amini prints no Index 2 primer, so the i5 read is drawn from the flow-cell P5 oligo, reading PCR i5 before the Tn5 i5. Index-read cycle numbers are not stated. '
-                  '<b>Published predecessor correction:</b> <a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx">Amini 2014 Supplementary Table 4</a>, Correction Notice and corrected rows 1–5, reports that its original online table omitted the first five indexed Tn5 oligos; they were restored on 20 May 2015. Their corrected 8-base i5 values are TATAGCCT, ATAGAGGC, CCTATCCT, GGCTCTGA and AGGCGAAG. The model uses Amini’s shared Tn5 architecture with an unspecified first-well index; the gated 2015 supplement prevents assignment of these Amini members to this protocol.</div>')
+                  '<b>Published predecessor correction:</b> <a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx">Amini 2014 Supplementary Table 4</a>, Correction Notice and corrected rows 1–5, reports that its original online table omitted the first five indexed Tn5 oligos; they were restored on 20 May 2015. Their corrected 8-base i5 values are TATAGCCT, ATAGAGGC, CCTATCCT, GGCTCTGA and AGGCGAAG. The model uses Amini’s shared Tn5 architecture with an unspecified first-well index; the 2015 experiment-specific members remain unassigned. The inferred standard Nextera PCR primers land on the s5 and s7 intervals of the gap-filled fragment.</div>')
     caveat = caveat or ""
     complete_attr = ' data-protocol-complete="true"' if complete else ""
     return f'''<div class="wrap"{complete_attr}><h1>{title} &mdash; combinatorial single-cell chromatin accessibility</h1>
@@ -63,7 +63,7 @@ def two_oligos(protocol: str, *, pcr_n: int | None = None,
 def final_panel(protocol: str) -> str:
     lib = S.library(protocol)
     caption = "Final four-part cell-barcode library."
-    if protocol == S.SCI15: caption = "INFERRED — final library using the compatible 8-nt PCR-index layout; dotted indices are unavailable in the defining supplement."
+    if protocol == S.SCI15: caption = "INFERRED — final library using the compatible 8-nt PCR-index layout; dotted indices are unassigned."
     if protocol == S.SCI3: caption = "Final three-level library assembled from Supplementary Table S7."
     return panel([strand_row(lib), strand_row(lib, "bottom"), *annotation_rows(lib)], caption=caption)
 
@@ -89,7 +89,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
             "indexed_transposomes", "indexed T5 and T7 transposomes",
             MaterialKind.ADAPTER, state=indexed_transposome("T5"),
             inferred=inferred,
-            source=(source + " (2015 PCR-index supplement unavailable)"
+            source=(source + " (early 2015 standard Nextera layout inferred)"
                     if inferred else None))
         tn5 = graph.input("tn5", ("indexed Tn5 2.5 µM in Nextera TD buffer, 2,500 cells per "
                                   "well, 37 °C 30 min; stop 40 mM EDTA, 37 °C 15 min (2015 SM)"
@@ -161,12 +161,12 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
             "p5_index_primer", "second-round P5 index primer", MaterialKind.OLIGO,
             state=Construct([seg("P5 index primer", p5_sequence, placeholder=True)]),
             inferred=inferred,
-            source=(source + " (2015 primer sequence unavailable)" if inferred else None))
+            source=(source + " (early 2015 standard Nextera primer layout inferred)" if inferred else None))
         p7 = graph.input(
             "p7_index_primer", "second-round P7 index primer", MaterialKind.OLIGO,
             state=Construct([seg("P7 index primer", p7_sequence, placeholder=True)]),
             inferred=inferred,
-            source=(source + " (2015 primer sequence unavailable)" if inferred else None))
+            source=(source + " (early 2015 standard Nextera primer layout inferred)" if inferred else None))
         polymerase = graph.input("pcr_polymerase", ("20 cycles (2015 SM); NPM per cited Amini 2014 protocol"
                                                     if protocol == S.SCI15 else "PCR polymerase"),
                                  MaterialKind.CATALYST)
@@ -175,14 +175,23 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
             state=final, inferred=inferred,
             source=(source + " (2015 PCR-index layout inferred from compatible kit)"
                     if inferred else None))
-        geometry = (PCRGeometry.unavailable(
-            final, reason="The gated 2015 supplement prevents exact PCR-primer transcription.")
-                    if inferred else
-                    PCRGeometry.exact(
+        pcr_label = "Add second-round P5/P7 indices by PCR"
+        if protocol == S.SCI15:
+            pcr_label = "INFERRED — add standard Nextera PCR indices in the first three experiments"
+            geometry = PCRGeometry.exact(
+                filled.state,
+                PCRPrimer("P5 index primer", p5_sequence, len(nx.S5), inferred=True),
+                PCRPrimer("P7 index primer", p7_sequence, len(nx.S7), inferred=True),
+                statement=("The 2015 supplement specifies standard Nextera barcodes for the first "
+                           "three experiments. The inferred primer design lands on the s5 and s7 "
+                           "intervals of the gap-filled transferred strands. Index members remain "
+                           "unassigned."))
+        else:
+            geometry = PCRGeometry.exact(
                         final, PCRPrimer("P5 index primer", p5_sequence),
                         PCRPrimer("P7 index primer", p7_sequence),
-                        statement="The 2018 oligo table prints both indexed PCR primers."))
-        graph.react("index_pcr", "Add second-round P5/P7 indices by PCR",
+                        statement="The 2018 oligo table prints both indexed PCR primers.")
+        graph.react("index_pcr", pcr_label,
                     StepKind.PCR,
                     ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                      (p7, InputRole.STRUCTURAL),

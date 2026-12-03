@@ -3,7 +3,7 @@ from pathlib import Path
 import sys,re
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene,Segment,feature,revcomp
 from illumina import P5,P7
 from nextera import S5,S7,ME
 from pcr import PCRGeometry
@@ -17,8 +17,20 @@ def primer_scene(which='i5',index=None):
     if index is not None and(index not in I7 or which!='i7'):raise ValueError('Select a source-listed i7 index')
     sc=Scene();sc.strand('primer',[Segment('flowcellarm',P5 if which=='i5'else P7),Segment('sampleindex',I5 if which=='i5'else(index or'NNNNNNNN'),placeholder=which=='i7'and index is None,feature=feature('hicut.'+which,'sample_index','fixed'if which=='i5'else'unknown')),Segment('primerentry',S5 if which=='i5'else S7),Segment('MEpartial',ME[:10]if which=='i5'else ME[:7])]);return sc
 def seq(scene):return ''.join(s.top for st in scene.strands.values()for s in st.segs)
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('Wholelibraryunassembled','[unassembled]',placeholder=True)]);return sc
+def inferred_pcr_contacts():
+    """Show inferred local template complements for the two S4 primer ends."""
+    scene = Scene()
+    for arm in ('i5', 'i7'):
+        primer = primer_scene(arm).strands['primer'].segs
+        binding_length = len(primer[-1].top)
+        template = Segment('local template', revcomp(primer[-1].top), inferred=True)
+        scene.strand(arm, [template], label=f'INFERRED {arm} template interval')
+        scene.anneal(
+            arm + '_primer', primer, to=arm, pair=('MEpartial', 'local template'),
+            unpaired=tuple(segment.name for segment in primer[:-1]),
+            label=f'{arm} primer, terminal {binding_length} bases shown paired',
+        )
+    return scene
 
 def protocol_graph():
     g=ProtocolGraph('HiCuT selected CTCF contact/tagmentation preparation',authority=AUTHORITY,representation='published_instance')
@@ -78,7 +90,7 @@ def protocol_graph():
     f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-componentsinsame25ulstock')])
-    op('pcr','Source2uli5/10uMi7volumeunassigned/25ulmaster;58C5min72C5min98C45s/18cycles98C15s60C10s72C1min',((f,R.STRUCTURAL),(i,R.STRUCTURAL))+pm,kind=S.PCR,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Knownprimerbodiesdo notestablishoccupiedTn5template/fullamplicons/readlanding; loadedoligosunassembled.'))
+    op('pcr','Source2uli5/10uMi7volumeunassigned/25ulmaster;58C5min72C5min98C45s/18cycles98C15s60C10s72C1min',((f,R.STRUCTURAL),(i,R.STRUCTURAL))+pm,kind=S.PCR,geometry=PCRGeometry.unavailable(inferred_pcr_contacts(), reason='S4 supplies the terminal mosaic-end intervals. The implied complementary sites are shown separately. The complete binding registers and connection through one contact fragment remain unresolved.'))
     clean('size_select','SourceAMPureXPsize-selectionratioUNASSIGNED/elute15ulQiagenbuffer')
     allocate('qubit_qc','ActualQubitfluorometeraliquot; volumeunassigned',qc=True)
     allocate('qpcr_qc','ActualqPCRagainstIlluminaprimersaliquot; volumeunassigned',qc=True)

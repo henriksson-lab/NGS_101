@@ -128,6 +128,18 @@
       ],
       "scope": "Implementation-only review; no secondoriginal-source read or absenceacceptance.",
       "verification": "Peer re-inspected corrected implementation; 0 additional originals. Parent focused suite/page/chemistry/sourceguard/schema pass; pagepairing0problems."
+    },
+    {
+      "round": "molecular-audit-480",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Native first PCR copies of the selected 2019 R-ChIP reference, QC and production aliquots separately.",
+      "documents": 2,
+      "locations": "Chen et al. 2017 STAR Methods “Strand-specific R-ChIP Library Construction,” source XML text lines 299–305 and Fig. 1C; Chen et al. 2019 PMC6604627 steps 69–78, text lines 650–738, and Table 1 lines 1475–1486.",
+      "findings": "The barcode primer footprint is exactly complementary to covalently ligated oligo A. Its first copy creates the site for the short PCR primer on the opposite strand. Two inferred founding copies establish the complete model duplex and verified inward geometry without assigning opposite-template nick sealing.",
+      "deferred": [
+        "Captured-template 5-prime phosphorylation and strand population, inverted-cap bond details, exact barcode acquisition, and original 2017 chemistry beyond selected source scope. No reads sampled."
+      ]
     }
   ]
 }

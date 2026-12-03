@@ -25,10 +25,15 @@
       "id": "science_supp",
       "role": "supplement",
       "locator": "2015 Science NIHMS776051 Supplementary_Material.pdf and Table_S2.txt",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The defining 2015 Science Supplementary_Material.pdf and Table_S2.txt are both (manual) entries in the source-bundle MANIFEST.tsv lines 8–9 (PMC article instance 4836442; curl error 6). Neither original was read, so no pass_2 finding is recorded for these sources. Amini 2014 and Cusanovich 2018 tables cannot substitute for them.",
-      "discovered_from": "science_2015"
+      "discovered_from": "science_2015",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-10-17",
+        "locations": "Recovered original Supplementary Materials, Sample Processing lines 33–56 and Sequencing lines 57–66. Original Table S2 header.",
+        "finding": "Early standard Nextera PCR indices, subsequent 10-base indices. Table S2 contains differential accessibility data."
+      }
     },
     {
       "id": "amini_prior",
@@ -69,6 +74,20 @@
         "finding": "The 2018 successor's Table S12 gives the P5 PCR layout with 10-base row indices, P7 primer family, and C15/D15 transferred transposon strands. It establishes a later improved protocol only. It cannot resolve which exact primer variants the inaccessible 2015 Science supplement used."
       },
       "discovered_from": "science_2015"
+    },
+    {
+      "id": "adey_prior",
+      "role": "linked_material",
+      "locator": "Adey et al. Genome Research 2014 doi:10.1101/gr.178319.114, https://shendurelab.github.io/documents/adey_genome_research_2014.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "Version of record p. 2047, Methods, Sequence data, PDF lines 537–561",
+        "finding": "Human CPT-seq uses the same libraries as Amini. Other species use Amini’s method with a fly-specific PCR template exception. This confirms delegation to Amini for the relevant precursor architecture."
+      },
+      "discovered_from": "science_supp"
     }
   ],
   "linked_information": {
@@ -90,10 +109,10 @@
     {
       "claim": "Exact 2015 sci-ATAC-seq barcoded Tn5 and PCR primer families",
       "disposition": "blocked",
-      "evidence": "The defining paper’s original Supplementary Material and Table S2 are gated; later versions cannot certify them."
+      "evidence": "The recovered defining supplement identifies early standard Nextera and later 10-base PCR indices by design. Historical vendor index documentation and sample-level assignments remain open."
     }
   ],
-  "conclusion": "Two independent located reads now cover the 2015 main article and the 2018 successor Table S12. The defining 2015 Science supplementary methods and Table S2 remain inaccessible, so later oligo families cannot establish the exact 2015 sequences; no missing-information claim is accepted.",
+  "conclusion": "The recovered defining supplement and reviewed Adey and Amini originals support inferred early-branch Nextera primer landings on the gap-filled fragment. Exact 2015 well-specific index members remain unassigned. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-16",

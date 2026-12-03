@@ -20,7 +20,7 @@ Main76: ZnCl2 fragmentation10mM95°C5min, ice plus immediateEDTA20mM; ethanol re
 
 E.coli RNA is split to TGIRTIII60°C1h or SSII/Mn2+42°C1h; other samples use SSII only. NaOH hydrolysis1µl5M95°C3min generates RNA remnants, followed by cDNA precipitation/denaturation/ureaPAGE. MaP isolates full-length cDNA; stop libraries isolate~20nt above primer to~20nt below full-length, including untreated controls. CircLigaseI60°C2h then80°C20min precedes8–12cyclePCR, gel purification and HiSeq2500SE50.
 
-🟢 oBZ287 forward `AATGATACGGCGACCACCGAGATCTACAC`; source reverse primer family `CAAGCAGAAGACGGCATACGAGAT[index6]GTGACTGGAGTTCAGACGTGTGCTCTTCCG`, TableS1 rows6–29 specify actual sample-index candidates. A study member is not arbitrarily selected here. Source order/acquisition are retained through the endpoint, but exact product/primer landings, index layout and circle-to-PCR spacer handling remain unresolved. No finished-page marker.
+🟢 oBZ287 forward `AATGATACGGCGACCACCGAGATCTACAC`; source reverse primer family `CAAGCAGAAGACGGCATACGAGAT[index6]GTGACTGGAGTTCAGACGTGTGCTCTTCCG`, TableS1 rows6–29 specify actual sample-index candidates. A study member is not arbitrarily selected here. Source order/acquisition are retained through the endpoint, oBZ287 has a 20-base 3′ footprint on the first DNA block of the selected circle, ending immediately before the first spacer in the template’s 5′→3′ order. The PCR input carries the spacer-bearing circle through setup. The reverse primer’s matching interval sits in the same orientation as the original circular strand and could bind a complementary copy. The full copy path, index layout and spacer handling remain open. No finished-page marker.
 
 ## Lineage
 

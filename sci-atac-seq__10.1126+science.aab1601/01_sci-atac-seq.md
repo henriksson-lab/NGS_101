@@ -70,7 +70,7 @@ respective 8-base indices `TATAGCCT`, `ATAGAGGC`, `CCTATCCT`, `GGCTCTGA`,
 `AGGCGAAG`. The earlier source omitted values rather than printing conflicting
 bases. 🟡 This model uses Amini's common indexed-Tn5 architecture and an
 unspecified first-well index; it does not assign those five members to the 2015
-sci-ATAC experiment because that protocol's own oligo table remains gated.
+sci-ATAC experiment. The recovered supplementary methods identify the PCR barcode design by reference.
 
 Could not be fetched (PMC download gate). The URLs are in `MANIFEST.tsv`. The 2015
 Supplementary Materials and Table S2 were later hand-downloaded and read (2026-10-17);
@@ -179,6 +179,17 @@ standard Nextera library adapters". No primer bases are printed. Amini 2014 (ref
 the **Illumina Nextera index kit** (FC-121-1012, 8 i5 × 12 i7) 🟢. The schematic draws the
 8-nt standard-Nextera variant of the first three experiments; the 10-nt set is not
 drawn and its bases are not in the 2015 sources read.
+
+🟡 The early-branch PCR primers land on the s5 and s7 intervals of the gap-filled
+fragment. The P5/P7 handles and second-round indices are 5′ primer tails, so the
+diagram uses the gap-filled T5/T7 fragment to compute primer binding. The Adey
+2014 version of record (p. 2047, Methods, “Sequence data”) identifies the human
+libraries as Amini’s and delegates PCR and sequencing chemistry for its other
+specimens to Amini 2014. The corrected Amini Supplementary Table 4 supplies the
+transferred-strand anchor sequences. The historical vendor index table and assignment
+of individual primers to the early 2015 libraries remain open.
+[Adey 2014 published article](https://shendurelab.github.io/documents/adey_genome_research_2014.pdf)
+
 
 ### 2.4 How they interlock: 🟡 (computed against `lib/`)
 

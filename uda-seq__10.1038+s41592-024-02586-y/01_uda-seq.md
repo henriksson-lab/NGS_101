@@ -61,7 +61,7 @@ remains open.
    (10x PN-1000283), 37 °C 60 min. (Results line 155 also says nuclei are tagmented before
    loading in the Multiome case.)
 3. Overload the Chromium Controller (Multiome kit); in-GEM RT and ligation 37 °C 45 min,
-   25 °C 30 min. Bead oligo, splint and TSO structures are 10x kit content 🔴.
+   25 °C 30 min. The native splint and TSO geometry remain unresolved.
 4. Release: 125 µL recovery agent; remove the oil phase; add 120 µL PBS to the 80 µL aqueous
    phase; dispense 2 µL per well of a 96-well plate.
 5. 1 µL proteinase K + 5 µL EB per well, 55 °C 10 min, 85 °C 5 min; Dynabeads SILANE
@@ -82,11 +82,22 @@ remains open.
 
 ## Final libraries and reads 🟡
 
-Derived from the Table 7 primers and the step order; 10x regions inferred.
+Derived from the Table 7 primers, the step order and the matching 10x kit guide.
+
+The defining paper names Multiome bundle PN-1000283. Its linked
+[Multiome procedure v1](https://doi.org/10.17504/protocols.io.5qpvokd4xl4o/v1),
+steps 3.2–3.3, identifies gel beads PN-2000261. The 10x CG000338 Rev B
+Appendix (p. 80) prints the ATAC bead oligo as P5–N16–CGCGTCTG and places
+this spacer immediately before s5 in the ATAC library. The inferred UDA
+precursor follows that barcode-bearing strand through the pre-PCR cleanup
+and shows the separate RNA modality. The kit manual does not establish
+the actual occupied splint or opposite native ATAC terminus. The spacer
+is included in the inferred UDA ATAC library. The exact MGI index-read
+mask remains unassigned.
 
 - RNA: P5[:25] · well index (8, round 2, i5 position) · TruSeq Read 1 · 10x barcode (16) ·
   UMI (12) · poly(dT) · cDNA · ME′ · s7′ · sample i7 (8) · P7′.
-- ATAC: P5 · 10x barcode (16) · s5 · ME · gDNA · ME′ · s7′ · well index (8, round 2, i7
+- ATAC: P5 · 10x barcode (16) · CGCGTCTG · s5 · ME · gDNA · ME′ · s7′ · well index (8, round 2, i7
   position) · P7′.
 
 So the round-2 well index sits in the i5 read for RNA and in the i7 read for ATAC. The

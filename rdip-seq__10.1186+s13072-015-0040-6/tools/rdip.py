@@ -8,6 +8,7 @@ from chemdraw import Scene, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceClaim, SourceDiscrepancy, SequencingPlan, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import role
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
 
@@ -29,16 +30,29 @@ class UracilFates:
     heated: bool=False
     original_dna: bool=True
     rna_remnants: bool=True
+    adapter_ligated: bool=False
 
-    def rows(self):
+    def scene(self):
         sc=Scene()
-        if self.original_dna:sc.strand('original',[Segment('original genomic DNA','[original DNA; covalent continuity unassembled]',placeholder=True)])
+        if self.original_dna:
+            if self.adapter_ligated:
+                sc.strand("original", [
+                    role("adapter-derived end", inferred=True),
+                    role("original genomic DNA", inferred=True),
+                    role("opposite adapter-derived end", inferred=True),
+                ], label="inferred eligible original-DNA strand")
+            else:
+                sc.strand("original", [role("original DNA; covalent continuity unassigned")])
+
         label='dUTP-marked copied DNA; positions/extent unassembled' if not self.processed else 'copied DNA with processed AP sites and possible residual uracil; no whole-strand disappearance'
         if self.heated:label+='; heat-derived strand/fragment distribution unassigned'
         sc.strand('copy',[Segment(label,'[copied DNA/backbone class]',placeholder=True)])
         if self.rna_remnants:sc.strand('rna',[Segment('source RNA/cleavage remnants; recovery unknown','[RNA/remnants]',placeholder=True)])
         if self.processed:sc.strand('released',[Segment('uracil nucleobases released by UNG; still in reaction','[free uracil]',placeholder=True)])
-        return sc.rows()
+        return sc
+
+    def rows(self):
+        return self.scene().rows()
 
 
 def selected_ung_event(state):
@@ -101,12 +115,16 @@ def protocol_graph():
     f=inp('forward','Source10µMforwardPCRprimer;full polymer unreviewed',K.OLIGO)
     r=inp('reverse','Source10µMreversePCRprimer;full polymer unreviewed',K.OLIGO)
     ung=inp('ung_enzyme','UNG37°C15min')
-    ungstate=selected_ung_event(UracilFates())
-    x=op('ung',x,'UNG uracil-base excision;AP/backbone/RNA/remnant classes and free bases remain',S.DIGESTION,((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),state=ungstate)
+    ungstate=selected_ung_event(UracilFates(adapter_ligated=True))
+    x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',S.DIGESTION,((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),state=ungstate)
     heat=inp('heat','98°C10min',K.CONDITION)
-    x=op('ung_heat',x,'Source post-UNG thermal treatment;not physical removal',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
+    x=op('ung_heat',x,'INFERRED eligible strand — heat the post-UNG mixture',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
     pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')
-    x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),geometry=PCRGeometry.unavailable(Scene(),reason='Historical primer/product geometry and AP/heat-product amplification limits unassembled. No direct whole-strand disposal attributed to UNG.'))
+    x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),geometry=PCRGeometry.unavailable(
+        x.state.scene(),
+        reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
+               "and separate products of uracil excision and heating. Historical adapter and primer sequences "
+               "remain unassigned, so no exact annealing footprints are drawn."))
     x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup;Qubit/BioanalyzerQC')
     # Exact source12ul final eluate allocations; assay fractions never return.
     q=g.product('qubit_aliquot','Source1ul final eluate for Qubit',K.QC)
@@ -126,12 +144,12 @@ def protocol_graph():
     g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_mix','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_mix','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
-    g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Main reference49 and source kit identities not followed under cap;no confirmed absence.'))
+    g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))
     return g
 
 
 def render_page():
-    return head('RDIP-seq — source-limited model')+'<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>'+info(LIMIT)+info('Published SI contradictions: sonication200ng/ml versus RNaseI100µl20µg;lysis0.5mg proteinaseK versus2.5µl20mg/ml;AddA step printsATP rather than dATP. Main calls TableS4 adapter sequences,while the workbook provides index windows only. Main describes a dUTP-containing RNA strand;the model distinguishes newly copied DNA from original RNA and does not attribute RNA digestion to UNG. No quantities/nucleotides/whole adapters are silently repaired.')+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library'))+'</main>'
+    return head('RDIP-seq — source-limited model')+'<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>'+info(LIMIT)+info('The PCR precursor shows one inferred eligible adapter-bearing original DNA strand among post-UNG products. Its historical primer landing sites remain unresolved.')+info('Published SI contradictions: sonication200ng/ml versus RNaseI100µl20µg;lysis0.5mg proteinaseK versus2.5µl20mg/ml;AddA step printsATP rather than dATP. Main calls TableS4 adapter sequences,while the workbook provides index windows only. Main describes a dUTP-containing RNA strand;the model distinguishes newly copied DNA from original RNA and does not attribute RNA digestion to UNG. No quantities/nucleotides/whole adapters are silently repaired.')+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library'))+'</main>'
 
 
 def selftest():

@@ -214,6 +214,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (0 explicit checks; runs dscATAC suite); page builds; pairing 0 problems; chemistry 0 established/0 conditional/13 unresolved/0 contradictory with bead_release MAGIC warning; source guard 3 exact checked (indexed R1 adaptor, R2 adaptor, ME complement), 0 failed; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-dsciatac-modified-transposome-precursor",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Lareau accepted main manuscript Methods Assembly of indexed Tn5 transposome complexes and Species mixing controls; publisher Supplementary Table 6 dsciATAC worksheet, modified ME complement and known R1/R2 adaptor rows. Bundle oligo scraper rerun.",
+      "findings": "The modified nontransfer oligo retains a physical terminal ddC, making 15 bases with 5′ phosphate. Both source transfer adaptors pair through the 15-base distal ME. Loading becomes a separate graph operation before well-specific tagmentation.",
+      "deferred": [
+        "Exact loaded complex distributions and Tn5 purification details; shared bead/droplet library stages not re-audited here."
+      ],
+      "scope": "Original dsciATAC indexed preparation only; no modification to distinct dscATAC module or inherited PCR. No public reads or accepted absence finding.",
+      "verification": "Five local source/geometry regression checks, one direct loading dependency check, source guard, page/note generation, pairing lint and source schema check."
     }
   ]
 }

@@ -153,6 +153,21 @@
       ],
       "oligo_scraper": "Mandatory prior closed-pass /tmp/unlinked29-laser-scraper.log; current external transcriptionguard9checked0failed across2graphs, no sourceabsence conclusion.",
       "verification": "16 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedchemistry1established/47unresolved/0contradictory; guard9exact/0fail/3externalunassembled inputs. Existing broadrequireditem preserved."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-480",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods, Sequencing library preparation, JATS lines 74–76; Supplementary Table S1, oBZ192, oBZ287 and barcoded reverse primer rows",
+      "oligo_scraper": "Bundle searched; the RT and PCR oligos were checked against the original Table S1 text",
+      "findings": "Paired the oBZ287 3′ footprint to the original first DNA block of the representative circular PCR template, retaining both physical spacer nodes and variable cDNA.",
+      "deferred": [
+        "Library-preparation references 22, 23 and 31",
+        "Spacer traversal and full two-primer amplicon geometry"
+      ],
+      "scope": "Private local PCR alignment and carryover only",
+      "verification": "16 selftests and source guard passed"
     }
   ]
 }

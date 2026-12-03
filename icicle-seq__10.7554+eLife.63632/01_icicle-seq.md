@@ -72,3 +72,7 @@ modelling errors; the libraries are now declared locally from Table 5 and Fig. 3
 - Tn5 complexing follows Mulqueen et al. 2019 (cited, not re-read).
 - 10x 3′ v3.1 user guide (bead oligo, Chromium i7 Kit N sequences) not read in this pass.
 - Exact ADT Read 2/Index 1 sequencing primer; TotalSeq-A member sequences.
+
+## ATAC index PCR primer placement
+
+Supplementary file 5, Table 5 gives SI-P5-22 and calls the Tn5ME-s7 arm compatible with Nextera i7 primers. The diagram checks the 3′ end of SI-P5-22 against the inferred bead scaffold. It marks the Nextera R2N region for the reverse primer pool. The exact Set A primer and its register remain open. The earlier mixed GEM reaction still needs a joint molecular model.

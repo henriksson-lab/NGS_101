@@ -56,7 +56,7 @@
     "items": [
       {
         "locator": "https://doi.org/10.1093/nar/gkp596",
-        "scope": "Mainref49 directional-RNA predecessor;not followed under three-original cap."
+        "scope": "Main reference 49 checked for directionality, UNG and scope of its distinct Illumina library kits; exact RDIP adapter and primer orders are not inherited."
       },
       {
         "locator": "Source named historical enzymes/buffers/TruSeqadaptors",
@@ -105,6 +105,18 @@
         "Full hybrid/copy/end/UNG-product/primer/read assembly remains a model/source obligation, not an invented unavailable document."
       ],
       "oligo_scraper": "18hits in1workbook representation, chiefly validation oligos; exactTableS4window source rows and actual printed protocol pages inspected. No sequence absence accepted."
+    },
+    {
+      "round": "molecular-audit-480",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "RDIP IP library native post-UNG/heat amplification substrate and applicability of cited strand-selection principle.",
+      "documents": 3,
+      "locations": "Nadel et al. 2015 “Directional RDIP-seq” and published Additional file 1 directional-library TruSeq ligation and UNG/Phusion steps pp. 22–24; Parkhomchuk et al. 2009 DOI 10.1093/nar/gkp596 pp. 2–3 “Preparation of libraries for Illumina sequencing platform,” “Strand-specific RNA-seq,” and Fig. 1A.",
+      "findings": "The predecessor establishes adapter ligation before uracil excision and preservation of directional original-DNA amplification. Its FC-102-1002/PE-102-1002 library identities are different from generic TruSeq in the RDIP paper and therefore do not resolve native primer footprints. The model now depicts the inferred eligible tagged original strand in the actual post-heat mixture, with AP/uracil/RNA remnant classes represented independently.",
+      "deferred": [
+        "Historical RDIP TruSeq adapter/primer orderings and ATP-tail discrepancy; predecessor Supplementary Fig. 1 and historical kit guides as future sources; actual index mask and survival distributions. No raw read analysis."
+      ]
     }
   ],
   "superseded_sources": [

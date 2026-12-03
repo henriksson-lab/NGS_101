@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene,Segment,revcomp,feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -12,13 +13,13 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+    def clean(self,key,label,*,state=None):
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
@@ -54,6 +55,28 @@ def local_repeat_pair():
     s=Scene();s.strand('probe',[Segment('sourceGA10probe',PROBE)],mod3='DIG')
     s.anneal('rna',[Segment('conditionalRNArepeatwindow','UC'*10,inferred=True,note='Conditional20ntwindowclasswithinlargerPNCTRUCnrepeat; fullRNAregister/occupancyunassembled')],to='probe',pair=('conditionalRNArepeatwindow','sourceGA10probe'));return s
 
+KIT_REFERENCE = "NEBNext Ultra II Directional RNA E7760/E7765 manual, Version 7.0_4/25, overview and §§4.1–4.5"
+
+
+def kit_precursor_states():
+    """Conditional cDNA precursor from the dated, named kit's depleted-RNA workflow."""
+    insert = Segment("cDNA insert, sequence and length variable", "NNN...NNN",
+                     placeholder=True, inferred=True)
+    first = Scene()
+    first.strand("dna", [insert], label="first-strand cDNA")
+    first.anneal("rna", [Segment("RNA template", insert.top, placeholder=True, inferred=True)],
+                 to="dna", pair=("RNA template", insert.name), label="RNA template")
+    second = Scene.duplex([insert])
+    second.strands["top"].label = "first-strand DNA"
+    second.strands["bottom"].label = "opposite DNA synthesized with dUTP"
+    prep = EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                            three_prime_overhang="A", overhang_inferred=True)
+    tailed = dA_tailed_scene(prep)
+    tailed.strands["top"].label = "first-strand DNA with 3′ dA"
+    tailed.strands["bottom"].label = "dUTP-marked second strand with 3′ dA"
+    return first, second, tailed
+
+
 def protocol_graph():
     b=B('HyPro-seq selectedPNCTRrepeatRNA proximity preparation',AUTHORITY,'Sourcecellsin10cmdish; upstreamculture/geneticconditionsoutsidegraph',K.BIOLOGICAL);g=b.g
     b.op('dsp_fix','Source.5mgmlDSP/PBS30minRT',S.CROSS_LINKING,(b.stock('dsp','ActualsourceDSPcrosslinkermolecularstock'),b.cond('dsp_conditions','SourcePBS30minRT')))
@@ -82,7 +105,26 @@ def protocol_graph():
     b.op('onbead_pk','Source100ulRNAbeadreleasebuffer/.80ugulPK50C45min',S.DEPROTEINIZATION,(b.cat('pk80','Actualsource.80ugulPKin100ulbuffer'),b.cond('rna_release_buffer','Source100mMNaCl/50mMTris7.5/1mMEDTA/1percentSDS')))
     b.clean('captured_rna_extract','Source300ulTRIzolLS+80ulchloroform/aqueousRNA/ZymoRNAcleanconcentratorR1015')
     b.op('deplete','SourceNEBNextE6350maturerRNAdepletion',inputs=(b.stock('depletion_stock','ActualhistoricalNEBNextE6350reagentinventory, wholeformulation/internalfractionsunassembled'),))
-    b.op('library_construct','SourceNEBNextUltraIIDirectionalRNAE7765/barcodedprimers',inputs=(b.stock('library_stock','ActualhistoricalE7765molecularconstructionstock; RT/NT/adapter/index/PCR/endformulationsunassembled'),),product='SourcebarcodedstrandedRNAsequencinglibrarypreparation; wholeproducts/endgeometry/readlandingunassembled')
+    first, second, tailed = kit_precursor_states()
+    b.op("kit_first", "INFERRED kit reference — random-prime and synthesize first-strand cDNA",
+         S.REVERSE_TRANSCRIPTION,
+         (b.stock("kit_random", "E7765 random-primer pool; exact members unassigned",
+                  K.OLIGO, source=KIT_REFERENCE, inferred=True),
+          b.cat("kit_rt", "E7765 reverse-transcription mix")),
+         state=first, source=KIT_REFERENCE)
+    b.op("kit_second", "INFERRED kit reference — synthesize the dUTP-marked second strand",
+         S.EXTENSION,
+         (b.stock("kit_dutp", "E7765 second-strand reaction buffer with dUTP mix"),
+          b.cat("kit_second_enzyme", "E7765 second-strand enzyme mix")),
+         state=second, source=KIT_REFERENCE)
+    b.clean("kit_second_cleanup", "INFERRED kit reference — recover cDNA on beads after second-strand synthesis",
+            state=second)
+    b.op("kit_endprep", "INFERRED kit reference — end-repair and add opposing 3′ dA overhangs",
+         S.END_REPAIR, (b.cat("kit_endprep_enzyme", "E7765 Ultra II End Prep Enzyme Mix"),),
+         state=tailed, source=KIT_REFERENCE)
+    b.op("library_construct", "Complete E7765 library construction with barcoded primers",
+         inputs=(b.stock("library_stock", "Study adapter and barcoded-primer stocks; exact choices unassigned"),),
+         product="Source barcoded stranded RNA library; historical ligation product, index PCR and read geometry unassembled")
     b.aliquot('quant','SourceNGSBIOPB71.15-01qPCRquantification analyticalamountunassigned',qc=True)
     own=b.aliquot('pool_input','Actualselectedindexedlibrarypoolcontribution, amountunassigned')
     others=g.input('other_libraries','Actualotherqualifiedbarcodedlibraryaliquots; sourceorigins/stockremaindersunassembled',K.MOLECULAR)

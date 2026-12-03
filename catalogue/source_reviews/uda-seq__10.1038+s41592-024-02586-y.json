@@ -293,6 +293,18 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (6 Table 7 transcription checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/27 unresolved/0 contradictory with gem_rt_ligation MAGIC warning; source guard 6 exact checked (P5, P7, Partial TSO, Bio-Partial TSO, Tn5-top_ME, Tn5-bottom_Read2N), 0 failed, 3 index-primer inputs symbolic (8-N), kit bead/adapters inferred and excluded; Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "molecular-audit-480",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Ordinary Multiome UDA ATAC barcode-bearing precursor before well PCR.",
+      "documents": 3,
+      "locations": "Wang et al. 2025 published Methods “Chromatin tagmentation,” “Microfluidics droplet barcoding” and “Post-indexing PCR for both modality and purification”; author Multiome protocols.io v1 DOI 10.17504/protocols.io.5qpvokd4xl4o/v1 steps 3.2–3.3; 10x CG000338 Rev B Step 2 and Appendix p. 80 ATAC bead and library sequences.",
+      "findings": "The study kit and linked procedure establish Multiome Gel Beads A PN-2000261. The corresponding official guide prints the complete ATAC bead P5–N16–CGCGTCTG architecture and places the eight-base spacer before S5 in the ATAC library. A conditional native barcode-bearing strand and co-carried RNA now represent the pre-PCR mixture, and the final inferred UDA ATAC diagram includes the spacer previously omitted.",
+      "deferred": [
+        "Exact UDA occupied ligation geometry, opposite native ATAC end, barcode member and full RNA/well-PCR templates, MGI conversion and index masks. No raw read analysis."
+      ]
     }
   ]
 }

@@ -1,0 +1,2 @@
+protocol	layer	status	sources_checked	corrections	deferred	verification
+smm-seq__10.1126+sciadv.abm3259	molecular	fixed locally	Published Figure 1A, Results and Methods	Carry single-stranded alternating RCA concatemer into library PCR	Full dual-index primer geometry and historical reagent documentation	8 checks and source guard passed; retains notes status

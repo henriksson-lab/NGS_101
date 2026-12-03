@@ -40,6 +40,21 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescraper /tmp/ngs39-hicut-scraper.log; universali5scrapes55ntonly. ActualS4p1render showsGTGTATsameSequencecell; whole61ntfixtureplusall12i7orderingscheckedlocally.",
       "verification": "32focusedchecksPASS; sourceguard1exactinputchecked/0failed/1narrowuniversali5wrapexception/0unrepresentedexternaloligos; producedloadedpAGoligosremainunknownandoutsideexternalinputguard. Chemistry34steps/35unresolved/0contradictory; note/refrenderpass. Same2closedoriginals; targetedindependentpeerpending."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-480",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "PLOS Methods, tagmentation/release and library PCR; Table S4 p. 1 Universal and barcoded primers",
+      "oligo_scraper": "Bundle searched; verified wrapped i5 and indexed i7 bodies against original S4 transcription fixtures",
+      "findings": "Used separate inferred template intervals for the S4 terminal mosaic-end sequences and checked pairing with Scene.",
+      "deferred": [
+        "Exact historical loaded CUTANA oligos",
+        "Whole template and true complete PCR primer spans"
+      ],
+      "scope": "Private local inferred PCR intervals only",
+      "verification": "32 local checks, source guard and source schema passed"
     }
   ],
   "linked_information": {

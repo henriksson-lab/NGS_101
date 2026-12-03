@@ -411,6 +411,21 @@
       ],
       "scope": "Independent criticalimplementation-onlyreview; authorimplemented requestedcorrections, reviewer made no chemistrycode edits. No sourceexpansion orhistoricalstatusupgrade.",
       "verification": "5originaltranscriptionchecks;13steps;2established15unresolved0contradictory. Fourpagesbuild;combined62steps2established81unresolved0contradictory; sourceguard17checked0failed0skip9inputswithout exactstates;pairing0; schema/whitespace checkedafterrecordwrite."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Defining PMC11289786 JATS lines 53 and 145–152 (reporter structure and plate route); MOESM1 Supplementary Methods lines 356–374 (plate direct DNA PCR); MOESM3 Supplementary Tables 8 and 10 (ordered Oligo_dTGT, U_fwd, and probe-A and probe-B oligos).",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and verified the oligo and reporter sequences directly in the defining supplement.",
+      "findings": "Models the first Oligo_dTGT copy on a representative original ssDNA reporter in the mixed lysate. The GT anchor pairs to AC and 29 dT residues pair to the probe-B tail, leaving one dT adjacent to the 5′ primer handle. The selected first copy exposes U_fwd's complete site and the derived preamp product retains the correct IUPAC complement of the degenerate UMI. The public page shows both views and records the existing 119-base narrative versus 129-base Table 10 discrepancy.",
+      "deferred": [
+        "Exact phase and primer members of later indexing, full mixed-lysate PCR product inventory and molecule-specific recovery",
+        "Other published implementations and complete branch-specific read geometry"
+      ],
+      "scope": "Bounded repair of the published plate pre-amplification precursor. No RT or expression-library route is added, and the complete source-review/absence status is unchanged.",
+      "verification": "Nine focused checks, public page build and rendered views, pairing lint, source guard and source-review schema checked."
     }
   ]
 }

@@ -270,6 +270,19 @@
       ],
       "scope": "Independent implementation-only critical peer review; zero new originals and no missing-information/status upgrade.",
       "verification": "Focused source suites8/8/8 pass; all3pages rebuilt; chemistry93steps22established26conditional104unresolved0contradictions; pairing0; sourceguard31checked0failed9unassigned; staticOUTdiscovery passes. Review schema checked after append. No concurrent docs build."
+    },
+    {
+      "round": "2026-12-03-spatial-atac-rna-onbead-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original Nature 2023 JATS Methods line280 on-bead template switch, wash, denaturation, PCR and bead recovery; original MOESM1 Supplementary Table 4 PCR Primers 1 and 2 and modified oligos. Bundle oligo scraper rerun.",
+      "findings": "The typed Primer 2 extension pairs across 23 copied TSO bases on a representative bead-bound first strand. Its daughter carries the expected identifiers and does not inherit biotin. Original beads remain present through five cycles and the separate physical removal.",
+      "deferred": [
+        "Full paired cycle, species-specific abundance/recovery, DNA native gaps and RNA indexing chemistry."
+      ],
+      "scope": "One bounded early RNA-PCR precursor in Spatial ATAC–RNA only, preserving original 2023 preparation. No later protocol inheritance, public reads or accepted absence finding.",
+      "verification": "Eight local source tests, five direct graph and chemistry assertions, notes/page build, pairing lint and source schema check."
     }
   ]
 }

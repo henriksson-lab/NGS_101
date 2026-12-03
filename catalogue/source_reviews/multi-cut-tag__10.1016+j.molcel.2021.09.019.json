@@ -43,11 +43,15 @@
     {
       "id": "published_supp",
       "role": "supplement",
-      "locator": "NIHMS1743381-supplement-2.pdf",
-      "availability": "unavailable",
+      "locator": "Elsevier published Table S1, 1-s2.0-S109727652100753X-mmc1.pdf (https://ars.els-cdn.com/content/image/1-s2.0-S109727652100753X-mmc1.pdf)",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published Cell supplement remains manual/gated in MANIFEST; preprint table cannot prove no revision.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Table S1, lines 47–105",
+        "finding": "Verified the complete A/B adapter families, phosphorylated Tn5MErev, and the four custom sequencing primers against the published sequences and stated functions."
+      },
       "pass_2": null,
       "discovered_from": "paper"
     },
@@ -114,7 +118,7 @@
       "evidence": "First source pass only; any unavailable listed originals or linked chemistry documents remain unchecked."
     }
   ],
-  "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
+  "conclusion": "The publisher supplement is now available and the local adapter and gap-fill transition has been checked against the publication. Open PCR and delegated chemistry questions remain.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-13",
@@ -133,6 +137,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 8/8 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 1 input without exact state; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-multi-cut-tag-local",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Molecular Cell article with supplement S109727652100753X-mmc2 PDF text, STAR Methods Bulk multi-CUT&Tag and library preparation lines 1180–1197 and Bulk Sequencing lines 1199–1203; publisher supplement S109727652100753X-mmc1 PDF text, Table S1 lines 47–105.",
+      "oligo_scraper": "Ran the bundle scraper and read the complete published Table S1 names, sequence and Function columns.",
+      "findings": "The published Table S1 is accessible from the publisher CDN and supports the existing complete target-coded adapters and custom sequencing primer sequences. The initial 72 °C hold fills Tn5 staggered gaps; the local graph distinguishes the representative unfilled A/B DNA before the hold from the duplex that enters bulk PCR. The single-cell PCR geometry fallback points to the post-GEM intermediate instead of a bulk gap-filled construct.",
+      "deferred": [
+        "Full bulk PCR primer boundaries and sample-specific i5/i7 assignments",
+        "Amini et al. 2014 adapter design and applicable branches of the 10x CG000209 v1.1 delegated workflow"
+      ],
+      "scope": "Local representative A/B fragment and source provenance only. No absence conclusion.",
+      "verification": "Protocol suite 8/8, page build, pairing lint, source guard, review schema and diff whitespace check."
     }
   ]
 }

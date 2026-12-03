@@ -240,6 +240,21 @@
       ],
       "scope": "Capped deferred follow-up; defining Science supplementary methods now read by one reader. No full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass; page builds; pairing 0 problems; chemistry 1 established/0 conditional/9 unresolved/0 contradictory; source guard 7 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Defining Science Supplementary Materials DOCX lines 908–926 (Tn5ME-A and sequential barcode/linker preparation) and Tables S1–S2 (linker 1, linker 2, phosphorylated A and B oligo orders). Later Farzad 2024 MOESM2 Supp_Table 1 Tn5ME-A comparator.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and verified the linker and representative barcode oligos in the original defining supplement.",
+      "findings": "Both barcode ligations now show the 3′ hydroxyl and 5′ phosphate adjacent on their actual antiparallel splint in the ready state. Construction checks both sides of each 2022 linker and rejects the 2024 printed Tn5ME-A as a compatible substrate for the defining linker 1. The published discrepancy and the original library/read boundaries remain explicit.",
+      "deferred": [
+        "Exact physical mixture and recovery of alternative Tn5 transposome and fragment end classes",
+        "Reason for the 2024 Tn5ME-A row and sample-specific acquisition details"
+      ],
+      "scope": "Bounded repair of the two published 2022 barcode-ligation displays, without a complete review or an accepted missing-information claim.",
+      "verification": "Six focused checks, public build and ready-state diagrams, pairing lint, source guard and source-review schema checked."
     }
   ]
 }

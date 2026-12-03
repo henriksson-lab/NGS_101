@@ -35,10 +35,22 @@ SOURCE_OLIGO_EXCEPTIONS={'hairpin_oligo':'Published main136/originalPDFp4 verifi
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def concatemer_scene():
+    """Representative interval of one single-stranded RCA product (Fig. 1A)."""
+    scene = Scene()
+    scene.strand('concatemer', [
+        Segment('first adapter copy', '[adapter spacer]', placeholder=True),
+        Segment('original top-strand copy', '[top-strand copy]', placeholder=True),
+        Segment('second adapter copy', '[adapter spacer]', placeholder=True),
+        Segment('original bottom-strand copy', '[bottom-strand copy]', placeholder=True),
+        Segment('next adapter copy', '[adapter spacer]', placeholder=True),
+    ], label='Single-stranded RCA concatemer (excerpt)')
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -49,11 +61,11 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Fig. 1A assigns PCR priming to the repeated adapter spacers. The exact dual-index primer registers remain open.')
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def aliquot(key,label):
         nonlocal x
@@ -74,7 +86,7 @@ def protocol_graph():
     qc('bioanalyzer','SourceBioanalyzerHSQC')
     op('dilute','SourceD=M*N_A*2/10**25; intended~8amolDNAperul',S.GENERIC,'Diluentidentityandabsolutevolumenotassigned','Source dilutedligation preparation; no exactmoleculeyield guarantee')
     aliquot('rca_input','Source1ul dilutedtemplate into20ul pulseRCA; restretainedoutsidechosenreaction')
-    op('pulse_rca','Source92C2min(step1),92C30s(step2),60C30s(step3),65C150s(step4),goto3ninetimes;4Chold',S.EXTENSION,'BIORONstranddisplacementpolymeraseHS25U/2ulbuffer/1ul10mMdNTP/0.6ul100mMMgCl2','Source pulse-RCAproduct mixture containing concatemerizedrepresentations ofbothoriginalstrands;fullcopycounts/ends/fidelityunassembled',('P5-RCA1ul concentrationunassigned',))
+    op('pulse_rca','Source92C2min(step1),92C30s(step2),60C30s(step3),65C150s(step4),goto3ninetimes;4Chold',S.EXTENSION,'BIORONstranddisplacementpolymeraseHS25U/2ulbuffer/1ul10mMdNTP/0.6ul100mMMgCl2','Source pulse-RCAproduct mixture containing concatemerizedrepresentations ofbothoriginalstrands;fullcopycounts/ends/fidelityunassembled',('P5-RCA1ul concentrationunassigned',), state=concatemer_scene())
     clean('rca_clean','Source1.5xAMPure/elute23ulTE')
     op('pcr','Whole23ulRCAproduct;98C30s,[98C10s65C75s]goto2eighttimes;65C5min',S.PCR,'NEBNextUltraIIQ5MasterMix25ul;listed50ultotal','SourcePCR libraryofindividualRCAcopies plusoriginaltemplates/primers/remnants; no USER imposed',('SourceP5dualindexoligo listed1ul; exacthistoricalinventoryunassembled','SourceP7dualindexoligo listed1ul; allocationwordingretained'))
     clean('pcr_clean','Source0.7xAMPure/elute30ulTE')

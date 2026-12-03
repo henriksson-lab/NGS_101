@@ -7,7 +7,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind)
+                            SequencingPlan, StepKind, DetailView, Disposition, Terminal)
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -80,6 +80,37 @@ def final_library(insert_nt: int = 32) -> Construct:
     if problems:
         raise ValueError("invalid final txci-ATAC construct: " + "; ".join(problems))
     return lib
+
+
+def filled_ab_reference(*, gem_barcoded=False):
+    a_end = bead_oligo() if gem_barcoded else [seg("A-side s5", nx.S5, "s5")]
+    return Construct([
+        *a_end, seg("A-side ME", nx.ME, "me"),
+        seg("selected genomic fragment", "X" * 32, placeholder=True),
+        seg("B-side ME complement", nx.ME_RC, "me"),
+        seg("Tn5 barcode complement", revcomp(TN5_BARCODE), "cbc",
+            feature=feature("cell_tn5","cell_barcode","combinatorial",group="cell_id",part="Tn5")),
+        seg("copied Short SBS region", revcomp(SHORT_SBS), "r2"),
+    ], name="Representative A/B fragment after opening extension")
+
+
+def b_side_landing(precursor, primer_parts, name):
+    """Check a B-side landing without supplying a kit-derived P5 footprint."""
+    site = next(part for part in precursor if part.name == "copied Short SBS region")
+    primer = Construct(primer_parts)
+    annealing = primer.top()[-len(site):]
+    if revcomp(annealing) != site.top:
+        raise ValueError(f"{name} does not match the copied B-side site")
+    scene = Scene()
+    scene.strand("copied B-side site", [site], label="representative A/B B-side sequence")
+    parts = []
+    tail = primer.top()[:-len(site)]
+    if tail:
+        parts.append(Segment("unpaired 5′ tail", tail))
+    parts.append(Segment("primer 3′ arm", annealing))
+    scene.anneal(name, parts, to="copied B-side site", pair=("primer 3′ arm", site.name),
+                 unpaired=("unpaired 5′ tail",), label=name)
+    return scene
 
 
 def primer_landings(lib: Construct | None = None):
@@ -167,8 +198,8 @@ def protocol_graph() -> ProtocolGraph:
                  (tn5,InputRole.CATALYST)),(tagged_b,waste_b))
     same_end=("A/A and B/B fragments stay in the nuclei and later reactions but lack the "
               "bead-primed A end plus SBS-primed B end; no physical separation is represented")
-    graph.discard(waste_a,same_end)
-    graph.discard(waste_b,same_end)
+    graph.mark_terminal(Terminal(waste_a.id,Disposition.UNRESOLVED,same_end))
+    graph.mark_terminal(Terminal(waste_b.id,Disposition.UNRESOLVED,same_end))
     pooled=graph.product("pooled_nuclei","pooled Tn5-pre-indexed nuclei (TMG washes, 40 µm filter)",
                          MaterialKind.MOLECULAR)
     graph.react("pool","Pool the indexed-Tn5 wells",StepKind.POOL,
@@ -182,25 +213,34 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("partition","Partition pooled nuclei into Chromium GEMs (CG000209 Rev D step 2)",
                 StepKind.PARTITION,
                 ((pooled,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(gems,excluded))
-    graph.discard(excluded,"computational exclusion only: empty-GEM and multiplet barcodes are "
-                  "filtered in analysis; their DNA is not physically separated")
+    graph.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,
+        "Empty-GEM and multiplet barcodes are filtered in analysis. Their DNA remains a possible co-carried population."))
     bead=graph.input("bead_oligo","P5-GEM-barcode-s5 gel-bead oligo",MaterialKind.OLIGO,
                      state=tuple(bead_oligo()),inferred=True,source=kit_source)
     short=graph.input("short_sbs","Short SBS B-end primer (Table S8)",MaterialKind.OLIGO,
                       state=tuple(short_sbs()))
     polymerase=graph.input("polymerase","GEM and library PCR polymerase",MaterialKind.CATALYST)
+    filled = filled_ab_reference()
+    filled_view = Scene.duplex(list(filled), label="INFERRED — representative A/B fragment after opening hold")
+    gem_filled = graph.product("gem_filled", "representative filled A/B class within GEM PCR",
+                               MaterialKind.MOLECULAR,state=filled_view,inferred=True)
+    graph.react("gem_gap_fill","INFERRED — fill the selected A/B gaps in the 72 °C 5-minute GEM hold",
+                StepKind.EXTENSION,((gems,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
+                (gem_filled,),source=bench)
+    gem_reference = filled_ab_reference(gem_barcoded=True)
+    gem_view = Scene.duplex(list(gem_reference),label="INFERRED — GEM-barcoded class before sample-index PCR")
     barcoded=graph.product("gem_barcoded","GEM-barcoded A/B tagmentation products",
-                           MaterialKind.MOLECULAR,inferred=True,source=kit_source)
+                           MaterialKind.MOLECULAR,state=gem_view,inferred=True,source=kit_source)
     graph.react("gem_pcr","Copy the GEM barcode and amplify A/B fragments in droplets "
-                "(72 °C 5 min; 98 °C 30 s; 8 × 98 °C 10 s / 59 °C 30 s / 72 °C 1 min)",
+                "(after the opening hold; 98 °C 30 s; 8 × 98 °C 10 s / 59 °C 30 s / 72 °C 1 min)",
                 StepKind.PCR,
-                ((gems,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                ((gem_filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (short,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(barcoded,),
-                geometry=PCRGeometry.unavailable(final_library(),
-                    reason="The stock 10x bead-primer sequence is not published in the defining paper."),
+                geometry=PCRGeometry.unavailable(filled_view,
+                    reason="Short SBS has a checked local match on the filled B end. The stock 10x bead primer and complete GEM PCR geometry remain open."),
                 source=bench)
     cleaned=graph.product("gem_cleaned","recovered GEM-barcoded products",MaterialKind.MOLECULAR,
-                          inferred=True,source=kit_source)
+                          state=gem_view,inferred=True,source=kit_source)
     gem_waste=graph.product("gem_cleanup_waste","emulsion reagents and unrecovered material",
                             MaterialKind.WASTE)
     graph.react("gem_cleanup","Post GEM Incubation Cleanup (CG000209 Rev D step 3)",StepKind.CLEANUP,
@@ -215,9 +255,14 @@ def protocol_graph() -> ProtocolGraph:
                 "(98 °C 45 s; 5 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s; 72 °C 1 min)",StepKind.PCR,
                 ((cleaned,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(final,
-                    reason="The final inner custom regions are published; the P5/GEM end retains the explicit 10x-kit boundary."),
+                geometry=PCRGeometry.unavailable(cleaned.state,
+                    reason="P7.S701 has a checked local match on the copied Short SBS end. The complete kit-side P5 footprint and later products remain open."),
                 source=bench)
+    graph.annotate(DetailView("gem_pcr","Short SBS contact in the A/B precursor",
+        "The printed Short SBS anneals to its filled B-end complement.",state=b_side_landing(filled,short_sbs(),"Short SBS")))
+    graph.annotate(DetailView("library_pcr","P7.S701 contact before sample indexing",
+        "The printed P7.S701 has a paired 3′ arm and a free 5′ tail here.",
+        state=b_side_landing(gem_reference,p7_primer(),"P7.S701")))
     spri=graph.input("size_selection","kit Double Sided Size Selection (CG000209 Rev D step 4.2)",
                      MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
@@ -239,6 +284,6 @@ def protocol_graph() -> ProtocolGraph:
         "tn5me_a","tn5me_b","tn5me_rev","anneal_linkers","tn5","load_tn5",
         "nuclei","tn5_split","tagment_a","tagment_b",
         "pool","gem_loading","partition","bead_oligo","short_sbs","polymerase",
-        "gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select",
+        "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select",
         "library"),source)
     return graph.require_publishable()

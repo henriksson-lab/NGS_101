@@ -5,8 +5,9 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
-from chemdraw import Construct, Scene, Segment, feature
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
+from pcr import PCRGeometry, PrimerExtension
+from protocol_model import role
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
@@ -44,6 +45,17 @@ def filled_fragment(protocol):
     return Construct([*tn5_r1(protocol),_s("genomic insert","XXXXXXXX...XXXXXXXX",placeholder=True),
                       _s("ME'",nx.ME_RC,"me"),_s("s7'",nx.S7_RC,"s7")],
                      name=f"{protocol} gap-filled fragment")
+
+def dsc_bead_extension():
+    """Conditional first copy of the selected s5/s7 end class."""
+    reference = Construct(complement_segments(list(filled_fragment("dscATAC-seq"))),
+                          name="INFERRED dscATAC gap-filled strand carrying terminal s5 complement")
+    primer = Construct([role("bead link and 5′ handle; bases unassigned", inferred=True),
+                        *bead_published_segments()],name="released dscATAC bead oligo")
+    return PrimerExtension(reference,primer,len(nx.S5),
+        "Table 6 prints the bead s5 end. The selected gapped Nextera class must first "
+        "copy through the s5 arm to expose its complement. The 5′ bead arm stays unresolved.")
+
 
 def final_library(protocol):
     inner=[*bead_published_segments()]
@@ -84,7 +96,7 @@ def protocol_graph(protocol):
     tagged = tagment_cells(graph, nuclei, protocol=protocol)
     droplet_library(graph, tagged, protocol=protocol)
     graph.declare_reviewed_scope(("nuclei", "transposome", "tn5", "tagment",
-                                  *DROPLET_SCOPE), SOURCE)
+                                  "droplet_bead_first_copy", *DROPLET_SCOPE), SOURCE)
     return graph.require_publishable()
 
 
@@ -142,14 +154,18 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                        "cleavage chemistry nor the purpose of 85 C.")
     polymerase = graph.input("pcr_polymerase", "kit droplet PCR polymerase (not named in the article)",
                              MaterialKind.CATALYST)
+    bead_extension = None if sci else dsc_bead_extension()
+    selected_reference = None if sci else bead_extension.template
     filled = graph.product("gap_filled_droplets", "droplets with gap-filled tagmented fragments",
                            MaterialKind.MOLECULAR, state=filled_fragment(protocol), inferred=True,
+                           chemical_state=selected_reference,
                            source=METHODS + "; 72 C 5 min before denaturation modelled as Tn5 gap fill (purpose not stated)")
     graph.react("gap_fill", "INFERRED: fill Tn5 9-nt gaps at 72 C 5 min", StepKind.EXTENSION,
                 ((released, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,),
                 source=METHODS)
+    bead_state = tuple(bead_published_segments()) if sci else bead_extension.primer
     bead = graph.input("bead_oligo", "released bead oligo (published 3' portion; 5' arm unpublished)",
-                       MaterialKind.OLIGO, state=tuple(bead_published_segments()), inferred=True,
+                       MaterialKind.OLIGO, state=bead_state, inferred=True,
                        source=SUPP_NOTE + "; 5-prime bead/P5 arm is unpublished")
     index = graph.input("index_primer",
                         "N7xx sample-index primer (P7-i7-s7; Table 6 lists N701-N729, kit 12009360 identity not stated)",
@@ -167,12 +183,32 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                              "s5/s5 (bead primer only) and s7/s7 (index primer only) products",
                              MaterialKind.MOLECULAR, inferred=True,
                              source="Derived from Tn5 end combinations; not reported in the article")
-    graph.react("droplet_pcr", "Bead barcoding and sample indexing PCR in droplets (8 cycles)",
+    if sci:
+        cycle_template = filled
+        cycle_geometry = PCRGeometry.unavailable(
+            final, reason="The custom Read-1 and library-primer bases are unresolved from the checked "
+                          "article, Supplementary Table 6 and Bio-Rad guide.")
+    else:
+        copy = bead_extension.product("INFERRED first bead-primer copy")
+        precursor = Scene()
+        precursor.strand("gap-filled strand",list(bead_extension.template),
+                         label="selected original gap-filled strand")
+        precursor.strand("first bead copy",list(copy),label="first bead copy shown independently")
+        cycle_template = graph.product("first_bead_copy",copy.name,MaterialKind.MOLECULAR,
+                                       state=precursor,chemical_state=copy,inferred=True)
+        graph.react("droplet_bead_first_copy","INFERRED — extend the bead primer within droplet PCR",
+                    StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                                        (polymerase,InputRole.CATALYST)),(cycle_template,),
+                    geometry=bead_extension)
+        cycle_geometry = PCRGeometry.unavailable(
+            precursor, reason="The local bead extension precedes the remaining cycles. Exact bead "
+                              "5′ arm, study-specific index primer and full paired geometry remain unresolved.")
+    graph.react("droplet_pcr", "Bead barcoding and sample indexing PCR in droplets (8 cycles)" if sci else
+                "Bead barcoding and sample indexing within the eight-cycle droplet PCR",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+                ((cycle_template, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (index, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplicons, same_end), source=METHODS, geometry=PCRGeometry.unavailable(
-                    final, reason="The custom Read-1 and library-primer bases are unresolved from the checked article, Supplementary Table 6 and Bio-Rad guide."))
+                (amplicons, same_end), source=METHODS, geometry=cycle_geometry)
     graph.mark_terminal(Terminal("same_end_amplicons", Disposition.UNRESOLVED,
         "Candidate products lacking one of P5/P7; no represented separation removes them, "
         "and they are not expected to form clusters."))

@@ -10,11 +10,38 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import dscatac as D
 import nextera as nx
-from chemdraw import Segment
+from chemdraw import Construct, Scene, Segment, revcomp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
 
 ASSEMBLY = D.SOURCE + " (Methods 'Assembly of indexed Tn5 transposome complexes'; Supplementary Table 6)"
 WELLS = D.SOURCE + " (Methods 'Species mixing controls': 24/48/96-plex wells, pooled and washed without Tn5)"
+
+
+ME_COMPLEMENT_WRITTEN = "/5Phos/CTGTCTCTTATACA/3ddC/"
+ME_COMPLEMENT = "CTGTCTCTTATACA" + "C"
+
+
+def me_complement_parts():
+    return [Segment("complementary 14-base DNA tract", ME_COMPLEMENT[:-1], "me"),
+            Segment("terminal ddC", ME_COMPLEMENT[-1:], "me",
+                    note="Physical 3′ dideoxy-C; no 3′ hydroxyl")]
+
+
+def annealed_adaptor_scene():
+    paired_bases = revcomp(ME_COMPLEMENT)
+    if not nx.ME.endswith(paired_bases):
+        raise ValueError("The complete modified 15-mer must pair at the ME terminus")
+    indexed = D.tn5_r1("dsciATAC-seq")[:-1]
+    sc = Scene()
+    for name, prefix in (("indexed Read 1", indexed), ("Read 2", [Segment("s7",nx.S7,"s7")])):
+        sc.strand(name, [*prefix,
+                         Segment("exposed ME bases",nx.ME[:-len(paired_bases)],"me"),
+                         Segment("paired distal ME",paired_bases,"me")],
+                  label=name + " transferable adaptor")
+        sc.anneal(name+" complement",me_complement_parts(),to=name,
+                  pair=("terminal ddC", "paired distal ME"),
+                  label="non-transfer strand",mod5="p",mod3="ddC")
+    return sc
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -27,25 +54,32 @@ def protocol_graph() -> ProtocolGraph:
     r2 = graph.input("r2_adaptor", "Nextera Read 2 adaptor", MaterialKind.ADAPTER,
                      state=(Segment("s7", nx.S7, "s7"), Segment("ME", nx.ME, "me")), source=ASSEMBLY)
     me_comp = graph.input("me_complement",
-                          "ME-complementary oligo /5Phos/CTGTCTCTTATACA/3ddC/",
-                          MaterialKind.OLIGO, state=(Segment("ME complement", nx.ME_RC[:14], "me"),),
+                          "ME-complementary oligo " + ME_COMPLEMENT_WRITTEN,
+                          MaterialKind.OLIGO, state=Construct(me_complement_parts()),
                           source=ASSEMBLY)
     anneal = graph.input("anneal_condition",
                          "1:1:2 R1:R2:ME-complement, 100 uM in 50 mM NaCl; 85 C, -1 C/min to 20 C, 2 min",
                          MaterialKind.CONDITION, source=ASSEMBLY)
     annealed = graph.product("annealed_adaptors", "annealed indexed s5 and s7 ME duplexes",
-                             MaterialKind.ADAPTER, source=ASSEMBLY)
+                             MaterialKind.ADAPTER, state=annealed_adaptor_scene(), source=ASSEMBLY)
     graph.react("anneal_adaptors", "Anneal each indexed R1 adaptor and the R2 adaptor to the ME complement",
                 StepKind.HYBRIDIZATION,
                 ((r1, InputRole.TEMPLATE), (r2, InputRole.TEMPLATE), (me_comp, InputRole.STRUCTURAL),
                  (anneal, InputRole.CONDITION)), (annealed,), source=ASSEMBLY)
-    tn5 = graph.input("tn5", "purified Tn5 (14.8 uM; adaptors diluted 1:1 in glycerol, mixed 1:1, 30 min RT)",
-                      MaterialKind.CATALYST, source=ASSEMBLY)
+    tn5 = graph.input("tn5", "purified Tn5 (14.8 µM)", MaterialKind.CATALYST, source=ASSEMBLY)
+    load_condition = graph.input("load_condition", "Dilute in glycerol, mix 1:1 with Tn5, 30 min at room temperature",
+                                 MaterialKind.CONDITION, source=ASSEMBLY)
+    loaded = graph.product("loaded_transposome","well-specific indexed Tn5 preparation",
+                           MaterialKind.ADAPTER,state=annealed.state,source=ASSEMBLY)
+    graph.react("load_transposome","Load Tn5 with the annealed indexed adaptors",
+                StepKind.GENERIC,((annealed,InputRole.TEMPLATE),(tn5,InputRole.CATALYST),
+                                  (load_condition,InputRole.CONDITION)),(loaded,),
+                changes_molecule=False,source=ASSEMBLY)
     tagged = graph.product("tagmented_cells", "well-specific Tn5-barcoded tagmented cells",
                            MaterialKind.MOLECULAR, source=WELLS)
-    graph.react("tagment", "Load Tn5 with one indexed adaptor set per well, then tagment that well's cells",
+    graph.react("tagment", "Tagment that well’s cells with its loaded indexed transposome",
                 StepKind.TAGMENTATION,
-                ((nuclei, InputRole.TEMPLATE), (annealed, InputRole.STRUCTURAL),
+                ((nuclei, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,), source=WELLS)
     wash = graph.input("wash_buffer", "tagmentation buffer without Tn5", MaterialKind.SELECTION, source=WELLS)
     pooled = graph.product("pooled_cells", "pooled, washed Tn5-barcoded cells", MaterialKind.MOLECULAR,
@@ -58,5 +92,5 @@ def protocol_graph() -> ProtocolGraph:
     D.droplet_library(graph, pooled, protocol="dsciATAC-seq")
     graph.declare_reviewed_scope((
         "nuclei", "indexed_r1_adaptor", "r2_adaptor", "me_complement", "anneal_condition",
-        "anneal_adaptors", "tn5", "tagment", "wash_buffer", "pool_wash", *D.DROPLET_SCOPE), D.SOURCE)
+        "anneal_adaptors", "tn5", "load_condition", "load_transposome", "tagment", "wash_buffer", "pool_wash", *D.DROPLET_SCOPE), D.SOURCE)
     return graph.require_publishable()

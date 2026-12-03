@@ -320,3 +320,12 @@ authors' own substitute.
 Deferred: 10x CG000209 Rev D (bead oligo, kit SI-PCR P5 primer, cleanup and size
 selection details); Fig. S1c swapping mechanism; brain/pilot/blocking/Phased branches not
 drawn; Decoy dU purpose and blocking-oligo `CTATGATG` remain open.
+
+## B-side PCR footprints
+
+During GEM PCR the opening hold fills the selected A/B reference before
+Short SBS binds the copied B-side region. The later P7.S701 primer pairs
+through its same 3′ region and leaves a free 5′ tail on the GEM-barcoded
+precursor. Exact 10x P5-side stock and whole native PCR footprints remain
+open. Other molecules and barcodes filtered computationally are not assigned
+a physical discard.

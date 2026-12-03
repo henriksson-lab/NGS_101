@@ -4,7 +4,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, complement_segments, feature, revcomp
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 import illumina as il
 from chemdraw import Segment
@@ -116,11 +116,74 @@ def _oligo(name: str, seq: str) -> Construct:
     return Construct([Segment(name, seq)], name=name)
 
 
+def _barcode_pcr_primer() -> Construct:
+    return Construct([
+        Segment("P5 tail", il.P5, "p5"),
+        Segment("five-base barcode", "N" * 5, "cbc", placeholder=True, feature=SAMPLE_BARCODE),
+        Segment("barcode-primer annealing arm", il.TRUSEQ_READ1, "r1"),
+    ], name="barcode PCR primer")
+
+
+def _copied_strand_scene(reference: Construct, *, mod5: str = "") -> Scene:
+    scene = Scene()
+    scene.strand("copy", [replace(segment, inferred=True) for segment in reference],
+                 label=reference.name, mod5=mod5)
+    return scene
+
+
+def _founding_pcr_copies(graph, key, stock, pcr_primer, barcode, polymerase, final):
+    """Trace the two founding copies within one source PCR tube, after denaturation."""
+    copy = stock.state.strands["copy"]
+    template = Construct(copy.segs, name="denatured, adapter-A-linked N9 copy")
+    first = PrimerExtension(
+        template, barcode.state, len(il.TRUSEQ_READ1), template_mod3=copy.mod3,
+        statement="The Table 1 barcode primer pairs to oligo A. P5 and the flexible barcode remain free.")
+    barcode_copy = first.product("barcode-primer-derived opposite strand")
+    denatured = graph.product(
+        key + "_denatured", template.name, MaterialKind.MOLECULAR,
+        state=_copied_strand_scene(template, mod5=copy.mod5),
+        chemical_state=template, inferred=True)
+    heat = graph.input(key + "_heat", "Initial PCR denaturation", MaterialKind.CONDITION)
+    graph.react(key + "_denature", "INFERRED within PCR — denature native ligation product",
+                StepKind.THERMAL_TREATMENT, ((stock, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (denatured,))
+    opposite = graph.product(
+        key + "_opposite", barcode_copy.name, MaterialKind.MOLECULAR,
+        state=_copied_strand_scene(barcode_copy), chemical_state=barcode_copy, inferred=True)
+    graph.react(key + "_barcode_copy", "INFERRED within PCR — barcode primer copies the ligated strand",
+                StepKind.EXTENSION, ((denatured, InputRole.TEMPLATE), (barcode, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)),
+                (opposite,), geometry=first)
+    second = PrimerExtension(
+        barcode_copy, pcr_primer.state, len(PCR_PRIMER),
+        statement="The short PCR primer binds the copied N9 handle on the barcode-primer strand.")
+    completed = second.product("PCR-primer copy in the first representative duplex")
+    if not PrimerExtension.matches_reference(completed, final):
+        raise ValueError("R-ChIP PCR founding copies do not generate the reference library")
+    duplex = Scene.duplex(
+        [replace(segment, inferred=True) for segment in completed],
+        label="representative R-ChIP cycling duplex",
+        unpaired=tuple(segment.name + "'" for segment in completed if segment.is_role_token()))
+    cycling = graph.product(
+        key + "_duplex", "representative founding PCR duplex", MaterialKind.MOLECULAR,
+        state=duplex, chemical_state=completed, inferred=True)
+    graph.react(key + "_handle_copy", "INFERRED within PCR — short primer copies the opposite strand",
+                StepKind.EXTENSION, ((opposite, InputRole.TEMPLATE), (pcr_primer, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)),
+                (cycling,), geometry=second)
+    geometry = PCRGeometry.exact(
+        completed, PCRPrimer("PCR primer", PCR_PRIMER, len(PCR_PRIMER)),
+        PCRPrimer("barcode primer", BARCODE_PRIMER, len(il.TRUSEQ_READ1)),
+        statement="The Table 1 pair faces inward after the founding copies.")
+    reviewed = tuple(key + suffix for suffix in ("_heat", "_denature", "_barcode_copy", "_handle_copy"))
+    return cycling, geometry, reviewed
+
+
 DEFINITION = SimpleNamespace(
     title="R-ChIP — in-vivo R-loop capture with inactive RNASEH1",
     doi="10.1016/j.molcel.2017.10.008", source="Chen et al., Molecular Cell (2017); explicitly selected 2019 reference protocol PMC6604627",
     summary="RNASEH1-bound genomic DNA is recovered by anti-V5 capture. A tailed N9 primer and one-ended adapter ligation preserve strand information.",
-    caveat="The native graph selects the separately labelled 2019 reference implementation. The original2017 study and later2019 protocol differ in fragment/cycle selection; complete version equivalence is not inferred. Native first-copy PCR phase geometry and the captured template's5′ phosphorylation are unresolved. The5nt sample barcode is source-positive; its acquisition is unassigned.")
+    caveat="The native graph selects the separately labelled 2019 reference implementation. The original2017 study and later2019 protocol differ in fragment/cycle selection; complete version equivalence is not inferred. The founding PCR copies are inferred from Table 1 and the covalently ligated strand. The captured template's 5′ phosphorylation remains unresolved. The5nt sample barcode is source-positive; its acquisition is unassigned.")
 
 FINAL_LIBRARY = _rchip_library()
 READ1 = replace(sp.TRUSEQ["R1"], note=(
@@ -209,17 +272,21 @@ def _hybrid_graph(definition, final: Construct) -> ProtocolGraph:
     graph.react('adapter_ligation', 'Ligate the adapter to the dA-tailed end only', StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (tagged,), geometry=rchip_adapter_geometry())
     reviewed.extend(('denaturing_condition', 'denature', 'tailed_n9_primer', 'copy_polymerase', 'random_primer_copy', 'a_tailing_enzyme', 'da_tail', 'illumina_adapter', 'dna_ligase', 'adapter_ligation'))
     forward = graph.input('library_forward_primer', 'PCR primer (Table 1)', MaterialKind.OLIGO, state=_oligo('PCR primer', PCR_PRIMER))
-    reverse_p = graph.input('library_reverse_primer', 'barcode primer (Table 1)', MaterialKind.OLIGO, state=_oligo('barcode primer', BARCODE_PRIMER))
+    reverse_p = graph.input('library_reverse_primer', 'barcode primer (Table 1)', MaterialKind.OLIGO, state=_barcode_pcr_primer())
     pcr_polymerase = graph.input('pcr_polymerase', 'Phusion High-Fidelity DNA polymerase', MaterialKind.CATALYST)
     stock = graph.product('ligation_stock','remaining native ligation stock for finalPCR',MaterialKind.MOLECULAR,state=tagged.state)
     test = graph.product('ligation_test','testPCR0.5µl aliquots',MaterialKind.MOLECULAR,state=tagged.state)
     graph.react('pcr_aliquots','Take source test aliquots; preserve finalPCR stock',StepKind.SPLIT,((tagged,InputRole.TEMPLATE),),(stock,test),changes_molecule=False)
+    test, test_geometry, test_steps = _founding_pcr_copies(graph, 'test', test, forward, reverse_p, pcr_polymerase, final)
+    reviewed.extend(test_steps)
     tested=graph.product('test_pcr_products','test14/16cyclePCR products',MaterialKind.QC,state=final)
-    graph.react('test_pcr','Test source14/16cycles and choose finalcycle count by gel',StepKind.PCR,((test,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse_p,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),(tested,),geometry=PCRGeometry.unavailable(test.state,reason='Native test aliquots retain actual partially duplex ligation geometry; completed endpoint is not a template.'))
+    graph.react('test_pcr','Test source14/16cycles and choose finalcycle count by gel',StepKind.PCR,((test,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse_p,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),(tested,),geometry=test_geometry)
     graph.mark_terminal(Terminal(tested.id,Disposition.QC,'All testPCR mixtures resolved on2%agarose to selectcycle count; subsequent bandfates unassigned.'))
+    stock, library_geometry, library_steps = _founding_pcr_copies(graph, 'production', stock, forward, reverse_p, pcr_polymerase, final)
+    reviewed.extend(library_steps)
     amplified = graph.product('amplified_library', 'amplified R-ChIP library', MaterialKind.MOLECULAR, state=final)
     graph.react('library_pcr', '2019reference: select14/16cycle test,18ifweak; finalPCR at chosen cycle count', StepKind.PCR, ((stock, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse_p, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(tagged.state, reason='The actual incoming ligation product has a5′N9-handle overhang and adapter/template nick status unresolved. Barcode-primer first copying can create the opposite handle; a completed duplex must not be substituted for native first-cycle geometry.'))
+                geometry=library_geometry)
     amplified = _cleanup(graph,'pcr_precipitation',amplified,'glycogen/sodiumacetate/ethanol;−80°C30min;centrifuge/recoverpellet, dissolve20µlloadingbuffer')
     gel = graph.input('gel_isolation', '2019reference2%agarose;140–350bp excision;PureLinkQuickGelExtraction15µlwater', MaterialKind.SELECTION)
     library = graph.product('sequencing_library', definition.title + ' sequencing library', MaterialKind.LIBRARY, state=final)

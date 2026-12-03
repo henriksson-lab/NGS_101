@@ -211,7 +211,11 @@ def protocol_graph():
  atac_pol=g.input("atac_polymerase","10x Amp Mix",MaterialKind.CATALYST)
  atac_amp=g.product("atac_amplified","indexed ATAC amplicons",MaterialKind.MOLECULAR,state=ATAC)
  g.react("atac_pcr","ATAC index PCR: 98°C 45 s; 7 × (98/54/72°C)",StepKind.PCR,((atac_t,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),(atac_r,InputRole.STRUCTURAL),(atac_pol,InputRole.CATALYST)),(atac_amp,),
-     geometry=PCRGeometry.unavailable(atac_t.state,reason="SI-P5-22 is printed in Table 5; the Chromium i7 Multiplex Kit N primer is a vendor reagent whose sequence is not printed (Table 5 calls Tn5ME-s7 'compatible with Nextera i7 primers')."))
+     geometry=PCRGeometry.regional(
+         atac_t.state, p5, reverse_pool="Chromium i7 Multiplex Kit N Set A",
+         reverse_region="Tn5ME-s7 R2N reverse complement",
+         statement="Table 5 gives SI-P5-22 and identifies Tn5ME-s7 as compatible with Nextera i7 primers. "
+                   "The SI-P5-22 footprint uses the inferred bead scaffold. The kit primer register remains open."))
  atac_lib_state,ids=_cleanup(g,"atac_spri","Dual-sided 0.4×/1.2× SPRIselect",atac_amp,"0.4×/1.2× SPRIselect","outside the retained size window",ATAC.name,MaterialKind.LIBRARY,ATAC)
  reviewed+=["atac_forward","atac_reverse","atac_polymerase","atac_pcr","atac_amplified",*ids]
  g.sequence(atac_lib_state,SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"]))

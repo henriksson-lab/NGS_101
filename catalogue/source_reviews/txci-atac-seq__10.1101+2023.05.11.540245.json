@@ -152,6 +152,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (4 transcription checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/13 unresolved/0 contradictory; source guard 4 exact checked (Tn5ME-A, Tn5MErev, Short SBS, P7.S701), 0 failed, Tn5ME-B symbolic barcode input, bead oligo inferred and excluded; Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-480",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "B-side local footprints in GEM and sample-index PCR.",
+      "locations": "Published Genome Biology Methods in PMC10958877, original Table S4/S5/S7/S8 MOESM5; author protocols.io v1 steps 50–52. Bundle oligo scraper run.",
+      "findings": "Short SBS has a checked footprint on the filled incoming A/B class. The later P7.S701 footprint is checked on the actual recovered GEM-barcoded precursor. Computationally excluded barcodes and non-enriching end classes have unresolved physical fates.",
+      "deferred": [
+        "Exact historical bead and P5-side oligos, full native paired PCR geometry and other product fates."
+      ],
+      "verification": "Four source checks, two precursor identity assertions, public local diagrams, pairing lint and diff check passed."
     }
   ]
 }

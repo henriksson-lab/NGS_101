@@ -21,7 +21,7 @@ Defining source: Wang et al., 2019, [doi:10.1016/j.molcel.2019.07.015](https://d
 
 🟢 The source workbook contains 24 T5 and 25 T7 barcode oligos. The schematic draws the exact T5-1 and T7-2 representatives and attaches whitelist feature metadata; it does not render repeated placeholder bases as if they were a published barcode.
 
-🟢 After targeted transfer and gap fill, the first-plate codes sit between their outer and inner connectors at both fragment ends. Indexed PCR adds P5–i5–S5 and S7–i7–P7, making the four-part cellular identity explicit in the completed duplex.
+🟢 After targeted transfer and gap fill, the first-plate codes sit between their outer and inner connectors at both fragment ends. At 72 °C the opposing 9-nt gaps are filled before PCR. The 3′ S5 and S7 ends of the published i5-N501 and i7-N701 primers bind this duplex, and extension adds the flow-cell and second-well index tails. These two published oligos illustrate one index pair from the plate.
 
 ## Reaction conditions (published STAR Methods; round deferred-followup-03)
 

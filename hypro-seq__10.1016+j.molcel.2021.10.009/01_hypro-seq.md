@@ -16,8 +16,20 @@
 
 🟢 RNAcaptureC1beadfactorywashB&W3×,solutionA100mMNaOH50mMNaCl,solutionA+.1%Tween,100mMNaCl,100mMNaCl10mMTris7.5/1mMEDTA/.2%Tween. Resuspend150µl/equalvolumeRNA,4°C2hrotation. Retainbeads, washB&W3×,100µl100mMNaCl/50mMTris7.5/1mMEDTA/1%SDS/**.80µgµlPK50°C45min**;300µlTRIzolLS+80µlchloroform, aqueousRNAclean&concentrator. Do not replaceRNAelution with theMSprotein60µlC1/3mlRIPA/3aliquotworkflow.
 
-🟢 PurifiedbiotinylatedRNAdepletedmaturerRNAbyNEBNextE6350, NEBNextUltraIIDirectionalRNAE7765withbarcodedprimers, qPCRPB71.15-01quantification thenactualindexedlibrarypool/NextSeq50075cycleSE. Corevendoroligos/ligationends/RT/dUTPdetails are unassembled, not inferred from kitname alone. Actual otherindexedlibrarycontributions,selectedpoolaliquots and stockremainders explicit; no forcedequimolaritystatement.
+🟢 PurifiedbiotinylatedRNAdepletedmaturerRNAbyNEBNextE6350, NEBNextUltraIIDirectionalRNAE7765withbarcodedprimers, qPCRPB71.15-01quantification thenactualindexedlibrarypool/NextSeq50075cycleSE. Core adapter oligos, ligation product and index PCR details remain unassembled. Actual otherindexedlibrarycontributions,selectedpoolaliquots and stockremainders explicit; no forcedequimolaritystatement.
 
-🟡 MS/proteinpurification (main626–628) andFISH imaging use separateprotocolbranches/physicalreadouts, not NGSlibraries or additionalcounts. Separateinfusioncontrolprovenance recorded, fullcontrolNGSlibraryworkupoutsidepartialgraph. Deferred: wholeHyProenzymefactory anddirectlylinkedhistoricalvendor/precursororiginals, fullsourcecapture/labelchemistry/endproducts/readlandings. No acceptedabsenceaudit.
+
+🟡 The [E7765 manual, Version 7.0_4/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+provides a conditional reference for the named kit on rRNA-depleted RNA. Its
+overview and §§4.1–4.5 establish random-primed first-strand synthesis,
+dUTP in the opposite DNA strand, bead recovery of the cDNA, and end repair
+with dA-tailing. The modeled end-prepped duplex therefore has a 3′ dA
+overhang at each end. The insert sequence and dU sites remain symbolic,
+and its exact native 5′ modifications are not assigned. The manual
+postdates the experiment. These states illustrate the dated kit workflow
+without assigning a historical reagent revision, adapter family, or index.
+
+
+🟡 MS/proteinpurification (main626–628) andFISH imaging use separateprotocolbranches/physicalreadouts, not NGSlibraries or additionalcounts. Separateinfusioncontrolprovenance recorded, fullcontrolNGSlibraryworkupoutsidepartialgraph. Deferred: wholeHyProenzymefactory andhistorical E6350/E7765 revisions and adapter sources, fullsourcecapture/labelchemistry/endproducts/readlandings. No acceptedabsenceaudit.
 
 The generic source-text guard does not expand the printed `(GA)10` notation. Its sole local exception is checked against the original main descriptor, extracting the source repeat count and confirming the whole20nt expansion and `/3Dig_N/` modification; no bases are substituted.

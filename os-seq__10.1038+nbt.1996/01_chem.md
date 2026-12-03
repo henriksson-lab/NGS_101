@@ -21,3 +21,7 @@ Originals read: associated main Methods68–98 and source explanation34–38; pu
 OSSeq366 uses GAIIx PE40 andOSSeq11k PE60; Read1 reports captured genomic DNA while Read2 derives from the synthetic primer probe. They are not assumed to be two independent genomic ends. Array-synthesized probe production is a separate source option: uracil-primer amplification/excision yields mature capture stocks, but that whole route is not silently inserted into the column-probe graph. Printed U/2-deoxyU/8oxoG and PS/phosphate modifications are preserved in notes; no source-template update is inferred from canonical sequence similarity.
 
 Historical Illumina surface kit/program details, optional sample-index run layout, actual target-panel membership and complete molecular states remain open. No predecessor origin is curated beyond the explicit technology adaptation to source Illumina surface primers; no recipe is inherited. No source absence or full chemical validation is claimed.
+
+## Single-primer library PCR
+
+Published Supplementary Methods p. 4 shows the unindexed duplex after adapter ligation and places Ad_top_FC_capture_A_tail inward at both ends. The model carries this duplex through cleanup and computes both primer landings from one declared oligo species. The genomic insert stays sequence-unknown. Capture and flow-cell read geometry remain open.

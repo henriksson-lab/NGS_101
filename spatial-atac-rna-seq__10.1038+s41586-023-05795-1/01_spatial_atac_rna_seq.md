@@ -69,3 +69,17 @@ Table4 (594–657), first A1/B1 rows and their barcode-family context in Tables5
 protocol supplement or rendered figures. The earlier source reviews remain history.
 Actual study primer/index choices, native gaps and the detailed XT oligos remain
 follow-up questions, without an accepted publication-absence claim.
+
+
+## On-bead RNA-library first PCR extension, 2026-12-03
+
+The original 2023 Methods and Table 4 describe the template-switch oligo,
+the initial denaturation and five on-bead PCR cycles with Primers 1 and 2.
+On a representative switched first strand, Primer 2 pairs to the copied
+template-switch handle across 23 bases. The diagram now shows this first
+extension and its daughter. The original biotinylated strand stays on the
+beads, and the daughter copies the corresponding base without biotin.
+
+The two views belong to the same five-cycle PCR. Complete paired cycling,
+the yield of each molecular class and later exact indexing chemistry remain
+unresolved. The later Nature Protocols preparation was outside this pass.

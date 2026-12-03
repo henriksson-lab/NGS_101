@@ -14,8 +14,8 @@ if have(c,source,label="original published Table S1 oligos"):
     c("complete transferred T5-1 oligo", "".join(s.top for s in M.t5_adapter()),rows["T5-1"])
     c("complete transferred T7-2 oligo", "".join(s.top for s in M.t7_adapter()),rows["T7-2"])
     c("source-modified common ME bottom", "5Phos/"+M.TN5_ME_REV,rows["common annealing primer"])
-    c("i5 PCR endpoint arms",M.il.P5+"TAGATCGC"+M.nx.S5,rows["i5-N501"])
-    c("i7 PCR endpoint arms",M.il.P7+"TCGCCTTA"+M.nx.S7,rows["i7-N701"])
+    c("i5 PCR endpoint arms","".join(s.top for s in M.I5_PARTS),rows["i5-N501"])
+    c("i7 PCR endpoint arms","".join(s.top for s in M.I7_PARTS),rows["i7-N701"])
 geo=Source(bundle/"geo-GSM3705255-self-quick.txt","GEO GSM3705255 sample record (acc.cgi?acc=GSM3705255&targ=self&form=text&view=quick)")
 if have(c,geo,label="author-deposited GEO split cycles"):
     text=geo.path.read_text()

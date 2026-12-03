@@ -214,6 +214,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/11 unresolved/0 contradictory with bead_release MAGIC warning; source guard 0 exact checked, 0 failed (transposome, beads, index and second-PCR primers inferred and excluded); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-dscatac-first-droplet-copy",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Lareau published VOR PDF Methods Droplet library preparation and sequencing; publisher Supplementary Note MOESM1 bead release and annealing description; Supplementary Table 6 MOESM8 Bead structure worksheet showing terminal s5. Bundle scraper rerun.",
+      "findings": "The inferred gap-filled dscATAC representative supplies the s5 complement at the correct physical 3′ end of the selected strand. The bead’s printed 14-base suffix supports a typed first-copy projection; subsequent droplet PCR receives that local daughter.",
+      "deferred": [
+        "Exact bead 5′ arm, original historical kit details and complete paired droplet cycles; distinct indexed dsciATAC graph remains outside this repair."
+      ],
+      "scope": "Original dscATAC common SureCell branch only, no public reads or accepted absence finding.",
+      "verification": "Five direct geometry/chemistry checks and independent dsciATAC regression verification, pages/notes build, pairing lint and source schema check."
     }
   ]
 }

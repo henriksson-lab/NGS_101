@@ -9,7 +9,7 @@ from batch_ngs import seg
 from chemdraw import Construct,MolecularState,Row,Scene,Workflow,duplex_rows,feature,revcomp
 from chromatin_epigenetics import antibody_enzyme_rows
 from tagmentation import loaded_tn5_adapter
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, Terminal
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
@@ -66,17 +66,37 @@ def transferred_fragment():
  return Construct([*t5_adapter(),seg("targeted chromatin fragment","X"*42,placeholder=True),
                    *right_rc],name="gap-filled target-coded fragment")
 
-TRANSFERRED=transferred_fragment()
-FINAL_LIBRARY=Construct([
- seg("P5",il.P5,"p5"),seg("PCR-well i5","J"*8,"cbc",placeholder=True,feature=cb("cobatch_i5","PCR well i5")),seg("S5",nx.S5,"s5"),
- seg("T5 outer connector",T5_OUTER),seg("T5 well barcode",T5_BARCODES[0],"cbc",feature=cb("cobatch_t5","PAT-T5 well")),seg("T5 inner connector",T5_INNER),seg("left mosaic end",nx.ME,"me"),
- seg("targeted chromatin fragment","X"*42,placeholder=True),seg("right mosaic end reverse complement",nx.ME_RC,"me"),
- seg("T7 inner connector reverse complement",revcomp(T7_INNER)),seg("T7 well barcode reverse complement",revcomp(T7_BARCODES[1]),"cbc",feature=cb("cobatch_t7","PAT-T7 well")),seg("T7 outer connector reverse complement",revcomp(T7_OUTER)),seg("S7 reverse complement",nx.S7_RC,"s7"),
- seg("PCR-well i7 reverse complement","I"*8,"cbc",placeholder=True,feature=cb("cobatch_i7","PCR well i7")),seg("P7 reverse complement",il.P7_RC,"p7")],name="CoBATCH library")
+def staggered_fragment():
+ overlap = "shared genomic sequence"
+ left = [*t5_adapter(), seg("genomic 5′ extension", "X" * 9, placeholder=True),
+         seg(overlap, "X" * 24, placeholder=True)]
+ right = [*t7_adapter(), seg("genomic 5′ extension", "x" * 9, placeholder=True),
+          seg(overlap, "x" * 24, placeholder=True)]
+ scene = Scene()
+ scene.strand("T5-tagged strand", left)
+ scene.anneal("T7-tagged strand", right, to="T5-tagged strand", pair=(overlap, overlap))
+ return scene
+
+
+STAGGERED = staggered_fragment()
+GAP_FILLED = transferred_fragment()
+I5_N501 = "TAGATCGC"
+I7_N701 = "TCGCCTTA"
+I5_PARTS = [seg("P5", il.P5, "p5"),
+            seg("PCR-well i5", I5_N501, "cbc", feature=cb("cobatch_i5", "PCR well i5")),
+            seg("S5", nx.S5, "s5")]
+I7_PARTS = [seg("P7", il.P7, "p7"),
+            seg("PCR-well i7", I7_N701, "cbc", feature=cb("cobatch_i7", "PCR well i7")),
+            seg("S7", nx.S7, "s7")]
+FINAL_LIBRARY = Construct([
+    *I5_PARTS[:-1], *GAP_FILLED,
+    seg("PCR-well i7 reverse complement", revcomp(I7_N701), "cbc",
+        feature=I7_PARTS[1].feature),
+    seg("P7 reverse complement", il.P7_RC, "p7")], name="CoBATCH library")
 # Published Table S1 prints adapters and PCR oligos. Adapter subsequences
 # alone do not establish which sequencing primers were physically loaded.
 SEQ_PRIMERS=()
-FINAL_CAPTION="The first plate is encoded beside both mosaic ends; the second plate is read in i5 and i7. Their combination identifies a cell."
+FINAL_CAPTION="This representative duplex uses i5-N501 and i7-N701. The first plate is encoded beside both mosaic ends; the second plate is read in i5 and i7. Their combination identifies a cell."
 SEQUENCING_INTRO="Paired genomic reads map targeted chromatin fragments; index and inline cycles recover the two-round cell identity."
 SEQUENCING_UNAVAILABLE="Published Table S1 establishes the adapter and i5/i7 PCR primer families. The published STAR Methods and Methods S1 do not print the loaded Read 1/Read 2/index sequencing oligos or index-read lengths, so their entry positions are not modelled. This is a bounded-pass observation, not an accepted source-absence claim."
 SEQUENCING_ENDING="The published Methods S1 step 27 and STAR Methods specify paired-end 150-base reads on HiSeq X Ten or NovaSeq 6000. The completed duplex below is assembled from the original published adapter/PCR table; sequencing-entry geometry remains unresolved."
@@ -98,8 +118,8 @@ def oligos(): return (
  f"<b>T5-1</b> — 5′-{''.join(s.top for s in t5_adapter())}-3′",
  f"<b>T7-2</b> — 5′-{''.join(s.top for s in t7_adapter())}-3′",
  f"<b>common annealing primer</b> — 5′-/5Phos/{TN5_ME_REV}-3′",
- f"<b>representative i5 PCR primer</b> — 5′-{il.P5}[8-nt PCR-well i5]{nx.S5}-3′",
- f"<b>representative i7 PCR primer</b> — 5′-{il.P7}[8-nt PCR-well i7]{nx.S7}-3′",
+ f"<b>representative i5 PCR primer</b> — 5′-{il.P5}{I5_N501}{nx.S5}-3′",
+ f"<b>representative i7 PCR primer</b> — 5′-{il.P7}{I7_N701}{nx.S7}-3′",
 )
 
 def workflow():
@@ -111,7 +131,7 @@ def workflow():
           name="First-plate barcoded pA–Tn5",
           note="The representative T5-1 and T7-2 sequences are drawn; the source table supplies the full whitelist.")
  wf.react("Tether through antibody and activate tagmentation (staggered gaps are filled later, at 72 °C in the PCR well)",
-          duplex_rows(TRANSFERRED,label="T5/T7 target-coded fragment"),
+          STAGGERED.rows(),
           name="First-plate-indexed chromatin fragments")
  wf.react("Pool cells, sort 20-25 per second-plate well, lyse with proteinase K (65 °C 5-6 h, 85 °C 15 min), gap-fill and PCR with second-well i5/i7 primers, then pool wells for column and AMPure cleanup",
           duplex_rows(FINAL_LIBRARY,label="four-part CoBATCH library"),
@@ -130,7 +150,7 @@ def protocol_graph():
                           MaterialKind.ADAPTER,state=transposome_strands(),source=TABLE_S1+"; "+ASSEMBLY)
  tn5=graph.input("pa_tn5","protein-A–Tn5 transposase",MaterialKind.CATALYST)
  tagged=graph.product("tagged_fragments","gapped first-plate-indexed chromatin fragments",
-                      MaterialKind.MOLECULAR,state=TRANSFERRED)
+                      MaterialKind.MOLECULAR,state=STAGGERED)
  tagmentation_waste=graph.product("tagmentation_waste","candidate non-library tagmentation products",
                                   MaterialKind.MOLECULAR)
  graph.react("targeted_tagmentation","Tether pA-Tn5 and transfer the T5/T7 well adapters",
@@ -141,7 +161,7 @@ def protocol_graph():
  allocation=graph.input("second_plate_allocation","pool, DAPI-stain, strain and sort 20-25 cells per second-plate well",
                         MaterialKind.SELECTION,source=PUBLISHED)
  allocated=graph.product("allocated_fragments","tagged chromatin assigned to second-plate wells",
-                         MaterialKind.MOLECULAR,state=TRANSFERRED)
+                         MaterialKind.MOLECULAR,state=STAGGERED)
  excluded=graph.product("allocation_loss","cells not sorted into an assayed second-plate well",
                         MaterialKind.WASTE)
  graph.react("redistribute","EDTA-stop, pool cells and sort them into second-plate wells",
@@ -152,7 +172,7 @@ def protocol_graph():
  lysis=graph.input("proteinase_k_lysis","4 µl SDS/proteinase K lysis, 65 °C 5-6 h reverse cross-linking, 85 °C 15 min inactivation, 1 µl 1.8% Triton X-100 quench at 37 °C 1 h",
                    MaterialKind.CONDITION,source=PUBLISHED)
  released=graph.product("released_fragments","released gapped first-plate-indexed fragments",
-                        MaterialKind.MOLECULAR,state=TRANSFERRED)
+                        MaterialKind.MOLECULAR,state=STAGGERED)
  graph.react("release","Lyse, reverse cross-links and release tagmented DNA in the PCR well",
              StepKind.DEPROTEINIZATION,
              ((allocated,InputRole.TEMPLATE),(lysis,InputRole.CONDITION)),(released,),
@@ -160,22 +180,26 @@ def protocol_graph():
  polymerase=graph.input("polymerase","2X KAPA master mix (72 °C gap fill, then PCR)",MaterialKind.CATALYST,
                         source=PUBLISHED)
  filled=graph.product("gap_filled_fragments","gap-filled first-plate-indexed fragments",
-                      MaterialKind.MOLECULAR,state=TRANSFERRED)
+                      MaterialKind.MOLECULAR,state=GAP_FILLED)
  graph.react("gap_fill","Fill the staggered transposase gaps (72 °C, 5 min in the PCR mix)",StepKind.EXTENSION,
              ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,),source=PUBLISHED)
- i5=graph.input("i5_primer","PCR-well i5 primer (Nextera i5-N5xx family)",MaterialKind.OLIGO,
-                state=Construct([seg("P5",il.P5),seg("PCR-well i5","N"*8,feature=cb("cobatch_i5","PCR well i5")),
-                                 seg("S5",nx.S5)]),source=TABLE_S1+", sheet Nextera_index")
- i7=graph.input("i7_primer","PCR-well i7 primer (Nextera i7-N7xx family)",MaterialKind.OLIGO,
-                state=Construct([seg("P7",il.P7),seg("PCR-well i7","N"*8,feature=cb("cobatch_i7","PCR well i7")),
-                                 seg("S7",nx.S7)]),source=TABLE_S1+", sheet Nextera_index")
+ i5=graph.input("i5_primer","PCR-well primer, representative i5-N501",MaterialKind.OLIGO,
+                state=Construct(I5_PARTS),source=TABLE_S1+", sheet Nextera_index")
+ i7=graph.input("i7_primer","PCR-well primer, representative i7-N701",MaterialKind.OLIGO,
+                state=Construct(I7_PARTS),source=TABLE_S1+", sheet Nextera_index")
+ geometry = PCRGeometry.exact(
+     GAP_FILLED,
+     PCRPrimer("i5-N501", "".join(part.top for part in I5_PARTS), len(nx.S5)),
+     PCRPrimer("i7-N701", "".join(part.top for part in I7_PARTS), len(nx.S7)),
+     statement="Published Table S1 primers bind the complementary S5 and S7 sites of the "
+               "gap-filled T5/T7 fragment. The N501 and N701 indexes illustrate one well pair.",
+     amplicon_id="amplified_library")
  amplified=graph.product("amplified_library",FINAL_LIBRARY.name+" (unpurified PCR)",MaterialKind.MOLECULAR,
                          state=FINAL_LIBRARY)
  graph.react("second_well_pcr","Amplify 98 °C 45 s, then 10-18 cycles of 98 °C 15 s / 63 °C 30 s / 72 °C 1 min, final 72 °C 5 min, adding the second-well i5/i7 identities",StepKind.PCR,
              ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-             geometry=PCRGeometry.unavailable(
-                 FINAL_LIBRARY,reason="The source establishes the indexed PCR ends, but the page does not model exact primer annealing geometry."),
+             geometry=geometry,
              source=PUBLISHED)
  column=graph.input("tiangen_column","combine all wells and purify on a TIANGEN DNA purification column (50 µl elution)",
                     MaterialKind.SELECTION,source=METHODS_S1)

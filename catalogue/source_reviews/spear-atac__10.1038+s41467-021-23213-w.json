@@ -52,10 +52,15 @@
     {
       "id": "tenx",
       "role": "vendor",
-      "locator": "Original 10x Single Cell ATAC kit guide generation used by Spear-ATAC",
-      "availability": "unavailable",
+      "locator": "10x Genomics CG000168 Rev A user guide, PN-1000110; CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact historical guide and bead member set not independently matched/read."
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "CG000168 Rev A title page, Barcoding in GEMs and Appendix Steps 2.5 and 4.1",
+        "finding": "Guide matches the article kit and prints gel-bead and SI-PCR oligos and the single-stranded genomic ATAC copy."
+      }
     },
     {
       "id": "supp_data_8",
@@ -93,7 +98,7 @@
       "evidence": "Supplementary Data 8 gives the five custom primers verbatim and they are now checked against the source text, but the 10x scATAC v1 bead/index oligos and the pSP618 (GenBank MW852482) vector interior remain unread, so no absence claim is made."
     }
   ],
-  "conclusion": "Supplementary Data 8 supplies the complete custom primer set and Supplementary Note 3 the enrichment order; the vector interior (pSP618 / MW852482) and the 10x scATAC v1 vendor oligos remain unread, so the architecture claim stays blocked.",
+  "conclusion": "The article, custom oligo supplement and delegated 10x v1 guide support the representative genomic GEM copying path and guide-associated co-amplification. The pSP618 vector interior and precise guide precursors remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-19",
@@ -112,6 +117,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation and no accepted missing-information claim.",
       "verification": "selftest passes (construction only, 0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/2 conditional/11 unresolved/0 contradictory; source guard 4 exact oligos checked (oSP1735, oSP2053, oSP1594, indexed P7), 0 failed, 4 vendor inputs without exact states; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-gem-copy",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published PMC8137922 JATS lines 44–46 and 104–106; Supplementary Data 8 MOESM11 rows 7–11; CG000168 Rev A title page, Barcoding in GEMs lines 808–839 and Appendix Steps 2.5 and 4.1 lines 3360–3421.",
+      "oligo_scraper": "Ran the defining bundle scraper; checked oSP1735 in Supplementary Data 8 and the gel-bead and index primer sequences in the vendor appendix.",
+      "findings": "The authors explicitly describe linear genomic ATAC copying and simultaneous exponential guide-associated amplification in the same GEMs. The delegated guide confirms the gel-bead primer and single-stranded genomic product before sample indexing. The graph derives that product from the exact primer footprint and keeps the oSP1735-associated class explicit alongside it.",
+      "scope": "Representative genomic GEM strand. Gap-fill order is derived.",
+      "deferred": [
+        "Versioned pSP618 vector and exact guide-associated GEM product boundaries."
+      ],
+      "verification": "Graph construction, page, pairing lint, source guard, review schema and diff whitespace."
     }
   ]
 }

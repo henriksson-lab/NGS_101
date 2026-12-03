@@ -62,3 +62,10 @@ Inspected: Published PMC6214962 JATS202–226.
 Added overnight65°C reverse crosslinking,80°C/10min proteinase-K inactivation and20-cycle PCR labels. Source confirms75-base paired genomic reads. Candidate Tn5 products no longer presumed physically discarded.
 
 Deferred: Published supplementary oligos, precise index-read mask, gel recovery stages;25mM primer stock wording not assigned a corrected value. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Representative filled PCR precursor
+
+The 72 °C opening hold acts on the tagmented fragment before cycling. The
+source-linked Buenrostro Table 1 Ad1.1 and Ad2.1 examples have 24- and
+22-base 3′ footprints on the filled class. The model checks these
+comparator sites. It leaves the actual wells and selected oligos open.

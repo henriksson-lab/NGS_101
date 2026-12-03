@@ -4,7 +4,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -18,6 +18,20 @@ def tagmented_scene():
  sc=Scene(); sc.strand("top",top,label="fixed nuclear DNA"); sc.anneal("bottom",bot,to="top",pair=("genomic core'","genomic core"),label="fixed nuclear DNA")
  sc.anneal("left ME bottom",[inferred("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p")
  sc.anneal("right ME bottom",[inferred("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p",above=True); return sc
+
+AD1_REFERENCE = "AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTAT"
+AD2_REFERENCE = "CAAGCAGAAGACGGCATACGAGATTCGCCTTAGTCTCGTGGGCTCGGAGATGTG"
+AD1_FOOTPRINT = len(nx.S5) + len("AGATGTGTAT")
+AD2_FOOTPRINT = len(nx.S7) + len("AGATGTG")
+
+
+def gap_filled_reference():
+    return Construct([
+        inferred("copied s5",nx.S5,"s5"), inferred("left ME",nx.ME,"me"),
+        seg("selected genomic insert","X"*(24+2*nx.TAGMENTATION_GAP),placeholder=True),
+        inferred("right ME complement",nx.ME_RC,"me"), inferred("copied s7 complement",nx.S7_RC,"s7"),
+    ],name="Representative filled Pi-ATAC precursor")
+
 
 SEQ_PRIMERS=tuple(sp.NEXTERA[k] for k in ("R1","I1","I2","R2"))
 def final_library(insert_nt=34):
@@ -52,31 +66,36 @@ def protocol_graph():
               (tn5,InputRole.CATALYST)),(tagged,twaste))
  graph.mark_terminal(Terminal(twaste.id,Disposition.UNRESOLVED,"Amplification eligibility is not a demonstrated physical discard of candidate insertion products."))
  sorter=graph.input("index_sort","one-cell-per-indexed-well FACS rule",MaterialKind.SELECTION)
- wells=graph.product("single_cell_wells","one protein-profiled cell per indexed well",MaterialKind.MOLECULAR)
+ wells=graph.product("single_cell_wells","one protein-profiled cell per indexed well",MaterialKind.MOLECULAR,state=tagged.state)
  excluded=graph.product("excluded_events","empty wells and multiplet events",MaterialKind.WASTE)
  graph.react("sort","Record protein fluorescence and index-sort one cell per well",StepKind.SELECTION,
              ((tagged,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
  graph.discard(excluded,"empty and multiplet sorting events are excluded")
  proteinase=graph.input("proteinase_k","proteinase K reverse-crosslink reagent",MaterialKind.CATALYST)
- released=graph.product("released_fragments","reverse-crosslinked tagmented fragments",MaterialKind.MOLECULAR)
+ released=graph.product("released_fragments","reverse-crosslinked tagmented fragments",MaterialKind.MOLECULAR,state=wells.state)
  graph.react("reverse_crosslinks","Reverse crosslinks overnight at65°C; inactivate proteinase K at80°C for10min",StepKind.DEPROTEINIZATION,
              ((wells,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),(released,))
  gap_pol=graph.input("gap_fill_polymerase","gap-fill and PCR polymerase",MaterialKind.CATALYST)
- filled=graph.product("gap_filled","gap-filled tagmented fragments",MaterialKind.MOLECULAR)
- graph.react("gap_fill","Fill transposition gaps",StepKind.EXTENSION,
+ filled_body=gap_filled_reference()
+ filled=graph.product("gap_filled","representative gap-filled tagmented fragment",MaterialKind.MOLECULAR,
+                      state=Scene.duplex(list(filled_body)),chemical_state=filled_body,inferred=True)
+ graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
              ((released,InputRole.TEMPLATE),(gap_pol,InputRole.CATALYST)),(filled,))
  i5=graph.input("i5_primer","well-specific i5 barcoding primer",MaterialKind.OLIGO,
                 inferred=True,source=inferred_source)
  i7=graph.input("i7_primer","well-specific i7 barcoding primer",MaterialKind.OLIGO,
                 inferred=True,source=inferred_source)
- final=final_library()
+ final=final_library(insert_nt=24+2*nx.TAGMENTATION_GAP)
+ geometry=PCRGeometry.exact(filled_body,
+     PCRPrimer("Buenrostro Ad1.1 reference",AD1_REFERENCE,anneal_nt=AD1_FOOTPRINT,inferred=True),
+     PCRPrimer("Buenrostro Ad2.1 reference",AD2_REFERENCE,anneal_nt=AD2_FOOTPRINT,inferred=True),
+     statement="The cited predecessor oligos give two compatible inward footprints on this filled class. The physical primers and well assignments in Pi-ATAC remain unassigned.")
  library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                        inferred=True,source=inferred_source)
  graph.react("indexed_pcr","Amplify with well-specific barcoding primers: 20 cycles",StepKind.PCR,
              ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(library,),
-             geometry=PCRGeometry.unavailable(final,
-                 reason="The paper reports 96 x 90 primer combinations but not their well-to-primer assignments; the cited predecessor prints related Ad1/Ad2 primer families."))
+             geometry=geometry)
  graph.sequence(library,SequencingPlan(
      library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
      read_lengths={"Read 1":75,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":75},

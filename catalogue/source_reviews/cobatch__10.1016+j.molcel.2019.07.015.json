@@ -293,6 +293,20 @@
       ],
       "verification": "Applicable protocol suite, page build, source guard and scoped chemistry passed (zero contradictions); review schema passed. Shared 1275 and source fetcher 226 checks pass. Whole-site verification is recorded in HANDOVER-REVIEW.md.",
       "documents": 0
+    },
+    {
+      "round": "2026-12-03-cobatch-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published mmc7 STAR Methods lines 1505–1512; published mmc6 Methods S1 step 23 lines 81–101; published mmc2 Table S1 sheets PA-Tn5_barcodes and Nextera_index, rows T5-1, T7-2, i5-N501 and i7-N701.",
+      "oligo_scraper": "Ran the source bundle scraper and verified the primer arm strings in Methods S1 and the named exact oligos in the published workbook.",
+      "findings": "The KAPA hold is distinct from cycling. The representative T5/T7 fragment has opposed staggered gaps before the hold; the gap-filled duplex binds exact i5-N501 and i7-N701 primers at S5 and S7 and gives the representative second-well-indexed library.",
+      "scope": "Representative T5/T7 route only. N501/N701 illustrate the PCR family.",
+      "deferred": [
+        "Other end classes and loaded sequencing geometry remain as recorded."
+      ],
+      "verification": "Protocol suite, page and pairing lint, source guard and source-review schema."
     }
   ]
 }

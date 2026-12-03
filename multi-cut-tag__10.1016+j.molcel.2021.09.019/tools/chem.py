@@ -21,11 +21,9 @@ from protocol_model import molecule, role
 TITLE = "Multi-CUT&Tag — antibody-coded targeted transposition"
 NOTES = "01_multi-cut-tag.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1016/j.molcel.2021.09.019">'
-          'Gopalan et al., <i>Molecular Cell</i> (2021)</a>, STAR Methods. Oligo sequences '
-          'are from Supplemental Table 1 of the <a href="https://doi.org/10.1101/2021.04.27.441642">'
-          'bioRxiv preprint</a>, because the published Table S1 (PMC supplement '
-          'NIHMS1743381-supplement-2.pdf) could not be retrieved; the published Methods name the '
-          'same A/B oligo series and custom primers.')
+          'Gopalan et al., <i>Molecular Cell</i> (2021)</a>, STAR Methods and '
+          '<a href="https://ars.els-cdn.com/content/image/1-s2.0-S109727652100753X-mmc1.pdf">'
+          'published Table S1</a>.')
 SUMMARY = ("Each antibody is coupled to pA–Tn5 loaded with a distinct eight-base adapter "
            "code. Both ends of every chromatin fragment consequently report which "
            "antibody-targeted transposomes made it.")
@@ -102,7 +100,23 @@ def transferred_fragment() -> Construct:
                      name="gap-filled antibody-coded fragment")
 
 
-TRANSFERRED = transferred_fragment()
+def staggered_fragment() -> Scene:
+    """The two genomic 3′ ends stop nine bases short before gap filling."""
+    overlap = "shared genomic sequence"
+    genomic_gap = "genomic 5′ extension"
+    strand_a = [*adapter_a(), seg(genomic_gap, "X" * 9, placeholder=True),
+                seg(overlap, "X" * 18, placeholder=True)]
+    strand_b = [*adapter_b(), seg(genomic_gap, "x" * 9, placeholder=True),
+                seg(overlap, "x" * 18, placeholder=True)]
+    scene = Scene()
+    scene.strand("A-tagged strand", strand_a)
+    scene.anneal("B-tagged strand", strand_b, to="A-tagged strand",
+                 pair=(overlap, overlap))
+    return scene
+
+
+STAGGERED = staggered_fragment()
+GAP_FILLED = transferred_fragment()
 
 
 def _final_library() -> Construct:
@@ -110,7 +124,7 @@ def _final_library() -> Construct:
         seg("P5", il.P5, "p5", inferred=True),
         seg("i5", "J" * 8, "cbc", placeholder=True, inferred=True,
             feature=feature("sample_index_i5", "sample_index", "unknown")),
-        *list(TRANSFERRED),
+        *list(GAP_FILLED),
         seg("i7 reverse complement", "I" * 8, "cbc", placeholder=True, inferred=True,
             feature=feature("sample_index_i7", "sample_index", "unknown")),
         seg("P7 reverse complement", il.P7_RC, "p7", inferred=True),
@@ -213,16 +227,16 @@ def protocol_graph():
     magnesium = graph.input("magnesium", "10 mM MgCl2 in Dig-med buffer, 37 °C 1 h",
                             MaterialKind.CONDITION)
     tagged = graph.product("target_coded_fragments", "tagmented antibody-coded fragments "
-                           "(9-nt gaps unfilled)", MaterialKind.MOLECULAR, state=TRANSFERRED)
+                           "(9-nt gaps unfilled)", MaterialKind.MOLECULAR, state=STAGGERED)
     graph.react("tagment", "Transfer antibody-coded adapters at target-proximal chromatin",
                 StepKind.TAGMENTATION,
                 ((targeted, InputRole.TEMPLATE), (complexes, InputRole.STRUCTURAL),
                  (pa_tn5, InputRole.CATALYST), (magnesium, InputRole.CONDITION)),
                 (tagged,))
     bulk = graph.product("bulk_branch", "bulk tagmented fragments",
-                         MaterialKind.MOLECULAR, state=TRANSFERRED)
+                         MaterialKind.MOLECULAR, state=STAGGERED)
     single_cell = graph.product("single_cell_branch", "single-cell tagmentation reaction",
-                                MaterialKind.MOLECULAR, state=TRANSFERRED)
+                                MaterialKind.MOLECULAR, state=STAGGERED)
     graph.react("split_branches", "Bulk and single-cell experiments are separate preparations",
                 StepKind.SPLIT, ((tagged, InputRole.TEMPLATE),), (bulk, single_cell),
                 changes_molecule=False)
@@ -230,7 +244,7 @@ def protocol_graph():
     extraction = graph.input("stop_extract", "EDTA/SDS/proteinase K 55 °C 1 h; phenol:chloroform, "
                              "ethanol precipitation", MaterialKind.SELECTION)
     extracted = graph.product("extracted_dna", "extracted tagmented DNA", MaterialKind.MOLECULAR,
-                              state=TRANSFERRED)
+                              state=STAGGERED)
     protein_waste = graph.product("extraction_waste", "digested protein, beads and phases",
                                   MaterialKind.WASTE)
     graph.react("extract_dna", "Stop tagmentation and extract DNA", StepKind.EXTRACTION,
@@ -239,19 +253,19 @@ def protocol_graph():
     graph.discard(protein_waste, "phenol phase and supernatants are discarded")
     hifi = graph.input("nebnext_hifi", "NEBNext HiFi 2x PCR Master Mix", MaterialKind.CATALYST)
     filled = graph.product("gap_filled", "gap-filled antibody-coded fragments",
-                           MaterialKind.MOLECULAR, state=TRANSFERRED)
+                           MaterialKind.MOLECULAR, state=GAP_FILLED)
     graph.react("gap_fill", "Fill the 9-nt Tn5 gaps: 72 °C 5 min in the PCR mix", StepKind.EXTENSION,
                 ((extracted, InputRole.TEMPLATE), (hifi, InputRole.CATALYST)), (filled,))
     bulk_forward = graph.input(
         "bulk_forward", "barcoded i5 PCR primer (sequence not in inspected sources)",
         MaterialKind.OLIGO, inferred=True,
-        source="STAR Methods name barcoded i5/i7 primers; preprint Table S1 lists none and the "
-               "published Table S1 was not retrievable")
+        source="Published STAR Methods name the bulk PCR primers. Published Table S1 lists loading "
+               "and sequencing oligos.")
     bulk_reverse = graph.input(
         "bulk_reverse", "barcoded i7 PCR primer (sequence not in inspected sources)",
         MaterialKind.OLIGO, inferred=True,
-        source="STAR Methods name barcoded i5/i7 primers; preprint Table S1 lists none and the "
-               "published Table S1 was not retrievable")
+        source="Published STAR Methods name the bulk PCR primers. Published Table S1 lists loading "
+               "and sequencing oligos.")
     amplified = graph.product("bulk_amplified", FINAL_LIBRARY.name + " (in PCR mix)",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("bulk_pcr", "INFERRED — barcoded i5/i7 primer arms not printed; PCR: 98 °C 30 s; 17 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min",
@@ -259,7 +273,7 @@ def protocol_graph():
                 ((filled, InputRole.TEMPLATE), (bulk_forward, InputRole.STRUCTURAL),
                  (bulk_reverse, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    TRANSFERRED,
+                    GAP_FILLED,
                     reason="The barcoded i5/i7 amplification primers are not printed in the inspected "
                            "sources; the P5/i5 and i7/P7 arms are inferred from the custom index primers."))
     ampure = graph.input("ampure_bulk", "1.1x AMPure XP, two 80% ethanol washes", MaterialKind.SELECTION)
@@ -318,7 +332,7 @@ def protocol_graph():
                  (sc_reverse, InputRole.STRUCTURAL),
                  (sc_pcr_polymerase, InputRole.CATALYST)), (sc_amplified,),
                 geometry=PCRGeometry.unavailable(
-                    TRANSFERRED,
+                    gem_clean.state,
                     reason="The paper uses the 10x scATAC workflow. Its CG000209 guide prints the invariant gel-bead and SI-PCR arms; this graph has not yet assembled the kit's variable barcode and index choices."))
     double_select = graph.input("ampure_double", "AMPure XP double size selection (vendor protocol)",
                                 MaterialKind.SELECTION)

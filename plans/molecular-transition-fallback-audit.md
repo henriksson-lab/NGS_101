@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 479 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 460, and the original first 40 entries all
+Status: 500 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 480, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -395,6 +395,20 @@ pools, check one source-supported product class and keep its remaining
 companion classes explicit. For inaccessible defining sources, record the
 actual text or figure retrieved and the unresolved source dependency before
 moving to an independent protocol.
+
+The [480 checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-460.tsv)
+was pushed as `9e5178b6`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47194773426)
+passed while the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-480.tsv) was underway.
+
+Include the G4access notes-only evidence summary in catalogue/ours.tsv
+when publishing this batch. The row stays at notes status.
+
+For modified or branched precursors, preserve the incoming state in the
+fallback and show any verified local primer pairing directly. A footprint
+can be checked on a spacer-bearing template while polymerase traversal
+and the companion primer remain open. Use a single checked duplex where the source
+establishes both occupied ends. Keep local inferred intervals separate
+when their linkage on one molecule is still open.
 
 ## Rolling catalogue audit
 

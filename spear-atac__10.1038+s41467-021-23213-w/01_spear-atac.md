@@ -21,6 +21,13 @@ adapter plus a 25-nt sgRNA-specific 3′ half (printed lowercase in the source).
 `CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTG` — note that it stops after
 the first 22 bases of TruSeq Read 2, which the model now reproduces (an earlier model
 version used the full 34-base Read 2 sequence).
+🟢 The delegated 10x v1 reagent guide CG000168 Rev A (PN-1000110), Appendix Step 2.5,
+prints the P5–16-nt-cell-barcode–S5 bead oligo and the single-stranded genomic ATAC
+copy. Pierce et al. use the same GEM incubation for linear genomic ATAC copying
+and exponential guide-associated amplification. The diagram shows one genomic
+ATAC copy and records the guide-associated products alongside it.
+🟡 Gap filling is placed before the first full-length copy as a molecular inference.
+
 🟢 `oSP1735`: `gctacattttacatgataggcttgg` — 1.2 µL of 50 µM is spiked into the 10x GEM
 master mix, and GEM PCR1 is run for 15 instead of 12 cycles. These are the only two
 modifications to the 10x scATAC v1 kit (PN-1000110).
