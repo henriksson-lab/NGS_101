@@ -1,14 +1,70 @@
 {
   "dir": "dna-microscopy__10.1016+j.cell.2019.05.019",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
+    {
+      "id": "published_main",
+      "role": "defining",
+      "locator": "https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e2–e4 (In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1D (PDF page 25). Published PDF text conversion lines 256–282 and 1098–1189; two sequencing primer scraper hits verified in Sequencing. This PDF contains Supplemental Figures S1–S6. The separate oligo tables still need review."
+    },
+    {
+      "id": "published_table_s1",
+      "role": "supplement",
+      "locator": "j.cell.2019.05.019_mmc1.pdf (Table S1, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Fourplex RT ultramers and read lengths for samples 1–3; caption defines case and read orientation."
+    },
+    {
+      "id": "published_table_s2",
+      "role": "supplement",
+      "locator": "j.cell.2019.05.019_mmc2.pdf (Table S2, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Fourplex amplification and recovery PCR oligos; full PDF table inspected visually for the listed primer names, 5′ acrydite and 3′ phosphate."
+    },
+    {
+      "id": "published_table_s3",
+      "role": "supplement",
+      "locator": "j.cell.2019.05.019_mmc3.pdf (Table S3, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Read and retained UMI/UEI counts; statistical output."
+    },
+    {
+      "id": "published_table_s4",
+      "role": "supplement",
+      "locator": "j.cell.2019.05.019_mmc4.pdf (Table S4, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "False-positive rate estimates; statistical output."
+    },
+    {
+      "id": "published_table_s5",
+      "role": "supplement",
+      "locator": "j.cell.2019.05.019_mmc5.pdf (Table S5, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "24-plex RT ultramers and run lengths for samples 4–5; caption defines case and read orientation."
+    },
+    {
+      "id": "published_table_s6",
+      "role": "supplement",
+      "locator": "j.cell.2019.05.019_mmc6.pdf (Table S6, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "24-plex PCR primer list and caption; checked OE modifications and Lbs12 label."
+    },
     {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6697087.1/PMC6697087.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated author manuscript overview90–94, in-situ/library/sequencing/UMI-UEI Methods210–248, references539/547; main JATS supplement-link identity metadata only."
+      "inspection_scope": "Historical associated author manuscript review: overview90–94, in-situ/library/sequencing/UMI-UEI Methods210–248, references539/547; main JATS supplement-link identity metadata only."
     },
     {
       "id": "linked_si_1",
@@ -126,12 +182,12 @@
   ],
   "linked_information": {
     "result": "blocked",
-    "notes": "Actual TablesS1/S2 fourplex and S5/S6 24plex, exact linked PDF identity mapping; directly cited overlap-extension/interference and hydrogel originals. Scoped component/adaptation evidence is in notes. No recursive follow-up or whole-recipe inheritance."
+    "notes": "The publisher Tables S1–S6 are now identified by printed captions and read in the stated scope. Unavailable NIHMS links below the publisher sources record the historical manuscript fetch route. Directly cited overlap-extension/interference and hydrogel originals remain deferred."
   },
   "missing_claims": [],
   "pending_sources": [
-    "Actual TablesS1/S2 fourplex and S5/S6 24plex, exact linked PDF identity mapping; directly cited overlap-extension/interference and hydrogel originals",
-    "Unreviewed remaining sections and final-main comparison where explicitly operating from AM"
+    "Directly cited Turchaninova et al. overlap-extension/interference and Xu et al. hydrogel originals",
+    "Unreviewed sections and historical kit documentation"
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round23",
