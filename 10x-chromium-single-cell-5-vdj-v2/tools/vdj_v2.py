@@ -9,6 +9,7 @@ sys.path[:0] = [str(HERE.parents[1] / "10x-chromium-single-cell-5-vdj" / "tools"
 from vdj_common import CDNA_FORWARD, CDNA_REVERSE, VDJ_FORWARD, VDJChemistry
 from chemdraw import Construct, Segment
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 
@@ -127,8 +128,13 @@ def protocol_graph() -> ProtocolGraph:
     g.react("fragment","Fragment nested V(D)J amplicons",StepKind.FRAGMENTATION,
             ((inner,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     end_mix=g.input("end_mix","Fragmentation Enzyme/Buffer end repair and A-tailing",MaterialKind.CATALYST)
+    representative = Construct(
+        [*list(inner.state)[:5], role("variable V(D)J fragment")],
+        name="Representative barcode-bearing V(D)J fragment")
     tailed=g.product("tailed","end-repaired dA-tailed V(D)J fragments",
-                     MaterialKind.MOLECULAR)
+                     MaterialKind.MOLECULAR, state=dA_tailed_scene(
+                         EndPreparedDuplex(representative, five_prime_phosphate=False)))
+
     g.react("end_prep","End-repair and dA-tail V(D)J fragments",StepKind.END_REPAIR,
             ((fragments,InputRole.TEMPLATE),(end_mix,InputRole.CATALYST)),(tailed,))
     adapter=g.input("read2_adapter","Adaptor Oligos PN-2000094",MaterialKind.ADAPTER,
@@ -143,11 +149,27 @@ def protocol_graph() -> ProtocolGraph:
                 statement=APPENDIX+", Protocol Step 4.2 prints the 33-nt top strand paired over 12 nt by 3'-TCTAGCCTTCTCG-5', leaving a single 3'-T; 5' phosphorylation is not stated."))
     reviewed.extend(("fragmentase","fragment","end_mix","end_prep",
                      "read2_adapter","ligase","ligate"))
-    library=_pcr(g,"index_pcr",adapted,CHEM.final_library(),reviewed,
+    def spri(ident, material, label, kind):
+        beads = g.input(ident + "_beads", "0.8X SPRIselect", MaterialKind.SELECTION)
+        retained = g.product(ident + "_retained", label, kind, state=material.state)
+        waste = g.product(ident + "_waste", "Removed supernatant and ethanol washes",
+                          MaterialKind.WASTE)
+        g.react(ident, label, StepKind.CLEANUP,
+                ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (retained, waste))
+        g.discard(waste, "Excluded by the guide's physical cleanup.")
+        reviewed.extend((beads.id, ident))
+        return retained
+
+    adapted = spri("ligation_spri", adapted, "Retain the 30 µl adapter-ligated eluate",
+                   MaterialKind.MOLECULAR)
+    indexed=_pcr(g,"index_pcr",adapted,CHEM.final_library(),reviewed,
                  label="Select the barcode-bearing fragment by dual-index PCR (Step 4.4)",
                  forward=("Dual Index Kit TT Set A forward (P5–i5–Partial Read 1)",_oligo("TT forward",CHEM.index_p5_segments())),
                  reverse=("Dual Index Kit TT Set A reverse (P7–i7–Partial Read 2)",_oligo("TT reverse",CHEM.index_p7_segments())),
-                 polymerase="Amp Mix",geometry=CHEM.index_pcr(),kind=MaterialKind.LIBRARY)
+                 polymerase="Amp Mix",geometry=CHEM.index_pcr())
+    library = spri("index_spri", indexed, "Retain the 35 µl indexed library eluate",
+                   MaterialKind.LIBRARY)
     lengths={"Read 1":26 if CHEM.umi_nt==10 else 28,
              "Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}
     g.sequence(library,SequencingPlan(library=CHEM.final_library(),

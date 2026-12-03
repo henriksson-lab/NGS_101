@@ -282,17 +282,50 @@ def protocol_graph() -> ProtocolGraph:
                  MaterialKind.OLIGO, state=AD2_1)
     pol = g.input("pcr_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix",
                   MaterialKind.CATALYST)
-    amplified = g.product("amplified", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
-    g.react("library_pcr", "72 °C 5 min gap fill, 5 cycles, then qPCR-determined extra cycles",
-            StepKind.PCR, ((purified, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-            (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amplified,),
+    filled = g.product("gap_filled", "Representative filled spatial ATAC fragment",
+                       MaterialKind.MOLECULAR, state=purified.state, inferred=True)
+    g.react("gap_fill", "Fill the tagged ends at 72 °C for 5 min", StepKind.EXTENSION,
+            ((purified, InputRole.TEMPLATE), (pol, InputRole.CATALYST)), (filled,))
+    forward, reverse = PCRPrimer("New-P5-SMART", NEW_P5_SMART), PCRPrimer("Ad2.1", AD2_1)
+    preamp = g.product("preamp", "Five-cycle indexed product", MaterialKind.MOLECULAR,
+                      state=FINAL_LIBRARY)
+    g.react("library_pcr", "Amplify the spatially barcoded DNA for five cycles", StepKind.PCR,
+            ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+             (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (preamp,),
             geometry=PCRGeometry.exact(
-                ab_barcoded_fragment(), PCRPrimer("New-P5-SMART", NEW_P5_SMART),
-                PCRPrimer("Ad2.1", AD2_1),
-                statement="New-P5-SMART ends in the custom Read 1 site carried by barcode B; "
-                          "Ad2 ends in S7 plus the first bases of the Tn5ME-B mosaic end. "
-                          "The 72 °C step fills the Tn5 gaps before cycling."))
+                filled.state, forward, reverse,
+                statement="New-P5-SMART contacts the site carried by barcode B. "
+                          "Ad2 contacts S7 and the adjoining mosaic-end interval."))
+    assay_input = g.product("assay_input", "Withdrawn 5 µl analytical aliquot",
+                            MaterialKind.MOLECULAR, state=preamp.state)
+    production = g.product("production", "Retained 45 µl production reaction",
+                           MaterialKind.MOLECULAR, state=preamp.state)
+    g.react("split_qpcr", "Separate the analytical aliquot from the production reaction",
+            StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (assay_input, production))
+    qpcr_p5 = g.input("qpcr_p5", "Fresh analytical New-P5 primer", MaterialKind.OLIGO,
+                      state=p5.state, inferred=True)
+    qpcr_p7 = g.input("qpcr_p7", "Fresh analytical Ad2 primer", MaterialKind.OLIGO,
+                      state=p7.state, inferred=True)
+    qpcr_mix = g.input("qpcr_mix", "Fresh analytical NEBNext Master Mix", MaterialKind.CATALYST)
+    dye = g.input("qpcr_dye", "SYBR Green with water", MaterialKind.CONDITION)
+    qc = g.product("qpcr_product", "Analytical PCR products", MaterialKind.QC,
+                   state=assay_input.state)
+    cycles = g.product("cycle_decision", "Continuation cycles derived from fluorescence",
+                       MaterialKind.CONDITION)
+    later_geometry = PCRGeometry.exact(
+        preamp.state, forward, reverse,
+        statement="The already-indexed five-cycle product carries both matching primer sites.")
+    g.react("analytical_pcr", "Cycle the analytical aliquot and interpret fluorescence", StepKind.PCR,
+            ((assay_input, InputRole.TEMPLATE), (qpcr_p5, InputRole.STRUCTURAL),
+             (qpcr_p7, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST),
+             (dye, InputRole.CONDITION)), (qc, cycles), geometry=later_geometry)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical DNA stays separate."))
+    amplified = g.product("amplified", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    g.react("continue_pcr", "Use the cycle decision to amplify the retained production reaction",
+            StepKind.PCR,
+            ((production, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+             (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+             (cycles, InputRole.CONDITION)), (amplified,), geometry=later_geometry)
     beads = g.input("ampure", "1× AMPure XP beads", MaterialKind.SELECTION)
     lib = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     sup = g.product("bead_supernatant", "bead supernatant (PCR primer residues)",
@@ -327,6 +360,7 @@ def protocol_graph() -> ProtocolGraph:
         "barcode_b", "barcode_b_ligation", "ab_barcoded", "proteinase_k",
         "reverse_crosslinks", "lysate", "zymo_column", "column_cleanup", "purified_dna",
         "column_flowthrough", "p5_primer", "indexed_p7_primer", "pcr_polymerase",
-        "library_pcr", "amplified", "ampure", "bead_cleanup", "library",
+        "gap_fill", "library_pcr", "split_qpcr", "qpcr_p5", "qpcr_p7", "qpcr_mix",
+        "qpcr_dye", "analytical_pcr", "continue_pcr", "amplified", "ampure", "bead_cleanup", "library",
         "bead_supernatant"), g.authority)
     return g.require_publishable()

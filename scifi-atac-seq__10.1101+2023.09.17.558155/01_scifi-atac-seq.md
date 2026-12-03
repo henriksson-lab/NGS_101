@@ -280,3 +280,11 @@ source directory. Work-around: the scan and `--find` were run on a scratch copy 
 supplement texts, the upstream page and only the Table S1 sheet; every 🟢 sequence was
 located there (and checked as an exact substring of Table S1). Oligos were taken from the "Table S1" sheet and their
 relationships computed in a scratch script against `lib/nextera` and `lib/illumina`.
+
+### Post-GEM analytical and production handoff
+
+The maize workflow in published Additional File 1, section VI, withdraws 1 µl of cleaned GEM DNA for a separate analytical qPCR and retains 40 µl for production. The analytical primers bind the S5/spacer A and S7/spacer B regions. Its fluorescence guides the cycle count for the production PCR. The analytical material stays in the QC branch.
+
+The graph records the source-delegated post-GEM cleanup as a physical recovery. The cited Rev E guide remains unavailable, so the detailed internal fraction handling is unassigned.
+
+[Published article and Additional File 1](https://doi.org/10.1186/s13059-024-03235-5)

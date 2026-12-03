@@ -12,7 +12,7 @@
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
         "locations": "Manifest author-manuscript identity; fullHydEnprotocol and processing Methods134-146; Results hydrolysis/end-coordinate interpretation; table1caption185.",
-        "finding": "KOH\u21923phosphatase-minusPNK\u21925amineARC140/T4RNAligase\u2192ARC76/77/T7\u2192indexedKAPA;50basePE. ShiftDNAendsonebaseupstream computationally. MaincallsARC79 whereas tablelabelsARC78; representedARC84 independent."
+        "finding": "KOH→3phosphatase-minusPNK→5amineARC140/T4RNAligase→ARC76/77/T7→indexedKAPA;50basePE. ShiftDNAendsonebaseupstream computationally. MaincallsARC79 whereas tablelabelsARC78; representedARC84 independent."
       }
     },
     {
@@ -64,7 +64,7 @@
       "documents": 2,
       "scope": "Atmost3originalsandboundedsourceinvestigationpermethod;sourceversionsandpartialmodelboundariesexplicit. Noabstract-onlychemicalreview.",
       "locations": "Manifest author-manuscript identity; fullHydEnprotocol and processing Methods134-146; Results hydrolysis/end-coordinate interpretation; table1caption185.; Table1 entirepage4 rendered; extractedTable1rows and chemistry footnote; relevant figure captions.",
-      "findings": "Source-localoriginalalkalineHydEn graph; genuine5OH\u21925P/ARC1403OHligation;3phosphatase-minus specificityretained;ARC84conditionalPCR_PRODUCT relation withwholegenomerole. SourceARC79/ARC78 discrepancyshown.",
+      "findings": "Source-localoriginalalkalineHydEn graph; genuine5OH→5P/ARC1403OHligation;3phosphatase-minus specificityretained;ARC84conditionalPCR_PRODUCT relation withwholegenomerole. SourceARC79/ARC78 discrepancyshown.",
       "deferred": [
         "FullVORandchemistry-linkedoriginalchecklist; independentreader.",
         "Exactsampleindex/runmask/loadedprimers and randomprimingsites; Table1familiesnotcollapsedtouniversal8ntindex.",
@@ -79,7 +79,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Bounded publication readiness pass on existing closed sources only; no acquisition or expanded source identity. Not complete chemistry/absence review.",
-      "locations": "Associated accepted-manuscript Methods134\u2013146: physical HydEn protocol plus processing/background distinction.; Published Table1 actual PDFp4, existing render /tmp/hyden_table.png inspected for whole five selected orderings, PS/5amine-C6 and ARC78/84 names.",
+      "locations": "Associated accepted-manuscript Methods134–146: physical HydEn protocol plus processing/background distinction.; Published Table1 actual PDFp4, existing render /tmp/hyden_table.png inspected for whole five selected orderings, PS/5amine-C6 and ARC78/84 names.",
       "findings": "Single adapter stock enters anneal; produced same-tube retained component consumed at T7 synthesis. Source KAPA ReadyMix decomposed into actual copresent catalyst/nucleotide/buffer classes; synthesis molecular supply boundary unassembled. Actual other library contributions, selected pool/loading aliquots and remainders. ARC140 5amine/C6 and ARC76/77 PS preserved. Shared PCR_PRODUCT assumes every structural input is a primer: the exact geometry remains and local construction validates actual OLIGO ports, actual template and actual output; negative port/output mutation regressions verify rejection, molecular nucleotide input remains STRUCTURAL.",
       "deferred": [
         "Associated accepted manuscript is Methods authority; full published VOR Methods equivalence unverified.",
@@ -94,13 +94,27 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Selected available-original presentation follow-up, not complete source/absence audit",
-      "locations": "PMC4351163 PDF477\u2013525; published SupplementaryTable1, rendered MOESM6 PDFp4 and its modification legend",
+      "locations": "PMC4351163 PDF477–525; published SupplementaryTable1, rendered MOESM6 PDFp4 and its modification legend",
       "findings": "Visible connected molecular walkthrough from hydrolysis through indexed PCR; source-owned ARC84 reference, random priming and coordinate-shift limits retained.",
       "oligo_scraper": "Mandatory full-bundle scraper rerun; relevant hits verified against source text and original table where layout matters.",
       "reviewer": "primary-curator-presentation-followup",
       "deferred": [
         "Full occupied genomic products and source-unassigned library/run geometry; no absence conclusion"
       ]
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "PCR handoff and source-backed contact geometry",
+      "locations": "Associated manuscript Methods and original Supplementary Table 1",
+      "findings": "Represent ReadyMix composition as an inventory of one added stock and show the checked ARC49/ARC84 contacts before the PCR product.",
+      "deferred": [
+        "Native target ends, selected study indexes and run-primer assignment"
+      ],
+      "verification": "17 checks, 5 guarded oligos, build and pairing",
+      "oligo_scraper": "10 hits across two cached files"
     }
   ]
 }

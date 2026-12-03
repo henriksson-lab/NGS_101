@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 600 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 580, and the original first 40 entries all
+Status: 620 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 600, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -878,3 +878,5 @@ The visible-sequence gate now ignores hidden elements inside a visible reaction 
 The tighter visibility check produced the same eligibility result across 1,520 locally rendered workflow pages and notes.
 
 Fast-ATAC and Omni-ATAC now distinguish the physical qPCR aliquot from the cycle decision it supplies to the separate production reaction. Use the same distinction when auditing other cited ATAC amplification workflows.
+
+Checkpoint 600 was pushed as `87e78662`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47209903746) passed while work continued on the next batch. Prioritize unreviewed workflows that pass explicit DNA states to analytical and production branches. Check that the retained production material and resulting decision enter through separate ports and that any pre-index gap-filled reference excludes later primer tails.

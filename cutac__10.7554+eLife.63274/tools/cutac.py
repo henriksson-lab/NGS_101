@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -19,7 +19,7 @@ CAVEAT = ('INFERRED — this molecular branch combines the explicitly cited in-h
           'The paper also uses commercial pAG–Tn5; its loaded oligos are not assigned here, and the in-house pool is not evidence of their identity. '
           'The detailed protocol permits universal OR barcoded i5; the endpoint below is conditional on the barcoded-i5 option, with selected index members unassigned. '
           'Its explicit instruction is “Do not use Nextera or NEBNext primers.” Canonical adapter sequence names do not override that source-specific primer choice. '
-          'Fragment-end assemblies, same-end possibilities and their frequencies/fates remain inferred or unassigned; no source-wide absence claim is made.')
+          'The gapped A/B view shows carried transfer strands and canonical Tn5 recesses as a selected geometry. Native nontransfer-strand occupancy and competing product recovery remain unresolved.')
 
 SOURCE_OLIGO_EXCEPTIONS = {
     'loaded_adapter_pool': 'Original PDF table columns interleave bases with numeric fields; whole source strands including [Phos] are checked against decoded anonymous API29425 table cells by local selftest.py. The generic guard currently reads text twins, not public API JSON.'
@@ -87,6 +87,28 @@ def chromatin_scene(label, note=''):
     if note: sc.note('molecule', note)
     return sc
 
+def gapped_ab_scene():
+    """A selected in-house product, showing the transferred strands and their recesses."""
+    insert = role('paired genomic interval', inferred=True)
+    genomic_end = 'X' * nx.TAGMENTATION_GAP
+    scene = Scene()
+    scene.strand('left_transfer', [
+        Segment('transferred A adapter', ME_A, 's5', inferred=True),
+        Segment('left genomic overhang', genomic_end, placeholder=True, inferred=True),
+        insert,
+    ], label='INFERRED — representative strand with transferred A end', mod3='recessed OH')
+    opposite_insert, = complement_segments((insert,))
+    scene.anneal('right_transfer', [
+        Segment('transferred B adapter', ME_B, 's7', inferred=True),
+        Segment('right genomic overhang', genomic_end, placeholder=True, inferred=True),
+        opposite_insert,
+    ], to='left_transfer', pair=(opposite_insert.name,insert.name),
+                 unpaired=(opposite_insert.name,),
+                 label='INFERRED — representative strand with transferred B end',
+                 mod3='recessed OH')
+    return scene
+
+
 def same_end_scene():
     sc = Scene()
     for key, seq in (('AA', ME_A), ('BB', ME_B)):
@@ -118,7 +140,7 @@ def protocol_graph():
     graph.discard(unbound, 'The CUTAC detailed method washes away unbound antibodies and pA–Tn5 before activation.')
     magnesium = graph.input('magnesium', 'source low-salt magnesium activation option', MaterialKind.CONDITION)
     tagged = graph.product('gapped_ab', 'INFERRED — target-proximal A/B gapped product', MaterialKind.MOLECULAR,
-        state=molecule('gapped DNA; exact strand ends unassembled', (role('A/B-bearing chromatin fragment with transposition gaps'),)),
+        state=gapped_ab_scene(),
         inferred=True, source='Derived A/B end assignment from the source adapter pool; gap filling explicitly reported in CUTAC Methods')
     same = graph.product('same_end_possibilities', 'INFERRED — A/A and B/B end possibilities; fates unassigned', MaterialKind.MOLECULAR,
         state=same_end_scene(), inferred=True, source='End-identity possibilities of the declared pool; not measured product frequencies or absolute amplification claims')

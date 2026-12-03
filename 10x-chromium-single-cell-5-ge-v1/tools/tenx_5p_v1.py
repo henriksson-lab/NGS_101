@@ -4,11 +4,12 @@ import illumina as il
 import rt
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 
 PARTIAL_R1=il.TRUSEQ_READ1[11:]
 SWITCH_SPACER="TTTCTTATAT"
@@ -74,11 +75,12 @@ def protocol_graph():
     reviewed.append("cells")
     gems = graph.input("gems", "Chromium GEM partitioning with Single Cell 5' gel beads", MaterialKind.CONDITION)
     occupied = graph.product("occupied", "occupied GEMs containing cells", MaterialKind.MOLECULAR, state=cells.state)
-    failed = graph.product("failed", "empty, multiplet or unresolved GEM products", MaterialKind.WASTE)
+    failed = graph.product("failed", "empty, multiplet or unresolved GEM products", MaterialKind.MOLECULAR)
     graph.react("partition", "Partition cells with barcoded gel beads", StepKind.PARTITION,
                 ((cells, InputRole.TEMPLATE), (gems, InputRole.CONDITION)), (occupied, failed),
                 changes_molecule=False)
-    graph.discard(failed, "does not retain a resolvable single-cell barcode")
+    graph.mark_terminal(Terminal(failed.id, Disposition.UNRESOLVED,
+        "The GEM pool is recovered together. Barcode interpretability does not establish physical removal."))
     reviewed += ["gems", "partition"]
     primer = graph.input("rt_primer", "Poly-dT RT Primer PN-2000007", MaterialKind.OLIGO,
                          state=Construct(rt_primer(), name="Poly-dT RT Primer"),
@@ -133,7 +135,15 @@ def protocol_graph():
     graph.react("fragment", "Enzymatically fragment amplified cDNA", StepKind.FRAGMENTATION,
                 ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "end-repair and A-tailing enzymes", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR)
+    representative = Construct(
+        [*bead_tso(), seg("5-prime cDNA insert", "X" * 38, placeholder=True)],
+        name="Representative barcode-bearing 5-prime cDNA fragment")
+    tail_geometry = dA_tailed_scene(
+        EndPreparedDuplex(representative, five_prime_phosphate=False),
+        label="End-repaired barcode-bearing fragment")
+    tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments",
+                           MaterialKind.MOLECULAR, state=tail_geometry)
+
     graph.react("end_prep", "End-repair and dA-tail cDNA fragments", StepKind.END_REPAIR,
                 ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
     adapter = graph.input("read2_adapter", "Adaptor (Read 2) PN-220026, 3'-T partially double-stranded",

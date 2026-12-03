@@ -7,6 +7,7 @@ import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import Disposition, InputRole, MaterialKind, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, SourceClaim, SourceDiscrepancy
@@ -202,7 +203,14 @@ def protocol_graph():
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
                 ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "CG000183 Rev A Step 3.1 end-repair and dA-tailing mix", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR)
+    representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
+                               name="Representative v3 barcode-bearing fragment")
+    tail_geometry = dA_tailed_scene(
+        EndPreparedDuplex(representative, five_prime_phosphate=False),
+        label="End-repaired barcode-bearing fragment")
+    tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
+                           state=tail_geometry)
+
     graph.react("end_prep", "End-repair and dA-tail cDNA fragments", StepKind.END_REPAIR,
                 ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
     tailed = _cleanup(graph, reviewed, "fragment_size_selection",

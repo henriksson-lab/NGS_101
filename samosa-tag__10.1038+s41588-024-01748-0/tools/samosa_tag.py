@@ -45,14 +45,19 @@ TOPOLOGY_PANELS=(('Published native hairpin substrate',HairpinTopology('SMRT-A_b
 LIMIT='Source closedDNA topology requires gapfill/nickseal after transfer. SourceSequelII8MSMRTcell30hmovies/2hpreextension/4himmobilization; polymerase2.1or2.2 library-size dependent. Native sequencing-primer/fullbinding geometry and which strand enters first are unassigned, not confirmed absent.'
 SEQUENCING_ENDING=LIMIT
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Repeated native template observations and methylation kinetics; samplebarcode physical8bases is not8 acquired index cycles','include'),)
-def native(stage='unmarked native',tagged=False,closed=False,digested=False):
+def native(stage='unmarked native',tagged=False,closed=False,digested=False,*,filled=False):
  sc=population(('originalA',(role('original genomicDNAstrandA; '+stage+'; native/accessibility methylation positions unassigned'),),'original sideA of native duplex/template'),('originalB',(role('original genomicDNAstrandB; '+stage+'; independent native/accessibility methylation pattern'),),'original sideB; not a copied replacement'))
  if tagged:
   for side in ('left','right'):
    sc.strand(side+'hairpin',adapter_parts(),label='covalently transferred '+side+'hairpin component; native orientedjunction unassigned')
-  sc.note('originalA','Source9nt gaps remain at transfer boundaries' if not closed else 'Bothsource9ntgaps repaired/nickssealed; candidate one covalentlyclosed template includes both originalDNA strands and both hairpins')
+  if closed:
+   sc.note('originalA','Selected closed topology incorporates both original DNA strands and both hairpins.')
+  elif filled:
+   sc.note('originalA','Selected gaps are filled. Sealing the residual nicks remains a separate transformation.')
+  else:
+   sc.note('originalA','Source 9-nt gaps remain at transfer boundaries.')
  if closed and not digested:sc.strand('openclasses',(role('possible incompletely filled/nick-bearing/open nativeDNA co-carried with candidatecircles; exact recovery unassigned'),),label='actual possible openDNA in mixed repair/recovery and ExoIII input; not a purified closed fraction')
- if closed:sc.strand('repairpatches',(role('short normalDNA gap-repair patches;9ntgap target per source; exact junction sequence/patch extent unassigned'),),label='newly synthesized repairDNA, distinct from marked original strands')
+ if filled or closed:sc.strand('repairpatches',(role('covalently incorporated unmodified repair DNA; exact junction sequence and patch extent unresolved'),),label='Repair patches within the represented template')
  if digested:sc.strand('digestclasses',(role('ExoIII hydrolysates and possible surviving incompletelyclosed DNA; subsequent bead partition unassigned'),),label='independent digestion/off-product classes')
  sc.strand('other',(role('RNA/protein/native fragments or their digestion products; physical recovery unassigned'),),label='independent possible carried constituents')
  return sc
@@ -85,13 +90,22 @@ def protocol_graph():
  x=op(g,'deproteinize',x,'Stop transposition and deproteinize',K.DEPROTEINIZATION,native('EcoGII marked',True),stop)
  x=recover(g,'first_spri',x,'Source2XSPRI;two80%EtOHwashes;20µlEB37C15min')
  x=recover(g,'size_spri',x,'Separate0.6XSPRI enriches>500bp; no complete species purity inferred')
- phusion=g.input('phusion','PhusionHF2U/0.8mMdNTP;37C1h',M.CATALYST)
- ligase=g.input('taq_ligase','80UTaqDNAligase/1XTaqbuffer;sourcecoupledrepair reaction',M.CATALYST)
- filled=g.product('filled','native gapfilled candidateDNA; nicksunsealed class',M.MOLECULAR,state=native('EcoGII original marks retained;normalDNA fill patches',True))
- g.react('fill_gaps','Fill source9nt transposition gaps inactual nativeDNA',K.EXTENSION,((x,I.TEMPLATE),(phusion,I.CATALYST)),(filled,))
+ repair_mix=g.input('repair_mix','Single prepared source Repair Mix',M.MOLECULAR)
+ phusion=g.product('phusion','Phusion-HF in the same Repair Mix',M.CATALYST)
+ ligase=g.product('taq_ligase','Taq DNA ligase in the same Repair Mix',M.CATALYST)
+ nucleotides=g.product('repair_nucleotides','Unmodified dNTPs in the same Repair Mix',M.MOLECULAR)
+ buffer=g.product('repair_buffer','Taq ligase buffer in the same Repair Mix',M.CONDITION)
+ g.react('repair_components','Represent the actual components of one Repair Mix',
+         K.GENERIC,((repair_mix,I.TEMPLATE),),(phusion,ligase,nucleotides,buffer),
+         changes_molecule=False)
+ filled=g.product('filled','Selected gap-filled DNA with residual nicks',M.MOLECULAR,
+                  state=native('EcoGII original marks retained',True,filled=True))
+ g.react('fill_gaps','Fill source 9-nt transposition gaps in the coupled repair reaction',
+         K.EXTENSION,((x,I.TEMPLATE),(phusion,I.CATALYST),(nucleotides,I.STRUCTURAL),
+                      (buffer,I.CONDITION)),(filled,))
  closed=g.product('closed','candidate closedtemplates and possible co-carried incomplete/open originalDNA',M.MOLECULAR,state=native('EcoGII marked',True,True))
  unclosed=g.product('unclosed','incomplete gapfill/sealing classes',M.MOLECULAR,state=x.state)
- g.react('seal_nicks','Seal repairednicks in same source37C1h coupledreaction',K.NICK_SEALING,((filled,I.TEMPLATE),(ligase,I.CATALYST)),(closed,unclosed));unresolved(g,unclosed,'SourceExoIII attacks susceptible unclosedDNA; hydrolysates and remaining intactspecies are not physically removed until recovery, exact partition unassigned.')
+ g.react('seal_nicks','Seal repairednicks in same source37C1h coupledreaction',K.NICK_SEALING,((filled,I.TEMPLATE),(ligase,I.CATALYST),(buffer,I.CONDITION)),(closed,unclosed));unresolved(g,unclosed,'SourceExoIII attacks susceptible unclosedDNA; hydrolysates and remaining intactspecies are not physically removed until recovery, exact partition unassigned.')
  x=recover(g,'repair_spri',closed,'Separate source2XSPRI aftergaprepair;12µlEB')
  exo=g.input('exo','ExoIII100Uper160ng/NEBuffer2;37C1h',M.CATALYST)
  x=op(g,'exo_digest',x,'Digest susceptible openDNA; hydrolysates remain molecular',K.DIGESTION,native('EcoGII marked',True,True,True),exo)
@@ -101,4 +115,4 @@ def protocol_graph():
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('nuclei','sam','reserve_control','ecogii','mark','pellet_selection','pellet','aliquot_rule','take_nuclei','hairpin','tn5','tagment','rnase','rna_digest','stop','deproteinize','first_spri_selection','first_spri','size_spri_selection','size_spri','phusion','taq_ligase','fill_gaps','seal_nicks','repair_spri_selection','repair_spri','exo','exo_digest','final_spri_selection','final_spri','retain_library','library')
+REVIEWED=('nuclei','sam','reserve_control','ecogii','mark','pellet_selection','pellet','aliquot_rule','take_nuclei','hairpin','tn5','tagment','rnase','rna_digest','stop','deproteinize','first_spri_selection','first_spri','size_spri_selection','size_spri','repair_mix','repair_components','phusion','taq_ligase','repair_nucleotides','repair_buffer','fill_gaps','seal_nicks','repair_spri_selection','repair_spri','exo','exo_digest','final_spri_selection','final_spri','retain_library','library')

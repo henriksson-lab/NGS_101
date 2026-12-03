@@ -67,3 +67,5 @@ or as a new product of a reaction. Complete native fragment occupancy, carried-t
 RNA, yields, study-specific index allocation and loaded read-primer masks remain
 unassigned. This is a presentation and source-transcription pass, not a complete
 biochemical or missing-information audit.
+
+Represent ReadyMix composition as an inventory of one added stock and show the checked ARC49/ARC84 contacts before the PCR product. Native target ends, selected study indexes and run-primer assignment remain unresolved.

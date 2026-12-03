@@ -160,6 +160,20 @@
       ],
       "scope": "Code-only independent implementation review of existing owner sourcepass; no originals opened or source breadth expanded. Historical status and absence gates unchanged.",
       "verification": "Re-read corrected code; all3chemistry audits65steps/71unresolved/0contradictory; renderedpages pairing0. Owner reports source suites3/1/3, builds, sourceguard7exact/0failed/3unassigned and schema pass."
+    },
+    {
+      "round": "molecular-audit-620",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human SAMOSA-Tag library finishing only. No targeting or enzyme changes, no public sequencing reads sampled.",
+      "locations": "Published Dennis et al. Nature Genetics Methods PMC11176058 lines 194–197 (Repair Mix formulation) and 219–221 (same named mix for in situ SAMOSA-Tag); published MOESM1 Supplementary Fig. 1 repair caption lines 366–374; published Supplementary Table 5 representative hairpin row.",
+      "findings": "Published selected library uses one Repair Mix for gap extension and nick ligation. Graph now traces the same stock components and explicit dNTP contribution. Intermediate depicts selected filled-but-nicked class and incorporated repair patches instead of saying the gaps remain. Earlier transferred hairpin and later closed candidate remain distinct materials.",
+      "deferred": [
+        "Exact native strand junction and repair patch sequence/location or product proportions",
+        "Physical study-specific readout primer configuration remains unresolved"
+      ],
+      "oligo_scraper": "Bundle scrape ran (43 hits in two representations). Existing source representative hairpin remains verified against its exact Table 5 row."
     }
   ]
 }

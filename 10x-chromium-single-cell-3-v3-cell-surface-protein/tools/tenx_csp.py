@@ -82,16 +82,22 @@ def protocol_graph():
     g.react("copy","Extend the Capture Sequence 1 bead primer across the antibody tag",
             StepKind.EXTENSION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
             (polymerase,InputRole.CATALYST)),(copied,))
-    recovery=g.input("gem_recovery","Recovery Agent GEM break and Dynabeads MyOne SILANE cleanup",
-                     MaterialKind.SELECTION)
-    recovered=g.product("recovered","recovered GEM-RT DNA",MaterialKind.MOLECULAR,state=feature_cdna())
-    recovery_waste=g.product("recovery_waste","Recovery Agent/partitioning oil phase and bead-cleanup supernatant",
-                             MaterialKind.WASTE)
-    g.react("recover","Break GEMs and purify GEM-RT products (step 2.1)",StepKind.SELECTION,
-            ((copied,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),(recovered,recovery_waste),
-            changes_molecule=False)
-    g.discard(recovery_waste,"removed during post GEM-RT cleanup")
-    reviewed.extend(("bead_primer","extension_polymerase","copy","gem_recovery","recover"))
+    recovery=g.input("gem_recovery", "Recovery Agent", MaterialKind.SELECTION)
+    aqueous=g.product("recovered_aqueous", "Aqueous GEM-RT products", MaterialKind.MOLECULAR,
+                       state=copied.state)
+    oil=g.product("removed_oil", "Recovery Agent and partitioning oil", MaterialKind.WASTE)
+    g.react("break_gems", "Break GEMs and remove the Recovery Agent/oil phase", StepKind.CLEANUP,
+            ((copied, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)), (aqueous, oil))
+    g.discard(oil, "The lower phase is removed before SILANE cleanup.")
+    silane=g.input("silane", "Dynabeads MyOne SILANE cleanup", MaterialKind.SELECTION)
+    recovered=g.product("recovered", "SILANE-purified GEM-RT DNA", MaterialKind.MOLECULAR,
+                        state=aqueous.state)
+    recovery_waste=g.product("recovery_waste", "SILANE supernatant and washes", MaterialKind.WASTE)
+    g.react("recover", "Purify aqueous GEM-RT products with SILANE beads", StepKind.CLEANUP,
+            ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION)), (recovered, recovery_waste))
+    g.discard(recovery_waste, "Removed during bead cleanup.")
+    reviewed.extend(("bead_primer","extension_polymerase","copy","gem_recovery","break_gems",
+                     "silane","recover"))
     fwd=g.input("feature_pcr_forward","Feature cDNA Primers 2 Partial Read 1N primer (PN-2000097)",
                 MaterialKind.OLIGO,state=oligo_state("Partial Read 1N primer",[("Partial Read 1N",ADT_FORWARD,"r1")]))
     rev=g.input("feature_pcr_reverse","Feature cDNA Primers 2 Partial Read 2 primer (PN-2000097)",
@@ -116,7 +122,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(gex.id,Disposition.STORED,
         "pellet cleanup (2.3A) feeds the separate 3-prime Gene Expression library, step 3; not drawn"))
     clean=g.input("supernatant_cleanup","2.0X SPRIselect on the transferred supernatant",MaterialKind.SELECTION)
-    cleaned=g.product("cleaned","purified feature DNA (5 µl of 40 µl used)",MaterialKind.MOLECULAR,
+    cleaned=g.product("cleaned","purified feature DNA (40 µl recovered)",MaterialKind.MOLECULAR,
                       state=amplified_feature())
     clean_waste=g.product("cleanup_waste","2.0X SPRI supernatant and ethanol washes",MaterialKind.WASTE)
     g.react("supernatant_cleanup_step","Bind feature DNA at 2.0X SPRIselect and elute (2.3B)",
@@ -124,6 +130,15 @@ def protocol_graph():
             (cleaned,clean_waste),changes_molecule=False)
     g.discard(clean_waste,"removed by the 2.3B bead cleanup")
     reviewed.extend(("size_selection","size_select","supernatant_cleanup","supernatant_cleanup_step"))
+    index_template=g.product("index_template", "5 µl selected for feature indexing PCR",
+                             MaterialKind.MOLECULAR, state=cleaned.state)
+    stock=g.product("feature_stock", "Remaining 35 µl feature DNA",
+                    MaterialKind.MOLECULAR, state=cleaned.state)
+    g.react("feature_allocation", "Withdraw only the 5 µl feature indexing aliquot",
+            StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (index_template, stock))
+    g.mark_terminal(Terminal(stock.id, Disposition.STORED,
+                             "The guide retains this stock for additional feature libraries."))
+    reviewed.append("feature_allocation")
     lib=final_library()
     sif=g.input("index_pcr_forward","Feature SI Primers 2 P5/Read 1N primer (PN-2000099)",MaterialKind.OLIGO,
                 state=oligo_state("Feature SI Primers 2",[("P5",il.P5,"p5"),("Nextera Read 1",nx.READ1_PRIMER,"r1")]))
@@ -132,9 +147,9 @@ def protocol_graph():
     sipol=g.input("index_pcr_polymerase","Amp Mix (PN-2000047)",MaterialKind.CATALYST)
     indexed=g.product("index_pcr_product","indexed Cell Surface Protein library",MaterialKind.MOLECULAR,state=lib)
     g.react("index_pcr","Add P5, P7 and sample index by Sample Index PCR (10 cycles)",StepKind.PCR,
-            ((cleaned,InputRole.TEMPLATE),(sif,InputRole.STRUCTURAL),(sir,InputRole.STRUCTURAL),
+            ((index_template,InputRole.TEMPLATE),(sif,InputRole.STRUCTURAL),(sir,InputRole.STRUCTURAL),
              (sipol,InputRole.CATALYST)),(indexed,),
-            geometry=PCRGeometry.exact(amplified_feature(),PCRPrimer("Feature SI Primers 2",SI_FORWARD),
+            geometry=PCRGeometry.exact(index_template.state,PCRPrimer("Feature SI Primers 2",SI_FORWARD),
                                        PCRPrimer("Chromium i7 Sample Index",I7_PRIMER),
                                        statement="CG000185 Rev B appendix Step 4.1 prints both primers; each i7 well is a mix of four 8-nt index oligos."))
     final_beads=g.input("final_size_selection","1.2X SPRIselect",MaterialKind.SELECTION)

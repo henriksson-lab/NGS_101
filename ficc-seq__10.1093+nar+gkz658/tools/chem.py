@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -10,16 +11,16 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -54,6 +55,29 @@ linear_precip pcr_input accuprime_components pcr library_gel library_band librar
 library_precip loading load library'''.split()
 def rt_parts():
     return [Segment('umi_first','NN',feature=feature('ficc.molecule.first','umi','random',group='ficc.molecule',part='first',note='Source five random deduplication bases split N2 + N3; first two here')),Segment('sample_index','XXXX',placeholder=True,feature=feature('ficc.sample','sample_index','fixed',note='Sourcefixed4ntsampledemultiplexingcode; actualsequenceunassigned')),Segment('umi_last','NNN',feature=feature('ficc.molecule.last','umi','random',group='ficc.molecule',part='last',note='Source five random deduplication bases split N2 + N3; remaining three here')),Segment('fixed_adapter_prefix',RT_FIXED[:6]),Segment('bamhi_binding_window',RT_FIXED[6:29]),Segment('fixed_rt_suffix',RT_FIXED[29:])]
+def linear_reference():
+    cut = RT_FIXED.index("GGATCC") + 1
+    return [
+        Segment("post-cut RT primer region", RT_FIXED[cut:], inferred=True),
+        role("copied RNA and ligation interval", inferred=True),
+        *rt_parts()[:3],
+        Segment("pre-cut RT primer region", RT_FIXED[:cut], inferred=True),
+    ]
+
+
+def library_pcr_geometry():
+    template = Construct(complement_segments(linear_reference()),
+                         name="INFERRED duplex after initial copying")
+    forward = SOURCE_ORDERS["p5"]
+    contact = revcomp(RT_FIXED[:RT_FIXED.index("GGATCC") + 1])
+    return PCRGeometry.regional(
+        template, PCRPrimer("P5", forward, len(contact)),
+        reverse_pool="P3", reverse_region="post-cut RT primer region'",
+        statement="INFERRED — P5 faces inward on the complementary RT-primer interval "
+                  "retained beside the BamHI cut. The complete opposite founding "
+                  "site for the printed P3 order remains unresolved.")
+
+
 def oligo_scene(name):
     s=Scene()
     if name=='l3':
@@ -107,11 +131,11 @@ def protocol_graph():
     b.op('circle','Source6.5ulcDNA+.8ulbuffer/.4ul50mMMn/.3ulCircLigaseII→8ul60C1h',inputs=(b.cat('circligase','Actual.3ulCircLigaseII'),b.cond('circle_conditions','Actualsource8ulprogramme')),product='SourcecircularcDNA/unreacted/offproductclasses; wholecirclejunctionunassembled')
     bam=oligo_input(b,'bamhi_oligo','bamhi');local_bamhi_interface()
     b.op('bamhi_anneal','Source26ulwater/3ulFastDigestbuffer/1ul10uMBamHIoligo;95C2min/70stepsminus1C',inputs=((bam,R.STRUCTURAL),b.cond('bamhi_anneal_conditions','Actualsourceannealingprogramme; local23bpduplexconstructorverified')),product='Sourceannealedcircle/BamHIoligoclasses; localRT-derivedsiteknown, wholecircleunassembled')
-    b.op('bamhi_digest','Source2ulFastDigestBamHI37C30min',S.DIGESTION,(b.cat('bamhi','Actual2ulFastDigestBamHI'),),product='SourcelinearizedcDNA/unreacted/offproductclasses; fullcirclecut/retainedoligodistributionunassembled')
+    b.op('bamhi_digest','Source2ulFastDigestBamHI37C30min',S.DIGESTION,(b.cat('bamhi','Actual2ulFastDigestBamHI'),),product='SourcelinearizedcDNA/unreacted/offproductclasses; fullcirclecut/retainedoligodistributionunassembled',state=tuple(molecular_class('linear')))
     b.clean('linear_precip','Source350ulTE/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('linear_glycoblue','Actual1ulGlycoBluecarrier'),))
     b.aliquot('pcr_input','Actual10of20ullinearizedcDNAforPCR','Actual10ulPCRtemplate','Actual10uluntransferredlinearizedcDNAstock')
     pf=oligo_input(b,'p5','p5');pr=oligo_input(b,'p3','p3');master=g.input('accuprime_master','Actual20ulAccuprimeSupermix',K.MOLECULAR);enz=g.product('accuprime_enzyme','SameactualSupermixenzymecomponent',K.CATALYST);dn=g.product('accuprime_nt','SameactualSupermixnucleotidecomponent',K.MOLECULAR);buf=g.product('accuprime_buffer','SameactualSupermixbuffercomponent',K.CONDITION);g.react('accuprime_components','Actualmastercomponentbookkeeping, nofreshseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,dn,buf),changes_molecule=False)
-    b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
+    b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',S.PCR,geometry=library_pcr_geometry(),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
     b.op('library_gel','Source6percentTBEgel/SYBRGreenIstain/select150to200nt',inputs=(b.stock('sybr','ActualSYBRGreenIstainmolecularcontribution'),b.cond('library_gel_conditions','Actualsourcebandselection')),product='SourceSYBRstainedselectedlibraryband; dye-carryoverunassigned')
     b.aliquot('library_band','Actual150to200ntlibrarybandexcision','Actualselected150to200ntlibrarygelpiece','Unselectedlibrarygelbands/material; fateunassigned')
     b.clean('library_extract','Sourcegelcrush/SpinXglasswoolflowthrough; literal400mlTE2h37C/executedvolumeunassigned')
@@ -175,7 +199,7 @@ def molecular_class(kind):
             sc.strand('cdna',[replace(x,inferred=True)for x in rt_parts()]+[role('reverse-complement RNA copy, endpoint near peptide adduct',inferred=True)],mod5='P',
                       label='INFERRED RT cDNA')
     elif kind=='linear':
-        sc.strand('dna',[role('BamHI-linearized cDNA; retained primer / copied-RNA intervals, whole order unassembled',inferred=True)],
+        sc.strand('dna',linear_reference(),
                   label='INFERRED linear cDNA')
     else:
         sc.strand('dna',[Segment('P5 primer-derived boundary',SOURCE_ORDERS['p5'],inferred=True),
@@ -206,7 +230,8 @@ def molecular_walkthrough():
          'Add 26 µl water, 3 µl FastDigest buffer and 1 µl 10 µM BamHI oligo; 95°C 2 min, then 70 steps cooling by 1°C. The separate cropped duplex is a local view of the same primer-derived site; it is not a second molecule added to the circle inventory. Its 23-bp core is computed, while the oligo AAAA tail is not forced to pair with incompatible flanks.')
     step('9 · BamHI linearization; recover and allocate half the stock to PCR','linear',
          'FastDigest BamHI 2 µl, 37°C 30 min, then source precipitation and resuspension in 20 µl. Select 10 µl for PCR and keep the remaining stock explicit. The cleavage product is represented as a class because whole occupied circle/cut products and remnant-oligo fates remain unassembled.')
-    step('10 · INFERRED — P5/P3 PCR and final library-band selection','library',
+    w.pcr('10 · INFERRED — P5/P3 PCR and final library-band selection',
+          library_pcr_geometry(), molecular_class('library'), note=
          '40 µl Accuprime PCR, 25 cycles after 94°C 2 min: 94°C 15 s / 65°C 30 s / 68°C 30 s, then 68°C 3 min. Use the exact source P5 and custom P3 orders shown below. Select the 150–200-nt final library on 6% TBE gel; source again prints 400 ml TE for extraction, left unresolved. The boundary diagram does not establish a complete primer-landing or read-cycle map.')
     step('11 · Sequence single-end 50 cycles on HiSeq4000','library',
          'Recovered library is physically allocated for sequencing. Source UMI deduplication and four-base sample demultiplexing are computational interpretations, not further wet-lab ligations or physical molecule removal. Exact identifier cycle spans and selected sample code remain unassigned without a complete assembled read geometry.')

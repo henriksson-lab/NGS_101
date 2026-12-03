@@ -344,3 +344,5 @@ cleanup and 1.2X final cleanup; the 0.6X pellet is a stored gene-expression bran
 waste; Read 2 acquisition 91 (minimum 25). Still open: whether the antibody oligo 3' end is
 blocked (not stated in Rev B), the Rev A→Rev B delta, the supplied antibody barcode
 assignments, and CG000183/GEX-guide reagent identities.
+
+Show removal of the GEM oil phase and the separate SILANE cleanup. Carry only the selected 5 µl feature aliquot into indexing and retain the other 35 µl as stock. Chosen index and molecular species within the recovered fractions remain unresolved.

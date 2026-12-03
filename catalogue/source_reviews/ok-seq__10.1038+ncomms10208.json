@@ -93,6 +93,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 3/3 pass; page builds; pairing 0 problems; chemistry 4 established/1 conditional/15 unresolved/0 contradictory; source guard 9 exact checked, 0 failed, 1 input without exact state (indexed reverse primer); Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-620",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Capped local repair of generic human sequencing library PCR input only. No public sequencing reads sampled.",
+      "locations": "Published Petryk 2016 Methods JATS lines 136–156 and Fig. 2a concept (version-of-record PDF text checked against the same source).",
+      "findings": "The original directional A1/A2 ligations supply one selected covalent template strand on beads. Model carries that strand through the repeated ligation and wash, and represents the actual 10 µl bead aliquot before PCR. Reverse primer can dock on A2 and yield a complementary copy carrying the A1 site for the forward primer. Both conditional footprints validated and simulated copy checked against existing endpoint. Exact physical occupancy of splint strands and full heterogeneous PCR products remain open.",
+      "deferred": [
+        "Exact splint carryover and PCR first-cycle occupancy",
+        "Cited Meyer 2012 adapter precedent and historical Illumina source full revision, not inherited in this narrow pass"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported 14 hits in two representations; verified exact indicated oligos in the defining source."
     }
   ]
 }

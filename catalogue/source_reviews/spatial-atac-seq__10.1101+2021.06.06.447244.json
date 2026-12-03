@@ -17,7 +17,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Preprint Methods lines 446\u2013462 and appended oligo/barcode tables lines 1150\u20131500",
+        "locations": "Preprint Methods lines 446–462 and appended oligo/barcode tables lines 1150–1500",
         "finding": "Preprint explicitly prints phosphorylated Tn5MErev and Tn5ME-A CATCGGCGTACGACT...; appended tables give exact linkers and A/B barcodes."
       }
     },
@@ -36,7 +36,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Published JATS Methods lines 213\u2013235; Tn5ME-A line 215",
+        "locations": "Published JATS Methods lines 213–235; Tn5ME-A line 215",
         "finding": "The published assay ligates A then perpendicular B in tissue. Its Tn5ME-A is /5Phos/CATCGGCGTACGACTAGATGTGTATAAGAGACAG, matching preprint and distinct from the 2024 CUT&Tag Table 1 oligo."
       }
     },
@@ -55,8 +55,8 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Supplementary PDF lines 90\u2013100, 106\u2013196, 246\u2013253",
-        "finding": "Supplementary Figures 1\u201312 are mainly outcome/quality plots; captions at lines 246\u2013253 explicitly route oligos/barcodes to Supplementary Table 3."
+        "locations": "Supplementary PDF lines 90–100, 106–196, 246–253",
+        "finding": "Supplementary Figures 1–12 are mainly outcome/quality plots; captions at lines 246–253 explicitly route oligos/barcodes to Supplementary Table 3."
       }
     },
     {
@@ -75,7 +75,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original three-page PDF visually inspected at 55 dpi; pages 1\u20133",
+        "locations": "Original three-page PDF visually inspected at 55 dpi; pages 1–3",
         "finding": "Nature reporting summary covers statistics, datasets, cell lines, animals and ethics; it does not supply molecular construction details."
       }
     },
@@ -95,7 +95,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Workbook E13 Mouse embryo sheet lines 1\u20135 and table headers",
+        "locations": "Workbook E13 Mouse embryo sheet lines 1–5 and table headers",
         "finding": "Gene, Log2FC, FDR and cluster columns are differential expression/score results, not oligo specifications."
       }
     },
@@ -115,7 +115,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Workbook Sheet2 lines 1\u20138",
+        "locations": "Workbook Sheet2 lines 1–8",
         "finding": "Cell subclass/description glossary, not chemistry."
       }
     },
@@ -134,7 +134,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "MOESM5 DNA oligos lines 1\u201317 and DNA barcode sequences lines 18\u201335",
+        "locations": "MOESM5 DNA oligos lines 1–17 and DNA barcode sequences lines 18–35",
         "finding": "Prints Tn5MErev, linkers, modified P5-SMART, indexed Ad2, custom Read1 and barcode A family; original Tn5ME-A appears in JATS Method line 215."
       }
     },
@@ -153,7 +153,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "MOESM6 Sheet1 lines 1\u201328",
+        "locations": "MOESM6 Sheet1 lines 1–28",
         "finding": "Chemical/vendor catalogue for fixed-tissue transposition and ligation; no additional oligo bases in this sheet."
       }
     },
@@ -173,7 +173,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "MOESM7 Published data sheet lines 1\u201313",
+        "locations": "MOESM7 Published data sheet lines 1–13",
         "finding": "Source lists comparative datasets/platforms; no library chemistry."
       }
     },
@@ -187,13 +187,13 @@
         "reviewer": "root",
         "date": "2026-10-16",
         "locations": "Original peer-review file lines 80-84, 511-516 and 1108-1114",
-        "finding": "Reviewer asked how spatial barcodes join Tn5 ends; author response clarifies A/B barcodes with linkers are successively ligated to the 5\u2032 end of the Tn5 oligo and says detailed Methods were added."
+        "finding": "Reviewer asked how spatial barcodes join Tn5 ends; author response clarifies A/B barcodes with linkers are successively ligated to the 5′ end of the Tn5 oligo and says detailed Methods were added."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Peer-review PDF lines 80\u201384, 511\u2013516 and 1108\u20131114",
-        "finding": "Chemistry-relevant: reviewer asked how barcodes join Tn5, and authors clarify that A and B with linkers ligate successively to the 5\u2032 end of the Tn5 oligo; authors say Methods were expanded."
+        "locations": "Peer-review PDF lines 80–84, 511–516 and 1108–1114",
+        "finding": "Chemistry-relevant: reviewer asked how barcodes join Tn5, and authors clarify that A and B with linkers ligate successively to the 5′ end of the Tn5 oligo; authors say Methods were expanded."
       }
     },
     {
@@ -211,7 +211,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2024 Nat Protocols JATS lines 136\u2013152, 348\u2013365 and 424\u2013444",
+        "locations": "2024 Nat Protocols JATS lines 136–152, 348–365 and 424–444",
         "finding": "Later detailed protocol covers both spatial ATAC and CUT&Tag; reagent sections differ. ATAC chemistry should be read with its Table 2, not CUT&Tag Table 1."
       }
     },
@@ -231,7 +231,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2024 supplement PDF lines 1\u201337",
+        "locations": "2024 supplement PDF lines 1–37",
         "finding": "Single validation figure for mouse olfactory bulb spatial signals, not oligo/reaction specification."
       }
     },
@@ -250,7 +250,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2024 workbook Supplementary Table 1 lines 1\u201314, Table 2 lines 15\u201330 and Table 3 from line 31",
+        "locations": "2024 workbook Supplementary Table 1 lines 1–14, Table 2 lines 15–30 and Table 3 from line 31",
         "finding": "Table 1 has CUT&Tag-specific Tn5ME-A /5Phos/TCGTCGGC..., Table 2 has ATAC P5-SMART/Ad2, and Table 3 has spatial barcodes. The two Tn5ME-A sequences must not be conflated."
       }
     },
@@ -270,7 +270,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Author GitHub README lines 198\u2013217 and raw Data_preprocessing/BC_process.py lines 18\u201332",
+        "locations": "Author GitHub README lines 198–217 and raw Data_preprocessing/BC_process.py lines 18–32",
         "finding": "README assigns raw Read1 to barcode A/B plus genome and Read2 to opposite genome. Parser slices B at 0:8, A at 38:46 and genome from base offset 99, then writes BC2+BC1 barcode output."
       }
     }
@@ -304,9 +304,9 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Deng et al. Nature 2022 PMC9452302 JATS s41586-022-05094-1_PMC9452302.xml.txt lines213\u2013235 (Preparation of the transposome line215; oligo/barcode pointer217\u2013219; Spatial-ATAC-seq profiling223\u2013231; Data preprocessing235); Supplementary Table 3 MOESM5 workbook sheets 'DNA oligos' (lines3\u201317) and 'DNA barcode sequences' (lines20\u2013122); Supplementary Table 4 MOESM6 reagents; Farzad et al. Nat Protoc 2024 MOESM2 Supp_Table 1\u20133 and PMC13651751 JATS Reagents lines225\u2013260, Reagent setup410\u2013424, Procedure Steps 16\u201324 lines516\u2013560 (files in the spatial-cut-tag source bundle)",
+      "locations": "Published Deng et al. Nature 2022 PMC9452302 JATS s41586-022-05094-1_PMC9452302.xml.txt lines213–235 (Preparation of the transposome line215; oligo/barcode pointer217–219; Spatial-ATAC-seq profiling223–231; Data preprocessing235); Supplementary Table 3 MOESM5 workbook sheets 'DNA oligos' (lines3–17) and 'DNA barcode sequences' (lines20–122); Supplementary Table 4 MOESM6 reagents; Farzad et al. Nat Protoc 2024 MOESM2 Supp_Table 1–3 and PMC13651751 JATS Reagents lines225–260, Reagent setup410–424, Procedure Steps 16–24 lines516–560 (files in the spatial-cut-tag source bundle)",
       "oligo_scraper": "Bundle scraper run (24 hits across preprint, article PDF/JATS and MOESM5); --find confirms Tn5ME-A exact at JATS line215 and article PDF line1898; MOESM5 hits are the Table 3 linkers, PCR primers, custom Read 1 and barcode plates.",
-      "findings": "Model correction: the shared spatial_epigenome construct placed revcomp(linker 1) directly against genomic DNA and omitted the Tn5ME-A transferred strand. Linker 1 is computed to be the exact splint of the barcode-A 3' mosaic end and the 15-nt Tn5ME-A 5' extension, so the read strand carries barcode-A ME + CATCGGCGTACGACT + Tn5ME-A ME before gDNA; Read 1 genomic start corrected from cycle 81 to 100 (barcode B 1\u20138, A 39\u201346 unchanged). Construct now built locally from Deng 2022 values (no longer Farzad-sourced), adding fixation/permeabilization, EDTA stop, T4 ligase conditions, proteinase K reversal, Zymo DCC-5 cleanup, exact New-P5-SMART/Ad2 PCR geometry with 72C gap fill and qPCR-determined cycles, 1x AMPure cleanup, unresolved same-adapter candidate products and exact oligo input states. Published discrepancy displayed: Deng 2022 Methods Tn5ME-A CATCGGCGTACGACT-ME vs Farzad 2024 Supp Table 1 TCGTCGGCAGCGTC-ME (Steps 16\u201324); model uses 2022, linker 1 pairs only with it.",
+      "findings": "Model correction: the shared spatial_epigenome construct placed revcomp(linker 1) directly against genomic DNA and omitted the Tn5ME-A transferred strand. Linker 1 is computed to be the exact splint of the barcode-A 3' mosaic end and the 15-nt Tn5ME-A 5' extension, so the read strand carries barcode-A ME + CATCGGCGTACGACT + Tn5ME-A ME before gDNA; Read 1 genomic start corrected from cycle 81 to 100 (barcode B 1–8, A 39–46 unchanged). Construct now built locally from Deng 2022 values (no longer Farzad-sourced), adding fixation/permeabilization, EDTA stop, T4 ligase conditions, proteinase K reversal, Zymo DCC-5 cleanup, exact New-P5-SMART/Ad2 PCR geometry with 72C gap fill and qPCR-determined cycles, 1x AMPure cleanup, unresolved same-adapter candidate products and exact oligo input states. Published discrepancy displayed: Deng 2022 Methods Tn5ME-A CATCGGCGTACGACT-ME vs Farzad 2024 Supp Table 1 TCGTCGGCAGCGTC-ME (Steps 16–24); model uses 2022, linker 1 pairs only with it.",
       "deferred": [
         "dyxmvp/Spatial_ATAC-seq preprocessing repository (raw Read 1 barcode coordinates) not re-read",
         "Diagenode C01070010 transposome loading guideline",
@@ -316,6 +316,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass; page builds; pairing 0 problems; chemistry 1 established/0 conditional/9 unresolved/0 contradictory; source guard 9 exact checked, 0 failed, 0 inputs without exact states; Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Selected library preparation reaction handoff",
+      "locations": "Published Nature article, library construction line 233 and Supplementary Table 3 DNA oligos",
+      "findings": "Separate the gap-fill phase and five-cycle preamplification, then model independent analytical and production aliquots. Only the fluorescence-derived decision feeds the production branch.",
+      "deferred": [
+        "Native gap occupancy and actual sample index member"
+      ],
+      "verification": "4 checks, 9 guarded oligos, build and pairing",
+      "oligo_scraper": "16 hits across four cached files"
     }
   ]
 }

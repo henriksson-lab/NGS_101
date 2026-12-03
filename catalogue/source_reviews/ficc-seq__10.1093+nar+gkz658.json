@@ -69,6 +69,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "PCR handoff and source-backed contact geometry",
+      "locations": "Published Methods and original Supplementary Methods DOCX, reverse transcription, BamHI treatment and PCR sections",
+      "findings": "Rotate the conditional cDNA reference at the BamHI cut. Carry that linearized class through workup and aliquoting into typed PCR, with an exact P5 contact and a regional P3 contact.",
+      "deferred": [
+        "Native occupied circle and exact opposite founding contact, final readout"
+      ],
+      "verification": "23 checks, 5 guarded oligos, build and pairing",
+      "oligo_scraper": "5 hits in one cached file"
     }
   ],
   "linked_information": {
@@ -89,7 +103,7 @@
       "Source100uM5FU24h metabolicFUTP incorporation andendogenousTRMT2A catalytictrap retained, withcovalentbaseC6 intermediate/sourcecontinuedmethyltransfer andfailureofrelease. NoUV/mutantmiCLIP/5aza orliteralconversionofallRNA tom5U imported; wholeadduct/occupancy/byproducts unresolved.",
       "ExactsourceL3 activationApp andadditionalphysical3ddC retained; activationisnotanextraRNAbackboneresidue. WholeRT5P/N2+X4+N3/fixedflanks andsourceP5/P3 completeorders matchDOCX. N5sourcePCRduplicate tags andfixedX4sampledemultiplexingcode distinguished; actualfixedcode/readlanding unassigned. Local23bpBamHIduplex constructed, fullRTflanksretainedininputinventory, unpairedAAAA notforcedtopair.",
       "Actual100ulProteinG/5ugantiTRMT2Apreparedselectionstock; RNase/DNase trimming, listedATP-free3PNK/freshgamma32P-ATP5PNK, heateluate/residualbeads/RNPmembraneexcision/PKthenurea/aqueousrecovery/carriers verified. RNAenters65CannealingwithactualRTprimer/dNTP; sameproducedcomponentsreachRTwithoutfreshduplicates. WholeRNA/cDNA/circle/endproducts remainheterogeneousunassembled.",
-      "Size-selectedcDNAgelpieces andlater150\u2013200ntlibrarygelpieces havephysicalfates. Source20ullinearizedDNA\u219210ulPCR/10ulstock;20ulAccuprimeSupermixco-componentsnotduplicateadditions. Source400mlTEversus1.5mltubelimit andlisted12ulligmix retainedwithoutnormalization. SourceHiSeq4000SE50 metadata scoped. No blocking implementationdefectfound."
+      "Size-selectedcDNAgelpieces andlater150–200ntlibrarygelpieces havephysicalfates. Source20ullinearizedDNA→10ulPCR/10ulstock;20ulAccuprimeSupermixco-componentsnotduplicateadditions. Source400mlTEversus1.5mltubelimit andlisted12ulligmix retainedwithoutnormalization. SourceHiSeq4000SE50 metadata scoped. No blocking implementationdefectfound."
     ],
     "verification": "22focusedchecksPASS including5originalDOCXwholemodifiedorders/literal400ml/SE50; sourceguard5exactchecked/0failed/0exceptions/0unrepresentedexternalinputs; chemistry40steps/40unresolved/0contradictory. Narrow implementation recheck only, notabsencepass2/fullchemicalaudit."
   },
@@ -97,7 +111,7 @@
     {
       "verdict": "pass",
       "reviewer": "coordinator_independent",
-      "source_scope": "Two selected published originals: PMC6821191 main introduction/Fig1/MethodsFICC (48\u201380); actual SupplementaryMethods DOCX selectedrecipe singlelongtextline4. Title/lysis/capture opening and detailed library/wholeordering/unit/readout sections inspected. No other supplement/vendor originals adopted.",
+      "source_scope": "Two selected published originals: PMC6821191 main introduction/Fig1/MethodsFICC (48–80); actual SupplementaryMethods DOCX selectedrecipe singlelongtextline4. Title/lysis/capture opening and detailed library/wholeordering/unit/readout sections inspected. No other supplement/vendor originals adopted.",
       "findings": "Originalcatalytic_trap/source_unitspositiveSourceItems preserved and represented; literal operationalinventory matches selectedendogenousHEK293TRMT2A source route. SplitN2+N3UMI versusX4sampleindex, preApp/physicaladditionalddC, sourceRT/P5/P3/BamHIenvelopes retained. Sameactualprimer/NT inventories, 10of20ulPCR and distinctloading/physicalremainders maintained. Two400mlTEprints remainpublicwith1.5mltubecontradiction; no400ulrepair/12ulnormalization. Wholeproducts/readgeometryexplicitlyunresolved, no sourceabsenceclaim.",
       "scraper": "/tmp/unlinked-final-ficc-scraper.log5candidates/1file; followed actualDOCXsource, no oligosfrom separatecomparators.",
       "verification": "23focusedchecks/publicbuild/pairing0; buildernormalgatepasses. Independentdiffcheck no chemistryrecipechanges or sourcewaiver.",

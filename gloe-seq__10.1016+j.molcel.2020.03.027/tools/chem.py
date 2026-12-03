@@ -8,7 +8,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import MolecularRelation, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
+from protocol_graph import Disposition, MolecularRelation, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal
 from protocol_model import molecule, role
 PAGE_FILE='gloe-seq.html'
 TITLE='GLOE-Seq — capture native 3-prime hydroxyl ends before fragmentation'
@@ -84,32 +84,67 @@ def protocol_graph():
  phusion=g.input('phusion','Phusion FLASH polymerase mix',K.CATALYST)
  duplex=g.product('duplex','INFERRED — complementary strand synthesized from 3790',K.MOLECULAR,state=Construct((Segment('3790',SECOND),role('reverse complement of genomic fragment')),name='INFERRED — complementary strand'),inferred=True)
  g.react('second_strand','INFERRED — complementary strand synthesis',S.EXTENSION,((retained,R.TEMPLATE),(primer,R.STRUCTURAL),(phusion,R.CATALYST)),(duplex,))
- second_cleanup=g.input('second_cleanup_condition','AMPure purification and water elution; MethodsS1 steps39-40',K.CONDITION)
- clean_duplex=g.product('clean_duplex','purified second-strand duplex',K.MOLECULAR,state=duplex.state,inferred=True)
- second_waste=g.product('second_waste','second-strand cleanup supernatants and washes',K.WASTE)
- g.react('second_cleanup','Purify second-strand duplex with AMPure',S.CLEANUP,((duplex,R.TEMPLATE),(second_cleanup,R.CONDITION)),(clean_duplex,second_waste));g.discard(second_waste,'MethodsS1 steps39-40 remove bead supernatants and washes before water elution.')
+ second_cleanup=g.input('second_cleanup_condition','AMPure beads and water elution; Methods S1 steps 39–40',K.SELECTION)
+ clean_duplex=g.product('clean_duplex','Purified duplex released into water on the original AMPure bead suspension',
+                        K.MOLECULAR,state=duplex.state,inferred=True)
+ second_waste=g.product('second_waste','Second-strand cleanup supernatants and washes',K.WASTE)
+ g.react('second_cleanup','Purify second-strand duplex and keep the original AMPure beads',S.CLEANUP,
+         ((duplex,R.TEMPLATE),(second_cleanup,R.SELECTION)),(clean_duplex,second_waste))
+ g.discard(second_waste,'Methods S1 steps 39–40 remove the wash fractions before eluting DNA into water on the beads.')
+ polishing_input=g.product('polishing_input','17 µl DNA eluate with original AMPure beads',K.MOLECULAR,
+                           state=duplex.state,inferred=True)
+ other_bead_suspension=g.product('other_bead_suspension','Untransferred part of the original DNA and bead suspension',
+                                 K.MOLECULAR)
+ g.react('take_polishing_input','Allocate eluate and original beads to end polishing',S.SPLIT,
+         ((clean_duplex,R.TEMPLATE),),(polishing_input,other_bead_suspension))
+ g.mark_terminal(Terminal(other_bead_suspension.id,Disposition.UNRESOLVED,
+                          'The source does not assign the detailed fate of the remainder of this suspension.'))
  endprep=g.input('endprep','NEBNext UltraII EndPrep; 20 C 30 min / 65 C 30 min',K.CATALYST)
- polished=g.product('polished','end-polished and A-tailed duplex',K.MOLECULAR,state=molecule('end-prepped DNA',(role('3790-derived genomic duplex with distal 3-prime A overhang'),)))
- g.react('end_repair','Polish and A-tail with source EndPrep',S.END_REPAIR,((clean_duplex,R.TEMPLATE),(endprep,R.CATALYST)),(polished,))
+ polished=g.product('polished','End-polished and A-tailed duplex with original AMPure beads',
+                    K.MOLECULAR,state=molecule('end-prepped DNA',(role('3790-derived genomic duplex with distal 3-prime A overhang'),)))
+ g.react('end_repair','Polish and A-tail in the original AMPure suspension',S.END_REPAIR,
+         ((polishing_input,R.TEMPLATE),(endprep,R.CATALYST)),(polished,))
  distal=g.input('distal_adapter','annealed distal adapter3791/3792; T-overhang',K.ADAPTER,state=distal_geometry().scenes[0])
  mix=g.input('ligation_mix','NEBNext UltraII Ligation Master Mix and enhancer; 20 C 20 min',K.CATALYST)
- preamp=g.product('preamp','INFERRED — distal-adapter-ligated template',K.MOLECULAR,state=TEMPLATE,inferred=True)
- g.react('distal_ligation','INFERRED — ligate distal adapter at A/T cohesive junction',S.LIGATION,((polished,R.TEMPLATE),(distal,R.STRUCTURAL),(mix,R.CATALYST)),(preamp,),geometry=distal_geometry())
- clean_condition=g.input('pre_pcr_cleanup_condition','salt/PEG cleanup and two AMPure purification rounds (steps43-46)',K.CONDITION)
- clean=g.product('clean_preamp','purified distal-ligated template',K.MOLECULAR,state=TEMPLATE,inferred=True)
- pre_waste=g.product('pre_pcr_waste','pre-PCR bead supernatants and washes',K.WASTE)
- g.react('pre_pcr_cleanup','Purify distal-ligated DNA before amplification',S.CLEANUP,((preamp,R.TEMPLATE),(clean_condition,R.CONDITION)),(clean,pre_waste));g.discard(pre_waste,'MethodsS1 steps43-46 bead cleanup removes supernatants and washes.')
+ preamp=g.product('preamp','INFERRED — distal-adapter-ligated DNA with original AMPure beads',
+                  K.MOLECULAR,state=TEMPLATE,inferred=True)
+ g.react('distal_ligation','INFERRED — ligate distal adapter at A/T cohesive junction',S.LIGATION,
+         ((polished,R.TEMPLATE),(distal,R.STRUCTURAL),(mix,R.CATALYST)),(preamp,),geometry=distal_geometry())
+ salt_peg=g.input('pre_pcr_cleanup_condition','Salt, PEG and water for DNA rebinding to the carried beads',
+                  K.CONDITION)
+ initial_eluate=g.product('first_pre_pcr_eluate','DNA eluted after rebinding to original beads',
+                          K.MOLECULAR,state=TEMPLATE,inferred=True)
+ original_beads=g.product('original_beads_and_washes','Original AMPure beads and first post-ligation wash fractions',
+                          K.WASTE)
+ g.react('rebind_original_beads','Rebind ligated DNA to the carried beads, wash and elute',S.CLEANUP,
+         ((preamp,R.TEMPLATE),(salt_peg,R.CONDITION)),(initial_eluate,original_beads))
+ g.discard(original_beads,'Original beads and wash fractions leave the selected library path after elution.')
+ fresh_beads=g.input('fresh_pre_pcr_beads','Fresh AMPure beads for the second post-ligation cleanup',
+                     K.SELECTION)
+ clean=g.product('clean_preamp','20 µl purified distal-ligated eluate',K.MOLECULAR,
+                 state=TEMPLATE,inferred=True)
+ pre_waste=g.product('pre_pcr_waste','Fresh pre-PCR beads and second wash fractions',K.WASTE)
+ g.react('pre_pcr_cleanup','Purify the first eluate on fresh AMPure beads',S.CLEANUP,
+         ((initial_eluate,R.TEMPLATE),(fresh_beads,R.SELECTION)),(clean,pre_waste))
+ g.discard(pre_waste,'The fresh beads and wash fractions leave the selected library path after elution.')
+ pcr_input=g.product('pre_pcr_aliquot','7.25 µl distal-ligated DNA for library PCR',K.MOLECULAR,
+                     state=TEMPLATE,inferred=True)
+ unused_eluate=g.product('residual_pre_pcr_eluate','Untransferred distal-ligated eluate',K.MOLECULAR)
+ g.react('split_pre_pcr_eluate','Allocate purified distal-ligated DNA for library PCR',S.SPLIT,
+         ((clean,R.TEMPLATE),),(pcr_input,unused_eluate))
+ g.mark_terminal(Terminal(unused_eluate.id,Disposition.UNRESOLVED,
+                          'Methods S1 permits storage at this stage. The remaining eluate fate is unassigned.'))
  p5=g.input('p5','P5 primer',K.OLIGO,state=Construct([Segment('P5',P5)]))
  p7=g.input('p7','P7 six-base indexed primer family',K.OLIGO,state=Construct([Segment('P7 prefix',il.P7),Segment('six-base index','N'*6,placeholder=True,feature=SAMPLE_INDEX),Segment('P7 annealing arm',P7_ARM)]))
  q5=g.input('q5','Q5 DNA polymerase; eight cycles',K.CATALYST)
  amplified=g.product('amplified','INFERRED — amplified single-index GLOE library',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
- g.react('pcr','INFERRED — P5/P7 PCR; source eight cycles',S.PCR,((clean,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(q5,R.CATALYST)),(amplified,),geometry=PCRGeometry.exact(TEMPLATE,PCRPrimer('P5',P5,anneal_nt=len(SECOND)),PCRPrimer('P7 family',P7,anneal_nt=len(DISTAL1)),statement='MethodsS1 p4, steps47-49; endpoint derived from printed primer extensions.'),relations=(MolecularRelation.PCR_PRODUCT,))
+ g.react('pcr','INFERRED — P5/P7 PCR; source eight cycles',S.PCR,((pcr_input,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(q5,R.CATALYST)),(amplified,),geometry=PCRGeometry.exact(TEMPLATE,PCRPrimer('P5',P5,anneal_nt=len(SECOND)),PCRPrimer('P7 family',P7,anneal_nt=len(DISTAL1)),statement='MethodsS1 p4, steps47-49; endpoint derived from printed primer extensions.'),relations=(MolecularRelation.PCR_PRODUCT,))
  ampure=g.input('ampure','two AMPure cleanups; Qubit QC; 4 nM sequencing pool',K.CONDITION)
  library=g.product('library','INFERRED — purified GLOE library',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
  waste=g.product('pcr_waste','post-PCR bead supernatants and washes',K.WASTE)
  g.react('cleanup','Purify library twice with AMPure; quantify and pool',S.CLEANUP,((amplified,R.TEMPLATE),(ampure,R.CONDITION)),(library,waste));g.discard(waste,'MethodsS1 steps48-50 remove supernatants and washes; no exact composition assigned.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','p5','p7','q5','amplified','pcr','ampure','library','pcr_waste','cleanup'),g.authority)
+ g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr','ampure','library','pcr_waste','cleanup'),g.authority)
  return g.require_publishable()
 
 def render_page():
@@ -124,4 +159,9 @@ def selftest():
  if have(c,source,label='MethodsS1 oligos'):
   text=re.sub(r'\s+','',source.path.read_text())
   for name,seq in [('3898',SPLINT_CORE+'NNNNN*N-NH2'),('3899','PO4-'+PROXIMAL+'-Bio'),('3790',SECOND),('3791',DISTAL1),('3792',DISTAL2),('P5',P5),('P7',il.P7+'(X)6'+P7_ARM)]:c('source '+name,seq in text,True)
- protocol_graph();render_page();c.report()
+ graph=protocol_graph()
+ c('End polishing receives the eluate with original beads',graph.steps['end_repair'].inputs[0].material,'polishing_input')
+ c('Fresh bead cleanup receives the first post-ligation eluate',graph.steps['pre_pcr_cleanup'].inputs[0].material,'first_pre_pcr_eluate')
+ c('PCR consumes its allocated aliquot of the second eluate',graph.steps['pcr'].inputs[0].material,'pre_pcr_aliquot')
+ render_page()
+ c.report()

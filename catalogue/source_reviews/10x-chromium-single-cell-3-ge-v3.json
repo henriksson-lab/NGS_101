@@ -243,6 +243,20 @@
       "scope": "Guide-specific ownership migration and scoped source verification; not a complete chemistry review or a two-reader absence audit.",
       "oligo_scraper": "Ran the full local source-bundle oligo scraper; precursor PN-2000089 also checked in its separate predecessor bundle.",
       "verification": "local suite3/3; page build; chemistry3 established/1 conditional/14 unresolved/0 contradictory; source guard8 checked0 failed0 unrepresented; pairing0 problems"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected library preparation reaction handoff",
+      "locations": "CG000183 Rev A library overview, Steps 3.1–3.3 and Appendix PN-2000094",
+      "findings": "Represent opposing 3′ dA tails on the barcode-bearing fragment carried through size selection into adapter ligation. Preserve the v3 barcode and UMI feature identities.",
+      "deferred": [
+        "Native fragment boundaries and 5′ phosphorylation"
+      ],
+      "verification": "3 checks, 8 guarded oligos, build and pairing",
+      "oligo_scraper": "5 hits in one cached file"
     }
   ]
 }

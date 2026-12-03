@@ -5,8 +5,8 @@ from protocol_extensions import native_three_prime_end
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       feature, oligo, revcomp)
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 TITLE="OK-seq — Okazaki-fragment sequencing"
 NOTES="01_ok-seq.html"
@@ -16,7 +16,7 @@ CAVEAT=("Published-source note: Methods call the forward primer &quot;PE PCR Pri
         "without the leading A of P5. The model uses the printed 52-nt primer, so the drawn library carries a "
         "P5 lacking its first base; whether the printed sequence or the description is the intended reagent "
         "remains unresolved. The six-base i7 index (six asterisks in the printed reverse primer) is drawn, "
-        "but the acquired index-read cycle count is not printed; only the 51-base single read is stated.")
+        "but the acquired index-read cycle count is not printed; only the 51-base single read is stated. The PCR input depicts one selected covalently joined strand; random splint occupancy after washing is unassigned.")
 SUMMARY="EdU-labelled, short single-stranded Okazaki fragments are size-purified, click-biotinylated and ligated directionally to random-overhang adapters so read strand reports replication-fork direction."
 A1_WATSON="ACACTCTTTCCCTACACGACGCTCTTCC"
 A1_CRICK="NNNNNNGGAAGAGCGTCGTGTAGGGAAAGAGTG"
@@ -44,10 +44,25 @@ SEQ_PRIMERS=(sp.custom("Read 1","OK-seq custom Read 1",CUSTOM_READ1,
                        "Petryk et al. 2016 Methods, Library amplification and sequencing"),sp.TRUSEQ["I1"])
 _problems=sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Index 1 (i7)"))
 if _problems: raise ValueError("invalid OK-seq endpoint: "+"; ".join(_problems))
-PCR_GEOMETRY=PCRGeometry.exact(PRE_PCR,
-    PCRPrimer("forward PCR primer",PCR_FORWARD,anneal_nt=len(A1_WATSON)),
-    PCRPrimer("indexed reverse PCR primer",PCR_REVERSE,anneal_nt=len(A2_WATSON)),
-    statement="Petryk et al. 2016 Methods print both PCR primers (12 cycles, Phusion); their 3′ arms are the A1 Watson and reverse-complementary A2 Watson adapter strands.")
+def native_linked_strand():
+    """One strand carrying both covalently ligated adapters."""
+    scene = Scene()
+    scene.strand("ligated", list(PRE_PCR), label="Selected bead-captured adapter-ligated DNA strand",
+                 mod3="ddC")
+    scene.mark("ligated", "A2 Watson", "reverse primer footprint after denaturation")
+    return scene
+
+
+def selected_amplicon(native, forward, reverse):
+    original = Construct(native.strands["ligated"].segs, name="Selected strand with A1 and A2")
+    first = PrimerExtension(original, reverse, len(A2_WATSON),
+        "The reverse primer initially pairs with A2 Watson on the covalent template.",
+        template_mod3="ddC").product("Selected complementary strand")
+    return PrimerExtension(first, forward, len(A1_WATSON),
+        "The printed forward primer pairs with the copied A1 Watson region."
+    ).product("Selected completed OK-seq copy")
+
+
 FINAL_CAPTION="Adapter orientation preserves whether the captured Okazaki fragment came from the Watson or Crick strand."
 SEQUENCING_INTRO="The source specifies the A1 Watson oligo as a custom sequencing primer; the six-base sample index is read with the standard TruSeq Index 1 primer."
 ACQUIRED_ROLES=("Read 1","Index 1 (i7)")
@@ -85,7 +100,7 @@ def protocol_graph():
     graph=ProtocolGraph("OK-seq",authority=source)
     def cleanup(prefix,template,reagent,kept_label,label,kind=StepKind.CLEANUP,waste_label=None,reason="removed by the cleanup"):
         agent=graph.input(prefix+"_reagent",reagent,MaterialKind.SELECTION)
-        kept=graph.product(prefix+"_kept",kept_label,MaterialKind.MOLECULAR)
+        kept=graph.product(prefix+"_kept",kept_label,MaterialKind.MOLECULAR,state=template.state)
         waste=graph.product(prefix+"_waste",waste_label or reagent+" discarded fraction",MaterialKind.WASTE)
         graph.react(prefix,label,kind,((template,InputRole.TEMPLATE),(agent,InputRole.SELECTION)),(kept,waste))
         graph.discard(waste,reason)
@@ -131,7 +146,7 @@ def protocol_graph():
                          MaterialKind.ADAPTER,state=ADAPTER_OLIGOS)
     ligase=graph.input("ligase","4 Weiss U T4 DNA ligase (Fermentas), 500 mM betaine, 5% PEG8000, 16 °C overnight",MaterialKind.CATALYST)
     ligated=graph.product("ligated_fragments","directionally adapter-ligated Okazaki fragments",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR,state=native_linked_strand(),inferred=True)
     graph.react("adapter_ligation","Directionally ligate A1 and A2",StepKind.LIGATION,
                 ((phosphorylated,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),geometry=adapter_geometry())
@@ -143,7 +158,8 @@ def protocol_graph():
     adapters2=graph.input("directional_adapters_repeat","A1 and A2 adapters (40 pM each) for the repeated on-bead ligation",
                           MaterialKind.ADAPTER,state=ADAPTER_OLIGOS)
     ligase2=graph.input("ligase_repeat","T4 DNA ligase, repeated ligation conditions",MaterialKind.CATALYST)
-    religated=graph.product("religated_fragments","bead-bound fragments after a second annealing/ligation",MaterialKind.MOLECULAR)
+    religated=graph.product("religated_fragments","bead-bound fragments after a second annealing/ligation",
+                            MaterialKind.MOLECULAR,state=captured.state,inferred=True)
     graph.react("adapter_ligation_repeat","Repeat adapter annealing and ligation on 20 µL bead suspension",StepKind.LIGATION,
                 ((captured,InputRole.TEMPLATE),(adapters2,InputRole.STRUCTURAL),(ligase2,InputRole.CATALYST)),
                 (religated,),geometry=adapter_geometry())
@@ -151,18 +167,28 @@ def protocol_graph():
     washed=cleanup("rewash",religated,"repeat bead washes; resuspend in 20 µL 10 mM Tris-HCl",
                    "washed bead-bound adapter-ligated fragments","Wash beads as before",
                    waste_label="unligated adaptors from the repeated ligation",reason="removed in the bead washes")
-    forward=graph.input("pcr_forward","OK-seq forward PCR primer (printed)",MaterialKind.OLIGO,state=PCR_FORWARD,
+    aliquot=graph.product("pcr_aliquot","10 µL of washed bead suspension allocated to PCR",
+                          MaterialKind.MOLECULAR,state=washed.state)
+    rest=graph.product("remaining_beads","remaining washed bead suspension",MaterialKind.MOLECULAR,state=washed.state)
+    graph.react("allocate_pcr","Take a physical PCR aliquot from the washed bead suspension",
+                StepKind.SPLIT,((washed,InputRole.TEMPLATE),),(aliquot,rest))
+    graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Remaining source bead stock; later fate unresolved"))
+    forward=graph.input("pcr_forward","OK-seq forward PCR primer (printed)",MaterialKind.OLIGO,state=Construct([Segment("printed forward primer",PCR_FORWARD)]),
                         source=source+", Library amplification and sequencing")
     reverse=graph.input("pcr_reverse","TruSeq Index reverse PCR primer (six-base index printed as asterisks)",MaterialKind.OLIGO,
                         state=REVERSE_PRIMER,source=source+", Library amplification and sequencing")
     polymerase=graph.input("pcr_polymerase","Phusion polymerase (NEB), 12 cycles, 10 µL bead suspension",MaterialKind.CATALYST)
+    copied=selected_amplicon(aliquot.state,forward.state,reverse.state)
+    if copied.top()!=FINAL_LIBRARY.top():
+        raise ValueError("Selected sequential OK-seq footprints do not yield the displayed library")
     amplified=graph.product("amplified","amplified OK-seq library before size selection",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     graph.react("library_pcr","Amplify captured molecules and complete Illumina adapters",
                 StepKind.PCR,
-                ((washed,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                ((aliquot,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-                geometry=PCR_GEOMETRY)
-    reviewed.extend(("pcr_forward","pcr_reverse","pcr_polymerase","library_pcr"))
+                geometry=PCRGeometry.unavailable(aliquot.state,
+                    reason="The original single strand supplies the A2 footprint. The forward primer can bind the copied A1 region. Exact first-cycle occupancy in the bead preparation remains unresolved."))
+    reviewed.extend(("allocate_pcr","pcr_forward","pcr_reverse","pcr_polymerase","library_pcr"))
     columned=cleanup("minelute",amplified,"Qiagen MinElute column","column-purified PCR products",
                      "Purify PCR products on MinElute columns",waste_label="column flow-through",
                      reason="unbound material removed by the column")

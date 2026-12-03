@@ -495,6 +495,21 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard capped at25s, incomplete"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Generic sequencing-library contacts within the s3-ATAC indexing PCR.",
+      "locations": "Published Methods PMC8678206 lines 124–126, published MOESM6 workbook Supplementary Table 1 first-copy diagram and Table 2–5 oligo rows, and author protocols.io s3-ATAC steps 19–23.",
+      "findings": "The switched strand supports only the initial i5 reaction. Q5U copies across the dU with A and creates the i7 target. The first-copy duplex retains the 5′ P5/i5 overhang and feeds the same-pot paired PCR geometry.",
+      "deferred": [
+        "Exact per-well index assignment and molecular composition of off-products.",
+        "Complete handling and recovery of post-PCR pools."
+      ],
+      "oligo_scraper": "Ran the full cached bundle and verified the published workbook and detailed protocol context.",
+      "verification": "5 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

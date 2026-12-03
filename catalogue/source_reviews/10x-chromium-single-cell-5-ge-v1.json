@@ -133,6 +133,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 8/8 pass; page builds; pairing 0 problems; chemistry 3 established/1 conditional/9 unresolved/0 contradictory; source guard 6 exact checked, 0 failed, 2 inputs without exact states (rt_primer VN, tso N16/N10) — slug bundle holds only CG000086 Rev K, so the guard matched against Rev K, not CG000109; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "GEX ligation-boundary geometry",
+      "locations": "CG000109 Rev D Table 2B Protocol 6.3 and later CG000086 Rev K GEX steps 6.1–6.3 as revision-qualified corroboration",
+      "findings": "Draw opposing 3′ dA overhangs on a bead-end-containing duplex. Retain the uncertain GEM outcomes instead of assigning physical discard.",
+      "deferred": [
+        "Exact historical fragmentation ensemble, 5′ phosphorylation and revision-specific bead workup details"
+      ],
+      "verification": "8 checks, 7 guarded oligos, build and pairing",
+      "oligo_scraper": "10 hits across two files"
     }
   ]
 }

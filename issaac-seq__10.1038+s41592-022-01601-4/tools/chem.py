@@ -8,8 +8,8 @@ from batch_ngs import seg
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       duplex_rows, feature)
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from tagmentation import loaded_tn5_adapter
 
 TITLE = "ISSAAC-seq — accessibility and RNA from the same cell"
@@ -428,38 +428,69 @@ def protocol_graph():
         "pre_pcr_both", "pooled", "column_waste", "pool", "exoi_post", "cleaned", "primer_waste",
         "remove_primers", "p7_primer",
     ]
-    # Steps 61-63: one 8-cycle tube with ATAC_plate_S5xx, RNA_plate_S5xx and Illumina
-    # P7.  Drawn as two primer-pair readings of the same tube so each product keeps
-    # exact geometry; there is no physical split.
+    # Supplementary Protocol 2 steps 60–63. Both molecular classes share one PCR
+    # and one cleanup. The geometry views explain the corresponding primer contacts.
+    atac_forward = g.input("atac_forward", "ATAC_plate_SS5xx i5 plate/modality primer",
+                           MaterialKind.OLIGO, state=plate_i5_primer("atac"))
+    rna_forward = g.input("rna_forward", "RNA_plate_S5xx i5 plate/modality primer",
+                          MaterialKind.OLIGO, state=plate_i5_primer("rna"))
+    final_input = g.product("final_pcr_input", "15 µl shared i7-barcoded PCR input",
+                            MaterialKind.MOLECULAR, state=cleaned.state)
+    residual = g.product("remaining_preamplicons", "Untransferred part of the purified pre-library",
+                         MaterialKind.MOLECULAR)
+    g.react("final_pcr_allocation", "Take the source aliquot into the common final PCR",
+            StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (final_input, residual))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, "Fate of the untransferred portion is unassigned."))
+    p7_geometry = PCRPrimer("illumina P7", ILLUMINA_P7_PRIMER, anneal_nt=len(ILLUMINA_P7_PRIMER))
     atac_geometry = PCRGeometry.exact(
-        ATAC, PCRPrimer("ATAC_plate_SS5xx", ATAC_P5_PRIMER, anneal_nt=len(nx.S5)),
-        PCRPrimer("illumina P7", ILLUMINA_P7_PRIMER),
-        statement="Supplementary Table 4 defines ATAC_plate_SS5xx and the illumina P7 primer; they face inward on the i7-barcoded ATAC pre-amplicon.")
+        ATAC_PRE, PCRPrimer("ATAC_plate_SS5xx", ATAC_P5_PRIMER, anneal_nt=len(nx.S5)), p7_geometry,
+        statement="The ATAC i5 primer adds its tail to the i7-barcoded ATAC pre-amplicon. "
+                  "Illumina P7 uses the handle already installed in the well.")
     rna_geometry = PCRGeometry.exact(
-        RNA, PCRPrimer("RNA_plate_S5xx", RNA_P5_PRIMER, anneal_nt=18),
-        PCRPrimer("illumina P7", ILLUMINA_P7_PRIMER),
-        statement="Supplementary Table 4 defines RNA_plate_S5xx (3-prime 18 nt within the capture arm) and the illumina P7 primer; they face inward on the RNA pre-amplicon.")
-    for prefix, label, final, primers, geometry in (
-            ("atac", "plate ISSAAC-seq ATAC", ATAC, ATAC_PRIMERS, atac_geometry),
-            ("rna", "plate ISSAAC-seq RNA", RNA, RNA_PRIMERS, rna_geometry)):
-        forward = g.input(prefix + "_forward",
-                          ("ATAC_plate_SS5xx" if prefix == "atac" else "RNA_plate_S5xx")
-                          + " i5 plate/modality primer", MaterialKind.OLIGO,
-                          state=plate_i5_primer(prefix))
-        library = g.product(prefix + "_library", label + " sequencing library",
-                            MaterialKind.LIBRARY, state=final)
-        g.react(prefix + "_pcr",
-                "8-cycle final PCR (one tube with both i5 primers): " + label + " product",
-                StepKind.PCR,
-                ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 ("p7_primer", InputRole.STRUCTURAL), ("q5", InputRole.CATALYST)),
-                (library,), geometry=geometry)
+        RNA_PRE, PCRPrimer("RNA_plate_S5xx", RNA_P5_PRIMER, anneal_nt=18), p7_geometry,
+        statement="The RNA i5 primer's 3′ 18 bases bind within the capture-derived arm. "
+                  "The same Illumina P7 primer uses the handle already installed in the well.")
+    amplified_atac = g.product("amplified_atac", "ATAC class in the common amplified mixture",
+                               MaterialKind.MOLECULAR, state=ATAC)
+    amplified_rna = g.product("amplified_rna", "RNA-derived class in the common amplified mixture",
+                              MaterialKind.MOLECULAR, state=RNA)
+    final_q5 = g.input("final_q5", "Q5 master mix added for the common plate-index PCR",
+                       MaterialKind.CATALYST)
+    g.react("final_pcr", "Amplify both library classes together in one eight-cycle plate-index PCR",
+            StepKind.PCR,
+            ((final_input, InputRole.TEMPLATE), (atac_forward, InputRole.STRUCTURAL),
+             (rna_forward, InputRole.STRUCTURAL), ("p7_primer", InputRole.STRUCTURAL),
+             (final_q5, InputRole.CATALYST)), (amplified_atac, amplified_rna), geometry=atac_geometry)
+    g.annotate(DetailView("final_pcr", "RNA primer contacts in the same PCR",
+                          rna_geometry.statement, state=rna_geometry))
+    g.annotate(SourceDiscrepancy(
+        target="final_pcr", title="Published plate library instructions specify different final programs",
+        claims=(
+            SourceClaim("Published Methods, Plate-based library preamplification and Final library amplification",
+                        "Elute the pre-library in 15 µl, run ten final PCR cycles and clean with 1.2× beads."),
+            SourceClaim("Published Supplementary Protocol 2, steps 60–63",
+                        "Elute the pre-library in 16 µl, run eight final PCR cycles and clean with 1.0× beads.")),
+        model_choice="The graph follows Supplementary Protocol 2 for the pre-library allocation, final PCR and cleanup.",
+        evidence="Both sources specify one shared PCR with 15 µl purified pre-library and both modality primers.",
+        uncertainty="The article does not identify which final program was applied to each sequenced library."))
+    beads = g.input("final_beads", "One 1.0× VAHTS DNA Clean Beads cleanup", MaterialKind.SELECTION)
+    libraries = (
+        g.product("atac_library", "ATAC library class in the shared eluate", MaterialKind.LIBRARY, state=ATAC),
+        g.product("rna_library", "RNA-derived library class in the shared eluate", MaterialKind.LIBRARY, state=RNA),
+    )
+    final_waste = g.product("final_bead_washes", "Shared bead-cleanup supernatant and wash fractions",
+                            MaterialKind.WASTE)
+    g.react("final_cleanup", "Clean both amplified classes together and retain one eluate",
+            StepKind.CLEANUP, ((amplified_atac, InputRole.TEMPLATE), (amplified_rna, InputRole.TEMPLATE),
+                               (beads, InputRole.SELECTION)), (*libraries, final_waste))
+    g.discard(final_waste, "Removed from the shared library during the source bead cleanup.")
+    for library, final, primers, readout in zip(
+            libraries, (ATAC, RNA), (ATAC_PRIMERS, RNA_PRIMERS), ("Plate ATAC library", "Plate RNA library"),
+            strict=True):
         g.sequence(library, SequencingPlan(
-            library=final, primers=tuple(primers),
-            acquired_roles=tuple(p.role for p in primers),
-            read_lengths=PLATE_READ_LENGTHS,
-            read_uses=READ_USES[("Plate ATAC library" if prefix == "atac"
-                                 else "Plate RNA library")]))
-        reviewed.extend((forward.id, prefix + "_pcr", library.id))
+            library=final, primers=tuple(primers), acquired_roles=tuple(p.role for p in primers),
+            read_lengths=PLATE_READ_LENGTHS, read_uses=READ_USES[readout]))
+    reviewed.extend(("atac_forward", "rna_forward", "final_pcr_allocation", "final_q5", "final_pcr",
+                     "final_beads", "final_cleanup", "atac_library", "rna_library"))
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

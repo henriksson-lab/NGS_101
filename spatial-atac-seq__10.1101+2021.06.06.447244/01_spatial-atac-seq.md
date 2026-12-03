@@ -91,3 +91,5 @@ two linkers and moving the genomic part to a new Read 1 and barcodes to a new Re
   names; the run's index cycles are not printed).
 - The tagmented intermediate is drawn as a filled duplex; the single-stranded Tn5ME-A
   extension and the 9-nt Tn5 gaps before the 72 °C fill are described, not drawn.
+
+Separate the gap-fill phase and five-cycle preamplification, then model independent analytical and production aliquots. Only the fluorescence-derived decision feeds the production branch. Native gap occupancy and actual sample index member remain unresolved.

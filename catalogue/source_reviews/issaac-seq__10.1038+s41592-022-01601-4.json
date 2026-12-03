@@ -248,6 +248,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 11/11 pass; page builds; pairing 0 problems; chemistry 2 established/4 conditional/11 unresolved/0 contradictory; source guard 2 exact checked, 0 failed, 8 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Pooled plate-based accessibility and RNA library handoff into the shared sample-index PCR.",
+      "locations": "Published Methods, plate library sections; Supplementary Protocol 2 steps 60–63; and Supplementary Table 4 modality primer rows.",
+      "findings": "One physical final PCR uses both modality i5 primers and shared P7. The two exact geometry views compute sites on the corresponding i7-barcoded precursors, and a single 1.0× bead cleanup retains both co-present classes. The page documents the main Methods’ 15 µl elution, ten cycles, and 1.2× cleanup versus the supplement’s 16 µl elution, eight cycles, and 1.0× cleanup. Both use 15 µl in one final PCR.",
+      "deferred": [
+        "Historical specimen-specific final PCR program and choice of specific plate-index oligos."
+      ],
+      "oligo_scraper": "Ran complete source bundle and verified the literal primer order families and source PCR/cleanup sections.",
+      "verification": "14 focused checks, build, pairing lint, reviewed-source schema, source guard and diff check passed."
     }
   ]
 }

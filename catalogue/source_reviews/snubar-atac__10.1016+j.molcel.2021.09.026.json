@@ -166,6 +166,20 @@
       "round": "2026-10-18-validation-ownership-migration",
       "reviewer": "local_migration_review",
       "date": "2026-10-18"
+    },
+    {
+      "round": "molecular-audit-620",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Capped local repair of generic mammalian post-GEM sequencing-library preparation. No public sequencing reads sampled.",
+      "locations": "Published Document S2 STAR Methods lines 1685–1697 (Single nuclei ATAC-seq library construction); published Document S1 Methods S1 ATAC steps 6a–d and 7, text lines 2662–2702.",
+      "findings": "Published sources support SILANE cleanup, 1.2X first SPRI bead/supernatant split, and branch-specific recovery before exact PCR templates are consumed. Graph preserves ATAC on the first bead fraction and SBO in transferred supernatant until its own further SPRI capture. Detailed step 6d identifies EB for first ATAC fraction and water for the SBO fraction; STAR Methods orders the respective buffer assignments oppositely. Both alternatives and selected Methods S1 instructions documented.",
+      "deferred": [
+        "Exact class carryover, sample-specific full primers and unresolved SBO mixed-run read landing remain outside this repair",
+        "Earlier 10x instructions and broader RNA/ARC branch remain separate obligations"
+      ],
+      "oligo_scraper": "Bundle scrape ran (92 collapsed hits in three representations). Existing exact PCR sites and source oligos remain source-guarded."
     }
   ]
 }

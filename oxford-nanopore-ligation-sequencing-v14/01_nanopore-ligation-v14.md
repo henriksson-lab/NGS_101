@@ -91,3 +91,5 @@ classes and unresolved later bead recovery; ligation does not establish complete
 adaptation or physical purity.
 This code review read no additional originals and does not count as an independent
 second source-reading pass.
+
+Carry the ligation reaction classes together through cleanup; allocate final Qubit and loading material separately. Molecular composition after cleanup, exact motor association and actual unused stock remain unresolved.

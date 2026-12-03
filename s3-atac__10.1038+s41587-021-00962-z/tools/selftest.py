@@ -20,4 +20,10 @@ check("PCR_i7_P7.S701", "".join(s.top for s in S.i7_pcr_primer()),
       "CAAGCAGAAGACGGCATACGAGATTCGCCTTAGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT")
 check("PCR_A_i5_A", "".join(s.top for s in S.i5_pcr_primer()),
       "AATGATACGGCGACCACCGAGATCTACACCCTTAAGATCGTCGGCAGCGTC")
+graph = S.protocol_graph()
+copied = graph.materials["i5_first_copy"].chemical_state
+check("Q5U installs A opposite original uracil",
+      next(part.top for part in copied if part.name == "base copied opposite dU"), "A")
+check("i7 PCR consumes the i5-first-copy duplex",
+      graph.steps["library_pcr"].inputs[0].material, "i5_first_copy")
 check.report()

@@ -299,3 +299,5 @@ Inspected: Published PMC8678206 JATS124–140, WGS branch and explicitly inherit
 Added10 adapter-switching cycles,13–15 WGS PCR cycles and85/10/10/85 acquisition inherited explicitly from ATAC by the published WGS Methods. Candidate Tn5 product recovery unresolved.
 
 Deferred: Published oligo tables, formaldehyde fixation/nucleosome depletion and nuclei-pooling/sorting graph stages; detailed protocols.io revision. This capped pass does not establish a complete source review or publication-wide absence.
+
+Supplementary Table 1 specifies i5 as the first Q5U contact. The switched single strand supplies that site, and the first copy across dU creates the opposite i7 contact in the same PCR. The diagram shows the i5 tail unpaired on the first duplex. The production library passes through the source-reported cleanup and size selection before sequencing.

@@ -278,6 +278,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite import-time construction pass (0 explicit checks); page builds; pairing 0 problems; chemistry 3 established/1 conditional/13 unresolved/0 contradictory; source guard 6 exact checked, 0 failed, 6 inputs without exact states (rt_primer VN, tso N16/N10, outer/inner reverse pools, TT forward/reverse N10) — slug bundle holds Rev E, not Rev F; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected local library handoff",
+      "locations": "CG000331 Rev F Steps 4.1–4.5 and appendix PN-2000094",
+      "findings": "Represent opposing 3′ dA tails before ligation and distinct 0.8X SPRIselect recoveries before and after indexing.",
+      "deferred": [
+        "Exact native fragment boundaries, selected indexes and 5′ phosphorylation"
+      ],
+      "verification": "10 guarded oligos, build and pairing",
+      "oligo_scraper": "10 hits across two cached files"
     }
   ]
 }

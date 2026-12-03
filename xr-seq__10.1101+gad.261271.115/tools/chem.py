@@ -16,7 +16,7 @@ TITLE='XR-seq — excised UV-repair oligonucleotides'
 NOTES='01_xr-seq.html'
 SOURCE='<a href="https://doi.org/10.1101/gad.261271.115">Hu et al., Genes & Development (2015)</a>; published Methods, Supplemental Material and Table5.'
 SUMMARY='TFIIH-associated excision products receive two splinted DNA adapters. Sequential lesion-specific immunoprecipitation separates CPD and6-4 products; appropriate photolyase repairs the selected oligo before indexed KAPA PCR.'
-CAVEAT='INFERRED — representative fragment-end and PCR-reference assemblies follow the printed oligos, with genomic sequence unassigned. Five random bases in each blocked splint are hybridization degeneracy, not UMIs. This graph follows NHF1/CS-B anti-CPD first, then anti-6-4 on flowthrough; XP-C reverses that order. Exact source-linked lesion-IP buffer recipe, sample index assignments and loaded run primers remain unreviewed. A nominal30mer or mean26nt is not a fixed insert-length constraint.'
+CAVEAT='INFERRED — representative fragment-end and PCR-reference assemblies follow the printed oligos, with genomic sequence unassigned. Five random bases in each blocked splint are hybridization degeneracy, not UMIs. The displayed lane follows the four NHF1 libraries. NHF1 and CS-B use anti-CPD first and anti-6-4 on the flowthrough. XP-C reverses that order. Exact source-linked lesion-IP buffer recipe, sample index assignments and loaded run primers remain unreviewed. A nominal30mer or mean26nt is not a fixed insert-length constraint.'
 A5F=il.TRUSEQ_SMALL_RNA_RA5
 A5R='N'*5+revcomp(A5F)
 A3F=il.TRUSEQ_SMALL_RNA_RA3
@@ -71,8 +71,8 @@ def preparation_scene(dna_label,rna_label):
  return sc
 
 def protocol_graph():
- g=ProtocolGraph(TITLE,authority='Hu2015 original XR-seq Methods; SupplementalMaterial/Table5; NHF1/CS-B route')
- cells=g.input('cells','NHF1 or CS-B cells after254nm20J/m2 exposure and source-specific recovery',K.BIOLOGICAL,state=molecule('repair-active cells',(role('TFIIH-associated excised UV-damaged DNA oligomers and other cellular material'),)),primary=True)
+ g=ProtocolGraph(TITLE,authority='Hu2015 original XR-seq Methods; SupplementalMaterial/Table5; NHF1 lane')
+ cells=g.input('cells','NHF1 cells after source exposure and recovery',K.BIOLOGICAL,state=molecule('repair-active cells',(role('TFIIH-associated excised UV-damaged DNA oligomers and other cellular material'),)),primary=True)
  lysis=g.input('lysis_condition','bufferA,Dounce lysis,chromatin centrifugation',K.CONDITION)
  soluble=g.product('soluble','soluble fraction containing excision complexes',K.MOLECULAR,state=cells.state)
  pellet=g.product('pellet','separated chromatin pellet',K.WASTE)
@@ -109,6 +109,8 @@ def protocol_graph():
  forward=g.input('rp1','RP1 PCR primer',K.OLIGO,state=FORWARD)
  reverse=g.input('rpin','RPIn six-base index family',K.OLIGO,state=REVERSE)
  kapa=g.input('kapa','KAPA HiFi HotStart ReadyMix',K.CATALYST)
+ recovered_libraries=[]
+ finishing_scope=[]
  for prefix,dna,enzyme in [('cpd',cpd,'20pmol Drosophila CPD photolyase'),('pp',pp,'1.25pmol E.coli6-4PP photolyase')]:
   photo=g.input(prefix+'_photolyase',enzyme,K.CATALYST)
   light=g.input(prefix+'_light','366nm18mW/cm2,2h on ice,sourcePLR buffer',K.CONDITION)
@@ -120,11 +122,40 @@ def protocol_graph():
   g.react(prefix+'_qc_split','Reserve1% repaired material for QC',S.SPLIT,((repaired,R.TEMPLATE),(qc_cond,R.CONDITION)),(qc,retained));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source allows unrepaired or repaired aliquotQC; graph represents repaired-aliquot choice.'))
   purified=recover(prefix+'_repair_cleanup',retained,'PCI extraction/ethanol precipitation after photorepair')
   amplified=g.product(prefix+'_amplified','INFERRED — indexed XR PCR reference',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
-  cycles=g.input(prefix+'_pcr_cycles','Table5 sample-specific6–15cycles; exact sample unassigned',K.CONDITION)
+  cycle_label='15 cycles for both NHF1 CPD replicates' if prefix=='cpd' else '11 or 10 cycles for NHF1 6-4PP replicates 1 and 2'
+  cycles=g.input(prefix+'_pcr_cycles',cycle_label+' (Supplemental Table 5)',K.CONDITION)
   g.react(prefix+'_pcr','INFERRED — source RP1/RPIn KAPA amplification',S.PCR,((purified,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(cycles,R.CONDITION)),(amplified,),geometry=GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
-  library=recover(prefix+'_gel',amplified,'PCI/ethanol;10%nativePAGE130–155nt band excision;NaCl elution/ethanol;PicoGreen',kind=K.LIBRARY)
-  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
- g.declare_reviewed_scope(('cells','lysis_condition','soluble','pellet','lysis','tfiih_capture','tf_bound','tf_unbound','tf_capture','tf_elution_condition','tf_elution_dna','tf_elution_waste','tf_elution','rnase','rnase_treated','digest_rna','rna_cleanup_condition','rna_cleanup_dna','rna_cleanup_waste','rna_cleanup','adapters','ligase','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','cpd_antibody','cpd_selected','cpd_flowthrough','cpd_capture','pp_antibody','pp_selected','pp_flowthrough','pp_capture','rp1','rpin','kapa','cpd_photolyase','cpd_light','cpd_repaired','cpd_photorepair','cpd_qc_condition','cpd_qc','cpd_for_pcr','cpd_qc_split','cpd_repair_cleanup_condition','cpd_repair_cleanup_dna','cpd_repair_cleanup_waste','cpd_repair_cleanup','cpd_amplified','cpd_pcr_cycles','cpd_pcr','cpd_gel_condition','cpd_gel_dna','cpd_gel_waste','cpd_gel','pp_photolyase','pp_light','pp_repaired','pp_photorepair','pp_qc_condition','pp_qc','pp_for_pcr','pp_qc_split','pp_repair_cleanup_condition','pp_repair_cleanup_dna','pp_repair_cleanup_waste','pp_repair_cleanup','pp_amplified','pp_pcr_cycles','pp_pcr','pp_gel_condition','pp_gel_dna','pp_gel_waste','pp_gel'),g.authority)
+  # The source runs preparative PAGE on the recovered PCR product.
+  extracted=recover(prefix+'_post_pcr_cleanup',amplified,'Recover PCR products by source phenol–chloroform and ethanol workup')
+  gel=g.input(prefix+'_gel_condition','10% native PAGE and excision of the 130–155 nt band',K.SELECTION)
+  band=g.product(prefix+'_gel_band','Selected gel slice containing indexed PCR products',K.MOLECULAR,state=FINAL_LIBRARY)
+  excluded=g.product(prefix+'_gel_waste','Gel regions outside the selected band',K.WASTE)
+  g.react(prefix+'_gel','Select the source 130–155 nt library region on native PAGE',S.SELECTION,
+          ((extracted,R.TEMPLATE),(gel,R.SELECTION)),(band,excluded))
+  g.discard(excluded,'Outside the excised source gel region; exact molecular composition is unassigned.')
+  eluted=recover(prefix+'_band_elution',band,'Elute selected DNA with NaCl, precipitate and resuspend in EB',kind=K.LIBRARY)
+  qc_cond=g.input(prefix+'_picogreen','Source PicoGreen quantification of recovered library',K.CONDITION)
+  qc_material=g.product(prefix+'_picogreen_sample','Library aliquot for PicoGreen concentration measurement',K.QC)
+  retained_library=g.product(prefix+'_pool_contribution','Retained quantified NHF1 library contribution',
+                             K.LIBRARY,state=FINAL_LIBRARY)
+  g.react(prefix+'_quantify','Reserve an analytical aliquot and retain the quantified library',
+          S.SAMPLING,((eluted,R.TEMPLATE),(qc_cond,R.CONDITION)),(retained_library,qc_material),changes_molecule=False)
+  g.mark_terminal(Terminal(qc_material.id,Disposition.QC,'PicoGreen analytical material stays outside the production pool.'))
+  recovered_libraries.append(retained_library)
+  finishing_scope.extend(prefix+suffix for suffix in (
+      '_post_pcr_cleanup_condition','_post_pcr_cleanup','_gel_condition','_gel','_gel_band','_gel_waste',
+      '_band_elution_condition','_band_elution','_picogreen','_quantify','_pool_contribution'))
+ companion=[]
+ for prefix,label in (('cpd','CPD'),('pp','6-4PP')):
+  companion.append(g.input(prefix+'_nhf1_companion','Other NHF1 '+label+' library from the same source workflow',
+                           K.LIBRARY,state=FINAL_LIBRARY,inferred=True))
+ pool=g.product('nhf1_lane_pool','Four-library NHF1 sequencing pool',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+ g.react('pool_nhf1','Pool the four independently indexed NHF1 libraries for one HiSeq lane',S.POOL,
+         tuple((sample,R.TEMPLATE) for sample in recovered_libraries+companion),(pool,))
+ g.sequence(pool,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
+                               read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
+ finishing_scope.extend(('cpd_nhf1_companion','pp_nhf1_companion','pool_nhf1','nhf1_lane_pool'))
+ g.declare_reviewed_scope(('cells','lysis_condition','soluble','pellet','lysis','tfiih_capture','tf_bound','tf_unbound','tf_capture','tf_elution_condition','tf_elution_dna','tf_elution_waste','tf_elution','rnase','rnase_treated','digest_rna','rna_cleanup_condition','rna_cleanup_dna','rna_cleanup_waste','rna_cleanup','adapters','ligase','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','cpd_antibody','cpd_selected','cpd_flowthrough','cpd_capture','pp_antibody','pp_selected','pp_flowthrough','pp_capture','rp1','rpin','kapa','cpd_photolyase','cpd_light','cpd_repaired','cpd_photorepair','cpd_qc_condition','cpd_qc','cpd_for_pcr','cpd_qc_split','cpd_repair_cleanup_condition','cpd_repair_cleanup_dna','cpd_repair_cleanup_waste','cpd_repair_cleanup','cpd_amplified','cpd_pcr_cycles','cpd_pcr','pp_photolyase','pp_light','pp_repaired','pp_photorepair','pp_qc_condition','pp_qc','pp_for_pcr','pp_qc_split','pp_repair_cleanup_condition','pp_repair_cleanup_dna','pp_repair_cleanup_waste','pp_repair_cleanup','pp_amplified','pp_pcr_cycles','pp_pcr',*finishing_scope),g.authority)
  return g.require_publishable()
 
 def render_page():
@@ -139,4 +170,11 @@ def selftest():
  if have(c,source,label='XR source oligos'):
   t=re.sub(r'\s+','',source.path.read_text())
   for label,sequence in [('A5F',A5F),('A5R',A5R+'-SpC3'),('A3F',A3F+'-SpC3'),('A3R',A3R+'-SpC3'),('RP1',RP1),('RPIn',il.P7+'X'*6+RPIN_ARM)]:c('source '+label,sequence in t,True)
- protocol_graph();render_page();c.report()
+ g=protocol_graph()
+ c('Both selected gel bands supply the corresponding elutions',
+   [g.steps[key+'_band_elution'].inputs[0].material for key in ('cpd','pp')],
+   ['cpd_gel_band','pp_gel_band'])
+ c('One sequenced NHF1 lane has four physical library contributions',
+   (tuple(g.sequencing),len(g.steps['pool_nhf1'].inputs)),(('nhf1_lane_pool',),4))
+ render_page()
+ c.report()

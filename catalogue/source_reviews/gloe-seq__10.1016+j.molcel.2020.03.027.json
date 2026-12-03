@@ -98,6 +98,20 @@
         "Original first-pass source limitations and independent complete source review remain."
       ],
       "verification": "Local source transcription suite and graph/page build pass; scoped chemistry has zero contradictions with unresolved transformations explicitly retained."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Library preparation after complementary-strand synthesis in the published native-end route.",
+      "locations": "Published STAR Methods, and Methods S1 pp. 9–10 steps 39–47.",
+      "findings": "The original AMPure suspension is carried into end polishing and distal ligation. The first post-ligation cleanup reuses those beads; the second uses fresh AMPure. Both removed fractions and the PCR allocation from the second eluate are explicit.",
+      "deferred": [
+        "Exact molecular composition and fates of untransferred suspension and eluate."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle and verified the physical custody and transfers directly in published Methods S1.",
+      "verification": "10 focused checks, source guard, page build, pairing lint, review schema and diff check passed."
     }
   ]
 }

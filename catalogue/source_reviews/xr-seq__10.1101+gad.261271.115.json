@@ -107,6 +107,20 @@
         "Original linked-IP recipe, run-primer/mask and independent source-review deferrals unchanged."
       ],
       "verification": "6source tests and local build pass; pairing0; chemistry4established6conditional17unresolved0contradictory."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Final library purification and selected NHF1 lane assembly from the original human XR-seq study.",
+      "locations": "Published Methods, PMC4421983 line 184, and published Supplemental Table 5, NHF1 replicate rows.",
+      "findings": "Preparative native PAGE, band elution, PicoGreen QC, and a single four-library NHF1 pool are explicit physical operations. NHF1-specific PCR cycle values replace the cross-sample generic range in the selected route. Other lane and study index choices are separate.",
+      "deferred": [
+        "Individual index assignments, exact proportions in the source lane and contents of excluded bands."
+      ],
+      "oligo_scraper": "Ran the full cached bundle and verified finishing and lane composition from the defining paper.",
+      "verification": "8 focused checks, build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

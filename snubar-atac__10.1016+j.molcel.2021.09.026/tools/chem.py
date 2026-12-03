@@ -254,17 +254,49 @@ def _local_graph(d, final, primers):
         state=_gem_products())
     graph.react("gem_linear_amplification", "Single-primer linear amplification in GEMs (12 cycles, 98/59/72 °C)", StepKind.EXTENSION,
         ((gap_filled, InputRole.TEMPLATE), (cell_primer, InputRole.STRUCTURAL), (gem_enzyme, InputRole.CATALYST)), (amplified,))
-    atac_template = graph.product("atac_template", "cell-barcoded ATAC template",
-                                  MaterialKind.MOLECULAR,
-                                  state=_atac_template())
-    barcode_template = graph.product("barcode_template", "cell-barcoded SBO sample-tag template",
-                                     MaterialKind.MOLECULAR,
-                                     state=_sbo_template())
-    graph.react("separate_templates", "Separate templates by 1.2X AMPure after Dynabead cleanup: ATAC on beads, SBO barcodes in supernatant (then 1.8X)",
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
-                (atac_template, barcode_template), changes_molecule=False)
+    dynabeads = graph.input("dynabeads_cleanup_mix", "Methods S1 step 6 SILANE cleanup mix",
+                           MaterialKind.SELECTION)
+    cleaned = graph.product("gem_cleaned", "SILANE-cleaned GEM product with both template classes",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    dynabeads_waste = graph.product("dynabeads_waste", "SILANE cleanup supernatant and washes",
+                                   MaterialKind.WASTE)
+    graph.react("dynabeads_cleanup", "Clean post-GEM DNA with SILANE beads",
+                StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (dynabeads, InputRole.SELECTION)),
+                (cleaned, dynabeads_waste), changes_molecule=False)
+    graph.discard(dynabeads_waste, "Removed with the source SILANE workup")
+
+    first_spri = graph.input("first_spri", "Initial 1.2X SPRIselect suspension",
+                             MaterialKind.SELECTION)
+    bound = graph.product("atac_bound", "Initial bead fraction enriched for ATAC templates",
+                          MaterialKind.MOLECULAR, state=_atac_template())
+    supernatant = graph.product("barcode_supernatant", "Initial supernatant containing SBO templates",
+                                MaterialKind.MOLECULAR, state=_sbo_template())
+    graph.react("separate_templates", "Transfer the initial SPRI supernatant away from the ATAC bead fraction",
+                StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (first_spri, InputRole.SELECTION)),
+                (bound, supernatant), changes_molecule=False)
+
+    def recover_template(key, material, reagent, label):
+        stock = graph.input(key + "_workup", reagent, MaterialKind.SELECTION)
+        result = graph.product(key, label, MaterialKind.MOLECULAR, state=material.state)
+        waste = graph.product(key + "_waste", "Nonretained fraction and washes",
+                              MaterialKind.WASTE)
+        graph.react(key + "_recovery", label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (stock, InputRole.SELECTION)),
+                    (result, waste), changes_molecule=False)
+        graph.discard(waste, "Physically removed during the source workup")
+        return result
+
+    atac_template = recover_template(
+        "atac_template", bound, "Ethanol washes and Buffer EB (Methods S1 step 6d)",
+        "Elute the ATAC template from the first bead fraction")
+    barcode_template = recover_template(
+        "barcode_template", supernatant, "Additional SPRIselect to 1.8X total, washes and water (Methods S1 step 6d)",
+        "Capture and elute the SBO template from the transferred supernatant")
     reviewed = ["nuclei", "transposome", "tn5", "tagment", "snubar", "anneal_snubar",
-                "droplets", "partition", "separate_templates"]
+                "droplets", "partition", "dynabeads_cleanup_mix", "dynabeads_cleanup",
+                "first_spri", "separate_templates", "atac_template_workup",
+                "atac_template_recovery", "barcode_template_workup", "barcode_template_recovery"]
     # Figure S1A gives these primers and the actual pre-PCR templates.
     # Exact geometry checks only inward primer landing, not reaction efficiency.
     atac_forward = graph.input("atac_forward", "SI-PCR Primer B (Figure S1A ATAC forward primer)", MaterialKind.OLIGO,
@@ -332,6 +364,15 @@ def _local_graph(d, final, primers):
         "and I5 index primers spiked in; run lengths Read 1 50, Index 1 8, Index 2 16, "
         "Read 2 50. No Index 1 or Read 2 primer is named for this library and its RPIX "
         "index is 6 nt, so those reads are not drawn on it."))
+    graph.annotate(SourceDiscrepancy(
+        "separate_templates", "Published elution buffers for ATAC and SBO templates",
+        (SourceClaim("STAR Methods, Single nuclei ATAC-seq library construction",
+                     "Lists barcode and ATAC templates, followed by Buffer EB and nuclease-free water, respectively."),
+         SourceClaim("Methods S1 step 6d(6–7) and (10–11)",
+                     "Elutes ATAC from the first bead fraction with Buffer EB and SBO from the second with water.")),
+        "The graph uses the detailed branch-specific elutions in Methods S1.",
+        "The detailed instructions identify each physical bead fraction in separate sections.",
+        "The source record does not resolve which wording reflects any deviations during the experiments."))
     graph.annotate(SourceDiscrepancy(
         "sbo_pcr", "RPIX junction drawn reversed in Figure S1A",
         (SourceClaim("Wang et al. 2021 STAR Methods and Methods S1 step 7(2); Figure S1A "

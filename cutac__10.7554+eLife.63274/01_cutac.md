@@ -34,3 +34,7 @@ The article reports paired-end HiSeq2500 Turbo sequencing. The model does not as
 ## Remaining source work
 
 The audit remains in progress. The original dataset workbook supplies metadata and names additional extraction-protocol files; those names need source-identity checks. The transparent-reporting form points to the analysis tutorial. Linked nuclei-preparation and precursor methods also need their bounded original-source checks. A commercial reagent's unassigned contents and selected indexes are model questions, not invented unavailable specification documents or confirmed publication-wide absence.
+
+## Native DNA entering the initial extension
+
+The selected in-house A/B product now shows the two adapter-bearing transfer strands and the recessed 3′ ends created by the canonical Tn5 stagger. The genomic bases are symbolic. The same precursor is carried through the TAPS wash and SDS release to the two initial gap-filling holds named in CUTAC Version 2. Nontransfer adapter-strand occupancy remains unresolved. [CUTAC paper](https://doi.org/10.7554/eLife.63274), [CUTAC Version 2](https://doi.org/10.17504/protocols.io.bmbfk2jn), [primary Tn5 study](https://doi.org/10.1093/nar/26.8.1927)

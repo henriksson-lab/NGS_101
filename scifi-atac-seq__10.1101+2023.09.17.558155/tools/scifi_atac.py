@@ -6,8 +6,8 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -173,6 +173,43 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((productive,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(extended,))
+    cleanup_supply=graph.input("post_gem_cleanup_supply",
+        "Published Additional file 1 VI.1: delegated v1.1 Rev E post-GEM cleanup",
+        MaterialKind.SELECTION)
+    cleaned=graph.product("cleaned_gem_dna","Recovered GEM-barcoded DNA including candidate library molecules",
+                          MaterialKind.MOLECULAR,state=extended_state)
+    removed=graph.product("post_gem_removed","Separated post-GEM workup fractions; composition unassigned",
+                          MaterialKind.WASTE)
+    graph.react("post_gem_cleanup","Recover DNA after the source-delegated post-GEM cleanup",
+                StepKind.CLEANUP,((extended,InputRole.TEMPLATE),(cleanup_supply,InputRole.SELECTION)),
+                (cleaned,removed))
+    graph.discard(removed,"Separated from the retained GEM-barcoded DNA by the source workup")
+    aliquot=graph.product("qpcr_aliquot","Analytical aliquot of 1 µl cleaned DNA",
+                          MaterialKind.MOLECULAR,state=extended_state)
+    production=graph.product("retained_dna","Retained 40 µl cleaned DNA for sample-index PCR",
+                             MaterialKind.MOLECULAR,state=extended_state)
+    graph.react("split_qpcr","Withdraw the analytical aliquot and retain the production DNA",StepKind.SPLIT,
+                ((cleaned,InputRole.TEMPLATE),),(aliquot,production))
+    qpcr_f=graph.input("qpcr_forward","scifi-qPCR-F",MaterialKind.OLIGO,
+                       state=Construct([seg("S5 and spacer A",R1_SEQ)]))
+    qpcr_r=graph.input("qpcr_reverse","scifi-qPCR-R",MaterialKind.OLIGO,
+                       state=Construct([seg("S7 and spacer B",R2_SEQ)]))
+    qpcr_mix=graph.input("qpcr_mix","Analytical Luna Universal qPCR Master Mix",MaterialKind.CATALYST)
+    water=graph.input("qpcr_water","Analytical nuclease-free water",MaterialKind.CONDITION)
+    measured=graph.product("qpcr_measurement","Amplified analytical aliquot with fluorescence measurement",
+                           MaterialKind.QC)
+    conditions=graph.product("production_cycles","Production cycle decision from analytical qPCR profile",
+                             MaterialKind.CONDITION)
+    graph.react("qpcr","Measure the cleaned aliquot by separate real-time PCR",StepKind.PCR,
+                ((aliquot,InputRole.TEMPLATE),(qpcr_f,InputRole.STRUCTURAL),(qpcr_r,InputRole.STRUCTURAL),
+                 (qpcr_mix,InputRole.CATALYST),(water,InputRole.CONDITION)),(measured,conditions),
+                geometry=PCRGeometry.exact(
+                    extended_state,PCRPrimer("scifi-qPCR-F",R1_SEQ,len(R1_SEQ)),
+                    PCRPrimer("scifi-qPCR-R",R2_SEQ,len(R2_SEQ)),
+                    statement="Published Additional file 1 gives both analytical oligos. The paired sites "
+                              "are shown on the representative A/B duplex after initial copying."))
+    graph.mark_terminal(Terminal(measured.id,Disposition.QC,
+                                 "Only the cycle decision is used for the production library."))
     vendor_oligos="10x CG000209 Rev G, Appendix oligo sequences, Protocol Step 4.1"
     forward=graph.input("pcr_forward","P5-side sample-index PCR primer (SI-PCR Primer B)",
                         MaterialKind.OLIGO,source=vendor_oligos,state=si_pcr_forward())
@@ -183,8 +220,9 @@ def protocol_graph() -> ProtocolGraph:
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("library_pcr","Select the B end and add the i7/P7 sample index",
                 StepKind.PCR,
-                ((extended,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(library,),
+                ((production,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                 (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
+                 (conditions,InputRole.CONDITION)),(library,),
                 geometry=PCRGeometry.exact(
                     extended_state,
                     PCRPrimer("SI-PCR Primer B",SI_PCR_PRIMER_B),
@@ -203,7 +241,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "nuclei","adapter_a","adapter_b","tn5","tagment","peer_wells","pool",
         "droplet_device","partition","bead_oligo","gap_fill_polymerase",
-        "droplet_extension","pcr_forward","pcr_reverse","pcr_polymerase",
+        "droplet_extension","post_gem_cleanup_supply","post_gem_cleanup","split_qpcr",
+        "qpcr_forward","qpcr_reverse","qpcr_mix","qpcr_water","qpcr","pcr_forward","pcr_reverse","pcr_polymerase",
         "library_pcr","library"),source)
     graph.annotate(SourceDiscrepancy(
         target="tagment", title="A/B plate axes in the published Methods",

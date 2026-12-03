@@ -125,6 +125,20 @@
         "Original first-pass source limitations and independent complete source review remain."
       ],
       "verification": "Local source transcription suite and graph/page build pass; scoped chemistry has zero contradictions with unresolved transformations explicitly retained."
+    },
+    {
+      "round": "molecular-audit-620",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human bulk ACT-seq library PCR handoff. No public sequencing reads sampled.",
+      "locations": "Published Carter 2019 bulk Methods PMC6702168 line 87; corrected published Supplementary Data2 MOESM3 first sheet rows 3–7 (Springer asset); NEB M0531S catalogue-specific product composition, nominal PS-M0531S/L v2.0 specification, later lot not assigned to the paper.",
+      "findings": "Published bulk Methods add both indexed primers and the named stock to the extracted DNA before the first hold. The graph now represents that single PCR setup and carries its retained material and stock-derived nucleotide/polymerase contributors through the distinct initial extension and cycling. Existing exact primer sites validate against the actual filled material. The stock specification corroborates component classes only; old lot/formulation not assigned.",
+      "deferred": [
+        "Exact native gap completion and product distributions",
+        "Standalone iACT-seq, exact loaded run primers and acquired cycles outside the selected bulk handoff"
+      ],
+      "oligo_scraper": "Bundle scrape ran (nine collapsed hits in one source representation). Bulk primer and adapter orderings verified against corrected published Data2, not the stale PMC workbook."
     }
   ]
 }

@@ -98,3 +98,7 @@ The historical 10x guide revisions, individual Set A index assignments, the ARC
 variant and a full linked-source audit remain deferred. Ownership migration and
 computed primer pairing do not establish enzyme outcomes or an accepted
 missing-information conclusion.
+
+## Post-GEM cleanup and the two PCR inputs
+
+The SILANE cleanup feeds the first SPRI split. The first bead fraction supplies the ATAC PCR. The transferred supernatant goes through a separate SPRI capture and elution before the SBO PCR. The model follows Methods S1 step 6d, which assigns Buffer EB to the ATAC bead eluate and water to the SBO eluate. STAR Methods lists the buffers in the reverse order for those branch names. The detailed steps tie each buffer to a specific physical fraction. Capture and wash efficiency remain unresolved. [Published STAR Methods and Methods S1](https://doi.org/10.1016/j.molcel.2021.09.026)

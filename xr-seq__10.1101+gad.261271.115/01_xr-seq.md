@@ -33,3 +33,11 @@ Six X positions specify a selected TruSeq small-RNA-compatible index. Exact samp
 XR-seq sequences the repair-excised strand. It reports repair activity, not all genomic lesions, and does not itself separate damage formation from repair rate. Most observed inserts are20–30nt;26nt is an average, not a required molecule length. The lesion's enrichment near six bases from the3′ end is a population observation, not a coordinate hard-coded into every molecule. No adapter-degenerate window is extracted as a UMI.
 
 Exact run-primer acquisition/index mask, source-linked Hu2013 IP details and photolyase-production originals, site-specific modification/strand-preservation validation and an independent reader remain deferred. No missing-information claim is accepted. Source citation to Hu2013 supports TFIIH/excision-product isolation ancestry; source photolyase citations support enzyme production, not inherited NGS adapters. Later XR-seq protocols are follow-ups, not substitutes for this original.
+
+### Preparative gel and pooled NHF1 lane
+
+For each NHF1 library, the published workflow recovers the PCR product, excises the 130–155 nt region from native PAGE, elutes the selected DNA, and checks its concentration by PicoGreen. The analytical aliquots and outside-band gel fractions have separate fates. The selected sequencing path combines all four NHF1 libraries in one HiSeq lane. The published eight-library XP-C/CS-B pool is a separate lane.
+
+Supplemental Table 5 gives 15 PCR cycles for each NHF1 CPD library, and 11 or 10 cycles for NHF1 6-4PP replicates 1 and 2. Individual molecular index assignments remain unresolved.
+
+[Published XR-seq Methods and Supplemental Table 5](https://doi.org/10.1101/gad.261271.115)

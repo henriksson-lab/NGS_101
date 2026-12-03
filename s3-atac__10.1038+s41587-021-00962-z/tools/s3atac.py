@@ -6,11 +6,13 @@ than copied here.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 
 
@@ -31,8 +33,9 @@ def tn5_transfer() -> list[Segment]:
     """Transferred strand of the single indexed U-ME adaptor used in a well."""
     return [
         seg("partial TruSeq Read 2", SBS12_PARTIAL, "r2"),
-        seg("Tn5 barcode", TN5_INDEX, "cbc"),
-        seg("dU", "U", "w1", placeholder=True),
+        seg("Tn5 barcode", TN5_INDEX, "cbc",
+            feature=feature("cell_tn5", "cell_barcode", "combinatorial", group="cell_id", part="Tn5")),
+        seg("dU", "U", "w1", placeholder=True, bottom="A"),
         seg("mosaic end", nx.ME, "me"),
     ]
 
@@ -48,12 +51,14 @@ def switching_oligo() -> list[Segment]:
 
 
 def i7_pcr_primer() -> list[Segment]:
-    return [seg("P7", il.P7, "p7"), seg("i7", I7_OLIGO_INDEX, "cbc"),
+    return [seg("P7", il.P7, "p7"), seg("i7", I7_OLIGO_INDEX, "cbc",
+                feature=feature("cell_i7", "cell_barcode", "combinatorial", group="cell_id", part="i7")),
             seg("TruSeq Read 2", il.TRUSEQ_READ2, "r2")]
 
 
 def i5_pcr_primer() -> list[Segment]:
-    return [seg("P5", il.P5, "p5"), seg("i5", I5_OLIGO_INDEX, "cbc"),
+    return [seg("P5", il.P5, "p5"), seg("i5", I5_OLIGO_INDEX, "cbc",
+                feature=feature("cell_i5", "cell_barcode", "combinatorial", group="cell_id", part="i5")),
             seg("s5", nx.S5, "s5")]
 
 
@@ -120,6 +125,22 @@ def switched_strand(insert_nt: int = 28) -> Construct:
         *gap_filled_strand(insert_nt),
         seg("copied s5", nx.S5_RC, "s5"),
     ], name="adapter-switched s3-ATAC strand")
+
+
+def first_i5_copy(template: Construct) -> PrimerExtension:
+    return PrimerExtension(
+        template, Construct(i5_pcr_primer(), name="Indexed i5 primer"), len(nx.S5),
+        "Published Supplementary Table 1 specifies that i5 primes first and Q5U copies across dU.",
+    )
+
+
+def i5_copied_strand(extension: PrimerExtension) -> Construct:
+    product = extension.product()
+    return Construct([
+        replace(part, name="base copied opposite dU", placeholder=False)
+        if part.bottom == "U" else part
+        for part in product
+    ], name="First i5-primed copy with a new i7 binding site")
 
 
 SEQ_PRIMERS = tuple([
@@ -218,23 +239,34 @@ def protocol_graph() -> ProtocolGraph:
                 ((filled,InputRole.TEMPLATE),(switch,InputRole.STRUCTURAL),
                  (npm,InputRole.CATALYST)),(switched,))
     i5=graph.input("i5_primer","indexed i5 PCR primer",MaterialKind.OLIGO,
-                   state=tuple(i5_pcr_primer()))
+                   state=Construct(i5_pcr_primer(), name="Indexed i5 primer"))
     i7=graph.input("i7_primer","indexed i7 PCR primer",MaterialKind.OLIGO,
                    state=tuple(i7_pcr_primer()))
     q5u=graph.input("q5u","uracil-tolerant Q5U polymerase",MaterialKind.CATALYST)
+    extension=first_i5_copy(switched.state)
+    copy=i5_copied_strand(extension)
+    first_duplex=Scene()
+    first_duplex.strand("switched strand",list(extension.template))
+    first_duplex.anneal("first copy",list(copy),to="switched strand",
+                       pair=("s5","copied s5"),unpaired=("P5","i5"),label=copy.name)
+    copied=graph.product("i5_first_copy",copy.name,MaterialKind.MOLECULAR,
+                         state=first_duplex,chemical_state=copy)
+    graph.react("prime_i5","Make the i5-primed first copy within the Q5U PCR",StepKind.EXTENSION,
+                ((switched,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(q5u,InputRole.CATALYST)),
+                (copied,),geometry=extension)
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
-    graph.react("library_pcr","Add i5/P5 and i7/P7: 16–18 Q5U PCR cycles",
+    graph.react("library_pcr","Complete indexing in the same 16–18-cycle Q5U PCR",
                 StepKind.PCR,
-                ((switched,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
+                ((copied,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(q5u,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.exact(
-                    switched_strand(),
-                    PCRPrimer("i7 PCR primer","".join(s.top for s in i7_pcr_primer()),
-                              anneal_nt=len(SBS12_PARTIAL)),
+                    copy,
                     PCRPrimer("i5 PCR primer","".join(s.top for s in i5_pcr_primer()),
                               anneal_nt=len(nx.S5)),
-                    statement="Supplementary Tables 4-5 print the indexed primers and their partial-Read-2/s5 landing regions."))
+                    PCRPrimer("i7 PCR primer","".join(s.top for s in i7_pcr_primer()),
+                              anneal_nt=len(SBS12_PARTIAL)),
+                    statement="The i7 primer lands on the copied partial Read 2 arm. The paired diagram shows the duplex during continued amplification."))
     lengths={"Read 1":85,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":85}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
@@ -243,5 +275,5 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "nuclei","indexed_transposome","tn5","tagment","npm","gap_fill_dntps",
         "gap_fill","switching_oligo","adapter_switch","i5_primer","i7_primer",
-        "q5u","library_pcr","library"),source)
+        "q5u","prime_i5","library_pcr","library"),source)
     return graph.require_publishable()

@@ -151,6 +151,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local construction suite passes (0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 5 oligo inputs without exact states (placeholder barcodes); Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Physical and molecular handoff from cleaned post-GEM material to analytical qPCR and production library PCR for the published maize workflow.",
+      "locations": "Published Genome Biology Methods, Additional File 1 oligo list and section VI, and available 10x CG000209 Rev G for PCR context only; the cited Rev E remains unresolved.",
+      "findings": "The graph now represents the cleanup and real 1 µl/40 µl split. Both exact analytical primer footprints follow from Additional File 1 and the representative A/B fragment. The analytically derived cycle decision, without physical analytical DNA, reaches the separate retained production aliquot.",
+      "deferred": [
+        "Exact historical Rev E cleanup implementation, sample-specific Cq and selected production cycles."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle and verified the two analytical oligo orders and operation order directly in the publisher supplement.",
+      "verification": "2 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

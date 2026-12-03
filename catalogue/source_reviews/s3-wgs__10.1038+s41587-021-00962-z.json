@@ -521,6 +521,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard capped at25s, incomplete"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "First copy and library handoff in s3-WGS",
+      "locations": "Published Methods lines 138–142; Supplementary Tables workbook MOESM6 first-copy and primer rows; author s3-WGS protocol final PCR and recovery",
+      "findings": "Compute the i5 first copy and use its copied partial Read 2 arm for i7. Draw PCR cleanup and size selection between the PCR product and final library.",
+      "deferred": [
+        "Exact native occupancy, complete captured populations and actual sample index assignment"
+      ],
+      "verification": "3 checks, 3 guarded oligos, built page and pairing",
+      "oligo_scraper": "Scoped source bundle scraper ran; whole primer references checked against the original workbook"
     }
   ]
 }

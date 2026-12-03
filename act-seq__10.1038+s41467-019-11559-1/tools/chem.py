@@ -82,20 +82,34 @@ def protocol_graph():
  recovered=g.product('recovered','purified tagmented DNA',K.MOLECULAR,state=tagged.state)
  waste=g.product('extraction_waste','extraction removed fractions',K.WASTE)
  g.react('extract','Stop tagmentation; digest protein and recover DNA',S.EXTRACTION,((tagged,R.TEMPLATE),(extract,R.CONDITION)),(recovered,waste));g.discard(waste,'Removed organic/aqueous fractions and precipitation supernatants.')
- polymerase=g.input('phusion','Phusion High-Fidelity PCR Master Mix',K.CATALYST)
- filled=g.product('filled','INFERRED — A/B fragment after initial extension',K.MOLECULAR,state=TEMPLATE,inferred=True)
- g.react('initial_extension','INFERRED — initial 72 C 5 min extension before PCR cycling',S.EXTENSION,((recovered,R.TEMPLATE),(polymerase,R.CATALYST)),(filled,))
+ mix=g.input('phusion_mix','Source Phusion High-Fidelity PCR Master Mix M0531S',K.MOLECULAR)
+ polymerase=g.product('phusion','Phusion polymerase from the single prepared master mix',K.CATALYST)
+ nucleotides=g.product('phusion_nts','dNTPs from the same prepared master mix',K.MOLECULAR)
+ buffer=g.product('phusion_buffer','HF buffer from the same prepared master mix',K.CONDITION)
+ g.react('phusion_components','Represent the supplied master mix contents',
+         S.GENERIC,((mix,R.TEMPLATE),),(polymerase,nucleotides,buffer),changes_molecule=False)
  p5=g.input('p5_primer','printed bulk 5-prime library primer',K.OLIGO,state=Construct([Segment('P5 prefix',il.P5),Segment('printed i5',I5,'cbc',feature=feature('act_bulk_i5','sample_index','fixed')),Segment('A annealing arm',A)]))
  p7=g.input('p7_primer','printed bulk 3-prime library primer',K.OLIGO,state=Construct([Segment('P7 prefix',il.P7),Segment('printed i7',I7,'cbc',feature=feature('act_bulk_i7','sample_index','fixed')),Segment('B annealing arm',B)]))
+ water=g.input('pcr_water','Source nuclease-free water in the bulk PCR setup',K.CONDITION)
+ loaded=g.product('pcr_setup','One reaction containing recovered DNA, both primers and the master mix',
+                  K.MOLECULAR,state=recovered.state)
+ g.react('assemble_pcr','Combine the recovered DNA and all bulk PCR reagents before the initial hold',
+         S.GENERIC,((recovered,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
+                    (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(buffer,R.CONDITION),
+                    (water,R.CONDITION)),(loaded,),changes_molecule=False)
+ filled=g.product('filled','INFERRED — A/B fragment and co-retained reagents after initial extension',
+                  K.MOLECULAR,state=TEMPLATE,inferred=True)
+ g.react('initial_extension','INFERRED — initial 72 C 5 min extension in the prepared PCR',
+         S.EXTENSION,((loaded,R.TEMPLATE),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(filled,))
  amplified=g.product('amplified','INFERRED — amplified bulk A/B library',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
- geometry=PCRGeometry.exact(TEMPLATE,PCRPrimer('bulk P5',P5,anneal_nt=len(A)),PCRPrimer('bulk P7',P7,anneal_nt=len(B)),statement='Corrected Data2 full primers; derived A/B template; bulk Methods PCR.')
- g.react('pcr','INFERRED — indexed A/B PCR; source 15 cycles 98 C/65 C/72 C',S.PCR,((filled,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
+ geometry=PCRGeometry.exact(filled.state,PCRPrimer('bulk P5',P5,anneal_nt=len(A)),PCRPrimer('bulk P7',P7,anneal_nt=len(B)),statement='Corrected Data2 full primers; derived A/B template; bulk Methods PCR.')
+ g.react('pcr','INFERRED — indexed A/B PCR in the same reaction; source 15 cycles 98 C/65 C/72 C',S.PCR,((filled,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(amplified,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
  gel=g.input('gel','agarose electrophoresis, band excision, QIAquick purification',K.CONDITION)
  library=g.product('library','INFERRED — gel-purified bulk A/B library',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
  outside=g.product('outside_band','material outside excised gel band and purification washes',K.WASTE)
  g.react('gel_select','Gel-excise desired fragment range; QIAquick purification',S.CLEANUP,((amplified,R.TEMPLATE),(gel,R.CONDITION)),(library,outside));g.discard(outside,'Source excises desired gel fragments; universal size range not assigned.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','magnesium','tagged','same_ends','tagment','extraction','recovered','extraction_waste','extract','phusion','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
+ g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','magnesium','tagged','same_ends','tagment','extraction','recovered','extraction_waste','extract','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
  return g.require_publishable()
 
 def render_page():

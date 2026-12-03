@@ -136,6 +136,20 @@
       ],
       "scope": "Capped vendor-guide pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2/2 and page build pass; pairing 0 problems; chemistry 1 established/1 conditional/9 unresolved/0 contradictory; source guard 3 exact checked (feature_pcr_forward/reverse, index_pcr_forward), 0 failed, 2 unrepresented (bead_primer, index_pcr_reverse); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected local library handoff",
+      "locations": "CG000185 Rev B Steps 2.1, 2.3B and 4.1",
+      "findings": "Show removal of the GEM oil phase and the separate SILANE cleanup. Carry only the selected 5 µl feature aliquot into indexing and retain the other 35 µl as stock.",
+      "deferred": [
+        "Chosen index and molecular species within the recovered fractions"
+      ],
+      "verification": "2 checks, 5 guarded oligos, build and pairing",
+      "oligo_scraper": "20 hits across four cached files"
     }
   ]
 }

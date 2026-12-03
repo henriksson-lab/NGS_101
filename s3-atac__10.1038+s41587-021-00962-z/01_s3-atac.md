@@ -252,3 +252,9 @@ Inspected: Published PMC8678206 JATS110–128.
 Added10 adapter-switching cycles and16–18 Q5U PCR cycles; candidate Tn5 product recovery unresolved. Source confirms85/10/10/85 read mask.
 
 Deferred: Published SupplementaryTables2–5, nuclei pooling/sorting and SDS/Triton recovery stages; detailed published protocols.io revision. This capped pass does not establish a complete source review or publication-wide absence.
+
+### First copy within indexing PCR
+
+Supplementary Table 1 specifies that i5 primes first and Q5U reads through dU. The switched strand supplies the i5 site. Its first copy carries an A opposite the original dU and creates the first complementary Read 2 tract for i7. The graph shows the two molecular stages within the same physical Q5U PCR. The first copied strand has an unpaired P5/i5 tail while it remains associated with the original strand.
+
+[Published article and Supplementary Table 1](https://doi.org/10.1038/s41587-021-00962-z) · [Authors' detailed s3-ATAC protocol](https://doi.org/10.17504/protocols.io.bd6wi9fe)

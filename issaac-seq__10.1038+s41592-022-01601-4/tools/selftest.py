@@ -21,4 +21,12 @@ c("ATAC primer sites", seqprimers.verify(P.ATAC, P.ATAC_PRIMERS), [])
 c("RNA hybrid primer sites", seqprimers.verify(P.RNA, P.RNA_PRIMERS), [])
 c("RNA primer families", tuple(p.name.split()[0] for p in P.RNA_PRIMERS),
   ("TruSeq", "Nextera", "TruSeq", "Nextera"))
+graph = P.protocol_graph()
+c("Final PCR uses both modality primers and the common P7",
+  [p.material for p in graph.steps["final_pcr"].inputs[1:4]],
+  ["atac_forward", "rna_forward", "p7_primer"])
+c("Both sequencing classes come from the same cleanup",
+  graph.steps["final_cleanup"].outputs[:2], ("atac_library", "rna_library"))
+c("ATAC primer geometry uses the pre-library",
+  graph.steps["final_pcr"].geometry.template.name, P.ATAC_PRE.name)
 c.report()

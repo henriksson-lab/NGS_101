@@ -71,3 +71,5 @@ Source-owned graph now declares partitioning, RT, template switching, recovery, 
 Bounded source scope: CG000183 Rev A source original Appendix pp54–55 (extracted lines4921–5078), Step3.1 vicinity lines3740–3800; existing cleanup declarations retained without expanding this bounded source reading. No accepted missing-information claim is added.
 
 Remaining work: Exact transcript-dependent fragmentation/end-preparation product states and molecular reaction relations remain unresolved; Later CG000183 revisions not compared.
+
+Represent opposing 3′ dA tails on the barcode-bearing fragment carried through size selection into adapter ligation. Preserve the v3 barcode and UMI feature identities. Native fragment boundaries and 5′ phosphorylation remain unresolved.

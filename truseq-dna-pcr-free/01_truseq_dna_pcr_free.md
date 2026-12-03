@@ -40,3 +40,5 @@ The local module owns its graph, source arm assembly, forked sealed product and 
 The v22 adapter document is an explicitly selected later reference, not proof of a 2017 purchased lot. This pass does not compare kit revisions, select an index well, assign the executed run, or confirm missing information. No source-review status is upgraded. qPCR is analytical quantification, not a library amplification step.
 
 The ligation graph also retains the guide-noted nonclustering molecular fraction lacking two productive adapter ends. Its component-specific recovery through SPB remains unresolved. Analytical qPCR does not physically discard that fraction.
+
+Quench all co-carried products together, carry cleanup eluate into separate analytical and DCT allocations, and draw the normalized production library. Clustering-incompetent residual species, actual pool and sequencing run remain unresolved.

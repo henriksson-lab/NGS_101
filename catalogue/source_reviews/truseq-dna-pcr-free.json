@@ -112,6 +112,20 @@
       ],
       "scope": "Independent implementation-only critical review; no original-source reread or source-status upgrade.",
       "verification": "Parent source suite2/page/chemistry0contradictory/sourceguard2pass after review."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-600",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Library cleanup and final analytical allocations",
+      "locations": "Illumina workflow reference guide 1000000039279 v00, Post-ligation Cleanup, Check Libraries and Normalize and Pool Libraries",
+      "findings": "Quench all co-carried products together, carry cleanup eluate into separate analytical and DCT allocations, and draw the normalized production library.",
+      "deferred": [
+        "Clustering-incompetent residual species, actual pool and sequencing run"
+      ],
+      "verification": "2 source checks, 2 guarded oligos, built page and pairing lint",
+      "oligo_scraper": "5 source hits in one cached file"
     }
   ]
 }

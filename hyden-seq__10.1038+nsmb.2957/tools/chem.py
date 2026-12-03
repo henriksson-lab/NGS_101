@@ -100,7 +100,7 @@ def protocol_graph():
  kapa=g.product('kapa','Copresent ReadyMix polymerase component',K.CATALYST)
  kapa_nt=g.product('kapa_nucleotides','Copresent ReadyMix nucleotide component; concentration unassigned',K.MOLECULAR)
  kapa_buffer=g.product('kapa_buffer','Copresent ReadyMix buffer component',K.CONDITION)
- g.react('kapa_components','Inventory decomposition of one source ReadyMix addition; not new separate doses',S.MAGIC,((kapa_stock,R.TEMPLATE),),(kapa,kapa_nt,kapa_buffer),changes_molecule=False,reason='Known prepared ReadyMix supply decomposed only into functional inventory classes; identities/concentrations unassembled.')
+ g.react('kapa_components','Inventory components of one source ReadyMix addition',S.GENERIC,((kapa_stock,R.TEMPLATE),),(kapa,kapa_nt,kapa_buffer),changes_molecule=False)
  amp=g.product('amp','INFERRED — ARC84PCRreference',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
  g.react('pcr','INFERRED — indexedPCRwithARC49/ARC84example',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION)),(amp,),geometry=GEO)
  validate_pcr_reference(g)
@@ -162,8 +162,8 @@ def walkthrough():
      'INFERRED — source-derived Read1 / genomic / copied Read2 reference',
      'Use 4 U T7 DNA polymerase after adapter annealing. This is the conditional later primer-arm architecture already declared by the protocol; exact random priming sites, nucleotide formulation and occupied genomic products remain unassigned. The random primer-defined end is distinct from the captured hydrolysis end.')
  final=Scene.duplex(list(FINAL_LIBRARY),unpaired=tuple(s.name+"'" for s in FINAL_LIBRARY if s.is_role_token()),label='INFERRED — ARC84 indexed reference')
- add('8 · KAPA HiFi indexed PCR: ARC49 + ARC84 example',final,
-     'INFERRED — bounded indexed reference after both primer arms are copied',
+ w.pcr('8 · KAPA HiFi indexed PCR: ARC49 + ARC84 example', GEO, final.rows(),
+     name='INFERRED — bounded indexed reference after both primer arms are copied', note=
      'ARC49 contributes the full P5/Read1 end. ARC84 is P7 + ACATCG + the Read2 arm; the opposite strand displayed here carries its complement. The conditional PCR geometry checks both footprints and the intervening genomic role. Cycle count is not assigned. ARC84 is a printed source example, not a reconstructed index assignment for all study samples.')
  add('9 · Bead purify, pool selected library aliquots and sequence',final,
      'INFERRED — same library class; paired-end 50-base source readout',

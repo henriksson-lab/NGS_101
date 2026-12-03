@@ -45,3 +45,9 @@ Methods S1 p4. `*` is a phosphorothioate bond; NH2 is the 3′ amino modificatio
 ## Deferred, without absence claims
 
 Full exact reaction validation, including native-end splint geometry across random sequence classes, bead-release chemistry and distal cohesive junction; individual run/index configurations; linked Gansauge2017 and emRiboSeq originals; second reader. These are model/inspection tasks, not established omissions from the publication. A source-complete universal dual-index model is not justified by this capped pass.
+
+### Retained AMPure beads through distal ligation
+
+Methods S1 steps 39–46 keep the DNA eluate on the original AMPure beads. A 17 µl portion of that suspension enters end polishing, and the same suspension proceeds to distal adaptor ligation. Salt and PEG rebind the ligated DNA to the carried beads for the first post-ligation wash and elution. The second cleanup uses fresh AMPure beads. Step 47 specifies a 7.25 µl PCR aliquot from the resulting 20 µl eluate. The model leaves the fates of the untransferred portions unresolved.
+
+[Published article and Methods S1](https://doi.org/10.1016/j.molcel.2020.03.027)

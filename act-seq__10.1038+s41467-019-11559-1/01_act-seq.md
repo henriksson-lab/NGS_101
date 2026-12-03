@@ -47,3 +47,7 @@ Spaces within bulk PCR rows preserve source index grouping. Workbook calls `*` p
 ## Ancestry and deferred sources
 
 🟢 Article Results explicitly calls iACT barcode multiplexing similar to references14/15 (Rosenberg2018 SPLiT-seq; Cusanovich2015 combinatorial indexing). This supports conceptual combinatorial-index ancestry, not inheritance of their adapter sequences or target chemistry. Article Methods points to the Illumina Adapter Sequences document only for design background. Exact oligos are independently supplied by corrected Data2. Linked ProtocolExchange DOI10.1038/protex.2019.026 and source-linked Addgene121137 are deferred within the three-original cap; no chemistry-completeness claim depends on unread versions. Other single-cell-family members, detailed run masks and second independent reader remain open; no absence claim accepted.
+
+## Bulk PCR material handoff
+
+The bulk Methods add both indexing primers and the Phusion master mix to the extracted DNA before the initial extension. The model now represents that single reaction and carries its components into the cycling stage. Both exact primer footprints are checked on the conditional filled A/B molecule. The manufacturer’s M0531S specification identifies polymerase, dNTPs and HF buffer as components of the same stock. The study lot and native gap occupancy remain unresolved. [Published bulk Methods](https://doi.org/10.1038/s41467-019-11559-1), [NEB M0531S specification](https://www.neb.com/en-us/-/media/catalog/certificates-of-analysis/m/0/m0531s_v2_10289559.pdf)

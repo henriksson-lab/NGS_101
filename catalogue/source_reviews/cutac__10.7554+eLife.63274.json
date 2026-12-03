@@ -279,6 +279,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 5/5 pass; page builds; pairing 0 problems; chemistry 2 established/1 conditional/7 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 2 inputs without exact states (adapter pool excepted, covered by local API-cell checks); Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-620",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human CUTAC tagmented-fragment depiction only. No public sequencing reads sampled.",
+      "locations": "Published Henikoff eLife v2 Methods lines 309–313; cited CUT&Tag-direct with CUTAC Version 2 steps 35–41 (release and gap-filling); primary Goryshin et al. Nucleic Acids Research 26:1927–1933 (10.1093/nar/26.8.1927) introduction on strand transfer and 9-base target stagger.",
+      "findings": "Published selected CUTAC route releases tagged DNA and specifically labels the two initial holds as gap-filling. The existing source-owned A/B variant now shows representative opposite transfer strands on the actual native input, recessed 3-prime OHs and two canonical 9-base genomic segments to be copied. The same native state crosses the wash and release before the filled PCR precursor. No commercial adapter sequence or nontransfer-strand occupancy newly inferred.",
+      "deferred": [
+        "Exact native nontransfer-strand occupancy and individual product ends",
+        "Actual sample primer arrangements, universal i5 route, and commercial adapter identity remain open"
+      ],
+      "oligo_scraper": "Bundle scrape ran (14 collapsed hits in seven representations). This pass retains existing exact source adapters and adds only class-level stagger geometry."
     }
   ]
 }

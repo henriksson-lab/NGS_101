@@ -67,3 +67,7 @@ were sequenced on Sequel II 8M SMRT Cells (30 h movies) with polymerase 2.1 or 2
 🟡 Not drawn: the unmethylated control branch (same chemistry without EcoGII), the ex situ
 variant (purified EcoGII-footprinted DNA tagmented with 0.046 pmol Tn5 and processed as for
 SMRT-Tag), the PDX FACS front end and the optional AMPure PB size selection.
+
+## Handoff within the coupled repair reaction
+
+The source uses one prepared Repair Mix for polymerase extension and nick sealing. The graph exposes its nucleotide substrates and the two enzymes as components of the same stock. The state between the two transformations shows a selected molecule with incorporated repair patches and residual nicks. Its exact patch sequence and the fraction of molecules that reach closure remain unresolved. [Published Methods and supplement](https://doi.org/10.1038/s41588-024-01748-0)

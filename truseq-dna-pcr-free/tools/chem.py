@@ -85,20 +85,20 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     dna = g.input('dna', 'high-molecular-weight genomic DNA', M.BIOLOGICAL,
                   state=insert_scene('genomic DNA; drawn length schematic'), primary=True)
-    def change(identifier, label, kind, before, state, reagents, final=False):
+    def change(identifier, label, kind, before, state, reagents):
         ports = [(before, R.TEMPLATE)]
         for rid, rlabel, rkind, role in reagents:
             ports.append((g.input(rid, rlabel, rkind), role))
-        out = g.product(identifier+'_product', label, M.LIBRARY if final else M.MOLECULAR, state=state)
+        out = g.product(identifier+'_product', label, M.MOLECULAR, state=state)
         g.react(identifier, label, kind, ports, (out,))
         return out
     frag = change('shear', 'Covaris-sheared DNA', K.FRAGMENTATION, dna, insert_scene('sheared DNA'),
                   [('covaris', 'Covaris shearing; 350/550-bp workflow choices', M.CONDITION, R.CONDITION)])
     blunt = change('repair', 'ERP2/ERP3 blunt end repair', K.END_REPAIR, frag, insert_scene('blunt repaired DNA'),
                    [('erp', 'End Repair Mix 2 or 3', M.CATALYST, R.CATALYST)])
-    def recover(identifier, label, before, state, beadlabel, waste_label, final=False):
+    def recover(identifier, label, before, state, beadlabel, waste_label):
         bead = g.input(identifier+'_beads', beadlabel, M.SELECTION)
-        kept = g.product(identifier+'_kept', label, M.LIBRARY if final else M.MOLECULAR, state=state)
+        kept = g.product(identifier+'_kept', label, M.MOLECULAR, state=state)
         waste = g.product(identifier+'_waste', waste_label, M.WASTE)
         g.react(identifier, label, K.SELECTION, ((before,R.TEMPLATE),(bead,R.SELECTION)), (kept,waste))
         g.discard(waste, waste_label)
@@ -119,17 +119,42 @@ def protocol_graph():
                    statement='v00: adapter 3′ dT pairs with insert 3′ dA; v22 CD arms explicitly selected.')
     g.react('ligate', 'Ligate at 30 °C for 10 minutes', K.LIGATION,
              ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)), (sealed,other_products), geometry=geometry)
-    g.mark_terminal(Terminal(other_products.id, Disposition.UNRESOLVED,
-        'v00 Check Libraries notes nonclustering molecules lacking adapters at both ends. Their recovery through the two SPB cleanups is unassigned; qPCR distinguishes quantities analytically and does not physically remove them.'))
-    stopped = change('stop_ligation', 'Stop ligation with STL', K.QUENCHING, sealed, sealed.state,
-                      [('stl','Stop Ligation Buffer',M.CONDITION,R.CONDITION)])
+    stl = g.input('stl', 'Stop Ligation Buffer', M.CONDITION)
+    stopped = g.product('stopped_ligation', 'Stopped ligation mixture containing candidate and other DNA classes',
+                        M.MOLECULAR, state=sealed.state)
+    g.react('stop_ligation', 'Stop ligation in the same reaction mixture', K.QUENCHING,
+            ((sealed, R.TEMPLATE), (other_products, R.TEMPLATE), (stl, R.CONDITION)),
+            (stopped,), changes_molecule=False)
     one = recover('postligation_round1', 'First SPB cleanup, ethanol wash and RSB elution', stopped, sealed.state,
                    '42.5 µl SPB, then 52.5 µl RSB', 'first cleanup discarded supernatant and wash fractions')
     two = recover('postligation_round2', 'Second SPB cleanup, ethanol wash and RSB elution', one, sealed.state,
-                   '50 µl SPB, then 22.5 µl RSB', 'second cleanup discarded supernatant and wash fractions', final=True)
-    g.sequence(two, SequencingPlan(limitation=SEQUENCING_ENDING, acquisition='unspecified'))
+                   '50 µl SPB, then 22.5 µl RSB', 'second cleanup discarded supernatant and wash fractions')
+    check = g.product('quantification_sample', 'At least 2 µl original stock for analytical library quantification',
+                      M.QC, state=two.state)
+    stock = g.product('quantified_stock', 'Library stock outside the analytical allocation',
+                      M.MOLECULAR, state=two.state)
+    g.react('allocate_qpcr', 'Reserve an aliquot for the separate analytical qPCR', K.SPLIT,
+            ((two, R.TEMPLATE),), (check, stock))
+    g.mark_terminal(Terminal(check.id, Disposition.QC,
+        'KAPA qPCR quantifies clustering-competent molecules in the analytical aliquot. '
+        'The analytical DNA does not enter the sequencing library.'))
+    normalize = g.input('normalize_buffer', 'Tris–HCl and Tween 20 normalization buffer', M.CONDITION)
+    aliquot = g.product('normalization_aliquot', '5 µl library transferred to DCT plate',
+                        M.MOLECULAR, state=stock.state)
+    remaining = g.product('remaining_stock', 'Library remaining outside the DCT allocation',
+                          M.MOLECULAR, state=stock.state)
+    g.react('allocate_dct', 'Transfer the selected library allocation to the DCT plate',
+            K.SPLIT, ((stock, R.TEMPLATE),), (aliquot, remaining))
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Amount unassigned after stock transfers.'))
+    library = g.product('library', 'Normalized PCR-free library for clustering', M.LIBRARY,
+                        state=aliquot.state)
+    g.react('normalize', 'Normalize the selected allocation using the measured concentration',
+            K.GENERIC, ((aliquot, R.TEMPLATE), (normalize, R.CONDITION)),
+            (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING, acquisition='unspecified'))
     g.declare_reviewed_scope(('repair','upper_cutoff','lower_cutoff','tail','adapter','ligate',
                               'stop_ligation','postligation_round1','postligation_round2', 'dna','covaris','shear',
                               'erp','upper_cutoff_beads','lower_cutoff_beads','atl','ligase','stl',
-                              'postligation_round1_beads','postligation_round2_beads','postligation_round2_kept'), SOURCE)
+                              'postligation_round1_beads','postligation_round2_beads','postligation_round2_kept',
+                              'allocate_qpcr','allocate_dct','normalize_buffer','normalize','library'), SOURCE)
     return g.require_publishable()

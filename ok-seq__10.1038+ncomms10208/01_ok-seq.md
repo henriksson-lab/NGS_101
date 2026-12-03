@@ -18,3 +18,7 @@
 🟡 The graph now represents each of these steps, the repeated on-bead ligation, MinElute and gel size selection with their discarded fractions, exact-state adapters and PCR primers (the reverse primer's six-base index as a placeholder), and Phusion/12 cycles.
 
 🔴 Published-source note (shown on the page): the forward primer is described as "PE PCR Primer 1.0 truncated by 5 bases", consistent with removal of the 3′ GATCT, but the printed sequence also lacks the leading A of P5 (`ATGATAC…`, in both the JATS and the typeset PDF). The model uses the printed sequence; which reagent was intended remains unresolved, and the Illumina PE PCR Primer 1.0 original was not inspected in this pass. The acquired index-read length is not printed (only the 51-base single read), so the model no longer asserts a six-cycle index read.
+
+## Native PCR input on the washed beads
+
+The 2016 Methods take 10 µL of the washed bead suspension into PCR. The graph follows one covalently joined A1–genomic DNA–A2 strand through the two ligations and the washes, then represents that physical aliquot separately from the remaining stock. On the displayed strand, the reverse primer docks on A2 and can copy the genomic fragment and A1. The forward primer then docks on the copied A1 region. The model checks both conditional copying footprints and recovers the published primer-defined product. Random splint carryover and actual first-cycle occupancy remain unresolved. [Published Methods](https://doi.org/10.1038/ncomms10208)

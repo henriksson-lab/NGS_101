@@ -138,8 +138,6 @@ def protocol_graph():
             "(10 min, room temperature)", StepKind.LIGATION,
             ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (library,residual), geometry=ADAPTER_END)
-    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
-                    "Ligation does not guarantee complete adaptation; later bead partition is component-specific and unassigned."))
     beads_2 = g.input("library_beads", "40 µl AMPure XP Beads, 250 µl LFB or SFB washes "
                       "(not ethanol), 15 µl Elution Buffer", MaterialKind.SELECTION)
     library_clean = g.product("library_clean", "bead-purified motor-adapted library",
@@ -149,15 +147,38 @@ def protocol_graph():
                               "Adapter) and LFB/SFB washes", MaterialKind.WASTE)
     g.react("library_cleanup", "Clean up the adapted library; LFB enriches ≥3 kb, "
             "SFB keeps all sizes", StepKind.CLEANUP,
-            ((library, InputRole.TEMPLATE), (beads_2, InputRole.SELECTION)),
-            (library_clean, library_waste))
+            ((library, InputRole.TEMPLATE), (residual, InputRole.TEMPLATE),
+             (beads_2, InputRole.SELECTION)), (library_clean, library_waste))
     g.discard(library_waste, "unbound material removed with the bead supernatant and washes")
-    g.sequence(library_clean, SequencingPlan(
+    qc_sample = g.product("library_qc", "1 µl final library aliquot for Qubit", MaterialKind.QC,
+                          state=library_clean.state)
+    post_qc = g.product("post_qc_library", "Library stock after the Qubit withdrawal",
+                        MaterialKind.MOLECULAR, state=library_clean.state)
+    g.react("final_qc", "Take the final library quantification aliquot", StepKind.SPLIT,
+            ((library_clean, InputRole.TEMPLATE),), (qc_sample, post_qc))
+    g.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Quantification aliquot stays separate."))
+    load_input = g.product("load_input", "Selected library allocation for loading",
+                           MaterialKind.MOLECULAR, state=post_qc.state)
+    rest = g.product("unloaded_stock", "Any library outside the loading allocation", MaterialKind.MOLECULAR,
+                     state=post_qc.state)
+    g.react("allocate_load", "Select the fragment-length-qualified loading amount",
+            StepKind.SPLIT, ((post_qc, InputRole.TEMPLATE),), (load_input, rest))
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             "Unused library amount depends on the selected loading allocation."))
+    buffer = g.input("load_buffer", "Elution Buffer, Sequencing Buffer and Library Beads or Library Solution",
+                     MaterialKind.CONDITION)
+    loaded = g.product("loaded_library", "Library in MinION or GridION loading mixture",
+                       MaterialKind.LIBRARY, state=load_input.state)
+    g.react("prepare_load", "Prepare the selected library in 12 µl and make up the loading mixture",
+            StepKind.GENERIC, ((load_input, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
         limitation=MOTOR_LIMITATION))
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "end_prep_beads",
                               "end_prep_cleanup", "qc_rule", "sample_qc", "adapter", "ligase", "ligate",
-                              "library_beads", "library_cleanup", "library_clean"), SOURCE)
+                              "library_beads", "library_cleanup", "library_clean", "final_qc",
+                              "allocate_load", "load_buffer", "prepare_load", "loaded_library"), SOURCE)
     return g.require_publishable()
 
 
