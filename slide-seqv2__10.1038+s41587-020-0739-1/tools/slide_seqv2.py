@@ -1,15 +1,17 @@
 """Slide-seqV2 bead-puck capture and library architecture."""
 from __future__ import annotations
 import sys
+from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Row, feature
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 from multimodal_spatial import surface_capture_rows
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -30,6 +32,23 @@ SPATIAL=feature("spatial_barcode","spatial_barcode","combinatorial")
 UMI_FEATURE=feature("umi","umi","random")
 
 BEAD_BRIDGE="TCTTCAGCGTTCCCGAGA"
+
+
+def preamp_second_strand():
+    """Representative Klenow daughter that copied through the bead primer site."""
+    if not SECOND_STRAND.startswith(SMART_PCR):
+        raise ValueError("The source second-strand oligo must supply the SMART PCR site.")
+    return Construct([
+        Segment("SMART PCR site", SMART_PCR),
+        Segment("dN-SMRT priming tract", SECOND_STRAND[len(SMART_PCR):], placeholder=True),
+        Segment("Copied tissue transcript", "[transcript]", placeholder=True),
+        Segment("Copied oligo-dT", "A" * 30),
+        Segment("Copied UMI", "N" * 8, placeholder=True, feature=UMI_FEATURE),
+        Segment("Copied second bead barcode", "J" * 7, placeholder=True, feature=SPATIAL),
+        Segment("Copied bead bridge", revcomp(BEAD_BRIDGE)),
+        Segment("Copied first bead barcode", "J" * 8, placeholder=True, feature=SPATIAL),
+        Segment("Complementary TruSeq PCR site", revcomp(TRUSEQ_PCR)),
+    ], name="Representative dN-SMRT-initiated second strand")
 
 
 def _final_library():
@@ -168,32 +187,75 @@ def protocol_graph():
     graph.discard(released,"removed with the quench and wash supernatants")
     second_primer=graph.input("second_primer","dN-SMRT second-strand oligo "+SECOND_STRAND+
                               " (2 µl of 1 mM in 200 µl)",
-                              MaterialKind.OLIGO,source=SOURCE+" Supplementary Table 6")
+                              MaterialKind.OLIGO,state=Construct([Segment("dN-SMRT SMART part", SMART_PCR),
+                                  Segment("dN-SMRT degenerate part", SECOND_STRAND[len(SMART_PCR):],
+                                          placeholder=True)]),
+                              source=SOURCE+" Supplementary Table 6")
     second_pol=graph.input("second_polymerase","Klenow fragment (NEB M0210) in Maxima RT buffer "
                            "with dNTPs, 37 °C 1 h, then three washes",MaterialKind.CATALYST)
-    duplex=graph.product("duplex","bead-bound double-stranded spatial cDNA with a SMART end",
-                         MaterialKind.MOLECULAR)
+    native_second=preamp_second_strand()
+    daughter_scene=Scene()
+    daughter_scene.strand("Klenow daughter",list(native_second),label=native_second.name)
+    second_inventory=MolecularState("Bead-associated cDNA plus Klenow daughter",(
+        *daughter_scene.rows(),
+        Row(chunks=[("The strand view shows one copying class; original strands remain in the tube.",None,False)]),
+    ))
+    duplex=graph.product("duplex","bead-associated cDNA after dN-SMRT second-strand synthesis",
+                         MaterialKind.MOLECULAR,state=second_inventory,chemical_state=native_second)
     graph.react("second_strand","Randomly prime and extend the bead-bound second strand",
                 StepKind.EXTENSION,
                 ((ss_beads,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
                  (second_pol,InputRole.CATALYST)),(duplex,))
-    fwd=graph.input("preamp_forward","TruSeq PCR handle "+TRUSEQ_PCR,MaterialKind.OLIGO,
+    tru_body=Construct([Segment("TruSeq PCR primer",TRUSEQ_PCR)],name="TruSeq PCR primer")
+    sm_body=Construct([Segment("SMART PCR primer",SMART_PCR)],name="SMART PCR primer")
+    fwd=graph.input("preamp_forward","TruSeq PCR primer stock",MaterialKind.OLIGO,state=tru_body,
                     source=SOURCE+" Supplementary Table 6")
-    rev=graph.input("preamp_reverse","SMART PCR primer "+SMART_PCR,MaterialKind.OLIGO,
+    rev=graph.input("preamp_reverse","SMART PCR primer",MaterialKind.OLIGO,state=sm_body,
                     source=SOURCE+" Supplementary Table 6")
+    first_tru=graph.product("first_truseq_primer","TruSeq primer contributed to the first copy",
+                           MaterialKind.OLIGO,state=tru_body)
+    later_tru=graph.product("later_truseq_primer","Remaining TruSeq primer from the same addition",
+                           MaterialKind.OLIGO,state=tru_body)
+    graph.react("allocate_truseq","Account for uses of the same TruSeq primer addition",
+                StepKind.SPLIT,((fwd,InputRole.TEMPLATE),),(first_tru,later_tru))
     preamp_pol=graph.input("preamp_polymerase","Terra PCR Direct polymerase mix (Takara 639270); "
                            "95 °C 3 min, 4 cycles (65 °C anneal), 9 cycles (67 °C anneal), 72 °C 5 min",
                            MaterialKind.CATALYST)
-    amplified=graph.product("amplified","amplified spatial cDNA",MaterialKind.MOLECULAR)
-    graph.react("preamp","Amplify spatial cDNA on beads",StepKind.PCR,
-                ((duplex,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
+    extension=PrimerExtension(native_second,tru_body,len(TRUSEQ_PCR),
+        "After initial denaturation, the TruSeq primer can copy the dN-SMRT daughter "
+        "from its complementary bead-derived site.")
+    first_reference=extension.product("First TruSeq-primed PCR copy")
+    paired_view=Scene()
+    paired_view.strand("Klenow daughter",list(native_second),label=native_second.name)
+    drawn_copy=[replace(part,top=part.top.lower())
+                if part.placeholder and not part.is_role_token() else part for part in first_reference]
+    paired_view.anneal("TruSeq copy",drawn_copy,to="Klenow daughter",
+                       pair=(first_reference.segments[0].name,native_second.segments[-1].name),
+                       unpaired=tuple(part.name for part in first_reference if part.is_role_token()))
+    paired=graph.product("paired_preamp_input","Representative paired cDNA within preamplification",
+                        MaterialKind.MOLECULAR,state=paired_view,chemical_state=first_reference)
+    graph.react("preamp_first_copy","Copy a dN-SMRT daughter within the source PCR program",
+                StepKind.EXTENSION,((duplex,InputRole.TEMPLATE),(first_tru,InputRole.STRUCTURAL),
+                (preamp_pol,InputRole.CATALYST)),(paired,),geometry=extension)
+    geometry=PCRGeometry.exact(native_second,
+        PCRPrimer("SMART PCR primer",SMART_PCR,anneal_nt=len(SMART_PCR)),
+        PCRPrimer("TruSeq PCR primer",TRUSEQ_PCR,anneal_nt=len(TRUSEQ_PCR)),
+        statement="The SMART site comes from the source second-strand primer, and its "
+                  "opposite site from copying the bead capture oligo. Transcript and identifiers "
+                  "are symbolic.",amplicon_id="amplified")
+    product=pcr_product(geometry,sm_body,tru_body,
+        name="Representative amplified spatial cDNA",whole_placeholders=True)
+    amplified=graph.product("amplified","amplified spatial cDNA",
+                            MaterialKind.MOLECULAR,state=product)
+    graph.react("preamp","Amplify the paired cDNA within the source Terra PCR program",
+                StepKind.PCR,
+                ((paired,InputRole.TEMPLATE),(later_tru,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    final,reason="Both preamplification primers are published, but the variable tissue cDNA insert has no fixed sequence for an exact amplicon construct."))
+                (amplified,),geometry=geometry)
     ampure=graph.input("ampure_cdna","AMPure XP 30 µl per 50 µl PCR (0.6×), performed twice; "
                        "final 10 µl",MaterialKind.SELECTION)
     clean=graph.product("clean_cdna","purified amplified cDNA (600 pg taken forward)",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR,state=amplified.state)
     ampure_waste=graph.product("ampure_cdna_waste","0.6× AMPure supernatants and washes",
                                MaterialKind.WASTE)
     graph.react("cdna_cleanup","Purify amplified cDNA twice with 0.6× AMPure XP",StepKind.CLEANUP,
@@ -247,7 +309,7 @@ def protocol_graph():
         "reverse_transcribe","tso","template_switch","tissue_digestion","digest_tissue",
         "bead_washes","wash_beads","exo_i","exo_digest","naoh","denature","second_primer",
         "second_polymerase","second_strand","preamp_forward","preamp_reverse",
-        "preamp_polymerase","preamp","ampure_cdna","cdna_cleanup","transposome","tn5","tagment",
+        "preamp_polymerase","allocate_truseq","preamp_first_copy","preamp","ampure_cdna","cdna_cleanup","transposome","tn5","tagment",
         "p5_primer","i7_primer","index_polymerase","index_pcr","ampure_library",
         "library_cleanup","library"),SOURCE)
     return graph.require_publishable()

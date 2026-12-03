@@ -64,3 +64,8 @@ Re-read two originals: published PMC5508988 Methods lines95–101 and the
 published Supplementary TableS1 modified oligos (text lines140–210). The bundle
 scraper was run and the source sequences/modifications inspected directly.
 No source-absence audit or targeted-branch inheritance is claimed.
+
+The first indexed PCR copy is now computed on a representative uninterrupted
+arc of the actual cDNA circle. It crosses the CircLigase junction and copies
+through P7, and its reverse complement reproduces the selected library
+sequence. Polymerase behavior at iSp18 and later paired amplification remain open.

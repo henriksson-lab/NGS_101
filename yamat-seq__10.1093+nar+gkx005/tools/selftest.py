@@ -15,5 +15,6 @@ if have(c,s):
     c('Y3 ordered phosphate/ddC transcription', '5phos/'+chem.Y3_SEQUENCE+'/3ddC' in text)
     for base in 'AGCU':
         c('Y5-'+base+' DNA/RNA transcription', chem.Y5_DNA+'g'+base.lower() in text)
+    c('Synthetic tRNA-Asp/GUC representative transcription', '/5Phos/'+chem.SYNTHETIC_TRNA in text)
 chem.protocol_graph()
 c.report()

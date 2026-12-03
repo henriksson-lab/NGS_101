@@ -13,8 +13,8 @@ SUMMARY='Deacylate mature tRNAs, anneal discriminator-matched Y adapters, seal b
 CAVEAT=('Published discrepancy: Methods, “Y-shaped adapter design”, specifies Y-3′-AD '
         '5′-/5Phos/GTATCCAGTTGGAATTCTCGGGTGCCAAGG/3ddC/-3′; Results, Y-AD description, '
         'instead says its 3′ end is OH. The model uses the explicit Methods ordering specification; '
-        'the physical reagent remains uncertain. The annealing view checks the source adapter stem '
-        'and a representative A-discriminator terminal pair, not a reconstructed complete tRNA fold. '
+        'the physical reagent remains uncertain. The annealing view shows both nicks in the '
+        'published synthetic tRNA-Asp/GUC and Y5-C example, with three adjacent acceptor-stem pairs. '
         'INFERRED — kit primer boundaries and full cDNA extent remain unassigned.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
@@ -31,11 +31,8 @@ Y3_SEQUENCE='GTATCCAGTTGGAATTCTCGGGTGCCAAGG'
 Y5_DNA='GTTCAGAGTTCTACAGTCCGACGATCACTGGATACTG'
 Y3=Segment('Y-3-prime-AD',Y3_SEQUENCE,note='DNA; source ordered 5P')
 DDC=Segment('terminal ddC','C',note='physical additional 3′ dideoxycytidine from /3ddC/')
-# Distinguish physical RNA U from DNA T; the last two residues are RNA in all four oligos.
-Y5_A=Segment('Y-5-prime-AD-A',Y5_DNA+'GA',note='last two residues RNA')
-Y5_G=Segment('Y-5-prime-AD-G',Y5_DNA+'GG',note='last two residues RNA')
-Y5_C=Segment('Y-5-prime-AD-C',Y5_DNA+'GC',note='last two residues RNA')
-Y5_U=Segment('Y-5-prime-AD-U',Y5_DNA+'GU',note='last two residues RNA; physical terminal U')
+Y5_C_RNA='GC'
+SYNTHETIC_TRNA='UCCUCGUUAGUAUAGUGGUGAGUAUCCCCGCCUGUCACGCGGGAGACCGGGGUUCGAUUCCCCGACGGGGAGCCA'
 
 def oligos():
     return ('Y-3′-AD — 5′-/5Phos/'+Y3_SEQUENCE+'/3ddC/-3′',)+tuple(
@@ -60,28 +57,39 @@ def trna_scene(acylated=False):
 
 
 def annealed_scene():
-    # An explicit representative for the source's A-discriminator/Y5-U class.
-    full=Y5_U.top
+    # Methods tests the natural G discriminator with Y5-C. Only the three
+    # acceptor pairs nearest the Y adapter are needed to position the nicks.
+    full=Y5_DNA+Y5_C_RNA
     candidates=[n for n in range(1,len(Y3_SEQUENCE)+1) if full[:-4].endswith(revcomp(Y3_SEQUENCE[:n]))]
     n=max(candidates)
     sc=Scene()
     sc.strand('y5',[Segment('Y5 DNA arm',full[:-(n+4)]),Segment('Y5 stem',full[-(n+4):-4]),
-                     Segment('Y5 overhang DNA','TG'),Segment('Y5 overhang RNA','GU',note='RNA')],label='Y5-U representative')
+                     Segment('Y5 overhang DNA',full[-4:-2]),Segment('Y5 overhang RNA',full[-2:],note='RNA')],
+              label='Y5-C',mod3='OH')
     sc.anneal('y3',[Segment('Y3 stem',Y3_SEQUENCE[:n]),Segment('Y3 tail',Y3_SEQUENCE[n:]),DDC],to='y5',
                pair=('Y3 stem','Y5 stem'),unpaired=('Y3 tail',DDC.name),mod5='p',mod3='/3ddC/',label='Y3')
-    sc.anneal('trna',[role('representative tRNA RNA body; full acceptor fold not laid out'),
-                       Segment('A-discriminator CCA','ACCA',note='RNA')],to='y5',
-               pair=('A-discriminator CCA','Y5 overhang DNA'),
-               unpaired=('representative tRNA RNA body; full acceptor fold not laid out',),mod5='p',mod3='OH')
-    sc.note('trna','Terminal pairing view only; the tRNA 5′ acceptor-stem nick is not positioned in this linear view.')
+    sc.anneal('trna3',[Segment('3′ acceptor arm',SYNTHETIC_TRNA[-7:-4]),
+                       Segment('discriminator and CCA',SYNTHETIC_TRNA[-4:])],to='y5',
+              pair=('discriminator and CCA','Y5 overhang DNA'),label='tRNA-Asp/GUC 3′ region',mod3='OH')
+    sc.anneal('trna5',[Segment('5′ acceptor arm',SYNTHETIC_TRNA[:3])],to='trna3',
+              pair=('5′ acceptor arm','3′ acceptor arm'),above=True,label='same tRNA 5′ region',mod5='p')
+    for left, right in ((('y5','Y5 overhang RNA'),('trna5','5′ acceptor arm')),
+                        (('y3','Y3 stem'),('trna3','discriminator and CCA'))):
+        if sc.strands[left[0]].span(left[1])[1] != sc.strands[right[0]].span(right[1])[0]:
+            raise ValueError('YAMAT nick must join adjacent ends across the paired stem')
+    sc.ligation_end('y5','Y5 overhang RNA',kind='splinted',polarity='3-prime',text='RNA 3′-OH at first nick')
+    sc.ligation_end('trna5','5′ acceptor arm',kind='splinted',polarity='5-prime',owner='substrate',text='RNA 5′-P at first nick')
+    sc.ligation_end('trna3','discriminator and CCA',kind='splinted',polarity='3-prime',owner='substrate',text='RNA 3′-OH at second nick')
+    sc.ligation_end('y3','Y3 stem',kind='splinted',polarity='5-prime',text='DNA 5′-P at second nick')
     return sc
 
 
 def ligated_scene():
-    sc=Scene();parts=[Segment('Y5 DNA',Y5_DNA),role('matched Y5 terminal RNA dinucleotide',length_bp=2),
-                       role('mature tRNA RNA body'),role('discriminator RNA',length_bp=1),Segment('RNA CCA','CCA',note='RNA'),Y3,DDC]
-    sc.strand('ligated',parts,label='both nicks sealed; tRNA fold not laid out',mod3='/3ddC/')
-    sc.junction('ligated','matched Y5 terminal RNA dinucleotide','mature tRNA RNA body','Rnl2 ligation')
+    sc=Scene();parts=[Segment('Y5 DNA',Y5_DNA),Segment('Y5-C terminal RNA',Y5_C_RNA),
+                       Segment('synthetic tRNA-Asp/GUC',SYNTHETIC_TRNA[:-3]),
+                       Segment('RNA CCA',SYNTHETIC_TRNA[-3:]),Y3,DDC]
+    sc.strand('ligated',parts,label='published representative after both nicks are sealed',mod3='/3ddC/')
+    sc.junction('ligated','Y5-C terminal RNA','synthetic tRNA-Asp/GUC','Rnl2 ligation')
     sc.junction('ligated','RNA CCA',Y3.name,'Rnl2 ligation')
     return sc
 
@@ -127,8 +135,8 @@ def protocol_graph():
     sealed=g.product('sealed','Y5–tRNA–Y3 covalent strand; native modifications retained',M.MOLECULAR,state=ligated_scene())
     g.react('seal','Seal both RNA/RNA and RNA/DNA nicks',K.NICK_SEALING,
              ((complex_,R.TEMPLATE),(ligase,R.CATALYST)),(sealed,),
-             geometry=AdapterLigationGeometry('unavailable','unavailable',(annealed_scene(),),
-              'Source-known Y-adapter stem/terminal NCCA pairing is drawn; the complete acceptor fold and both spatial nick geometries are not reconstructed. This is a model boundary, not source absence.'))
+             geometry=AdapterLigationGeometry.known('splinted',complex_.state,
+              statement='Figure 1 and Results place the Y5 3′-OH/tRNA 5′-P and tRNA 3′-OH/Y3 5′-P nicks on opposite sides of the paired Y adapter and acceptor stem. The regional sequence uses the published synthetic tRNA-Asp/GUC and Y5-C pair.'))
     rtp=g.input('rtp','TruSeq Small RNA kit RTP; native boundary unassigned',M.OLIGO,state=molecule('RTP',(role('native RTP primer'),)))
     rt=g.input('ssiii','SuperScriptIII;55°C60min after70°C2min primer annealing',M.CATALYST)
     first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(),inferred=True)

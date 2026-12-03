@@ -27,8 +27,7 @@ def oligos() -> str:
             "<p><info>INFERRED throughout. The paper prints no oligo: the mosaic ends are "
             "the canonical Tn5 ME, the promoter the canonical T7 class III promoter, the "
             "spacer between them an unverified placeholder of unknown length, and the UMI "
-            "width a drawing choice. No library-prep adapter is shown because the paper "
-            "names no kit.</info></p>"
+            "width a drawing choice. The complete library adaptor oligos remain unresolved.</info></p>"
             f"<seq>{''.join(rows)}</seq>")
 
 
@@ -99,11 +98,13 @@ def render() -> str:
         '<h1>LIANTI &mdash; linear whole-genome amplification by T7 transcription</h1>',
         info('Defining source: <a href="https://doi.org/10.1126/science.aak9787">Chen et al., '
              '<i>Science</i> (2017)</a>.'),
-        '<div class="caveat"><b>Bounded primary-source scope.</b> Original main article50 and Figure1C establish Tn5 tagging, promoter-loop gap fill, IVT, self-primed RT, RNase digestion and barcoded second-strand synthesis. The original SOM has not been inspected in this capped pass. Exact oligos, UMI/index widths and downstream kit/run choices remain unassigned model data. The dotted TruSeq reference illustrates a possible endpoint; it is not evidence of the experimental kit, physical index reads or publication absence. Digested RNA is not assigned complete physical removal.</div>',
+        '<div class="caveat"><b>Bounded primary-source scope.</b> Original main article50 and Figure1C establish Tn5 tagging, promoter-loop gap fill, IVT, self-primed RT, RNase digestion and barcoded second-strand synthesis. The original SOM has not been inspected in this capped pass. Exact oligos and UMI/index widths remain open. The inventors’ BJ example names NEBNext Ultra. Its library-prep panel infers a 3′ dT adaptor and sealed junction from the available E7370 guide. The exact historical revision and processing remain open. The dotted TruSeq reference illustrates a possible endpoint. Digested RNA is not assigned complete physical removal.</div>',
+        info(f'<a href="{L.BJ_EXAMPLE_URL}">Inventors’ BJ-cell example</a>; '
+             f'<a href="{L.NEB_GUIDE_URL}">NEB E7370 v9.1 guide</a> (kit-family reference).'),
         oligos(), '<h2>Library construction</h2>',
         protocol_graph_panels(L.protocol_graph(),cls="long"),
         sp.section(L.final_library(), L.SEQ_PRIMERS,
-                   intro="INFERRED reference sites only — the actual kit, index widths, physical primers and acquired run remain unassigned pending original SOM review.",
+                   intro="INFERRED reference sites only — the actual kit revision, index widths, physical primers and acquired run remain open pending original SOM review.",
                    required_roles=("Read 1", "Index 1 (i7)", "Read 2"),
                    show_read_content=False),
         '</div>'

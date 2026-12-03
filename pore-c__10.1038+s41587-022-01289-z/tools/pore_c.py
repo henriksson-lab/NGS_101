@@ -51,9 +51,9 @@ TA_JUNCTION=LigationJunction('T','A')
 FINAL_LIBRARY=Construct([
     seg('left motor-loaded ONT adapter','[ONT ligation adapter]','r1',placeholder=True),
     seg('left T:A junction',TA_JUNCTION.adapter_overhang,
-        bottom=TA_JUNCTION.insert_overhang),*CONCATEMER.segments,
+        bottom=TA_JUNCTION.insert_overhang,inferred=True),*CONCATEMER.segments,
     seg('right A:T junction',TA_JUNCTION.insert_overhang,
-        bottom=TA_JUNCTION.adapter_overhang),
+        bottom=TA_JUNCTION.adapter_overhang,inferred=True),
     seg('right ONT adapter','[ONT ligation adapter]','r2',placeholder=True),
 ],name='Pore-C nanopore library')
 
@@ -61,12 +61,32 @@ def rows(con,label=''):
     unknown=tuple(s.name+"'" for s in con if s.is_role_token())
     return [*Scene.duplex(list(con),label=label,unpaired=unknown).rows(),*annotation_rows(con)]
 
+LSK109_GUIDE = "https://nanoporetech.com/document/gDNA-sqk-lsk109"
+LSK109_SCOPE = ("ONT SQK-LSK109 gDNA guide GDE_9063_v109_revAQ_11Mar2026 §§4–5 "
+                "(same kit designation as the paper; exact study revision remains open)")
+
+
+def final_scene():
+    unknown = tuple(s.name + "'" for s in FINAL_LIBRARY if s.is_role_token())
+    sc = Scene.duplex(list(FINAL_LIBRARY), label='Pore-C', unpaired=unknown)
+    sc.junction('top', 'left T:A junction', 'contact fragment A', 'inferred seal')
+    sc.junction('bottom', "left motor-loaded ONT adapter'", "left T:A junction'", 'inferred seal')
+    sc.junction('top', 'right A:T junction', 'right ONT adapter', 'inferred seal')
+    sc.junction('bottom', "contact fragment C'", "right A:T junction'", 'inferred seal')
+    return sc
+
+
 def final_rows():
-    unknown=tuple(s.name+"'" for s in FINAL_LIBRARY if s.is_role_token())
-    sc=Scene.duplex(list(FINAL_LIBRARY),label='Pore-C',unpaired=unknown)
-    sc.junction('top','left T:A junction','contact fragment A','adapter ligation')
-    sc.junction('top','contact fragment C','right A:T junction','adapter ligation')
-    return [*sc.rows(),*annotation_rows(FINAL_LIBRARY)]
+    return [*final_scene().rows(), *annotation_rows(FINAL_LIBRARY)]
+
+
+def lsk109_geometry():
+    return reported_adapter_end(
+        "SQK-LSK109 Adapter Mix (AMX)", kind="cohesive", polarity="3-prime",
+        terminal_sequence="T", inferred=True, substrate_scenes=(dA_tailed_scene(DA_CONCATEMER),),
+        statement=(LSK109_SCOPE + ": direct ligation of AMX to dA-tailed DNA with Quick "
+                   "T4 ligase supports a compatible 3′ dT end. Exact adapter strands, "
+                   "motor assembly and end occupancy remain open."))
 
 INITIAL_NAME='Formaldehyde-crosslinked proximal chromatin'
 INITIAL_ROWS=tuple(chromatin_rows())
@@ -86,14 +106,17 @@ def workflow():
     wf.react('Proteinase K/SDS reverse-crosslinking (56 °C, 18 h); phenol:chloroform extraction and ethanol precipitation',rows(CONCATEMER,'released concatemer'),
              note='The covalent multiway DNA concatemer is released intact; no PCR is performed.')
     wf.react('SPRI size selection (>1.5 kb), then repair and dA-tailing',dA_tailed_scene(DA_CONCATEMER).rows(),
-             note='Published Methods (Nanopore sequencing) and GEO GSE149117 sample protocols: SPRI selection for fragments >1.5 kb, then ONT SQK-LSK109. The LSK109 kit document is unread; the drawn end-prep/dA-tail follows the later ONT LSK114 example (the later info sheet makes 0.85X SPRI optional).')
-    wf.react('ONT ligation-adapter attachment',final_rows(),
-             note='The published Methods and GEO GSE149117 record SQK-LSK109; its adapter/ligase documentation is unread, so the drawn Salt-T4/V14 attachment is the later ONT example.')
+             note='Published Methods and GEO use >1.5 kb SPRI selection and SQK-LSK109. '
+                  'The ONT guide for that kit supplies the same-kit end-prep reference.')
+    wf.ligate_adapter('INFERRED — attach SQK-LSK109 AMX', lsk109_geometry(), final_rows(),
+                      name='Pore-C AMX-ligated product',
+                      note='The inferred dA/dT junction geometry applies at a successfully '
+                           'adapted end. Adapter occupancy and exact lot remain open.')
     return wf
 
 def protocol_graph():
     source="Defining source: https://doi.org/10.1038/s41587-022-01289-z"
-    vendor="Later ONT RE-Pore-C info sheet and SQK-LSK114 ligation guidance; the 2022 published Methods (and GEO GSE149117) record SQK-LSK109, whose kit document is unread"
+    vendor=LSK109_SCOPE
     graph=ProtocolGraph("Pore-C",authority=source)
     chromatin=graph.input("chromatin","formaldehyde-crosslinked proximal chromatin",
                           MaterialKind.BIOLOGICAL,state=tuple(chromatin_rows()),primary=True)
@@ -127,25 +150,21 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=dA_tailed_scene(DA_CONCATEMER))
     graph.react("end_prepare","End-repair and dA-tail the selected concatemer",StepKind.END_REPAIR,
                 ((selected,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(tailed,))
-    adapter=graph.input("ont_adapter","motor-loaded ONT ligation adapter",MaterialKind.ADAPTER,
+    adapter=graph.input("ont_adapter","SQK-LSK109 Adapter Mix (AMX)",MaterialKind.ADAPTER,
                         inferred=True,source=vendor)
-    adapter_ligase=graph.input("ont_salt_t4_ligase","Salt-T4 DNA ligase for later ONT V14 kit",
+    adapter_ligase=graph.input("ont_quick_t4_ligase","Quick T4 DNA Ligase in LNB (LSK109 guide)",
                                MaterialKind.CATALYST,inferred=True,source=vendor)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,inferred=True,
-                          source=vendor)
-    geometry=reported_adapter_end(
-        "ONT ligation adapter",kind="cohesive",polarity="3-prime",terminal_sequence="T",
-        substrate_scenes=(dA_tailed_scene(DA_CONCATEMER),),
-        statement="The later ONT info sheet recommends an SQK-LSK114 native ligation branch; its kit documentation specifies dA-tailed DNA and complementary adapter dT. The 2022 paper's Methods (and GEO GSE149117) record SQK-LSK109; that kit's adapter-end documentation is unread.")
-    graph.react("adapter_ligation","Attach motor-loaded ONT ligation adapters",
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=final_scene(), inferred=True, source=vendor)
+    graph.react("adapter_ligation", "INFERRED — seal SQK-LSK109 AMX junctions",
                 StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                 (adapter_ligase,InputRole.CATALYST)),(library,),geometry=geometry)
+                 (adapter_ligase,InputRole.CATALYST)),(library,),geometry=lsk109_geometry())
     graph.sequence(library,SequencingPlan(
-        limitation="Nanopore sequencing is primer-free. The defining 2022 paper's Methods record SQK-LSK109; its adapter is unread, and the drawn dA/dT attachment is a later vendor-documented (LSK114) example.",
+        limitation="Nanopore sequencing is primer-free. The defining 2022 paper's Methods record SQK-LSK109; the same-kit ONT guide supports the inferred dA/dT attachment. The complete AMX structure and study revision remain open.",
         acquired_roles=("Sequencing output",),read_uses={"Sequencing output":"include"}))
     graph.declare_reviewed_scope((
         "chromatin","nlaiii","digest","t4_ligase","proximity_ligation","proteinase_k",
         "deproteinize","long_fragment_selection","size_selection","end_repair_mix",
-        "end_prepare","ont_adapter","ont_salt_t4_ligase","adapter_ligation","library"),vendor)
+        "end_prepare","ont_adapter","ont_quick_t4_ligase","adapter_ligation","library"),vendor)
     return graph.require_publishable()

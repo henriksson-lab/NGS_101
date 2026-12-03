@@ -67,3 +67,8 @@ The paper defines `PC` as a photocleavable linker, `J` as split-pool barcode bas
 ## 5. Evidence boundary
 
 🟢 The three bead sequences, TSO, second-strand and preamplification primers, hybrid P5 primer, and puck-decoding oligos are printed in the paper and Table 6. 🟡 Model correction (2026-10-17): the schematic previously drew a TruSeq adapter on both ends, put all 15 J bases before the bead constant and used Nextera i5/i7 indexing primers. It now draws the Truseq5 × Nextera N7xx endpoint printed in the Methods, the J8–constant–J7 bead layout, and the Exonuclease I, NaOH and Klenow second-strand steps. The Illumina P5/P7, S7 and mosaic-end bases come from the canonical sequence modules, not from this paper. The N700 kit index varies by sample and is not one fixed oligo. The publisher Table 6 is available, but the PMC-hosted Sup_info and Sup_Tab_3/4/5 attachments were gated at this review; source-review completeness remains open.
+
+
+## cDNA preamplification after second-strand synthesis
+
+The published Methods and Table 6 specify dN-SMRT, SMART PCR and TruSeq PCR oligos. In a representative second strand that has copied through the bead primer, dN-SMRT supplies the SMART site and copied DNA supplies the complementary TruSeq site. The initial TruSeq copy and paired geometry are computed within the same Terra PCR program. The transcript and bead-specific identifiers stay symbolic. The model does not assign Klenow priming coordinates or a particular final N7xx index.

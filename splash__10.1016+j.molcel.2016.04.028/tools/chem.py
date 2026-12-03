@@ -1,6 +1,6 @@
 """SPLASH source-specific page specification and psoralen choices."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, panel
 from circular import CircularizationGeometry
 from interaction_capture import ReversibleDuplexCrosslink
 from pcr import PCRGeometry
@@ -55,6 +55,32 @@ def rt_state(*,extended=False,rna=False,circle=False):
     if circle:sc.note('cDNA','Covalent circle returns the copied3′end to the RT-primer5′end; exact base-resolved junction/firstPCR phase unassigned. 5′P consumed in sealing.')
     if rna:sc.strand('RNA',[role('independent linker-ligated RNA template; retained through RT')],label='RNA template, not covalently joined to cDNA')
     return sc
+
+
+def conditional_universal_site():
+    """Verify the later kit primer's footprint on an uninterrupted arc of the circle."""
+    handle = Segment("RT primer 5′ arm", RT_LEFT)
+    copied = role("Linked RNA-derived cDNA")
+    footprint = Segment("E7335 universal primer 3′ footprint",
+                        UNIVERSAL_PCR_PRIMER[-len(RT_LEFT):], inferred=True)
+    overhang = Segment("E7335 universal primer 5′ tail",
+                       UNIVERSAL_PCR_PRIMER[:-len(RT_LEFT)], inferred=True)
+    scene = Scene()
+    scene.strand("circle arc", [copied, handle], label="Local arc of the native circle")
+    scene.anneal("reference primer", [overhang, footprint], to="circle arc",
+                 pair=(footprint.name, handle.name), label="Conditional kit-family primer",
+                 unpaired=(overhang.name,))
+    scene.junction("circle arc", copied.name, handle.name, "CircLigase closure")
+    return scene
+
+
+TOPOLOGY_PANELS = ((
+    "Conditional universal PCR primer footprint",
+    panel(conditional_universal_site().rows(),
+          caption="INFERRED — the later E7335 universal primer pairs with the source RT "
+                  "arm across its full 49-base footprint. The historical primer lot, "
+                  "first-cycle order and full amplicon remain unresolved."),
+),)
 
 
 def recover(g,key,template,label,state=None):
@@ -262,7 +288,7 @@ def protocol_graph():
                  (polymerase, InputRole.CATALYST)),
                 (library,pcr_residual), geometry=PCRGeometry.unavailable(
                     circle.state,
-                    reason="Actual modified circular ss-cDNA is the input; exact native junction/first-copy primer geometry and historical kit member remain unassigned. A completed library is not its template."))
+                    reason="Actual modified circular ss-cDNA is the input; the conditional universal-primer footprint is shown separately. Native first-copy order and historical kit member remain unresolved."))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR does not establish destruction/removal of the modified originalcircle or off-target products. Native class recovery at final gel selection remains unassigned.'))
     graph.annotate(SourceDiscrepancy(
         "photoreverse", "Photoreversal wavelength in the 2017 author protocol",

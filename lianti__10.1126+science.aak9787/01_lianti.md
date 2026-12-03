@@ -4,15 +4,10 @@
 > published / not available to us. Relationships marked 🟡 *(computed)* were worked out
 > with `lib/`; the model is `tools/lianti.py`.
 >
-> **The scg_lib_structs drawn page is not a source here.** It is inspiration only: no
-> sequence, length, kit or reaction in this note or in the model is taken from it, and
-> agreement with it is not evidence. **No LIANTI oligo is published anywhere we can
-> read** 🔴: the paper's main text prints none, and the Supplementary Materials and
-> Methods (.docx) sits behind the PMC download gate. Earlier revisions of this note and
-> of the model carried the drawn page's reconstruction — a 10-nt spacer `GAACAGAATT`, an
-> 8-nt UMI, a 6-nt i7, and the NEBNext Ultra hairpin-adaptor/USER library prep. None of
-> that has a source, so none of it is asserted any more; the model now draws placeholders
-> and an unspecified indexed Illumina adapter instead.
+> Sequence and reaction assignments come from the cited originals. The main article
+> establishes the upstream LIANTI operations. The linked Supplementary Materials and
+> Methods remain inaccessible, so the exact transposon, primer and identifier widths
+> are open. The downstream ligation model is scoped to the inventors' BJ example.
 
 **LIANTI** — Chen C, Xing D, Tan L, Li H, Zhou G, Huang L, Xie XS. "Single-cell whole-genome
 analyses by Linear Amplification via Transposon Insertion (LIANTI)." *Science* 2017;
@@ -107,13 +102,18 @@ order is:
 - Whether the transposon's 5′ end is phosphorylated, and whether the hairpin is joined to
   the genome after gap fill or displaced, is not stated 🔴.
 
-### Library prep — 🔴 unestablished
+### Library prep — BJ example
 
-The paper ends at "ready for DNA library preparation and next generation sequencing". The available main article names no kit, adapter, primer, cycle count, read length or index set, and the supplement is unavailable. The model therefore uses an **unspecified indexed Illumina adapter** with
-`AdapterLigationGeometry.unavailable(...)`, a library PCR with `PCRGeometry.unavailable(...)`,
-and a library whose every adapter-derived base is inferred. Ligation-based prep (rather
-than tagmentation) is the model's one structural assumption, on the ground that tagmenting
-the amplicon would destroy the UMI end that the method exists to install 🟡.
+🟢 The [inventors' US10894980B2 Example XIII](https://patents.google.com/patent/US10894980B2/en)
+makes a library from BJ-cell LIANTI amplicons with NEBNext Ultra DNA Library Prep and
+uses paired-end HiSeq 2500. The defining paper's Fig. 1C ends at library-ready
+dsDNA. The paper supplement remains inaccessible.
+
+🟡 The [available E7370 v9.1 guide](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4)
+establishes dA-tail ligation for the kit family. The model derives the compatible
+3′ dT and shows both sealed junctions at one representative end. The exact
+historical revision, adaptor/primer sequences, USER processing and PCR sites
+remain open.
 
 ## 3. Step by step
 
@@ -147,10 +147,9 @@ details are in the supplement we could not fetch. 🔴
 8. **Second-strand synthesis** with the UMI primer 🟢 (concept) / 🔴 (sequence) →
    double-stranded LIANTI amplicon: `<UMI> · GGG · ME · <insert>`, with the far end bare
    genomic sequence (the other Tn5 insertion point). Yield ~20 ng per cell 🟢.
-9. **Library prep**: 🔴 the paper says only "ready for DNA library preparation and next
-   generation sequencing". No kit, adapter, primer or cycle count is named in the available main article. The model
-   draws end repair → dA-tailing → ligation of an *unspecified indexed Illumina adapter*
-   (ligation geometry `unavailable`) → PCR (geometry `unavailable`).
+9. **Library prep in the BJ example**: inferred end repair and dA-tail ligation
+   with the NEBNext Ultra-compatible adaptor, followed by library amplification.
+   Exact adaptor processing and primer geometry remain open.
 
 ## 4. Final library — 🟡 assumed shell, 🔴 no published base
 

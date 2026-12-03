@@ -10,6 +10,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, oligo
+from chemdraw import panel
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal,
@@ -142,6 +143,25 @@ def _ligated_strand() -> Scene:
     return sc
 
 
+def _conditional_i7_footprint():
+    """Check the vendor-family annealing suffix without choosing a study index."""
+    scene = _ligated_strand()
+    footprint = il.TRUSEQ_READ2[-len(SS1B):]
+    scene.anneal("i7 arm", [Segment("NEBNext i7 compatible 3′ arm", footprint, inferred=True)],
+                 to="strand", pair=("NEBNext i7 compatible 3′ arm", "ss1b SPLAT adapter"),
+                 label="Conditional vendor-family footprint")
+    return scene
+
+
+TOPOLOGY_PANELS = ((
+    "Conditional NEBNext i7 footprint",
+    panel(_conditional_i7_footprint().rows(),
+          caption="INFERRED — the vendor E7780 i7 family has a complementary 3′ footprint "
+                  "on the printed ss1b adapter. The actual primer member and first PCR "
+                  "cycle remain unresolved."),
+),)
+
+
 def _ss(label: str) -> Scene:
     return _single(label, [Segment(label, "X" * 28, placeholder=True)])
 
@@ -239,7 +259,7 @@ def protocol_graph():
                 ((clean, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,pcr_residual),
                 geometry=PCRGeometry.unavailable(
-                    clean.state, reason="Actual single-strand SPLAT-ligated precursor enters PCR; native primer/first-copy geometry unassigned. Final library is a separate endpoint."))
+                    clean.state, reason="A conditional i7-family footprint is shown on the actual ss1b arm. Native primer assignment and first-copy geometry remain unresolved."))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR copying does not chemically erase original5AmMC6/3AmMo strands or imply off-target removal. Class-specific recovery through two final bead selections remains unassigned.'))
     spri3 = graph.input("spri_pcr", "0.8× SPRI reagent for two successive source recoveries; final10µlTris pH8.0",
                         MaterialKind.SELECTION)

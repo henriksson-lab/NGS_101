@@ -280,6 +280,19 @@
         "Completecapped/USERjunction and firstcyclePCRgeometry; selectedindexmembers/cycles; existingvendor and optionalqPCR/re-amplification scope remain open."
       ],
       "verification": "Read-onlycriticalsource/code review; source scraper completed. Existingownerfocusedchecks recordedseparately; noadditionalcodeedited."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native hairpin ligation and USER continuity in both E/L Repli-seq fractions",
+      "documents": 2,
+      "locations": "Marchal et al. Nature Protocols PROCEDURE Steps 30–37 and 39; publisher Supplementary Data 1 within MOESM34, local text lines 233–239 for exact E7337A sequence and modifications",
+      "findings": "The published oligo and computed 12-bp pairing support a native closed capped state with 3′ dT pairing with inferred substrate dA. USER opens at the source-listed single loop dU; the model carries the resulting arms into separate denatured BrdU-bearing and unlabelled strands. Bundle scraper run and source sequence checked against original.",
+      "deferred": [
+        "Genomic sequence and BrdU sites",
+        "Exact first-cycle PCR geometry, acquired index cycles and selected indexes"
+      ]
     }
   ]
 }

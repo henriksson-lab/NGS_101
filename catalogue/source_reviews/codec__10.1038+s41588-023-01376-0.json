@@ -245,6 +245,19 @@
         "Complete contiguous post-extension architecture and xGen ordered physical primer/first-copy PCR geometry remain explicit existing model boundaries."
       ],
       "verification": "5 source-boundary tests pass including original bridge7 local-window regression; page builds; chemistry3 established/0 conditional/13 unresolved/0 contradictory; sourceguard4 exactchecked/0failed/2unassigned inputstates; pairing0; targeted Markdown/review schema/diffcheck pass."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-400",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published insert-ligation product for representative set 1.",
+      "locations": "Published PDF Fig. 1b visual and Results lines 191–205, Methods 1941–1970; Supplementary Table 5 lines 484–508. Full-source oligo scraper run.",
+      "findings": "The ligated insert view now pairs both opposed A and T tips and marks the two adapter 3′ to insert 5′ bonds. The original genomic bases are symbolic, and the bridge arms are shown separately in the inventory.",
+      "deferred": [
+        "The ordered xGen 1077677 primers and complete contiguous extension product. A separate 2024 protocol supplies possible universal oligo alternatives for a sibling pack size, which does not establish ordered stock identity."
+      ],
+      "verification": "Five protocol checks, page build, pairing lint and diff check passed."
     }
   ]
 }

@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Methods lines 110–153, bead synthesis and puck sequencing",
+        "locations": "Methods lines 110\u2013153, bead synthesis and puck sequencing",
         "finding": "Original author manuscript gives 15-base bead barcode synthesis, fourteen bases decoded, SOLiD/monobase ligation sequence and Table 6 pointer."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original JATS Online Methods lines 93–111 (three bead oligos and 15 split-pool cycles), 119–135 (14-base monobase decoding), 195–333 (capture, RT, dN-SMRT second strand, PCR, Nextera XT), 417–445 (supplement attachment descriptions), 559–563 (Hughes 2019 citation); source-bundle scraper hits checked.",
-        "finding": "Printed Chemgenes and two in-house bead oligo variants, with PC linker and differing J/UMI/poly(dT) boundaries. Table 6 supplies decoding and library primers; Methods specify 8 five-prime, 3 three-prime, and 3 SEDAL ligations, plus RT→second strand→PCR→Nextera XT. Supplementary datasets and tables are explicitly linked, but their PMC attachments remain gated."
+        "locations": "Original JATS Online Methods lines 93\u2013111 (three bead oligos and 15 split-pool cycles), 119\u2013135 (14-base monobase decoding), 195\u2013333 (capture, RT, dN-SMRT second strand, PCR, Nextera XT), 417\u2013445 (supplement attachment descriptions), 559\u2013563 (Hughes 2019 citation); source-bundle scraper hits checked.",
+        "finding": "Printed Chemgenes and two in-house bead oligo variants, with PC linker and differing J/UMI/poly(dT) boundaries. Table 6 supplies decoding and library primers; Methods specify 8 five-prime, 3 three-prime, and 3 SEDAL ligations, plus RT\u2192second strand\u2192PCR\u2192Nextera XT. Supplementary datasets and tables are explicitly linked, but their PMC attachments remain gated."
       }
     },
     {
@@ -30,13 +30,13 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Supplementary Table 6 lines 125–180; scraper source hits verified 130–146",
+        "locations": "Supplementary Table 6 lines 125\u2013180; scraper source hits verified 130\u2013146",
         "finding": "Original supplement prints TSO with rG/+G, Truseq primers and fluorescent-ligation primer family."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original Springer MOESM1 PDF Supplementary Table 6, extracted lines 123–203 (TSO 130, dN-SMRT 142, TruSeq P5 146, ligation-primer families 150–203); checked scraper source hits.",
+        "locations": "Original Springer MOESM1 PDF Supplementary Table 6, extracted lines 123\u2013203 (TSO 130, dN-SMRT 142, TruSeq P5 146, ligation-primer families 150\u2013203); checked scraper source hits.",
         "finding": "Verified modified TSO AAGCAGTGGTATCAACGCAGAGTGAATrG+GrG, degenerate dN-SMRT, P5 and TruSeq/UP offset primer families including /5phos/ and /3InvdT/. These oligos are available; no absence claim is supported by this table."
       }
     },
@@ -63,7 +63,7 @@
     {
       "id": "springer_figures",
       "role": "supplement",
-      "locator": "Springer MOESM2–4 Slide-seqV2 PDF files in /husky/henriksson/NGS101_papers/sources/slide-seqv2__10.1038+s41587-020-0739-1/",
+      "locator": "Springer MOESM2\u20134 Slide-seqV2 PDF files in /husky/henriksson/NGS101_papers/sources/slide-seqv2__10.1038+s41587-020-0739-1/",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -75,7 +75,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "MOESM2 PDF pages 1–2 visually inspected (Nature Research Reporting Summary); MOESM3 ZIP inventory Enriched Gene Plots/* and extracted 1.2.pdf.txt first page; MOESM4 ZIP inventory *cortex.pdf and extracted Eepd1cortex.pdf.txt first page; original JATS lines 417–425 describes Supplementary Data 1/2.",
+        "locations": "MOESM2 PDF pages 1\u20132 visually inspected (Nature Research Reporting Summary); MOESM3 ZIP inventory Enriched Gene Plots/* and extracted 1.2.pdf.txt first page; MOESM4 ZIP inventory *cortex.pdf and extracted Eepd1cortex.pdf.txt first page; original JATS lines 417\u2013425 describes Supplementary Data 1/2.",
         "finding": "MOESM2 is a reporting summary with no oligo table on either page. MOESM3/4 names and representative pages are gene-enrichment/spatial-expression plots; full ZIP members were inventoried, not individually read. Cannot infer completeness of inaccessible PMC attachments from these sampled figures."
       }
     },
@@ -89,20 +89,20 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original Slide-seq JATS main text lines 64–70 and 84 after source-bundle scraper; original Slide-seq source review supplement rows consulted.",
-        "finding": "Predecessor uses spatially decoded 10-µm bead pucks, SOLiD sequencing by ligation and bead capture; its detailed published supplement remains inaccessible in its own source review, while a preprint supplement is locally readable. V2 Methods provide its own bead variants and decoding scheme."
+        "locations": "Original Slide-seq JATS main text lines 64\u201370 and 84 after source-bundle scraper; original Slide-seq source review supplement rows consulted.",
+        "finding": "Predecessor uses spatially decoded 10-\u00b5m bead pucks, SOLiD sequencing by ligation and bead capture; its detailed published supplement remains inaccessible in its own source review, while a preprint supplement is locally readable. V2 Methods provide its own bead variants and decoding scheme."
       },
       "pass_2": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
-        "locations": "Original Slide-seq PMC6927209 JATS main text lines 66–69; original 2019 bioRxiv supplement 563395_media-1.pdf.txt lines 6–21 (bead oligos and J/N/photocleavable-thymidine definitions), 47–77 (SOLiD ligation); Slide-seqV2 PMC8606189 JATS Online Methods lines 93–108 (three V2 bead designs). Full source-bundle scrapers for both Slide-seq and Slide-seqV2 run before reading.",
-        "finding": "Original Slide-seq used 10-µm DNA-barcoded bead pucks, SOLiD ligation to spatially decode bead barcodes, and 3′ RNA capture. Its readable bioRxiv supplement prints two capture oligo variants with J barcode and N UMI positions, including a photocleavable-thymidine version. V2 prints three own bead variants and its own decoding methods. The inaccessible published 2019 supplement cannot independently certify whether the preprint variants exactly match the final version; no absence conclusion follows."
+        "locations": "Original Slide-seq PMC6927209 JATS main text lines 66\u201369; original 2019 bioRxiv supplement 563395_media-1.pdf.txt lines 6\u201321 (bead oligos and J/N/photocleavable-thymidine definitions), 47\u201377 (SOLiD ligation); Slide-seqV2 PMC8606189 JATS Online Methods lines 93\u2013108 (three V2 bead designs). Full source-bundle scrapers for both Slide-seq and Slide-seqV2 run before reading.",
+        "finding": "Original Slide-seq used 10-\u00b5m DNA-barcoded bead pucks, SOLiD ligation to spatially decode bead barcodes, and 3\u2032 RNA capture. Its readable bioRxiv supplement prints two capture oligo variants with J barcode and N UMI positions, including a photocleavable-thymidine version. V2 prints three own bead variants and its own decoding methods. The inaccessible published 2019 supplement cannot independently certify whether the preprint variants exactly match the final version; no absence conclusion follows."
       }
     },
     {
       "id": "hughes_second_strand",
       "role": "predecessor",
-      "locator": "Hughes TK et al., 2019 bioRxiv, cited as reference 10 for added second-strand synthesis in Stickels et al. JATS lines 59 and 559–563",
+      "locator": "Hughes TK et al., 2019 bioRxiv, cited as reference 10 for added second-strand synthesis in Stickels et al. JATS lines 59 and 559\u2013563",
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "paper",
@@ -116,20 +116,20 @@
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Author manuscript methods 110–153 and Springer MOESM1 Table 6 read; PMC extra supplements unavailable and remaining figures only sampled.",
+      "locations": "Author manuscript methods 110\u2013153 and Springer MOESM1 Table 6 read; PMC extra supplements unavailable and remaining figures only sampled.",
       "finding": "Source/link inventory is partial; independent second read and listed gaps remain open."
     },
     "pass_2": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "V2 JATS lines 59, 93–135, 417–445, 559–563; original Slide-seq JATS lines 64–70; MOESM1 Table 6 lines 123–203; MOESM2 pages 1–2; MOESM3/4 ZIP inventories and representative pages.",
+      "locations": "V2 JATS lines 59, 93\u2013135, 417\u2013445, 559\u2013563; original Slide-seq JATS lines 64\u201370; MOESM1 Table 6 lines 123\u2013203; MOESM2 pages 1\u20132; MOESM3/4 ZIP inventories and representative pages.",
       "finding": "Followed V2 Methods to Table 6 and original Slide-seq predecessor main text. Identified Hughes 2019 second-strand predecessor; its version and the PMC Sup_info/Sup_Tab attachments remain unavailable. Publisher ZIP plots and reporting summary do not resolve those links. Linked-information disposition stays blocked."
     }
   },
   "missing_claims": [
     {
       "claim": "Completeness of all bead-decoding oligo variants and source table correspondence",
-      "evidence": "Author manuscript methods 110–153 and Springer MOESM1 Table 6 read; PMC extra supplements unavailable and remaining figures only sampled.",
+      "evidence": "Author manuscript methods 110\u2013153 and Springer MOESM1 Table 6 read; PMC extra supplements unavailable and remaining figures only sampled.",
       "disposition": "blocked"
     }
   ],
@@ -140,7 +140,7 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "Published author manuscript PMC8606189 JATS (s41587-020-0739-1_PMC8606189.xml.txt) Results line59 (second-strand rationale), Online Methods Barcoded beads95–107, Bead synthesis109–111, Puck Sequencing119–158, Slide-seqV2 library preparation195–333; Springer MOESM1 Supplementary Table 6 (MOESM1_ESM.pdf.txt lines123–203). Publisher full text and PMC Sup_info/Sup_Tab_3–5/Sup_Dataset_1–2 remain manual (gated).",
+      "locations": "Published author manuscript PMC8606189 JATS (s41587-020-0739-1_PMC8606189.xml.txt) Results line59 (second-strand rationale), Online Methods Barcoded beads95\u2013107, Bead synthesis109\u2013111, Puck Sequencing119\u2013158, Slide-seqV2 library preparation195\u2013333; Springer MOESM1 Supplementary Table 6 (MOESM1_ESM.pdf.txt lines123\u2013203). Publisher full text and PMC Sup_info/Sup_Tab_3\u20135/Sup_Dataset_1\u20132 remain manual (gated).",
       "oligo_scraper": "Bundle scraper run: 13 hits in 2 files (MOESM1 Table 6 TSO rG+GrG, dN-SMRT, Truseq P5, /5phos/ TruSeq/UP decoding families with /3InvdT/, monobase oligos; JATS bead oligos); hits used were checked at their source lines.",
       "findings": "Model corrections: final library was a TruSeq-both-ends construct with all 15 J before the bead constant and Nextera i5/i7 index PCR; now the Methods-defined Truseq5 x Nextera N7xx endpoint with Chemgenes J8-TCTTCAGCGTTCCCGAGA-J7-UMI8-T30 layout, TruSeq R1/Nextera I1/Nextera R2 and declared 42/8/50 reads. Graph now includes puck decoding (8 five-prime/3 three-prime/3 SEDAL ligations), 30 min hybridization, Maxima H- RT 1.5h 52C with TSO, proteinase K digestion, bead wash cleanup, Exonuclease I 37C 50min, 0.1N NaOH denaturation with released-strand waste, Klenow (M0210) dN-SMRT second strand, Terra PCR Direct 4+9 cycles, double 0.6x AMPure, Nextera XT 600pg, Truseq P5+N7xx 12 cycles, 0.6x AMPure. Displayed discrepancy: custom vs2 bead oligo prints 8+6 J (line105) vs 15 split-pool cycles in blocks of 8 and 7 (line111); Chemgenes modelled.",
       "deferred": [
@@ -153,6 +153,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1 PASS and page build pass; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory; source guard 0 exact checked, 9 oligo inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Slide-seqV2 Chemgenes capture and cDNA preamplification only.",
+      "locations": "Published Methods Klenow and Terra PCR paragraphs (local PDF 1303\u20131320); original publisher MOESM1 Supplementary Table 6 oligo block.",
+      "findings": "Calculated initial TruSeq copying on representative dN-SMRT daughter and then exact opposing sites on paired intermediate. The actual PCR product is derived from source primer polymers and native reference.",
+      "deferred": [
+        "Exact random second-strand register, copied tissue sequence and actual identifiers, and final tagmentation/index-PCR geometry. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scanned and source oligos reread.",
+      "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
     }
   ]
 }

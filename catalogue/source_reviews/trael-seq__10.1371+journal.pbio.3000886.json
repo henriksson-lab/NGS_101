@@ -598,6 +598,19 @@
       ],
       "scope": "Independent implementation review only; no source originals opened, no source-wide absence conclusion or historical status upgrade.",
       "verification": "Owner reports pages/guard/schema/pairing/chemistry pass with0contradictions. Reviewer independently reran ZipSeq page/suite2/pairing0 and TrAEL suite2; Tri-C historical suite empty, native graph construction/guard/chemistry provide checks. Corrected implementation inspected after owner writes."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Yeast target strand paths surviving TrAEL-seq USER release",
+      "documents": 3,
+      "locations": "Kara et al. published Fig. 1A(vii) checked as PDF image, local PDF lines 163–174, 836–846 and 873–897; NEB E7645 v6.1_5/20 End Prep; NEB M5505 USER Product Information on uracil excision",
+      "findings": "Partitioned exact adapter 1 at the two loop dUs and adapter 2 at its dU4 run. Representative fully opened original and copy strands retain the appropriate arm at each end, including inferred TA geometry and symbolic rA/T lengths. The original biotin-loop and possible partial digestion/background are separate. Bundle scraper run and source oligos checked.",
+      "deferred": [
+        "Physical retained end groups and species recovery",
+        "Historical End Prep variation and exact PCR first-cycle recognition"
+      ]
     }
   ]
 }

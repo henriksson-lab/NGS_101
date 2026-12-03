@@ -51,4 +51,17 @@ Read the published article JATS Procedure30–81 (library preparation, USER/colu
 
 Removed all conformation_replication_specs and batch_ngs constructors, including the shared NascentPulse state that concatenated parental and nascent strands. Local states keep BrdU-containing nascent and unlabelled strands separate. End Prep remains one reaction; the single dA and hairpin fold are derived, not established native intermediate geometry. Both published adapter ordering modifications and the computed12bp/3′T fold remain explicit. USER excision products are molecular inputs to Step37 cleanup; only its resulting column flowthrough is a physical discard. Denaturation creates distinct single-strand Scenes, and the BrdU strand propagates through IP/purification into PCR without using the expected completed library as input.
 
-The local endpoint uses the source primer-family scaffolds and8nt physical index windows, with no chosen index members or inferred acquired index cycles. Early and late remain separate terminal sequencing plans selecting source SR50; optional longer/paired reads, qPCR optimization and re-amplification remain source alternatives, not invented molecular steps. Complete folded ligation/USER/first-cycle PCR geometry, individual index assignments and optional QC/re-amplification graphs remain unresolved implementation targets. No publication-absence claim is accepted.
+The local endpoint uses the source primer-family scaffolds and8nt physical index windows, with no chosen index members or inferred acquired index cycles. Early and late remain separate terminal sequencing plans selecting source SR50; optional longer/paired reads, qPCR optimization and re-amplification remain source alternatives, not invented molecular steps. First-cycle PCR geometry, individual index assignments and optional QC/re-amplification graphs remain open. No publication-absence claim is accepted.
+
+
+## Hairpin ligation and USER audit
+
+🟢 Steps 33–36 and Supplementary Data 1 identify E7337A with a 5′
+phosphate, one internal deoxyU and a terminal C*T phosphorothioate bond.
+🟡 Each fraction now shows a representative dA-tailed duplex with
+both source-sequence hairpin caps. The stem self-pairing and
+ligating 3′ dT are computed from the printed oligo. USER excision
+opens each cap at its sole deoxyU. Each denatured strand then follows
+the remaining adapter arm, its own genomic strand and 3′ dA tail,
+and the opposite cap’s remaining arm. The unknown genomic sequence
+and exact BrdU positions remain symbolic.

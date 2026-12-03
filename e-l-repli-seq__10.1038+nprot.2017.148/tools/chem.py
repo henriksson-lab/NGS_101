@@ -3,7 +3,8 @@ from types import SimpleNamespace
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
+from dumbbell import Dumbbell, OpenedDumbbell
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -15,7 +16,7 @@ DEFINITION = SimpleNamespace(
     citation='Marchal et al., Nature Protocols (2018)',
     summary='BrdU-labelled nascent DNA is separated into early- and late-S populations, adapter-ligated, immunoprecipitated and sequenced as two quantitative fractions.',
     sequencing='Separate early- and late-S libraries are pooled with unique i5/i7 pairs and sequenced on a HiSeq; Step 81 says 50 bp single-end reads are generally sufficient (longer or paired-end reads are optional, e.g. for SNP phasing). Replication timing is the normalized early/late log2 coverage ratio.',
-    caveat='Supplementary Data 1 prints the NEBNext adaptor with 5′ phosphate, internal deoxyU and a terminal phosphorothioate bond, plus the i5/i7 index-primer families. Its hairpin fold (12-bp stem, 3′-T overhang) and USER loop opening are computed from that printed oligo, and the single 3′ dA from the one End Prep reaction is inferred from the kit design; the article prints neither. Intermediate adaptor states are drawn as labelled regions, not base-resolved duplexes.',
+    caveat='Supplementary Data 1 prints the NEBNext adaptor with 5′ phosphate, internal deoxyU and a terminal phosphorothioate bond, plus the i5/i7 index-primer families. Its hairpin fold (12-bp stem, 3′-T overhang) and USER loop opening are computed from that printed oligo, and the single 3′ dA from the one End Prep reaction is inferred from the kit design; the article prints neither. The inferred capped and USER-opened intermediates retain the source adaptor bases. Genomic sequence and BrdU positions remain unspecified.',
 )
 
 
@@ -33,6 +34,7 @@ if SUPP_DATA1_ADAPTOR != il.NEBNEXT_HAIRPIN:
     raise ValueError("Supplementary Data 1 adaptor transcription differs from the NEBNext hairpin model")
 _HP = Hairpin("SupplementaryData1 NEBNext adaptor",SUPP_DATA1_ADAPTOR,stem_len=12,overhang_3_len=1)
 _DU = SUPP_DATA1_ADAPTOR.index("U")
+_OPENED = _HP.user_open_at(_DU)
 
 
 def adaptor_oligo() -> Construct:
@@ -50,8 +52,12 @@ def adaptor_oligo() -> Construct:
 
 
 def adaptor_scene():
-    sc=Scene();sc.strand("adaptor",list(adaptor_oligo()),label="source hairpin oligo; fold derived",mod5="P")
-    sc.note("adaptor","Internal deoxyU; terminal C*T phosphorothioate;12bp stem and3′T fold derived from the source oligo, not a reconstructed capped DNA product.")
+    sc = Scene()
+    oligo = list(adaptor_oligo())
+    sc.strand("adaptor", oligo, label="one source hairpin oligo", mod5="P")
+    sc.ligation_end("adaptor", oligo[-1].name, kind="cohesive", polarity="3-prime")
+    sc.note("adaptor", "Internal deoxyU and terminal C*T phosphorothioate. "
+                       "The closed-product panel shows the derived 12-bp stem.")
     return sc
 
 
@@ -63,24 +69,42 @@ def genomic_population(label):
     return sc
 
 
+def insert_reference(label):
+    return Construct([Segment(label + " genomic fragment", "X" * 24, placeholder=True)])
+
+
 def end_prepped(label):
-    return dA_tailed_scene(repair_and_dA_tail(Construct([role(label+" genomic fragment")]),inferred=True),label+" representative End Prep duplex")
+    return dA_tailed_scene(repair_and_dA_tail(insert_reference(label), inferred=True),
+                           label + " representative End Prep duplex")
 
 
-def opened_strand(label, *, nascent):
-    sc=Scene();key="nascent" if nascent else "partner"
-    sc.strand(key,[role(key+" opened adapter-derived5′end; native geometry unassigned",inferred=True),
-        role("BrdU-containing nascent insert" if nascent else "unlabelled complementary insert"),
-        role(key+" opposite opened adapter-derived3′end; native geometry unassigned",inferred=True)],
-        label=label+(": BrdU-containing single strand" if nascent else ": unlabelled single strand"))
-    return sc
+def capped_duplex(label):
+    return Dumbbell(
+        insert_reference(label), _HP.sequence, _HP.sequence,
+        name=label + " closed hairpin-capped duplex",
+        left_stem_length=_HP.stem_len, right_stem_length=_HP.stem_len,
+        adapter_overhang=_HP.overhang_3)
 
 
 def opened_duplex(label):
-    sc=Scene()
-    for nascent in (True,False):
-        strand=opened_strand(label,nascent=nascent);key="nascent" if nascent else "partner"
-        sc.strand(key,list(strand.strands[key].segs),label=label+" USER-opened "+key+" strand")
+    return OpenedDumbbell(capped_duplex(label), _OPENED, _OPENED,
+                          name=label + " USER-opened adaptor duplex")
+
+
+def opened_strand(label, *, nascent):
+    """Trace one strand between the two excised loop uracils."""
+    sc = Scene()
+    key = "nascent" if nascent else "partner"
+    insert_name = "BrdU-containing nascent insert" if nascent else "unlabelled complementary insert"
+    sc.strand(key, [
+        Segment("5′ opened adapter arm including ligating dT", _OPENED.right_arm, "r1",
+                inferred=True, note="Internal C*T bond is phosphorothioate"),
+        Segment(insert_name, "X" * 24, placeholder=True),
+        Segment("insert 3′ dA tail", "A", inferred=True),
+        Segment("3′ opened adapter arm", _OPENED.left_arm, "r2", inferred=True),
+    ], label=label + " " + key + " single strand", mod5="p", mod3="p")
+    sc.junction(key, "5′ opened adapter arm including ligating dT", insert_name, "inferred seal")
+    sc.junction(key, "insert 3′ dA tail", "3′ opened adapter arm", "inferred seal")
     return sc
 
 
@@ -146,20 +170,17 @@ def _replication_graph(key: str, definition, final: Construct,
         ligase = graph.input(prefix + "_adapter_ligase", label + " Blunt/TA Ligase Master Mix plus Ligation Enhancer, 20 °C 15 min",
                              MaterialKind.CATALYST, source=ARTICLE)
         closed = graph.product(prefix + "_adapted", label + " hairpin-adaptor-ligated DNA",
-                               MaterialKind.MOLECULAR, inferred=True,
-                               state=molecule(label+" hairpin-capped duplex; continuous folded path unresolved",
-                                              (role("hairpin-capped genomic molecule; source fold/end relation only",inferred=True),)))
-        graph.react(prefix + "_ligation", "Ligate the hairpin adaptor to " + label + " DNA (Steps 33-34)",
+                               MaterialKind.MOLECULAR, inferred=True, state=capped_duplex(label))
+        graph.react(prefix + "_ligation", "INFERRED — seal hairpin adaptors to " + label + " DNA (Steps 33-34)",
                     StepKind.LIGATION,
                     ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (closed,), source=ARTICLE,
-                    geometry=reported_adapter_end(
-                        "NEBNext Adaptor for Illumina", kind="cohesive", polarity="3-prime",
-                        terminal_sequence=SUPP_DATA1_ADAPTOR[-1], body_sequence=SUPP_DATA1_ADAPTOR[:-1],
-                        substrate_scenes=(end_prepped(label),),
-                        statement="Supplementary Data 1 prints the full 5-prime-phosphorylated adaptor with internal deoxyU "
-                                  "and a phosphorothioate-linked 3-prime T; its 12-bp terminal self-complementary stem is "
-                                  "computed, so the ligating end is a single 3-prime T overhang (fold derived, not printed)."))
+                    geometry=AdapterLigationGeometry.known(
+                        "cohesive", adapters.state, tailed.state,
+                        statement="Supplementary Data 1 prints the phosphorylated adaptor with "
+                                  "internal deoxyU and a phosphorothioate-linked 3′ T. The "
+                                  "validated 12-bp stem and compatible insert dA yield the "
+                                  "inferred pre-USER capped duplex."))
         user = graph.input(prefix + "_user", label + " USER enzyme 3 µl, 37 °C 15 min",
                            MaterialKind.CATALYST, source=ARTICLE)
         opened = graph.product(prefix + "_opened", label + " USER-opened adaptor-ligated DNA",

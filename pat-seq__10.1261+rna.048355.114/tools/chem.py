@@ -16,7 +16,7 @@ def oligo(g, key, name, bases, **mods):
     return g.input(key, name, K.OLIGO, state=sc)
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
@@ -30,16 +30,12 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, recovered_state=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -66,10 +62,45 @@ def splint_scene():
         raise ValueError('Published full splint B must complement the full declared A arm')
     sc=splint_a()
     sc.anneal('splint_b',[Segment('Source degenerate overhang','NNNN',placeholder=True),Segment('Pairs to source RNA block',revcomp(SPLINT_A_RNA_AS_WRITTEN)),Segment('Pairs to DNA arm',revcomp(SPLINT_A_DNA))],to='splint_a',pair=('Pairs to DNA arm','DNA arm'),unpaired=('Source degenerate overhang',))
+    sc.ligation_end('splint_a', 'Source ribonucleotide block', kind='splinted',
+                    polarity='3-prime', text='Splint A 3′ hydroxyl supplies the join')
     return sc
 
+
+def rna_terminus():
+    return [
+        Segment("variable first four RNA bases", "NNNN", placeholder=True),
+        Segment("remaining fragment toward poly(A)", "X" * 24, placeholder=True),
+    ]
+
+
+def phosphorylated_fragment():
+    sc = Scene()
+    sc.strand("fragment", rna_terminus(), mod5="p",
+              label="5′ end of a fragment retained on the Bio-EE matrix")
+    sc.ligation_end("fragment", "variable first four RNA bases", kind="splinted",
+                    polarity="5-prime", owner="substrate",
+                    text="RNA 5′ phosphate supplies the join")
+    return sc
+
+
+def ligated_fragment(*, splint_retained):
+    sc = Scene()
+    sc.strand("linked RNA", [*splint_a().strands["splint_a"].segs, *rna_terminus()],
+              label="representative Splint A–RNA fragment")
+    if splint_retained:
+        sc.anneal("splint B", [
+            Segment("degenerate access window", "NNNN", placeholder=True, inferred=True),
+            Segment("Splint A complement", SPLINT_B[4:]),
+        ], to="linked RNA", pair=("degenerate access window", "variable first four RNA bases"),
+            label="noncovalent splint B; matched member and RNA bases unassigned")
+    sc.junction("linked RNA", "Source ribonucleotide block", "variable first four RNA bases",
+                "Splint A 3′ to RNA 5′ seal")
+    sc.note("linked RNA", "The RNA 3′ end remains on the separate Bio-EE matrix beyond this view.")
+    return sc
+
+
 def protocol_graph():
-    splint_scene()  # Construction checks the source-known duplex before exposing its oligos.
     g=ProtocolGraph('PAT-seq — selected published supplementary workflow',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','Source1ug total yeastRNA; target and other RNAs retained',K.MOLECULAR,primary=True)
     ee=g.input('end_extend','Published5primeBio end-extend DNA; template then bead-bound RT primer, not a covalent RNA-biotin tag',K.OLIGO,state=(lambda sc:(sc.strand('ee',[Segment('Published Bio-EE DNA',END_EXTEND)],mod5="biotin"),sc)[1])(Scene()))
@@ -80,11 +111,36 @@ def protocol_graph():
     bound=g.product('bound','Biotin-DNA associatedRNA/otherboundmaterial',K.MOLECULAR);w=g.product('capture_unbound','Actualunboundphysicalfraction',K.WASTE)
     g.react('capture','DNA:RNAduplexcapture15min37C then magneticseparation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,w));g.discard(w,'Physicalunboundfraction;not computationalfilter')
     x=clean(g,'capture_wash',bound,'Source55C dilutedSSIIIbuffer wash and37C ligasebufferwash')
-    x=op(g,'pnk',x,'T4PNK5primephosphorylation37C30min;70C10min',S.PHOSPHORYLATION,reagent='T4PNK/ATP-containingT4DNAligasebuffer')
-    x=clean(g,'pnk_wash',x,'Sourcebeadwash afterPNK')
-    a=g.input('splint_a','PublishedmixedDNA/RNA splintA; source rT retained',K.ADAPTER,state=splint_a());b=oligo(g,'splint_b','PublishedsplintB in5prime-to3prime orientation;NNNNannealingwindow meaningunassigned',SPLINT_B)
-    x=op(g,'ligate',x,'PreannealedsplintA/B;65C10min→16C5min thenT4RNA ligase2 16C16h',S.LIGATION,reagent='T4RNAligase2/sourcePEGbuffers',structural=(a,b),product='SplintA-adaptedRNAclasses onbiotin-DNAmatrix plusunligatedRNA/adapters/splintB/reagents')
-    x=clean(g,'ligation_wash',x,'MagneticwashremovesexcesssplintbeforeRT')
+    pnk = g.input("pnk_reagent", "T4 PNK in ATP-containing T4 DNA Ligase buffer", K.CATALYST)
+    phosphorylated = g.product("pnk_product", "Bead-associated RNA fragments with ligatable 5′ phosphate",
+                               K.MOLECULAR, state=phosphorylated_fragment())
+    g.react("pnk", "Phosphorylate the RNA 5′ ends (37 °C 30 min; 70 °C 10 min)",
+            S.PHOSPHORYLATION, ((x, R.TEMPLATE), (pnk, R.CATALYST)), (phosphorylated,))
+    x = clean(g, "pnk_wash", phosphorylated, "Wash beads after PNK",
+              recovered_state=phosphorylated.state)
+    a = g.input("splint_a", "Published mixed DNA/RNA Splint A; source rT retained",
+                K.ADAPTER, state=splint_a())
+    b = oligo(g, "splint_b", "Published Splint B with a degenerate 5′ window", SPLINT_B)
+    duplex = g.product("pat_splint", "Preannealed Splint A/B duplex", K.ADAPTER,
+                       state=splint_scene())
+    g.react("anneal_splint", "Anneal the equimolar oligos (65 °C 10 min, then 16 °C 5 min)",
+            S.HYBRIDIZATION, ((a, R.TEMPLATE), (b, R.STRUCTURAL)), (duplex,))
+    ligase = g.input("ligase", "T4 RNA ligase 2 and the source PEG buffer", K.CATALYST)
+    linked = g.product("ligate_product", "Splint A-adapted bead-associated RNA plus reaction companions",
+                       K.MOLECULAR, state=ligated_fragment(splint_retained=True),
+                       inferred=True)
+    geometry = AdapterLigationGeometry.known(
+        "splinted", duplex.state, x.state,
+        statement=("Main Methods and SuppMethods Steps 3–4 assign a 5′ phosphate on "
+                   "the RNA fragment and Splint A ligation at that end. Splint B "
+                   "pairs with Splint A and has a four-base degenerate window "
+                   "that can align the RNA acceptor. The representative alignment "
+                   "does not resolve the source rT chemistry or member identity."))
+    g.react("ligate", "INFERRED splint register — ligate Splint A to the RNA 5′ end (16 °C 16 h)",
+            S.LIGATION, ((x, R.TEMPLATE), (duplex, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (linked,), geometry=geometry)
+    x = clean(g, "ligation_wash", linked, "Magnetic wash removes excess splint before RT",
+              recovered_state=ligated_fragment(splint_retained=False))
     x=op(g,'rt',x,'Bead-boundBio-EE primesSSIII55C60min;70C5min',S.REVERSE_TRANSCRIPTION,reagent='SSIII/dNTP/DTT/RNaseOUT',structural=(ee,),product='BiotinylatedfirststrandDNAcopies plusRNA/matrix/primer/reagentremnants')
     x=clean(g,'rt_wash',x,'MagneticwashafterRT;optionalstorageunmodelled')
     released=g.product('released','Formamide80C5minreleasedDNA-containingliquid',K.MOLECULAR);matrix=g.product('matrix','Sedimentedmagneticmatrixandassociatedmaterial',K.WASTE)
@@ -103,7 +159,7 @@ def protocol_graph():
     lib=g.product('library','PAT-seqphysicalDNApool;fullmixed-sugar/junction/readprimersunassembled',K.LIBRARY)
     g.react('library_identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='MainactualHiSeq1500rapid100basesingleend;SIworkflowoverview150bpnotassignedtomainexperiment. Exactprimer/indexgeometryunassembled; no alignmentfilterphysicallyremovesmolecules.'))
-    g.add_source_item(SourceItem('pending','HistoricalScriptSeqindex/completejunctionandmixedrTidentity','Privatepartialmodel;notpublishedabsence.'))
+    g.add_source_item(SourceItem('pending','Historical ScriptSeq index, complete library and mixed rT identity','Privatepartialmodel;notpublishedabsence.'))
     return g
 
 def selftest():

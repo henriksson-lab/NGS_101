@@ -11,7 +11,7 @@ TITLE='TrAEL-seq — native DNA3′-end sequencing'
 NOTES='01_trael-seq.html'
 SOURCE='Kara et al., PLOS Biology2021, <a href="https://doi.org/10.1371/journal.pbio.3000886">doi:10.1371/journal.pbio.3000886</a>; published Methods199–225/S2File; NEB E7645 manual v6.1_5/20.'
 SUMMARY='TdT adds a variable1–4rA tail; activated biotin hairpin1 captures the native3′OH. Hairpin extension, fragmentation, streptavidin capture, on-bead end preparation/hairpin2 ligation and USER elution precede sample-index PCR.'
-CAVEAT='The paper calls UltraII EndPrep blunting/polishing; the same named kit manual v6.1_5/20 explicitly describes end repair,5′phosphorylation and dA-tailing. The historical guide revision/lot used in each experiment is not identified, so the TA-compatible junction is a revision-qualified interpretation, not a publication-error claim. The dA drawing remains inferred. Exact library index set/member/width and full native PCR/USER end geometry remain unassigned; E7335S is only a source example. Chemical rA range1–4 and computational removal of up to3T are different statements.'
+CAVEAT='The paper calls UltraII EndPrep blunting/polishing; the same named kit manual v6.1_5/20 explicitly describes end repair,5′phosphorylation and dA-tailing. The historical guide revision/lot used in each experiment is not identified, so the TA-compatible junction is a revision-qualified interpretation, not a publication-error claim. The dA drawing remains inferred. The USER panel shows the inferred arms for a fully cleaved target. Exact library indexes, physical termini and PCR landing remain unassigned; E7335S is only a source example. Chemical rA range1–4 and computational removal of up to3T are different statements.'
 UMI_FEATURE=feature('umi','umi','random')
 INDEX_FEATURE=feature('trael_sample','sample_index','unknown',note='Native NEBNext index member/set/width unassigned; E7335S only source example.')
 ADAPTER2 = "GATCGGAAGAGCACACGTCTGAACTCCAGTCUUUUGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
@@ -72,9 +72,40 @@ def dual_state():
  return sc
 
 def opened_state():
- sc=Scene();sc.strand('released target',[role('USER-opened adapter1 end; exact retained boundary unassigned'),Segment('UMI lineage','N'*8,'umi',placeholder=True,feature=UMI_FEATURE),role('variable rA/T tract and paired captured genomic/copy body'),role('USER-opened adapter2 end; native footprint unassigned')],label='actual USER-eluted PCR substrate; no completed P5/P7 shell')
- sc.strand('possible carrier',[role('possible co-eluted carrier/background DNA; partition/integrity unassigned')],label='independent possible background lineage')
- return sc
+    """Trace the two target strands after excision of both adapter loops."""
+    adapter1_left, _biotin_loop, adapter1_right = ADAPTER1.split("U")
+    adapter2_left, adapter2_right = ADAPTER2.split("UUUU")
+    prefix_copy = revcomp(adapter1_left[8:ADAPTER1_TOPOLOGY.first_stem_start])
+    sc = Scene()
+    sc.strand("native target", [
+        Segment("adapter 2 arm ending in dT", adapter2_right, "r2", inferred=True,
+                note="The source oligo has a terminal C*T phosphorothioate bond."),
+        role("original genomic strand toward native 3′ end"),
+        role("variable 1–4 rA tail"),
+        Segment("retained UMI", "N" * 8, "umi", placeholder=True, feature=UMI_FEATURE),
+        Segment("adapter 1 arm before first dU", adapter1_left[8:], "r1", inferred=True),
+    ], label="inferred released strand carrying the native 3′ end")
+    sc.junction("native target", "adapter 2 arm ending in dT",
+                "original genomic strand toward native 3′ end", "inferred ligation boundary")
+    sc.strand("copied target", [
+        Segment("adapter 1 arm beyond second dU", adapter1_right, "r1", inferred=True),
+        Segment("copy of unpaired adapter 1 prefix", prefix_copy, inferred=True),
+        Segment("copied UMI", "N" * 8, "umi", placeholder=True, feature=UMI_FEATURE),
+        role("variable T tract"),
+        role("genomic complementary copy"),
+        Segment("kit-compatible 3′ dA tail", "A", inferred=True),
+        Segment("adapter 2 arm before dU4", adapter2_left, "r2", inferred=True),
+    ], label="inferred released copy and readout lineage")
+    sc.junction("copied target", "kit-compatible 3′ dA tail",
+                "adapter 2 arm before dU4", "inferred ligation boundary")
+    sc.note("native target", "Separate strand paths of one candidate duplex after "
+                             "USER removal of adapter 1's biotin-bearing loop and "
+                             "adapter 2's dU4 loop. Native cleavage completeness is unassigned.")
+    sc.strand("possible carrier", [
+        role("possible co-eluted carrier and incompletely cleaved products")],
+        label="independent possible background")
+    return sc
+
 
 def post_pcr_state():
  sc=Scene.duplex(list(FINAL_LIBRARY),label='expected amplified capture library',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
@@ -126,15 +157,15 @@ def protocol_graph():
  clean=g.product('clean','washed bead-bound two-adapter material',MaterialKind.MOLECULAR,state=dual.state);dimers=g.product('ligation_waste','ligation supernatant/adapter2 homodimer-containing wash fraction',MaterialKind.WASTE)
  g.react('wash_beads','Discard ligation mix and wash beads',StepKind.CLEANUP,((dual,InputRole.TEMPLATE),(salt,InputRole.SELECTION)),(clean,dimers));g.discard(dimers,'Source ligation supernatant and bead washes; no total carrier depletion assumed.')
  user=g.input('user','USER enzyme',MaterialKind.CATALYST)
- opened=g.product('opened','combined two USER eluates',MaterialKind.MOLECULAR,state=opened_state())
+ opened=g.product('opened','combined two USER eluates',MaterialKind.MOLECULAR,state=opened_state(),inferred=True)
  remnants=g.product('user_remnants','biotin-loop/bead-associated or hydrolysed adapter remnants; exact fate unassigned',MaterialKind.MOLECULAR)
- g.react('user_elute','USER cleave/elute twice15min37°C; combine eluates',StepKind.DIGESTION,((clean,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,remnants));g.mark_terminal(Terminal(remnants.id,Disposition.UNRESOLVED,reason='Cleavage and target elution do not establish exact remnant physical disposal.'))
+ g.react('user_elute','INFERRED retained arms — USER cleave/elute twice15min37°C; combine eluates',StepKind.DIGESTION,((clean,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,remnants));g.mark_terminal(Terminal(remnants.id,Disposition.UNRESOLVED,reason='Cleavage and target elution do not establish exact remnant physical disposal.'))
  aliquot=g.input('aliquot_amounts','source1.25µl testPCR and21µl mainPCR aliquots',MaterialKind.CONDITION)
  test_input=g.product('test_input','testPCR aliquot',MaterialKind.MOLECULAR,state=opened.state);main_input=g.product('main_input','mainPCR aliquot',MaterialKind.MOLECULAR,state=opened.state)
  g.react('aliquot','Separate test and main USER-eluate inputs',StepKind.PARTITION,((opened,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(test_input,main_input))
  f=g.input('forward','NEBNext Universal primer; native strand unassigned',MaterialKind.OLIGO);r=g.input('reverse','chosen NEBNext Index primer; actual set/member unassigned',MaterialKind.OLIGO);q5=g.input('q5','UltraII Q5 PCR mix',MaterialKind.CATALYST)
  test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.QC,state=POST_PCR)
- g.react('test_pcr','TestPCR18cycles; cleanup/Bioanalyzer QC outside selected sequencing output',StepKind.PCR,((test_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(test_amp,),geometry=PCRGeometry.unavailable(test_input.state,reason='Actual USER-opened precursor; selected Index strand and full native retained end boundaries unassigned.'))
+ g.react('test_pcr','TestPCR18cycles; cleanup/Bioanalyzer QC outside selected sequencing output',StepKind.PCR,((test_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(test_amp,),geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
  g.mark_terminal(Terminal(test_amp.id,Disposition.QC,reason='Source testPCR/Bioanalyzer branch determines main-cycle choice; not a sequencing endpoint.'))
  choice=g.input('cycle_choice','main ncycles selected using testPCR/Bioanalyzer',MaterialKind.CONDITION)
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)

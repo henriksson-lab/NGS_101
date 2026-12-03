@@ -1,7 +1,8 @@
 """RAISIN2020 plate route: native particle/RNA populations and actual PCR inputs."""
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp
 from protocol_model import role,molecule
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from types import SimpleNamespace
 import seqprimers as sp
@@ -28,7 +29,7 @@ FINAL_CAPTION='Expected source-kit endpoint; full-length cDNA and native tagged 
 def rt_parts():return [Segment('SMART RT handle',RAISIN_RT_HANDLE),Segment('oligo(dT)30','T'*30),Segment('anchoredVN','VN',placeholder=True,length_bp=2)]
 def cdna_parts(*,switched=True):
  p=[*rt_parts(),role('RNA-derived first-strand cDNA interval')]
- if switched:p += [Segment('RT terminal C annealing tract','CCC',note='model-derived representative3C/3G template-switch relation; exact native junction heterogeneity unassigned',inferred=True),Segment('copied locked TSO handle',revcomp(TSO_HANDLE),inferred=True)]
+ if switched:p += [role('template-switch junction; native terminal-C extent unassigned',inferred=True),Segment('copied locked TSO handle',revcomp(TSO_HANDLE),inferred=True)]
  return p
 
 def cdna_scene(*,switched=True):
@@ -74,16 +75,44 @@ def protocol_graph():
  residual=g.product('rt_rna','RNA templates after copying',MaterialKind.MOLECULAR,state=rna.state)
  g.react('reverse_transcribe','Oligo-dT reverse-transcribe purified RNA',StepKind.REVERSE_TRANSCRIPTION,((rna,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Reverse transcription does not consume RNA. Template recovery/removal after this target-copying boundary is not reconstructed.'))
  tso=g.input('locked_tso','source locked SMART TSO; rGrG+G physical3′end',MaterialKind.OLIGO,state=RAISIN_LOCKED_TSO)
- switched=g.product('switched','representative template-switched ssDNA target',MaterialKind.MOLECULAR,state=cdna_scene(),inferred=True)
+ native=Construct(cdna_parts(),name='Representative switched RAISIN cDNA')
+ switched=g.product('switched','representative template-switched ssDNA target',
+                    MaterialKind.MOLECULAR,state=cdna_scene(),chemical_state=native,
+                    inferred=True)
  remaining_tso=g.product('remaining_tso','TSO molecules after copying',MaterialKind.MOLECULAR,state=RAISIN_LOCKED_TSO)
  g.react('template_switch','INFERRED — template-switch copy within same RT incubation',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,remaining_tso));g.mark_terminal(Terminal(remaining_tso.id,Disposition.UNRESOLVED,'TSO is a separate template reagent; copying does not join the oligo covalently or establish physical disposal.'))
- f=g.input('preamp_forward','source SMART cDNA PCR primer species',MaterialKind.OLIGO,state=RAISIN_PCR_PRIMER)
- r=g.input('preamp_reverse','same source SMART PCR species at opposing handle',MaterialKind.OLIGO,state=RAISIN_PCR_PRIMER)
- kapa=g.input('preamp_polymerase','KAPAHiFiHotStartReadyMix;21cycles',MaterialKind.CATALYST)
- con=Construct(cdna_parts(),name='representative amplified full-length SMART cDNA')
+ body=Construct([Segment('SMART PCR primer',RAISIN_PCR_PRIMER)],name='Source SMART PCR primer')
+ stock=g.input('preamp_primer','Single source SMART cDNA PCR primer stock',MaterialKind.OLIGO,state=body)
+ initial=g.product('initial_smart_primer','SMART primer contributing to the first copy',
+                  MaterialKind.OLIGO,state=body)
+ later=g.product('remaining_smart_primer','Remaining SMART primer from the same addition',
+                 MaterialKind.OLIGO,state=body)
+ g.react('allocate_smart_primer','Account for primer contributions within the source PCR',
+         StepKind.SPLIT,((stock,InputRole.TEMPLATE),),(initial,later))
+ kapa=g.input('preamp_polymerase','KAPA HiFi HotStart ReadyMix; source 21-cycle program',MaterialKind.CATALYST)
+ first_copy=PrimerExtension(native,body,len(RAISIN_PCR_PRIMER),
+     'The primer first binds the copied TSO site on the native switched single strand.',
+     template_mod3='OH')
+ second=first_copy.product('First complementary SMART copy')
+ paired_view=Scene.duplex(list(native),label='Paired intermediate within SMART amplification',
+                          unpaired=tuple(s.name+"'" for s in native if s.is_role_token()))
+ paired=g.product('paired_preamp','Representative paired intermediate',MaterialKind.MOLECULAR,
+                  state=paired_view,chemical_state=second,inferred=True)
+ g.react('preamp_first_copy','INFERRED representative first copy within the source PCR',
+         StepKind.EXTENSION,((switched,InputRole.TEMPLATE),(initial,InputRole.STRUCTURAL),
+         (kapa,InputRole.CATALYST)),(paired,),geometry=first_copy)
+ geometry=PCRGeometry.symmetric(native,
+     PCRPrimer('Source SMART PCR primer',RAISIN_PCR_PRIMER,anneal_nt=len(RAISIN_PCR_PRIMER)),
+     statement='Both opposing copied handles support the single reported SMART primer; '
+               'the terminal-C register and transcript remain symbolic.')
+ con=pcr_product(geometry,body,body,name='Representative amplified full-length SMART cDNA',
+                 whole_placeholders=True)
  ampstate=Scene.duplex(list(con),unpaired=tuple(s.name+"'" for s in con if s.is_role_token()))
- amplified=g.product('amplified','21cycle amplified duplex cDNA',MaterialKind.MOLECULAR,state=ampstate,inferred=True)
- g.react('preamp','INFERRED representative product — amplify actual switched ssDNA21cycles',StepKind.PCR,((switched,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='Actual single-strand switched cDNA precedes first-copy phase. Source single primer and derived representative handles do not establish exact native switch junction/copy geometry.'))
+ amplified=g.product('amplified','21-cycle amplified duplex cDNA',MaterialKind.MOLECULAR,
+                     state=ampstate,chemical_state=con,inferred=True)
+ g.react('preamp','Amplify the paired cDNA within the source 21-cycle program',StepKind.PCR,
+         ((paired,InputRole.TEMPLATE),(later,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
+         (amplified,),geometry=geometry)
  ampure=g.input('ampure','source two consecutiveAMPureXP cDNA purifications',MaterialKind.SELECTION)
  clean=g.product('purified_cdna','twice purified amplified duplex cDNA',MaterialKind.MOLECULAR,state=amplified.state,inferred=True)
  cw=g.product('cdna_wash','AMPure supernatant and wash fractions',MaterialKind.WASTE)
@@ -99,6 +128,6 @@ def protocol_graph():
  lib=g.product('library','RAISIN indexed XT library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,((tagged,InputRole.TEMPLATE),(lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual native tagged strands, not final indexed duplex. Custom XT primer members/widths and native gap/first-copy geometry unassigned.'))
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_forward','preamp_reverse','preamp_polymerase','preamp','ampure','cdna_cleanup','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
+ g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','allocate_smart_primer','preamp_polymerase','preamp_first_copy','preamp','ampure','cdna_cleanup','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

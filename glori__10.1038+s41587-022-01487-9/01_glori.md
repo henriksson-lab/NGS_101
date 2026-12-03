@@ -162,3 +162,8 @@ and is then trimmed. The local source test compares acquisition and analysis to 
 original Methods. Exact selected PCR/sequence-primer members and index read length
 remain unassigned; PCR uses the incoming UMI-tagged cDNA. All chemical relations
 still need their scoped molecular validation; no source-absence claim is accepted.
+
+The [E7780 oligo guide](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf) provides a conditional indexed-primer
+comparison. The listed family’s 3′ suffix pairs to the published cDNA
+adapter on the tagged single strand. The specific 2023 primer and later
+paired PCR geometry remain unresolved.

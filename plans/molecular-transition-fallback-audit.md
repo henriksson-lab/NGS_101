@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 400 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 380 protocols, and the original first 40 entries all
+Status: 420 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 400 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -322,6 +322,11 @@ same source checks and add a private preview when a reaction can be drawn
 with supported sequence. The visible-sequence gate remains one publication
 requirement, alongside the full workflow and source boundaries.
 
+The [400-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-380.tsv)
+was pushed as `2a7f7208` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47184087954). The [next batch ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-400.tsv)
+records the subsequent reviews.
+
 After checkpoint 400, prioritize remaining cases that attach fallback PCR
 geometry to a completed library or omit a source-known intermediate. Then
 take the remaining explicit ligation fallbacks already tied to a matching
@@ -336,6 +341,15 @@ regions. A product can carry a supported local sequence while the original
 primer landing or the opposite ligation junction remains open. Use the
 existing model for those local views. Consider a shared change when the same
 verified transition repeatedly cannot represent its actual input and product.
+
+The latest batch found two recurrent ways to recover geometry before taking
+on a broader model change. A ligation can show its checked local base pairs
+and sealed bonds while the rest of the adapter still needs reconstruction.
+Also check which arms remain after cleavage or ligation and carry those
+strands into the next PCR. Reserve a primer-site assertion for a footprint
+supported on that material. A sequenced internal motif or an equivalent
+primer from another kit edition can guide source review but cannot establish
+the identity of the ordered PCR stock.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 

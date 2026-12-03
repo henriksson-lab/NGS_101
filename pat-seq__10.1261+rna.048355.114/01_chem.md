@@ -16,6 +16,14 @@ Published oligos, 5′→3′ unless explicitly indicated:
 
 🟢 Selected detailed workflow: 1µg total RNA → Klenow exo-minus end extension using the separate biotinylated DNA as a template → limited RNaseT1 → immediate phenol/chloroform quench/extraction → streptavidin capture of DNA:RNA duplexes → washes → T4PNK phosphorylation/wash → preannealed mixed-sugar splintA/B ligation by T4RNL2 → wash → SSIII RT primed by the same bead-associated Bio-EE DNA → wash → formamide release/pulse-spin of beads → 6% urea-PAGE, yeast120–300base window → crush/soak/filter/precipitate →30µl →10µl into16cycle AmpliTaqGold360/index PCR. Remaining20µl is explicitly unresolved.
 
+🟡 The junction panel aligns Splint B's degenerate four-base end with
+the start of a representative RNA fragment. The full fixed Splint B
+arm pairs with Splint A. The seal joins Splint A's 3′ hydroxyl to the
+fragment's PNK-installed 5′ phosphate. Splint B remains a noncovalent
+reagent, and the recovered state follows the covalently linked RNA
+into RT. The selected RNA sequence, matching degenerate member and
+chemical interpretation of the original rT notation remain open.
+
 🟢 Ten percent of amplified product is used for an agarose intensity assay; the retained production material is pooled approximately stoichiometrically with other libraries. Facility bead cleanup and quantitation follow that pool. These analytical and production fractions remain separate in the graph. The biotin begins on a separate DNA template and subsequently on the RT primer/cDNA; it is not asserted to become a covalent tag on RNA during end extension. No complete RNA/DNA junction geometry, exact ligation efficiency or perfect capture is predicted.
 
 Published differences retained: main Methods specify RNaseT1 for1min, while detailed workflow step2 uses2min; the selected graph follows the detailed workflow. Main Methods say ethanol precipitation after PAGE, while the detailed recovery specifies ammonium acetate/isopropanol with an ethanol wash; graph uses that detailed branch. Workflow overview says150bp sequencing, while the main actual experiment states HiSeq1500 rapid100base single-end; actual experiment is the readout authority. Supplement step4 labels an8µl assembly, while the displayed2+2+3µl list totals7µl before beads; full volume composition is unassembled. These are source differences, not silently reconciled values.

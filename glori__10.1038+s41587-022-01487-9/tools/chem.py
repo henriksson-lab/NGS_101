@@ -84,6 +84,17 @@ UMI = Segment("10-nt UMI", "N"*10, "umi", placeholder=True, length_bp=10,
 DNA_ADAPTER_ARM = Segment("3′ DNA-adapter arm", il.TRIM_SEEN_IN_READ1[:22], "r2", note="3′ SpC3 block")
 
 
+def _conditional_p7_footprint(template_parts):
+    scene = Scene()
+    scene.strand("cDNA", list(template_parts), label="Source UMI-tagged cDNA", mod3="SpC3")
+    footprint = Segment("Indexed primer 3′ arm", il.TRUSEQ_READ2[-len(DNA_ADAPTER_ARM):],
+                        inferred=True)
+    scene.anneal("reference P7 footprint", [footprint], to="cDNA",
+                 pair=(footprint.name, DNA_ADAPTER_ARM.name),
+                 label="Conditional compatible indexed-primer footprint")
+    return scene
+
+
 def _adapter(name, parts, *, mod5):
     sc = Scene(); sc.strand("adapter", list(parts), label=name, mod5=mod5, mod3="SpC3 (blocked)")
     return sc
@@ -206,7 +217,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Amplify with the named P5/indexed-P7 primers", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state,
-                    reason="Selected library primer members and exact outer amplicon ends are unassigned; "
+                    reason="A conditional i7-family footprint is checked in the local view. Selected primer members and exact outer amplicon ends remain unresolved; "
                            "the actual single-strand UMI-tagged cDNA is the template, not the expected final library."))
     cleaned = _purify(graph, "library_cleanup", amplified, "1.8× XP bead cleanup")
     gel = graph.input("library_gel", "8% TBE gel, recover 165–250-bp products (2023 setting)", MaterialKind.SELECTION, source=M23)
@@ -228,4 +239,8 @@ def protocol_graph() -> ProtocolGraph:
         "The 19-base linker pairs with the RT primer's 19-base 3′ region; the primer's "
         "extra 5′ A remains unpaired. This establishes the declared local pairing, not conversion yield.",
         state=rt_priming_scene()))
+    graph.annotate(DetailView("library_pcr", "Conditional indexed-primer footprint",
+        "The 3′ suffix of the vendor E7780 i7 family pairs to the published cDNA adapter arm. "
+        "This reference does not assign the primer lot or selected index in the 2023 preparation.",
+        state=_conditional_p7_footprint(tagged_cdna_parts)))
     return graph.require_publishable()

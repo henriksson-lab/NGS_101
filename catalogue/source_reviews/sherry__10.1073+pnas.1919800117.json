@@ -148,6 +148,19 @@
         "Selected study acquired-read/index cycles and linked predecessor scope"
       ],
       "verification": "Read-only critical review except this documents0 record; snRandom owner correction checked in current code and owner-rebuilt page. Full focused verification remains parent-owned."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-400",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "One representative gap-extended cDNA class in the 200-ng workflow.",
+      "locations": "Published original Fig. 1C,E (rendered PDF p. 2), Results adaptor replication discussion; Supplement pp. 3–4 lists A/B oligos and selected gap-fill branch. Full oligo scraper run.",
+      "findings": "The PCR precursor now shows a representative cDNA with one transferred B adaptor and a copy of the A adaptor, as inferred from the published gap-fill diagram and oligo table.",
+      "deferred": [
+        "Exact TD202 members and binding footprints. Review applicability of the named Vazyme kit guide to the 200-ng branch."
+      ],
+      "verification": "Three oligo checks, page build, pairing lint and diff check passed."
     }
   ]
 }

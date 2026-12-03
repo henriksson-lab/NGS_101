@@ -90,3 +90,8 @@ Deferred originals: cited2017SPLAT, linked low-volume conversion protocol and
 applicable Zymo/NEBNext documents. Historical missing-information status unchanged.
 
 The two source post-PCR0.8×SPRI recoveries are separate successive graph steps. Native blocked ss-template/off-target classes are unresolved PCR outputs; copying does not erase them or prove their later removal.
+
+The [NEB E7780 manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf) provides a conditional vendor-family comparison.
+Its i7 primer suffix pairs to the published ss1b sequence on the native
+single-strand precursor. The study's exact kit member, index and complete
+first-cycle geometry remain unresolved.

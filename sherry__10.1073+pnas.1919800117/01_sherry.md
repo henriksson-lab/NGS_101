@@ -36,3 +36,13 @@ Inspected: Published PMC7022195 JATS Methods165–181; original PNAS SI pnas.191
 Selected the 200-ng purified-RNA branch, 42°C/1.5h RT without ISPCR/TSO, 0.05µl loaded transposome at55°C/30min, SuperScript II/Q5 gap extension at42°C/15min then70°C/15min, 12-cycle PCR and1:1 VAHTS purification. Replaced generic Nextera index-length/arm defaults by local endpoint roles. RNA/cDNA and residual RNA are independent populations; PCR uses the actual gap-extension mixture, with native geometry unresolved. Standard unmodified transfer oligos remain distinct from SI ribonucleotide test variants and scSHERRY.
 
 Deferred: Exact TD202 index-primer members, acquired read/index cycles and complete native gap-fill topology; Picelli2014 transposome and Smart-seq2 predecessor scope remain deferred; no linked-source closure accepted. This capped pass is not a complete source review and does not accept publication-wide absence.
+
+## Representative gap-extended cDNA
+
+Figure 1E shows the cDNA retaining one transferred adaptor and extending across
+the opposite adaptor in the RNA/DNA hybrid. The selected 200-ng route uses the
+gap-fill step in published Supplementary Methods pp. 3–4. The diagram applies
+the listed A/B sequences to one orientation, with B transferred at the cDNA
+5′ end and the complement of A at its 3′ end. This is a representative class.
+The mixture composition and the exact TD202 primer members and footprints
+remain open.

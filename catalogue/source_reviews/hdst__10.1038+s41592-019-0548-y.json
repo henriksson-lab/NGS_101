@@ -394,11 +394,16 @@
     {
       "id": "stahl_2016_original_supp",
       "role": "predecessor",
-      "locator": "Ståhl et al. 2016 Science doi:10.1126/science.aaf2403 supplementary information",
-      "availability": "unavailable",
+      "locator": "Ståhl et al. 2016 Science doi:10.1126/science.aaf2403 supplementary information, archived original facsimile https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-00193%2F1019#page=6",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Jemt 2016 Methods line 89 explicitly delegates exact spatial-transcriptomics oligo sequences to this original supplement. Targeted DOI fetch returned publisher manual gate; supplemental file remains unavailable.",
-      "pass_1": null,
+      "reason": "Jemt 2016 Methods explicitly delegates predecessor oligo details to this supplement. Exact HDST applicability requires comparison across the methods.",
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "Science supplement cover and Methods cDNA library preparation for sequencing, archive text lines 562–594",
+        "finding": "Published predecessor prints rApp/ddC ligation adapter, second RT primer and indexed PCR primers; native HDST component applicability remains open."
+      },
       "pass_2": null,
       "discovered_from": "jemt_2016_st_library"
     },
@@ -441,7 +446,7 @@
       "evidence": "The paper labels them proprietary, but the vendor panel material has not been recovered and no second independent review is yet complete."
     }
   ],
-  "conclusion": "Independent pass confirms printed bridges and 5-versus-6-base final-paper discrepancy, plus a 7-base preprint UMI value. Jemt resolves reaction order but delegates oligos to gated Ståhl 2016 SI; Illumina panel is unrecovered. No missing-information claim accepted.",
+  "conclusion": "HDST prints the joined bridges and fixes the first added donor nick at base 7; the Bridge3/Bridge4 split remains unresolved. Synthesis and preprocessing UMI widths conflict. Ståhl supplement inspected in its archived facsimile; exact applicability to HDST and the Illumina panel remain unresolved. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-11",
@@ -493,6 +498,20 @@
       ],
       "scope": "Independent implementation-only review; no new source original, complete chemistry-validation claim, sourceabsence acceptance or historical status upgrade.",
       "verification": "Independent suites3/1/4 pass; Slide/SciSpace finalpages rebuilt; scoped chemistry0established61conditional54unresolved0contradictory; sourceguard18checked0failed1narrowassembled-primerexemption15unassigned; all3pairing0. Schema/whitespace checked after append."
+    },
+    {
+      "round": "2026-12-03-hdst-local-ligation",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "HDST Online Methods Bead production line 121 and Library preparation line 141; Jemt Methods line 89; Ståhl Science supplement cDNA library preparation, archive lines 562–594. HDST bundle oligo scraper.",
+      "findings": "The first 7 bases of the 14-base Bridge1+2 are bead-linked Bridge1, so the first added donor starts at base 8. Its 5′ phosphate and 14-base complementary splint support local nicked duplex geometry. The Bridge3+4 16-base product does not give the second nick location. Ståhl predecessor oligos verified in facsimile.",
+      "deferred": [
+        "Bridge3/Bridge4 split",
+        "Component-specific HDST applicability of the Ståhl adapter, RT primer and PCR primers"
+      ],
+      "scope": "Bead ligation geometry plus directly cited downstream supplement availability; no public reads or accepted absence finding.",
+      "verification": "Local source self-test, page build, pairing lint and source-review schema check."
     }
   ]
 }

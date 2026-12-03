@@ -269,6 +269,19 @@
       ],
       "scope": "Capped deferred follow-up confirming the hand-placed published article; single reader this round; no accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 0 established/2 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 0 inputs without exact states, 1 graph; Markdown built; review schema pass"
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native AMX attachment matching the study SQK-LSK109 kit designation",
+      "documents": 2,
+      "locations": "Published Pore-C Methods Nanopore sequencing local text 2525–2600; ONT GDE_9063_v109_revAQ_11Mar2026 §§4–5, https://nanoporetech.com/document/gDNA-sqk-lsk109",
+      "findings": "Matched kit guide describes dA-tail repair and AMX ligation with Quick T4 in LNB. Replaced the later V14 kit substitution with the inferred same-kit dT end and the sealed local boundaries, retaining the study revision limit. Bundle oligo scraper was run.",
+      "deferred": [
+        "Exact study-era kit revision and AMX strand sequence, terminal activation and motor occupancy",
+        "Ligation clean-up choice and bead-wash parameters specific to the study"
+      ]
     }
   ],
   "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published Nature Biotechnology article is retrieved and its Methods have two independent readings (row paper); they agree with GEO GSE149117 and with the modelled step conditions. The preprint is excluded as superseded (identity checked twice). The historical SQK-LSK109 adapter/end geometry remains blocked pending that kit document; no absence claim accepted. The earlier conclusion text is kept as history."

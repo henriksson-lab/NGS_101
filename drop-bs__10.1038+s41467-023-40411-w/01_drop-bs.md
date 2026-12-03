@@ -32,3 +32,7 @@ The local endpoint is now assembled from the actual source N5XX/Ad2.XX primer fa
 The19nt blocked complement pairs flush with the bead oligo3′ terminus: a blunt duplex tail, not a ligation splint spanning bead and genome. The source /5Phos/ and /3SpC3/ modifiers are preserved. Failed droplet fusion is no longer labelled physically discarded, and original converted templates persist as an unresolved class after random extension. Physical SPRI/column/oil separation remains distinct from chemical transformation.
 
 This bounded pass read two originals: published PMC10400590 JATS Methods191–229 (beads, droplet fusion, recovery, bisulfite, random priming, both PCRs and PE150/barcode analysis), and published MOESM1 FigS1 sequence/strand panels. Mandatory scraper pointers were verified there; preprint sources and large derived methylation tables were not used. The published D15-versus-V15 copy-symbol discrepancy remains visible, with H15 used for the actual complement of the A/G/T barcode alphabet. Detailed first-cycle copying, original-template recovery, selected index members/widths and exact index acquisition remain deferred. This is not a full review or absence acceptance.
+
+The first P7 BS extension is now checked on the actual random-primed
+strand. A compatible P5 copy of that extension reproduces the source-derived
+pre-PCR strand. The later duplex populations and study indices remain open.

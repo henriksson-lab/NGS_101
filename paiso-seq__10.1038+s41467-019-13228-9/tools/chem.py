@@ -1,7 +1,7 @@
 """PAIso-seq2019 source-owned mixed RNA/DNA extension, ssPCR and nativeSMRTbell boundary."""
 from chemdraw import Construct,Scene,Segment,MolecularState,feature,revcomp,complement_segments,circle_rows
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy
 import seqprimers as sp
 TITLE="PAIso-seq — poly(A)-inclusive full-length isoform sequencing"
@@ -49,7 +49,12 @@ def first_parts(switched=False):
  parts=[seg('sourceRTprimer',RT_PRIMER),seg('copiedBC3',REPRESENTATIVE_BARCODE,'cbc',feature=SAMPLE_BARCODE),role('DNAcopyofnativeRNApolyAtail; nonAcontent/lengthretained'),role('antisense transcriptDNA')]
  if switched:parts += [role('native switchjunction/terminalC extentunassigned'),seg('copiedTSODNAprefix',revcomp(PCR_HANDLE+TSO_LINKER))]
  return parts
-INSERT=Construct([seg('5-prime PCR handle',PCR_HANDLE),seg('TSO linker',TSO_LINKER),role('DNAcopyofnative switchjunction; Gextentunassigned'),role('full-length transcriptDNAcopy'),role('DNAcopyofnativeRNApolyAtail; variablelength/nonA'),seg('BC3 reverse complement',revcomp(REPRESENTATIVE_BARCODE),'cbc',feature=SAMPLE_BARCODE),seg('guide linker reverse complement',revcomp(GUIDE_LINKER)),seg('3-prime PCR handle reverse complement',revcomp(PCR_HANDLE))],name='PAIso2019BC3 PCRdaughter')
+PCR_REFERENCE=Construct(first_parts(True),name='Representative switched cDNA')
+PCR_BODY=Construct([seg('PCR primer',PCR_PRIMER)],name='Published PAIso-seq PCR primer')
+FIRST_COPY=PrimerExtension(PCR_REFERENCE,PCR_BODY,len(PCR_PRIMER),
+    'The printed PCR primer binds the copied TSO site on the native switched single strand.')
+INSERT=FIRST_COPY.product('PAIso2019 BC3 representative PCR daughter')
+
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
@@ -98,11 +103,34 @@ def protocol_graph():
  released=clean('clean_rna','RNA Clean &Concentrator5;>200ntselection;6–8µlwater',digested)
  rp=inp('rt_primer','TableS1RTprimer',M.OLIGO,Construct([seg('RTprimer',RT_PRIMER)]));rtase=inp('reverse_transcriptase','template-switchingRT; source sayssimilarlySmartseq2; exactpredecessorconditionsunread')
  first=prod('first','actualtail-inclusive firstssDNA plusoriginalRNA','first');graph.react('rt','Reverse-transcribe endextendedRNA withsourceRTprimer',K.REVERSE_TRANSCRIPTION,((released,I.TEMPLATE),(rp,I.STRUCTURAL),(rtase,I.CATALYST)),(first,))
- tso=inp('tso','original2019TSO physicalrGrG+G',M.OLIGO,tso_state());switched=prod('switched','actualswitchedssDNA withnativejunctionbounded','switched')
- graph.react('switch','Template-switch attranscript5′end',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rtase,I.CATALYST)),(switched,))
- pp=inp('pcr_primer','originalTableS1PCRsingleprimer species',M.OLIGO,Construct([seg('PCRprimer',PCR_PRIMER)]));pol=inp('pcr_polymerase','KAPAHiFiHotStartReadyMix; nativecyclesunassigned')
- amp=prod('amplified','tail-inclusivePCRdaughters plusresidualtemplates','amplified')
- graph.react('pcr','Amplify actualnative switchedssDNA',K.PCR,((switched,I.TEMPLATE),(pp,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(switched.state,reason='ActualssDNA withsourceprimerhandles, originalRNA andresidualguides entersPCR; switchjunction/firstcycletopology not inventedfromfinalamplicon.',symmetric_species=True))
+ tso=inp('tso','original 2019 TSO with physical rGrG+G',M.OLIGO,tso_state())
+ switched_scene=native_state('switched')
+ switched=graph.product('switched','Switched ssDNA and co-present source templates',
+                        M.MOLECULAR,state=MolecularState('Switched cDNA mixture',tuple(switched_scene.rows())),
+                        chemical_state=PCR_REFERENCE)
+ graph.react('switch','Template-switch at the reached RNA 5′ end',K.TEMPLATE_SWITCHING,
+             ((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rtase,I.CATALYST)),(switched,))
+ pp=inp('pcr_primer','original Table S1 single PCR primer stock',M.OLIGO,PCR_BODY)
+ pol=inp('pcr_polymerase','KAPA HiFi HotStart ReadyMix; native cycle count unassigned')
+ initial=graph.product('first_primer','Primer molecules contributing to the first copy',
+                       M.OLIGO,state=PCR_BODY)
+ later=graph.product('later_primer','Remaining molecules from the same primer addition',
+                     M.OLIGO,state=PCR_BODY)
+ graph.react('primer_allocation','Account for primer contributions within the source PCR',
+             K.SPLIT,((pp,I.TEMPLATE),),(initial,later))
+ paired=graph.product('paired_pcr_input','Representative paired cDNA within amplification',
+                      M.MOLECULAR,state=native_state('amplified'),chemical_state=INSERT)
+ graph.react('first_pcr_copy','Copy the switched strand within the source PCR',
+             K.EXTENSION,((switched,I.TEMPLATE),(initial,I.STRUCTURAL),(pol,I.CATALYST)),
+             (paired,),geometry=FIRST_COPY)
+ amp=prod('amplified','Tail-inclusive PCR daughters plus residual templates','amplified')
+ geometry=PCRGeometry.symmetric(PCR_REFERENCE,
+    PCRPrimer('Published PCR primer',PCR_PRIMER,anneal_nt=len(PCR_PRIMER)),
+    statement='The same printed PCR primer binds opposite sites after the first copy. '
+              'The RT and TSO linker tracts, unresolved switch junction and source '
+              'tail remain internal to the selected amplification reference.')
+ graph.react('pcr','Amplify the resulting paired cDNA with the same primer',K.PCR,
+             ((paired,I.TEMPLATE),(later,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=geometry)
  a=prod('allocated_200','portionallocated to>200bpselection','amplified');b=prod('allocated_2000','independentportionallocated to>2kbselection','amplified')
  graph.react('allocate','Allocate source two portions forindependentbeadselections',K.SPLIT,((amp,I.TEMPLATE),),(a,b),changes_molecule=False)
  a=clean('select_200','PurePB1×;>200bp fraction',a);b=clean('select_2000','PurePB0.4×;>2kb fraction',b)
@@ -124,7 +152,7 @@ def protocol_graph():
  mag=inp('magbeads','sourceMagbeads',M.SELECTION);final=prod('sequencing_library','Magbead-boundPacBioSequeltemplate','smrtbell',M.LIBRARY)
  graph.react('load_magbeads','Bind polymerase–template toMagbeads',K.BINDING,((loaded,I.TEMPLATE),(mag,I.SELECTION)),(final,))
  graph.sequence(final,SequencingPlan(acquired_roles=('Sequencing output',),limitation=SEQUENCING_ENDING))
- graph.declare_reviewed_scope(('equimolar_rule','rna','extension_oligo','extension_polymerase','extend_tail','user','open_du','clean_rna_selection','clean_rna','rt_primer','reverse_transcriptase','rt','tso','switch','pcr_primer','pcr_polymerase','pcr','allocate','select_200_selection','select_200','select_2000_selection','select_2000','shortcutoff_sample','longcutoff_sample','pool','native_kit','native_smrtbell','sequencing_primer','anneal_sequencing','sequencing_polymerase','bind_polymerase','magbeads','load_magbeads','sequencing_library'),SOURCE)
+ graph.declare_reviewed_scope(('equimolar_rule','rna','extension_oligo','extension_polymerase','extend_tail','user','open_du','clean_rna_selection','clean_rna','rt_primer','reverse_transcriptase','rt','tso','switch','pcr_primer','pcr_polymerase','primer_allocation','first_pcr_copy','pcr','allocate','select_200_selection','select_200','select_2000_selection','select_2000','shortcutoff_sample','longcutoff_sample','pool','native_kit','native_smrtbell','sequencing_primer','anneal_sequencing','sequencing_polymerase','bind_polymerase','magbeads','load_magbeads','sequencing_library'),SOURCE)
  graph.annotate(SourceDiscrepancy("extension_oligo","Guide-oligo dU/T spacing differs between Results and Supplementary Table 1",
      (SourceClaim("Results, first PAIso-seq paragraph (PMC6876564 JATS text line 54; article PDF text line 158)","3′ end 5′-dUTTTTTTTdUTTTTTTT-3′ (seven T after each dU)"),
          SourceClaim("Supplementary Table 1, rows 2dU-BC1–2dU-BC15","3′ end dUTTTTTTTTdUTTTTTTTT (eight T after each dU)")),

@@ -74,6 +74,20 @@
         "Full verified molecular states, identifier widths and actual library preparation remain unassigned."
       ],
       "scope": "Bounded original-source correction; no complete review or publication-wide absence accepted."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "LIANTI kit-family ligation in the inventors' BJ-cell example",
+      "documents": 3,
+      "locations": "Chen et al. published main paper Figure 1B/C; US10894980B2 Example XIII, https://patents.google.com/patent/US10894980B2/en; NEB E7370 manual v9.1_1/23 workflow and protocol §§1–3",
+      "findings": "Patent BJ example names NEBNext Ultra and paired HiSeq2500 after LIANTI amplification. Current E7370 guide supports dA/cohesive 3′ dT inference as kit-family reference only. The modeled junction has two inferred seals at one end. Bundle oligo scraper was run.",
+      "deferred": [
+        "Published Supplementary Materials and Methods remained inaccessible via publisher/PMC Cloud",
+        "Exact historical E7370 revision, ordered adaptor and USER processing in published branches",
+        "Complete historical PCR states and study-specific run layout"
+      ]
     }
   ]
 }

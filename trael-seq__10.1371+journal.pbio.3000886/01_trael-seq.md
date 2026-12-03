@@ -4,7 +4,7 @@
 
 Three originals inspected: published PMC8021198 Results69 and Methods199–225; original S2 detailed protocol `pbio.3000886.s009.doc.txt`20–289; NEB E7645S/L,E7103S/L manual **Version6.1_5/20**, title/header and overview79. The last explicitly describes end repair,5′phosphorylation and dA-tailing, qualifying the same named kit's activity. Actual experimental revision/lot remains unpinned. The TA-compatible drawing stays inferred; the paper's “blunting” terminology is not called a publication error. Older statements below that the vendor original was unread describe historical scope.
 
-Native ordered adapter1 has5′[Phos], becomes5′rApp before capture, contains physical dU and BtndT; adapter2 has5′phosphate,31bp stem,4dU loop and terminal phosphorothioate-linked3′T. The graph preserves UMI8 through the Bst-connected original/hairpin/copy polymer, sonicated/end-prepared capture population and actual USER-opened PCR input. Full two-hairpin nick/seal/closure topology and USER footprints remain unassigned. Salmon-sperm carrier is an independent population added at on-bead EndPrep, with possible co-carried original/copy/carrier residuals retained through main PCR and both final cleanups. The test18cycle PCR is a QC aliquot; main cycle n is selected experimentally. E7335S is an example set only; no exact member/index width is assigned. Chemical tail1–4rA differs from computational removal of up to3T. MiSeq50SR/NextSeq50075SE are positive acquisition choices; index acquisition is unassigned.
+Native ordered adapter1 has5′[Phos], becomes5′rApp before capture, contains physical dU and BtndT; adapter2 has5′phosphate,31bp stem,4dU loop and terminal phosphorothioate-linked3′T. The graph preserves UMI8 through the Bst-connected original/hairpin/copy polymer, sonicated/end-prepared capture population and actual USER-opened PCR input. The updated USER-state model traces the retained adapter arms on the original and copied strands. Exact native closure and cleavage termini remain open. Salmon-sperm carrier is an independent population added at on-bead EndPrep, with possible co-carried original/copy/carrier residuals retained through main PCR and both final cleanups. The test18cycle PCR is a QC aliquot; main cycle n is selected experimentally. E7335S is an example set only; no exact member/index width is assigned. Chemical tail1–4rA differs from computational removal of up to3T. MiSeq50SR/NextSeq50075SE are positive acquisition choices; index acquisition is unassigned.
 
 The mandatory scraper returned27hits/4files; superseded preprint hits were excluded. Remaining deferred targets: actual kit revision/lot, library index set/member, complete native USER/PCR strand geometry and optional barcoded-adapter quantitative variant. This capped pass establishes no accepted absence claim and preserves historical reviews.
 
@@ -35,3 +35,17 @@ The mandatory scraper returned27hits/4files; superseded preprint hits were exclu
 `[Phos]NNNNNNNNAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTUGCGCAGGCCATTGGCC[BtndT]GCGCUACACTCTTTCCCTACACGACGCT` and states that this synthesized oligo is subsequently 5′ adenylated. The schematic therefore shows the ligation-ready form as 5′-App and folds the complete 23-bp stem instead of abbreviating its loop. Adapter 2 is likewise printed in full, including four deoxyuridines and its terminal phosphorothioate bond.
 
 🟢 The paper's named E7335S PCR set uses one six-base i7 index and an index-free Universal PCR primer, as confirmed by the NEB primer table. The earlier schematic incorrectly inherited two eight-base indexes from a generic TruSeq shell. The corrected library shows only Index 1, drawn without a length because the six-base E7335S set is only the paper's example. The paper reports 50-base MiSeq single reads or 75-base NextSeq 500 single reads, but does not name the selected E7335 index primer for each library. 🔴 The per-library index identity remains unverified while linked author documents and supplementary originals remain unread.
+
+
+## USER release audit
+
+Published Fig. 1A(vii) and the two USER elutions in Library
+preparation describe opening both hairpins before amplification.
+🟡 The fully cleaved target model removes adapter 1's biotin-bearing
+loop between its two dUs and adapter 2's four-dU loop. Its original
+strand retains the adapter 2 arm with terminal dT and carries the
+variable rA tract into the adapter 1 UMI. The copy starts at the
+other surviving adapter 1 arm, then traverses the copied UMI and
+T tract and the genomic complement. The two paths are shown
+separately. Cleavage completeness, physical termini, remnant
+recovery and exact PCR priming remain unassigned.

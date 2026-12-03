@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from adapter_ligation import reported_adapter_end
 from circular import CircularizationGeometry
 from chemdraw import Row
 from chemdraw import Scene
@@ -17,14 +16,22 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import circle_rows, feature
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from chemdraw import circle_rows, complement_segments, feature
+from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
+                     dA_tailed_scene, repair_and_dA_tail)
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry
 from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 DUPLICATE_JUNCTION = nx.ME_RC + nx.ME
+TRUSEQ_STEM_LENGTH = 12  # Paired interval in the published universal and index strands.
+TRUSEQ_STEM = ThreePrimeOverhangAdapter(
+    "TruSeq single-index adapter stem",
+    il.TRUSEQ_P5_FULL[-(TRUSEQ_STEM_LENGTH + 1):],
+    il.INDEX1_PRIMER[:TRUSEQ_STEM_LENGTH],
+)
+INDEX_FEATURE = feature("sample_index_i7", "sample_index", "unknown")
 
 
 def junction_insert(left: str = "left distant end", right: str = "right distant end",
@@ -47,7 +54,7 @@ def recovered_truseq_library() -> tuple[Construct, tuple]:
         *insert, seg("dA junction", "A"),
         seg("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
         seg("six-base i7 index reverse complement", "I" * 6, "cbc", placeholder=True,
-            feature=feature("sample_index_i7", "sample_index", "unknown")),
+            feature=INDEX_FEATURE),
         seg("P7 reverse complement", il.P7_RC, "p7"),
     ], name="Nextera mate-pair junction library")
     primers = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
@@ -111,10 +118,29 @@ SEQUENCING_INTRO = ("Standard TruSeq Read 1, six-base Index 1 and Read 2 primers
 
 
 def adapter_ligation_scene() -> Scene:
-    sc = Scene.duplex(list(FINAL_LIBRARY), label="adapter-ligated captured fragment")
-    sc.junction("top", "Read 1 arm", "left distant end", "adapter ligation")
-    sc.junction("top", "dA junction", "Index 1 / Read 2 arm", "adapter ligation")
-    sc.labels("top")
+    insert = junction_insert()
+
+    def joined_strand(body):
+        return [
+            Segment("universal fork arm", il.TRUSEQ_P5_FULL[:-len(TRUSEQ_STEM.top)]),
+            Segment("universal stem and terminal T", TRUSEQ_STEM.top),
+            *body, Segment("insert dA", "A"),
+            Segment("index stem", TRUSEQ_STEM.bottom),
+            Segment("index fork arm", il.INDEX1_PRIMER[TRUSEQ_STEM_LENGTH:]),
+            Segment("six-base i7", "I" * 6, "cbc", placeholder=True, feature=INDEX_FEATURE),
+            Segment("P7 complement", il.P7_RC, "p7"),
+        ]
+
+    opposite = complement_segments(insert)
+    sc = Scene()
+    sc.strand("top", joined_strand(insert), label="adapter-ligated captured strand")
+    sc.anneal("bottom", joined_strand(opposite), to="top",
+              pair=("insert dA", "universal stem and terminal T"),
+              shift=TRUSEQ_STEM_LENGTH, label="opposite adapter-ligated strand",
+              unpaired=("universal fork arm", "index fork arm", "six-base i7", "P7 complement"))
+    for strand, body in (("top", insert), ("bottom", opposite)):
+        sc.junction(strand, "universal stem and terminal T", body[0].name, "adapter ligation")
+        sc.junction(strand, "insert dA", "index stem", "adapter ligation")
     return sc
 
 
@@ -128,7 +154,7 @@ def sections():
         ("Shear and recover the old circle junction", recovery_scene().rows(),
          "Covaris shearing yields short pieces. Streptavidin beads retain the biotin-marked junction-spanning subset."),
         ("End-repair and add one 3-prime dA to each end",
-         dA_tailed_scene(repair_and_dA_tail(Construct([Segment("captured mate-pair junction fragment", "X" * 46, placeholder=True)]))).rows(),
+         dA_tailed_scene(repair_and_dA_tail(Construct(junction_insert()))).rows(),
          "The captured junction fragment is shown after dA-tailing and before the index adapter is added."),
         ("Ligate TruSeq index adapter", adapter_ligation_scene().rows(),
          "The final library uses the TruSeq DNA LT single-index workflow, not Nextera sequencing primers."),
@@ -202,17 +228,18 @@ def protocol_graph():
     graph.react("end_repair","Repair captured fragment ends",StepKind.END_REPAIR,
                 ((captured,InputRole.TEMPLATE),(endrepair,InputRole.CATALYST)),(repaired,))
     tailing=graph.input("tailing_polymerase","A-Tailing Mix, on bead (37 °C, 30 min)",MaterialKind.CATALYST)
+    tailed_duplex = repair_and_dA_tail(Construct(junction_insert()))
     tailed=graph.product("tailed","3-prime-dA-tailed junction fragments",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=dA_tailed_scene(tailed_duplex))
     graph.react("da_tail","Add one 3-prime dA to each end",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,))
     adapter=graph.input("truseq_adapter","TruSeq DNA Adapter Index (one of 12)",MaterialKind.ADAPTER)
     ligase=graph.input("adapter_ligase","Ligation Mix, on bead (30 °C, 10 min; Ligation Stop Buffer, bead washes)",MaterialKind.CATALYST)
     adapted=graph.product("adapted","TruSeq-adapted mate-pair junction fragments",
-                          MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    adapter_geometry=reported_adapter_end(
-        "TruSeq DNA LT adapter",kind="cohesive",polarity="3-prime",terminal_sequence="T",
-        statement="The captured fragment is explicitly dA-tailed before the complementary TruSeq adapter is ligated.")
+                          MaterialKind.MOLECULAR,state=adapter_ligation_scene())
+    adapter_geometry=cohesive_ligation_geometry(
+        tailed_duplex, TRUSEQ_STEM,
+        statement="Mate Pair v02 names the TruSeq DNA LT adapter; Illumina Adapter Sequences v22 gives the single-index strands and the complementary 3′ T tip.")
     graph.react("ligate_adapter","Ligate the TruSeq index adapter",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(adapted,),geometry=adapter_geometry)
@@ -225,7 +252,7 @@ def protocol_graph():
                 ((adapted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The final TruSeq sites are exact; the vendor adapter precursor is represented by its reported ligating end."))
+                    adapted.state,reason="The vendor specifies PCR Primer Cocktail. The two forked strands identify the actual pre-PCR substrate; the exact cocktail strands remain unassigned."))
     cleanup_beads=graph.input("cleanup_beads","AMPure XP beads on the 45 µl PCR supernatant",MaterialKind.SELECTION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     short_library=graph.product("short_library","short library fragments (< 300 bp) and PCR reagents",MaterialKind.WASTE)

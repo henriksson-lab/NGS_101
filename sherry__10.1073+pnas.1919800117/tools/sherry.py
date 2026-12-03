@@ -12,7 +12,7 @@ TITLE='SHERRY — direct tagmentation of RNA/DNA hybrids'
 NOTES='01_sherry.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1073/pnas.1919800117">Di et al., PNAS (2020)</a>; published SI pp.2–4.'
 SUMMARY='Selected purified 200-ng RNA branch: poly(T)30VN RT, hybrid tagmentation, SuperScript II/Q5 gap extension, 12-cycle indexed PCR and 1:1 bead purification.'
-CAVEAT='Native gap-fill topology and TD202 index-primer member/width are unassigned. Known transferred S5/S7 sequences are retained; no complete Nextera PCR shell or fixed index length is supplied. RNA-transfer test products and the single-cell branch are distinct experiments.'
+CAVEAT='The gap-fill diagram shows a representative A/B cDNA orientation inferred from Fig. 1E and the published adaptors. The native mixture and TD202 index-primer member and width are unassigned. RNA-transfer test products and the single-cell branch are distinct experiments.'
 SOURCE_OLIGO_EXCEPTIONS={'oligo_dt':'Published SI p.3 prints poly(T)30VN shorthand, verified directly; guard expands placeholder VN to NN and does not match this source shorthand. The published variable VN class is retained in the displayed ordering oligo.'}
 SEQ_PRIMERS=()
 FINAL_LIBRARY=Construct([role('PCR-completed end A; native geometry unassigned'),Segment('S5–ME',nx.ADAPTOR_S5),role('transcript-derived insert'),Segment('opposite S7–ME',revcomp(nx.ADAPTOR_S7)),role('PCR-completed end B; native geometry unassigned'),role('sample index acquisition/placement unassigned',molecular_feature=feature('sherry_sample','sample_index','unknown'))],name='SHERRY source-limited amplifiable heterologous endpoint')
@@ -38,7 +38,15 @@ def tagged_scene():
  sc=Scene(); sc.strand('RNA',[role('adapter-transferred RNA fragments; strand-test result')],label='RNA population, not covalently joined to cDNA'); sc.strand('cDNA',[role('tagmented cDNA with source A/B ends; individual outcome unassigned')],label='cDNA population'); return sc
 
 def extended_scene():
- sc=Scene(); sc.strand('DNA',[role('gap-extended tagmented cDNA; actual precursor topology unassigned')],label='DNA PCR substrate'); sc.strand('RNA',[role('residual RNA and RNA-transfer products')],label='RNA retained in reaction; fate unassigned'); return sc
+    sc = Scene()
+    sc.strand('DNA', [
+        Segment('transferred B adaptor', nx.ADAPTOR_S7, inferred=True),
+        role('transcript-derived cDNA'),
+        Segment('copied A adaptor', revcomp(nx.ADAPTOR_S5), inferred=True),
+    ], label='INFERRED — representative gap-extended cDNA')
+    sc.strand('RNA', [role('residual RNA and RNA-transfer products')],
+              label='RNA retained in reaction; fate unassigned')
+    return sc
 
 def loaded_scene():
  sc=Scene()
@@ -65,7 +73,7 @@ def protocol_graph():
  opposite=g.input('opposite_primer','Vazyme TD202 opposite indexed common primer; member unassigned',MaterialKind.OLIGO)
  amp=g.product('amplified','PCR library before purification',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  residual=g.product('residual','RNA and non-amplified molecular products; physical partition unassigned',MaterialKind.MOLECULAR)
- g.react('index_pcr','12 cycles for selected 200-ng input',StepKind.PCR,((extended,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(opposite,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(extended.state,reason='Actual gap-extension mixture; exact selected TD202 primer geometry is unassigned.'))
+ g.react('index_pcr','12 cycles for selected 200-ng input',StepKind.PCR,((extended,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(opposite,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(extended.state,reason='The regional cDNA carries both adaptor-derived ends. Exact TD202 strands and first-cycle footprints are unassigned.'))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,reason='Non-amplification does not demonstrate physical removal.'))
  beads=g.input('clean_beads','VAHTS DNA Clean Beads',MaterialKind.CONDITION)
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)

@@ -8,7 +8,7 @@ import seqprimers as sp
 from protocol_model import role
 from protocol_graph import Disposition,Terminal
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -69,7 +69,7 @@ def random_copy_scene():
 def pre_pcr_scene():
  sc=Scene();sc.strand("prePCR",[*random_copy_scene().strands["copy"].segs,
   seg("P7 transposon-primer copied Read2 arm",revcomp(BEAD_LIGATION_END),"r2")],label="five-cycle pre-PCR product; representative strand")
- sc.note("prePCR","Source shows duplex pre-PCR product; complementary/first-copy geometry is not reconstructed.")
+ sc.note("prePCR","This strand is verified against the first P7 BS extension followed by a compatible P5 copy.")
  return sc
 
 
@@ -89,7 +89,7 @@ READ_SPECS=(sp.read_spec("Read 1",150,"N9 random-primer coordinate and bisulfite
  sp.read_spec("Read 2",150,"converted bead PCR site (24nt), cell barcode (15nt), converted ligation arm, genomic sequence","extract_then_include"),
  sp.read_spec("Index 1 (i7)",None,"index acquisition and width/member unassigned","undetermined"),
  sp.read_spec("Index 2 (i5)",None,"index acquisition and width/member unassigned","undetermined"))
-CAVEAT="The source-primer-derived endpoint retains unknown index widths and variable genomic extent. Actual pre-PCR input is a single-strand random copy; native PCR geometry is unresolved. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
+CAVEAT="The source-primer-derived endpoint retains unknown index widths and variable genomic extent. The first P7 BS extension is checked on the actual random-primed single strand; later duplex and index assignments remain unresolved. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
 TITLE="Drop-BS — droplet barcoding before bisulfite conversion"
 NOTES="01_drop-bs.html"
 SOURCE='<a href="https://doi.org/10.1038/s41467-023-40411-w">Zhang et al., <i>Nature Communications</i> (2023)</a>.'
@@ -175,7 +175,10 @@ def protocol_graph():
               (klenow,InputRole.CATALYST)),(extended,original_template))
  graph.mark_terminal(Terminal(original_template.id,Disposition.UNRESOLVED,"Random extension does not consume its converted DNA template; its recovery through denaturation/cleanup and amplification remains unassigned."))
  rp_clean=graph.input("rp_cleanup","1.1× SPRIselect, 95 °C denaturation, second 1.1× SPRIselect",MaterialKind.SELECTION)
- ss_copy=graph.product("single_stranded_copy","denatured random-primed copy strands",MaterialKind.MOLECULAR,state=random_copy_scene())
+ random_state = random_copy_scene()
+ random_reference = Construct(random_state.strands["copy"].segs,
+                              name="Random-primed converted-DNA copy")
+ ss_copy=graph.product("single_stranded_copy","denatured random-primed copy strands",MaterialKind.MOLECULAR,state=random_state,chemical_state=random_reference)
  rp_waste=graph.product("random_priming_waste","free primer and SPRI-excluded material",MaterialKind.WASTE)
  graph.react("denature_cleanup","Denature and purify the random-primed products",StepKind.CLEANUP,
              ((extended,InputRole.TEMPLATE),(rp_clean,InputRole.SELECTION)),(ss_copy,rp_waste))
@@ -183,11 +186,32 @@ def protocol_graph():
  p5t=graph.input("p5_transposon_primer","P5 transposon primer",MaterialKind.OLIGO,state=p5_transposon_primer())
  p7t=graph.input("p7_transposon_bs_primer","P7 transposon BS primer (primes the converted bead site)",MaterialKind.OLIGO,state=p7_transposon_bs_primer())
  kapa=graph.input("kapa_uracil","KAPA HiFi HotStart Uracil+ ReadyMix with DMSO",MaterialKind.CATALYST)
+ initial_p7 = graph.product("initial_p7", "P7 BS primer contributing to the first copy",
+                           MaterialKind.OLIGO,state=p7t.state)
+ later_p7 = graph.product("later_p7", "Remaining P7 BS primer from the same addition",
+                         MaterialKind.OLIGO,state=p7t.state)
+ graph.react("allocate_p7","Account for P7 BS primer contributions within one PCR",
+             StepKind.SPLIT,((p7t,InputRole.TEMPLATE),),(initial_p7,later_p7))
+ extension = PrimerExtension(random_reference,p7t.state,len(CONVERTED_PCR_SITE_RC),
+                             "The published P7 BS primer binds the converted bead-site "
+                             "complement and adds the Read 2 arm.")
+ daughter = extension.product("First P7 BS extension product")
+ first_scene = Scene()
+ first_scene.strand("copy",list(daughter),label=daughter.name)
+ first_copy = graph.product("first_p7_copy",daughter.name,MaterialKind.MOLECULAR,
+                           state=first_scene,chemical_state=daughter)
+ graph.react("pre_pcr_first_copy","Extend the P7 BS primer within pre-PCR",
+             StepKind.EXTENSION,((ss_copy,InputRole.TEMPLATE),(initial_p7,InputRole.STRUCTURAL),
+             (kapa,InputRole.CATALYST)),(first_copy,),geometry=extension)
+ second = PrimerExtension(daughter,p5t.state,len(P5_TRANSPOSON_PRIMER),
+                          "The P5 transposon primer can copy the first P7 BS product.")
+ if second.product().top().upper() != Construct(pre_pcr_scene().strands["prePCR"].segs).top().upper():
+  raise ValueError("The first two copies do not reproduce the source-derived pre-PCR strand")
  pre=graph.product("pre_pcr_product","pre-PCR product (S5–ME … converted bead site–Read 2 arm)",MaterialKind.MOLECULAR,state=pre_pcr_scene())
- graph.react("pre_pcr","Pre-amplify with P5/P7 transposon primers (5 cycles), 1× SPRIselect",StepKind.PCR,
-             ((ss_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),(p7t,InputRole.STRUCTURAL),
+ graph.react("pre_pcr","Complete the five-cycle pre-PCR program and 1× SPRIselect",StepKind.PCR,
+             ((first_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),(later_p7,InputRole.STRUCTURAL),
               (kapa,InputRole.CATALYST)),(pre,),
-             geometry=PCRGeometry.unavailable(ss_copy.state,reason="Actual single-strand random-copy precursor; native first-copy/primer geometry remains unassigned despite source-positive sequences."))
+             geometry=PCRGeometry.unavailable(first_copy.state,reason="The initial P7 copy and next compatible P5 site are checked. Complete later duplex populations are unresolved."))
  i5=graph.input("i5_primer","N5XX primer family (i5 member not printed)",MaterialKind.OLIGO)
  i7=graph.input("i7_primer","Ad2.XX primer family (i7 member not printed)",MaterialKind.OLIGO)
  kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix with EvaGreen",MaterialKind.CATALYST)
@@ -221,7 +245,7 @@ def protocol_graph():
      "recovery","recover_barcoded","recovered_dna","ligation_cleanup_loss","bisulfite",
      "bisulfite_conversion","converted_dna","desulphonation","desulphonate","clean_converted_dna","bisulfite_waste",
      "random_primer","klenow","random_extension","original_converted_template","extended_dna","rp_cleanup","denature_cleanup","single_stranded_copy",
-     "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","pre_pcr","pre_pcr_product",
+     "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","allocate_p7","pre_pcr_first_copy","pre_pcr","pre_pcr_product",
      "i5_primer","i7_primer","kapa_uracil_index","library_pcr","indexed_library","final_spri","final_cleanup",
      "library","final_spri_loss"),source)
  return graph.require_publishable()

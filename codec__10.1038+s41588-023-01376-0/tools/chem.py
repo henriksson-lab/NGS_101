@@ -146,9 +146,27 @@ oligos = codec_oligos
 
 
 def adapter_bound_scene():
-    sc=Scene()
-    sc.strand("Watson-containing chain",[role("CODEC adapter-ligated Watson-containing chain; branch geometry undeclared")],label="native ligation intermediate, not concatenated endpoint")
-    sc.strand("Crick-containing chain",[role("CODEC adapter-ligated Crick-containing chain; branch geometry undeclared")],label="opposite genomic strand with adapter components")
+    """Local sealed insert ends in Fig. 1b, before strand displacement."""
+    sc = Scene()
+    def joined_arm(sequence, sid, sid_feature, insert_symbol):
+        prefix = sequence[:-(len(sid) + 1)]
+        return [
+            Segment("flow-cell arm", prefix),
+            Segment("sample index", sid, feature=sid_feature),
+            Segment("adapter terminal T", sequence[-1], note="terminal phosphorothioate bond in the adapter"),
+            _p("original genomic strand", insert_symbol, 20),
+            Segment("insert 3-prime dA", "A"),
+        ]
+
+    p5 = joined_arm(CODEC_ADAP5_1, CODEC_SID5_1, SID5_FEATURE, "X")
+    p7 = joined_arm(CODEC_ADAP7_1, CODEC_SID7_1, SID7_FEATURE, "x")
+    sc.strand("P5-linked strand", p5, label="LD4-adap5-1 joined to one genomic 5′ end")
+    sc.anneal("P7-linked strand", p7, to="P5-linked strand",
+              pair=("insert 3-prime dA", "adapter terminal T"),
+              label="LD4-adap7-1 joined to the opposite genomic 5′ end")
+    for strand in ("P5-linked strand", "P7-linked strand"):
+        sc.junction(strand, "adapter terminal T", "original genomic strand", "sealed ligation bond")
+        sc.note(strand, "The insert 3′ dA remains available for strand-displacing extension.")
     return sc
 
 

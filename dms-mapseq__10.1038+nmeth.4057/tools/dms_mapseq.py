@@ -9,7 +9,7 @@ from circular import CircularizationGeometry
 import illumina as il
 from protocol_model import role
 from adapter_ligation import reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 import seqprimers as sp
@@ -21,7 +21,7 @@ SUMMARY = "DMS modifies exposed A and C bases in living cells; TGIRT reads throu
 CAVEAT = ("This page follows the genome-wide TGIRT branch. Targeted and UMI-targeted branches have different conversion. "
           "The 3′ dideoxy-C of linker-2 is a nucleotide, while the RT primer's internal iSp18 is a non-nucleotide spacer. "
           "Physical circles retain that spacer; the displayed PCR product is the primer-derived candidate excluding it. "
-          "The current duplex-PCR checker does not establish the first copying phase on this single-stranded circle.")
+          "The model checks one first-copy path through the native circle up to the P7 region. Behavior at iSp18 and later paired cycles remain unresolved.")
 LINKER = "CACTCGGGCACCAAGGA"
 RT_HANDLE = "GATCGTCGGACTGTAGAACTCTGAACCTGTCG"
 RT_PRIMER = (RT_HANDLE + il.P7 + revcomp(LINKER))
@@ -175,8 +175,10 @@ def protocol_graph():
                 (clean_cdna,rna_waste))
     graph.mark_terminal(Terminal(rna_waste.id,Disposition.UNRESOLVED,reason="RNA is chemically hydrolyzed; subsequent precipitation/gel recovery is not represented."))
     circligase=graph.input("circligase","CircLigase",MaterialKind.CATALYST)
+    parts = list(CDNA)
+    arc = Construct([*parts[2:], parts[0]], name="Uninterrupted arc of the native circle")
     circle=graph.product("circle","circular mutation-bearing cDNA",MaterialKind.MOLECULAR,
-                         state=CIRCLE)
+                         state=CIRCLE, chemical_state=arc)
     graph.react("circularize","Circularize phosphorylated cDNA",
                 StepKind.CIRCULARIZATION,
                 ((clean_cdna,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),
@@ -184,19 +186,43 @@ def protocol_graph():
                     "single-strand intramolecular ligation",
                     statement="CircLigase closes the RT-primer-supplied 5-prime phosphate to the cDNA 3-prime hydroxyl."))
     forward=graph.input("pcr_forward","oNTI231 circle PCR primer",MaterialKind.OLIGO,state=PCR_FORWARD)
-    reverse=graph.input("pcr_reverse","six-base-index circle PCR primer family",MaterialKind.OLIGO,state=INDEX_PCR)
+    index_primer = Construct([
+        Segment("Index PCR 5′ tail", INDEX_PCR_PREFIX),
+        Segment("Sample index", "N" * 6, placeholder=True,
+                feature=next(part.feature for part in FINAL_LIBRARY if part.name == "sample index")),
+        Segment("Index primer 3′ arm", INDEX_PCR_ANNEAL),
+    ], name="Six-base-index circle PCR primer family")
+    reverse=graph.input("pcr_reverse","six-base-index circle PCR primer stock",
+                        MaterialKind.OLIGO,state=index_primer)
+    initial_reverse=graph.product("initial_index_primer","Index primer consumed by the first copy",
+                                  MaterialKind.OLIGO,state=index_primer)
+    later_reverse=graph.product("later_index_primer","Remaining primer from the same addition",
+                                MaterialKind.OLIGO,state=index_primer)
+    graph.react("allocate_index_primer","Account for indexed-primer use within one PCR",
+                StepKind.SPLIT,((reverse,InputRole.TEMPLATE),),(initial_reverse,later_reverse))
     polymerase=graph.input("pcr_polymerase","Phusion HF polymerase",MaterialKind.CATALYST)
+    initial=PrimerExtension(
+        arc,index_primer,len(INDEX_PCR_ANNEAL),
+        "The indexed primer copies across the circle closure and through the P7 region "
+        "along the uninterrupted arc. This view does not cross the iSp18 spacer.")
+    daughter=initial.product("Representative first indexed PCR copy")
+    if revcomp(daughter.top()).upper() != FINAL_LIBRARY.top().upper():
+        raise ValueError("The indexed first copy must reproduce the selected library sequence")
+    copy=graph.product("index_first_copy",daughter.name,MaterialKind.MOLECULAR,
+                       state=_single(daughter,daughter.name),chemical_state=daughter)
+    graph.react("copy_indexed","Extend the indexed primer within the source PCR",
+                StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(initial_reverse,InputRole.STRUCTURAL),
+                (polymerase,InputRole.CATALYST)),(copy,),geometry=initial)
     library=graph.product("library","PCR-completed DMS-MaPseq library",
                           MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    graph.react("library_pcr","Add indexed Illumina arms (9–13 Phusion HF cycles)",StepKind.PCR,
-                ((circle,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+    graph.react("library_pcr","Complete indexing within the 9–13-cycle Phusion program",
+                StepKind.PCR,
+                ((copy,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                 (later_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    circle.state,
-                    reason=("The actual starting template is a single-stranded circle retaining the non-nucleotide iSp18 spacer. "
-                            "Complete PCR primers are source-positive, but the current checker does not model its initial indexed-primer copy, "
-                            "subsequent oNTI231 binding to the new complement, or polymerase behavior at iSp18. "
-                            "A duplex made from the final library must not substitute for this substrate. This is an implementation limit, not missing source information.")))
+                    copy.state,
+                    reason="The initial indexed copy is checked. Subsequent paired occupancy "
+                           "and polymerase behavior at iSp18 remain unresolved."))
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
@@ -207,5 +233,5 @@ def protocol_graph():
         "phosphatase","dephosphorylate","linker","ligase","ligate_linker",
         "rt_primer","tgirt","reverse_transcribe","rnase","remove_rna",
         "circligase","circularize","pcr_forward","pcr_reverse","pcr_polymerase",
-        "library_pcr","library"),SOURCE)
+        "allocate_index_primer","copy_indexed","library_pcr","library"),SOURCE)
     return graph.require_publishable()

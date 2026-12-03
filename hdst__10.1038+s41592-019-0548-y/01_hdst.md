@@ -1,5 +1,17 @@
 # HDST — research notes
 
+## Bead ligation follow-up, 2026-12-03
+
+The first added barcode donor anneals to the 14-base helper across a 7+7 split.
+The diagram places the donor's 5′ phosphate adjacent to the bead-linked 3′ end.
+The second added barcode donor has a separate diagram with the actual prior
+bead product. Its exact nick within the 16-base joined bridge stays open.
+
+The [Ståhl 2016 Science supplement](https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-00193%2F1019#page=6) was located in a public facsimile.
+Its cDNA library preparation methods give the predecessor adenylated,
+dideoxy-blocked ligation adapter and second RT and PCR primers. Their applicability
+to the HDST implementation remains open pending component-by-component comparison.
+
 ## Active native migration, 2026-10-18
 
 Source scope: Published PMC6765407 s41592-019-0548-y_PMC6765407.xml.txt Methods119–145 (bead synthesis/decoding/tissue/RT/release/readmask), original SI s41592-019-0548-y_supp_NIHMS1536533-supplement-1.docx.txt first SupplementFig1/2 captions1–9 (split-pool/opticaldecoding/computationalretention), directly cited Jemt2016 PMC5111054_PMC5111054.xml.txt49–51 (known native operation order/reaction cleanups) and89 (delegation to Ståhl2016SI; first RNAClean elution modification).

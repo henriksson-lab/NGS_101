@@ -8,10 +8,11 @@ snapTotal-seq").  The page draws the paper's standard-Illumina-primer option.
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
                      dA_tailed_scene, repair_and_dA_tail)
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -27,6 +28,7 @@ SUMMARY = ("Low-temperature MALBAC priming and template switching amplify total 
 
 # Supplementary Data 12 (MOESM15), transcribed verbatim (spaces removed).
 GAT27 = "GTGAGTGATGGTTGAGGATGTGTGGAG"
+UMI_FEATURE=feature("umi","umi","random")
 RT_PRIMERS = {"GAT27-5N-3G": GAT27 + "NNNNN" + "GGG",
               "GAT27-5N-3T": GAT27 + "NNNNN" + "TTT",
               "GAT27-5N-dT": GAT27 + "NNNNN" + "T" * 12}
@@ -58,7 +60,7 @@ FINAL_LIBRARY = Construct([
                         note="Supplementary Data 12 'cell barcode 2 (library barcode)' NNNNNNNN")),
     seg("Read 1 arm", il.TRUSEQ_READ1, "r1"),
     seg("captured RNA sequence (with RT-primer 3′ anchor)", "X" * 42, placeholder=True),
-    seg("UMI", "U" * 5, "umi", placeholder=True, feature=feature("umi", "umi", "random")),
+    seg("UMI", "U" * 5, "umi", placeholder=True, feature=UMI_FEATURE),
     seg("GAT27/AGGAG spacer", revcomp(_SPACER)),
     seg("cell barcode", "B" * 8, "cbc", placeholder=True,
         feature=feature("cell_barcode", "cell_barcode", "unknown",
@@ -114,24 +116,51 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (malbac, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
-    switched = graph.product("switched_cdna", "template-switched cDNA with GAT27 at both ends",
-                             MaterialKind.MOLECULAR)
+    native = Construct([
+        Segment("RT-primer GAT27",GAT27),
+        Segment("RT-primer UMI","N"*5,placeholder=True,feature=UMI_FEATURE),
+        Segment("Primer anchor, copied RNA and switch register","[cDNA interval]",placeholder=True),
+        Segment("Copied GAT27 from the template-switch primer",revcomp(GAT27)),
+    ],name="Representative GAT27-flanked switched first strand")
+    native_view=Scene()
+    native_view.strand("Switched first strand",list(native),label=native.name)
+    switched = graph.product("switched_cdna", "template-switched cDNA with both GAT27 sites",
+                             MaterialKind.MOLECULAR,state=native_view,chemical_state=native)
     graph.react("template_switch",
                 "Template-switch onto the same MALBAC primers (no separate TSO); 74 °C inactivation",
                 StepKind.TEMPLATE_SWITCHING,
                 ((cdna, InputRole.TEMPLATE), (malbac, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (switched,))
-    gat27 = graph.input("gat27_primer", "GAT27 cDNA amplification primer", MaterialKind.OLIGO,
-                        state=GAT27)
+    gat27_body=Construct([Segment("GAT27 cDNA amplification primer",GAT27)],name="GAT27")
+    gat27 = graph.input("gat27_primer", "GAT27 primer stock", MaterialKind.OLIGO,state=gat27_body)
+    first_primer=graph.product("first_gat27","GAT27 primer contribution to the first copy",
+                               MaterialKind.OLIGO,state=gat27_body)
+    later_primer=graph.product("later_gat27","Remaining GAT27 from the same addition",
+                               MaterialKind.OLIGO,state=gat27_body)
+    graph.react("gat27_allocation","Account for uses of one GAT27 primer addition",
+                StepKind.SPLIT,((gat27,InputRole.TEMPLATE),),(first_primer,later_primer))
     gotaq = graph.input("gotaq", "GoTaq Flexi DNA polymerase", MaterialKind.CATALYST)
-    amplified = graph.product("amplified_cdna", "GAT27-amplified cDNA", MaterialKind.MOLECULAR)
-    graph.react("malbac_pcr", "Amplify cDNA with GAT27, 23–26 cycles (63 °C anneal)", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (gat27, InputRole.STRUCTURAL),
-                 (gotaq, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="A single GAT27 primer amplifies cDNA through identical "
-                    "ends; the intermediate cDNA state is not drawn base by base.",
-                    symmetric_species=True))
+    extension=PrimerExtension(native,gat27_body,len(GAT27),
+        "The single GAT27 primer first binds the copied template-switch handle of the native strand.")
+    copied_reference=extension.product("First complementary GAT27 copy")
+    duplex=Scene.duplex(list(native),label="Representative paired GAT27 PCR intermediate",
+                        unpaired=("Primer anchor, copied RNA and switch register'",))
+    paired=graph.product("paired_malbac","Representative paired GAT27 intermediate",
+                         MaterialKind.MOLECULAR,state=duplex,chemical_state=copied_reference)
+    graph.react("malbac_first_copy","Copy the switched strand within the source amplification",
+                StepKind.EXTENSION,((switched,InputRole.TEMPLATE),(first_primer,InputRole.STRUCTURAL),
+                (gotaq,InputRole.CATALYST)),(paired,),geometry=extension)
+    geometry=PCRGeometry.symmetric(native,PCRPrimer("GAT27",GAT27,anneal_nt=len(GAT27)),
+         statement="The source GAT27 primer binds opposite sites after the first copy. "
+                   "The transcript and template-switch register are unresolved.")
+    product=pcr_product(geometry,gat27_body,gat27_body,
+                        name="Representative paired GAT27 cDNA",whole_placeholders=True)
+    amplified = graph.product("amplified_cdna", "GAT27-amplified cDNA", MaterialKind.MOLECULAR,
+                              state=product)
+    graph.react("malbac_pcr", "Amplify paired cDNA within the source 23–26-cycle GAT27 program",
+                StepKind.PCR,
+                ((paired, InputRole.TEMPLATE), (later_primer, InputRole.STRUCTURAL),
+                 (gotaq, InputRole.CATALYST)), (amplified,),geometry=geometry)
     barcode_primer = graph.input("barcode_dsc_primer", "cell barcode primer (8-nt cell barcode)",
                                  MaterialKind.OLIGO, state=CELL_BARCODE_PRIMER)
     deep_vent = graph.input("polymerase", "Deep Vent (exo-) DNA polymerase", MaterialKind.CATALYST)
@@ -243,7 +272,7 @@ def protocol_graph():
         "which sequence is intended; the custom-primer run layout is not drawn."))
     graph.declare_reviewed_scope((
         "total_rna", "malbac_primer", "reverse_transcriptase", "reverse_transcription",
-        "template_switch", "gat27_primer", "gotaq", "malbac_pcr",
+        "template_switch", "gat27_primer", "gat27_allocation", "gotaq", "malbac_first_copy", "malbac_pcr",
         "barcode_dsc_primer", "polymerase", "barcode_conversion", "shearing_condition", "shear",
         "adapter_dsc", "enrich", "tailing_polymerase", "da_tail", "y_adapter", "ligase",
         "adapter_ligation", "adapter_pcr_primer", "p5_primer", "ligation_pcr", "dsn",

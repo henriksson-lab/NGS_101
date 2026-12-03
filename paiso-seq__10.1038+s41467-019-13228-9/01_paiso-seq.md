@@ -117,3 +117,8 @@ script's argument check does not accept. These are author-code packaging/CLI
 issues in the inspected revision, not demonstrated errors in the original
 2019 chemical protocol or biological data. The schematic does not depend on
 executing that command or guessing the missing module name.
+
+
+## PAIso-seq library PCR handoff
+
+The 2019 Supplementary Table 1 orders place the PCR-primer sequence within both the RT-primer and TSO DNA tracts. The first PCR copy starts on the copied TSO site of the switched strand. The resulting duplex supports both inward-facing sites for the same PCR primer. The original Table 1 linker bases remain inside the amplified region, while the switch register and native RNA tail sequence stay symbolic. The two modeled primer uses belong to one physical addition. The published shorthand discrepancy and unresolved 2019 SMRTbell kit remain separate.

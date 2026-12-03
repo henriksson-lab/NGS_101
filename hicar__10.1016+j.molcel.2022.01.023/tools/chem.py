@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, inline_sequence, revcomp
+from chemdraw import Construct, Scene, Segment, feature, inline_sequence, panel, revcomp
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -255,7 +255,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                              MaterialKind.CATALYST)
     library = graph.product("sequencing_library", "linear dual-index HiCAR amplicon",
                             MaterialKind.LIBRARY, state=final)
-    geometry = PCRGeometry.unavailable(final,
+    geometry = PCRGeometry.unavailable(pmei_templates.state,
         reason="The actual 2022 PmeI-treated template and Table S1 oligos are unresolved. Matching the later protocol primers on the illustrative final amplicon does not establish their sites on that template.")
     graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
                 StepKind.PCR,
@@ -286,6 +286,20 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     return graph.require_publishable()
 
 
+def _mosaic_end_footprint():
+    """Local check of the source-described ME site using the later oligo order."""
+    site = _seg("Copied mosaic-end region", nx.ME_RC, "me")
+    tail = _seg("i7 primer 5′ tail", NEXTERA_I7_10_L[:-len(nx.ME)], "p7")
+    arm = _seg("i7 primer 3′ arm", NEXTERA_I7_10_L[-len(nx.ME):], "me")
+    scene = Scene()
+    scene.strand("template arc", [role("Accessible genomic arm"), site],
+                 label="Local mosaic-end reference")
+    scene.anneal("i7 primer", [tail, arm], to="template arc",
+                 pair=(arm.name, site.name), unpaired=(tail.name,),
+                 label="Later protocol Nextera i7-10-L")
+    return scene
+
+
 def get():
     final, primers = hicar_library()
     spec = SimpleNamespace(
@@ -296,6 +310,9 @@ def get():
         CAVEAT="The later authors’ Current Protocols version substitutes MseI at the first digest. This page preserves the defining paper’s CviQI implementation; the displayed HiCAR7-i0 and PCR oligos are verbatim from the later 2023 Tables 1/2. <inf>Defining 2022 Table S1 is gated, so assignment of these exact sequences and final arms to 2022 remains inferred; the TruseqR1 splint sequence and acquired cycle counts are unresolved.</inf>",
         oligos=oligos,
         workflow=hicar_workflow,
+        TOPOLOGY_PANELS=(("Mosaic-end primer footprint", panel(_mosaic_end_footprint().rows(),
+            caption="INFERRED — the later i7-10-L primer pairs to the local copied mosaic end. "
+                    "The complete 2022 PmeI-treated template and opposite splint site remain unresolved.")),),
         FINAL_LIBRARY=final,
         FINAL_CAPTION="<inf>INFERRED — compatible endpoint using later-source primer arms; exact 2022 oligo assignment remains unresolved.</inf> The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. The HiCAR7–splint junction remains between those genomic regions; bracketed genomic regions vary in length.",
         SEQ_PRIMERS=primers,

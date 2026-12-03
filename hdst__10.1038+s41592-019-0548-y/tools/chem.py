@@ -31,7 +31,7 @@ TITLE="HDST — native bead assembly and T7 spatial transcriptomics"
 NOTES="01_hdst.html"
 SOURCE='<a href="https://doi.org/10.1038/s41592-019-0548-y">Vickovic et al., Nature Methods2019</a>; directly cited Jemt et al.2016workflow.'
 SUMMARY="Split-pool bead oligos capture RNA at decoded spatial coordinates. Actual bead-extended cDNA is USER-released, second-strand synthesized and processed through source-known T7/RNA-adapter/secondRT operations before native indexing PCR."
-CAVEAT="Published synthesis15/14/15-base barcode pools and UMI5 differ from published preprocessing coordinates1–15,31–45,61–76 and77–82 (15/15/16 and UMI6). Physical molecules follow synthesis; the computational mask stays separate and unresolved. Superseded preprint UMI7 is not current authority. The paper describes vendor barcode/decoder pools as proprietary; exact native members remain unassigned in this capped pass, without a confirmedabsence claim. Jemt2016main supplies operation order/reaction cleanups; detailed enzymes, oligos and native ends delegated to Ståhl2016SI remain unread. No canonical index width, complete endpoint shell or USER end geometry is substituted."
+CAVEAT="Published synthesis15/14/15-base barcode pools and UMI5 differ from published preprocessing coordinates1–15,31–45,61–76 and77–82 (15/15/16 and UMI6). Physical molecules follow synthesis; the computational mask stays separate and unresolved. Superseded preprint UMI7 is not current authority. The paper describes vendor barcode/decoder pools as proprietary; exact native members remain unassigned in this capped pass, without a confirmedabsence claim. Jemt2016main supplies operation order/reaction cleanups; the Ståhl2016 supplement prints predecessor oligos whose exact applicability to HDST remains under review. No canonical index width, complete endpoint shell or USER end geometry is substituted."
 B12="GACTTGTCTAGAGC";B34="TGATGCCACACTACTC"
 T7="TAATACGACTCACTATAGGG";HANDLE="ACACGACGCTCTTCCGATCT"
 PRECURSOR_WRITTEN="/AmC6/UUUUUGACTCGTAATACGACTCACTATAGGGACACGACGCTCTTCCGATCT-Spatial_barcode_Pool1-Bridge1"
@@ -47,6 +47,18 @@ def capture_parts(stage=3,released=False):
 def bead_scene(stage=3):
  sc=Scene();sc.strand("bead DNA",capture_parts(stage),mod5="AmC6 covalent bead linkage",label="one capture DNA; independently randomized UMI per molecule")
  return sc
+def round2_ligation_geometry():
+ sc=bead_scene(1)
+ bridge2=B12[7:]
+ sc.anneal("Bridge1′Bridge2′ splint", [Segment("Bridge2′",revcomp(bridge2)),Segment("Bridge1′",revcomp(B12[:7]))],
+           to="bead DNA",pair=("Bridge1′","bridge1"),label="complementary 14-base helper")
+ donor=[Segment("bridge2",bridge2),identity_parts()[2],role("bridge3; partition within source bridge3+4 unassigned")]
+ sc.anneal("pool2 donor",donor,to="Bridge1′Bridge2′ splint",pair=("bridge2","Bridge2′"),
+           above=True,mod5="p",label="5′-phosphorylated pool2 donor")
+ sc.ligation_end("pool2 donor","bridge2",kind="splinted",polarity="5-prime",owner="adapter",
+                 text="5′ phosphate adjacent to the bead-linked Bridge1 3′ end")
+ return AdapterLigationGeometry.known("splinted",sc,statement="HDST Bead production states Bridge1 is 7 bases, the complementary splint is 14 bases and the donor is 5′ phosphorylated. The printed joined bridge fixes the nick after base 7.")
+
 def captured_scene():
  sc=bead_scene();sc.strand("RNA",[role("independent tissue poly(A)RNA; physical U")],label="hybridized RNA population; no covalent RNA–barcode fusion")
  return sc
@@ -78,10 +90,10 @@ def protocol_graph():
  donor2=inp("donor2","5′phosphorylated Bridge2-pool2-Bridge3",MaterialKind.ADAPTER)
  helper2=inp("helper2","complementary14bp Bridge1′Bridge2′ splint; bases derived from B12",MaterialKind.OLIGO,revcomp(B12))
  lig=inp("ligase","T4DNA ligase")
- geo=AdapterLigationGeometry("unavailable","unavailable",(bead_scene(1),),"Source5′phosphorylated donors/complementary splints and completed bridges known; full ligation-facing end geometry/selected barcode sequences unassigned.")
- bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),bead_scene(2),geometry=geo)
+ bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),bead_scene(2),geometry=round2_ligation_geometry())
  donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER);helper3=inp("helper3","complementary Bridge3′Bridge4′ helper; split unassigned",MaterialKind.OLIGO,revcomp(B34))
- bead=op("ligate_round3","Split/pool and splint-ligate barcode3/capture tail",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor3,InputRole.STRUCTURAL),(helper3,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),bead_scene(),geometry=geo)
+ geo3=AdapterLigationGeometry("unavailable","unavailable",(bead_scene(2),),"Source specifies a splint, donor 5′ phosphate and the joined Bridge3+4 sequence. The lengths of Bridge3 and Bridge4 remain unresolved, leaving the exact nick position open.")
+ bead=op("ligate_round3","Split/pool and splint-ligate barcode3/capture tail",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor3,InputRole.STRUCTURAL),(helper3,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),bead_scene(),geometry=geo3)
  decode=inp("decoders","14cycles complementaryFAM/Cy3/dark decoder pools and stripping",MaterialKind.OLIGO)
  bead=op("decode","Load array and decode native bead identities; strip decoder pools",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decode,InputRole.STRUCTURAL)),bead_scene())
  rna=inp("rna","independent tissue poly(A)RNA after fixation/H&E/permeabilization",MaterialKind.MOLECULAR)
@@ -103,7 +115,7 @@ def protocol_graph():
  t7=inp("t7","T7IVT reagents with RNA nucleotides; detailed conditions deferred")
  arna=op("ivt","Transcribe new antisense RNA from paired T7promoter",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),arna_scene());arna=clean("ivt_cleanup","Jemt reaction cleanup after IVT",arna)
  adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
- ageo=AdapterLigationGeometry("unavailable","unavailable",(arna_scene(),),"Native RNA/adapter ligation geometry deferred to uninspected Ståhl2016SI; actual RNA input retained.")
+ ageo=AdapterLigationGeometry("unavailable","unavailable",(arna_scene(),),"Native RNA/adapter ligation geometry open pending applicability review of predecessor Ståhl2016SI oligos; actual RNA input retained.")
  arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),arna_scene(True),geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
  rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
  copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene());copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)

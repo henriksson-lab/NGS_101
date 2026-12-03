@@ -75,3 +75,8 @@ UMI; the analysis takes the UMI as the first five bases of Read 2.
   read primes; the custom-primer layout is not drawn.
 - Acquired read lengths and the cell-barcode list are not given in the inspected passages.
 - Supplementary Fig. 1/2 and the MALBAC/VASA-seq predecessor methods were not inspected.
+
+
+## GAT27 cDNA amplification
+
+The published Methods describes the MALBAC primers serving as template-switch oligos, and Supplementary Data 12 prints the shared GAT27 region and the single GAT27 amplification primer. The representative switched strand has the original RT-primer GAT27 region and the complementary GAT27 region copied at the switch end. The first GAT27 copy and subsequent symmetric PCR now use that same source primer addition within the reported program. The primer anchor choices, exact transcript and template-switch register remain symbolic. The custom-read discrepancy and downstream library reactions have separate evidence.

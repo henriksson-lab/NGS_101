@@ -15,22 +15,22 @@ consequences, all visible in the model:
   T7 class III promoter plus its GGG start, both inferred identifications of parts the
   paper names only by role;
 * the UMI and index widths are drawing placeholders; the available main article does not give their lengths;
-* no library-prep kit is named by the paper, so the adapter is an unspecified indexed
-  Illumina adapter with unavailable ligation geometry, the library PCR geometry is
-  unavailable, and every adapter-derived base in the drawn library is inferred.
+* the inventors' patent BJ-cell example identifies NEBNext Ultra. Its ligating
+  boundary is a bounded inference from the vendor reference. The study supplement,
+  kit revision and exact PCR geometry remain unresolved.
 """
 from __future__ import annotations
 
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 
 UMI_FEATURE = feature("umi", "umi", "random")
 I7_FEATURE = feature("sample_index_i7", "sample_index", "unknown")
 FEATURES = {"UMI": UMI_FEATURE, "i7": I7_FEATURE}
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import (Disposition,Terminal,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 from topology import HairpinTopology
@@ -163,6 +163,32 @@ def end_prep_scene(insert_nt: int = 28):
     return dA_tailed_scene(end_prepared_amplicon(insert_nt), label="LIANTI amplicon")
 
 
+BJ_EXAMPLE = "Inventors’ US10894980B2 Example XIII (BJ fibroblast LIANTI)"
+BJ_EXAMPLE_URL = "https://patents.google.com/patent/US10894980B2/en"
+NEB_GUIDE_URL = "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4"
+
+
+def example_ligated_junction():
+    """Show inferred seals at one representative dsDNA amplicon end."""
+    amplicon = umi_amplicon()
+    bottom = complement_segments(amplicon.segments)
+    sc = Scene()
+    sc.strand("top", [
+        *amplicon.segments,
+        seg("dA tail", "A", inferred=True),
+        seg("adapter 5′ side", "X" * 6, placeholder=True, inferred=True),
+    ], label="BJ example amplicon end")
+    sc.anneal("bottom", [
+        seg("adapter 3′ side", "X" * 6, placeholder=True, inferred=True),
+        seg("inferred dT end", "T", inferred=True),
+        *bottom,
+    ], to="top", pair=("inferred dT end", "dA tail"),
+        label="opposite amplicon strand")
+    sc.junction("top", "dA tail", "adapter 5′ side", "inferred seal")
+    sc.junction("bottom", "inferred dT end", bottom[0].name, "inferred seal")
+    return sc
+
+
 SEQ_PRIMERS = [sp.TRUSEQ[k] for k in ("R1", "I1", "I2", "R2")]
 
 
@@ -266,19 +292,24 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("da_tail","INFERRED — add 3-prime dA overhangs",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(datp,InputRole.STRUCTURAL),
                  (tailing,InputRole.CATALYST)),(prepared,))
-    adapter=graph.input("indexed_adapter","unspecified indexed Illumina adapter",
-                        MaterialKind.ADAPTER,inferred=True,
-                        source=source+" (study-specific kit and adapter remain unassigned; original SOM uninspected)")
+    adapter=graph.input("indexed_adapter", "BJ example NEBNext Ultra-compatible adaptor",
+                        MaterialKind.ADAPTER, inferred=True, source=BJ_EXAMPLE)
     ligase=graph.input("ligase","DNA ligase",MaterialKind.CATALYST)
-    opened=graph.product("adapter_ligated","indexed-adapter-ligated LIANTI amplicon",
-                         MaterialKind.MOLECULAR,inferred=True,source=source)
-    graph.react("adapter_ligation","INFERRED — ligate an indexed Illumina adapter to the dA-tailed amplicon",
+    opened=graph.product("adapter_ligated", "adaptor-ligated LIANTI amplicon",
+                         MaterialKind.MOLECULAR, state=example_ligated_junction(),
+                         inferred=True, source=BJ_EXAMPLE)
+    graph.react("adapter_ligation","INFERRED — seal cohesive adaptor junctions in the BJ example",
                 StepKind.LIGATION,
                 ((prepared,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(opened,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "Study-specific kit and adapter are unassigned pending original SOM review; the end geometry, "
-                    "polarity and bases have not been assembled in this model."))
+                geometry=reported_adapter_end(
+                    "NEBNext Ultra-compatible adaptor", kind="cohesive", polarity="3-prime",
+                    terminal_sequence="T", inferred=True,
+                    statement=(BJ_EXAMPLE + " names NEBNext Ultra DNA Library Prep. "
+                               "The available E7370 v9.1 guide documents the dA-tailed "
+                               "workflow as a kit-family reference. Complementary 3′ dT "
+                               "is inferred for this example. The exact historical "
+                               "revision, ordered oligos and USER workup remain open.")))
     forward=graph.input("pcr_forward","library PCR primer completing the P5 arm",MaterialKind.OLIGO,
                         inferred=True,source=source+" (ordered study primer remains unassigned)")
     reverse=graph.input("pcr_reverse","indexed library PCR primer completing the P7 arm",
@@ -292,10 +323,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((opened,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(
-                    final,reason="The study-specific kit, ordered primers and their template sites remain unassigned pending original SOM review; this is not an absence conclusion."))
+                    opened.state,reason="The exact ordered primers, historical adapter processing and template sites remain unassigned pending original SOM review."))
     graph.sequence(library,SequencingPlan(
         library=final,primers=tuple(SEQ_PRIMERS),
-        limitation="The inspected main article and Figure1 establish amplified DNA ready for library preparation. Actual kit, indexing, physical acquisition and read lengths are unassigned pending the original SOM. Drawn TruSeq arms and identifier widths are reference assumptions, not source absence or an acquired run."))
+        limitation="The inspected main article and Figure1 establish amplified DNA ready for library preparation. The inventors’ BJ example names NEBNext Ultra and paired HiSeq 2500. Exact study-specific kit revision, indexing and acquisition remain unassigned pending the original SOM. Drawn TruSeq arms and identifier widths are reference assumptions, not source absence or an acquired run."))
     graph.declare_reviewed_scope((
         "genome","hairpin_transposon","tn5","tagment","gap_fill_polymerase",
         "gap_fill_dntps","gap_fill","t7_polymerase","ivt","reverse_transcriptase",

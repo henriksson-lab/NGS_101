@@ -52,8 +52,7 @@ PCR with Enhanced PCR Mix and PCR Primer Cocktail is run on the beads, 10 or 15 
 (98 °C 30 s; 98 °C 10 s, 60 °C 30 s, 72 °C 30 s; 72 °C 5 min). The 45 µl supernatant is cleaned
 with AMPure XP to remove library fragments < 300 bp.
 
-🔴 The PCR Primer Cocktail and full TruSeq LT adapter sequences are not printed in the inspected
-guide; the final TruSeq sites come from the technote external adapter sequences and `lib/illumina`.
+The [Illumina Adapter Sequences v22, TruSeq Single Indexes](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm) lists the universal and index strands cited by adapter family in the Mate Pair guide. The two strands pair over a 12-base stem and leave a 3′ T, which pairs with the insert dA. The ligated precursor carries the two unpaired adapter arms at each end. The diagram leaves the chosen Set A member symbolic. The Mate Pair guide names the PCR Primer Cocktail, whose exact strands remain open.
 
 ## 4. Read layout
 

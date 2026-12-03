@@ -110,3 +110,14 @@ Model boundaries: Native complete ligation branch geometry/contiguous extension 
 The final region-level reference now retains the source bridge7 orientation: reverse complement of SID7 → three UMI positions → reverse complement of the Read 2 primer site. Its previous SID7 segment had the sense ordering-oligo value adjacent to a Read2rc site, disagreeing with the exact bridge7 local region already verified against Supplementary Table 5. This was a repository orientation error, not a publication discrepancy. Read 2 extends toward that region's 5′ end and reports the source SID7 value; the sample-index feature identity is unchanged, and no alternate/transformed source index was invented to preserve the old computed readout.
 
 The complete concatenated post-extension architecture and xGen PCR geometry remain explicitly unassigned. This implementation-only correction relies on the existing Table 5 source scope; no new original was investigated and no absence conclusion is made.
+
+## Local ligation junctions
+
+Figure 1b shows the insert after both ends are sealed, before phi29 extension.
+Supplementary Table 5 gives the identity of the 3′ terminal T on both set-1
+adapter arms. The product view pairs these bases with the opposed insert 3′ dA
+tails and marks each adapter 3′ to insert 5′ bond. The genomic duplex is
+symbolic. The bridge strands are shown in the adapter inventory, and their full
+three-dimensional arrangement is outside this junction view. The complete
+post-extension chain boundaries and ordered xGen 1077677 primer sequences
+remain open.
