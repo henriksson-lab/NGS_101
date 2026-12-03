@@ -11,6 +11,16 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
+def released_library_input():
+    sc=Scene()
+    sc.strand('genomic fragment', [
+        Segment('captured genomic DNA', '[released genomic DNA]', placeholder=True)
+    ], label='Selected DNA fragment class for library preparation')
+    sc.strand('companion material', [
+        Segment('release companions', '[RNA, probe and other release companions]', placeholder=True)
+    ], label='Separate material with unresolved recovery')
+    return sc
+
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
     kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
@@ -83,7 +93,7 @@ def protocol_graph():
     beads=g.input('capture_beads','SourcestreptavidincoatedbeadsforbiotinRNAprobecomplexes',K.SELECTION);yes=g.product('bound','Sourceprobe-boundRNA/chromatinDNA/proteinbeadpreparation',K.MOLECULAR);no=g.product('capture_unbound','Physicallyseparatedunboundcapturecompanion, sourceexactfateunassigned',K.MOLECULAR)
     g.react('capture','Sourceprobecomplexstreptavidincapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(beads,R.SELECTION)),(yes,no));g.mark_terminal(Terminal(no.id,Disposition.UNRESOLVED,'Noidealpurity orsourceunstateddownstreamfate.'))
     x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation')
-    x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin')
+    x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin',state=released_library_input())
     x=op(g,'dna_library',x,'SourcestandardIlluminaDNA-librarypreparationincludingrequiredDNAsampleworkup; detailedSIunreviewed',reagent='ActualDNAisolation/endprep/adapter/PCR/indexgeometryunreviewed; noRNA-libraryorRAPRNA2014recipeborrowed')
     loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.MOLECULAR);rest=g.product('loading_remainder','UntransferredsourceDNA-librarypreparation, laterfateunassigned',K.MOLECULAR)
     g.react('loading','ActualsourceDNAsequencingcontribution afterrealDNA-libraryproducer',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UntransferredsourceDNAlibrary stock.'))

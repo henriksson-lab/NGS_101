@@ -1,4 +1,5 @@
 """nano-CUT&Tag molecular model from Bartosovic et al. Supplementary Table 1."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -26,7 +27,8 @@ SUMMARY = ("Nanobody–Tn5 fusions first transfer a target-specific MeA adapter.
            "and BcdC to H3K27me3; this graph follows the BcdB/H3K27ac arm.")
 CAVEAT = ("The target-specific adapters and Tn5 loading geometry are source-defined. "
           "The linked 10x ATAC v1.1 guide prints gel-bead and SI-PCR oligo "
-          "scaffolds; the 16-nt cell barcode and 8-nt sample index vary.")
+          "scaffolds. The end-competent PCR duplex is an inferred class after the second transfer. "
+          "The 16-nt cell barcode and 8-nt sample index vary.")
 
 OUTER = "TCCACGC"
 BARCODE_A = "TATAGCCT"
@@ -63,10 +65,13 @@ def si_pcr_reverse():
 def pcr_geometry():
     # Appendix A1 gives only 15 template-matching bases on the reverse primer;
     # its P7 and N8 index are a 5′ tail rather than extra template pairing.
+    template = Construct([replace(part, inferred=True) for part in PRE_PCR],
+                         name="INFERRED end-competent nano-CT duplex")
     return PCRGeometry.exact(
-        PRE_PCR, PCRPrimer("SI-PCR Primer B", SI_PCR_FORWARD),
+        template, PCRPrimer("SI-PCR Primer B", SI_PCR_FORWARD),
         PCRPrimer("Single Index N reverse primer", si_pcr_reverse().top(), anneal_nt=15),
-        statement=ATAC_GUIDE + "; Nano-CT Methods, Single-cell indexing and library prep")
+        statement=ATAC_GUIDE + "; Nano-CT Methods, Single-cell indexing and library prep. "
+                  "INFERRED end-competent PCR class; the precise timing of end completion remains unresolved.")
 
 
 def modality_feature():
@@ -107,6 +112,13 @@ PRE_PCR = Construct([
     seg("MeB mosaic end reverse complement", nx.ME_RC, "me"),
     seg("S7 reverse complement", nx.S7_RC, "s7"),
 ], name="twice-tagmented nano-CT molecule before SI-PCR")
+
+def second_tagmentation_mixture():
+    return molecule("Second-tagmentation DNA mixture", (
+        role("cell-barcoded MeA-bearing DNA"),
+        role("MeB-compatible end; precise strand and gap state unresolved"),
+    ))
+
 
 FINAL_LIBRARY = Construct([
     seg("P5", il.P5, "p5"),
@@ -187,8 +199,10 @@ def workflow():
             loaded(meb_parts(), "MeB mosaic end", "MeB-only Tn5").rows(),
             name="MeB-only transposome")
     w.react("Tagment the linear products with MeB-only Tn5",
-            Scene.duplex(list(PRE_PCR), label="twice-tagmented nano-CT template").rows(),
-            name="PCR-ready nano-CT molecule")
+            second_tagmentation_mixture().rows(),
+            name="Twice-tagmented DNA mixture",
+            note="The second transfer produces a DNA mixture. The duplex used to calculate PCR sites "
+                 "represents the end-competent class after end completion.")
     geometry = pcr_geometry()
     w.pcr("Amplify with the 10x scATAC SI-PCR reagents", geometry,
           Scene.duplex(list(FINAL_LIBRARY), label="nano-CT sequencing library").rows(),
@@ -273,19 +287,17 @@ def protocol_graph():
                               state=loaded(meb_parts(), "MeB mosaic end", "MeB-only Tn5"))
     standard_tn5 = graph.input("standard_tn5", "standard Tn5 transposase",
                                MaterialKind.CATALYST)
-    twice_tagged = graph.product("twice_tagged", PRE_PCR.name,
-                                 MaterialKind.MOLECULAR, state=PRE_PCR)
-    second_waste = graph.product("meb_tn5_waste", "non-amplifiable second-tagmentation products",
-                                 MaterialKind.WASTE)
+    mixture = second_tagmentation_mixture()
+    twice_tagged = graph.product("twice_tagged", "Second-tagmentation DNA with unassigned companion classes",
+                                 MaterialKind.MOLECULAR, state=mixture)
     graph.react("meb_tagment", "Install the opposite MeB end on linear products",
                 StepKind.TAGMENTATION,
                 ((recovered, InputRole.TEMPLATE), (meb_adapter, InputRole.STRUCTURAL),
-                 (standard_tn5, InputRole.CATALYST)), (twice_tagged, second_waste))
-    graph.discard(second_waste, "does not retain the MeA/MeB PCR-ready configuration")
+                 (standard_tn5, InputRole.CATALYST)), (twice_tagged,))
     zymo = graph.input("zymo_dcc5", "Zymo DNA Clean & Concentrator-5", MaterialKind.SELECTION,
                        source=SOURCE)
     pcr_template = graph.product("purified_twice_tagged", "column-purified twice-tagmented DNA",
-                                 MaterialKind.MOLECULAR, state=PRE_PCR)
+                                 MaterialKind.MOLECULAR, state=mixture)
     zymo_waste = graph.product("zymo_flowthrough", "Tn5 reaction components and column washes",
                                MaterialKind.WASTE)
     graph.react("zymo_cleanup", "Purify the second-tagmentation reaction on a Zymo column",
@@ -327,6 +339,20 @@ def protocol_graph():
         "zymo_cleanup", "si_pcr_forward", "si_pcr_reverse", "pcr_polymerase",
         "library_pcr", "double_sided_spri", "double_sided_spri_cleanup",
         "size_selected_library"), SOURCE)
+    graph.annotate(SourceDiscrepancy(
+        target="library_pcr", title="Published and detailed PCR programs differ",
+        claims=(
+            SourceClaim("Published Methods, Single-cell indexing and library prep; "
+                        "linked CG000209 Rev F Step 4.1",
+                        "The listed program starts with 98 °C for 45 s. The article reports 11–15 cycles."),
+            SourceClaim("Author protocols.io v2, step 53",
+                        "The program starts with 72 °C for 5 min before 98 °C and gives 13 cycles.")),
+        model_choice="The graph follows the published 11–15-cycle route. The PCR geometry shows the "
+                     "inferred class whose two ends are competent to bind the primers.",
+        evidence="The vendor guide and paper list the same initial denaturation. "
+                 "The later detailed author protocol prints an additional initial hold.",
+        uncertainty="The figure leaves the exact time and molecular route of post-MeB end completion unassigned.",
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
     graph.annotate(SourceDiscrepancy(
         target="loaded_mea", title="Corrected MeA barcode-adapter sequence",
         claims=(

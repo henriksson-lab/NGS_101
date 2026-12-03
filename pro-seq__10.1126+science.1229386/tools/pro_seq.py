@@ -9,8 +9,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            StepKind, Terminal)
 
 TITLE = "PRO-seq — precision nuclear run-on sequencing"
 NOTES = "01_pro-seq.html"
@@ -234,10 +234,35 @@ def protocol_graph():
     geometry=PCRGeometry.exact(
         _pre_pcr_template(),PCRPrimer("RP1",RP1),PCRPrimer("RPI-n",RPI),
         statement="Original 2013 SOM prints RP1; later 2016 Table 1 prints the RPI-n comparator family and their opposing sites.")
-    graph.react("library_pcr","INFERRED — 12-18-cycle PCR (trial PCR sets cycles) with excess RP1 and later RPI-n comparator",StepKind.PCR,
-                ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
-                 (rpi,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
-                (library,),geometry=geometry)
+    trial = graph.product("trial_cdna", "Withdrawn trial-PCR cDNA", MaterialKind.MOLECULAR,
+                          state=cdna.state)
+    production = graph.product("production_cdna", "Remaining library cDNA", MaterialKind.MOLECULAR,
+                               state=cdna.state)
+    graph.react("split_trial", "Withdraw a portion of the RT product for trial amplification",
+                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (trial, production))
+    trial_forward = graph.input("trial_forward", "Trial PCR first primer; exact order unassigned",
+                                MaterialKind.OLIGO)
+    trial_reverse = graph.input("trial_reverse", "Trial PCR second primer; exact order unassigned",
+                                MaterialKind.OLIGO)
+    trial_mix = graph.input("trial_mix", "Trial amplification mix; recipe unassigned",
+                            MaterialKind.CATALYST)
+    assay = graph.product("trial_product", "Trial reaction products", MaterialKind.QC)
+    cycles = graph.product("cycle_decision", "Production cycle decision from trial amplification",
+                           MaterialKind.CONDITION)
+    graph.react("trial_pcr", "Determine suitable library PCR cycles in the withdrawn aliquot",
+                StepKind.PCR,
+                ((trial, InputRole.TEMPLATE), (trial_forward, InputRole.STRUCTURAL),
+                 (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
+                (assay, cycles), geometry=PCRGeometry.unavailable(
+                    trial.state, reason="The original specifies trial amplifications on a portion "
+                                        "of the RT product. Trial-specific reagent orders and "
+                                        "occupied footprints remain unresolved."))
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Trial products stay separate."))
+    graph.react("library_pcr", "INFERRED — 12–18-cycle library PCR with excess RP1 and later RPI-n comparator",
+                StepKind.PCR,
+                ((production, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
+                 (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
+                 (cycles, InputRole.CONDITION)), (library,), geometry=geometry)
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)
     selected = graph.product('page_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
     excluded = graph.product('page_excluded', 'material outside excised library band', MaterialKind.WASTE)
@@ -250,5 +275,6 @@ def protocol_graph():
         "ligase3","ligate_vra3","streptavidin","capture","end_repair_enzymes",
         "repair_five_prime","vra5","ligase5","ligate_vra5","rp1",
         "reverse_transcriptase","reverse_transcribe","rpi","pcr_polymerase",
+        "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr",
         "library_pcr","library", "rna_extraction","fragment_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library"),SOURCE)
     return graph.require_publishable()

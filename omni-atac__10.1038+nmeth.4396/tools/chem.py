@@ -139,23 +139,41 @@ def protocol_graph():
                  (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."))
-    qPCR = graph.input("qpcr_rule", "aliquot-qPCR cycle-selection rule",
-                       MaterialKind.CONDITION)
     remainder = graph.product("preamp_remainder", "remaining 45 µl pre-amplified reaction",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    qc = graph.product("qpcr_aliquot", "consumed 5-µl SYBR qPCR aliquot", MaterialKind.QC)
-    graph.react("choose_cycles", "Use aliquot qPCR to choose the additional cycles",
-                StepKind.SAMPLING,
-                ((preamp, InputRole.TEMPLATE), (qPCR, InputRole.CONDITION)),
-                (remainder, qc), changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC))
-    # Supplementary Protocol 1, Final amplification and cleanup: the remaining 45 ul
-    # returns to the cycler with no added reagents, then a second Zymo DCC-5 column.
-    extra_cycles = graph.input("extra_cycles", "qPCR-chosen additional cycles, no added reagents",
-                               MaterialKind.CONDITION)
+    qc_template = graph.product("qpcr_aliquot", "5 µl aliquot of the pre-amplified reaction",
+                                MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("split_qpcr", "Reserve a 5 µl aliquot for analytical qPCR", StepKind.SPLIT,
+                ((preamp, InputRole.TEMPLATE),), (remainder, qc_template))
+    qpcr_ad1 = graph.input("qpcr_ad1", "Analytical Ad1 addition", MaterialKind.OLIGO,
+                           state=ad1.state, inferred=True)
+    qpcr_ad2 = graph.input("qpcr_ad2", "Analytical Ad2 addition", MaterialKind.OLIGO,
+                           state=ad2.state, inferred=True)
+    qpcr_polymerase = graph.input("qpcr_polymerase", "Analytical NEBNext 2× Master Mix",
+                                  MaterialKind.CATALYST)
+    qpcr_dye = graph.input("qpcr_dye", "Analytical SYBR Green and water",
+                           MaterialKind.CONDITION)
+    qc = graph.product("qpcr_product", "Amplified analytical aliquot retained for fluorescence QC",
+                       MaterialKind.QC, state=FINAL_LIBRARY)
+    extra_cycles = graph.product("extra_cycles",
+                                 "Additional cycle decision calculated from the analytical qPCR profile",
+                                 MaterialKind.CONDITION)
+    graph.react("choose_cycles", "Amplify the separate SYBR aliquot and interpret its fluorescence profile",
+                StepKind.PCR,
+                ((qc_template, InputRole.TEMPLATE), (qpcr_ad1, InputRole.STRUCTURAL),
+                 (qpcr_ad2, InputRole.STRUCTURAL), (qpcr_polymerase, InputRole.CATALYST),
+                 (qpcr_dye, InputRole.CONDITION)), (qc, extra_cycles),
+                geometry=PCRGeometry.exact(qc_template.state, PCRPrimer("Ad1", forward),
+                                           PCRPrimer("Ad2", reverse),
+                    statement="Supplementary Protocol 1 specifies separate analytical Ad1 and Ad2 additions. "
+                              "Both primer-family sites are computed on the pre-amplified aliquot."))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+                                 "The aliquot's fluorescent DNA stays in the analytical branch."))
+    # Supplementary Protocol 1 returns the remaining 45 µl to the cycler with
+    # its original reagent allocations when the fluorescence decision requires more cycles.
     amplified = graph.product("amplified", "final-amplified ATAC library",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("final_amplify", "Run the qPCR-chosen additional cycles", StepKind.PCR,
+    graph.react("final_amplify", "Resume amplification if qPCR indicates additional cycles", StepKind.PCR,
                 ((remainder, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
                  (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (extra_cycles, InputRole.CONDITION)),
@@ -190,7 +208,8 @@ def protocol_graph():
     graph.declare_reviewed_scope([
         "cells", "permeabilization_mix", "permeabilize", "tde1_adapter", "tn5",
         "transposition_mix", "tagment", "cleanup_beads", "cleanup", "ad1_primer", "ad2_primer",
-        "polymerase", "gap_fill", "pre_amplify", "qpcr_rule", "choose_cycles", "library",
+        "polymerase", "gap_fill", "pre_amplify", "split_qpcr", "qpcr_ad1", "qpcr_ad2",
+        "qpcr_polymerase", "qpcr_dye", "choose_cycles", "library",
         "preamp_remainder", "extra_cycles", "amplified", "final_amplify",
         "final_column", "final_column_waste", "final_cleanup", "page_gel",
         "size_selected", "excess_primers", "page_select"], source)

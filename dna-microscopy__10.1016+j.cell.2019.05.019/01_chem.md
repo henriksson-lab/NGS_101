@@ -24,3 +24,5 @@ The operational source is the [published Cell article](https://www.cell.com/cell
 
 
 The main explicitly adapts overlap-extension/interference strategy from Turchaninova et al.2013, **Pairing of T-cell receptor chains via emulsion PCR** (10.1002/eji.201343453), and hydrogel amplification from Xu et al.2016, **Virtual microfluidics for digital quantification and single-cell sequencing** (10.1038/nmeth.3955). These are scoped component-adaptation candidates supported by the current main, not whole-recipe inheritance. Those directly cited originals remain deferred. The main gaps in the molecular model are complete transcript and stagger coordinates, the final reverse indexing primer, and the exact sample-specific read boundaries.
+
+🟡 The final indexing PCR shows the 17-base terminal contact of for-ill-sbs3 on the recovered SBS3LC-bearing duplex. The opposite SBS12 region is marked for rev-ill-X. Table S2 prints the full recovery primer rev-ill-214, while the final sample-specific reverse oligo is a separate reagent. Its complete order and selected i388 bases remain unresolved in this schematic.

@@ -184,7 +184,7 @@
       "pass_1": {
         "reviewer": "rna_round12_reader",
         "date": "2026-10-29",
-        "locations": "Identity/overview52\u201366; Methods124\u2013144, long-read172\u2013192 and single-cell202; eCLIP140 read only to exclude comparator recipe",
+        "locations": "Identity/overview52–66; Methods124–144, long-read172–192 and single-cell202; eCLIP140 read only to exclude comparator recipe",
         "finding": "Source-qualified positive chemistry/identity reading; scope and version limitations in note. No source-absence conclusion."
       },
       "pass_2": null,
@@ -383,6 +383,14 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "DART-seq enzyme-construct predecessor cited in original introduction/Methods; direct predecessor not reread; no whole-library inheritance"
+    },
+    {
+      "id": "pacbio_isoseq_express_v02",
+      "role": "vendor",
+      "locator": "https://pacbio.cn/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "PN 101-763-800 Version 02 (October 2019), workflow p. 2, RT and template switching p. 4, cDNA amplification p. 5, and barcoded examples appendix 2. Vendor-domain copy read via indexed PDF view. Exact lot and physical sequence beyond study primer arms remain unresolved."
     }
   ],
   "linked_information": {
@@ -390,7 +398,7 @@
     "pass_1": {
       "reviewer": "rna_round12_reader",
       "date": "2026-10-29",
-      "locations": "Identity/overview52\u201366; Methods124\u2013144, long-read172\u2013192 and single-cell202; eCLIP140 read only to exclude comparator recipe; TableS11 header and cloning/capture insertion primer rows; these are source expression-construct oligos, not generic NGS library primers; Rendered-document OCR opening identity/date/reporting-scope only; no molecular facts assigned from unchecked OCR",
+      "locations": "Identity/overview52–66; Methods124–144, long-read172–192 and single-cell202; eCLIP140 read only to exclude comparator recipe; TableS11 header and cloning/capture insertion primer rows; these are source expression-construct oligos, not generic NGS library primers; Rendered-document OCR opening identity/date/reporting-scope only; no molecular facts assigned from unchecked OCR",
       "finding": "Capped source pass; actual directly linked pending originals enumerated. No recursive linked-source reading or independent absence audit."
     },
     "pass_2": null
@@ -402,7 +410,7 @@
       "scope": "Defining final published full Methods/source-version applicability remains unreviewed"
     },
     {
-      "locator": "AssociatedMethods136/174\u2013202 named vendor originals",
+      "locator": "AssociatedMethods136/174–202 named vendor originals",
       "scope": "Historical TruSeqStrandedmRNA,KAPARiboErase,NEBE7490L,SQK-DCS109,IsoSeqExpress,SMRTbell2.0/BarcodedOverhangAdapterKit and Chromium3primev3 originals unreviewed at cap"
     },
     {
@@ -421,15 +429,29 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Defining article and chemical SI first; max10min/3originals, no recursive chase.",
-      "locations": "Identity/overview52\u201366; Methods124\u2013144, long-read172\u2013192 and single-cell202; eCLIP140 read only to exclude comparator recipe; TableS11 header and cloning/capture insertion primer rows; these are source expression-construct oligos, not generic NGS library primers; Rendered-document OCR opening identity/date/reporting-scope only; no molecular facts assigned from unchecked OCR",
+      "locations": "Identity/overview52–66; Methods124–144, long-read172–192 and single-cell202; eCLIP140 read only to exclude comparator recipe; TableS11 header and cloning/capture insertion primer rows; these are source expression-construct oligos, not generic NGS library primers; Rendered-document OCR opening identity/date/reporting-scope only; no molecular facts assigned from unchecked OCR",
       "findings": "Physical RNA/modified residues versus complementary DNA/readout kept distinct; source-known operations reach acquisition with unresolved geometry.",
       "deferred": [
         "https://www.nature.com/articles/s41592-021-01128-0",
-        "AssociatedMethods136/174\u2013202 named vendor originals",
+        "AssociatedMethods136/174–202 named vendor originals",
         "https://doi.org/10.1038/s41592-019-0570-0"
       ],
       "oligo_scraper": "Mandatory actual-bundle scraper; original pointer contexts inspected. STAMP five large skipped files are unreviewed; no absence conclusion.",
       "verification": "27 local behavior/source-transcription checks pass across3models (RNA Tagging8,LASER11,STAMP8); sourceguard5checked0failed0bundlesskipped3inputswithoutexactstates3graphs; chemistry35unresolved0contradictory. Notes-only, no preview or full endpoint/source/readout promotion."
+    },
+    {
+      "round": "2026-12-03-pcr-fallback-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Generic PacBio Iso-Seq Express cDNA PCR in the associated STAMP manuscript.",
+      "locations": "PMC8148648 Methods 184–192 and PacBio PN 101-763-800 v02 pp. 2, 4–5 and appendix 2.",
+      "findings": "Both study-specific unbarcoded primers retained. Candidate first-strand cDNA and first copied duplex give both computed primer sites within the same physical PCR. Vendor barcoded reverse examples show an additional terminal T versus the 21-base study order; local model keeps the study order.",
+      "deferred": [
+        "Final article body, physical terminal context outside the primer sites, study sample barcode assignments and complete SMRTbell preparation."
+      ],
+      "oligo_scraper": "Ran cached bundle and verified both source orders and the distinct vendor example in the original.",
+      "verification": "12 focused checks, zero pairing lint errors, source review schema and diff check passed."
     }
   ],
   "unlinked_page_adjudication": {
@@ -441,7 +463,7 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_PMC8148648.xml.txt",
         "version": "Associated accepted manuscript, not final VOR; no whole-version equivalence established",
-        "sections": "Identity1\u201327; Methods124\u2013144,172\u2013202",
+        "sections": "Identity1–27; Methods124–144,172–202",
         "scope": "Actual selected method branches and named historical preparation interfaces; no comparator workflow inherited."
       }
     ],

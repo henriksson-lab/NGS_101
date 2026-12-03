@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from assembly_geometry import OverlapExtension
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from seqprimers import TRUSEQ, locate
 from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as K, MolecularRelation, ProtocolGraph,
@@ -55,11 +55,11 @@ def pcr_inputs(graph, key, primers):
     return (*((primer, R.STRUCTURAL) for primer in stocks), (enzyme, R.CATALYST))
 
 
-def pcr(graph, key, material, label, primers, product_state):
+def pcr(graph, key, material, label, primers, product_state, geometry=None):
     inputs = pcr_inputs(graph, key, primers)
     product = graph.product(key + '_product', 'Amplified DNA with PCR mixture', K.MOLECULAR,
                             state=product_state)
-    geometry = PCRGeometry.unavailable(
+    geometry = geometry or PCRGeometry.unavailable(
         unknown('Partial source molecule'),
         reason='The figure omits portions of the transcript and stagger regions, so full '
                'operational primer placement and product lengths are unresolved.',
@@ -288,6 +288,21 @@ def overlap_scene(*, annealed, geometry=None):
     return scene
 
 
+def barcoding_geometry():
+    recovered = library_scene("recovered")
+    template = Construct(recovered.strands["concatemer"].segs,
+                         name="Recovered concatemer duplex")
+    ordered = P5[:-4] + TRUSEQ_READ1
+    anneal_nt = next(length for length in range(len(SBS3LC), 0, -1)
+                     if SBS3LC.endswith(ordered[-length:]))
+    return PCRGeometry.regional(
+        template, PCRPrimer("for-ill-sbs3", ordered, anneal_nt),
+        reverse_pool="rev-ill-X", reverse_region="SBS12 site",
+        statement="The terminal for-ill-sbs3 interval pairs to the recovered "
+                  "SBS3LC copy. STAR Methods identifies SBS12 beside the "
+                  "rev-ill-X index, but Table S2 does not print that full order.")
+
+
 def library_scene(stage, joined=None):
     sample_marker = Segment('Sample index', 'N' * INDEX_CYCLES,
                             placeholder=True, feature=SAMPLE_INDEX)
@@ -413,7 +428,7 @@ def protocol_graph():
     indexed = pcr(graph, 'barcode_pcr', pcr_input, 'Amplify with the final adapters and sample index', (
         ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
         ('rev-ill-X', unknown('Sample-specific 8-nt index and full primer unresolved')),
-    ), library_scene('indexed'))
+    ), library_scene('indexed'), geometry=barcoding_geometry())
     recovered = cleanup(graph, 'ampure_final', indexed, 'Clean up the final library at 0.7× AMPure XP')
     return finish(graph, recovered)
 
@@ -515,7 +530,8 @@ def molecular_walkthrough(graph):
             '20 cycles of 95°C for 30 s and 68°C for 2 min, then hold at 4°C. The interference '
             'oligos suppress formation of new joins during this PCR. Clean up at 0.65× AMPure XP '
             'and elute in 40 µl 10 mM Tris-HCl pH 8.')
-    advance('Add the final sequencing ends and sample index', library_scene('indexed'),
+    workflow.pcr('Add the final sequencing ends and sample index', barcoding_geometry(),
+                 library_scene('indexed').rows(), note=
             'Transfer 10 µl of that 40 µl eluate. PCR with for-ill-sbs3 and the sample-indexed '
             'rev-ill-X (300 nM each), 0.02 U/µl Platinum Taq HiFi, 1× buffer, 2 mM MgSO₄ and '
             '200 µM dNTP. Heat at 95°C for 2 min. Run five cycles of 95°C for 30 s, 58°C for '

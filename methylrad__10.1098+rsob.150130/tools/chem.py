@@ -91,9 +91,9 @@ def protocol_graph():
         return g.input(key, label, kind, **kw), role
     def condition(key, label):
         return stock(key, label, K.CONDITION, R.CONDITION)
-    def operate(key, label, kind, extra=(), *, reason=None, geometry=None):
+    def operate(key, label, kind, extra=(), *, reason=None, geometry=None, state=None):
         nonlocal x
-        y = g.product(key + '_product', label + '; occupied substrates/products and yield unassembled', K.MOLECULAR)
+        y = g.product(key + '_product', label + '; occupied substrates/products and yield unassembled', K.MOLECULAR, state=state)
         kw = {}
         if kind == S.MAGIC:
             kw['reason'] = reason or ('Positive published operation; complete occupied molecular products, '
@@ -106,8 +106,8 @@ def protocol_graph():
         x = y
     def split(key, selected, remainder, *, qc=False):
         nonlocal x
-        y = g.product(key + '_selected', selected, K.QC if qc else K.MOLECULAR)
-        r = g.product(key + '_remainder', remainder, K.MOLECULAR)
+        y = g.product(key + '_selected', selected, K.QC if qc else K.MOLECULAR, state=x.state)
+        r = g.product(key + '_remainder', remainder, K.MOLECULAR, state=x.state)
         g.react(key, selected, S.SPLIT, ((x, R.TEMPLATE),), (y, r))
         if qc:
             g.mark_terminal(Terminal(y.id, D.QC, 'Actual analytical material excluded from production.'))
@@ -117,7 +117,7 @@ def protocol_graph():
             x = y
     def cleanup(key, label, extra=()):
         nonlocal x
-        y = g.product(key + '_retained', label + ': actual retained fraction; recovery/carryover unassigned', K.MOLECULAR)
+        y = g.product(key + '_retained', label + ': actual retained fraction; recovery/carryover unassigned', K.MOLECULAR, state=x.state)
         waste = g.product(key + '_waste', 'Actual separated workup fractions', K.WASTE)
         g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), condition(key + '_condition', label)) + tuple(extra), (y, waste))
         g.discard(waste, 'Source workup fractions excluded without a claim of perfect molecular selection.')
@@ -130,8 +130,8 @@ def protocol_graph():
                     stock(key + '_forward', first + ': source0.2uM primer', K.OLIGO, R.STRUCTURAL, state=primer_scene(first)),
                     stock(key + '_reverse', second + ': source0.2uM primer', K.OLIGO, R.STRUCTURAL, state=primer_scene(second)),
                     condition(key + '_programme', programme))
-        operate(key, label, S.MAGIC, supplies,
-                reason='Source-positive PCR and whole primer envelopes known; occupied genomic templates, exact junctions/ends and whole products unassembled. No source-external library constructor.')
+        product, geometry = reference('pcr1' if key == 'pcr1' else 'indexed')
+        operate(key, label, S.PCR, supplies, geometry=geometry, state=product)
 
     split('dna_allocation', 'Actual DNA aliquot for15ul digest; mass within source1–200ng range unassigned',
           'Untransferred extracted genomic DNA stock')
@@ -250,14 +250,14 @@ def walkthrough():
     add('3 · Cohesive adapter ligation at 4°C for 6–12 h',ligated,
         'INFERRED — reference orientation only; exact sealed strands unassembled',
         'The source master names 0.2 µM each adapter, 1 mM ATP and 800 U T4 DNA ligase; master-versus-final concentration wording is not normalized here. Differently adapted fragments support the reference below; same-adapter, unligated and other species are not asserted absent. The publication’s 5′ versus 3′ overhang wording conflict remains explicit below.')
-    add('4 · P1/P2 PCR: select 7 µl ligation product; 16–22 cycles',reference_scene('pcr1'),
-        'INFERRED — conditional bounded tag class after both adapter ends are copied',
+    w.pcr('4 · P1/P2 PCR: select 7 µl ligation product; 16–22 cycles', reference('pcr1')[1],
+        reference_scene('pcr1').rows(), name='INFERRED — conditional tag class after both ends are copied', note=
         'Each 20 µl reaction uses 0.2 µM each P1/P2, 0.3 mM dNTPs, 1× Phusion HF buffer and 0.4 U Phusion. Source cycling: 98°C5 s / 60°C20 s / 72°C10 s; 72°C5 min final. P1 and P2 bind the adapter-derived arms rather than the genomic tag. Both footprints are computed for this conditional reference; they do not establish the occupied source ligation products.')
     add('5 · Excise the approximately 100 bp band from 8% PAGE',reference_scene('pcr1'),
         'INFERRED — selected first-PCR reference retained through physical size selection',
         'Diffuse gel-recovered DNA in nuclease-free water for 6–12 h at 4°C. This is a physical size-selection/recovery step; it adds no new sequence, does not identify each genomic tag and does not guarantee complete removal of all off-products.')
-    add('6 · Select 25 ng; P3/index PCR for 5–7 cycles',reference_scene('indexed'),
-        'INFERRED — source primer-derived P5 / sample-index / P7 reference',
+    w.pcr('6 · Select 25 ng; P3/index PCR for 5–7 cycles', reference('indexed')[1],
+        reference_scene('indexed').rows(), name='INFERRED — source primer-derived P5 / index / P7 reference', note=
         'Use a 20 µl reaction with 0.2 µM each P3/index primer and the same Phusion/dNTP/buffer recipe and cycle profile. P3 extends the Read1 side to P5; the index primer contributes P7 and six selected sample-index bases before its 3′Read2-binding portion. Their copied opposite strand is derived by complementing the actual primer components. The particular sample index is not assigned.')
     add('7 · QIAquick purify, pool selected indexed contributions and load',reference_scene('indexed'),
         'INFERRED — same reference class; stock and pool fractions remain distinct',

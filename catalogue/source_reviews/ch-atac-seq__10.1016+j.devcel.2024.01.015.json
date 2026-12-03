@@ -267,6 +267,19 @@
         "MGI selected circle strand/junction and DNB structure"
       ],
       "verification": "5 source-boundary checks pass; references build with enforced contributions; pairing0; source guard no failures."
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Capped local repair of generic mammalian chromatin library PCR geometry. No public sequencing reads sampled.",
+      "locations": "Published STAR Methods mmc3 pp e4\u2013e5 (lines 1849\u20131863), Fig. 1 caption and HEK293T/NIH3T3 benchmark; authentic published Supplementary Table 1 common oligos, 768 HY rows and 96 MGI P7 family including selected P5/P7 rows, original workbook cache identified by manifest.",
+      "findings": "Published well-local fill/ligation precedes lysis and PCR. The actual PCR input now carries the conditional filled mixed-end molecule, propagated through the non-DNA-changing lysis step. Both exact primer footprints and unpaired MGI/index tails are checked on that actual precursor rather than on the final indexed molecule. The existing conditional endpoint is reproduced by applying primer contributions to the precursor.",
+      "deferred": [
+        "Exact initial Tn5/HY gap/nick and unproductive classes, actual primer member assignments across wells, physical MGI circularization/readout, and existing source discrepancies remain open"
+      ],
+      "oligo_scraper": "Bundle scrape ran (48 collapsed hits in four representations). Relevant printed oligo components verified against the actual Supplementary Table 1 workbook."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",

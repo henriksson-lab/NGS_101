@@ -379,6 +379,20 @@
       ],
       "verification": "local suite4/4 including2 direct-original family checks; page build; chemistry8steps0established2conditional8unresolved0contradictory; source guard0failed2 cross-bundle exemptions backed by source suite; pairing0 problems",
       "oligo_scraper": "Full protocol bundles scraped; Fast-ATAC cited CurrentProtocols and Nature14590 predecessor bundles also scraped before inspecting their originals. Drawn upstream pages were not evidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Separate qPCR and continuation PCR",
+      "locations": "Defining Fast-ATAC sequencing Methods line 196; cited Current Protocols original lines 119–164; cited Nature 2015 MOESM36 lines 6 and 99",
+      "findings": "Model physical aliquoting and the separate analytical PCR with the source primer families. Production PCR amplifies copies from the remaining reaction.",
+      "deferred": [
+        "Exact study-specific primer indexes and aliquot molecular composition"
+      ],
+      "verification": "4 checks including full cited primer families, page and pairing lint",
+      "oligo_scraper": "8 hits across defining originals; checked cited modified primers directly in the original workbook"
     }
   ]
 }

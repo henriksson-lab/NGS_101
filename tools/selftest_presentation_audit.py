@@ -35,6 +35,15 @@ c('Inline-hidden diagrams are separate from visible ones',measure('<div style="d
 c('Publication requires a sequence in a visible reaction step',has_sequence_step(visible),True)
 c('Final state cannot satisfy the publication check',has_sequence_step('<svg>'+row()+'</svg>'),False)
 c('Hidden sequence cannot satisfy the publication check',has_sequence_step(hidden),False)
+c('Inline-hidden SVG sequence spans cannot satisfy publication',
+  has_sequence_step(visible.replace('<tspan>', '<tspan style="display: none !important">')),False)
+c('SVG visibility attributes apply to sequence text',
+  has_sequence_step(visible.replace('class="chem-strand-text"', 'class="chem-strand-text" visibility="hidden"')),False)
+c('Hidden descendants of a visible sequence span do not supply bases',
+  has_sequence_step(visible.replace('ACGTACGT', '<tspan hidden>ACGTACGT</tspan>')),False)
+c('A hidden strand glyph cannot turn visible text into a rendered strand',
+  has_sequence_step(visible.replace('<polygon', '<polygon hidden')),False)
+
 c('A placeholder-only workflow cannot satisfy the publication check',
   has_sequence_step(workflow(('[unassembled product]',)*4)),False)
 c('A visible molecular walkthrough ranks ahead of a hidden one',priority(measure(visible))['score']<priority(measure(hidden))['score'],True)

@@ -488,3 +488,5 @@ Source-owned graph now declares partitioning, RT, template switching, recovery, 
 Bounded source scope: CG000108 Rev A technical note full text (188 lines), especially assay scheme lines24–37 and Fig.4 lines70–145; CG00052 Rev D cleanup/end-library sections (post-cDNA cleanup lines3390–3425, adapter ligation lines3979–4050). No accepted missing-information claim is added.
 
 Remaining work: Exact transcript-dependent fragmentation/end-preparation product states and molecular reaction relations remain unresolved; Later revisions and optional sequencing variants not re-read.
+
+Draw the representative barcode-bearing end-repaired duplex with opposing 3′ dA overhangs and retain it through size selection into adapter ligation. Actual fragment boundaries, 5′ phosphorylation and complete ligated mixture remain unresolved.

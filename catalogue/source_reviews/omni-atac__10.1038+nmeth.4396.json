@@ -198,6 +198,14 @@
         "locations": "Sheet title and column headers lines 1–4; 92 extracted lines total",
         "finding": "GWAS enrichment statistics, not library chemistry."
       }
+    },
+    {
+      "id": "buenrostro_2015_cycle_decision",
+      "role": "detailed_protocol",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/25559105/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Buenrostro et al. 2015, original Current Protocols sections 15–17 and Fig. 21.29.2A. Supplementary Protocol 1 delegates interpretation of the qPCR profile, and gives its own analytical reagent formulation."
     }
   ],
   "linked_information": {
@@ -257,6 +265,20 @@
       ],
       "verification": "local suite2/2 and full local graph pass; page build; chemistry9steps0established2conditional9unresolved0contradictory; source guard0failed (inferred primer references excluded); pairing0 problems",
       "oligo_scraper": "Full protocol bundles scraped; Fast-ATAC cited CurrentProtocols and Nature14590 predecessor bundles also scraped before inspecting their originals. Drawn upstream pages were not evidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Model the source analytical qPCR and the information it supplies to the continuing production library.",
+      "locations": "Published Omni-ATAC and MOESM3 Supplementary Protocol 1 pp. 2–3; explicitly cited Buenrostro et al. 2015 steps 15–17.",
+      "findings": "The physical 5 µl aliquot undergoes exact-geometry analytical PCR with its own primer, polymerase and fluorescent additions. QPCR output provides the additional-cycle decision to the retained 45 µl without any physical transfer from the analytical tube. The source-dependent zero-cycle case remains noted.",
+      "deferred": [
+        "Actual fluorescence traces, chosen specimen cycles and exact experiment index assignments."
+      ],
+      "oligo_scraper": "Ran complete Omni-ATAC bundle and used the original supplement to establish analytical topology.",
+      "verification": "Focused suite, source guard, page build, pairing lint, schema and diff check passed."
     }
   ]
 }

@@ -74,6 +74,20 @@
         "Exact MboI/sorting/39-base-prefix implementation, physical outer strands, META amplification and actual run geometry."
       ],
       "scope": "Primary-layer bounded check only; not a whole protocol review or an absence conclusion."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Historical META library stage order",
+      "locations": "Associated 2018 main article; 2019 Nature Structural & Molecular Biology author-hosted article, Methods WGA passage; 2021 STAR Protocols original, Before you begin and WGA",
+      "findings": "Historical cross-reference identifies three PCR rounds and two inter-round primer-removal stages. Actual tagged contact is the first PCR input; preserve unresolved binding registers for each round.",
+      "deferred": [
+        "Exact original 2018 supplemental methods, stage oligo orders and physical products"
+      ],
+      "verification": "102 local checks, schematic build and pairing; source oligo guard reports no exact input orders",
+      "oligo_scraper": "Zero extracted oligos in the cached defining bundle"
     }
   ]
 }

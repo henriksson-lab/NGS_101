@@ -122,16 +122,45 @@ def protocol_graph() -> ProtocolGraph:
         extended.state, PCRPrimer("Ad1_noMX", ATAC_AD1_NOMX),
         PCRPrimer("Ad2.1_TAAGGCGA", ATAC_AD2_1),
         statement="Supplementary Table 1 prints both amplification primers; their 3-prime mosaic-end regions face inward across the accessible-DNA insert.")
-    amplified = Material("amplified_library", "amplified indexed ATAC-seq library",
-                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=source)
-    graph.add_step(Step(
-        "indexed_pcr", "Indexed PCR: 5 cycles, qPCR-chosen extra cycles (10–12 total)",
-        StepKind.PCR,
-        (Input(extended.id, InputRole.TEMPLATE),
-         Input("ad1_nomx", InputRole.STRUCTURAL),
-         Input("ad2_indexed", InputRole.STRUCTURAL),
-         Input("extension_polymerase", InputRole.CATALYST)),
-        (amplified.id,), geometry=geometry, source=source), (amplified,))
+    preamp = graph.product("preamp", "Five-cycle indexed ATAC-seq product",
+                           MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("indexed_pcr", "Index and amplify for five cycles", StepKind.PCR,
+                ((extended.id, InputRole.TEMPLATE), ("ad1_nomx", InputRole.STRUCTURAL),
+                 ("ad2_indexed", InputRole.STRUCTURAL), ("extension_polymerase", InputRole.CATALYST)),
+                (preamp,), geometry=geometry, source=source)
+    aliquot = graph.product("qpcr_template", "Withdrawn analytical aliquot",
+                            MaterialKind.MOLECULAR, state=preamp.state)
+    remainder = graph.product("production_remainder", "Remaining 45 µl production reaction",
+                              MaterialKind.MOLECULAR, state=preamp.state)
+    graph.react("split_qpcr", "Withdraw the aliquot for a separate qPCR", StepKind.SPLIT,
+                ((preamp, InputRole.TEMPLATE),), (aliquot, remainder), source=source)
+
+    assay_ad1 = graph.input("qpcr_ad1", "Ad1 in the analytical PCR cocktail", MaterialKind.OLIGO,
+                            state=graph.materials["ad1_nomx"].state, inferred=True)
+    assay_ad2 = graph.input("qpcr_ad2", "Ad2 in the analytical PCR cocktail", MaterialKind.OLIGO,
+                            state=graph.materials["ad2_indexed"].state, inferred=True)
+    assay_mix = graph.input("qpcr_mix", "Analytical PCR cocktail", MaterialKind.CATALYST)
+    dye = graph.input("qpcr_dye", "SYBR Green in the analytical reaction", MaterialKind.CONDITION)
+    qc = graph.product("qpcr_product", "Amplified analytical DNA", MaterialKind.QC,
+                       state=aliquot.state)
+    decision = graph.product("cycle_decision", "Additional production cycles derived from fluorescence",
+                             MaterialKind.CONDITION)
+    later_geometry = PCRGeometry.exact(
+        preamp.state, PCRPrimer("Ad1_noMX", ATAC_AD1_NOMX),
+        PCRPrimer("Ad2.1_TAAGGCGA", ATAC_AD2_1),
+        statement="The already-indexed five-cycle product carries both matching primer sites.")
+    graph.react("measure_qpcr", "Run the analytical reaction for 20 cycles", StepKind.PCR,
+                ((aliquot, InputRole.TEMPLATE), (assay_ad1, InputRole.STRUCTURAL),
+                 (assay_ad2, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST),
+                 (dye, InputRole.CONDITION)), (qc, decision), geometry=later_geometry, source=source)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical DNA stays separate."))
+    amplified = graph.product("amplified_library", "Amplified indexed ATAC-seq library",
+                              MaterialKind.MOLECULAR, state=preamp.state)
+    graph.react("continue_pcr", "Complete the production PCR using the qPCR-derived cycle decision",
+                StepKind.PCR,
+                ((remainder, InputRole.TEMPLATE), ("ad1_nomx", InputRole.STRUCTURAL),
+                 ("ad2_indexed", InputRole.STRUCTURAL), ("extension_polymerase", InputRole.CATALYST),
+                 (decision, InputRole.CONDITION)), (amplified,), geometry=later_geometry, source=source)
     graph.add_input(Material("pcr_cleanup", "Qiagen PCR cleanup column", MaterialKind.SELECTION,
                              source=source))
     library = Material("atac_library", "indexed ATAC-seq library", MaterialKind.LIBRARY,
@@ -163,6 +192,13 @@ def protocol_graph() -> ProtocolGraph:
             ("ad1_primer_reagent", "ad1_nomx"),
             ("ad2_primer_reagent", "ad2_indexed"),
             ("indexed_pcr", "indexed_pcr"),
+            ("split_qpcr", "split_qpcr"),
+            ("analytical_ad1", "qpcr_ad1"),
+            ("analytical_ad2", "qpcr_ad2"),
+            ("analytical_mix", "qpcr_mix"),
+            ("analytical_dye", "qpcr_dye"),
+            ("analytical_pcr", "measure_qpcr"),
+            ("production_continuation", "continue_pcr"),
             ("pcr_cleanup_reagent", "pcr_cleanup"),
             ("library_cleanup", "purify_library"),
             ("paired_end_sequencing", "atac_library"))), source)

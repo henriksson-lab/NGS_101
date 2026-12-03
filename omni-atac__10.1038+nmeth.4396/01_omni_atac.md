@@ -91,3 +91,9 @@ Local declaration owns the original Ad1/Ad2 single-index reference, in-house Tn5
 Source scope: Corces2017 published PMC5623106 Sequencing lines261–272 and in-house transposase Methods lines307–313 plus AuthorContributions line898; published MOESM3 SupplementaryProtocol1 cleanup/preamp/qPCR/final amplification lines88–169; MOESM1 inspected for identity/figure context only and not used as oligo authority.
 
 Deferred: Exact in-house Tn5 loading oligos and study-specific index member remain unassigned; original Ad1/Ad2 reference does not verify those reagents; Cited Picelli2014 loading chemistry not re-read within this cap; Transposition/gap filling and full PCR product relations remain unresolved despite primer-site checks. This bounded check does not establish complete molecular validation or an accepted source-absence claim.
+
+### Analytical aliquot and continuation
+
+The 5 µl aliquot receives its own Ad1/Ad2, master mix and SYBR Green. The analytical PCR calculates primer binding on the already pre-amplified DNA and provides the fluorescence profile used to choose the production cycle count. The cited Buenrostro protocol describes the one-third maximum fluorescence rule. The retained 45 µl uses its original reagents and only returns to the cycler when additional cycles are needed.
+
+[Omni-ATAC Supplementary Protocol 1, p. 3](https://www.encodeproject.org/documents/802ec631-8a97-4b27-8a5a-916d4f49e1a6/%40%40download/attachment/Omni-ATAC-nmeth.4396-S3.pdf#page=3) · [Buenrostro et al., steps 15–17](https://pubmed.ncbi.nlm.nih.gov/25559105/)

@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4680569.1/PMC4680569.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain overview2.1/XML70, Fig1caption74/actualPDFp3, introduction60/2bRADancestry, Methods5.1\u20135.3/XML368\u2013382. XML/PDFsamepublishedwork, notAM.",
+      "inspection_scope": "Publishedmain overview2.1/XML70, Fig1caption74/actualPDFp3, introduction60/2bRADancestry, Methods5.1–5.3/XML368–382. XML/PDFsamepublishedwork, notAM.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4680569.1/rsob150130supp1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "ActualrenderedTableS5PDFp6 whole9uniqueorderingenvelopes/mod3Amine/indexX6; extractedrows362\u2013402 and supplementalfigure/table captions. Notmergedrowsfromscraper.",
+      "inspection_scope": "ActualrenderedTableS5PDFp6 whole9uniqueorderingenvelopes/mod3Amine/indexX6; extractedrows362–402 and supplementalfigure/table captions. Notmergedrowsfromscraper.",
       "pass_1": null,
       "pass_2": null
     },
@@ -61,7 +61,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Twoactualpublishedchemistryoriginals plusoneconservativelycountedincidentalresultsworkbookscraperidentity; nooriginalworkbookchemistryread. Sourceinvestigationclosedbeforeimplementation within10minutes; combinedpeeruses same2originals only.",
-      "locations": "PublishedmainXML60/70/74/368\u2013382/actualFig1PDFp3; publishedSI1actualS5PDFp6/extracted362\u2013402.",
+      "locations": "PublishedmainXML60/70/74/368–382/actualFig1PDFp3; publishedSI1actualS5PDFp6/extracted362–402.",
       "findings": "SourcepositiveFspEIstandardNNNNlibrary; all9uniquewholeorderingenvelopes/physical3Amine retained; knownterminalpairedcore/5NNNNadapterend contrasts publishedFig1caption3wording. Actual5of15ulQC/10ulmastercomponents/7ulPCR/gel/25ngindex/templateandpoolloadingfates; sourceSE36doesnotassignindexmask.",
       "deferred": [
         "Directlycited2bRAD predecessor10.1038/nmeth.2023 ordinaryunread; no inheritedrecipe orabsenceclaim.",
@@ -78,7 +78,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Publishedmain and actualpublishedSI only; <=10min source investigation. Standard NNNN preparation, no predecessor/vendor/results-workbook chemistry adoption.",
-      "locations": "Main PMC4680569 XML60/70/74/368\u2013382; actualrendered TableS5PDFp6 and extracted350\u2013410.",
+      "locations": "Main PMC4680569 XML60/70/74/368–382; actualrendered TableS5PDFp6 and extracted350–410.",
       "findings": "Positive main/s5SourceItems preserved and represented, literal independentlyreviewed operationalinventory. QCkindcorrected, sourcepolaritydifferencepublic, wholeproducts/primer/readlimitationsretained.",
       "deferred": [
         "2bRADpredecessor chemistry not inherited",
@@ -93,13 +93,27 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Positive-source presentation and conditional primer-reference follow-up; not full source/absence review",
-      "locations": "Published PMC4680569 XML70\u201374/368\u2013382; published rsob150130supp1 TableS5, rendered original PDFp6",
+      "locations": "Published PMC4680569 XML70–74/368–382; published rsob150130supp1 TableS5, rendered original PDFp6",
       "findings": "Eight visible steps plus exact source primer table. Conditional differently adapted32-nt tag reference checks both PCR footprints and preserves P5/Read1, genomic role, sample-index feature and opposite Read2/P7 contribution. Actual occupied products and end phosphorylation remain unassembled; published polarity discrepancy retained.",
       "oligo_scraper": "Mandatory bundle scraper rerun; concatenated sense/antisense hits rejected as oligo orders; original table rows and modification/index legend inspected.",
       "deferred": [
         "Occupied genomic cleavage/ligation distributions, end phosphorylation and sample-specific index assignment",
         "Loaded sequencing/index primers and cycle map beyond reported SE36."
       ]
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Standard library first and indexing PCR",
+      "locations": "Published Methods §5.2 and Supplementary Table S5 orders",
+      "findings": "Replace both generic PCR transitions with checked conditional binding geometry. Carry the representative P1/P2 duplex through the size-selection and aliquot steps into indexing.",
+      "deferred": [
+        "Exact cut and ligation products, complete sample index and acquired read registration"
+      ],
+      "verification": "26 checks, 4 source oligos, build and pairing",
+      "oligo_scraper": "15 hits across two cached files"
     }
   ],
   "linked_information": {
@@ -122,7 +136,7 @@
       "reviewer": "dna_independent_round41",
       "date": "2026-10-30",
       "scope": "SameTWOselectedactualchemistryoriginals only: publishedPMC4680569mainoverview70/Fig1caption74/Methods376 andoriginalFig1PDFp3; publishedSI1actualTableS5PDFp6 whole9orderingclasses. Noextraoriginals/retrieval orunselectedworkbookadoption.",
-      "findings": "Criticalsource/modelreviewCLOSED withoutmodelchanges. SourceNNNN5adapterend/local13bpScene pairing/physical3AminoC6blocker checkedagainstactualTableS5; main5overhangversuscaption3wordingretained withgenomicendsunassembled. Actual5of15ulanalyticalremoval\u219210ulactualcopresentligationmastercomponents\u21927ulPCR1\u2192gel/waterrecovery\u219225ngindexPCR\u2192selectedpool/loadingfates verified. SE36only; sourceX6sampleindexenvelopeunassignedacquisition/identity preserved. Independently27focusedPASS;guard4exact0failed0unassembled/0exempt;chemistry4narrowlocalduplexrelationsestablished/17unresolved0contradictory. Narrowimplementationrecheck, notabsencepass2/fullchemicalaudit."
+      "findings": "Criticalsource/modelreviewCLOSED withoutmodelchanges. SourceNNNN5adapterend/local13bpScene pairing/physical3AminoC6blocker checkedagainstactualTableS5; main5overhangversuscaption3wordingretained withgenomicendsunassembled. Actual5of15ulanalyticalremoval→10ulactualcopresentligationmastercomponents→7ulPCR1→gel/waterrecovery→25ngindexPCR→selectedpool/loadingfates verified. SE36only; sourceX6sampleindexenvelopeunassignedacquisition/identity preserved. Independently27focusedPASS;guard4exact0failed0unassembled/0exempt;chemistry4narrowlocalduplexrelationsestablished/17unresolved0contradictory. Narrowimplementationrecheck, notabsencepass2/fullchemicalaudit."
     }
   ],
   "publication_review": [
@@ -136,12 +150,12 @@
         {
           "original": "/husky/henriksson/NGS101_papers/sources/methylrad__10.1098+rsob.150130/rsob.150130_PMC4680569.xml",
           "identity": "Published OpenBiology DOI10.1098/rsob.150130 and printedtitle/header verified; manifest author_manuscript=False.",
-          "sections": "Header1\u20136,overview2.1/XML60\u201374 including5prime versusFigure1caption3prime overhang wording;Methods5.1\u20135.3/XML368\u2013382 input/digest/QC/master/PCR/gel/index/SE36. No otheroriginal read."
+          "sections": "Header1–6,overview2.1/XML60–74 including5prime versusFigure1caption3prime overhang wording;Methods5.1–5.3/XML368–382 input/digest/QC/master/PCR/gel/index/SE36. No otheroriginal read."
         },
         {
           "original": "/husky/henriksson/NGS101_papers/sources/methylrad__10.1098+rsob.150130/rsob.150130_supp_rsob150130supp1.pdf",
           "identity": "Published associatedSI actualTableS5/p6, manifest exactPMCCloud pointer verified.",
-          "sections": "Original p6 rendered /tmp/unlinked-final-methylrad-s5.png independently viewed; all whole standard/RTR adapter andP1/P2/P3/index envelopes and3primeamine footnote checked against model. Text365\u2013399 corroborates raw orderings."
+          "sections": "Original p6 rendered /tmp/unlinked-final-methylrad-s5.png independently viewed; all whole standard/RTR adapter andP1/P2/P3/index envelopes and3primeamine footnote checked against model. Text365–399 corroborates raw orderings."
         }
       ],
       "findings": [

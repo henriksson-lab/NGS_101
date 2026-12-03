@@ -67,3 +67,5 @@ cycles remain unassembled. No covalent TCR–phenotype fusion or UMI is implied.
 The model and private page remain unchanged. The unresolved linked correction
 and required source/model scope prevent promotion in this bounded pass; this
 is not an accepted missing-information claim.
+
+The third PCR now shows the two common-handle contacts on a representative nested phenotyping duplex. The TCR branch uses the same forward contact and a regional Cα/Cβ contact. These views show the ends carried by the separate nested products through the physical aliquots before barcoding. Full primer tails, selected well indexes, and the native TCR reverse register remain open.

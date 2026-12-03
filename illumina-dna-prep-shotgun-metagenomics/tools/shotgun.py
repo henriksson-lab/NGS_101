@@ -1,13 +1,14 @@
 """Illumina DNA Prep shotgun-metagenomics model."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import nextera as nx
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition)
 from protocol_model import molecule, role
@@ -67,6 +68,23 @@ def _tagged_state():
   sc.strand(name,[Segment(name+" entry arm",arm),Segment(name+" mosaic end",nx.ME),role(name+"-tagged genomic strand; variable extent")],label="opposing tagged-strand class; native gaps/pairing and bead occupancy unassigned")
  return sc
 
+def indexing_geometry():
+ adapters = blt_adapter_inventory().strands
+ left = [replace(part, inferred=True) for part in adapters["S5"].segs]
+ right = [replace(part, name=part.name + " reverse complement",
+                  top=revcomp(part.top), inferred=True)
+          for part in reversed(adapters["S7"].segs)]
+ template = Construct([*left, role("community DNA fragment"), *right],
+                      name="INFERRED filled dual-ended fragment")
+ forward = PCRPrimer("Set A i5 primer", il.P5 + "N" * 10 + nx.S5, len(nx.S5))
+ reverse = PCRPrimer("Set A i7 primer", il.P7 + "N" * 10 + nx.S7, len(nx.S7))
+ return PCRGeometry.exact(
+     template, forward, reverse,
+     statement="INFERRED — the initial 68 °C phase precedes cycling. The contacts "
+               "are on a representative filled S5/S7 candidate. Native gaps, "
+               "bead attachment, and product mixture remain unassigned.")
+
+
 def oligos():
  from chemdraw import oligo
  return tuple(oligo(x.name,list(x)) for x in (index_primer("i5"),index_primer("i7")))
@@ -95,7 +113,7 @@ def protocol_graph():
  polymerase=graph.input("polymerase","Enhanced PCR Mix (EPM)",MaterialKind.CATALYST)
  program=graph.input("pcr_program",f"BLT PCR: 68°C 3 min, 98°C 3 min, {PCR_CYCLES_10_TO_24_NG} × (98°C 45 s, 62°C 30 s, 68°C 2 min), 68°C 1 min (cycle number derived from 10 ng input)",MaterialKind.CONDITION)
  amplified=graph.product("amplified","amplified dual-index library (unpurified)",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("index_pcr","Complete adapters and index the sample",StepKind.PCR,((retained,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),(program,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(retained.state,reason="Actual preceding bead-bound tagged fragments; native strand gaps and occupancy are unassigned, even though the public adapter and PCR-primer families are known."))
+ graph.react("index_pcr","Complete adapters and index the sample",StepKind.PCR,((retained,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),(program,InputRole.CONDITION)),(amplified,),geometry=indexing_geometry())
  ipb=graph.input("ipb","IPB: 45µl PCR supernatant +40µl water +45µl beads; transfer125µl supernatant to15µl IPB; two80%EtOH washes;32µl RSB, recover30µl",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  large=graph.product("large_fraction","first-bead fraction (larger fragments)",MaterialKind.WASTE)

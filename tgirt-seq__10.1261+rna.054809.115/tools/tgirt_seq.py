@@ -18,7 +18,7 @@ SUMMARY = 'A blocked R2 RNA/R2R DNA starter initiates TGIRT template switching. 
 CAVEAT = ('This page represents the original 2016 method. Its starter and PCR oligos differ '
           'from the later 2021 UMI/dual-index protocol. The source prints ordered R1R '
           'with 5′ phosphate but describes the ligating input as 5′ adenylated; preparation '
-          'of that activated input is an explicit unresolved step in this model. '
+          'of that activated input is outside the documented reaction sequence. '
           'No selected barcode, barcode width or loaded instrument-primer reagent is assigned.')
 
 # Source assignment is local; the shared Illumina constants supply only canonical bases.
@@ -81,14 +81,14 @@ def starter_scene(*, extended=False):
     sc.note('dna', 'N is the target-pairing initiating base; not a UMI')
     return sc
 
-def adapter_scene(*, activated):
+def adapter_scene():
     sc = Scene()
     sc.strand('adapter', [Segment('R1R adapter', R1R_DNA, 'r1')],
-              label='ligation-ready R1R' if activated else 'ordered R1R',
-              mod5='/5App/' if activated else '/5Phos/', mod3='/3SpC3/')
-    if activated:
-        sc.ligation_end('adapter', 'R1R adapter', kind='single-strand', polarity='5-prime', owner='adapter')
+              label='ligation-ready R1R', mod5='/5App/', mod3='/3SpC3/')
+    sc.ligation_end('adapter', 'R1R adapter', kind='single-strand',
+                    polarity='5-prime', owner='adapter')
     return sc
+
 
 def ligated_scene():
     sc = Scene()
@@ -114,31 +114,45 @@ def protocol_graph():
     graph.react('remove_rna', 'Hydrolyze RNA and purify cDNA', StepKind.CHEMICAL_CONVERSION,
                 ((extended, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (cdna, waste))
     graph.discard(waste, 'RNA is hydrolyzed before cDNA purification and ligation.')
-    ordered = graph.input('ordered_r1r', 'Fig. S1 ordered 5-prime-phosphorylated R1R', MaterialKind.OLIGO,
-                           state=adapter_scene(activated=False))
-    adapter = graph.product('activated_r1r', 'Methods ligation-ready 5-prime-adenylated R1R', MaterialKind.ADAPTER,
-                            state=adapter_scene(activated=True))
-    graph.react('activate_r1r', 'Prepare the source-described preadenylated R1R', StepKind.MAGIC,
-                ((ordered, InputRole.TEMPLATE),), (adapter,),
-                reason='Fig. S1 prints 5Phos R1R; Methods requires 5-prime adenylated R1R. The activation procedure is not declared in this model; no particular adenylation enzyme or reagent is inferred.')
+    adapter = graph.input('activated_r1r', 'Methods ligation-ready 5-prime-adenylated R1R',
+                          MaterialKind.ADAPTER, state=adapter_scene())
     ligase = graph.input('app_ligase', 'Thermostable 5-prime AppDNA/RNA Ligase (NEB)', MaterialKind.CATALYST)
     dual = graph.product('two_adapter_cdna', 'R2R–cDNA–R1R ligation product', MaterialKind.MOLECULAR, state=ligated_scene())
     graph.react('ligate_r1r', 'Ligate R1R 5-prime end to cDNA 3-prime hydroxyl', StepKind.LIGATION,
                 ((cdna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (dual,),
-                geometry=AdapterLigationGeometry.known('single-strand', adapter_scene(activated=True),
+                geometry=AdapterLigationGeometry.known('single-strand', adapter_scene(),
                     statement='Original Methods and Fig.1 specify a 5-prime-adenylated, 3-prime-blocked R1R donor ligated to the cDNA 3-prime end.'))
+    column = graph.input('minelute', 'MinElute column', MaterialKind.SELECTION)
+    cleaned = graph.product('cleaned_ligation', 'MinElute-purified ligated cDNA',
+                            MaterialKind.MOLECULAR, state=dual.state)
+    ligation_waste = graph.product('ligation_waste', 'Separated column fractions',
+                                  MaterialKind.WASTE)
+    graph.react('clean_ligation', 'Repurify ligated cDNA on the MinElute column',
+                StepKind.CLEANUP, ((dual, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (cleaned, ligation_waste))
+    graph.discard(ligation_waste, 'The physically separated column fractions are excluded.')
     p5 = graph.input('p5_primer', 'original unindexed P5 PCR primer', MaterialKind.OLIGO,
                       state=Construct((Segment('P5 PCR primer', P5_PRIMER),), name='original P5 primer'))
     p7 = graph.input('p7_primer', 'original indexed P7 PCR primer; barcode unassigned', MaterialKind.OLIGO,
                       state=molecule('P7 indexed primer', P7_PARTS))
     polymerase = graph.input('pcr_polymerase', 'Phusion High-Fidelity DNA polymerase', MaterialKind.CATALYST)
-    library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    amplified = graph.product('amplified', 'Unpurified amplified DNA',
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react('index_pcr', 'Amplify with original P5/indexed P7 primers (12 Phusion cycles)', StepKind.PCR,
-                ((dual, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
+                ((cleaned, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.exact(TWO_ADAPTER_CDNA,
                     PCRPrimer('P7 primer known 3-prime annealing arm; index tail unassigned', il.TRUSEQ_READ2, anneal_nt=len(il.TRUSEQ_READ2)),
                     PCRPrimer('source P5 PCR primer', P5_PRIMER, anneal_nt=len(R1_SITE)),
                     statement='Both source-known annealing arms face inward on the R2R–cDNA–R1R template. The indexed P7 primer’s 5-prime barcode tail is not assigned.'))
+    beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
+    library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=amplified.state)
+    pcr_waste = graph.product('pcr_waste', 'Separated bead cleanup fractions',
+                             MaterialKind.WASTE)
+    graph.react('clean_pcr', 'Purify PCR products with AMPure XP', StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (library, pcr_waste))
+    graph.discard(pcr_waste, 'The physically separated PCR cleanup fractions are excluded.')
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

@@ -178,6 +178,21 @@
       ],
       "verification": "21 focused checks pass (7 each); source guard5 exact strands checked,0failed,1 documented lowercase-x pattern exemption independently checked whole by local suite,12unassembled inputs across3graphs. Chemistry0established/46unresolved/0contradictory; not complete chemical validation. Notes render successfully.",
       "oligo_scraper": "Mandatory source scraper: two candidates/one source file. Actual source pointers verified for selected facts; not absence evidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Final indexing PCR after recovery and cleanup",
+      "locations": "Published STAR Methods, Library preparation and Sequencing; published Tables S1 and S2",
+      "findings": "Compute the 17-base for-ill-sbs3 terminal landing on the actual recovered concatemer duplex; mark the opposite SBS12 region for rev-ill-X.",
+      "deferred": [
+        "Exact final reverse order and i388 bases",
+        "Founding recovery PCR placement"
+      ],
+      "verification": "6 checks, 19 guarded oligos, build and pairing",
+      "oligo_scraper": "42 hits across six files; checked only scoped originals"
     }
   ],
   "linked_information": {

@@ -27,9 +27,10 @@ The diagram represents this original method, using its Supplemental Figure S1.
   therefore **5′ R2R — cDNA — R1R 3′**. The source P5 and P7 annealing arms face
   inward on that pre-PCR template, which the model checks directly.
 - 🟡 Figure S1’s ordered 5′-phosphorylated R1R and Methods’ activated 5′-adenylated
-  input are separate states. The page exposes an unresolved activation step and
-  does not assign a particular adenylation reagent or enzyme to 2016. This is a
-  model boundary, not a demonstrated publication error.
+  input are separately documented. The workflow begins with the ligation-ready
+  reagent. Its preparation remains open. The source also specifies MinElute
+  purification after ligation and AMPure XP purification after PCR, with
+  separate retained and excluded fractions.
 
 ## Enzymes and sequencing scope
 

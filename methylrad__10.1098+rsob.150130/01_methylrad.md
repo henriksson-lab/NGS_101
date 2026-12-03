@@ -82,3 +82,5 @@ remains visible; the reference is not evidence that silently resolves it. Loaded
 run-primer/index-acquisition geometry remains unassigned, even though the source
 reports single-end36 acquisition. No full chemistry or missing-information audit
 is claimed by this presentation follow-up.
+
+Both PCRs now use typed reactions with checked contacts on the selected, differently adapted tag class. The P1/P2 representative product is carried through gel recovery and the actual aliquot into P3/index PCR. The genomic cut and occupied ligation junctions, the particular tag, and the sample-index member remain unresolved.

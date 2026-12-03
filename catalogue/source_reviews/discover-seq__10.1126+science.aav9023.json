@@ -232,6 +232,20 @@
         "Original migration evidence limits and deferred targets remain unchanged."
       ],
       "verification": "Local suite and page build pass; scoped chemistry total across four protocols:1established5conditional44unresolved0contradictory (limited coverage). Source guard8exact strands checked0failed,1existing cross-bundle exemption,11inputs without exact states. Pairing0problems. Source-review schema and focused note builds pass. Independent population rows checked directly; legacy DISCOVER workflow also constructs successfully."
+    },
+    {
+      "round": "2026-12-03-pcr-fallback-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Generic TruSeq ChIP library enrichment and precursor presentation.",
+      "locations": "Nature Protocols ChIP sequencing library preparation (PMC7305837 lines 795–845). Illumina TruSeq ChIP Sample Preparation Guide 15023092 Rev B, pp. 25 and 35 (both adapter ends and single-tube component inventory).",
+      "findings": "The model now marks the PPC contact regions on the two ligated adapter ends and uses a single physical PPC stock supplying both components. The schematic indicates the single- and zero-adapter classes and retains a source-scoped fallback for unsupported exact physical footprints.",
+      "deferred": [
+        "Exact PPC orders and strand contacts, and study-specific adapter choice."
+      ],
+      "oligo_scraper": "Ran the full cached bundle and directly checked the vendor enrichment section and PCR box table.",
+      "verification": "Local suite, graph/page build, pairing lint and source guard passed."
     }
   ]
 }

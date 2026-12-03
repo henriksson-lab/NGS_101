@@ -3,9 +3,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -13,9 +13,9 @@ def clean(g,key,x,label):
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,product=None,product_kind=K.MOLECULAR,reason='Source operation known; internal molecular geometry and remnant fates unassembled.'):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,product=None,product_kind=K.MOLECULAR,state=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.'):
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else K.CONDITION)
-    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',product_kind)
+    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',product_kind,state=state)
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),reason=reason);return out
 
 def oligo_scene(name,sequence,*,mod5='',mod3=''):
@@ -23,6 +23,33 @@ def oligo_scene(name,sequence,*,mod5='',mod3=''):
 
 from protocol_graph import Terminal,Disposition
 SOURCE='Brannan et al. DOI10.1038/s41592-021-01128-0; associated accepted manuscript PMC8148648 Methods124–202, final-VOR procedural applicability unverified; published oligoTableS11 workbook identity confirmed by manifestMD5.'
+ISOSEQ_FORWARD = 'GGCAATGAAGTCGCAGGGTTG'
+ISOSEQ_REVERSE = 'AAGCAGTGGTATCAACGCAGAG'
+ISOSEQ_GUIDE = 'https://pacbio.cn/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf'
+
+
+def isoseq_first_copy():
+    first = Construct([
+        Segment('RT side forward-primer arm', ISOSEQ_FORWARD, inferred=True),
+        Segment('poly(T) and copied transcript', '[interior unassembled]', placeholder=True, inferred=True),
+        Segment('template-switch side reverse-primer site', revcomp(ISOSEQ_REVERSE), inferred=True),
+    ], 'INFERRED post-template-switch first-strand cDNA')
+    primer = Construct([Segment('Study reverse primer', ISOSEQ_REVERSE)])
+    return PrimerExtension(first, primer, len(ISOSEQ_REVERSE),
+                           'Conditional first copy in the same PCR using the study reverse oligo.')
+
+
+def isoseq_pcr_geometry(first_copy):
+    duplex = first_copy.product('INFERRED first-copy duplex with unassembled transcript')
+    return PCRGeometry.exact(
+        duplex, PCRPrimer('Study reverse primer', ISOSEQ_REVERSE, len(ISOSEQ_REVERSE)),
+        PCRPrimer('Study forward primer', ISOSEQ_FORWARD, len(ISOSEQ_FORWARD)),
+        statement='INFERRED full-length first-copy class. The study reverse primer first copies the '
+                  'RT-derived strand. Both study primers can then bind the corresponding ends. '
+                  'Terminal context outside the two primer sites remains unassigned.',
+    )
+
+
 @dataclass(frozen=True)
 class EditedRNA:
     original:str
@@ -81,16 +108,31 @@ def graph_for_branch(branch='bulk_kapa'):
             x=handoff(g,'cdna',x,'Source100ngpolyA RNA SQK-DCS109 DIRECT cDNA library, not nativeRNA sequencing')
             acquire(g,x,'AssociatedAMMethods176–178:PromethION FLO-PRO002 flowcells approximately48h, real-time high-accuracy Guppy.')
         else:
-            x=handoff(g,'isoseq',x,'Source300ngtotalRNA IsoSeqExpress cDNA preparation')
-            f=g.input('forward','Source IsoSeq forward primer',K.OLIGO,state=oligo_scene('forward','GGCAATGAAGTCGCAGGGTTG'))
-            r=g.input('reverse','Source IsoSeq reverse primer',K.OLIGO,state=oligo_scene('reverse','AAGCAGTGGTATCAACGCAGAG'))
+            first_copy = isoseq_first_copy()
+            precursor = Scene()
+            precursor.strand('first cDNA strand', first_copy.template.segments)
+            x=op(g,'isoseq',x,'Source Iso-Seq Express first-strand cDNA preparation',
+                 reagent='PacBio Iso-Seq Express RT and template-switch procedure',
+                 state=precursor)
+            f=g.input('forward','Source IsoSeq forward primer',K.OLIGO,state=oligo_scene('forward',ISOSEQ_FORWARD))
+            r=g.input('reverse','Source IsoSeq reverse primer',K.OLIGO,state=oligo_scene('reverse',ISOSEQ_REVERSE))
             cat=g.input('pcr_enzyme','Source IsoSeqExpress amplification reagent, edition-specific internal details unreviewed',K.CATALYST)
-            amp=g.product('amplified','Source13–15cycle amplified dsDNA plus original cDNA/reagent remnants',K.MOLECULAR)
-            g.react('pcr','Source IsoSeq13–15cycle PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(Scene(),reason='Exact full IsoSeq primer/template/strand geometry unassembled.'))
+            geometry = isoseq_pcr_geometry(first_copy)
+            amp=g.product('amplified','Source13–15cycle amplified dsDNA plus original cDNA/reagent remnants',
+                          K.MOLECULAR,state=geometry.template)
+            g.react('pcr','Source IsoSeq13–15cycle PCR',S.PCR,
+                    ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),
+                    (amp,),geometry=geometry)
+            g.add_source_item(SourceItem(
+                'isoseq_guide', f'PacBio PN 101-763-800 v02, pp. 2, 4–5 and appendix 2: {ISOSEQ_GUIDE}',
+                'The associated manuscript specifies the 21-base study reverse primer. Appendix 2 gives '
+                'a 22-base constant region ending in T in its barcoded reverse examples. The model '
+                'uses the study oligo and leaves adjacent template context unresolved.',
+            ))
             x=handoff(g,'smrtbell',amp,'Source SMRTbellExpressTemplatePrep2.0 and separate BarcodedOverhangAdapterKit, per-sample barcoding')
             x=handoff(g,'pool',x,'Source equimolar pooling; initial barcode counts used to rebalance later pooled sequencing')
             acquire(g,x,'AssociatedAMMethods188–192:SequelII, SMRTcell8M,2.0chemistry/2.1polymerase,2hpre-extension/30hmovie; circular consensus is DNA sequencing, not directRNA.')
-    g.add_source_item(SourceItem('pending','Actual historical library originals and main final-VOR reconciliation','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109,IsoSeqExpress,SMRTbell2.0 vendor procedures unreviewed; eCLIP comparator not imported into STAMP.'))
+    g.add_source_item(SourceItem('pending','Actual historical library originals and main final-VOR reconciliation','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))
     return g
 
 def protocol_graph():return graph_for_branch()
@@ -109,11 +151,19 @@ def selftest():
     c('source analytical RNA and stock have distinct fates',(bulk.terminals['rna_qa'].disposition,bulk.terminals['rna_untransferred'].disposition),(Disposition.QC,Disposition.UNRESOLVED))
     c('known bulk DNA endpoint kind does not waive historical source gate',(bulk.materials['library_product'].kind,any("'pending'" in p for p in bulk.publication_problems())),(K.LIBRARY,True))
     g=graph_for_branch('single_cell');c('feature-library path consumes saved cleanup supernatant',g.steps['feature_amplify'].inputs[0].material,'saved_feature_supernatant')
+    long_read=graph_for_branch('pacbio_cdna')
+    pcr=long_read.steps['pcr']
+    c('Reported study primer names are preserved on the copied-strand orientation',
+      ((pcr.geometry.forward.name,pcr.geometry.forward_hit.strand),
+       (pcr.geometry.reverse.name,pcr.geometry.reverse_hit.strand)),
+      (('Study reverse primer','bottom'),('Study forward primer','top')))
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/'stamp__10.1038+s41592-021-01128-0'/'s41592-021-01128-0_PMC8148648.xml.txt',"python3 tools/get_sources.py --slugs stamp__10.1038+s41592-021-01128-0; inspected original selected chemistry sections")
     if have(c,source,label="local original transcription guard"):
-        c('associated main transcribes IsoSeq forward','GGCAATGAAGTCGCAGGGTTG' in source.path.read_text(),True)
-        c('associated main transcribes IsoSeq reverse','AAGCAGTGGTATCAACGCAGAG' in source.path.read_text(),True)
+        c('associated main transcribes IsoSeq forward',ISOSEQ_FORWARD in source.path.read_text(),True)
+        c('associated main transcribes exact IsoSeq reverse without vendor terminal T',
+          any(f' {ISOSEQ_REVERSE} ' in line for line in source.path.read_text().splitlines()
+              if line.startswith('Reverse:')),True)
     c.report()
 if __name__=='__main__':selftest()

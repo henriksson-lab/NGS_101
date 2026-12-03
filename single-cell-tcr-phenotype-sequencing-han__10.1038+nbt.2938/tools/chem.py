@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 PAGE_FILE='chem.html'
 
@@ -19,19 +19,19 @@ def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     g.discard(waste,'Removed only at this source-described physical separation; recovery is not predicted')
     return kept
 
-def pcr(g,key,template,forward,reverse,label,conditions):
+def pcr(g,key,template,forward,reverse,label,conditions,*,state=None,geometry=None):
     f=g.input(key+'_forward',forward,K.OLIGO)
     r=g.input(key+'_reverse',reverse,K.OLIGO)
     cat=g.input(key+'_enzyme',conditions,K.CATALYST)
-    out=g.product(key+'_product',label,K.MOLECULAR)
+    out=g.product(key+'_product',label,K.MOLECULAR,state=state)
     g.react(key,label,S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(out,),
-        geometry=PCRGeometry.unavailable(unknown_template('unassigned target sequence'),
+        geometry=geometry or PCRGeometry.unavailable(unknown_template('unassigned target sequence'),
             reason='This capped model does not assign the study-specific target substrate and complete primer-pool landing geometry.'))
     return out
 
 def aliquot(g,key,material,label):
-    selected=g.product(key+'_selected',label,K.MOLECULAR)
-    remainder=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR)
+    selected=g.product(key+'_selected',label,K.MOLECULAR,state=material.state)
+    remainder=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR,state=material.state)
     g.react(key,label,S.SPLIT,((material,R.TEMPLATE),),(selected,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'The source specifies an aliquot; remaining reaction material is not claimed discarded.'))
     return selected
@@ -45,6 +45,31 @@ def barcode_components():
     return [Segment(name,'N'*5,'cbc',placeholder=True,
         feature=feature('han.cell.'+part,'cell_barcode','combinatorial',group='han.cell',part=part))
         for name,part in (('plate barcode','plate'),('row barcode','row'),('column barcode','column'))]
+
+def barcoding_geometry(phenotype):
+    # The sites are the nested reaction's retained handles, before cell tags are added.
+    right = (Segment("copied phenotype reverse handle", revcomp(HANDLE3), inferred=True)
+             if phenotype else Segment("nested C region", "[C region]", placeholder=True))
+    template = Construct([
+        Segment("common forward handle", HANDLE5, inferred=True),
+        Segment("transcript interval", "[transcript interval]", placeholder=True),
+        right,
+    ], name="INFERRED nested PCR duplex")
+    forward = PCRPrimer("plate/row primer contact", HANDLE5, len(HANDLE5))
+    if phenotype:
+        reverse = PCRPrimer("column primer contact", HANDLE3, len(HANDLE3))
+        return PCRGeometry.exact(
+            template, forward, reverse,
+            statement="INFERRED — the two common handles on the nested phenotype "
+                      "duplex match the terminal contacts of the barcoding primers. "
+                      "Barcodes and Illumina tails are omitted from this contact view.")
+    return PCRGeometry.regional(
+        template, forward, reverse_pool="Cα/Cβ column primers",
+        reverse_region="nested C region",
+        statement="INFERRED — the nested V primer adds the common forward handle. "
+                  "The column primer contacts a further nested C-region site, "
+                  "whose register remains unassigned.")
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -64,12 +89,14 @@ def protocol_graph():
     remainder=g.product('first_remainder','Untransferred first-PCR material',K.MOLECULAR)
     g.react('branch','Transfer separate aliquots to TCR and phenotype reactions',S.SPLIT,((first,R.TEMPLATE),),(tcr,pheno,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'First reaction is20µl; source transfers1µl per branch, without specifying remainder fate.'))
-    t2=pcr(g,'tcr_nested',tcr,'Nested V primers with common5prime handle','Nested Cα/Cβ primers','Nested TCR products','HotStarTaq;25cycles')
-    p2=pcr(g,'phenotype_nested',pheno,'Phenotype5prime primers with common handle','Phenotype3prime primers with common handle','Nested phenotype products','HotStarTaq;35cycles')
+    t_geometry = barcoding_geometry(False)
+    p_geometry = barcoding_geometry(True)
+    t2=pcr(g,'tcr_nested',tcr,'Nested V primers with common5prime handle','Nested Cα/Cβ primers','Nested TCR products','HotStarTaq;25cycles',state=t_geometry.template)
+    p2=pcr(g,'phenotype_nested',pheno,'Phenotype5prime primers with common handle','Phenotype3prime primers with common handle','Nested phenotype products','HotStarTaq;35cycles',state=p_geometry.template)
     t3=pcr(g,'tcr_barcoding',aliquot(g,'tcr_transfer',t2,'1µl nestedTCR transfer'),
-        'Plate5+row5 barcode primer pool','Column5+C-region primer pool','Cell-identified TCR products','HotStarTaq;36cycles; combinedα/β tumor/colon branch')
+        'Plate5+row5 barcode primer pool','Column5+C-region primer pool','Cell-identified TCR products','HotStarTaq;36cycles; combinedα/β tumor/colon branch',geometry=t_geometry)
     p3=pcr(g,'phenotype_barcoding',aliquot(g,'phenotype_transfer',p2,'1µl nestedphenotype transfer'),
-        'Same plate5+row5 barcode primer pool','Column5+phenotype common-handle primer pool','Cell-identified phenotype products','HotStarTaq;36cycles')
+        'Same plate5+row5 barcode primer pool','Column5+phenotype common-handle primer pool','Cell-identified phenotype products','HotStarTaq;36cycles',geometry=p_geometry)
     pool=g.product('pooled','Equal-volume combined TCR and phenotype PCR products',K.MOLECULAR)
     g.react('pool','Combine separate branch products',S.POOL,((t3,R.TEMPLATE),(p3,R.TEMPLATE)),(pool,))
     lib=clean(g,'gel',pool,'Pooled TCR/phenotype MiSeq library','1.2% agarose gel; excise350–380bp; QIAquick gel extraction',K.LIBRARY)

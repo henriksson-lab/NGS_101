@@ -48,3 +48,5 @@ Three originals were inspected: v12 guide identity and pp. 23–32 (text lines 1
 The local final assembly and index primers use the source-table arms, 10-base guide-defined UD regions and a variable-length genomic role. The preceding native BLT states retain the S5/ME and S7/ME supplied arms on separate strand classes; native gaps, pairing extent and bead occupancy remain unassigned. Index PCR consumes that preceding state rather than a completed expected duplex. Non-amplification is not called physical discard; wash/IPB removal remains tied to actual source physical separations.
 
 This pass does not establish complete historical BLT composition, precise pre-PCR strand geometry, an actual Set A well, or equivalence of the 2024 experiment and the 2026 guide. It accepts no missing-information claim.
+
+The indexing step now shows both primer contacts on an inferred duplex derived from the supplied S5 and S7 adapter arms. The representative duplex follows the initial 68 °C phase. The preceding bead-bound tagged population still has unresolved native pairing and attachment geometry. The particular paired Set A index values remain unassigned.

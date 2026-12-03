@@ -27,3 +27,11 @@ Five source preparation branches have explicit unresolved kit/end/strand geometr
 The required historical-library/final-VOR item remains uncovered. It cannot be satisfied by the endpoint label or a source-inventory list. Other branches retain their explicit limits: Methods184–192 requires actual independent technical preparations and subsequent physical pooling, not a one-product relabeling into replicates; Methods202 has separate expression and saved-supernatant feature preparations and library QA. Reconstructing these producer arrays and all historical kit interfaces is outside this bounded pass. Final-VOR applicability is unresolved, not a newly verified access failure. No public page or completion marker is introduced.
 
 The closed source pass reread only associated manuscript identity1–27 and Methods124–144/172–202. Mandatory scraper pointers into other originals were not adopted as source facts; five default large-file skips do not establish absence. No original acquisition or missing-information audit was performed.
+
+### PacBio cDNA PCR
+
+The associated manuscript prints both unbarcoded PCR oligos and places barcoding later, on the SMRTbell adapters. PacBio's Iso-Seq Express guide PN 101-763-800 v02 describes PCR following first-strand synthesis and template switching. Its appendix 2 barcoded reverse examples have an additional 3′ T in the constant arm relative to the 21-base study oligo. The model uses the study's printed oligo. The adjacent template base, complete template-switch junction and transcript sequence remain unassembled.
+
+The inferred cDNA has the reverse-primer site on its template-switch side. A first copying cycle creates the complementary RT-side site for the forward primer. The displayed duplex computes both primer sites within the 13–15-cycle source PCR. The generic PCR assembly uses only the library preparation sources.
+
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8148648/) · [PacBio Iso-Seq Express guide, pp. 2, 4–5 and appendix 2](https://pacbio.cn/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf)

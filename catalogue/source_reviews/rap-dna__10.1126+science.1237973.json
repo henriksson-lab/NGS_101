@@ -72,6 +72,10 @@
     {
       "locator": "HistoricalIlluminaDNA-libraryoriginalsandprobeproductiondetails",
       "scope": "Actualspecificoriginalkit/revisionidentitynotestablishedfromshortmain; remainopenquestions,nofabricatedunavailableguide."
+    },
+    {
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1",
+      "scope": "2013 Science supplemental PDF identified at CaltechAUTHORS in the matching DOI/authorship record. Download, bare-file and repository content routes were inaccessible via the web reader in this pass."
     }
   ],
   "open_questions": [
@@ -108,6 +112,20 @@
       ],
       "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked37-rapdna-scraper.log; zero exacteligible strands doesnotshow absence of sourceoligos.",
       "verification": "15 focusedchecksPASS; Circulomeexo/gradient/both andRAPallterminalprivate renders/pairingPASS. Combinedguard0exact/0failed/1externalunknown input, producedwhole-unassembledfunction inventories remainoutsideexternalguard. Chemistry32unresolved/0contradictory; originalrequireditems preserved."
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Capped local repair of generic mouse DNA sequencing-library entry. No probe selection, upstream manipulation, or public reads.",
+      "locations": "Version-of-record Science PDF on the authors’ group site, Methods lines 685–699; authors’ 141018 RAP guide cover and §7 pp27–28, document expressly identifies Engreitz et al. 2014 experiments. Separately identified CaltechAUTHORS attachment for the 2013 original in matching DOI record.",
+      "findings": "The defining 2013 text records proteinase release followed by standard Illumina DNA-library preparation. The actual input now shows the released DNA class separately from possible RNA and other companions. The later NEBNext recipe has unverified applicability to 2013 and supplies no historical kit selection.",
+      "deferred": [
+        "Exact final 2013 library preparation phases and PCR precursor, pending actual published Supplementary Materials PDF",
+        "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1"
+      ],
+      "oligo_scraper": "Local bundle scraper ran and returned zero hits. No source-absence claim or exact sequence assignment."
     }
   ]
 }

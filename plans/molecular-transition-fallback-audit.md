@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 580 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 560, and the original first 40 entries all
+Status: 600 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 580, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -868,3 +868,13 @@ Use the numbered batches below as the intake order. Assign each worker non-overl
 | 40 | [DNBSEQ library circularization](../dnbseq-library-circularization/tools/dnbseq.py#L94) | Circularization topology available | The regional ssDNA circle preserves adapter order; selected strand and splint register remain open. |
 
 The post-560 review exposed a graph renderer gap. Graph-backed workflows now draw declared exact and regional PCR geometry between the original substrate and the product. Unavailable geometry contributes its limitation to the reaction caption. The USER-adaptor page also draws its source-backed successive contacts explicitly, because those contacts use different copies and the full founding-cycle duplex remains unresolved.
+
+Checkpoint 580 was pushed as `07e50bf6`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47206885501) passed while work continued. The [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-580.tsv) starts by checking exact and regional indexing contacts against the recovered PCR precursor.
+
+The full local site rebuild verified 502 published schematics and resolved all relative links. Five existing documented entries independently failed the visible-sequence gate under the previous and current workflow renderers and were omitted. The count of recorded passes is separate from finished public schematics.
+
+The visible-sequence gate now ignores hidden elements inside a visible reaction SVG. Synthetic coverage checks hidden sequences, nested hidden sequence spans and hidden strand glyphs.
+
+The tighter visibility check produced the same eligibility result across 1,520 locally rendered workflow pages and notes.
+
+Fast-ATAC and Omni-ATAC now distinguish the physical qPCR aliquot from the cycle decision it supplies to the separate production reaction. Use the same distinction when auditing other cited ATAC amplification workflows.

@@ -408,6 +408,20 @@
       ],
       "scope": "Capped source pass; not a full two-reader review or acceptance of missing information.",
       "verification": "local suite/page pass; pairing pass; chemistry no contradictions; source guard 4 checked, 1 unrepresented; review schema pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Original plasma RNA adapter entry and PCR workups",
+      "locations": "Published Methods Construction of RNA-seq libraries and original Supplemental Figure S1",
+      "findings": "Start at the Methods preadenylated R1R, preserving the ordered Figure S1 transcript separately. Add MinElute and AMPure XP cleanups as physical workups.",
+      "deferred": [
+        "Exact route to the preactivated adapter and historical delegated ligase guidance"
+      ],
+      "verification": "Five source checks, four guarded oligos, built page and pairing",
+      "oligo_scraper": "20 hits across five cached files"
     }
   ]
 }

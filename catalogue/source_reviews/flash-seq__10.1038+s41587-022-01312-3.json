@@ -286,6 +286,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "protocol test 5 checks pass; page builds; pairing 0 problems; chemistry 1 established/1 conditional/9 unresolved/0 contradictory; source guard 3 exact checked, 0 failed, dt (VN) and transposome unrepresented; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Commercial Nextera indexing transition",
+      "locations": "Published Methods standard FS library preparation and article-linked protocols.io v3 modified index primer table",
+      "findings": "Compute terminal-only indexing contacts on the filled commercial reference instead of annealing entire primers to the finished product.",
+      "deferred": [
+        "Native commercial transposome junctions, individual index choice and preamplification founding-copy mechanism"
+      ],
+      "verification": "5 checks, 4 source oligos, build and pairing",
+      "oligo_scraper": "116 hits across 16 cached files"
     }
   ]
 }

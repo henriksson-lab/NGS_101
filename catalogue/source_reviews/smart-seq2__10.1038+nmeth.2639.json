@@ -217,6 +217,20 @@
       ],
       "verification": "Applicable protocol suite, page build, source guard and scoped chemistry passed (zero contradictions); review schema passed. Shared 1275 and source fetcher 226 checks pass. Whole-site verification is recorded in HANDOVER-REVIEW.md.",
       "documents": 1
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Commercial Nextera indexing transition",
+      "locations": "Defining paper Online Methods, Tagmentation reaction and final PCR amplification; Illumina 15029964 Rev C kit table; May 24, 2012 Illumina sequence letter p. 3",
+      "findings": "Verify index-PCR sites on actual precursor and share the same PCR mix between gap fill and cycling.",
+      "deferred": [
+        "Study-assigned indexes, PPC orders and full product classes"
+      ],
+      "verification": "4 checks, 1 source oligo, build and pairing",
+      "oligo_scraper": "45 hits across eight cached files"
     }
   ]
 }

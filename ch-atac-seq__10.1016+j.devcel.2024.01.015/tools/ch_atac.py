@@ -92,8 +92,8 @@ def filled_scene(*,indexed=False):
     return Scene.duplex(list(c),label='INFERRED — '+('indexed DNA reference' if indexed else 'filled end reference'))
 
 
-def library_pcr_reference():
-    con=filled_reference()
+def library_pcr_reference(con=None):
+    if con is None:con=filled_reference()
     geom=PCRGeometry.exact(con,PCRPrimer('MGI P5 primer',MGI_P5+nx.S5,len(nx.S5)),
         PCRPrimer('indexed MGI P7 primer',MGI_P7+I7_OLIGO_INDEX+nx.S7,len(nx.S7)),
         statement='Conditional pre-PCR filled-end reference; both source3prime feet and5prime overhangs checked without assigning initial Tn5 gap/ligation products.')
@@ -291,14 +291,14 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SPLIT,((phosphorylated,InputRole.TEMPLATE),),(pcr_a,pcr_b))
     # STAR Methods (mmc3 p. e4): in each final well, a gap-fill mix of Ampligase DNA
     # ligase with its buffer, dNTP and T4 DNA polymerase, 37 C 60 min. Placement and
-    # reagents are printed; which nicks the ligase seals is derived from the oligo
-    # layout (see the note), so the product carries no exact state.
+    # reagents are printed. The represented fill product uses the expected end
+    # order derived from the oligo layout, with actual nick completion unresolved.
     t4_pol=graph.input("t4_dna_polymerase","T4 DNA polymerase with dNTP",MaterialKind.CATALYST)
     ampligase=graph.input("ampligase","Ampligase thermostable DNA ligase",MaterialKind.CATALYST)
-    filled_a=graph.product("hy_filled_a","gap-filled and sealed fragments in PCR well A",
-                           MaterialKind.MOLECULAR)
-    filled_b=graph.product("hy_filled_b","gap-filled and sealed fragments in PCR well B",
-                           MaterialKind.MOLECULAR)
+    filled_a=graph.product("hy_filled_a","Conditional filled mixed-end fragments in PCR well A",
+                           MaterialKind.MOLECULAR,state=filled_reference(),inferred=True)
+    filled_b=graph.product("hy_filled_b","Conditional filled mixed-end fragments in PCR well B",
+                           MaterialKind.MOLECULAR,state=filled_reference(),inferred=True)
     for suffix,template,filled in (("a",pcr_a,filled_a),("b",pcr_b,filled_b)):
         graph.react("hy_fill_"+suffix,
                     "Gap-fill with T4 DNA polymerase and seal with Ampligase in PCR well "+suffix.upper(),
@@ -312,7 +312,7 @@ def protocol_graph() -> ProtocolGraph:
     released={}
     for suffix,filled in (("a",filled_a),("b",filled_b)):
         released[suffix]=graph.product("released_"+suffix,"released fragments in PCR well "+suffix.upper(),
-                                       MaterialKind.MOLECULAR)
+                                       MaterialKind.MOLECULAR,state=filled.state,inferred=True)
         graph.react("lyse_"+suffix,"Release fragments with proteinase K/SDS in PCR well "+suffix.upper(),
                     StepKind.DEPROTEINIZATION,
                     ((filled,InputRole.TEMPLATE),(lysis,InputRole.CATALYST)),(released[suffix],),
@@ -334,11 +334,7 @@ def protocol_graph() -> ProtocolGraph:
                     ((template,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                      (p7,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(library,),
                     source=METHODS,
-                    geometry=PCRGeometry.exact(final,
-                        PCRPrimer("MGI P5 primer",MGI_P5+nx.S5,anneal_nt=len(nx.S5)),
-                        PCRPrimer("indexed MGI P7 primer",MGI_P7+I7_OLIGO_INDEX+nx.S7,
-                                  anneal_nt=len(nx.S7)),
-                        statement="Supplementary Table 1 prints the PCR P5 primer and the 96 MGI_P7 indexed primers; each lands on its Nextera arm with its 3' s5 or s7 segment."))
+                    geometry=library_pcr_reference(template.state))
         graph.sequence(library,SequencingPlan(
             library=final,primers=SEQ_PRIMERS,
             acquired_roles=("Read 1","Index 1 (i7)","Read 2"),

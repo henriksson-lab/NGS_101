@@ -37,3 +37,5 @@ patent sequence is promoted into the schematic without that cross-check.
 ## Bounded primary-source checkpoint, 2026-10-16
 
 Original PMC6360088 text39–45 confirms META and omission of biotin pulldown. Figure1A (text409–411) explicitly permits both linear and circular ligation products. The diagram now qualifies its representative molecule and keeps candidate META off-products unresolved rather than claiming physical removal. Exact digestion/sorting implementation, the earlier39-base prefix illustration, complete library strands and acquired run remain deferred to original supplementary/detailed methods. The source search stops here for this layer; it establishes no publication-wide absence.
+
+The original META route has three PCR rounds. Tan et al. (2019), Methods, explicitly contrasts the original second and third PCRs with a later Nextera alternative. Tan et al. (2021), Before you begin, identifies the two additional primer-removal and PCR stages and the 39-base META prefix in both reads. The schematic uses that stage order and keeps the individual primer orders, native molecular registers and original supplement open.

@@ -82,3 +82,5 @@ Original2013 declaration owns its exact Ad1_noMX/Ad2.1 example and single-eight-
 Source scope: Buenrostro2013 published PMC3959825 Methods PCR line77 and Primary data processing line99; published MOESM200 SupplementaryTable1 beginning lines1–12 (Ad1_noMX and Ad2.1).
 
 Deferred: Exact loaded transposome oligo chemistry and9nt stagger/gap-fill mechanism remain molecular-coverage work; Explicit qPCR aliquot branch and source34×8×34 MiSeq run variant remain separate modelling work. This bounded check does not establish complete molecular validation or an accepted source-absence claim.
+
+Carry the indexed five-cycle product into distinct analytical and production allocations. The production branch consumes the fluorescence-derived decision and its own remaining reaction. Sample-specific index and physical product distribution remain unresolved.

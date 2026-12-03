@@ -105,3 +105,5 @@ shows the discrepancy rather than silently repairing a component.
   “plate map document” or confirmed publication absence is asserted.
 
 The source review remains in progress. No missing-information claim is accepted.
+
+The source S502 and N714 families bind through their terminal S5 and S7 arms on a representative inferred gap-filled commercial fragment. The P5/P7 and index tails are shown only on the amplified library. The displayed S502/N714 pair is illustrative.

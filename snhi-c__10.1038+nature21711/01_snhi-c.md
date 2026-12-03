@@ -27,3 +27,7 @@ Inspected: Original PMC5639698 JATS title/abstract; original NIHMS852755 supp_in
 Selected isolated-pronucleus branch; separated whole-zygote branch. Added decrosslinking condition within MDA workflow without inventing internal order, post-MDA cleanup, sonication, second cleanup and paired 125-base reads. Library boundary names VBCF preparation and 300–1300 bp selection; withdrew unverified absence claims.
 
 Deferred: Cited GenomiPhi method31, manufacturer manual and VBCF detailed preparation; exact adapter assignment. This is a capped check, not a full source audit or confirmation of missing information.
+
+## GenomiPhi and the sequencing-service input
+
+The published mouse workflow lists GenomiPhi V2 and Single Cell GenomiPhi as alternatives. The selected view follows the V2 option, whose product guide establishes random-hexamer priming and strand-displacement copying. A contact-bearing daughter represents one class within the amplified mixture. After cleanup and NanoDrop measurement, the source sends 1 µg of DNA, or the whole yield if lower, to sonication. The subsequent cleanup supplies fragmented MDA DNA to VBCF. Exact amplified topologies, fragment ends and the provider’s adapter and PCR molecules remain unresolved. [Flyamer et al.](https://doi.org/10.1038/nature21711), [cited GenomiPhi V2 method](https://doi.org/10.2144/000112755), [GenomiPhi V2 manual](https://cdn.cytivalifesciences.com/api/public/content/digi-14718-original)

@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Introduction/results lines 27\u201349 and supplement pointer",
+        "locations": "Introduction/results lines 27–49 and supplement pointer",
         "finding": "Original establishes biotin run-on and base-resolution mapping; original supplementary methods not in bundle."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original Kwak 2013 JATS Introduction/Results lines 27\u201349 and Supplementary Material pointer",
-        "finding": "The defining paper supports single/four biotin-NTP run-on and selective recovery of nascent RNA 3\u2032 ends; the main text does not print the full PRO-seq oligos."
+        "locations": "Original Kwak 2013 JATS Introduction/Results lines 27–49 and Supplementary Material pointer",
+        "finding": "The defining paper supports single/four biotin-NTP run-on and selective recovery of nascent RNA 3′ ends; the main text does not print the full PRO-seq oligos."
       },
       "additional_checks": [
         {
@@ -38,13 +38,13 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Detailed protocol Table 1 around lines 1215 and 2870\u20132876; scraper run on bundle",
+        "locations": "Detailed protocol Table 1 around lines 1215 and 2870–2876; scraper run on bundle",
         "finding": "Later detailed PRO-seq protocol prints VRA3/VRA5 and PCR primers, but variant identity in original 2013 SI remains unchecked."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Mahat 2016 original JATS Table 1 lines 1215 onward, and protocol/analysis lines 2870\u20132876",
+        "locations": "Mahat 2016 original JATS Table 1 lines 1215 onward, and protocol/analysis lines 2870–2876",
         "finding": "Detailed PRO-seq protocol prints VRA3/VRA5 RNA adapters, RP1 and other oligos; this is a later protocol and must be cited with its version."
       },
       "discovered_from": "paper",
@@ -52,7 +52,7 @@
         {
           "reviewer": "audit_tenx_closeout",
           "date": "2026-10-16",
-          "locations": "Original JATS Table1 lines2870\u20132903",
+          "locations": "Original JATS Table1 lines2870–2903",
           "finding": "CompleteVRA3/VRA5/RP1/RPI-n originaltable reread. Source2016RPI family is explicit positive comparator; not experimental assignment of historical2013RPI member/loadedrunprimer."
         }
       ]
@@ -66,13 +66,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Actual original PDF text1\u201316,95\u2013158,167\u2013180; supplementary reference list4138\u20134147; full-bundle mandatory scraper",
-        "finding": "Original2013SOM identity confirmed. Hydrolysis/P30/capture1\u2192reverse3RNA/T4RNAI\u2192capture2\u2192TAP/PNK\u2192reverse5 alternatives\u2192capture3\u2192GX2/GX1 OR RP1/RPI\u2192Phusion/PAGE. Original reverse3 modified full RNA, TruSeq reverse5 and RP1 checked whole. Run sequencing GA2/HiSeq2000; read reverse-complement orientation. Hsp70 branch separate."
+        "locations": "Actual original PDF text1–16,95–158,167–180; supplementary reference list4138–4147; full-bundle mandatory scraper",
+        "finding": "Original2013SOM identity confirmed. Hydrolysis/P30/capture1→reverse3RNA/T4RNAI→capture2→TAP/PNK→reverse5 alternatives→capture3→GX2/GX1 OR RP1/RPI→Phusion/PAGE. Original reverse3 modified full RNA, TruSeq reverse5 and RP1 checked whole. Run sequencing GA2/HiSeq2000; read reverse-complement orientation. Hsp70 branch separate."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh original title1\u201316/Methods95\u2013158 plus visual PDF page3(printed2) and page4(printed3)",
+        "locations": "Fresh original title1–16/Methods95–158 plus visual PDF page3(printed2) and page4(printed3)",
         "finding": "Independent complete source identity and chemistry ordering confirmed; exact modified reverse3 and both reverse5 RNAs/GX2/RP1 legible. PRO-cap AP/TAP withoutPNK/nohydrolysis, versusPRO-seqTAP/PNK. Hsp70 specialized primers not standardlibrary. No repository mistake called publication error."
       },
       "discovered_from": "paper",
@@ -80,14 +80,14 @@
         {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Author-hosted PRO-cap supplement lines 122\u2013154; scraper hits verified",
+          "locations": "Author-hosted PRO-cap supplement lines 122–154; scraper hits verified",
           "finding": "Related PRO-cap procedure prints adapters and GX2/RP1 choices; it is not Kwak PRO-seq original supplement."
         },
         {
           "reviewer": "second_pass_d_e",
           "date": "2026-10-16",
-          "locations": "Author-hosted Kwak 2013 PRO-cap supplement PDF lines 122\u2013154",
-          "finding": "Source prints reverse 3\u2032 and 5\u2032 RNA adapter sequences, TAP/PNK distinction, RT and PCR primers; PRO-cap substitutions must not silently define PRO-seq."
+          "locations": "Author-hosted Kwak 2013 PRO-cap supplement PDF lines 122–154",
+          "finding": "Source prints reverse 3′ and 5′ RNA adapter sequences, TAP/PNK distinction, RT and PCR primers; PRO-cap substitutions must not silently define PRO-seq."
         }
       ],
       "reason": "Original printed title/DOI/date establish this as2013 Science SOM containing PRO-seq AND PRO-cap. Earlier description as separate PRO-cap-only material was a repository classification error."
@@ -98,13 +98,13 @@
     "pass_1": {
       "reviewer": "audit_tenx_closeout",
       "date": "2026-10-16",
-      "locations": "OriginalSOM title/contents/Methods95\u2013180/referenceS1\u2013S4; mainSupplementaryMaterial/GSE42117; later2016Table1",
+      "locations": "OriginalSOM title/contents/Methods95–180/referenceS1–S4; mainSupplementaryMaterial/GSE42117; later2016Table1",
       "finding": "Available originalSOM recovered by correct sourceidentity. Source alternatives andPRO-cap distinction preserved. Separate analysis-script supplement, remainingSOMfigures/tables andchemistryrelevantnucleuspredecessors namedpending; not excluded by referring description."
     },
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "FreshauthorSOM title/95\u2013158 and originalvisualpages3\u20134",
+      "locations": "FreshauthorSOM title/95–158 and originalvisualpages3–4",
       "finding": "Independent located original chemistry/variant checks. Not wholeSOM/code/predecessor completeness or informationabsence."
     },
     "historical_passes": [
@@ -117,7 +117,7 @@
       {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original Kwak 2013 JATS Introduction/Results lines 27\u201349 and Supplementary Material pointer; Mahat 2016 original JATS Table 1 lines 1215 onward, and protocol/analysis lines 2870\u20132876; Author-hosted Kwak 2013 PRO-cap supplement PDF lines 122\u2013154",
+        "locations": "Original Kwak 2013 JATS Introduction/Results lines 27–49 and Supplementary Material pointer; Mahat 2016 original JATS Table 1 lines 1215 onward, and protocol/analysis lines 2870–2876; Author-hosted Kwak 2013 PRO-cap supplement PDF lines 122–154",
         "finding": "Opened the accessible original and linked source rows listed above. Any remaining unavailable original supplement stays a blocked relevant source."
       }
     ]
@@ -153,7 +153,7 @@
   ],
   "pending_sources": [
     {
-      "source": "Original2013 SOM figuresS1\u2013S10 andTablesS1\u2013S5",
+      "source": "Original2013 SOM figuresS1–S10 andTablesS1–S5",
       "availability": "available",
       "next_action": "Inspect remaining original chemistry/readout-relevant figures and table scopes; title/Methods readings do not imply whole-supplement exclusion."
     },
@@ -182,18 +182,32 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "Original author-hosted 2013 SOM (594009_926d\u2026pdf, printed title/DOI 10.1126/science.1229386) lines 1\u201320 identity, 105\u2013148 library preparation (four single-biotin-NTP or 4NTP run-on 106\u2013112, Trizol/NaOH hydrolysis/P-30 112\u2013116, first pull 116\u2013120, reverse 3\u2032 adapter/T4 RNA ligase I 6 h 20C 121\u2013124, second pull 129\u2013130, TAP+PNK 130\u2013132, reverse 5\u2032 adapter options 135\u2013137, third pull 138\u2013139, GX2/RP1 RT 139\u2013142, trial PCR, GX1/RPI + excess RT primer Phusion 12\u201318 cycles PAGE 143\u2013148), Hsp70 GX2short branch 150\u2013166, read processing 168\u2013180; Mahat2016 PMC5502525 Table1 lines 2870\u20132903 for RPI comparator",
-      "oligo_scraper": "Bundle scraper run (31 hits); SOM 122 VRA3 with 5\u2032p/3\u2032InvdT, 135\u2013137 both reverse 5\u2032 options, 140 RP1 verified in text; 154\u2013156 Hsp70 GX2short/biotin primer separate branch; 423\u2013472 mutagenesis/qPCR primers not library oligos.",
-      "findings": "Order, reagents and RP1/RPI option match SOM. Model corrections: VRA5 ligation-geometry statement previously cited the 2016 protocol and T4 RNA ligase; now cites the 2013 SOM and records that the 5\u2032-ligation enzyme is not named; ligase5 relabelled; T4 RNA ligase I 10 pmol adapter 6 h 20C, 25 pmol RP1, trial PCR and 12\u201318 cycles added to labels. Note records SOM read processing (fastx clip, first-26-base trim, <16 b removed). Repository attribution error, not publication error.",
+      "locations": "Original author-hosted 2013 SOM (594009_926d…pdf, printed title/DOI 10.1126/science.1229386) lines 1–20 identity, 105–148 library preparation (four single-biotin-NTP or 4NTP run-on 106–112, Trizol/NaOH hydrolysis/P-30 112–116, first pull 116–120, reverse 3′ adapter/T4 RNA ligase I 6 h 20C 121–124, second pull 129–130, TAP+PNK 130–132, reverse 5′ adapter options 135–137, third pull 138–139, GX2/RP1 RT 139–142, trial PCR, GX1/RPI + excess RT primer Phusion 12–18 cycles PAGE 143–148), Hsp70 GX2short branch 150–166, read processing 168–180; Mahat2016 PMC5502525 Table1 lines 2870–2903 for RPI comparator",
+      "oligo_scraper": "Bundle scraper run (31 hits); SOM 122 VRA3 with 5′p/3′InvdT, 135–137 both reverse 5′ options, 140 RP1 verified in text; 154–156 Hsp70 GX2short/biotin primer separate branch; 423–472 mutagenesis/qPCR primers not library oligos.",
+      "findings": "Order, reagents and RP1/RPI option match SOM. Model corrections: VRA5 ligation-geometry statement previously cited the 2016 protocol and T4 RNA ligase; now cites the 2013 SOM and records that the 5′-ligation enzyme is not named; ligase5 relabelled; T4 RNA ligase I 10 pmol adapter 6 h 20C, 25 pmol RP1, trial PCR and 12–18 cycles added to labels. Note records SOM read processing (fastx clip, first-26-base trim, <16 b removed). Repository attribution error, not publication error.",
       "deferred": [
         "Historical selected RPI index oligo and sample assignment (2016 RPI-n comparator kept INFERRED)",
         "GX2/GX1 alternative option not drawn",
-        "5\u2032-ligation enzyme (not named in SOM)",
+        "5′-ligation enzyme (not named in SOM)",
         "Acquired cycles and loaded run primers",
-        "Cited predecessor methods (SOM refs 1\u20134) and analysis-code supplement"
+        "Cited predecessor methods (SOM refs 1–4) and analysis-code supplement"
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite all 4 checks passed (SOM VRA3/VRA5/RP1, Mahat2016 RPI-n); page builds; pairing 0 problems; chemistry 0 established/1 conditional/11 unresolved/0 contradictory; source guard 3 exact checked, 0 failed, 1 input without exact state (RPI comparator); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Selected preparation boundary",
+      "locations": "Published original supplementary Methods pp. 6–7 and later RPI-n comparator Table 1",
+      "findings": "Separate withdrawn trial amplification from the retained production cDNA. Pass the cycle decision into production; the products remain independent.",
+      "deferred": [
+        "Exact original trial PCR reagents and selected original RPI index"
+      ],
+      "verification": "4 checks, 3 guarded oligos, page and pairing",
+      "oligo_scraper": "10 hits across two source files"
     }
   ]
 }

@@ -78,3 +78,7 @@ Remaining work: Exact supplied PPC/adapter oligos remain unassigned; no source a
 ## Molecular population display correction (2026-10-18)
 
 The legacy workflow display now separates MRE11 or antibody–MRE11 complex from the associated DNA row. The native reaction graph and its actual binding operation are unchanged. This implementation-only correction reuses the original migration source scope; no additional originals were read and no new chemistry or missing-information conclusion is asserted.
+
+### TruSeq ChIP PCR precursor
+
+The [Illumina TruSeq ChIP Sample Preparation Guide 15023092 Rev B](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf#page=25) places the PCR Primer Cocktail contacts at the two adapter ends of the double-ligated fraction. The workflow now marks those regions and represents the two primer components as one supplied cocktail (PPC PN15026786). Single- and zero-adapter fragments are also present in the input population. The physical primer sequences and precise strand contacts remain unresolved.

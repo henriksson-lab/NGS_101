@@ -262,6 +262,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 3/3 pass; page builds; pairing 0 problems; chemistry 0 established/1 conditional/4 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 4 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Physical recovery and cleaned molecular input for chromatin-library indexing PCR.",
+      "locations": "Published NTT-seq Methods, PMC10272075 lines 128–136; named 10x CG000209 Rev G, Steps 3.1–4.1 and Appendix A1.",
+      "findings": "GEM phase recovery, SILANE elution and SPRIselect bead retention are explicit before SI-PCR. The graph exposes the actual separated fractions in the chromatin-only route. The precursor is drawn as a representative linear product, whereas exact paired sites reference the duplex formed during PCR.",
+      "deferred": [
+        "Historical kit revision, actual sample index member, detailed compositions of recovered and separated DNA, and separate antibody-tag workflow."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle and checked the original procedural sections.",
+      "verification": "5 focused checks, source guard, page build, pairing lint, schema and diff check passed."
     }
   ]
 }

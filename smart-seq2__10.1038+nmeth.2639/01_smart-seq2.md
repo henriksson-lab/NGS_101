@@ -243,3 +243,5 @@ The source letter permits individual sequence publication with this notice:
 **Oligonucleotide sequences ©2007–2012 Illumina, Inc. All rights reserved.** The whole
 vendor letter is not redistributed in this repository. Retrieval URLs, external cache
 names and inspected locations are recorded in `ref/MANIFEST.md`.
+
+The N5xx/N7xx binding geometry uses the gap-filled s5/s7 precursor. The index and flow-cell tails appear only in the amplified reference. The initial extension and cycling consume the same source Nextera PCR Master Mix in one programme.

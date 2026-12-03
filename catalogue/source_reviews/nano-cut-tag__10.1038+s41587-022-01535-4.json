@@ -929,6 +929,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 20 checks pass; page builds; pairing 0 problems; chemistry 2 established/1 conditional/9 unresolved/0 contradictory; source guard 5 exact checked, 0 failed, 2 inputs without exact states (gel_bead_oligo, si_pcr_reverse); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Second-tagmentation-to-PCR precursor and source cycle discrepancy for generic library readout.",
+      "locations": "Published Methods PMC10264246 line 205; authors’ protocols.io v2 steps 51–53; attached 10x CG000209 Rev F Step 4.1.",
+      "findings": "Representative recovered post-MeB DNA remains a mixture through column cleanup. The molecular model no longer discards undefined non-amplifiable products at tagmentation or assigns a finished duplex immediately. Strand contacts are computed on an inferred PCR-competent class. The published methods and vendor guide start at 98 °C; the detailed author protocol prints an additional initial 72 °C hold. Both source values are shown on the page.",
+      "deferred": [
+        "Exact timing of post-MeB end completion, post-cleanup composition, and individual sample index assignment."
+      ],
+      "oligo_scraper": "Ran complete source bundle and checked the named PCR sections in the original documents.",
+      "verification": "20 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

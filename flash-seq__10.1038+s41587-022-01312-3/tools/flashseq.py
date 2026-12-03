@@ -74,18 +74,30 @@ def final_library():
                 feature=feature("sample_index_i7", "sample_index", "fixed")),
         Segment("P7 reverse complement", il.P7_RC, "p7")],
         "FS commercial-XT endpoint; illustrative S502/N714, inferred ME assignment")
-    index_geometry(library)
     problems = sp.verify(library, SEQ_PRIMERS, required_roles=tuple(p.role for p in SEQ_PRIMERS))
     if problems:
         raise ValueError("; ".join(problems))
     return library
 
 
-def index_geometry(library):
-    return PCRGeometry.exact(library,
-        PCRPrimer("S502", INDEX_FORWARD, anneal_nt=len(INDEX_FORWARD)),
-        PCRPrimer("N714", INDEX_REVERSE, anneal_nt=len(INDEX_REVERSE)),
-        statement="Complete source-table index primers face inward on this endpoint reference; exact input-to-product transposome geometry remains unassigned.")
+def indexing_template():
+    return Construct([
+        Segment("s5", nx.S5, "s5", inferred=True),
+        _commercial_me("ME", nx.ME),
+        Segment("cDNA insert", "X" * 32, placeholder=True),
+        _commercial_me("ME reverse complement", nx.ME_RC),
+        Segment("s7 reverse complement", nx.S7_RC, "s7", inferred=True),
+    ], name="INFERRED filled commercial-XT fragment")
+
+
+def index_geometry(template):
+    return PCRGeometry.exact(
+        template,
+        PCRPrimer("S502", INDEX_FORWARD, anneal_nt=len(nx.S5)),
+        PCRPrimer("N714", INDEX_REVERSE, anneal_nt=len(nx.S7)),
+        statement="INFERRED — the ordered S502 and N714 terminal arms face "
+                  "inward on the selected gap-filled fragment. The P5/P7 "
+                  "and sample-index tails are added by PCR.")
 
 
 def protocol_graph():
@@ -132,7 +144,8 @@ def protocol_graph():
                           state=Construct([Segment("S502", INDEX_FORWARD)]))
     reverse = graph.input("n714", "Biotinylated N714 primer with terminal phosphorothioate", MaterialKind.OLIGO,
                           state=Construct([Segment("N714", INDEX_REVERSE)]))
-    filled = graph.product("filled", "Initial extension intermediate; exact ends unassigned", MaterialKind.MOLECULAR)
+    filled = graph.product("filled", "INFERRED selected initial-extension intermediate",
+                           MaterialKind.MOLECULAR, state=indexing_template())
     graph.react("gap_fill", "Initial extension in the NPM/index-primer mixture", StepKind.EXTENSION,
                 ((neutralized, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (npm, InputRole.CATALYST)), (filled,))
@@ -140,7 +153,7 @@ def protocol_graph():
     library = graph.product("library", "Illustrative indexed FS library", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "INFERRED — primer-derived endpoint with canonical commercial ME assignment", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (npm, InputRole.CATALYST)), (library,), geometry=index_geometry(final))
+                 (reverse, InputRole.STRUCTURAL), (npm, InputRole.CATALYST)), (library,), geometry=index_geometry(filled.state))
     pooled = graph.product("pooled_library", "Pooled and bead-purified FS sequencing library", MaterialKind.LIBRARY, state=final)
     final_waste = graph.product("final_waste", "Material removed in pooled-library cleanup", MaterialKind.WASTE)
     graph.react("pool_cleanup", "Pool cells and clean the indexed library (0.8:1 SeraMag beads)", StepKind.CLEANUP,

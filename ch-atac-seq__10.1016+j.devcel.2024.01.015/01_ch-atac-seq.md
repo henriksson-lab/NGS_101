@@ -423,3 +423,7 @@ PCR-index-count and nuclei-loading-range discrepancies remain public. Actual
 custom TM sequencing-primer polymers and the acquired index-read programme are
 model limits; standard Nextera placements and a10nt molecular index width do not
 establish those acquisition details. No new missing-information claim is made.
+
+## Native input to barcoding PCR
+
+Each final-well PCR now takes the same expected mixed-end construct that enters lysis after the fill and ligation step. Both printed primer footprints are computed on this precursor, including the unpaired 5′ MGI and index tails. The resulting product accounts for both primer contributions. The precursor represents the successfully filled class and leaves complete nick occupancy and competing products unresolved. [Published STAR Methods and Supplementary Table 1](https://doi.org/10.1016/j.devcel.2024.01.015)

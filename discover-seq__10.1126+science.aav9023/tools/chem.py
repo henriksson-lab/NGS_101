@@ -29,6 +29,24 @@ def discover_library() -> tuple[Construct, tuple]:
     return lib,primers
 
 
+def truseq_chip_pcr_input():
+    """Vendor-described enrichment substrate with two adapter-end regions."""
+    substrate = Scene()
+    substrate.strand("ligated fragment", [
+        role("left ligated adapter end"),
+        role("ChIP DNA fragment"),
+        role("right ligated adapter end"),
+    ], label="Representative doubly ligated TruSeq ChIP fragment")
+    for end in ("left", "right"):
+        substrate.mark("ligated fragment", f"{end} ligated adapter end",
+                       f"PPC binding region on the {end} adapter end")
+    substrate.note("ligated fragment",
+                   "TruSeq ChIP guide, p. 25. One- and zero-adapter fragments are other input classes. "
+                   "The exact primer sequences, strand contacts and footprints are unresolved.")
+    return substrate
+
+
+
 def protein_dna_complex_scene(protein_label, dna_parts, label):
     """Display associated protein and DNA as separate molecular rows."""
     scene = Scene()
@@ -57,8 +75,9 @@ def workflow():
          molecule("A-tailed ChIP fragments", (role("end-repaired random end"), role("break-adjacent insert"), role("end-repaired cleavage end"), role("3-prime dA"))),
          "The historical TruSeq ChIP kit blunts overhangs and then adenylates the repaired fragments."),
         ("Ligate a six-base indexed TruSeq ChIP adapter",
-         molecule("adapter-ligated ChIP library", (role("TruSeq Read 1 side"), role("break-adjacent genomic insert"), role("TruSeq Read 2 side with six-base i7 index"))),
-         "The discontinued kit supplies single-index adapters; Table 4/5 instructs recording six index bases in the sample sheet."),
+         truseq_chip_pcr_input(),
+         "The vendor guide describes enrichment of the double-ligated class through both adapter ends. "
+         "Single- and zero-adapter classes also enter PCR. Tables 4 and 5 give six-base index assignments."),
         ("PCR-enrich, remove adapter dimers and pool",
          molecule("single-index DISCOVER-Seq library", (role("P5 and Read 1 arm"), role("MRE11-enriched insert"), role("Read 2 arm, i7 and P7"))),
          "Amplification completes the flow-cell ends; individual libraries are pooled in equal amounts and cleaned with 0.8× AMPure XP beads, and the pooled library is expected to average 300–500 bp."),
@@ -143,7 +162,7 @@ def protocol_graph():
                           MaterialKind.ADAPTER)
     ligase = graph.input("adapter_ligase", "TruSeq adapter ligase", MaterialKind.CATALYST)
     ligated = graph.product("ligated", "adapter-ligated ChIP fragments",
-                            MaterialKind.MOLECULAR, state=tailed.state)
+                            MaterialKind.MOLECULAR, state=truseq_chip_pcr_input())
     graph.react("ligate", "Ligate the indexed TruSeq ChIP adapter", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
@@ -155,18 +174,22 @@ def protocol_graph():
                 "sonication", "sonicate", "protein_a_beads", "chip", "crosslink_reversal",
                 "purify_dna", "repair_enzyme", "repair", "tailing_enzyme", "tail",
                 "truseq_adapter", "adapter_ligase", "ligate"]
-    forward=graph.input("library_forward","TruSeq ChIP PCR Primer Cocktail forward component",MaterialKind.OLIGO)
-    reverse=graph.input("library_reverse","TruSeq ChIP PCR Primer Cocktail reverse component",MaterialKind.OLIGO)
+    cocktail=graph.input("library_ppc","TruSeq ChIP PCR Primer Cocktail PPC PN15026786",MaterialKind.OLIGO)
+    forward=graph.product("library_forward","PPC forward component of the same stock",MaterialKind.OLIGO)
+    reverse=graph.product("library_reverse","PPC reverse component of the same stock",MaterialKind.OLIGO)
+    graph.react("library_ppc_components","Represent co-delivered primer components",StepKind.GENERIC,
+                ((cocktail,InputRole.TEMPLATE),),(forward,reverse),changes_molecule=False)
     polymerase=graph.input("library_polymerase","TruSeq ChIP PCR Master Mix PMM PN15026785",MaterialKind.CATALYST)
     library=graph.product("library_library","INFERRED — canonical-arm DISCOVER-Seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr","Enrich adapter-ligated ChIP DNA with PPC PN15026786",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
          (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
         geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The inspected TruSeq ChIP guide names PCR Primer Cocktail PN15026786; exact physical primer sequences and ligated-template coordinates remain unassigned. Canonical final-library sites do not supply those missing input declarations."))
+            reason="TruSeq ChIP guide p. 25 places both PPC contacts at ligated adapter ends. "
+                   "The physical oligo orders and exact footprints remain unresolved."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
-    reviewed.extend(("mre11_protein","library_forward","library_reverse","library_polymerase","library_pcr","library_library"))
+    reviewed.extend(("mre11_protein","library_ppc","library_ppc_components","library_forward","library_reverse","library_polymerase","library_pcr","library_library"))
     graph.annotate(SourceDiscrepancy(
         "sonicate", "The detailed protocol states two chromatin-size windows",
         (SourceClaim("Wienert et al., Nature Protocols (2020), PMC7305837 'Sonication' overview, line113",

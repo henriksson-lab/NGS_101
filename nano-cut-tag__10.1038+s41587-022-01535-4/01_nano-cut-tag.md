@@ -97,3 +97,11 @@ Defining paper: Bartosovic et al., *Nature Biotechnology* (2023), [doi:10.1038/s
   cycles of 98/59/72 °C. The model now assigns gap filling to that initial
   72 °C GEM hold with the 10x Barcoding Enzyme; that role assignment is our
   reading of the printed program, not a sentence in either source.
+
+### Post-MeB template and final PCR program
+
+The published Methods carry the MeB reaction through Zymo column purification directly to sample-index PCR. The precursor now represents the recovered DNA mixture. The primer binding calculation uses an inferred end-competent duplex class. The exact gap state after MeB transfer and timing of end completion remain unresolved.
+
+The published Methods and the referenced 10x CG000209 Rev F Step 4.1 list an initial 98 °C denaturation. The authors' protocols.io v2 step 53 lists a preceding five-minute 72 °C hold and 13 cycles. The graph follows the published 11–15-cycle route.
+
+[Published Methods](https://doi.org/10.1038/s41587-022-01535-4) · [Authors' detailed protocol v2 and attached 10x guide](https://doi.org/10.17504/protocols.io.8epv59o8dg1b/v2)

@@ -3,9 +3,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from chemdraw import Scene, Segment
 from restriction import DPNII
 from single_cell_hic import ContactWorkflow, unresolved_illumina_library
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import molecule, role
 WORKFLOW = ContactWorkflow("snHi-C", DPNII, "before fixation", "none", "MDA")
 TITLE = "snHi-C — DpnII contact ligation followed by MDA"
@@ -19,12 +20,25 @@ STEPS = (("Isolate and fix nuclei", "Prepare intact single nuclei before the res
 READOUT = "Paired reads identify restriction fragments; computational filtering distinguishes contact ligations from other MDA products."
 JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. ** marks ligation."
 LIBRARY_CAPTION = "The contact product passes through MDA, AMPure cleanup, sonication and a second AMPure or QIAquick cleanup before VBCF library preparation with 300–1300 bp size selection. Exact adapter assignment remains unresolved."
-LIBRARY_CAVEAT = "INFERRED — the outer library is unresolved in this model; the detailed VBCF preparation and cited GenomiPhi method remain deferred. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
+LIBRARY_CAVEAT = "INFERRED — the outer library is unresolved in this model; VBCF adapter and PCR details remain unresolved. The selected mouse route shows the GenomiPhi V2 option. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
 SEQUENCING_UNAVAILABLE = "The source specifies 2 × 125-bp HiSeq 2500 sequencing ; the exact preparation and primer assignment have not been established in this bounded pass."
 READ_LENGTHS = {"Read 1": 125, "Read 2": 125}
 REQUIRED_ROLES = ("Read 1", "Read 2")
 def contact_product(): return WORKFLOW.junction()
 def final_library(): return unresolved_illumina_library(contact_product(), "snHi-C MDA-derived library", indexed=None)
+
+
+def amplified_material(*, fragmented=False):
+    sc = Scene()
+    sc.strand("contact-bearing member", list(contact_product()), label=(
+        "Representative daughter fragment retaining a contact junction"
+        if fragmented else "Representative contact-bearing MDA daughter strand"
+    ))
+    sc.strand("other amplified material", [
+        role("other amplified fragments and uncertain native products"
+             if fragmented else "other displacement products and original template material"),
+    ], label="Separate molecular classes")
+    return sc
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -58,12 +72,17 @@ def protocol_graph() -> ProtocolGraph:
             (contacts,))
     phi29 = g.input("phi29", "phi29 strand-displacing polymerase",
                     MaterialKind.CATALYST)
+    hexamers = g.input("mda_hexamers", "GenomiPhi V2 random hexamer primer pool",
+                      MaterialKind.OLIGO,
+                      state=molecule("representative random primer", (
+                          Segment("random hexamer", "N" * 6, placeholder=True),
+                      )))
     decrosslinking = g.input("decrosslinking", "MDA workflow modified to include overnight 65°C decrosslinking (14–16 h); internal order unassigned", MaterialKind.CONDITION)
     amplified = g.product("amplified", "whole-genome MDA contact mixture",
-                          MaterialKind.MOLECULAR, state=contacts.state)
+                          MaterialKind.MOLECULAR, state=amplified_material(), inferred=True)
     g.react("mda", "Amplify the entire single-nucleus ligation mixture",
             StepKind.EXTENSION,
-            ((contacts, InputRole.TEMPLATE), (phi29, InputRole.CATALYST),
+            ((contacts, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL), (phi29, InputRole.CATALYST),
              (decrosslinking, InputRole.CONDITION)),
             (amplified,))
     ampure = g.input("ampure", "AMPure XP post-MDA cleanup", MaterialKind.SELECTION)
@@ -72,12 +91,27 @@ def protocol_graph() -> ProtocolGraph:
     g.react("mda_cleanup", "Clean MDA products with AMPure XP", StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (recovered, mda_waste), changes_molecule=False)
     g.discard(mda_waste, "removed during AMPure cleanup")
+    measured = g.product("measured", "cleaned MDA DNA after NanoDrop quantification",
+                         MaterialKind.MOLECULAR, state=recovered.state)
+    qc = g.product("nanodrop_qc", "NanoDrop analytical sample", MaterialKind.QC)
+    g.react("measure", "Quantify a sample of cleaned MDA DNA",
+            StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (measured, qc))
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Source NanoDrop measurement"))
+    selected = g.product("sonication_input", "up to 1 µg of quantified DNA for sonication",
+                         MaterialKind.MOLECULAR, state=measured.state)
+    remainder = g.product("sonication_remainder", "possible untransferred DNA if yield exceeds 1 µg",
+                          MaterialKind.MOLECULAR, state=measured.state)
+    g.react("select_sonication_input", "Allocate 1 µg, or the full yield if lower",
+            StepKind.SPLIT, ((measured, InputRole.TEMPLATE),), (selected, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "Existence and later use of the remainder depend on yield"))
     sonication = g.input("sonication", "sonication", MaterialKind.CONDITION)
-    fragmented = g.product("fragmented", "sonicated MDA DNA", MaterialKind.MOLECULAR)
+    fragmented = g.product("fragmented", "sonicated MDA DNA", MaterialKind.MOLECULAR,
+                           state=amplified_material(fragmented=True), inferred=True)
     g.react("sonicate", "Sonicate cleaned MDA DNA", StepKind.FRAGMENTATION,
-            ((recovered, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragmented,))
+            ((selected, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragmented,))
     cleanup = g.input("cleanup", "AMPure XP or QIAquick cleanup (source alternatives)", MaterialKind.SELECTION)
-    cleaned = g.product("cleaned", "cleaned sonicated DNA", MaterialKind.MOLECULAR)
+    cleaned = g.product("cleaned", "cleaned sonicated DNA", MaterialKind.MOLECULAR, state=fragmented.state)
     fragment_waste = g.product("fragment_waste", "post-sonication cleanup flow-through and washes; composition unassigned", MaterialKind.WASTE)
     g.react("fragment_cleanup", "Clean sonicated DNA", StepKind.CLEANUP,
             ((fragmented, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, fragment_waste), changes_molecule=False)

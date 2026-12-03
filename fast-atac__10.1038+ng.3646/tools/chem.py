@@ -145,21 +145,38 @@ def protocol_graph():
                  (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."))
-    qPCR = graph.input("qpcr_rule", "5 µl SYBR Green I qPCR side reaction; N = cycle at ¼ maximum fluorescence",
-                       MaterialKind.CONDITION)
     remaining = graph.product("remaining_reaction", "remaining 45 µl pre-amplified reaction",
-                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    qc = graph.product("qpcr_aliquot", "consumed qPCR aliquot", MaterialKind.QC)
-    graph.react("choose_cycles", "Use aliquot qPCR to choose the additional cycles",
-                StepKind.SAMPLING,
-                ((preamp, InputRole.TEMPLATE), (qPCR, InputRole.CONDITION)),
-                (remaining, qc), changes_molecule=False)
+                              MaterialKind.MOLECULAR, state=preamp.state)
+    qc_template = graph.product("qpcr_template", "5 µl analytical aliquot",
+                                MaterialKind.MOLECULAR, state=preamp.state)
+    graph.react("choose_cycles", "Split the 5 µl analytical aliquot from the production reaction",
+                StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (remaining, qc_template))
+    qpcr_ad1 = graph.input("qpcr_ad1", "Fresh analytical v2_Ad1", MaterialKind.OLIGO,
+                           state=ad1.state, inferred=True)
+    qpcr_ad2 = graph.input("qpcr_ad2", "Fresh analytical v2_Ad2", MaterialKind.OLIGO,
+                           state=ad2.state, inferred=True)
+    qpcr_mix = graph.input("qpcr_rule", "Fresh analytical NEBNext HiFi mix", MaterialKind.CATALYST)
+    qpcr_dye = graph.input("qpcr_dye", "Analytical SYBR Green I and water", MaterialKind.CONDITION)
+    extra_cycles = graph.product("extra_cycles", "N derived from the analytical qPCR fluorescence",
+                                 MaterialKind.CONDITION)
+    qc = graph.product("qpcr_aliquot", "Consumed qPCR reaction", MaterialKind.QC,
+                       state=qc_template.state)
+    graph.react("measure_cycles", "Amplify the analytical aliquot to determine the continuation cycles",
+                StepKind.PCR,
+                ((qc_template, InputRole.TEMPLATE), (qpcr_ad1, InputRole.STRUCTURAL),
+                 (qpcr_ad2, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST),
+                 (qpcr_dye, InputRole.CONDITION)), (qc, extra_cycles),
+                geometry=PCRGeometry.exact(
+                    qc_template.state, PCRPrimer("Ad1", forward), PCRPrimer("Ad2", reverse),
+                    statement="The source qPCR uses a separate preamplified aliquot with fresh "
+                              "reagent and primer additions. Its fluorescence curve determines N."))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC))
     amplified = graph.product("amplified", "amplified, complexity-preserving ATAC library",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("amplify_n", "Run the remaining reaction for the additional N cycles", StepKind.PCR,
                 ((remaining, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
-                 (ad2, InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)), (amplified,), changes_molecule=False,
+                 (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (extra_cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.exact(remaining.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."))
     final_column = graph.input("final_column", "QIAGEN MinElute PCR purification column (cited 2015 workflow)",
@@ -177,6 +194,7 @@ def protocol_graph():
     graph.declare_reviewed_scope([
         "cells", "pellet_condition", "pellet_cells", "tde1_adapter", "tn5", "digitonin_td",
         "tagment", "cleanup_column", "cleanup", "ad1_primer", "ad2_primer",
-        "polymerase", "gap_fill", "pre_amplify", "qpcr_rule", "choose_cycles", "amplify_n",
+        "polymerase", "gap_fill", "pre_amplify", "qpcr_rule", "qpcr_ad1", "qpcr_ad2", "qpcr_dye",
+        "choose_cycles", "measure_cycles", "amplify_n",
         "final_column", "final_cleanup", "library"], source)
     return graph.require_publishable()

@@ -135,6 +135,20 @@
       ],
       "scope": "Independent code-only critical review; no original-source hunting or new source reading, no acceptance of absent information or complete molecular proof.",
       "verification": "Independent code/semantics inspection found no concrete critical defect; parent/author own focused checks reported in migration record. Source-review schema passes."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Generic reference-guide indexing PCR",
+      "locations": "DNA Prep guide v12 pp. 26–27, official Nextera Adapter Sequences table and M-NA-00010 v2 application note library prep section",
+      "findings": "Derive both indexing sites on a representative inferred candidate built from the tagged S5 and S7 arms. Retain the native gap uncertainty on the incoming material.",
+      "deferred": [
+        "Exact native bead attachment, product classes and paired index values"
+      ],
+      "verification": "2 checks, 4 source oligos, built page and pairing lint",
+      "oligo_scraper": "12 hits across three files"
     }
   ]
 }

@@ -86,3 +86,5 @@ Local declaration owns the source-cited dual-eight-base-index endpoint and both 
 Source scope: Corces2016 published PMC5042844 Online Methods Fast-ATAC assay (sorted5000cells,digitonin/TDE1,MinElute,cited refs48/23,76×8×8×76); cited Buenrostro2015 CurrentProtocols PMC4374986 amplification/qPCR text lines120–167; cited Nature14590 published MOESM36 SupplementaryTable1 v2_Ad1/v2_Ad2 families (representative entries lines6 and99, entire family checked by local source suite).
 
 Deferred: Exact physical TDE1 loading oligomers/stagger geometry and transposition/gap-fill product relations remain unresolved; Study-specific i5/i7 member assignment remains unassigned; source architecture does not identify a sample well. This bounded check does not establish complete molecular validation or an accepted source-absence claim.
+
+The inherited qPCR is a separate amplification of the 5 µl analytical aliquot, with fresh reagents and the cited primer families. Its result selects the number of cycles for the distinct 45 µl production remainder. The analytical products do not rejoin the library.

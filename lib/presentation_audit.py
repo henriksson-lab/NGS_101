@@ -23,7 +23,10 @@ class Presentation(HTMLParser):
         attrs=dict(attrs);classes=set(attrs.get('class','').split())
         closed=(tag=='details' and 'open' not in attrs)
         hidden=any(f['hidden'] for f in self.stack) or closed or 'hidden' in attrs
-        hidden=hidden or bool(re.search(r'(?:display\s*:\s*none|visibility\s*:\s*hidden)',attrs.get('style',''),re.I))
+        hidden=hidden or attrs.get('display')=='none' or attrs.get('visibility') in ('hidden','collapse')
+        hidden=hidden or bool(re.search(
+            r'(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))'
+            r'\s*(?:!important\s*)?(?:;|$)', attrs.get('style',''), re.I))
         f={'tag':tag,'hidden':hidden,'classes':classes,'text':[]}
         svg=next((f['svg'] for f in reversed(self.stack) if 'svg' in f),None)
         if tag=='svg':
@@ -36,7 +39,7 @@ class Presentation(HTMLParser):
                 try:svg['width']=float(attrs.get('width','0'))
                 except ValueError:pass
             self.diagrams.append(svg);f['svg']=svg
-        group=svg['groups'][-1] if svg else None
+        group=svg['groups'][-1] if svg and hidden==svg['hidden'] else None
         if svg and tag=='text' and 'chem-reaction-label' in classes:
             group={'label':'','strands':0,'fixed_bases':0};svg['groups'].append(group)
             f['reaction']=group
@@ -46,7 +49,7 @@ class Presentation(HTMLParser):
         row=next((f['row'] for f in reversed(self.stack) if 'row' in f),None)
         if group is not None and 'chem-strand-text' in classes:
             row={'group':group,'svg':svg,'text':[]};f['row']=row
-        if row is not None and tag=='tspan':
+        if group is not None and row is not None and tag=='tspan':
             f['bases']=row['group']
         if group is not None and classes & {'fold-base','chem-routed-base'}:f['fold_bases']=group
         if tag=='script' and 'data-model-completeness' in attrs:f['report']=True
@@ -60,7 +63,10 @@ class Presentation(HTMLParser):
     def handle_data(self,data):
         # Ignore tooltips when counting sequence characters and reaction labels.
         tooltip=any(f['tag']=='title' for f in self.stack)
-        if not tooltip:
+        svg=next((frame['svg'] for frame in reversed(self.stack) if 'svg' in frame),None)
+        hidden_in_visible_svg = (svg is not None and not svg['hidden']
+                                 and self.stack[-1]['hidden'])
+        if not tooltip and not hidden_in_visible_svg:
             row=next((f['row']for f in reversed(self.stack)if 'row'in f),None)
             if row is not None:row['text'].append(data)
             for frame in self.stack:

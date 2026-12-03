@@ -8,6 +8,7 @@ from chemdraw import Construct, Segment
 from single_cell_hic import ContactWorkflow, unresolved_illumina_library
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
+from pcr import PCRGeometry
 WORKFLOW = ContactWorkflow("Dip-C", MBOI, "after ligation", "none", "META")
 TITLE = "Dip-C — contact ligation followed by META amplification"
 NOTES = "01_dip-c.html"
@@ -20,17 +21,20 @@ STEPS = (("Digest and ligate", "Process fixed chromatin with a compatible restri
 READOUT = "Reads spanning proximity-ligated contacts support diploid haplotype reconstruction; exact acquired run layout is deferred to detailed-source review."
 JUNCTION_CAPTION = "Dip-C retains ligation products without a biotin-selected fill junction. ** marks ligation."
 LIBRARY_CAPTION = "A representative contact molecule after META. Original Figure1A explicitly permits linear and circular ligation products; this drawing illustrates one product. The pre-existing39-base prefix illustration and complete outer adapter state remain pending detailed-source review."
-LIBRARY_CAVEAT = "INFERRED — primary-layer review confirms META and omission of biotin pulldown, not the exact MboI/sorting/39-base-prefix implementation. Those legacy model details and the physical library shell remain unassigned to original detailed methods. Functional library exclusion is not evidence of physical removal of every off-product."
+LIBRARY_CAVEAT = "INFERRED — primary-layer review confirms META and omission of biotin pulldown, while the 2021 detailed protocol identifies the 39-base META read prefix. The exact MboI/sorting implementation remains open. Those legacy model details and the physical library shell remain unassigned to original detailed methods. Functional library exclusion is not evidence of physical removal of every off-product."
 SEQUENCING_UNAVAILABLE = "Exact study primers, transposon strands and acquisition geometry remain unassembled pending original supplementary/detailed methods. No publication-wide absence is established by this main-article pass."
 def contact_product(): return WORKFLOW.junction()
 META_READ_PREFIX_NT = 39
-def final_library():
-    tagged = Construct([
+def meta_tagged_contact():
+    return Construct([
         Segment("META transposon prefix", "T"*META_READ_PREFIX_NT, "me", placeholder=True),
         *list(contact_product()),
         Segment("opposite META transposon prefix", "T"*META_READ_PREFIX_NT, "me", placeholder=True),
     ], name="META-tagged contact")
-    return unresolved_illumina_library(tagged, "Dip-C META-derived library", indexed=None)
+
+
+def final_library():
+    return unresolved_illumina_library(meta_tagged_contact(), "Dip-C META-derived library", indexed=None)
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -65,7 +69,7 @@ def protocol_graph() -> ProtocolGraph:
     transposase = g.input("meta_transposase", "META transposase",
                           MaterialKind.CATALYST)
     tagged = g.product("tagged", "META-tagged contact molecules",
-                       MaterialKind.MOLECULAR, state=nucleus.state)
+                       MaterialKind.MOLECULAR, state=meta_tagged_contact())
     offproducts = g.product("meta_offproducts", "candidate META off-products; identities and fate unassigned",
                             MaterialKind.MOLECULAR, inferred=True, source=LIBRARY_CAVEAT)
     g.react("meta_tag", "Tag contact DNA as part of META",
@@ -73,12 +77,37 @@ def protocol_graph() -> ProtocolGraph:
             ((nucleus, InputRole.TEMPLATE), (transposon, InputRole.STRUCTURAL),
              (transposase, InputRole.CATALYST)), (tagged, offproducts))
     g.mark_terminal(Terminal(offproducts.id, Disposition.UNRESOLVED, "This is a model candidate class, not a source-observed inventory. No physical removal, yield or complete carryover is assigned without the original detailed method."))
-    final = final_library()
-    library = g.product("library", final.name, MaterialKind.LIBRARY,
-                        state=final, inferred=True, source=LIBRARY_CAVEAT)
-    g.react("meta_library", "Obtain the paired-end META sequencing library",
-            StepKind.MAGIC, ((tagged, InputRole.TEMPLATE),), (library,),
-            reason="The exact transposon strands, amplification/library steps and outer adapter assembly remain unassigned pending the original supplementary and detailed methods; this boundary does not establish that publication lacks them.")
+    precursor = tagged
+    for stage in (1, 2, 3):
+        prefix = f"meta_pcr_{stage}"
+        forward = g.input(prefix + "_left", f"META round {stage} left-end primer class; order unassigned",
+                          MaterialKind.OLIGO)
+        reverse = g.input(prefix + "_right", f"META round {stage} right-end primer class; order unassigned",
+                          MaterialKind.OLIGO)
+        polymerase = g.input(prefix + "_mix", f"META round {stage} amplification mix; recipe unassigned",
+                             MaterialKind.CATALYST)
+        state = final_library() if stage == 3 else precursor.state
+        product = g.product("library" if stage == 3 else prefix + "_product",
+                            f"Representative META round {stage} product",
+                            MaterialKind.LIBRARY if stage == 3 else MaterialKind.MOLECULAR,
+                            state=state, inferred=True, source=LIBRARY_CAVEAT)
+        g.react(prefix, f"META PCR round {stage}", StepKind.PCR,
+                ((precursor, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (product,),
+                geometry=PCRGeometry.unavailable(
+                    precursor.state, reason="Historical sources establish the stage order. "
+                                            "Original round-specific binding registers remain open."))
+        if stage == 3:
+            library = product
+            continue
+        removal = g.input(prefix + "_removal", "Inter-round exonuclease treatment; exact original mix unresolved",
+                          MaterialKind.CATALYST)
+        cleaned = g.product(prefix + "_retained", "META DNA after primer removal",
+                            MaterialKind.MOLECULAR, state=product.state)
+        g.react(prefix + "_remove_primers", "Remove primers before the next META PCR",
+                StepKind.DIGESTION, ((product, InputRole.TEMPLATE),
+                                     (removal, InputRole.CATALYST)), (cleaned,))
+        precursor = cleaned
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)
     return g.require_publishable()

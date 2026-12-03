@@ -216,16 +216,16 @@ def protocol_graph() -> ProtocolGraph:
                 (tagmented_clean, zymo_waste))
     graph.discard(zymo_waste, "column flow-through and washes discarded")
 
-    gap_polymerase = graph.input("gap_polymerase",
-                                 "Nextera PCR Master Mix (NPM, 15 ul) polymerase",
-                                 MaterialKind.CATALYST)
+    index_polymerase = graph.input(
+        "index_polymerase", "Nextera PCR Master Mix (NPM, 15 ul) shared by gap fill and cycling",
+        MaterialKind.CATALYST)
     filled = graph.product("gap_filled", "gap-filled heterologous Nextera fragments",
                            MaterialKind.MOLECULAR, state=gap_filled())
     graph.react("gap_fill", ("Fill both nine-base Tn5 gaps: 72 degrees C 3 min opening "
                              "the enrichment PCR program"),
                 StepKind.EXTENSION,
                 ((tagmented_clean, InputRole.TEMPLATE),
-                 (gap_polymerase, InputRole.CATALYST)), (filled,))
+                 (index_polymerase, InputRole.CATALYST)), (filled,))
 
     final = final_library()
     index_forward = graph.input("index_forward",
@@ -236,14 +236,12 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.OLIGO)
     ppc = graph.input("ppc", "Nextera PCR Primer Cocktail (PPC), 5 ul (kit primers; bases not printed)",
                       MaterialKind.OLIGO)
-    index_polymerase = graph.input(
-        "index_polymerase",
-        "NPM; 98 degrees C 30 s, then 5 cycles (98 degrees C 10 s, 63 degrees C 30 s, 72 degrees C 3 min)",
-        MaterialKind.CATALYST)
     index_geometry = PCRGeometry.exact(
-        final, index_f_primer, index_r_primer,
-        statement=("The canonical N5xx and N7xx primers face inward from the s5 and s7 "
-                   "entry points and install the indexed P5/P7 ends."))
+        Construct(filled.state.strands["top"].segs, name="Gap-filled s5/s7 fragment"),
+        index_f_primer, index_r_primer,
+        statement=("N5xx and N7xx face inward on the gap-filled s5/s7 precursor. "
+                   "The same PCR mix proceeds to 98 °C for 30 s, then five cycles "
+                   "of 98 °C for 10 s, 63 °C for 30 s and 72 °C for 3 min."))
     # Supplementary Table 5 costs a "TruSeq Dual Index sequencing primer kit for
     # Single Read runs" per Smart-seq2 sample: Read 1 plus both index reads.
     primers = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2"))
@@ -280,7 +278,7 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_transcription",
         "tso", "template_switch", *primer_reviewed, "preamp_polymerase", "preamp",
         "preamp_beads", "preamp_cleanup", "transposome", "tn5", "tagment",
-        "zymo", "tagment_cleanup", "gap_polymerase", "gap_fill",
+        "zymo", "tagment_cleanup", "gap_fill",
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
         "final_beads", "final_cleanup", "library",
     ]

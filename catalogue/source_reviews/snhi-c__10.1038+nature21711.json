@@ -85,6 +85,20 @@
         "Cited GenomiPhi method31, manufacturer manual and VBCF detailed preparation; exact adapter assignment"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic mouse chromatin sequencing-library input and preceding MDA handling. No public sequencing reads sampled.",
+      "locations": "Published Flyamer 2017 supplementary Methods MOESM109 lines 56–72 and Supplementary Reference 31; directly cited Kumar 2008 published abstract; Cytiva-hosted GE GenomiPhi V2 25-6600-30WP Rev B (2006) §4.1 and Fig. 1.",
+      "findings": "Published selected mouse route offers GenomiPhi V2 and Single Cell GenomiPhi separately. The V2 source and product figure support the random-hexamer class and strand displacement in the selected interpretation. The graph now marks a representative contact-bearing daughter separate from other amplified material, explicit NanoDrop QC and yield-dependent aliquot, sonication and carrythrough of the actual fragment state into the VBCF library step.",
+      "deferred": [
+        "Exact GenomiPhi V2 procedure beyond verified scope including decrosslinking placement; the separate Single Cell option remains outside the selected rendering",
+        "Exact VBCF historical actual kit, fragment end chemistry and PCR, and K562 branch remain open"
+      ],
+      "oligo_scraper": "Bundle scrape ran (zero hits); the new primer class is random rather than a claimed fixed sequencing oligo. No absence conclusion."
     }
   ]
 }

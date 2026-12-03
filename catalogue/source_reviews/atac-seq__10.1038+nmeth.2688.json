@@ -122,6 +122,20 @@
       ],
       "verification": "graph suite0 source-transcription checks passes; page build; chemistry5steps1established0conditional5unresolved0contradictory; source guard2 printed primer strands0failed; pairing0 problems",
       "oligo_scraper": "Full protocol bundles scraped; Fast-ATAC cited CurrentProtocols and Nature14590 predecessor bundles also scraped before inspecting their originals. Drawn upstream pages were not evidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-580",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Selected preparation boundary",
+      "locations": "Published Online Methods PCR section and Supplementary Table 1 primer orders",
+      "findings": "Carry the indexed five-cycle product into distinct analytical and production allocations. The production branch consumes the fluorescence-derived decision and its own remaining reaction.",
+      "deferred": [
+        "Sample-specific index and physical product distribution"
+      ],
+      "verification": "2 guarded oligos, direct graph provenance check, page and pairing",
+      "oligo_scraper": "2 hits in one source file"
     }
   ]
 }
