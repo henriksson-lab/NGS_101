@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from adapter_ligation import AdapterLigationGeometry
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -46,6 +47,8 @@ ENDPOINT='ready_product'
 FOUNDATION='CGACTGCGAGCTGATGGCCTTGATGATAACG'
 NGS_PREFIX='AGATCGGAAGAGCGTCGTGTAGGGAAAGA'
 NGS_ADAPTER=NGS_PREFIX+P5_RC
+NGS_BRIDGE='TTCCGATCTCGTTA'
+NGS_BRIDGE_ADAPTER_CONTACT=9
 BRIDGE_PREFIX='CTGCGCCTATAGGAATTCGTTATC';BRIDGE_SUFFIX='GGACACGGCCGTTATC'
 @dataclass(frozen=True)
 class UniversalBridge:
@@ -111,15 +114,23 @@ def protocol_graph():
         g.react(name+'_digest','ActualEcoRI DNAcleavage, releasedDNA remainsuntilwash',S.DIGESTION,((x,R.TEMPLATE),(eco,R.CATALYST),(restriction,R.STRUCTURAL),(conditions,R.CONDITION)),(digested,));x=digested
         x=clean(name+'_release_wash',x,'Sourceformamide/bufferwash physicallyremovesreleasedDNAclasses; retainedchainyieldunassigned')
     pairs=g.input('ngs_pair_supplies','Actualsource1.5ul2:1 1uMUniversalNGSadapter/bridgepreparation; exactconcentrationconventionunassigned',K.MOLECULAR)
-    ad=g.product('ngs_adapter','Copresentknown5P universalNGSadaptor',K.OLIGO,state=adapter_scene());abr=g.product('ngs_bridge','CopresentknownNGSadapterbridge9/5',K.OLIGO,state=Construct([Segment('source bridge','TTCCGATCTCGTTA')]))
+    ad=g.product('ngs_adapter','Copresentknown5P universalNGSadaptor',K.OLIGO,state=adapter_scene());abr=g.product('ngs_bridge','CopresentknownNGSadapterbridge9/5',K.OLIGO,state=Construct([Segment('source bridge',NGS_BRIDGE)]))
     g.react('ngs_pair_parts','Actualsameadapter/bridge inventory, notnewfreeadditions',S.GENERIC,((pairs,R.TEMPLATE),),(ad,abr),changes_molecule=False)
     supplied=g.input('ngs_mix_supplies','Actual25ul2xBluntTAligaseMM+10ul10xCutSmart+63.5ulwater',K.MOLECULAR)
     stock=g.product('ngs_mix_stock','Actual100ulNGSligationpreparation',K.MOLECULAR)
     g.react('ngs_prepare','Actualsourceadapter/bridge+ligationsupplies preparation',S.GENERIC,((ad,R.TEMPLATE),(abr,R.STRUCTURAL),(supplied,R.STRUCTURAL)),(stock,),changes_molecule=False)
     loads=aliquots('ngs_allocate',stock,['Actualfirst30ulNGSligationload','Actualsecond30ulNGSligationload'],'UntransferredNGSligationstock, nominal40ulbeforehandlingloss')
-    loadedDNA=g.product('ngs_loaded_dna','Sameactualsourceadapter/bridgecomponents oftwo30ulloads',K.MOLECULAR);cat=g.product('ngs_loaded_ligase','SameactualT4ligasecomponent ofloadedmixture',K.CATALYST);buf=g.product('ngs_loaded_conditions','Sameactualsourcebuffer;40C2min45s',K.CONDITION)
+    loadedDNA=g.product('ngs_loaded_dna','Adapter and bridge in the two sequential loading portions',K.MOLECULAR,state=adapter_bridge_scene());cat=g.product('ngs_loaded_ligase','SameactualT4ligasecomponent ofloadedmixture',K.CATALYST);buf=g.product('ngs_loaded_conditions','Sameactualsourcebuffer;40C2min45s',K.CONDITION)
     g.react('ngs_parts','Loadedmixturefunctions, noextraenzyme/adapterdoses',S.GENERIC,((loads[0],R.TEMPLATE),(loads[1],R.STRUCTURAL)),(loadedDNA,cat,buf),changes_molecule=False)
-    x=transformed('ngs_ligate',x,'Actualsourcebridge-assistedNGSadaptorligation40C2min45s',((loadedDNA,R.STRUCTURAL),(cat,R.CATALYST),(buf,R.CONDITION)))
+    tagged=g.product('ngs_ligate_product','Adapter-ligated chip barcodes, unligated molecules and reaction companions',
+                     K.MOLECULAR)
+    geometry=AdapterLigationGeometry(
+        'unavailable','unavailable',(adapter_bridge_scene(),),
+        'The adapter-to-bridge contact is checked. The opposite contact and sealed chip junction depend on the exact retained barcode-chain member.')
+    g.react('ngs_ligate','INFERRED — bridge-assisted adapter ligation on the retained chip',
+            S.LIGATION,((x,R.TEMPLATE),(loadedDNA,R.STRUCTURAL),(cat,R.CATALYST),(buf,R.CONDITION)),
+            (tagged,),geometry=geometry)
+    x=tagged
     x=clean('adapter_wash',x,'Actualtwo500ulwaterwashes90sapart; sourcechipDNAretained')
     phix=g.input('phix','Actual20ul20pMdenaturedPhiX DNAcontrol',K.MOLECULAR);ht1=g.input('ht1','Actual580ulHT1buffer',K.CONDITION)
     control=g.product('cartridge_phix','Actualprepared600ulPhiXcartridgecontrolsample; notligatedtobarcodechains',K.QC)
@@ -130,6 +141,20 @@ def protocol_graph():
 
 def adapter_scene():
     sc=Scene();sc.strand('adapter',[Segment('sourcebody',NGS_PREFIX),Segment('sourcecanonicalP5reversecomplement',P5_RC)],mod5='phosphate');return sc
+
+def adapter_bridge_scene():
+    """Only the fully specified adapter-side contact of the reported 9/5 bridge."""
+    width=NGS_BRIDGE_ADAPTER_CONTACT
+    scene=Scene()
+    scene.strand('adapter',[Segment('adapter contact',NGS_ADAPTER[:width]),
+                            Segment('adapter remainder',NGS_ADAPTER[width:])],
+                 mod5='phosphate',label='Source Universal NGS Adapter')
+    scene.anneal('bridge',[Segment('paired bridge arm',NGS_BRIDGE[:width]),
+                           Segment('opposite bridge arm',NGS_BRIDGE[width:])],
+                 to='adapter',pair=('paired bridge arm','adapter contact'),
+                 unpaired=('opposite bridge arm',),label='Source NGS Adapter Bridge 9/5')
+    return scene
+
 
 def selftest():
     from checks import Check

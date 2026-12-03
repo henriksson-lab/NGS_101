@@ -49,6 +49,14 @@
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
       "reason": "full-text JATS XML (Europe PMC); HTTP 500"
+    },
+    {
+      "id": "supporting_information",
+      "role": "supplement",
+      "locator": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1113536108/-/DCSupplemental",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Defining paper links this supplement. PNAS and PMC alternate web retrieval did not expose a readable original during this pass."
     }
   ],
   "linked_information": {
@@ -101,6 +109,19 @@
       ],
       "oligo_scraper": "Mandatoryfullcache scraper ran; AHARIBO93MBproteomicstabletextskippedbysizelimit. Scrapedvalidationsequencesnotlibraryinputs; noadoptedexactsequencepolymerclaim.",
       "verification": "AHARIBO9/RAP8localcheckspass; sourceguard0eligible/0failed/0exemptions/2unassembledinputs, chemistry30unresolved/0contradictory. Noexactoligotranscriptioncoverageclaimed."
+    },
+    {
+      "round": "molecular-audit-680",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Defining PNAS article PMC3251105, Results on RNase-H–eluted roX2 CHART and Materials and Methods on capture/elution, as indexed by web tool. Title, DOI and publication identity verified. Mandatory bundle oligo scraper ran on available local files and returned zero hits.",
+      "findings": "Recovered positive source evidence for the 2011 fly roX2 branch, distinct from competitive biotin elution. Added private capture, hybrid RNA digestion and actual eluate versus resin routing. Material terminates before unverified library preparation.",
+      "deferred": [
+        "Original Supporting Information, exact modified oligo ordering forms, recovered DNA workup and library chemistry."
+      ],
+      "scope": "Ordinary nonpathogenic transcript-associated chromatin workflow. No reads or confirmed missing-information claim.",
+      "verification": "Three private checks, source review schema, notes build and diff check."
     }
   ]
 }

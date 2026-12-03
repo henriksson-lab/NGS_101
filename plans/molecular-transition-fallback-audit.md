@@ -1,10 +1,13 @@
 # Molecular transition fallback audit
 
-Status: 660 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 640, and the original first 40 entries all
+Status: 679 distinct catalogue protocols have a recorded pass. The last CI-verified
+checkpoint was 660, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
-The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
-deliverable until it has a finished schematic. A local fix can count as
+The distinct count is deduplicated across the molecular audit ledgers and
+matched against catalogue directories. The earlier count included the shared
+TSV header once. Of 839 catalogue entries, 160 still need a recorded pass.
+These include 90 notes, 41 documented protocols, 28 constructs and one assay.
+A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
 A recorded pass is an audit milestone. The completion target for every
@@ -890,3 +893,9 @@ The [checkpoint 640 batch](../catalogue/curation_rounds/2026-12-03-molecular-tra
 Checkpoint 640 was pushed as `7693ebfd`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47215615377) passed while work continued in the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-640.tsv).
 
 The [checkpoint 660 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-640.tsv) recovered several previously inaccessible defining Methods. Continue with the remaining source-linked obligations and make a private verified preview where a source establishes an exact local reaction. Publication still requires the source-backed workflow and sequence gate.
+
+Checkpoint 660 was pushed as `441f02f7`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47218106927) passed while work continued in the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-660.tsv).
+
+For the next checkpoint, verify newly added private graphs through their normal protocol test and preview commands. Check their pending source items against the exact cited revision. If a delegate is unavailable, record the original locator and the molecular handoff that can be verified from the defining study.
+
+The [checkpoint 680 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-660.tsv) records twenty further passes. Checkpoint labels retain their historical numbering. The catalogue-matched count at this checkpoint is 679.

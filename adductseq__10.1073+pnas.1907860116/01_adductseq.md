@@ -1,9 +1,7 @@
-# adductSeq — source retrieval blocked
+# adductSeq
 
-Defining paper: [Genomic sites hypersensitive to ultraviolet radiation](https://www.pnas.org/doi/full/10.1073/pnas.1907860116), 2019.
+Premi et al. (2019), *Genomic sites hypersensitive to ultraviolet radiation*. Figure 1 and the main Methods support a private model of the lesion-derived library handoff in the human-cell experiment. [Published article PDF](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf)
 
-No preparative original was read in this round. This entry is identity-only and is **not counted as collected**; no protocol graph is manufactured from the earlier discovery description.
+The selected route starts after background-end processing. T4 endonuclease V incises the CPD-derived site and leaves a 5′ phosphate before the downstream pyrimidine. Photolyase reverts the remaining adduct. Semirandom priming and extension supply a double-stranded end, which receives the preparation described for linker ligation. The biotinylated linker is installed before Covaris shearing. Affinity purification then selects the linker-bearing fragments for library preparation. The graph stops at this physical handoff.
 
-The standard source fetcher obtained zero originals. Its recorded routes were EuropePMC fullTextXML forPMC6883822(HTTP500), the PMC article page(host cooldown after a reCAPTCHA challenge), and DOI publisher resolution(no open full text found). The coordinator also declared and ran the existing official `pmccloud:PMC6883822` handler; it returned no usable files. These are specific retrieval barriers, not evidence that chemistry details are unpublished.
-
-The mandatory primer scraper was run on the empty source bundle and returned no hits. With no article original, it supplies no reading or absence evidence. Needed: the published full article at the link above. Chemistry-relevant supplements must be identified from that original; no supplemental filename or unavailable disclosure document is guessed. No preprint, challenge bypass, new fetcher or recursive predecessor investigation was used.
+The exact Supplementary Methods file is identified in the publisher material. Its original, the complete semirandom primer and linker orders, exact end chemistry and final library geometry remain open. No public sequencing reads were analyzed. [Supplementary Methods](https://www.pnas.org/doi/suppl/10.1073/pnas.1907860116/suppl_file/pnas.1907860116.sapp.pdf)

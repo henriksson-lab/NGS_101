@@ -33,6 +33,48 @@
       "pass_1": null,
       "pass_2": null,
       "relevance_note": "Conservatively retained as potentially relevant until inspected; actual chemistry role unresolved, no confirmed absence or fabricated primer-table scope."
+    },
+    {
+      "id": "science_vor",
+      "role": "defining",
+      "locator": "https://weizmann.elsevierpure.com/files/111311168/zs_Science_SpatialReconstructionOfImmune_PV2017.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Final Science version, browser-readable institutional mirror; automated fetch HTTP 403.",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Naive lymph-node Results and Fig. 1C.",
+        "finding": "Sorted photoactivated cells entered the explicitly named original MARS-seq version."
+      }
+    },
+    {
+      "id": "mars_original",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/mars-seq__10.1126+science.1247651/science.1247651_PMC4412462.xml.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated accepted manuscript, defining DOI 10.1126/science.1247651.",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Original Results lines 50\u201352.",
+        "finding": "Plate-based arrangement and molecular/cellular barcoding framework."
+      }
+    },
+    {
+      "id": "mars_si",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/mars-seq__10.1126+science.1247651/scg_jaitin-sm.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher supplement PDF underlying the mirror, title and DOI confirmed.",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Publisher title leaf and Table S7.",
+        "finding": "Original barcoded oligo(dT) first-strand primer class; exact local NICHE-seq use remains unverified."
+      }
     }
   ],
   "bounded_checks": [
@@ -60,12 +102,26 @@
       "documents": 1,
       "scope": "Closed-source bounded provenance/selection/inventory fixes; full original publication obligations retained",
       "locations": "science.aao4277_PMC7234837.xml(.txt): Same selectedmain47/49/51 naiveLNfrontend andMARSdelegation; no supplement/originalMARSbody.",
-      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging→dissociation→physicalFACS→MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
+      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging\u2192dissociation\u2192physicalFACS\u2192MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
       "deferred": [
         "pending: actualsource-specificwholelibrary andlinkedhistorical/localoriginals"
       ],
       "oligo_scraper": "Mandatory closed-preflight existing-bundle scraper completed; no exact oligo bodies newly adopted and no absent-information inference.",
       "verification": "7focusedchecksPASS; directmoduleentry points retained(noPAGE_FILE); temporaryprivategraph renders/pairing0; combinedguard0eligible0failed0exempt0unknownexternaloligos (notsequencevalidation), chemistry13unresolved0contradictory. No new sources or public promotion."
+    },
+    {
+      "round": "2026-12-03-niche-first-strand",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Naive lymph-node scRNA-seq handoff only.",
+      "locations": "NICHE-seq final Results/Fig. 1C; Jaitin 2014 Results and original Supplement Table S7.",
+      "findings": "The graph now represents the delegated oligo(dT)-primed first-strand cDNA precursor from sorted cells. No exact local barcode, primer or downstream pooling adopted.",
+      "deferred": [
+        "Actual NICHE-seq supplementary Methods; local well, lysis, sequence, pooling and readout details."
+      ],
+      "oligo_scraper": "NICHE and cited MARS bundles scanned. Predecessor primer class verified in original Table S7; no exact local oligo adopted.",
+      "verification": "8 focused checks passed; temporary private preview, pairing lint, docs and source review checks."
     }
   ],
   "linked_information": {
@@ -80,7 +136,7 @@
     "reviewer": "independent_targeted_reader_round30",
     "date": "2026-10-30",
     "scope": "Same exact associated manuscript science.aao4277_PMC7234837.xml main47/49/51 and ref7; one combined original, no further document opened.",
-    "findings": "Selected naiveLN prepared PA-GFP/landmark cells→source activation/imaging wavelengths→opaque dissociation→physical PA-GFP FACS with unselected remainder→opaque MARS molecular stocks matches inspected source. No DNA spatial barcode, whole MARS inheritance or read mask asserted. AM and gated SI scope explicit; no critical issue.",
+    "findings": "Selected naiveLN prepared PA-GFP/landmark cells\u2192source activation/imaging wavelengths\u2192opaque dissociation\u2192physical PA-GFP FACS with unselected remainder\u2192opaque MARS molecular stocks matches inspected source. No DNA spatial barcode, whole MARS inheritance or read mask asserted. AM and gated SI scope explicit; no critical issue.",
     "verification": "7 checks pass; not a full chemistry/source/absence audit."
   }
 }

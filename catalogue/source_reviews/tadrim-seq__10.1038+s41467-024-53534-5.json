@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11811046.1/PMC11811046.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main69\u201371/169\u2013193 selected mammaliancell/targetedDNAnuclei workflow; ChRDPET/CUTTag/RTTag/plant comparators not inherited."
+      "inspection_scope": "Published main69–71/169–193 selected mammaliancell/targetedDNAnuclei workflow; ChRDPET/CUTTag/RTTag/plant comparators not inherited."
     },
     {
       "id": "source2",
@@ -16,7 +16,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11811046.1/41467_2024_53534_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1 SupplementaryNote1 originalPDF13\u201316 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated."
+      "inspection_scope": "PublishedSI1 SupplementaryNote1 originalPDF13–16 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated."
     }
   ],
   "bounded_checks": [
@@ -25,8 +25,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published main69\u201371/169\u2013193 selected mammaliancell/targetedDNAnuclei workflow; ChRDPET/CUTTag/RTTag/plant comparators not inherited.; PublishedSI1 SupplementaryNote1 originalPDF13\u201316 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated.",
-      "locations": "Published main69\u201371/169\u2013193 selected mammaliancell/targetedDNAnuclei workflow; ChRDPET/CUTTag/RTTag/plant comparators not inherited.; PublishedSI1 SupplementaryNote1 originalPDF13\u201316 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated.",
+      "scope": "Published main69–71/169–193 selected mammaliancell/targetedDNAnuclei workflow; ChRDPET/CUTTag/RTTag/plant comparators not inherited.; PublishedSI1 SupplementaryNote1 originalPDF13–16 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated.",
+      "locations": "Published main69–71/169–193 selected mammaliancell/targetedDNAnuclei workflow; ChRDPET/CUTTag/RTTag/plant comparators not inherited.; PublishedSI1 SupplementaryNote1 originalPDF13–16 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated.",
       "findings": "Published antibody-targeted loadedpG-Tn5 DNA marking plus biotinbridge RNA ligation/RT/proximityjoining yields RNA-DNA/RNA-RNA reporters, with source-owned whole modified oligos and explicitstockfates.",
       "deferred": [
         "Main gapfill1mMdNTP versusSI8ul10mMstock/100ulretained explicitly; no silent numeric repair or final concentration convention assumption.",
@@ -35,6 +35,19 @@
       ],
       "verification": "32focusedchecks(Hybri16/TaDRIM16)pass;two-graphsourceguard8exact0failed0exceptions1unassembledinput;scopedchemistry9established1conditional65unresolved0contradictory.Narrowrelationsonly,notcomplete reactionvalidation.",
       "oligo_scraper": "MandatoryHybribundle205candidates/4representations;TaDRIM45/4 plus2largefilesnormalcap-skipped. Only selectedoriginals verified as evidence."
+    },
+    {
+      "round": "molecular-audit-680",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Version-of-record PMC11811046 Methods JATS line 191, published MOESM1 Supplementary Note 1 pp. 15–16 and text lines 514–531, Vazyme TD501 TruePrep DNA Library Prep Kit V2 manual v6.2 pp. 1–5. Mandatory source-bundle oligo scraper run.",
+      "findings": "Resolved the library tagmentation operation from the same named TD501 kit and retained its conditional pre-PCR workup. The study’s 200 ng aliquot precedes TruePrep, followed by M280 enrichment before indexing PCR. Actual precursor is the bead-retained class; historical exact adapter and primer sequences remain open.",
+      "deferred": [
+        "Exact study TD501 revision and scaling from reference 50 ng to study 200 ng; actual adapter chemistry, index and primer footprints, and quantitative selection."
+      ],
+      "scope": "Ordinary mammalian chromatin-associated RNA library only. No public sequencing reads or accepted absence claim.",
+      "verification": "Protocol private tests, source review schema, notes built, source guard and git diff check."
     }
   ],
   "linked_information": {
@@ -48,7 +61,7 @@
     "date": "2026-10-30",
     "documents": 2,
     "scope": "Narrowselectedpublishedsource/modelcriticalreviewonly;combinedsourcecap2unchanged,notcompleteallsource,linked-information,chemistryorabsenceaudit.",
-    "finding": "Coordinator read same main183\u2013191 plus actualSI13/14/16renders. WholeA/B/F/R/internalbiotinT,5PtoApp,37.5ulTTE5ulaliquot+32.5remainder,18bpbridge/conditionalRNA3OH, retainedTTE/bridgeRTprimer,200ng/M280beforePCRsourceconsistent. Finalfollowupaddsactual2ulGlycoBluemolecularcarrierbeforeprecipitationwithcarryoverunassigned. PNK3endclassremainsconditional; sourcegapfillnumericwordingsretained; noextracorrectiveenzymestep.",
+    "finding": "Coordinator read same main183–191 plus actualSI13/14/16renders. WholeA/B/F/R/internalbiotinT,5PtoApp,37.5ulTTE5ulaliquot+32.5remainder,18bpbridge/conditionalRNA3OH, retainedTTE/bridgeRTprimer,200ng/M280beforePCRsourceconsistent. Finalfollowupaddsactual2ulGlycoBluemolecularcarrierbeforeprecipitationwithcarryoverunassigned. PNK3endclassremainsconditional; sourcegapfillnumericwordingsretained; noextracorrectiveenzymestep.",
     "verification": "32focusedchecks(Hybri16/TaDRIM16)pass;two-graphsourceguard8exact0failed0exceptions1unassembledinput;scopedchemistry9established1conditional65unresolved0contradictory.Narrowrelationsonly,notcomplete reactionvalidation."
   }
 }

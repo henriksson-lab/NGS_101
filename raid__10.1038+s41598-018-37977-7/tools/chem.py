@@ -18,11 +18,13 @@ def cleanup(g,key,x,label,procedure,state=None):
     g.discard(waste,'Source-described physical separation; purity and quantitative recovery are not assumed')
     return kept
 
-def aliquot(g,key,x,label):
+def aliquot(g,key,x,label,*,store_remainder=False):
     chosen=g.product(key+'_chosen',label,K.MOLECULAR)
     rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest))
-    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
+    disposition = Disposition.STORED if store_remainder else Disposition.UNRESOLVED
+    reason = "Store the remaining amplified RNA at −80 °C." if store_remainder else "Fate of any untransferred material unresolved."
+    g.mark_terminal(Terminal(rest.id, disposition, reason))
     return chosen
 
 def limit(g,x):
@@ -59,15 +61,15 @@ def unreviewed_ligation_geometry(reason):
     sc.note('unassembled end',reason+' This is not a claim that the original source fails to report an end.')
     return AdapterLigationGeometry('unavailable','unavailable',(sc,),reason)
 
-TITLE='RAID — RNA reporter conjugation and fixed-cell first-strand prefix'
+TITLE='RAID — fixed-cell RNA reporter capture and amplified RNA preparation'
 NOTE='01_raid.html'
-SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and DetailedProtocol2018-05-15 pp8–10'
-LIMIT='Source RNA reporter and reversible fixation/conjugation are local. Full pCp/linker atom geometry, historical CEL-seq2 full templates, downstream second-strand/IVT/PCR/read landing remain unassembled. SI prints N8+cellbarcode8 but main reports Read2=14; full primer/run compatibility is unresolved, not silently changed to a usual CEL-seq2 primer.'
+SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and DetailedProtocol2018-05-15 pp. 8–10 through amplified RNA cleanup'
+LIMIT='Source RNA reporter and reversible fixation/conjugation are local. Full pCp/linker atom geometry, historical CEL-seq2 full templates, exact second-strand and IVT polymers, the IVT nucleotide-table ambiguity, and downstream PCR/read landing remain unresolved. SI prints N8+cellbarcode8 but main reports Read2=14; full primer/run compatibility is unresolved, not silently changed to a usual CEL-seq2 primer.'
 SOURCE_FILE='s41598-018-37977-7_PMC6365588.xml.txt'
 COMPENSATION='GGGAGACCGACGAAACTGTTAACG'
 ARC_MARKER='ATCAGTCAACAG'
 TRANSCRIBED=(COMPENSATION,ARC_MARKER)
-ENDPOINTS=('firststrand_clean_kept','arc_mixture')
+ENDPOINTS=('library_rt_input_chosen','arc_mixture')
 @dataclass(frozen=True)
 class Reporter:
     label3:str='OH'
@@ -149,7 +151,34 @@ def protocol_graph():
     exo=g.input('exoi','ExonucleaseI;37°C20min',K.CATALYST)
     digested=g.product('exoi_products','Source ExoI-treated first strands plus DNA-digestion products; no removal by digestion alone',K.MOLECULAR)
     g.react('digest_primers','Source exonuclease treatment; substrate-specific protection unassembled',S.DIGESTION,((aqueous,R.TEMPLATE),(exo,R.CATALYST)),(digested,))
-    final=cleanup(g,'firststrand_clean',digested,'Recovered first-strand preparation; residual RNA/reagents unquantified','Source AMPures/PEGNaCl bead-buffer purification and ethanol washes')
+    first=cleanup(g,'firststrand_clean',digested,'Recovered first-strand preparation; residual RNA and reagents unquantified','AMPure/PEGNaCl bead cleanup and ethanol washes')
+    pol=g.input('second_pol','DNA polymerase I',K.CATALYST)
+    ligase=g.input('second_ligase','DNA ligase',K.CATALYST)
+    rnase=g.input('second_rnaseh','RNase H',K.CATALYST)
+    nts=g.input('second_dntp','dNTPs',K.MOLECULAR)
+    buffer=g.input('second_buffer','Second Strand Buffer',K.CONDITION)
+    duplex=g.product('second_duplex','Second-strand DNA products and reaction companions',K.MOLECULAR,
+                     state=Scene.duplex([Segment('Representative cDNA duplex','N'*20,placeholder=True,inferred=True)]))
+    g.react('second_strand','INFERRED — make second-strand cDNA in the reported enzyme mix',
+            S.EXTENSION,((first,R.TEMPLATE),(pol,R.CATALYST),(ligase,R.CATALYST),
+                         (rnase,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(duplex,))
+    purified=cleanup(g,'second_cleanup',duplex,'Recovered second-strand preparation',
+                     'AMPure XP cleanup and resuspension in 6.5 µl water',state=duplex.state)
+    used=aliquot(g,'ivt_input',purified,'Collect 6 µl of recovered DNA for IVT')
+    t7=g.input('ivt_t7','Ambion MEGAscript T7 enzyme',K.CATALYST)
+    mix=g.input('ivt_mix','MEGAscript nucleotide and buffer mixture; the source table prints TTP',K.MOLECULAR)
+    inhibitor=g.input('ivt_inhibitor','RNAsin plus',K.CONDITION)
+    rna=g.product('amplified_rna','Amplified RNA with DNA template and reaction companions',K.MOLECULAR)
+    g.react('ivt','Transcribe amplified RNA from the recovered cDNA',S.TRANSCRIPTION,
+            ((used,R.TEMPLATE),(t7,R.CATALYST),(mix,R.STRUCTURAL),(inhibitor,R.CONDITION)),(rna,))
+    exoi=g.input('ivt_exoi','Exonuclease I for the IVT workup',K.CATALYST)
+    rsap=g.input('ivt_rsap','rSAP for the IVT workup',K.CATALYST)
+    treated=g.product('ivt_treated','Enzyme-treated RNA preparation before cleanup',K.MOLECULAR)
+    g.react('ivt_treatment','Treat amplified RNA preparation with Exonuclease I and rSAP',
+            S.DIGESTION,((rna,R.TEMPLATE),(exoi,R.CATALYST),(rsap,R.CATALYST)),(treated,))
+    cleaned=cleanup(g,'ivt_cleanup',treated,'Recovered amplified RNA',
+                    'AMPure cleanup and resuspension in 12 µl water')
+    final=aliquot(g,'library_rt_input',cleaned,'Collect 5 µl amplified RNA for library RT',store_remainder=True)
     return limit(g,final)
 
 def detail():return info('Published SI printed primer has N8 plus highlighted8nt CBC; main reports14cycleRead2. Exact primer landing and field coverage are unresolved; source ARC15nt UMI is separate. No ordinary CEL-seq2 N6 substitution is made.')+panel(Reporter().scene().rows(),caption='Capped RNA reporter identifiers and polyA tail; exact end-label polymer unassembled')

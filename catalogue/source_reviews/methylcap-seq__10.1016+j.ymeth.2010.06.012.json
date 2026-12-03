@@ -13,6 +13,23 @@
       "source_version": "Published2010definingoriginal;identity/overviewonly,fullMethodsunread",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "in_press_copy",
+      "role": "defining",
+      "locator": "https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Typeset in-press copy with printed DOI; Figure 1 and Methods sections 3.2 and 3.5."
+    },
+    {
+      "id": "vendor_comparator",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina Part 11257047 Rev A, adapter ligation and PCR section headings. Study-period exact revision unresolved.",
+      "discovered_from": "in_press_copy"
     }
   ],
   "linked_information": {
@@ -35,7 +52,21 @@
         "Fullpublished2010articleMethods anditsactualchemistryattachmentsifany; specificattachmentsnotidentifiedso no fabricatedunavailablefile."
       ],
       "oligo_scraper": "0cachedoriginals/0files; mandatoryscraper0hits. Publishedpublisherpreviewabstract/introductionreadviaindexedprimarysearchonly,notfullchemistry.",
-      "verification": "HELP12checks pass/guard6literalstrands0fail0exempt1unassembledRTprimer;chemistry19unresolved0contradictory. Other2identity/accessonlynogr\u00adaphs(notcollected).3reviewschemasvalid1in_progress2blocked;6note/refpagesbuilt. IndependentcriticalHELPimplementationreviewclosed,notabsenceaudit."
+      "verification": "HELP12checks pass/guard6literalstrands0fail0exempt1unassembledRTprimer;chemistry19unresolved0contradictory. Other2identity/accessonlynogr­aphs(notcollected).3reviewschemasvalid1in_progress2blocked;6note/refpagesbuilt. IndependentcriticalHELPimplementationreviewclosed,notabsenceaudit."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-660",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Author-attributed in-press copy, Figure 1 and sections 3.2 and 3.5; Illumina 11257047 Rev A library guide comparator",
+      "findings": "Trace each salt elution from the residual beads and keep the three purified eluates and library aliquots separate.",
+      "deferred": [
+        "Final published version comparison, applicable historical vendor revision and exact library oligos"
+      ],
+      "scope": "Bounded conventional methylation capture and library input routing.",
+      "verification": "3 focused checks, private build and pairing passed",
+      "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or absence claim."
     }
   ]
 }

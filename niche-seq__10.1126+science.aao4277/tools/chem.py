@@ -1,7 +1,7 @@
 """Source-qualified NICHE-seq naive lymph-node frontend; private partial graph.
 
-The inspected original is an associated author manuscript. Its directly cited
-MARS-seq component is opaque here; no predecessor chemistry is imported.
+Defining Results identify the original MARS-seq route. The delegated
+first-strand transition is represented at material level.
 """
 from pathlib import Path
 import sys
@@ -9,11 +9,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem,
                             Terminal, Disposition)
+from protocol_model import molecule, role
 PHOTOACTIVATION_NM = 820
 IMAGING_NM = 940
 AUTHORITY = ('Associated author manuscript PMC7234837/EMS86422, main47/49/51, '
              'reference7 and reference17; detailed supplementary Methods gated. '
-             'Not asserted equivalent to final published Methods.')
+             'The final published Results corroborate the naive lymph-node MARS-seq handoff.')
+MARS_SOURCE = ('Jaitin et al. 2014, doi:10.1126/science.1247651, Results and supplementary Table S7; '
+               'the NICHE-seq Results identify this delegate for sorted cells.')
 
 def protocol_graph():
     g = ProtocolGraph('NICHE-seq: naive inguinal lymph-node niche selection',
@@ -50,20 +53,32 @@ def protocol_graph():
             ((cells, R.TEMPLATE), (gate, R.CONDITION)), (selected, excluded))
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                             'Source selection does not establish the later fate of uncollected cells.'))
-    stocks = g.input('mars_stocks', 'Source-delegated MARS-seq library-preparation stocks; '
-                     'exact local historical version, quantities and whole oligos unassembled', K.MOLECULAR)
-    library = g.product('library', 'Source MARS-seq library from physically selected niche cells; '
-                        'complete molecular states unassembled', K.LIBRARY)
-    g.react('mars', 'Source MARS-seq sequencing preparation, opaque delegated component', S.MAGIC,
-            ((selected, R.TEMPLATE), (stocks, R.STRUCTURAL)), (library,),
-            reason='Main47/51 delegates MARS-seq and reference7 identifies Jaitin2014. Neither its original nor detailed local Methods is inspected; no constructor inheritance or current kit substitution.')
+    primer = g.input('mars_rt_primer', 'Barcoded oligo(dT) first-strand primer of the cited MARS-seq method',
+                     K.OLIGO, source=MARS_SOURCE)
+    rt = g.input('mars_rt_enzyme', 'Reverse transcriptase for the delegated first-strand step',
+                 K.CATALYST, source=MARS_SOURCE)
+    cdna = g.product('first_strand_cdna', 'Barcoded first-strand cDNA from sorted niche-cell mRNA',
+                     K.MOLECULAR,
+                     state=molecule('Delegated first-strand precursor', (role('barcoded cellular cDNA'),)))
+    g.react('mars_first_strand', 'Copy sorted-cell mRNA into barcoded first-strand cDNA',
+            S.REVERSE_TRANSCRIPTION,
+            ((selected, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+    stocks = g.input('mars_stocks', 'Downstream MARS-seq library-preparation stocks; exact local implementation open',
+                     K.MOLECULAR)
+    library = g.product('library', 'Source MARS-seq library from physically selected niche cells',
+                        K.LIBRARY)
+    g.react('mars', 'Continue from the barcoded cDNA through delegated MARS-seq library preparation', S.MAGIC,
+            ((cdna, R.TEMPLATE), (stocks, R.STRUCTURAL)), (library,),
+            reason='Jaitin2014 supplies the first-strand precursor type. Local collection and workup details, '
+                   'the exact reaction oligos, pooling and downstream library geometry remain open.')
     g.sequence(library, SequencingPlan(limitation='Exact sequencer/read/index masks, cell/UMI barcodes and '
                'primer landing unassembled. PA-GFP is a protein fluorescence label; no inline spatial DNA index '
                'is inferred. Unactivated controls and other tissue/application cohorts are separate comparisons, '
                'not extra collected protocols.'))
     g.declare_reviewed_scope(('prepared_ln','activation_condition','photoactivate','imaging_condition','image','dissociation_condition','dissociate','facs_condition','facs'),AUTHORITY)
+    g.declare_reviewed_scope(('mars_rt_primer','mars_rt_enzyme','mars_first_strand'), MARS_SOURCE)
     g.add_source_item(SourceItem('pending', AUTHORITY,
-                      'Selected frontend only; full supplementary Methods, whole library and final-version applicability remain open. No confirmed absence.'))
+                      'Local supplementary Methods, exact landing and pooling, and whole library remain open.'))
     return g
 
 def selftest():
@@ -72,7 +87,10 @@ def selftest():
     c = Check()
     g = protocol_graph()
     c('FACS collection uses dissociated tissue', g.steps['facs'].inputs[0].material, 'cell_suspension')
-    c('Delegated preparation consumes physical selected cells', g.steps['mars'].inputs[0].material, 'sorted_cells')
+    c('Delegated first-strand synthesis uses the physically collected cells',
+      g.steps['mars_first_strand'].inputs[0].material, 'sorted_cells')
+    c('The later MARS library route consumes the barcoded cDNA',
+      g.steps['mars'].inputs[0].material, 'first_strand_cdna')
     c('Unselected cells are not silently discarded reads', g.terminals['other_cells'].disposition, Disposition.UNRESOLVED)
     source = Source(sources_root() / Path(__file__).resolve().parents[1].name /
                     'science.aao4277_PMC7234837.xml.txt', 'https://doi.org/10.1126/science.aao4277')

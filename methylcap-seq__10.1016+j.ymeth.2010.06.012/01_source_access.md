@@ -1,23 +1,9 @@
-# MethylCap-seq: identity and source-access checkpoint
+# MethylCap-seq
 
-Brinkman et al., Methods52:232–236 (2010), *Whole-genome DNA methylation profiling using MethylCap-seq*, DOI[10.1016/j.ymeth.2010.06.012](https://doi.org/10.1016/j.ymeth.2010.06.012).
+Brinkman et al. (2010), *Whole-genome DNA methylation profiling using MethylCap-seq*. The author-attributed typeset copy carries the defining DOI and in-press pagination. The journal-paginated version remains to be compared. [Defining in-press copy](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq)
 
-This is an identity/access-only record. No molecular protocol graph, fake library or finished schematic is created, and this entry is not counted as chemistry-collected by this pass.
+## Capture and fractionation
 
-## Positive identity boundary
+The selected route starts with sonicated genomic DNA. Bead-immobilized His₆–GST–MeCP2 MBD retains a methylation-enriched fragment population. The initial flow-through and early salt washes stay outside the sequencing fractions. The beads then supply three successive eluates, LOW at 500 mM NaCl, MEDIUM at 600 mM and HIGH at 800 mM. After each transfer, the residual beads proceed to the next elution. The assignments describe physical tubes, with sample-specific enrichment and recovery left open.
 
-🟢 [MethylCap-seq primary identity/overview](https://www.sciencedirect.com/science/article/abs/pii/S1046202310001660): Primarypublisherabstract/introduction explicitly describes MeCP2-MBDcapture followed by stepwise salt-gradient physical elution fractions sequenced by Illumina. This source boundary differs from MiGS MBD2-conjugate/protease release. It is not permission to copy MiGS, a later Diagenode kit or the separately cited MethylCap-BS branch into a2010 preparation. Actual capture/gradient/workup/libraryMethods remain unread.
-
-These inspected identity/overview claims do not establish end chemistry, reaction order, actual oligos or a full preparation. No sequence or reaction is borrowed from a related method.
-
-## Actual access attempts
-
-StandardgenericDOIroutefoundnoopenfulltext; exactpublisherPIIstandardfetchHTTP403. Indexedpublisherpreview exposesabstract/introductiononly,notMethods. PubMedopen429notretried; boundedauthor-repositorysearchdidnotidentifyanoriginal,andisnotproofnoneexists.
-
-Original needed: [Whole-genome DNA methylation profiling using MethylCap-seq](https://www.sciencedirect.com/science/article/abs/pii/S1046202310001660). Fullpublished2010articleMethods anditsactualchemistryattachmentsifany; specificattachmentsnotidentifiedso no fabricatedunavailablefile.
-
-Sources remain external in the canonical bundle; the MANIFEST.tsv preserves actual attempted URLs/reasons. 0cachedoriginals/0files; mandatoryscraper0hits. Publishedpublisherpreviewabstract/introductionreadviaindexedprimarysearchonly,notfullchemistry. An empty cache/scraper is not evidence that chemistry or oligos are absent. The10minute/three-original capped investigation is closed; no missing-information claim is accepted and no independent absence pass has occurred.
-
-## Deferred source scope
-
-Read the full defining original and its chemistry supplements before any detailed modelling or historical-kit/predecessor follow-up. Full oligo, fraction/fate, end/junction and acquisition geometry remain unreviewed. A different paper, modern kit, later application or genericfamily recipe cannot replace this original.
+Each collected eluate is purified independently by QIAquick and supplies up to 10 ng for its own library. The source describes Illumina kit IP-102-1001, gel selection after adapter ligation, PCR enrichment and a separate GAII lane for each fraction. The private preview ends at the kit input. The official ChIP-Seq Sample Preparation Guide 11257047 Rev A gives a historical comparator, while the study-specific adapter/primer sequence and manual revision remain unassigned. [Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)

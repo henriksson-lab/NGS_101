@@ -6,8 +6,10 @@ from chemdraw import Scene,Segment,revcomp
 from nextera import ME_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
+from protocol_model import molecule, role
 TITLE='TaDRIM-seq: selected mammalian targeted RNA/DNA proximity preparation'
-AUTHORITY='PublishedPMC11811046main69–71/169–193 and SI1SupplementaryNote1 originalPDF13–16 selectedsourceorderings/stocktables/downstream200nginput. Twooriginals; no plant/comparator/modernkit inheritance.'
+AUTHORITY='PublishedPMC11811046main69–71/169–193 and SI1SupplementaryNote1 originalPDF13–16 selectedsourceorderings/stocktables/downstream200nginput. Vazyme TruePrep TD501 V2 manual v6.2 informs the conditional library handoff.'
 A=ME_RC+'T';B=revcomp(A)
 F='CCTCGATAC'+'T'+'TGAGCTGAC';RBR='GTCAGC'+'T'+'CAAGTATCGAG'
 SOURCE_ORDERINGS={'A':'5-phos-'+A,'B':'5-phos-'+B,'bridge_f':'[5APP]CCTCGATAC/iBIOdT/TGAGCTGAC','bridge_r':'[5Phos]GTCAGC/iBIOdT/CAAGTATCGAG'}
@@ -70,9 +72,57 @@ def protocol_graph():
     op('gap_fill','SourceSI100ulgapfill:50ulDNA/10ulbuffer/8ul10mMdNTP/6ulT4pol/26ulwaterRT40min;main1mMlabelretainedasdiscrepancy',S.EXTENSION,(inp('t4pol','SourceT4DNApolymerase'),nt('gap_nt','SourceSI8ul10mMdNTP;main1mMlabeldiffers,conventionunassigned')));clean('gap_clean','SourceAMPure/elute50ul')
     op('second_strand','SourceE6111S8ulbuffer/4ulenzyme/50ulDNA/18ulwater16C1h',S.MAGIC,(inp('second_strand_stock','SourcehistoricalSecondStrandSynthesispreparation; enzyme/nucleotidestockcomponentsunassembled',K.MOLECULAR,R.STRUCTURAL),));clean('second_clean','SourceAMPure/elute50ulEB')
     used=g.product('library200ng','Source200ngDNA-cDNAcomplexesselected',K.MOLECULAR);rem=g.product('complex_remainder','UntransferredDNA-cDNAstock;mass/fateunassigned',K.MOLECULAR);g.react('library_aliquot','Source200ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(used,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock.'));x=used
-    op('trueprep','SourcehistoricalTruePrepTD501libraryconversionbeforebiotincapture;wholekitgeometryunassembled',S.MAGIC,(inp('trueprep_stock','SourceTruePrepDNA-librarypreparationstocks;wholeadapter/enzyme/nucleotidecomponentsunassembled',K.MOLECULAR,R.STRUCTURAL),))
-    bound=g.product('biotin_bound','SourceM280retainedbiotin-bridgefragmentlibraryclasses',K.MOLECULAR);unbound=g.product('biotin_unbound','UnretainedM280capturefraction;laterfateunassigned',K.MOLECULAR);g.react('capture','SourcebiotinM280enrichmentBEFOREPCR',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('m280','SourceM280streptavidinbeads',K.SELECTION,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Sourceenrichmentnotcompletecapture.'));x=bound
-    op('pcr','SourcePCRenrichment;completeindex/primer/cyclechoiceunassembled',S.MAGIC,(inp('pcr_preparation','SourcePCRpreparationstocksfromlibraryworkflow;wholecomponentsunassembled',K.MOLECULAR,R.STRUCTURAL),));clean('size_select','SourceAMPureXPsize-selection,exactratiosunassembled')
+    stock = g.input("trueprep_stock", "TD501 TruePrep Tagment Enzyme Mix", K.MOLECULAR)
+    td501 = g.product("trueprep_enzyme", "TruePrep tagmentation enzyme", K.CATALYST)
+    adapter = g.product("trueprep_adapters", "Loaded TruePrep adapters", K.ADAPTER)
+    g.react("trueprep_stock_components", "Identify enzyme and loaded adapters within one TruePrep stock",
+            S.GENERIC, ((stock, R.STRUCTURAL),), (td501, adapter), changes_molecule=False)
+    tagmentation_state = molecule("Representative bridge-bearing DNA fragment", (
+        role("TruePrep adapter region", inferred=True),
+        role("retained biotinylated bridge-containing fragment", inferred=True),
+        role("opposite TruePrep adapter region", inferred=True),
+    ))
+    tagged = g.product("trueprep_product", "TruePrep-tagmented DNA preparation",
+                       K.MOLECULAR, state=tagmentation_state, inferred=True, source=AUTHORITY)
+    g.react("trueprep", "INFERRED — TruePrep-tag the 200 ng DNA–cDNA preparation",
+            S.TAGMENTATION, ((x, R.TEMPLATE), (td501, R.CATALYST), (adapter, R.STRUCTURAL)),
+            (tagged,))
+    beads = g.input("trueprep_cleanup_beads", "TD501 reference fragmentation cleanup beads",
+                    K.SELECTION)
+    cleaned = g.product("trueprep_cleaned", "Purified TruePrep-tagmented DNA",
+                        K.MOLECULAR, state=tagged.state, inferred=True, source=AUTHORITY)
+    waste = g.product("trueprep_cleanup_waste", "Reference cleanup supernatant and washes",
+                      K.WASTE)
+    g.react("clean_trueprep", "INFERRED — clean up the TD501 tagmentation products",
+            S.CLEANUP, ((tagged, R.TEMPLATE), (beads, R.SELECTION)), (cleaned, waste),
+            changes_molecule=False)
+    g.discard(waste, "The TD501 reference workflow purifies fragments before PCR.")
+    bound = g.product("biotin_bound", "M280-retained biotin-bridge fragments for PCR",
+                      K.MOLECULAR, state=cleaned.state, inferred=True, source=AUTHORITY)
+    unbound = g.product("biotin_unbound", "Unretained M280 capture fraction", K.MOLECULAR)
+    g.react("capture", "Enrich biotinylated bridge fragments on M280 beads before PCR",
+            S.AFFINITY_CAPTURE, ((cleaned, R.TEMPLATE),
+                                 inp("m280", "Streptavidin M280 beads", K.SELECTION, R.SELECTION)),
+            (bound, unbound))
+    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
+                             "The source does not assign further use to the unretained fraction."))
+    forward = g.input("pcr_forward", "TD501 reference N5XX-side amplification oligo",
+                      K.OLIGO, inferred=True, source=AUTHORITY)
+    reverse = g.input("pcr_reverse", "TD501 reference N7XX-side amplification oligo",
+                      K.OLIGO, inferred=True, source=AUTHORITY)
+    polymerase = g.input("pcr_preparation", "TD501 reference TruePrep amplification enzyme",
+                         K.CATALYST, inferred=True, source=AUTHORITY)
+    amplified = g.product("pcr_product", "PCR-enriched bridge-bearing library preparation",
+                          K.MOLECULAR)
+    g.react("pcr", "Amplify the M280-retained library precursor", S.PCR,
+            ((bound, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                bound.state, reason="The TD501 reference names the indexing oligo families. "
+                                    "The study's selected primer bodies, indexes and exact "
+                                    "binding geometry remain unresolved."))
+    x = amplified
+    clean("size_select", "Select enriched library fragments with AMPure XP beads")
     lib=g.product('library','SourceTaDRIMDNAsequencinglibrary',K.LIBRARY);g.react('load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXTen2x150.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
     g.add_source_item(SourceItem('pending','SourceSIgapfill8ul10mMdNTP/100ulversusmain1mMlabelpreserved;completehistoricalkits/sealedchimeras/readlandingunassembled.','Twopublishedoriginals,noconfirmedabsence.'));return g
 
@@ -86,6 +136,10 @@ def selftest():
     c('RTprimercomesfromexistingbridge',g.producer_of('retained_bridge_primer').id,'rt_components')
     c('RNAacceptorclassdefaults inferred',rna_geometry().strands['rna'].segs[0].inferred,True)
     c('CapturebeforePCR',g.steps['pcr'].inputs[0].material,'biotin_bound')
+    c("Library-stage tagmentation takes the study’s selected 200 ng aliquot",
+      g.steps["trueprep"].inputs[0].material, "library200ng")
+    c("M280 capture receives the purified reference tagmentation products",
+      g.steps["capture"].inputs[0].material, "trueprep_cleaned")
     c('Actual200ngstockremainder',g.terminals['complex_remainder'].disposition,Disposition.UNRESOLVED)
     c('Molecularcarrierprecedesprecipitation',g.steps['precipitate'].inputs[0].material=='carrier_add_product'and any(p.material=='glycoblue'and p.role==R.STRUCTURAL for p in g.steps['carrier_add'].inputs),True)
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-024-53534-5_PMC11811046.xml.txt'

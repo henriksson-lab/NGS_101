@@ -35,7 +35,7 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              info('Private incomplete model. ' + CAVEAT),
-             info('Library construction delegates to <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a>, cited by the inspected associated manuscript. eSPAN produces the selected nascent ssDNA locally, then applies that library method; the named method is not a prebuilt library input. Its exact components and final-publication applicability remain unreviewed here.')]
+             info('Library construction delegates to <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a>, cited by the inspected associated manuscript. eSPAN produces the selected nascent ssDNA locally, then applies that library method; the named method is not a prebuilt library input. The cited original supports the direction of copying. Local oligo selection and final-publication applicability remain open.')]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
@@ -65,7 +65,7 @@ def pending(g,label):
 PAGE_FILE='espan.html'
 TITLE='eSPAN'
 NOTES='01_espan.html'
-SOURCE='Associated manuscript NIHMS667987 mainMethods152–156/Fig1A; DOI10.1016/j.molcel.2014.09.017. DetailedSI gated; actual erratum identity/disposition unreviewed.'
+SOURCE='Associated manuscript NIHMS667987 Results strand-marking paragraph, Methods152–156 and Fig. 1A; DOI10.1016/j.molcel.2014.09.017. DetailedSI gated; actual erratum identity/disposition unreviewed.'
 CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
 READOUT='Source HiSeq2000/2500 paired-end acquisition; exact cycles/primers/library polymers unassembled. Physical BrdU is retained through source-known selection; Watson/Crick counts and origin-relative leading/lagging bias are computational, not direct chemical strand labels or perfect target occupancy.'
 PREVIEWS=(('Original yeast serial selection','library'),)
@@ -83,9 +83,25 @@ def protocol_graph():
     selected=g.product('nascent','source enrichedprotein-associatednascentssDNA preparation',K.MOLECULAR,state=pop('selected BrdU-bearingnascentDNA and possible nonspecificDNA/protein/reagentcarryover; exact recovery/strand ends unassembled'))
     other=g.product('nonselected','companion nonselected BrdU-IP fraction',K.MOLECULAR,state=pop('unboundDNA/proteolyticremnants and possible targetloss; exact source partition unassembled'))
     g.react('brdu_ip','Source BrdU immunoprecipitation afterDNAdenaturation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(ab,R.SELECTION)),(selected,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Original workup/disposal unreviewed; no perfect depletion assumed.'))
-    kit=g.input('meyer_method','Source cited Meyer2012 ssDNA library method, precise components/version unreviewed',K.CONDITION)
-    lib=g.product('library','source strand-specific ssDNA-derived sequencinglibrary',K.LIBRARY,state=pop('source ssDNA-derivedlibrary and possible remnants; complete primer/adapter/strand geometry unassembled'))
-    g.react('library_prep','Source cited ssDNA library continuation',S.MAGIC,((selected,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Original main names Meyer2012; SI/predecessor not read, no family default or inferred internal operations.')
+    marker=g.input('strand_marker','Oligo attached to the original nascent 3′ end',K.ADAPTER)
+    ligase=g.input('marker_ligase','Ligation catalyst specified by the delegated library preparation',K.CATALYST)
+    marked=g.product('marked_nascent','3′-marked original nascent ssDNA',K.MOLECULAR,
+                     state=pop('original nascent single strand with a covalently attached 3′ oligo'))
+    g.react('mark_nascent_3p','Attach the strand marker to the original DNA 3′ end',S.LIGATION,
+            ((selected,R.TEMPLATE),(marker,R.STRUCTURAL),(ligase,R.CATALYST)),(marked,),
+            geometry=end_boundary('The original 3′ strand is known. Local oligo sequence and full end chemistry remain open'))
+    duplex=op(g,'copy_marked','Convert the 3′-marked nascent DNA to duplex DNA',S.MAGIC,marked,
+              pop('source duplex carrying the pre-existing strand marker; exact copy and recovery geometry unassembled'),
+              'Meyer et al. 2012 reports primer extension on an adaptor-marked strand; local primer and workup unverified')
+    adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER)
+    joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
+    lib=g.product('library','Source strand-specific ssDNA-derived sequencing library',K.LIBRARY,
+                  state=pop('source adaptor-bearing library with unassembled whole-strand and primer geometry'))
+    g.react('library_prep','Ligate the sequencing adaptor after duplex formation',S.LIGATION,
+            ((duplex,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(lib,),
+            geometry=end_boundary('Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open'))
+    g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
+                                'Meyer et al. 2012 Fig. 1 and Supplement Fig. S2/Table S2; eSPAN chemistry supplement and exact local adoption remain unresolved.'))
     native(g,lib,'Source paired-end IlluminaHiSeq2000/2500; cycles and whole-library/priming geometry unreviewed. No nativeONT or fixed readlength substitution.')
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
     g.add_source_item(SourceItem('erratum','PubMed-linked MolCell2014Nov20;56(4):609 erratum, precise DOI/contentunresolved','OriginalPubMed25449133 identifieserratum; candidate2014.11.007 not proven correctionidentity.'))
@@ -98,7 +114,9 @@ def selftest():
     c('Original detailedSI and correction obligations stay uncovered',any(k in g.source_coverage for k in ('gated_si','erratum')),False)
     c('Protein digestion consumes selected proteinChIP preparation',g.steps['proteolyze'].inputs[0].material,'chip_product')
     c('BrdU selection follows DNAdenaturation',g.steps['brdu_ip'].inputs[0].material,'denature_product')
-    c('Library continuation consumes selectednascentDNA',g.steps['library_prep'].inputs[0].material,'nascent')
+    c('The original nascent strand enters 3′ marking',g.steps['mark_nascent_3p'].inputs[0].material,'nascent')
+    c('Duplex formation consumes the marked original strand',g.steps['copy_marked'].inputs[0].material,'marked_nascent')
+    c('The subsequent adaptor ligation takes the duplex',g.steps['library_prep'].inputs[0].material,'copy_marked_product')
     c('Companion capturematerial remains molecular',g.materials['nonselected'].kind,K.MOLECULAR)
     c('Actualgatedoriginal/correction prevents finishedpublication',bool(g.publication_problems()))
     c('Private preview has no finishedmarker','data-protocol-complete=' not in render_page())

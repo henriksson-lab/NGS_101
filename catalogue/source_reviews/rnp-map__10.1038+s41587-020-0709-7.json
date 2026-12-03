@@ -1,0 +1,62 @@
+{
+  "dir": "rnp-map__10.1038+s41587-020-0709-7",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "defining_pdf",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rnp-map__10.1038+s41587-020-0709-7/source_pdf_3b2526f506f06437f6c9.pdf.txt",
+      "original": "https://static1.squarespace.com/static/5b2e67e1f8370ad861b92ad4/t/61fb64bd04914e63f7d30751/1643865278741/weidmann-NatBiotech-2021.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Defining published typeset version mirrored by author laboratory",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Methods Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries and Sequencing of MaP libraries, conversion lines 2559\u20132591.",
+        "finding": "Buffer-exchanged random-primer cDNA is copied to dsDNA and the recovered SPRI eluate feeds selected cytoplasmic-route Nextera XT tagmentation."
+      }
+    }
+  ],
+  "linked_information": {
+    "result": "blocked",
+    "pass_1": {
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "locations": "Defining Methods identify the named kit obligations.",
+      "finding": "Delegated kit originals and study-specific revisions remain open."
+    }
+  },
+  "missing_claims": [],
+  "pending_linked_targets": [
+    {
+      "locator": "NEBNext Second Strand Synthesis Enzyme Mix and Reaction Buffer",
+      "scope": "Actual named kit reagents and study-era documentation; resolve exact local precursor and end chemistry."
+    },
+    {
+      "locator": "Illumina Nextera XT DNA Library Prep Kit",
+      "scope": "Named study-era library guide; resolve tagmentation ends, neutralization and indexing geometry."
+    }
+  ],
+  "open_questions": [
+    "Precise duplex, adapter and indexing geometry of the selected route."
+  ],
+  "conclusion": "The recovered original now supports a private downstream material handoff. The full chemistry and public schematic remain open.",
+  "bounded_checks": [
+    {
+      "round": "2026-12-03-rnp-map-duplex-handoff",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected mammalian total cytoplasmic RNA, only downstream cDNA library material.",
+      "locations": "Methods Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries and Sequencing of MaP libraries, conversion lines 2559\u20132591.",
+      "findings": "Buffer-exchanged random-primer cDNA is copied to dsDNA and the recovered SPRI eluate feeds selected cytoplasmic-route Nextera XT tagmentation.",
+      "deferred": [
+        "NEBNext Second Strand Synthesis Enzyme Mix and Reaction Buffer",
+        "Illumina Nextera XT DNA Library Prep Kit"
+      ],
+      "oligo_scraper": "Ran on external source bundle, zero hits; no missing-information conclusion.",
+      "verification": "4 focused tests, private build, pairing lint, docs and source review checks. No exact oligos asserted."
+    }
+  ]
+}

@@ -50,6 +50,20 @@
       ],
       "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked35-protseq-scraper.log. Genericexternalguard doesnot validateproducedstocks/5NitIndclass; localconstructedNGSadaptor/bridge whole-source fixtures tie producedbodies toactualmaintext.",
       "verification": "17 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedguard6exact/0fail/15externalunknownstates; producedunknown/modifiedinventory remainsunassembled. Chemistry76unresolved/0contradictory; requireditems preserved."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-660",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published PMC8717419 STAR Methods, NGS sequencing subsection, lines 669–673",
+      "findings": "Draw and verify the nine-base adapter-side bridge contact and carry the declared loading portions into a typed ligation step.",
+      "deferred": [
+        "Retained chain member, opposite bridge contact, sealed junction and instrument primer assignments"
+      ],
+      "scope": "Bounded molecular and rendering review of the demonstrated DNA barcode chain adapter handoff.",
+      "verification": "17 focused checks, 6 guarded oligos, private build and pairing passed",
+      "oligo_scraper": "Bundle scrape returned 15 sequence hits. The full source adapter and bridge orders were verified against the defining Methods."
     }
   ],
   "linked_information": {

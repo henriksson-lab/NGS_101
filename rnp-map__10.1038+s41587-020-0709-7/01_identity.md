@@ -1,7 +1,13 @@
-# RNP-MaP — queued identity
+# RNP-MaP
 
-Defining article: https://doi.org/10.1038/s41587-020-0709-7 .
+Weidmann et al., *Analysis of RNA–protein networks with RNP-MaP defines functional hubs on RNA*. [Defining article](https://doi.org/10.1038/s41587-020-0709-7)
 
-Registered from the discovery ledger only. Original chemistry has not been reviewed, and this entry is excluded from the source-collected protocol count. Round14 work was deferred after a platform content restriction; this is not a source-access failure or a finding that the publication omits information. No molecular model or finished schematic is claimed.
+## Mammalian cytoplasmic library handoff
 
-COMRADES retrieval left a partial external source cache whose contents were not inspected; no chemistry conclusion follows from cached filenames. No source acquisition was completed for RNP-MaP or SPIDR. See the round ledger and plans/ngs-expansion.json for current scope.
+The defining Methods subsection “Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries” gives a direct material path for the randomly primed total-cytoplasmic-RNA workflow. Buffer-exchanged MaP first-strand cDNA enters the named NEBNext second-strand reaction. The resulting duplex DNA undergoes SPRI cleanup, which favors longer products. The recovered eluate supplies the substrate for Nextera XT tagmentation. The measured target remains cellular RNA. Nucleotide-level readout comes from the resulting DNA library.
+
+The private preview follows the buffer-exchanged cDNA through the second-strand reaction and the recovered duplex fraction. Exact end and prep geometry remain open, as do the study-era NEBNext and Nextera XT kit originals. The same paper describes a separate two-PCR amplicon protocol for short RNAs and different Nextera conditions for Xist/XIST capture libraries. These are outside this preview. The selected cytoplasmic library is reported as MiSeq 2 × 300 paired-end.
+
+## Source scope
+
+The laboratory-hosted typeset article matches the publisher DOI and title. Selected Methods and sequencing readout were checked against this copy. No missing-information claim has been accepted. [Typeset Methods, PDF p. 12](https://static1.squarespace.com/static/5b2e67e1f8370ad861b92ad4/t/61fb64bd04914e63f7d30751/1643865278741/weidmann-NatBiotech-2021.pdf#page=12)

@@ -51,6 +51,19 @@
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed in closed preflight; actual TRAPS Table2 rendered original checked. No new original/acquisition or zero-hit absence conclusion.",
       "verification": "9focusedchecksPASS/privatebuildPASS; combinedguard1exact0failed0exempt0unknownexternalinputs; SUGARproducedDNA-tagclass remainswhole-unassembledoutsidedefaultguard. Combined17unresolved0contradictory; pairing0. No finished marker or public promotion."
+    },
+    {
+      "round": "molecular-audit-680",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Publisher version-of-record Figure 1 caption panel e (publisher/author-hosted figure caption); published MOESM1 Table 2 reporter identity and accessory primers; defining study GSE200690 depositor sample inventory, records GSM6042322–GSM6042329. Mandatory external bundle oligo scraper run.",
+      "findings": "Carries the source reporter DNA to physical droplet partition with barcoded primers, then records four reported output library classes rather than one combined output. The chemistry inside the downstream preparation boundary remains unresolved.",
+      "deferred": [
+        "Defining version-of-record Methods behind publisher subscription preview; applicable delegated historical platform workflow and exact copying, physical library splits, pooling and run geometry. Earlier preprint is not used to fill the model."
+      ],
+      "scope": "Ordinary human cell transcriptome/reporter measurement only. Depositor sample inventory used, no public sequencing reads sampled and no absence claim.",
+      "verification": "Private protocol suite and preview, pairing lint, source guard and review schema, notes build and diff check."
     }
   ],
   "linked_information": {

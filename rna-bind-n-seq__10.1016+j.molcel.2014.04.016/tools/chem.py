@@ -4,6 +4,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from pcr import PCRGeometry
+from protocol_model import molecule, role
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -29,8 +31,8 @@ def incomplete(g,protein_present):
 from dataclasses import dataclass,replace
 from protocol_graph import Terminal,Disposition
 
-def join(g,key,inputs,label,kind=S.BINDING):
-    y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR)
+def join(g,key,inputs,label,kind=S.BINDING,state=None):
+    y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR,state=state)
     g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),reason='Actual main reports RNA-to-DNA copying/amplification; complete primer, enzyme/nucleotide inventory and molecule geometry remain in unread SI.' if kind is S.MAGIC else '');return y
 
 def split(g,key,x,labels):
@@ -38,12 +40,15 @@ def split(g,key,x,labels):
     g.react(key,'Physical source allocation;amounts explicit only where inspected',S.SPLIT,((x,R.TEMPLATE),),tuple(out));return out
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+info(READOUT)+'</main>'
 
 TITLE='RNA Bind-n-Seq — associated-manuscript RNA selection interface'
-SOURCE='Associated author manuscript PMC4142047 overview54–58,ExperimentalProcedures149–155;actualsupplements01/02/03 gated'
+SOURCE='Associated author manuscript PMC4142047 overview and design considerations54–62,ExperimentalProcedures149–155;actualsupplements01/02/03 gated'
 LIMIT='Private incomplete source graph ofselectedCELF1/RNA binding workflow. Associated manuscript version explicit;publishedfinalMethods/fullSIapplicabilityunreviewed. RNA substrate,noncovalentproteinassociation,newRT-cDNA andPCRcopies distinct. No computed affinity,foldingoccupancy,perfectcaptureorpurity. No DNABind-n-Seq/CLIP recipe inheritance.'
-ENDPOINT='library_product'
+ENDPOINT='pcr_product'
+READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '
+         'sequenced together in an Illumina HiSeq 2000 lane. Post-PCR cleanup, index assignments '
+         'and read geometry remain unreviewed.')
 @dataclass(frozen=True)
 class SelectedRNA:
     bases:str
@@ -74,16 +79,27 @@ def protein_graph(protein_present=True):
     g.react('collect','Source physically collectelutedmaterial',S.CLEANUP,((x,R.TEMPLATE),),(y,rest));g.terminals[rest.id]=Terminal(rest.id,Disposition.UNRESOLVED,'Residualfractionnotautomaticallydestroyedorsequenced.')
     x=clean('rna_extract',y,'SourceboundRNA extraction;exactreagents/partitiongeometryunreviewed')
     rtprimer=g.input('rt_primer','SourceRTprimerexactbodyunreviewed',K.OLIGO)
-    x=join(g,'rt',(x,rtprimer),'SourceRTcreatesnewDNA complementary toselectedRNA;RNA/protein/remnantsfatenotimplicitlyerased',kind=S.MAGIC)
-    f=g.input('pcr_forward','SourcePCRforwardprimerunreviewed',K.OLIGO);r=g.input('pcr_reverse','SourcePCRreverseprimerunreviewed',K.OLIGO)
-    x=join(g,'pcr',(x,f,r),'SourcePCRamplifiescDNA;newDNAcopies distinct fromnativeRNA/SBPprotein',kind=S.MAGIC)
-    x=op('library',x,'Unreviewedsourcepost-PCRworkup/library/acquisitioncontinuation',kind=S.MAGIC)
-    end(g,x,'SourceselectedRNAcDNAsequencedforbindingmotifs;exactplatform/runlength/indices/primerlandingunreviewed. Relativeaffinity/foldingmotifanalysisiscomputational,notphysicalC-to-Tconversion.')
+    cdna=molecule('cDNA before adaptor-adding PCR', (role('RNA-derived cDNA with flanking primer regions'),))
+    x=join(g,'rt',(x,rtprimer),'SourceRTcreatesnewDNA complementary toselectedRNA;RNA/protein/remnantsfatenotimplicitlyerased',
+           kind=S.MAGIC,state=cdna)
+    f=g.input('pcr_forward','Forward primer used to install the sequencing adaptor',K.OLIGO)
+    r=g.input('pcr_reverse','Reverse primer used to install the sequencing adaptor',K.OLIGO)
+    pcr_mix=g.input('pcr_mix','Amplification catalyst; exact stock remains unverified',K.CATALYST)
+    lib=g.product(ENDPOINT,'Indexed library produced by adaptor-adding PCR',K.LIBRARY,
+                  state=molecule('RBNS sequencing library',
+                                 (role('cDNA-derived amplicons with PCR-added barcoded sequencing adaptors'),)))
+    geometry=PCRGeometry.unavailable(
+        x.state,
+        reason='The defining manuscript reports PCR-installed barcoded adaptors. Exact primer bodies and landing sites require the supplemental methods.',
+    )
+    g.react('pcr','Amplify cDNA and add the barcoded sequencing adaptors',S.PCR,
+            ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(lib,),geometry=geometry)
+    end(g,lib,READOUT)
     return incomplete(g,protein_present)
 
 # Literal reviewed targets from associated main153-155; neither opaque copying
 # nor known high-level preparation covers the original unassembled source item.
-COMMON_SCOPE=tuple('ivt_template ivt_reagent ivt input_allocate binding_buffer rnase_inhibitor bind streptavidin capture wash_selection wash heat_condition heat_reagent heat collect rna_extract_selection rna_extract rt_primer rt pcr_forward pcr_reverse pcr library library_product'.split())
+COMMON_SCOPE=tuple('ivt_template ivt_reagent ivt input_allocate binding_buffer rnase_inhibitor bind streptavidin capture wash_selection wash heat_condition heat_reagent heat collect rna_extract_selection rna_extract rt_primer rt pcr_forward pcr_reverse pcr_mix pcr pcr_product'.split())
 
 def protocol_graph():return protein_graph()
 def selftest():
@@ -92,7 +108,8 @@ def selftest():
     c('RNA/protein association is binding',g.steps['bind'].kind,S.BINDING)
     c('No-protein control receives actual inhibitor','rnase_inhibitor' in zero.materials,True)
     c('Thermal elution has physical buffer contribution',g.materials['heat_reagent'].kind,K.MOLECULAR)
-    c('Unknown source document is not reaction reagent','library_reagent' in g.materials,False)
+    c('Indexed library is produced by PCR',g.producer_of(ENDPOINT).id,'pcr')
+    c('PCR produces the library supplied to sequencing',g.materials[ENDPOINT].kind,K.LIBRARY)
     c('ConditionalDNAcopyreportscomplementarysequence',r.conditional_cdna(),'GCAT')
     c('CopycalculationretainsoriginalRNA',r.bases,'AUGC')
     try:SelectedRNA('ATGC');bad=False

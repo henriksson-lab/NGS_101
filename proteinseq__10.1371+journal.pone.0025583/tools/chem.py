@@ -1,7 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
@@ -29,9 +31,11 @@ def incomplete(g):
 from protocol_graph import Terminal,Disposition
 
 def save(g,key,x,label):
-    take=g.product(key+'_aliquot',label,K.MOLECULAR)
+    take=g.product(key+'_aliquot',label,K.MOLECULAR,state=x.state,
+                   inferred=x.inferred,source=x.source)
     rest=g.product(key+'_remainder','Remaining preparation; later use unassigned',K.MOLECULAR)
-    g.react(key,'Physical aliquot: '+label,S.GENERIC,((x,R.TEMPLATE),),(take,rest))
+    g.react(key,'Physical aliquot: '+label,S.SPLIT,((x,R.TEMPLATE),),(take,rest),
+            changes_molecule=False)
     g.terminals[rest.id]=Terminal(rest.id,Disposition.STORED,'Remainder retained explicitly; later fate unassigned.')
     return take
 
@@ -51,13 +55,34 @@ def render_page():
 
 from illumina import P5,P7
 TITLE='ProteinSeq — published solid-phase PLA and NGS continuation'
-SOURCE='Published PMC3183061 Methods194–274; published TableS8(s012 DOCX)'
+SOURCE='Published PMC3183061 Methods194–274, Figure S3 and Table S8 (s012 DOCX)'
 LIMIT='Private incomplete graph. Source-known NGS operations represented, but ligating probe bodies/splint, exact binding and complete reporter/copy geometry remain unassembled. No ideal affinity selection or ligation yield is predicted. The qPCR dUTP/15-cycle branch is excluded.'
 ENDPOINT='pool_product'
 INDEX1=P5+'TCTTTCCCTACACGACGCTCTTCCGATC'+'CGTGAT'+'GCGAAACCTGGTCCGGTATC'
 REVERSE=P7+'CGATTCGAGAACGTGACTGC'
 def index_primer():
     return Construct([Segment('source P5 prefix',P5),Segment('source intervening sequence','TCTTTCCCTACACGACGCTCTTCCGATC'),Segment('source index1','CGTGAT',feature=feature('proteinseq.index1','sample_index','fixed',note='Printed TableS8 member; not an assigned experimental sample.')),Segment('source primer body','GCGAAACCTGGTCCGGTATC')])
+def indexing_precursor():
+    """Conditional Figure S3 reporter reference with Table S8 primer-binding arms."""
+    return Construct([
+        Segment("index forward binding arm", index_primer().segments[-1].top, inferred=True),
+        Segment("PLA reporter interior", "N", placeholder=True, inferred=True),
+        Segment("index reverse binding arm", revcomp(REVERSE[len(P7):]), inferred=True),
+    ], name="Inferred preamplified ligation-product duplex")
+
+
+def first_index_extension(template):
+    """Both indexing primers add 5′ tails to a representative core duplex."""
+    forward_tail = [Segment(part.name, part.top, feature=part.feature, inferred=True)
+                    for part in index_primer().segments[:-1]]
+    reverse_tail = Segment("P7 extension", P7, inferred=True)
+    return Scene.duplex(
+        [*forward_tail, *template.segments], on=template.segments[0].name,
+        bottom=[reverse_tail, *complement_segments(template.segments)],
+        label="INFERRED — newly extended indexed strands with unpaired 5′ tails",
+    )
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     x=g.input('sample','Source diluted protein/plasma preparation',K.BIOLOGICAL,primary=True)
@@ -70,12 +95,24 @@ def protocol_graph():
     g.react('ligation','50µL AmpLigase/NAD/sliding-splint reaction50°C10min;source intended cognate ligation',S.GENERIC,((x,R.TEMPLATE),(splint,R.STRUCTURAL)),(y,));x=y
     x=clean('ligation_wash',x,'One source bead wash after ligation;associated DNA and proteins remain')
     uf=g.input('universal_forward','100nM source universal forward primer;whole body unreviewed',K.OLIGO);ur=g.input('universal_reverse','100nM source universal reverse primer;whole body unreviewed',K.OLIGO)
-    y=g.product('universal_pcr_product','New DNA PCR copies plus original bead/protein/DNA classes and reaction components',K.MOLECULAR)
+    y=g.product('universal_pcr_product','New DNA PCR copies plus original bead/protein/DNA classes and reaction components',K.MOLECULAR,state=indexing_precursor(),inferred=True,source=SOURCE)
     g.react('universal_pcr','Published NGS universalPCR35cycles;PlatinumTaq/dNTPmix/UNG,dNTPcompositionunassembled,noimportedqPCRdUTPrecipe',S.GENERIC,((x,R.TEMPLATE),(uf,R.STRUCTURAL),(ur,R.STRUCTURAL)),(y,));x=y
     x=save(g,'preamp_split',x,'24µL preamplification preparation for indexing')
     f=g.input('index_forward','Published TableS8 Index1 example',K.OLIGO,state=index_primer());r=g.input('index_reverse','Published TableS8 reverse primer',K.OLIGO,state=Construct([Segment('source P7 prefix',P7),Segment('source reverse body','CGATTCGAGAACGTGACTGC')]))
-    y=g.product('indexed','Index PCR preparation with newly copied DNA;original input components not declared removed',K.MOLECULAR)
-    g.react('indexing','Add26µL index mix;published stated95/62/72°C program;extra repeat count not invented',S.GENERIC,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),(y,))
+    index_mix = g.input("index_pcr_mix", "Platinum Taq indexing mix", K.CATALYST)
+    y = g.product("indexed", "Indexed DNA extensions and carried-through material",
+                  K.MOLECULAR, state=first_index_extension(x.state), inferred=True, source=SOURCE)
+    g.react("indexing", "INFERRED — install sample index and flow-cell tails by primer extension",
+            S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (index_mix, R.CATALYST)), (y,),
+            geometry=PCRGeometry.exact(
+                x.state,
+                PCRPrimer("Table S8 Index 1 forward", INDEX1,
+                          anneal_nt=len(x.state.segments[0])),
+                PCRPrimer("Table S8 reverse", REVERSE, anneal_nt=len(x.state.segments[-1])),
+                statement="Figure S3 places the new sample index outside the preamplified core. "
+                          "The corresponding 3′ primer arms are derived from Table S8. "
+                          "The source does not assign additional indexing cycles."))
     x=save(g,'indexed_split',y,'10µL indexed preparation for enrichment')
     ef=g.input('enrich_forward','Published TableS8 enrichment forward primer',K.OLIGO,state=Construct([Segment('source enrichment forward',P7)]));er=g.input('enrich_reverse','Published TableS8 enrichment reverse primer',K.OLIGO,state=Construct([Segment('source enrichment reverse',P5[:25])]))
     y=g.product('enrich_product','Source enrichment PCR new DNA and original template/reagent classes retained',K.MOLECULAR)
@@ -92,6 +129,10 @@ def selftest():
     c=Check();g=protocol_graph()
     c('Index semantic role distinct from analyte identity',index_primer().segments[2].feature.role,'sample_index')
     c('Indexing uses aliquot,not whole preamp',g.steps['indexing'].inputs[0].material,'preamp_split_aliquot')
+    c("Source-derived indexing geometry belongs to the actual aliquot",
+      g.steps["indexing"].geometry.template is g.materials["preamp_split_aliquot"].state, True)
+    c("Enrichment aliquot inherits the separately extended indexing strands",
+      g.materials["indexed_split_aliquot"].state is g.materials["indexed"].state, True)
     c('Saved preamp remainder retained',g.terminals['preamp_split_remainder'].disposition,Disposition.STORED)
     c('Enrichment follows indexed aliquot',g.steps['enrich'].inputs[0].material,'indexed_split_aliquot')
     c('Probe wash physically precedes ligation',g.steps['ligation'].inputs[0].material,'probe_wash_kept')

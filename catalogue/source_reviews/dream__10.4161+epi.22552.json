@@ -56,6 +56,23 @@
       "reason": "Defining published DREAM original identified by primary index; why: Exact publisher PDF endpoint;standard bounded attempt only,respect rate limits.; HTTP 403",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_browser",
+      "role": "defining",
+      "locator": "https://www.tandfonline.com/doi/pdf/10.4161/epi.22552?needAccess=true#page=10",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher article DREAM Methods p. 1376 and Fig. 1A."
+    },
+    {
+      "id": "quail",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nmeth.1270",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Main PCR section and Figure 4 only. Supplementary Protocol 2 is pending.",
+      "discovered_from": "published_browser"
     }
   ],
   "linked_information": {
@@ -84,6 +101,20 @@
       ],
       "oligo_scraper": "DLO15candidates/1SIfile;others0hits/0files. OriginalimageinspectionforDLOFigS2/Table1;noemptyextractionabsenceclaim.",
       "verification": "Mandatoryscraper0hits/0filesrecordsavailabilityonly. No model/test/chemistry-validation or collected-protocol claim."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-660",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Jelinek et al. published Fig. 1A and DREAM Methods p. 1376; directly cited Quail 2008 PCR overview",
+      "findings": "Recover defining Methods and draw both restriction-end classes through the shared digestion, cleanup and fill-in/dA-tailing.",
+      "deferred": [
+        "Quail paired-end oligo supplement, comparison of the two historical adapter branches and final library/read geometry"
+      ],
+      "scope": "Bounded conventional human epigenomic workflow through adapter-ready end geometry.",
+      "verification": "4 focused checks, private build and pairing passed",
+      "oligo_scraper": "Local bundle returned zero hits in zero files. No oligo absence claim or new oligo declarations."
     }
   ]
 }

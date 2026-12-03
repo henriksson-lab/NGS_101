@@ -53,6 +53,19 @@
       ],
       "oligo_scraper": "0hits/0eligible representations; original JATS chemistry independently read, no absence inference.",
       "verification": "11focusedPASS across3source branches; private buildPASS/pairing0problems. Normal publication gate remainsfalse with13failures, including original uncovered broad source item. No sequence-exact oligos changed or new chemical validation claimed."
+    },
+    {
+      "round": "molecular-audit-680",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Accepted manuscript PMC13016201, Methods lines 103–126, Design of DNA Codes for the Large Glycan Library, Pull-Down Assay purified-lectin route, and Sample Preparation for NGS Sequencing. Mandatory bundle oligo scraper run. Publisher identity/Supporting Information link checked separately.",
+      "findings": "Carries the defined 18/20/18 code reference into the actual purified-lectin first-PCR aliquot. The first PCR explicitly receives both sample-index primers, then physical pooling receives a separate peer input. Exact bases and post-boil strand occupancy unresolved.",
+      "deferred": [
+        "Exact oligo bases and index/adapter geometry from historical source supplement; ACS and PMC attempts did not expose a readable copy. Accepted-manuscript to version-of-record equivalence is unverified."
+      ],
+      "scope": "Ordinary purified lectin and defined glycan DNA readout only; no bacterial workflow changes and no public read analysis or absence claim.",
+      "verification": "Protocol private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
     }
   ],
   "linked_information": {

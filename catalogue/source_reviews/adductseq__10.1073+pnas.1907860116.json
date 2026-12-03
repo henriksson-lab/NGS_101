@@ -13,6 +13,23 @@
       "source_version": "Published2019 defining article identity only; no preparation sections read.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_yale_pdf",
+      "role": "defining",
+      "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PNAS paper, Figure 1 and Methods AdductSeq; journal pagination and DOI identify the original."
+    },
+    {
+      "id": "supplementary_methods",
+      "role": "supplement",
+      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.1907860116/suppl_file/pnas.1907860116.sapp.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Exact PDF named in PMC supplement listing; publisher supplement route could not be opened.",
+      "discovered_from": "published_yale_pdf"
     }
   ],
   "linked_information": {
@@ -39,6 +56,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper: MASD18hits/2representations;RADD0hits/0files;adduct0hits/emptybundle. Zero hits are not absence evidence.",
       "verification": "38focusedchecks(21MASD/17RADD)pass;guard4exact0fail1independentlyverifiedmodifiedhairpinformattingexemption0unassembledinputstates;chemistry2narrowestablished2conditional46unresolved0contradictory. No adductgraph/fullvalidation."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-660",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published PNAS Figure 1B–E and Methods, checked version-of-record PDF and supplement listing",
+      "findings": "Trace lesion-end processing, marking before shearing and subsequent enrichment of linker-bearing DNA.",
+      "deferred": [
+        "Original Supplementary Methods, exact primers and linker geometry and sequencing library assembly"
+      ],
+      "scope": "Bounded conventional human lesion-mapping library handoff.",
+      "verification": "3 focused checks, private build and pairing passed",
+      "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or accepted absence claim."
     }
   ]
 }

@@ -1,0 +1,101 @@
+"""Private MethylCap-seq fractionation and library allocation preview."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+
+from chemdraw import workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_model import molecule, role
+
+PAGE_FILE = "methylcap-seq.html"
+TITLE = "MethylCap-seq — sequential salt fractions"
+SOURCE = "Brinkman et al., doi:10.1016/j.ymeth.2010.06.012, in-press copy, Figure 1 and sections 3.2 and 3.5"
+FRACTIONS = (("low", 500), ("medium", 600), ("high", 800))
+
+
+def state(label):
+    return molecule(label, (role("genomic DNA fragment population"),))
+
+
+def protocol_graph():
+    graph = ProtocolGraph(TITLE, authority=SOURCE)
+    fragments = graph.input("fragments", "Sonicated genomic DNA", MaterialKind.MOLECULAR,
+                            state=state("Fragmented DNA"), primary=True)
+    capture_reagent = graph.input("capture_reagent", "His₆–GST–MeCP2 MBD on magnetic GST beads",
+                                  MaterialKind.SELECTION)
+    retained = graph.product("captured", "Magnet-retained bead-associated DNA",
+                             MaterialKind.MOLECULAR, state=state("Captured DNA"))
+    flowthrough = graph.product("flowthrough", "Initial flow-through", MaterialKind.WASTE)
+    graph.react("capture", "Capture a methylation-enriched DNA population",
+                StepKind.AFFINITY_CAPTURE, ((fragments, InputRole.TEMPLATE),
+                                            (capture_reagent, InputRole.SELECTION)),
+                (retained, flowthrough))
+    graph.discard(flowthrough, "Outside the selected sequencing fractions.")
+    wash_reagent = graph.input("salt_washes", "300 mM then two 400 mM NaCl washes", MaterialKind.CONDITION)
+    washed = graph.product("washed_beads", "Washed capture beads", MaterialKind.MOLECULAR,
+                           state=state("DNA retained after washes"))
+    waste = graph.product("wash_fraction", "Early wash fractions", MaterialKind.WASTE)
+    graph.react("wash", "Wash away material before collecting the sequencing eluates",
+                StepKind.CLEANUP, ((retained, InputRole.TEMPLATE), (wash_reagent, InputRole.CONDITION)),
+                (washed, waste))
+    graph.discard(waste, "The selected method sequences the three later eluates.")
+    retained = washed
+    for name, salt in FRACTIONS:
+        label = name.upper()
+        eluent = graph.input(name + "_salt", f"{salt} mM NaCl elution", MaterialKind.CONDITION)
+        eluate = graph.product(name + "_eluate", f"{label} liquid fraction",
+                               MaterialKind.MOLECULAR, state=state(label + " eluate"))
+        beads = graph.product(name + "_beads", f"Beads after collecting the {label} eluate",
+                              MaterialKind.MOLECULAR, state=state("DNA remaining on beads"))
+        graph.react(name + "_elute", f"Collect the {label} fraction at {salt} mM NaCl",
+                    StepKind.EXTRACTION, ((retained, InputRole.TEMPLATE), (eluent, InputRole.CONDITION)),
+                    (eluate, beads))
+        retained = beads
+        column = graph.input(name + "_column", "QIAquick purification", MaterialKind.SELECTION)
+        purified = graph.product(name + "_purified", f"Purified {label} eluate",
+                                 MaterialKind.MOLECULAR, state=eluate.state)
+        removed = graph.product(name + "_removed", f"Removed {label} column fraction", MaterialKind.WASTE)
+        graph.react(name + "_purify", f"Purify the {label} eluate separately", StepKind.CLEANUP,
+                    ((eluate, InputRole.TEMPLATE), (column, InputRole.SELECTION)), (purified, removed))
+        graph.discard(removed, "Column workup fraction. Exact material content unresolved.")
+        sample = graph.product(name + "_library_input", f"Up to 10 ng of purified {label} DNA",
+                               MaterialKind.MOLECULAR, state=purified.state)
+        balance = graph.product(name + "_balance", f"Any unallocated {label} DNA", MaterialKind.MOLECULAR,
+                                state=purified.state)
+        graph.react(name + "_allocate", f"Allocate {label} eluate for its own library", StepKind.SPLIT,
+                    ((purified, InputRole.TEMPLATE),), (sample, balance), changes_molecule=False)
+        graph.mark_terminal(Terminal(sample.id, Disposition.UNRESOLVED,
+                                     "Input for the cited IP-102-1001 library kit."))
+        graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
+                                     "Unallocated balance stays outside the library aliquot."))
+    graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED, "Any final bead-retained material."))
+    graph.add_source_item(SourceItem(
+        "library", "Study-era IP-102-1001 adapter and primer assignments",
+        "Sections 3.2 and 3.5 specify physical inputs and separate GAII libraries. The kit revision and full library geometry remain under review.",
+    ))
+    return graph
+
+
+def render_page():
+    graph = protocol_graph()
+    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_library_input"))
+                 for name, _ in FRACTIONS]
+    return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+                    info(SOURCE), '<p><a href="01_source_access.html">Research notes</a></p>',
+                    *workflows, "</main>"))
+
+
+def selftest():
+    from checks import Check
+
+    graph = protocol_graph()
+    check = Check()
+    check("Medium elution reuses the residual beads from the low fraction",
+          graph.steps["medium_elute"].inputs[0].material, "low_beads")
+    check("High elution reuses the residual beads from the medium fraction",
+          graph.steps["high_elute"].inputs[0].material, "medium_beads")
+    check("The high library aliquot derives from the high eluate",
+          graph.steps["high_allocate"].inputs[0].material, "high_purified")
+    check.report()

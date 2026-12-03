@@ -1,0 +1,92 @@
+"""Private adductSeq preview of the human CPD-derived library handoff."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_model import molecule, role
+
+PAGE_FILE = "adductseq.html"
+TITLE = "adductSeq — lesion-derived DNA ends"
+SOURCE = "Premi et al., PNAS 2019, Figure 1B–E and Methods, doi:10.1073/pnas.1907860116"
+
+
+def material_state(label):
+    return molecule(label, (role("genomic DNA fragment population; positions unassigned"),))
+
+
+def protocol_graph():
+    graph = ProtocolGraph(TITLE, authority=SOURCE)
+    source = graph.input("prepared_dna", "Human genomic DNA after background-end processing",
+                         MaterialKind.MOLECULAR, state=material_state("Prepared DNA"), primary=True)
+    nuclease = graph.input("endonuclease", "T4 endonuclease V", MaterialKind.CATALYST)
+    nicked = graph.product("nicked", "Lesion-derived nicks and remaining genomic DNA",
+                           MaterialKind.MOLECULAR,
+                           state=material_state("Nick with a 5′ phosphate before the downstream pyrimidine"))
+    graph.react("nick", "Incise the selected CPD-derived site", StepKind.DIGESTION,
+                ((source, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)), (nicked,))
+    photolyase = graph.input("photolyase", "Photolyase", MaterialKind.CATALYST)
+    opened = graph.product("opened", "Reverted downstream pyrimidine at the incised site",
+                           MaterialKind.MOLECULAR, state=material_state("Reverted lesion-derived end"))
+    graph.react("revert", "Reverse the residual cyclobutane adduct without sealing the nick",
+                StepKind.CHEMICAL_CONVERSION, ((nicked, InputRole.TEMPLATE),
+                                                (photolyase, InputRole.CATALYST)), (opened,))
+    primers = graph.input("primers", "Source semirandom primer family", MaterialKind.OLIGO)
+    copying = graph.input("copy_reagents", "Source primer extension reagents", MaterialKind.CATALYST)
+    duplex = graph.product("duplex_end", "Source double-stranded end prepared for marking",
+                           MaterialKind.MOLECULAR, state=material_state("Representative copied end"))
+    graph.react("copy_end", "Prime and extend to produce a duplex end, then prepare its ligation extension",
+                StepKind.EXTENSION, ((opened, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL),
+                                     (copying, InputRole.CATALYST)), (duplex,))
+    linker = graph.input("linker", "Source biotinylated linker", MaterialKind.ADAPTER)
+    ligation = graph.input("ligase", "Source linker ligation reagents", MaterialKind.CATALYST)
+    tagged = graph.product("tagged", "Linker-bearing DNA with other DNA products",
+                           MaterialKind.MOLECULAR, state=material_state("Linker-tagged lesion-derived ends"))
+    graph.react("mark", "Mark the copied end before shearing", StepKind.LIGATION,
+                ((duplex, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL),
+                 (ligation, InputRole.CATALYST)), (tagged,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The main text establishes linker attachment. Exact end preparation and the sealed junction require the supplement."))
+    covaris = graph.input("covaris", "Covaris shearing", MaterialKind.CONDITION)
+    sheared = graph.product("sheared", "Sheared tagged and untagged DNA",
+                            MaterialKind.MOLECULAR, state=material_state("Sheared fragments"))
+    graph.react("shear", "Fragment DNA after the source linker attachment", StepKind.FRAGMENTATION,
+                ((tagged, InputRole.TEMPLATE), (covaris, InputRole.CONDITION)), (sheared,))
+    beads = graph.input("capture", "Biotin affinity purification", MaterialKind.SELECTION)
+    kept = graph.product("recovered", "Linker-enriched DNA for library preparation",
+                         MaterialKind.MOLECULAR, state=material_state("Recovered linker-bearing fragments"))
+    removed = graph.product("removed", "Unretained fraction", MaterialKind.WASTE)
+    graph.react("recover", "Enrich the post-shear linker-bearing fragments", StepKind.AFFINITY_CAPTURE,
+                ((sheared, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed))
+    graph.discard(removed, "Outside the selected retained fraction. Molecular partition is unresolved.")
+    graph.mark_terminal(Terminal(kept.id, Disposition.UNRESOLVED, "Input to the downstream sequencing library."))
+    graph.add_source_item(SourceItem(
+        "supplement", "Original pnas.1907860116.sapp.pdf, Supplementary Methods",
+        "Exact primer and linker orders, local end preparation and sequencing-library completion remain to be verified.",
+    ))
+    return graph
+
+
+def render_page():
+    graph = protocol_graph()
+    return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+                    info(SOURCE), '<p><a href="01_adductseq.html">Research notes</a></p>',
+                    info("Private preview of the source-defined material handoff."),
+                    workflow_panel(workflow_from_protocol_graph(graph, "recovered")), "</main>"))
+
+
+def selftest():
+    from checks import Check
+
+    graph = protocol_graph()
+    check = Check()
+    check("Shearing starts after lesion-end marking", graph.steps["shear"].inputs[0].material, "tagged")
+    check("Affinity purification consumes the sheared preparation", graph.steps["recover"].inputs[0].material,
+          "sheared")
+    check("Recovered fragments are an unresolved library input",
+          graph.terminals["recovered"].disposition, Disposition.UNRESOLVED)
+    check.report()

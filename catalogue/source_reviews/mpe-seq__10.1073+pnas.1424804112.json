@@ -31,6 +31,23 @@
       "reason": "SI Materials and Methods explicitly linked from defining article; source-indexed supplement identity remains unresolved because original unavailable",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "uc_published_bundle",
+      "role": "defining",
+      "locator": "https://escholarship.org/content/qt1hn8k2ff/qt1hn8k2ff.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Typeset original with journal pages E3457–E3465 and attached published SI, selected library preparation section lines 1115 onward."
+    },
+    {
+      "id": "published_quench_correction",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6800311/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Formal correction of the named quenching reagent, p. E3464 lines 4–5.",
+      "discovered_from": "uc_published_bundle"
     }
   ],
   "linked_information": {
@@ -54,6 +71,20 @@
         "Actual formal2019correction original"
       ],
       "oligo_scraper": "Mandatory scrape:0sequences/0files;not evidence of absence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-660",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Publisher original and SI carried in the UC eScholarship PDF, SI Preparation of Sequencing Libraries; published correction PMC6800311",
+      "findings": "Allocate recovered chromatin DNA, then draw representative blunt repair and opposing 3′ dA tails with both MinElute cleanups.",
+      "deferred": [
+        "Study-era End-It and TruSeq source details, sealed adapter geometry, qPCR and PCR primers and exact acquisition"
+      ],
+      "scope": "Bounded conventional chromatin library handoff. No accepted absence claim.",
+      "verification": "3 focused checks, private build and pairing passed",
+      "oligo_scraper": "Cached bundle scrape returned zero hits in zero extractable files. No oligo sequences added."
     }
   ]
 }

@@ -1,12 +1,21 @@
-"""Published PSS oligo inventory and local interfaces; no ordered protocol graph."""
+"""Published PSS oligo inventory and private amplification handoff."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from nextera import ADAPTOR_S5,ADAPTOR_S7,ME_RC
 from illumina import P5,P7
+from page import head, info
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_model import role
 TITLE='Photoselective sequencing (PSS) source components'
-SOURCE='PublishedSI MOESM1 originalp2 oligoTable, ExtendedDataFig1A; mainHTMLsubscriptionpreview. ActualcoreMethodsnotreceived; no wholepreparationgraph.'
+PAGE_FILE = 'pss.html'
+SOURCE = 'Mangiameli et al. 2023, doi:10.1038/s41592-023-01845-8, Methods: Library amplification and quantification'
+AMPLIFICATION_NOTE = (
+    'After five initial cycles, the paper samples DNA for technical qPCR replicates. '
+    'The qPCR estimates the additional cycles for the original partially amplified library.'
+)
 SOURCE_ORDERINGS={
 'PSS1':'/5Alex546N//iSpPC/TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG',
 'PSS2':'/5Alex546N//iSpPC/GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG',
@@ -50,6 +59,80 @@ def ligation_interface(side):
     if sc.strands['substrate'].span('cleaved_handle')[1]!=sc.strands['adapter'].span('ligation_tail')[0]:raise ValueError('Source complementary arms must meet at adjacent nick')
     return sc
 
+def partial_amplicon():
+    return Construct([
+        Segment('PSS4 side of the partial amplicon', seq('PSS4')),
+        Segment('PSS1 handle', seq('PSS1')),
+        role('mouse chromatin-accessibility insert'),
+        Segment('Complement of PSS2 handle', revcomp(seq('PSS2'))),
+        Segment('Complement of PSS5 tail', revcomp('CGACTGACTCT')),
+        Segment('Complement of sample index', 'B' * 8, placeholder=True,
+                feature=feature('pss_sample', 'sample_index', 'unknown')),
+        Segment('Complement of PSS9 binding site', revcomp(seq('PSS9'))),
+    ], name='Selected duplex after partial amplification')
+
+
+def protocol_graph():
+    graph = ProtocolGraph('PSS chromatin library amplification handoff',
+                          authority=SOURCE, representation='published_instance')
+    duplex = partial_amplicon()
+    partial = graph.input('partial', 'Partially amplified ATAC library after five initial cycles',
+                          MaterialKind.MOLECULAR, state=duplex, primary=True)
+    retained = graph.product('retained_preamp', 'Original partially amplified library retained for continuation',
+                             MaterialKind.MOLECULAR, state=duplex)
+    sample = graph.product('qpcr_aliquots', 'Portions supplied to separate analytical qPCR reactions',
+                           MaterialKind.MOLECULAR, state=duplex)
+    graph.react('sample_qpcr', 'Take aliquots for qPCR from the partial amplification',
+                StepKind.SPLIT, ((partial, InputRole.TEMPLATE),), (retained, sample))
+    graph.mark_terminal(Terminal(sample.id, Disposition.QC, 'The analytical reaction supplies a cycle count.'))
+
+    forward = graph.input('forward', 'PSS8 primer already present in the retained PCR tube', MaterialKind.OLIGO, state=inventory('PSS8'))
+    reverse = graph.input('reverse', 'PSS9 primer already present in the retained PCR tube', MaterialKind.OLIGO, state=inventory('PSS9'))
+    mix = graph.input('mix', 'Existing NEBNext High-Fidelity PCR master mix in the retained tube',
+                      MaterialKind.CATALYST)
+    cycles = graph.input('cycle_count', 'Number of additional cycles estimated from analytical qPCR',
+                         MaterialKind.CONDITION)
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer(forward.label, seq('PSS8')), PCRPrimer(reverse.label, seq('PSS9')),
+        statement='Both exact PSS8/PSS9 sites lie on the adapter arms of a selected previously amplified duplex.')
+    amplified = graph.product('amplified', 'Library after additional amplification cycles',
+                              MaterialKind.MOLECULAR, state=duplex)
+    graph.react('resume_pcr', 'Return the original partially amplified library to the thermocycler',
+                StepKind.PCR,
+                ((retained, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST), (cycles, InputRole.CONDITION)),
+                (amplified,), geometry=geometry)
+    beads = graph.input('beads', 'AMPure XP post-PCR cleanup', MaterialKind.CONDITION)
+    library = graph.product('library', 'Eluted library for quantification and sequencing',
+                            MaterialKind.LIBRARY, state=duplex)
+    waste = graph.product('cleanup_remainder', 'Physically separated cleanup fraction', MaterialKind.WASTE)
+    graph.react('cleanup', 'Recover the final library eluate', StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (library, waste))
+    graph.discard(waste, 'Outside the recovered library eluate.')
+    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
+                                 'Preview ends at recovered library. Exact run geometry and earlier steps remain open.'))
+    graph.declare_reviewed_scope(
+        ('partial','sample_qpcr','forward','reverse','mix','cycle_count','resume_pcr','beads','cleanup'), SOURCE,
+    )
+    graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
+                                     'Defining Methods, Supplementary Table 2, and the local selected run'))
+    return graph
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join([
+        head(TITLE), '<main class="wrap"><h1>Photoselective sequencing</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>', info(SOURCE),
+        info('Private preview of the amplification handoff for a previously amplified chromatin library.'),
+        info(AMPLIFICATION_NOTE),
+        info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
+             'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ])
+
+
 def selftest():
     from checks import Check
     c=Check()
@@ -67,5 +150,11 @@ def selftest():
         sc=ligation_interface(side)
         c(side+'sourcecomplementaryarmsadjacent',sc.strands['substrate'].span('cleaved_handle')[1],sc.strands['adapter'].span('ligation_tail')[0])
         c(side+'ddCretainedoutsidepairedarms',(sc.strands['splint'].segs[-1].top,sc.strands['splint'].mod3),('C','ddC'))
-    c('Barcodeplaceholderstructured',inventory('PSS5').strands['PSS5'].segs[1].feature.role,'sample_index');c.report()
+    c('Barcodeplaceholderstructured',inventory('PSS5').strands['PSS5'].segs[1].feature.role,'sample_index')
+    graph = protocol_graph()
+    c('Analytical aliquots terminate in QC', graph.terminals['qpcr_aliquots'].disposition, Disposition.QC)
+    c('The original library, not the analytical aliquot, reenters PCR',
+      graph.steps['resume_pcr'].inputs[0].material, 'retained_preamp')
+    c('Final recovery consumes the resumed-PCR output', graph.steps['cleanup'].inputs[0].material, 'amplified')
+    c.report()
 if __name__=='__main__':selftest()

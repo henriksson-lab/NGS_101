@@ -1,0 +1,43 @@
+{
+  "dir": "rna-bs-seq-squires2012__10.1093+nar+gks144",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "paper",
+      "role": "defining",
+      "locator": "https://doi.org/10.1093/nar/gks144",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Indexed full-text Materials and Methods sections: bisulfite conversion, NEB/ABI library preparation and SOLiD sequencing; Results study read length."
+    },
+    {
+      "id": "solid_manual",
+      "role": "linked_material",
+      "locator": "Applied Biosystems PN 4409491 Rev. F, https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_065852.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Same named kit manual, with study adapter mix and actual revision unspecified. Read pp. 9–18, 25–27."
+    }
+  ],
+  "linked_information": {
+    "result": "blocked"
+  },
+  "missing_claims": [],
+  "bounded_checks": [
+    {
+      "round": "molecular-audit-680",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Version-of-record DOI 10.1093/nar/gks144, Methods Library preparation and SOLiD sequencing of bisulfite-converted RNA, Results 50 nt color-space reads; Applied Biosystems Whole Transcriptome Analysis Kit PN 4409491 Rev. F pp. 9–18 and 25–27. Mandatory bundle oligo scraper run on the attempted local download; originals inspected through web.",
+      "findings": "Private source-backed selected-library route from 500 ng converted host RNA through TAP/PNK workups, kit adapter hybridization and ligation, cDNA synthesis and PAGE selection into in-gel PCR. No kit fragmentation added. Sequencing geometry and study oligo choices stay open.",
+      "deferred": [
+        "Direct historical templated-bead guide PN 4407421, exact study adapter choice/revision and study-specific primer binding sites.",
+        "Upstream bisulfite predecessor ref. 40 and supplementary validation oligos outside the selected post-conversion handoff."
+      ],
+      "scope": "Ordinary human cellular RNA library preparation. No reads sampled and no absence claim.",
+      "verification": "Three private model checks, source review schema, notes build and diff check."
+    }
+  ]
+}

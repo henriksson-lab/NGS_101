@@ -55,6 +55,20 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scraper completed in closed preflight. No new exact oligo authority adopted and no absence conclusion.",
       "verification": "9 focused checks per protocol PASS; both private previews build; combined source guard6exact0failed/1existingformattingexemption/1unassembledinput; chemistry41unresolved0contradictory; pairing0. Source ATP (RAID) or ddATP (CPD) molecular contribution separated from enzyme catalyst; no library endpoint promotion."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-660",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published Supplementary Information MOESM1 pp. 9–10, Detailed RAID Library Preparation Protocol for Keratinocytes, lines 370–489",
+      "findings": "Trace second-strand synthesis and cleanup, the IVT input aliquot, amplified-RNA workup and the 5 µl handoff to library RT.",
+      "deferred": [
+        "IVT TTP label, exact second-strand and IVT polymers, library RT and PCR geometry and acquired read layout"
+      ],
+      "scope": "Bounded molecular and material routing review through the library RT starting aliquot.",
+      "verification": "9 focused checks, private build and pairing passed",
+      "oligo_scraper": "Bundle scrape returned 16 candidate hits; no new oligo declarations."
     }
   ],
   "linked_information": {

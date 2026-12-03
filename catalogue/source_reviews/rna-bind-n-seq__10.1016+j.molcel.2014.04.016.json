@@ -70,6 +70,20 @@
       ],
       "oligo_scraper": "Repeated /tmp/unlinked15-rbns-scraper.log in closedpass; zero/partialhits notabsence.",
       "verification": "12focusedchecks/privatebuild/pairing0 pass; normalgate stillfailsactualunassembled+finalclass. No publicpromotion."
+    },
+    {
+      "round": "2026-12-03-rbns-pcr-library",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected CELF1 binding workflow, downstream conventional DNA library formation.",
+      "locations": "PMC4142047 associated manuscript NIHMS598961, Design considerations paragraph lines 58\u201362, Experimental Procedures 149\u2013155.",
+      "findings": "The PCR creates the indexed sequencing library. The source reports HiSeq 2000 sequencing of the independent input and concentration series in one lane. No extra library-assembly step or primer geometry is inferred.",
+      "deferred": [
+        "Exact oligo identities and PCR geometry; study cleanup, index/read details; actual gated Associated Supplement 01/02/03 and final version reconciliation."
+      ],
+      "oligo_scraper": "Ran on current cache, zero hits, no absence conclusion.",
+      "verification": "13 focused tests, private build, pairing lint, docs and scope review. No exact oligos asserted."
     }
   ],
   "linked_information": {

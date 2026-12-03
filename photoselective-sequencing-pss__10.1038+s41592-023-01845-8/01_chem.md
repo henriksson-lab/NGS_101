@@ -29,3 +29,9 @@ PSS9: `CAAGCAGAAGACGGCATACGAGAT`.
 ## Open scope
 
 Actual published core Methods/PDF is needed for ordered preparation, enzyme/reagent allocations, end handling and physical fractions. Therefore no whole protocol graph or sequencing-ready product is invented. Exact barcode workbook, whole sealed library/read layout, linked originals and kit details remain unreviewed, not confirmed absent. The blocking controls in SI357–405 are distinct analytical experiments and are not silently substituted for the production recipe. A private component helper and source-ordering tests accompany these notes.
+
+## Bounded amplification handoff review — 2026-12-03
+
+The final *Nature Methods* version of record was recovered from the author-lab archive. Its “Library amplification and quantification” section distinguishes the initially amplified library, aliquots used for analytical qPCR, and continuation of the original partially amplified library at the resulting cycle count. The private model follows the original tube through continued amplification and final AMPure recovery. The analytical aliquots terminate in QC. Exact PSS8/PSS9 contacts are computed on a selected already-amplified duplex carrying both adapter arms. The insert and sample index remain symbolic. [Defining version of record](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)
+
+The published “Adapter ligation” paragraph introduces PSS4/PSS5 and PSS6/PSS7, then uses ISS4, ISS5 and ISS6 in its reagent additions. The private preview starts at the separately stated amplification subsection with PSS8/PSS9 and makes no interpretation of the ISS assignments. Whole upstream preparation, exact sample-index selection and read placement remain open.

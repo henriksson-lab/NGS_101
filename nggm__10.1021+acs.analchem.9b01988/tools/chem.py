@@ -33,6 +33,7 @@ def incomplete(g,branch):
 
 from dataclasses import dataclass,replace
 from protocol_graph import Terminal,Disposition
+from pcr import PCRGeometry
 
 def join(g,key,inputs,label):
     y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR)
@@ -57,6 +58,16 @@ class CodeGlycan:
     def quench(self):
         if self.stage!='glycan-DNA':raise ValueError('Selected conjugated class needed')
         return replace(self,stage='quenched')
+
+def lectin_code_reference():
+    """Reference duplex for the designed DNA code, with sequence bases unresolved."""
+    return Construct([
+        Segment("first primer-binding region", "N" * 18, placeholder=True),
+        Segment("glycan identity code", "N" * 20, placeholder=True,
+                feature=feature("nggm.glycan", "feature_barcode", "unknown")),
+        Segment("second primer-binding region", "N" * 18, placeholder=True),
+    ], name="NGGM lectin branch glycan code duplex reference")
+
 
 def branch_graph(branch='lectin'):
     if branch not in {'lectin','antibody','bacteria'}:raise ValueError('Source branch required')
@@ -86,11 +97,33 @@ def branch_graph(branch='lectin'):
         x=clean('binding_wash',x,'Magnetic separation/three10µLTSM washes;keep beads')
         x=op('boil',x,'Resuspend beads10µLwater;95°C10min;beads/reaction material retained until supernatant sampling')
         fraction='Source1µL supernatant forPCR;residual beads/liquid independent'
-    chosen=g.product('pcr_aliquot',fraction,K.MOLECULAR);rest=g.product('remainder','Remaining source suspension or beads/liquid;laterfate unassigned',K.MOLECULAR)
+    chosen=g.product('pcr_aliquot',fraction,K.MOLECULAR,
+                     state=lectin_code_reference() if branch == 'lectin' else None);rest=g.product('remainder','Remaining source suspension or beads/liquid;laterfate unassigned',K.MOLECULAR)
     g.react('allocate',fraction,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.terminals[rest.id]=Terminal(rest.id,Disposition.STORED,'Source residual retained,not automatically destroyed or selected.')
     f=g.input('index_forward','Source firstPCR indexedforward primer;whole sequence unreviewed',K.OLIGO);r=g.input('index_reverse','Source firstPCR indexedreverse primer;whole sequence unreviewed',K.OLIGO)
-    x=join(g,'pcr1',(chosen,f,r),'Source20–30cyclePCR;two sample-index sequences,newDNAcopies distinct from conjugate template')
-    x=op('pool',x,'Mix comparable amounts of different first-roundPCR products;membership unassigned')
+    if branch == "lectin":
+        mix = g.input("pcr1_mix", "First-round PCR polymerase and reagent stock",
+                      K.CATALYST)
+        amplified = g.product("pcr1_product",
+                              "New sample-coded DNA amplicons and retained reaction companions",
+                              K.MOLECULAR)
+        g.react("pcr1", "Amplify the DNA codes with distinct sample-index primers",
+                S.PCR, ((chosen, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                        (mix, R.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(chosen.state, reason=
+                    "The defined code has two 18-nt priming regions around its 20-nt glycan "
+                    "identifier. The exact sequences and index attachments remain open. "
+                    "The reference duplex does not assign post-boil strand occupancy."))
+        peers = g.input("other_pcr1_products",
+                        "Other independently amplified lectin sample products",
+                        K.MOLECULAR)
+        x = g.product("pool_product", "Pooled first-round lectin amplicons", K.MOLECULAR)
+        g.react("pool", "Mix comparable amounts of separate first-round PCR products",
+                S.POOL, ((amplified, R.TEMPLATE), (peers, R.TEMPLATE)), (x,),
+                changes_molecule=False)
+    else:
+        x=join(g,'pcr1',(chosen,f,r),'Source20–30cyclePCR;two sample-index sequences,newDNAcopies distinct from conjugate template')
+        x=op('pool',x,'Mix comparable amounts of different first-roundPCR products;membership unassigned')
     x=clean('purify1',x,'PureLinkQuickPCR purification')
     analytical=g.product('quantification_aliquot','Source analytical quantification aliquot;amount unassigned',K.MOLECULAR);production=g.product('quantified_production','ProductionDNA retained separately from analytical aliquot',K.MOLECULAR)
     g.react('quantify_split','Separate source quantification aliquot;amount unreviewed',S.SPLIT,((x,R.TEMPLATE),),(analytical,production))
@@ -109,6 +142,11 @@ def selftest():
     c('BacterialPCR selects actual cell suspension','suspension' in b.materials['pcr_aliquot'].label,True)
     c('Bacterial branch does not inherit boiling','boil' in b.steps,False)
     c('Antibody capture has source secondary-antibody beads','antimouseIgM' in ab.materials['beads'].label,True)
+    c("Lectin first-round PCR uses the defined code-length reference",
+      tuple(len(part) for part in a.steps["pcr1"].geometry.template.segments), (18, 20, 18))
+    c("Lectin production pool takes separate first-round products",
+      tuple(port.material for port in a.steps["pool"].inputs),
+      ("pcr1_product", "other_pcr1_products"))
     c('Adapter PCR uses retained productionDNA',a.steps['pcr2'].inputs[0].material,'quantified_production')
     c('Saved source remainder remains separate',a.terminals['remainder'].disposition,Disposition.STORED)
     n=CodeGlycan('selected_source_code');c('Conjugation retains code identity',n.click().quench().code_id,n.code_id)

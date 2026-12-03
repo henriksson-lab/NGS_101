@@ -1,17 +1,15 @@
-# DREAM: source access checkpoint
+# DREAM
 
-*Conserved DNA methylation patterns in healthy blood cells and extensive changes in leukemia measured by a new quantitative technique*, DOI10.4161/epi.22552. Primary-index identity/NGS boundary verification remains in the discovery ledger.
+Jelinek et al. (2012), *Conserved DNA methylation patterns in healthy blood cells and extensive changes in leukemia measured by a new quantitative technique*. [Defining article](https://doi.org/10.4161/epi.22552)
 
-## Bounded original retrieval
+## Representative restriction-end chemistry
 
-Canonical original retrieval produced no article/supplement text. EuropePMC fullTextXML returnedHTTP500; directPMC was not requested because the shared host is on a challenge cooldown. The exact primary publisherPDF returnedHTTP403. The explicit officialPMCCloud handler returned no usable file for PMC3528692; this is an availability observation, not proof of absent disclosure or an absent public dataset.
+The publisher’s Figure 1A and DREAM Methods establish sequential digestion in one preparation. SmaI cuts the selected unmethylated `CCCGGG` sites to leave blunt `GGG`-starting ends. XmaI then cuts remaining susceptible sites, including methylated sites, to leave 5′ `CCGG` overhangs. The private preview draws both selected cut-end classes together. Uncut material, random breaks and incomplete conversion are outside the representative drawings.
 
-- https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC3528692. — No usable original returned by standard handler
-- https://doi.org/10.4161/epi.22552 — Generic route found no open original
-- https://pmc.ncbi.nlm.nih.gov/articles/PMC3528692/ — Existing host challenge cooldown; not re-requested
-- https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3528692/fullTextXML — HTTP500
-- https://www.tandfonline.com/doi/pdf/10.4161/epi.22552 — HTTP403
+Following column cleanup, Klenow exo− fills XmaI recesses and adds a 3′ dA tail to both fragment classes. The preview places the dA on the opposite strand at the displayed left-facing fragment end. The `GGG` and `CCGGG` read signatures arise from the different cleavage positions.
 
-## Scope
+## Library handoff
 
-Mandatory scraper0hits/0files, because no original text is cached. No original chemistry, sequence table or linked chemistry supplement has been inspected in this round. The indexed primary abstract/method overview used for discovery is not a completed source review. No graph, exact oligos, reagent conditions, enzymatic specificity, physical fraction fates or acquired-read geometry is supplied from an analogous method. This entry remains identity/access-only and uncollected; no accepted missing-information claim. Defining main and its published chemistry supporting information remain the actual original targets for a later bounded pass. The source cap is closed; no recursive retrieval or challenge workaround.
+The Methods describe Illumina paired-end or barcoded TruSeq adapters, gel separation into two size fractions, separate PCR and AMPure cleanup. They report paired-end 36-nt sequencing on Genome Analyzer II or HiSeq 2000. The private model ends at adapter-ready DNA.
+
+Quail et al. 2008 is the specified source for the Illumina paired-end oligos. Its main text was checked for the PCR context. The paired-end oligo supplement and study-specific applicability remain open. The local DREAM source bundle still lacks a readable original and the study supplement remains to be acquired. [Cited Quail paper](https://doi.org/10.1038/nmeth.1270)

@@ -1,9 +1,11 @@
-# MPE-seq: original-source access checkpoint
+# MPE-seq
 
-Ishii, Kadonaga and Ren (2015), **MPE-seq, a new method for the genome-wide analysis of chromatin structure**, PNAS. [Defining original](https://doi.org/10.1073/pnas.1424804112). [Formal2019 correction](https://doi.org/10.1073/pnas.1916397116).
+Ishii, Kadonaga and Ren (2015), *MPE-seq, a new method for the genome-wide analysis of chromatin structure*. The UC copy contains the typeset article and its Supporting Information. [Defining article and SI](https://escholarship.org/content/qt1hn8k2ff/qt1hn8k2ff.pdf)
 
-The selected defining full article and formal correction have not been acquired as validated cached originals. The standard EuropePMC full-text routes returned HTTP500, PMC web requests are under challenge cooldown, and the explicitly declared official PMC Cloud listings returned no usable file for PMC4500276 or PMC6800311. No challenge was bypassed.
+The 2019 correction replaces bathophenanthroline with bathophenanthrolinedisulfonate in the digestion quench named on p. E3464. The preview starts downstream, at DNA already recovered from MPE-treated mouse chromatin. [Published correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6800311/)
 
-The mandatory primer scraper found no local sequences because no readable original was available. This does not establish absence of any oligo or procedure. No graph, enzyme recipe or library/read geometry is fabricated from identity metadata or search snippets. This entry remains uncollected in the source-read total.
+## Standard DNA library handoff
 
-The formal correction must be inspected with the original before assigning the quenching reagent. An indexed primary correction indicates a reagent-name correction; its full cached original remains required. The defining article points to SI Materials and Methods, whose original and chemistry sections remain required as well. The DOI and source-indexed supplement, rather than a guessed filename, identify this request. No two-reader absence audit has been performed.
+The SI allocates 100 ng of recovered DNA to End-It repair, with MinElute purification before Klenow exo− dA-tailing and a second MinElute cleanup. The preview draws a representative blunt duplex followed by opposite 3′ dA overhangs. The unknown insert bases stay paired and the dA tails are unpaired.
+
+The recovered DNA is the input to Quick T4 ligation of TruSeq adapters. The SI records column cleanup, gel selection, analytical qPCR to choose the PCR input volume, amplification, and another column and gel cleanup. The selected preview ends at the purified dA-tailed input. Historical End-It and TruSeq component details, exact qPCR/PCR oligos and acquired read geometry remain open. The lower-input MPE-ChIP library route is separate.
