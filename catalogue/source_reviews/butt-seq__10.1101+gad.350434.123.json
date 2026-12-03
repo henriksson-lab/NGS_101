@@ -308,6 +308,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 16/16 pass; page builds; pairing 0 problems; chemistry 3 established/0 conditional/11 unresolved/0 contradictory; source guard 5 exact checked, 0 failed, 1 input without exact state; Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-660",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Version-of-record PMC10270195 Materials and Methods, Butt-seq library preparation; Supplemental Detailed Protocol DOCX text lines 401–408; Supplemental Primers Workbook TGIRT/PCR rows. Required bundle oligo scraper run.",
+      "findings": "The purified second-strand product retains the single-stranded meR1R region until the separate initial 72 °C fill-in. The graph now tracks the partial duplex, 72 °C extension and computed primer geometry on the actual filled product. Source amplicon, primer and run-discrepancy treatment retained.",
+      "deferred": [
+        "Exact source PCR program used for individual samples and actual instrument primers; independent studies not used to resolve either."
+      ],
+      "scope": "Ordinary cDNA library synthesis handoff from the source nonpathogenic specimen route. No human specimen claim, no public reads or accepted absence claim.",
+      "verification": "Protocol suite and page build, pairing lint, source guard and review schema, notes build and diff check."
     }
   ]
 }

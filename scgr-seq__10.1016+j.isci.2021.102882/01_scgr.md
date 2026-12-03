@@ -42,3 +42,7 @@ Local source transcription and physical branch/state tests are recorded in the s
 The actual PowerUp master-stock contribution exposes its co-present catalyst, dNTPs, buffer and SYBR reporter without fresh duplicate additions. Takara DNA standards remain a separate calibration preparation, never a spike into sample qPCR or production libraries. Calibration assay internals and the sample qPCR primer/amplicon geometry remain explicit limits. No exact analytical primer is borrowed from the preparative library.
 
 The original required full-geometry/linked-original item remains uncovered. Historical GenNext RamDA RNA-library production, exact linker/released end chemistry and independent cell-library array allocations remain substantive limits. Existing runtime all-node inventory is not an independent curator review and is not used to promote this page. The source pass is closed on published main Methods328–350/Results88, original TableS1 header/rPVL row and TableS15 whole primer/index table; no other original or kit recipe is adopted. This is a verified private partial model, not a finished public schematic.
+
+## Released tag PCR review, 3 December 2026
+
+For the representative rPVL tag, the published i7 primer has a 19-base footprint on the released strand. Its first copy creates the complementary template for a 20-base i5 footprint. The two contacts belong to one physical PCR. The model computes an indexed product from those contacts and leaves the original organic remnant on the released template class.

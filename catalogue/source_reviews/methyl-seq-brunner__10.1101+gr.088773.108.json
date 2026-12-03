@@ -56,6 +56,23 @@
       "reason": "full-text JATS XML (Europe PMC); HTTP 500",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "publisher_early_release",
+      "role": "defining",
+      "locator": "https://genome.cshlp.org/content/early/2009/03/09/gr.088773.108.full.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Methods pp. 15–16, Methyl-seq and meDIPSeq library construction and Illumina sequencing and primary analysis. Corroborated with final PMC Results and indexed Methods."
+    },
+    {
+      "id": "supplemental_protocol_1",
+      "role": "supplement",
+      "locator": "Brunner et al. 2009, DOI 10.1101/gr.088773.108, Supplemental Protocol 1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The defining Methods identify this original; no usable copy found in the bounded pass.",
+      "discovered_from": "publisher_early_release"
     }
   ],
   "linked_information": {
@@ -84,6 +101,20 @@
       ],
       "oligo_scraper": "DLO15candidates/1SIfile;others0hits/0files. OriginalimageinspectionforDLOFigS2/Table1;noemptyextractionabsenceclaim.",
       "verification": "Mandatoryscraper0hits/0filesrecordsavailabilityonly. No model/test/chemistry-validation or collected-protocol claim."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-640",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Publisher early release Methods pp. 15–16 and final PMC2694474 Results and indexed Methods",
+      "findings": "Document separately digested libraries and PCR before and after the gel selection. Identify the specific awaited Supplemental Protocol 1.",
+      "deferred": [
+        "Published Supplemental Protocol 1, historical Illumina kit and exact model/read-layout geometry"
+      ],
+      "scope": "Bounded defining-source review of conventional methylation library routing.",
+      "verification": "Document identity and pathway order checked against the defining paper.",
+      "oligo_scraper": "Local bundle returned zero hits and zero files; no oligo absence claim."
     }
   ]
 }

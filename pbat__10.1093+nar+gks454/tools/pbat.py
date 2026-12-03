@@ -4,8 +4,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Row, Scene, Segment
+from chemdraw import Construct, Row, Scene, Segment, complement_segments
 from chromatin_epigenetics import pbat_priming_scene
+from pcr import PrimerExtension
 from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind,
                             ProtocolGraph, SequencingPlan, Step, StepKind, Terminal)
 
@@ -32,6 +33,25 @@ if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",))
     raise ValueError("invalid PBAT read layout: " + "; ".join(problems))
 FINAL_CAPTION = "Amplification-free PBAT template after Primer-3 extension. The two N4 tracts record the random priming sites; the original protocol has no sample index."
 SEQUENCING_INTRO = "The original GAIIx/HiSeq protocol produces a single Read 1 from the strand complementary to bisulfite-converted DNA; reads are consequently generally G-poor."
+
+def primer3_template() -> Construct:
+    """The completed PE-reverse strand after denaturation in the elution mix."""
+    first_orientation = [
+        Segment("BioPEA2 arm", BIOPEA2, "r1"),
+        *FINAL_LIBRARY.segments[2:],
+    ]
+    return Construct(complement_segments(first_orientation),
+                     name="INFERRED completed second strand before Primer-3")
+
+
+def primer3_copy(template: Construct, primer: Construct) -> PrimerExtension:
+    return PrimerExtension(
+        template, primer, len(BIOPEA2),
+        "INFERRED exact BioPEA2-derived site. The published elution and size-fractionation "
+        "method uses Primer-3 to add the P5 tail and make the released DNA double-stranded.",
+    )
+
+
 
 def oligos():
     return [f"BioPEA2N4: 5′-biotin-{BIOPEA2}NNNN-3′",
@@ -162,8 +182,10 @@ def protocol_graph() -> ProtocolGraph:
         (second_product.id,), source=source), (second_product,))
 
     bst = add_input("bst_polymerase", "Bst DNA polymerase large fragment", MaterialKind.CATALYST)
-    completed_second = graph.product("completed_second", "Bst-completed bead-associated second-strand product",
-                                     MaterialKind.MOLECULAR, state=second_product.state)
+    second_strand = primer3_template()
+    completed_second = graph.product(
+        "completed_second", "Bead-associated duplex with a representative Bst-completed second strand",
+        MaterialKind.MOLECULAR, state=second_strand, inferred=True)
     graph.react("bst_completion", "Complete second-strand synthesis with Bst after Klenow heat inactivation",
                 StepKind.EXTENSION,
                 ((second_product, InputRole.TEMPLATE), (bst, InputRole.CATALYST)),
@@ -171,22 +193,29 @@ def protocol_graph() -> ProtocolGraph:
     phusion = add_input("phusion_polymerase", "Phusion Hot Start High-Fidelity DNA Polymerase",
                          MaterialKind.CATALYST)
     primer3 = add_input("primer_3", "Primer-3 P5 completion primer", MaterialKind.OLIGO,
-                        state=primer_state("Primer-3", PRIMER3))
-    library = Material("pbat_library", "amplification-free PBAT sequencing template",
-                       MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=source)
-    graph.add_step(Step(
-        "primer3_extension", "Primer-3 extension completes the sequencing template",
-        StepKind.EXTENSION,
-        (Input(completed_second.id, InputRole.TEMPLATE),
-         Input(primer3.id, InputRole.STRUCTURAL),
-         Input(phusion.id, InputRole.CATALYST)),
-        (library.id,), source=source), (library,))
+                        state=Construct([Segment("Primer-3", PRIMER3)]))
+    extension = primer3_copy(second_strand, primer3.state)
+    library = graph.product("pbat_library", "Completed PBAT duplex in the elution reaction",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True)
+    graph.react("primer3_extension", "Heat-denature and extend Primer-3 on the completed second strand",
+                StepKind.EXTENSION,
+                ((completed_second, InputRole.TEMPLATE), (primer3, InputRole.STRUCTURAL),
+                 (phusion, InputRole.CATALYST)), (library,), geometry=extension)
+    magnet = add_input("elution_transfer", "Source collection of PBAT eluate", MaterialKind.CONDITION)
+    transferred = graph.product("transferred_duplex", "Transferred supernatant with completed PBAT duplex",
+                                MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    retained = graph.product("elution_beads", "Original beads and retained material",
+                             MaterialKind.WASTE)
+    graph.react("transfer_eluate", "Transfer the completed duplex in the supernatant",
+                StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (magnet, InputRole.CONDITION)),
+                (transferred, retained))
+    graph.discard(retained, "The original beads stay behind when the supernatant is transferred.")
     exoi = add_input("exonuclease_i", "Exonuclease I", MaterialKind.CATALYST)
-    digested = graph.product("exoi_treated", "eluted double-stranded templates after Exonuclease I",
+    digested = graph.product("exoi_treated", "Eluted double-stranded templates after Exonuclease I",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("exoi_treatment", "Transfer supernatant and digest residual single-stranded DNA with Exonuclease I",
+    graph.react("exoi_treatment", "Digest residual single-stranded DNA with Exonuclease I",
                 StepKind.DIGESTION,
-                ((library, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)), (digested,))
+                ((transferred, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)), (digested,))
     selected = graph.product("selected_library", "size-selected amplification-free PBAT library",
                              MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     short = graph.product("short_templates", "short fragments removed by final AMPure size fractionation",
@@ -204,7 +233,8 @@ def protocol_graph() -> ProtocolGraph:
         "streptavidin_capture", "alkaline_denaturation", "strand_separation",
         "pe_reverse_n4", "second_extension", "primer_3", "primer3_extension",
         "pbat_library", "ampure_beads", "first_cleanup", "bst_polymerase",
-        "bst_completion", "phusion_polymerase", "exonuclease_i", "exoi_treatment",
+        "bst_completion", "phusion_polymerase", "elution_transfer", "transfer_eluate",
+        "exonuclease_i", "exoi_treatment",
         "final_size_selection", "selected_library",
     ), source)
     return graph.require_publishable()

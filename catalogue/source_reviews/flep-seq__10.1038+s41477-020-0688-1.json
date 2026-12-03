@@ -1,6 +1,6 @@
 {
   "dir": "flep-seq__10.1038+s41477-020-0688-1",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "read_1",
@@ -53,13 +53,18 @@
     {
       "id": "blocked_0",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/s41477-020-0688-1",
-      "original": "https://doi.org/10.1038/s41477-020-0688-1",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/flep-seq__10.1038+s41477-020-0688-1/source_pdf_9a7f9b4cbdadc0f5af55.pdf.txt",
+      "original": "https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "journal article; no open full text found (publisher page only)",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Methods on PDF page 7, Adapter ligation and cDNA synthesis and Library construction and sequencing using Nanopore and PacBio; Nanopore processing and PolyAcaller. Cached conversion lines 1257\u20131285.",
+        "finding": "Exact source 3\u2032 linker and RT primer establish purified linker-RNA to first-strand cDNA handoff. Purified dsDNA feeds Nanopore and PacBio."
+      },
+      "pass_2": null,
+      "source_version": "Defining paper author-lab typeset copy, DOI and title verified; publication date placeholders on final pages"
     },
     {
       "id": "deferred_2",
@@ -86,18 +91,26 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://doi.org/10.1038/s41477-020-0688-1",
-      "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
+      "locator": "https://www.takarabio.com/products/cdna-synthesis/first-strand-cdna-synthesis-kits/smarter-pcr-cdna-synthesis-kit",
+      "scope": "Named SMARTer PCR cDNA Synthesis Kit Takara 634926; verify historical revision, switch and amplification oligos."
     },
     {
-      "locator": "https://www.nature.com/articles/s41477-020-0688-1/figures/1",
-      "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
+      "locator": "PacBio PN 101-070-200 Version 05",
+      "scope": "Iso-Seq Template Preparation for Sequel Systems, PCR cycle optimization."
+    },
+    {
+      "locator": "Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol",
+      "scope": "Named historical Nanopore library preparation."
+    },
+    {
+      "locator": "PacBio SMRTbell Template Prep Kit 1.0-SPv3",
+      "scope": "Named historical PacBio platform library preparation."
     }
   ],
   "open_questions": [
-    "Full defining biochemical Methods, RNA ends/tails/adapters, actual pore substrate and sequencing preparation are unreviewed. No source-specific ancestry established."
+    "Named kit revision and template-switch/PCR geometry, exact platform preparations, and analytical cDNA adapter boundaries are still open."
   ],
-  "conclusion": "Source-blocked identity/processing notes only. No molecular preparation original inspected, no chemistry graph and no collected-method increment. Full defining Methods remain unavailable; no absent-information claim.",
+  "conclusion": "The private preview now models the verified linker attachment, purified RNA handoff and linker-primed first-strand extension. Downstream template-switch and platform preparation are explicitly unresolved.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
@@ -113,6 +126,40 @@
         "https://www.nature.com/articles/s41477-020-0688-1/figures/1"
       ],
       "oligo_scraper": "Mandatory complete downloaded-bundle scan; selected source hits verified in Methods/original tables as noted."
+    },
+    {
+      "round": "2026-12-03-flep-linker-rt",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Defining original typeset manuscript mirrored by author lab; selected Arabidopsis long-read genomic RNA workflow.",
+      "locations": "Methods on PDF page 7, Adapter ligation and cDNA synthesis and Library construction and sequencing using Nanopore and PacBio; Nanopore processing and PolyAcaller.",
+      "findings": "Exact source 3\u2032 linker and RT primer establish purified linker-RNA to first-strand cDNA handoff. Purified dsDNA feeds Nanopore and PacBio.",
+      "deferred": [
+        "https://www.takarabio.com/products/cdna-synthesis/first-strand-cdna-synthesis-kits/smarter-pcr-cdna-synthesis-kit",
+        "PacBio PN 101-070-200 Version 05",
+        "Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol",
+        "PacBio SMRTbell Template Prep Kit 1.0-SPv3"
+      ],
+      "oligo_scraper": "Cached bundle scan yielded three unrelated hits; both actual library oligos were verified directly in the defining Methods.",
+      "verification": "Computed the linker reverse complement and the exact RT-primer landing and checked notes render."
+    },
+    {
+      "round": "2026-12-03-flep-private-graph",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Private molecular preview of the source-defined RNA linker and first-strand handoff.",
+      "locations": "Author-lab typeset original PDF p. 7, Adapter ligation and cDNA synthesis and Library construction and sequencing using Nanopore and PacBio.",
+      "findings": "The graph models activated linker ends separately, the covalent junction, recovered linker-bearing RNA, and computed first-strand primer extension. Nanopore and PacBio routes remain separate downstream source obligations.",
+      "deferred": [
+        "https://www.takarabio.com/products/cdna-synthesis/first-strand-cdna-synthesis-kits/smarter-pcr-cdna-synthesis-kit",
+        "PacBio PN 101-070-200 Version 05",
+        "Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol",
+        "PacBio SMRTbell Template Prep Kit 1.0-SPv3"
+      ],
+      "oligo_scraper": "Current cached bundle scan yielded seven hits, including both exact library oligos. Methods lines 1258 and 1271 verify their ordering bodies and the linker modifications.",
+      "verification": "4 focused tests plus private build, pairing lint, scoped docs and source review verification. Source oligo guard matched both exact inputs with zero failures."
     }
   ],
   "integration_verification": {

@@ -15,3 +15,11 @@ Canonical original retrieval produced no article/supplement text. EuropePMC full
 ## Scope
 
 Mandatory scraper0hits/0files, because no original text is cached. No original chemistry, sequence table or linked chemistry supplement has been inspected in this round. The indexed primary abstract/method overview used for discovery is not a completed source review. No graph, exact oligos, reagent conditions, enzymatic specificity, physical fraction fates or acquired-read geometry is supplied from an analogous method. This entry remains identity/access-only and uncollected; no accepted missing-information claim. Defining main and its published chemistry supporting information remain the actual original targets for a later bounded pass. The source cap is closed; no recursive retrieval or challenge workaround.
+
+## Defining Methods recovered, 3 December 2026
+
+The publisher's March 2009 early release of the paper is readable, and the final PMC article corroborates the Methyl-seq workflow and the placement of the first PCR before gel extraction. The local bundle still lacks readable source files. [Publisher early release](https://genome.cshlp.org/content/early/2009/03/09/gr.088773.108.full.pdf) · [Journal article at PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/)
+
+The study prepares separate HpaII and MspI digest libraries, using reagents and adapters from the historical Illumina Library Construction Kit. Adapter ligation is followed by an initial PCR, gel extraction of 100–350 bp adapter-bearing products, a second PCR and Illumina 1G Genome Analyzer sequencing. The Methods' 25-nucleotide alignment input is an analysis setting. The results describe obtained sequence tags in a range of lengths. The HpaII 5′ CGG cut signature is a read filter and applies after sequencing.
+
+The detailed source for Methyl-seq is Supplemental Protocol 1. Supplemental Protocol 2 is the separate meDIPSeq route. The historical adapter sequences, exact ligation intermediates and PCR footprints remain open pending the original supplement and the applicable vendor revision. The entry remains notes-only.

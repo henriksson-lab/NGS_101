@@ -20,11 +20,11 @@ The complete fragmentation-end state, tail-ligation catalyst/conditions, termina
 
 🟢 Methods508: fragment95°C10min →literal NaOAc/glycogen/ethanol workup →select1µg for each TR/NC preparation →ligate poly(A)-ssRNA tail →MgR30µg/60µl37°C30min or the same procedure without MgR →RNA Clean&Concentrator5 →5′PNK →historical NEBNext SmallRNA LibraryPrep Set for Illumina →6%PAGE →X-Ten sequencing. Untransferred fragment stock and actual workup/gel fractions remain explicit; no downstream count filter is presented as physical removal of RNA.
 
-🟢 PNK mixture is39µlRNA,5µl10×buffer,5µl10mMATP and1µl3′-phosphatase-minusT4PNK. Source kit adapter, RT/PCR orderings and historical version remain unassembled; no current NEB constructor is imported to fill them. The kit is represented as contributing molecular stock, not merely a condition.
+🟢 PNK mixture is39µlRNA,5µl10×buffer,5µl10mMATP and1µl3′-phosphatase-minusT4PNK. The Key Resources Table identifies the kit as NEBNext Multiplex Small RNA Library Prep Set for Illumina (E7580). The available combined manual is dated 2025, after the study publication. The study-period revision and the applicable adapter and primer assignments remain open. The kit is represented as contributing molecular stock, not merely a condition.
 
 ## Endpoint and open scope
 
-🟢 The literal source phrase is “Fragments smaller than50nt” extracted from6%PAGE after the kit boundary. The model preserves that wording and leaves insert-versus-whole-library sizing unassigned; it does not silently correct the threshold or claim a sequencing-ready complete molecule below50nt. Source names Illumina X-Ten but not an assigned run/index mask here. Complete end geometry, kit internals and linked precursor/vendor versions remain unreviewed; no absence claim or public schematic is made.
+🟢 The literal source phrase is “Fragments smaller than50nt” extracted from6%PAGE after the kit boundary. The graph sends the PAGE-recovered fraction of each arm to sequencing and leaves insert-versus-whole-library sizing unassigned; it does not silently correct the threshold or claim a sequencing-ready complete molecule below50nt. Source names Illumina X-Ten but not an assigned run/index mask here. Complete end geometry, kit internals and linked precursor/vendor versions remain unreviewed; no absence claim or public schematic is made.
 
 ## Source-qualified public preparation page
 

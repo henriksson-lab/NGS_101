@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -107,8 +108,25 @@ def protocol_graph():
     f=g.input('i5','Publishedi5indexprimerfamily',K.OLIGO,state=index_primer('i5'))
     r=g.input('i7','Publishedi7indexprimerfamily',K.OLIGO,state=index_primer('i7'))
     enzyme=g.input('q5','NEBNextUltraIIQ5',K.CATALYST)
-    pcr=g.product('barcode_pcr','IndexedDNA-tagampliconsandPCRmixture;organic5primeremnantnotassignedtotagcopies',K.MOLECULAR)
-    g.react('barcode_pcr_step','Source20cycle98/65PCRwithcellwelli5/i7indexes;noRNAreverse-transcription',S.GENERIC,((sup,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(pcr,))
+    reporter = Construct(sup.state.strands['reporter'].segs, name='Released rPVL reporter DNA')
+    forward_nt, reverse_nt = 20, 19
+    first_copy = PrimerExtension(
+        reporter, r.state, reverse_nt,
+        'The i7 primer can copy the released single-stranded reporter from its 3′ arm.')
+    second_copy = PrimerExtension(
+        first_copy.product(), f.state, forward_nt,
+        'The first copy supplies the complementary 20-base i5 primer footprint.')
+    geometry = PCRGeometry.exact(
+        reporter, PCRPrimer('i5 index primer', f.state.top(), forward_nt),
+        PCRPrimer('i7 index primer', r.state.top(), reverse_nt),
+        statement='The inward contacts are for the rPVL representative after first copying. '
+                  'The 19-base i7 site exists on the released single strand. The 20-base i5 site is '
+                  'available on its first copy. Both are part of the same PCR.')
+    pcr=g.product('barcode_pcr','Indexed reporter products with reaction companions',
+                  K.MOLECULAR,state=second_copy.product('Representative indexed rPVL strand'))
+    g.react('barcode_pcr_step','INFERRED — first copy and tag amplification in the same 20-cycle PCR',
+            S.PCR,((sup,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),
+            (pcr,),geometry=geometry)
     lib=clean('barcode_cleanup',pcr,'Source AMPure XP purification; ratio/historical vendor protocol unreviewed')
     qa,lib=analytical_allocation(g,'barcode_qa',lib,'MultiNA size and quantity assessment')
     g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual source MultiNA analytical allocation; assay chemistry and amount unassembled.'))
@@ -129,7 +147,7 @@ def selftest():
     c('Releasedtagdoesnotclaimfresh5phosphate',g.materials['barcode_supernatant'].state.strands['reporter'].mod5,'photorelease remnant unassembled')
     c('TagPCRusesphysicallyrecoveredsupernatant',g.steps['barcode_pcr_step'].inputs[0].material,'barcode_supernatant')
     c('RNAcontinuesfromcellpellet',g.steps['rna_prepare'].inputs[0].material,'cell_pellet')
-    c('NoRTinsertedinreleasedDNAtaglibrary',g.steps['barcode_pcr_step'].kind,S.GENERIC)
+    c('Released DNA tags feed a PCR reaction',g.steps['barcode_pcr_step'].kind,S.PCR)
     c('Production RNA library is not the sample qPCR output',g.steps['rna_loading_allocation'].inputs[0].material,'rna_qa_production')
     c('MultiNA analytical material has QC fate',g.terminals['barcode_qa_analytical'].disposition,Disposition.QC)
     c('DNA standards never join sample qPCR',any(p.material=='dna_standards' for p in g.steps['rna_qa'].inputs),False)

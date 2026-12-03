@@ -1,35 +1,18 @@
-# DNTR-seq — published-source reading blocked
+# DNTR-seq
 
-Zachariadis et al. (2020), *A Highly Scalable Method for Joint Whole-Genome Sequencing and Gene-Expression Profiling of Single Cells*, [10.1016/j.molcel.2020.09.025](https://doi.org/10.1016/j.molcel.2020.09.025).
+Zachariadis et al. (2020), *A Highly Scalable Method for Joint Whole-Genome Sequencing and Gene-Expression Profiling of Single Cells*. [Published article](https://doi.org/10.1016/j.molcel.2020.09.025)
 
-## Actual scope of this bounded pass
+## Published source recovery
 
-The standard source fetcher obtained no published article or chemistry supplement.
-The published ScienceDirect page's indexed title/summary was available for identity
-screening; opening its full article returned HTTP 403. The indexed summary supports
-only the identity of a joint single-cell genome/transcriptome method called direct
-nuclear tagmentation and RNA sequencing. It does not establish oligos, reaction
-conditions or material fates. **No chemistry Methods were read in this pass.**
+The 28 October pass reached only the publisher's indexed summary. The journal-paginated version of record is now readable in a browser mirror, including STAR Methods pp. e1–e3. The inspected sections were the Key Resources Table and the nuclear separation, whole-genome and mRNA library procedures. The local bundle still has no extractable original. [Version-of-record mirror](https://www.researchgate.net/publication/346252820_A_Highly_Scalable_Method_for_Joint_Whole-Genome_Sequencing_and_Gene-Expression_Profiling_of_Single_Cells)
 
-The source-bundle oligo scraper was run and returned no inspectable chemistry
-source; this is an availability result, not evidence that sequences are absent.
-The defining article is identified as Molecular Cell 80, 541–553.e5 (2020).
-Its title/DOI identity is distinct from G&T-seq and DR-seq, but this pass does not
-claim a source-verified molecular comparison to those protocols.
+## Physical branches
 
-The fetcher also recorded the superseded preprint DOI 10.1101/2020.03.04.976530.
-Its cooldown/manual rows are excluded from active chemistry and are not requests
-for an alternative authority. No preprint recipe, current vendor kit or uncited
-protocol revision fills the published-source gap.
+- The cytosolic fraction transfers to another well plate, while the nucleus remains in the original plate. The paired libraries share cell provenance.
+- The nuclear plate proceeds through protease treatment, tagmentation and same-well barcoding PCR. The genomic branch pools aliquots after PCR and performs two bead cleanups.
+- The transferred cytosol proceeds through oligo-dT priming and template-switch reverse transcription, then preamplification with a lambda exonuclease treatment. Cleaned cDNA is sampled for tagmentation and a separate barcoding PCR, with its own pooled aliquots and bead cleanups.
+- The mRNA branch delegates the Smart-Seq2 design to Picelli et al. 2014. The cited procedure establishes the tailed oligo-dT, template switch and universal preamplification design. The DNTR-seq Methods supply the local compartment, reagent and handoff choices. [Cited Smart-Seq2 protocol](https://doi.org/10.1038/nprot.2014.006)
 
-## Deferred originals
+The published Key Resources Table lists the universal PCR primer, modified TSO and three transposome oligos. It delegates the indexed families to Table S4, which is still pending along with the step-by-step supplement. The author’s later protocols.io v3 has a different date and requires its own applicability review. The entry remains notes-only pending the oligo and library model. Public reads were not analyzed.
 
-- Published [main article and STAR Methods](https://www.sciencedirect.com/science/article/pii/S1097276520306559).
-- Published chemistry supplements linked from that article; their identities,
-  sections and individual retrieval URLs remain to inspect.
-- Any directly cited detailed protocol and historical reagent/oligo sources,
-  after the published Methods establishes their identity and applicability.
-
-There is no molecular graph or preview: building one from the indexed abstract
-would overstate the available evidence. Status remains **notes**, source review
-**blocked**, with no accepted missing-information claim and no ancestry edge.
+The analysis repository cited by the paper links the study-era [DNTR-seq protocol](https://doi.org/10.17504/protocols.io.bdthi6j6). That exact record was inaccessible in the browser pass. The later v3 export does not establish the study-era revision or supply the missing original Table S4. [Author repository](https://github.com/EngeLab/DNTRseq)

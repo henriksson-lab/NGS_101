@@ -11,7 +11,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from protocol_model import role
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal,
                             AnnotationSlot)
@@ -62,7 +63,7 @@ TITLE="sci-Plex — nuclear hashing before combinatorial RNA indexing"
 NOTES="01_sci-plex.html"
 SOURCE='<a href="https://doi.org/10.1126/science.aax6234">Srivatsan et al., <i>Science</i> 367:45–51 (2020)</a>; hash oligos from the authors\' IDT order forms (github.com/cole-trapnell-lab/sci-plex).'
 SUMMARY="Each treated sample is lysed in the presence of a well-specific polyadenylated ssDNA hash oligo and the nuclei are fixed. Pooled nuclei then undergo sci-RNA-seq (two-level in the barnyard pilot, sci-RNA-seq3 in the 188-compound screen), so hash oligos and endogenous mRNAs receive the same combinatorial cell indexes."
-CAVEAT="Only the hash oligo is drawn base by base. The sci-RNA-seq RT primer, cell-index rounds, UMI and outer PCR arms differ between the two sci-RNA-seq versions used and are in the Science Supplementary Materials, which were not available to this review; they appear as bracketed role tokens."
+CAVEAT="The reaction graph follows the two-level pilot and draws the source-supported first-index handoff. Exact study RT primer and index oligos, UMI length and outer PCR arms remain unassembled. The displayed full-length endpoint is a representative hash-derived sequence class."
 FINAL_CAPTION="Hash-derived molecule: the right-hand arm is the reverse complement of the order-form hash oligo, so its Nextera Read 2 handle supplies the Read 2 site without tagmentation. Bracketed regions are version-specific sci-RNA-seq parts that are not drawn. Transcript-derived molecules share the left-hand arm but are not drawn."
 SEQUENCING_INTRO="Read 2 is computed from the hash oligo's Nextera Read 2 handle and reads the hash barcode as printed. Read 1 and the index reads come from the version-specific sci-RNA-seq arms and carry the cell index combination and UMI; their primers and cycle counts are not drawn here."
 SHOW_READ_CONTENT=False
@@ -80,10 +81,10 @@ def oligos():
 
 
 def protocol_graph():
-    source=("Srivatsan2020 author manuscript PMC7289078 Results/Fig. 1 and Fig. 3 legends; "
-            "hash oligo from author IDT plate-1 order form well A1")
+    source=("Srivatsan2020 author manuscript PMC7289078 Results/Fig. 1; GEO GSM4150376; "
+            "Cao et al. 2017, DOI10.1126/science.aam8940, two-level indexing workflow")
     graph=ProtocolGraph("sci-Plex",authority=source)
-    nuclei=graph.input("nuclei","treated cells, one perturbation per well",
+    nuclei=graph.input("nuclei","A representative human or mouse pilot well",
                        MaterialKind.BIOLOGICAL,primary=True)
     hash_in=graph.input("hash_oligo","well-specific polyadenylated ssDNA hash (sciPlex_0 shown)",
                         MaterialKind.OLIGO,state=tuple(hash_oligo()))
@@ -100,25 +101,64 @@ def protocol_graph():
     graph.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,
         "The inspected main text does not describe washing or removal of free hash oligo; "
         "the supplementary Materials and Methods were not read."))
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    transcripts=graph.product("transcript_library","transcript-derived sci-RNA-seq molecules",
-                              MaterialKind.MOLECULAR)
-    graph.react("sci_rna_indexing",
-                "Pool hashed nuclei and run sci-RNA-seq (two-level pilot; sci-RNA-seq3 screen)",
-                StepKind.MAGIC,((hashed,InputRole.TEMPLATE),),(library,transcripts),
-                reason=("The main text states only that pooled hashed nuclei undergo a two-level "
-                        "sci-RNA-seq experiment (barnyard pilot) or sci-RNA-seq3 (large screen) and "
-                        "that the polyadenylated hash is indexed like mRNA. RT primer, ligation and "
-                        "PCR oligos, enzymes and conditions are in the unread Science supplement."),
-                source="PMC7289078 Results ¶3 and Fig. 3A legend")
-    graph.mark_terminal(Terminal(transcripts.id,Disposition.UNRESOLVED,
-        "Sequenced in the same pool, but their version-specific structure (Tn5-derived Read 2 end) "
-        "is not drawn from the inspected sci-Plex sources."))
+    other_wells=graph.input("other_fixed_wells","Other fixed and hashed nuclei from the pilot wells",
+                            MaterialKind.BIOLOGICAL)
+    pooled=graph.product("pooled_nuclei","Pooled fixed nuclei for the two-level pilot",
+                         MaterialKind.BIOLOGICAL)
+    graph.react("pool_fixed_nuclei","Pool the separately labelled and fixed pilot nuclei",
+                StepKind.POOL,((hashed,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),(pooled,))
+    conditions=graph.input("pellet_conditions","Pellet recovery before library preparation, GEO GSM4150376",
+                            MaterialKind.CONDITION)
+    pellet=graph.product("nuclei_pellet","Recovered fixed nucleus pellet",
+                         MaterialKind.BIOLOGICAL)
+    leftover=graph.product("pool_supernatant","Supernatant separated from the nucleus pellet",
+                            MaterialKind.WASTE)
+    graph.react("recover_pellet","Recover the pooled nucleus pellet for library preparation",
+                StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(conditions,InputRole.CONDITION)),
+                (pellet,leftover))
+    graph.discard(leftover,"Separates from the retained nucleus pellet; composition is unassigned.")
+    primer=graph.input("rt_primer","First-index oligo(dT) class from the delegated two-level workflow",
+                       MaterialKind.OLIGO)
+    rt=graph.input("rt_enzyme","Reverse transcriptase of the two-level workflow",
+                   MaterialKind.CATALYST)
+    first_index=Scene()
+    first_index.strand("transcript cDNA",[
+        role("RT index and UMI"),role("poly(dT) primed endogenous transcript cDNA"),
+    ],label="Endogenous transcript-derived first copy")
+    first_index.strand("hash copy",[
+        role("RT index and UMI"),role("poly(dT) and copied hash"),
+        Segment("copied hash Read 2 arm",revcomp(HASH_HANDLE),"r2",inferred=True),
+    ],label="Hash-derived first-copy class")
+    copied=graph.product("first_index_copies","First-indexed transcript and hash copies in the same nuclear preparation",
+                         MaterialKind.MOLECULAR,state=first_index)
+    graph.react("sci_rna_rt","Copy endogenous poly(A) RNA and the polyadenylated hash with the first-index primer",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((pellet,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
+                (copied,),source="Srivatsan Fig. 1; GSM4150376; Cao et al. 2017 two-level Figure 1 and text.")
+    sorting=graph.input("second_well_sort","Second-round well redistribution in the named two-level protocol",
+                        MaterialKind.CONDITION)
+    redistributed=graph.product("second_round_wells","Repooled first-indexed nuclei redistributed into second-round wells",
+                                MaterialKind.MOLECULAR,state=first_index)
+    outside_wells=graph.product("not_redistributed","Material outside the transferred second-round wells",
+                                MaterialKind.MOLECULAR)
+    graph.react("redistribute_after_rt","Repool indexed nuclei and distribute into second-round wells",
+                StepKind.PARTITION,((copied,InputRole.TEMPLATE),(sorting,InputRole.CONDITION)),
+                (redistributed,outside_wells),source="Cao et al. 2017, overview and Fig. 1A.")
+    graph.mark_terminal(Terminal(outside_wells.id,Disposition.UNRESOLVED,
+        "The sci-Plex pilot sources do not assign the other material's fate."))
+    library=graph.product("library","Shared pilot sequencing library containing transcript and hash classes",
+                          MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    graph.react("sci_rna_indexing","Complete the second index and pool the pilot library",
+                StepKind.MAGIC,((redistributed,InputRole.TEMPLATE),),(library,),
+                reason="The published pilot uses the named two-level sci-RNA-seq workflow. Exact study "
+                       "second-index primer assignments, detailed molecular geometry and physical recoveries "
+                       "remain gated by the defining supplement.",
+                source="PMC7289078 Results line 85 and Fig. 1B; GEO GSM4150376")
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
-        read_uses={"Read 2":"extract"},
-        limitation=("Read 1 and index-read primers, cycle counts and instrument are not printed in "
-                    "the inspected main text; only the Read 2 site carried by the hash is computed.")))
+        read_uses={"Read 2":"extract_then_include"},
+        limitation=("Read 1 and index acquisitions remain unresolved. Read 2 only has a computed primer "
+                    "contact on the representative hash-derived molecule. Transcript-derived reads share the same pool.")))
     graph.annotate(Highlight("library","Model correction (2026-10-17)",
         "An earlier model drew a TruSeq Read 2 arm after a dA junction. The author hash oligo "
         "instead carries the Nextera Read 2 handle (s7 + mosaic end), so the hash-derived "
@@ -126,5 +166,6 @@ def protocol_graph():
         slot=AnnotationSlot.SEQUENCING))
     graph.declare_reviewed_scope((
         "nuclei","hash_oligo","paraformaldehyde","hash_lysis_fixation","unbound_hash",
-        "sci_rna_indexing","transcript_library","library"),source)
+        "other_fixed_wells","pool_fixed_nuclei","pellet_conditions","recover_pellet",
+        "rt_primer","rt_enzyme","sci_rna_rt","second_well_sort","redistribute_after_rt","sci_rna_indexing","library"),source)
     return graph.require_publishable()

@@ -9,11 +9,11 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3107705.1/PMC3107705.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Associated author manuscript NIHMS295550 identity, abstract73, Results79\u201395 and Fig1/2/4. Main delegates Methods to online publication.",
+      "source_version": "Associated author manuscript NIHMS295550 identity, abstract73, Results79–95 and Fig1/2/4. Main delegates Methods to online publication.",
       "pass_1": {
         "reviewer": "dna_round14",
         "date": "2026-10-29",
-        "locations": "Associated author manuscript NIHMS295550 identity, abstract73, Results79\u201395 and Fig1/2/4. Main delegates Methods to online publication.",
+        "locations": "Associated author manuscript NIHMS295550 identity, abstract73, Results79–95 and Fig1/2/4. Main delegates Methods to online publication.",
         "finding": "Selective azido-glucose/cyclooctyne-biotin chemistry and actual mouse genomic deep sequencing; separate HeLaHRMS and streptavidin-stop validations."
       },
       "pass_2": null
@@ -25,11 +25,11 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.1732/MediaObjects/41587_2011_BFnbt1732_MOESM6_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published supplement with DOI header; synthesis26\u2013137 and selected Fig5/7 captions180\u2013217. Long gene/data lists not chemically reviewed.",
+      "source_version": "Published supplement with DOI header; synthesis26–137 and selected Fig5/7 captions180–217. Long gene/data lists not chemically reviewed.",
       "pass_1": {
         "reviewer": "dna_round14",
         "date": "2026-10-29",
-        "locations": "Published supplement with DOI header; synthesis26\u2013137 and selected Fig5/7 captions180\u2013217. Long gene/data lists not chemically reviewed.",
+        "locations": "Published supplement with DOI header; synthesis26–137 and selected Fig5/7 captions180–217. Long gene/data lists not chemically reviewed.",
         "finding": "Published supplement title differs slightly from final article title, but DOI/authors/figure identity match. Synthesis/controls inspected, not a genomic library recipe."
       },
       "pass_2": null
@@ -57,12 +57,21 @@
     {
       "id": "final_online_methods",
       "role": "defining",
-      "locator": "https://www.nature.com/articles/nbt.1732",
-      "availability": "unavailable",
+      "locator": "https://www.researchgate.net/publication/49676836_Selective_chemical_labeling_reveals_the_genome-wide_distribution_of_5-hydroxymethylcytosine",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Prior discovery browser request returned tool500 after identity-provider redirect to inaccessible idp.nature.com/authorize; actual finalonlineMethods not read. Currentstandardretrieval associatedmain106 delegates these. Availablepublishedsupplement alreadyread, no request for gatedaliases merely to establishbyteequivalence.",
+      "reason": "Publisher redirect blocked earlier retrieval. The subsequently located typeset article mirror includes Online Methods; doi:10.1038/nbt.1732 verified in its running header.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "illumina_chip_library",
+      "role": "linked_material",
+      "locator": "Illumina Preparing Samples for ChIP Sequencing of DNA 11257047 Rev. A; https://support.illumina.com/downloads/chip-seq_sampleprep_11257047.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Same title and revision; Song et al. prints part number 111257047. Read pages 7–13 and preserve study-specific input and gel selection.",
+      "discovered_from": "final_online_methods"
     }
   ],
   "linked_information": {
@@ -84,13 +93,26 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "At most10min/3originals; originals/supplements first; no recursive reference acquisition.",
-      "locations": "Associated author manuscript NIHMS295550 identity, abstract73, Results79\u201395 and Fig1/2/4. Main delegates Methods to online publication.; Published supplement with DOI header; synthesis26\u2013137 and selected Fig5/7 captions180\u2013217. Long gene/data lists not chemically reviewed.",
+      "locations": "Associated author manuscript NIHMS295550 identity, abstract73, Results79–95 and Fig1/2/4. Main delegates Methods to online publication.; Published supplement with DOI header; synthesis26–137 and selected Fig5/7 captions180–217. Long gene/data lists not chemically reviewed.",
       "findings": "Known physical steps through acquisition represented; native chemical inventory distinguished from copying/kinetic computational calls.",
       "deferred": [
         "Exact directly named kit/predecessor/onlineMethods targets and actual barriers detailed in note."
       ],
       "oligo_scraper": "Mandatory bundle scraper: TOP19hits, hmC-Seal0hits, chemical-labelSMRT13hits. Hits interpreted against originals; empty/partial extraction not absence evidence.",
       "verification": "21local checks pass (TOP7/hmC-Seal5/SMRT9); exact-source guard2checked0failed0exempt with4TOPmodifiedprimerinputswithout exactstates;3graphs. Chemistry33unresolved0contradictory (not reaction completion). All6notes/refpages build; scoped source-review schema passes (2blocked/1in_progress); diffcheck clean. Graph-only/no page builders or duplex pages, so schematic build/pairing not applicable. Retrieval82569terminalexit0; no additional acquisition."
+    },
+    {
+      "round": "molecular-audit-660",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Recovered typeset article mirror Online Methods sections Affinity enrichment and Deep sequencing of mouse cerebellum genomic DNA (mirror lines 1465–1480 and 1633–1655); Illumina 11257047 Rev. A pp. 7–13; published MOESM6 Supplementary Figure 7 to distinguish spike-in validation. Required bundle oligo scraper run.",
+      "findings": "Restored two monomeric avidin enrichments, eluate concentration and cleanup, the 25 ng production aliquot, title-matching Illumina guide preparation and study-specific 150–300 bp post-ligation selection, then PCR, separate Bioanalyzer allocation and 38-cycle single-end acquisition description.",
+      "deferred": [
+        "Historical Pierce Monomeric Avidin kit original, exact Illumina oligo sequences and v4 cluster/sequencing kit guide details."
+      ],
+      "scope": "Ordinary mammalian epigenomic workflow; no public reads or accepted absence claim.",
+      "verification": "Protocol private self-test, source-review schema, notes build and diff check."
     }
   ],
   "unlinked_page_adjudication": {
@@ -101,17 +123,17 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/hmc-seal__10.1038+nbt.1732/nbt.1732_PMC3107705.xml.txt",
         "version": "Associated author manuscript NIHMS295550, not automatic final-VOR Methods authority",
-        "sections": "Identity1\u20135; main74\u2013106",
+        "sections": "Identity1–5; main74–106",
         "scope": "Actual genomic sonication/azido-glucose/copper-free-click/enrichment/deepsequencing and separate controls; online Methods referral106."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/hmc-seal__10.1038+nbt.1732/nbt.1732_41587_2011_BFnbt1732_MOESM6_ESM.pdf.txt",
         "version": "Published DOI-header supplement; title differs from final article",
-        "sections": "Identity1\u201328; selected reagent-synthesis opening29\u201335 and closing100\u2013121/126\u2013137; selected validation captions176\u2013198/203\u2013213",
+        "sections": "Identity1–28; selected reagent-synthesis opening29–35 and closing100–121/126–137; selected validation captions176–198/203–213",
         "scope": "Reagent-synthesis and validation identities, no complete synthesis/atom-map audit or genomic-library recipe; original graphical oligos not inspected/adopted."
       }
     ],
-    "scope": "Actual \u03b2-GT catalyst/UDP-azidoglucose donor/compound1 molecular roles; no genomic doses or full library recipe inferred.",
+    "scope": "Actual β-GT catalyst/UDP-azidoglucose donor/compound1 molecular roles; no genomic doses or full library recipe inferred.",
     "missing_claims": [],
     "normal_gate": [
       "sequencing output 'library_boundary_product' is not a library",

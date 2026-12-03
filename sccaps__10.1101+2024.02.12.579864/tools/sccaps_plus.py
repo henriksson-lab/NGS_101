@@ -43,22 +43,39 @@ SEQUENCING_INTRO = shared.SEQUENCING_INTRO
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     pooled = shared.front_end(g, "200 ng 2-kb filler DNA plus 0.1% spike-ins (methylated lambda, 2-kb unmodified, 5hmC spike-in)")
-    act = g.input("act_bf4", "ACT+BF4− in sodium phosphate buffer, 25 µl, 25 °C 16 h; 1.8× AMPure XP", MaterialKind.CONDITION)
+    cleanup_scope = []
+
+    def purify(key, substrate, method):
+        selection = g.input(key + "_selection", method, MaterialKind.SELECTION)
+        kept = g.product(key + "_kept", "Purified " + substrate.label, MaterialKind.MOLECULAR,
+                         state=substrate.state)
+        waste = g.product(key + "_waste", "Removed purification fraction", MaterialKind.WASTE)
+        g.react(key, method, StepKind.CLEANUP,
+                ((substrate, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                (kept, waste), changes_molecule=False)
+        g.discard(waste, "Removed during purification. Exact contents unresolved.")
+        cleanup_scope.extend((key, selection.id))
+        return kept
+
+    act = g.input("act_bf4", "ACT+BF4− in sodium phosphate buffer, 25 µl, 25 °C 16 h", MaterialKind.CONDITION)
     formyl = g.product("formyl", "pooled DNA after selective 5hmC-to-5fC oxidation", MaterialKind.MOLECULAR,
                        state=base_scene(CAPS_PATHS, "ACT+BF4− oxidation", 1, "after ACT+BF4− oxidation"))
     g.react("oxidize_formyl", "Oxidize 5hmC to 5fC with ACT+BF4−", StepKind.CHEMICAL_CONVERSION,
             ((pooled, InputRole.TEMPLATE), (act, InputRole.CONDITION)), (formyl,))
+    purified_formyl = purify("purify_formyl", formyl, "Purify oxidized DNA with 1.8× AMPure XP")
     pinnick = g.input("pinnick", "Pinnick oxidation: NaClO2 and 2-methyl-2-butene in sodium acetate buffer, 30 µl, 25 °C 16 h",
                       MaterialKind.CONDITION)
     carboxyl = g.product("carboxyl", "pooled DNA after 5fC-to-5caC oxidation", MaterialKind.MOLECULAR,
                          state=base_scene(CAPS_PATHS, "Pinnick oxidation with NaClO2", 2, "after Pinnick oxidation"))
     g.react("oxidize_carboxyl", "Pinnick-oxidize 5fC to 5caC", StepKind.CHEMICAL_CONVERSION,
-            ((formyl, InputRole.TEMPLATE), (pinnick, InputRole.CONDITION)), (carboxyl,))
-    borane = g.input("pyridine_borane", "pyridine–borane reduction; Zymo column with Oligo Binding Buffer", MaterialKind.CONDITION)
+            ((purified_formyl, InputRole.TEMPLATE), (pinnick, InputRole.CONDITION)), (carboxyl,))
+    purified_carboxyl = purify("purify_carboxyl", carboxyl, "Purify Pinnick product (method unresolved)")
+    borane = g.input("pyridine_borane", "pyridine–borane reduction", MaterialKind.CONDITION)
     reduced = g.product("reduced", "DNA in which original 5hmC has become DHU", MaterialKind.MOLECULAR,
                         state=base_scene(CAPS_PATHS, "pyridine–borane reduction", 3, "after borane reduction"))
     g.react("reduce", "Reduce 5caC to DHU with pyridine–borane", StepKind.CHEMICAL_CONVERSION,
-            ((carboxyl, InputRole.TEMPLATE), (borane, InputRole.CONDITION)), (reduced,))
-    return shared.library_back_end(g, reduced, FINAL_LIBRARY,
+            ((purified_carboxyl, InputRole.TEMPLATE), (borane, InputRole.CONDITION)), (reduced,))
+    purified_reduced = purify("purify_reduced", reduced, "Purify reduced DNA on a Zymo column with Oligo Binding Buffer")
+    return shared.library_back_end(g, purified_reduced, FINAL_LIBRARY,
                                    ["act_bf4", "oxidize_formyl", "formyl", "pinnick", "oxidize_carboxyl",
-                                    "carboxyl", "pyridine_borane", "reduce", "reduced"])
+                                    "carboxyl", "pyridine_borane", "reduce", "reduced", *cleanup_scope])

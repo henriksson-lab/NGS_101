@@ -94,3 +94,7 @@ adapter-specific probes with this same 18-base sequence and 5′ `/56-FAM/`,
 `/5TYE563/` or `/5TEX615/` labels, plus four 18S and seven 28S rRNA detection
 primers with 5′ biotin. Those are ancillary imaging and control oligos; they do
 not become part of the sequenced cDNA circle or its RCA product.
+
+## RNA–cDNA handoff review, 3 December 2026
+
+The workflow keeps the RNA paired to the representative first-strand cDNA through immobilization. RNase and RNase H then remove the RNA before circularization. The paired placeholder region represents the copied span without assigning a transcript sequence or length.

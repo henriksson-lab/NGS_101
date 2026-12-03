@@ -38,18 +38,24 @@ class EndPath:
 
 def _clean(g,key,template,label):
     reagent=g.input(key+'_column',label,K.SELECTION)
-    kept=g.product(key+'_rna','Source column-recovered RNA; purity/yield unassigned',K.MOLECULAR,chemical_state=template.chemical_state)
+    kept=g.product(key+'_rna','Source column-recovered RNA; purity/yield unassigned',K.MOLECULAR,state=template.state,chemical_state=template.chemical_state)
     waste=g.product(key+'_waste','Actual column reject/wash fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((template,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste))
     g.discard(waste,'Physical column separation, not removal by the preceding chemical reaction. Exact debris partition and recovery unassigned.')
     return kept
 
 
-def end_classes():
-    sc=Scene()
-    sc.strand('nm',[Segment('source RNA ending in Nm','[RNA ending in Nm]',placeholder=True)],label='Selected source Nm-ended class',mod5='phosphate',mod3='OH')
-    sc.strand('n',[Segment('susceptible RNA after final OE','[shortened RNA]',placeholder=True)],label='Selected susceptible end class',mod5='phosphate',mod3='phosphate')
-    sc.note('nm','Source class declarations only; incomplete reaction background, site identity and ligation occupancy remain unassigned.')
+def end_classes(*, ligated=False):
+    sc = Scene()
+    nm_parts = [role("RNA ending in Nm", inferred=True)]
+    if ligated:
+        nm_parts.append(role("3′ adapter body", inferred=True))
+    sc.strand("nm", nm_parts, mod5="phosphate",
+              label="INFERRED — representative ligated class" if ligated else "Selected Nm-ended class",
+              mod3="adapter end unassigned" if ligated else "OH")
+    sc.strand("n", [role("shortened susceptible RNA", inferred=True)],
+              label="Selected blocked end class", mod5="phosphate", mod3="phosphate")
+    sc.note("nm", "Conditional classes only. Molecule identities, ligation occupancy and yields remain unassigned.")
     return sc
 
 
@@ -86,7 +92,7 @@ def protocol_graph():
     pnk=g.input('pnk','Source1uLT4PNK3primephosphatase-minus,10U',K.CATALYST)
     atp=g.input('atp','Source5uL10mMATP,1mM final',K.MOLECULAR)
     pnk_buffer=g.input('pnk_buffer','Source5uL10xPNKbuffer;RNA/water39uL,total50uL;37C30min',K.CONDITION)
-    ready=g.product('prepared','Source5primephosphorylated RNA with final3OH/3P classes retained',K.MOLECULAR,chemical_state={'RNA_ends3':prior.chemical_state['RNA_ends3'],'end5_expected':'phosphate','scope':'selected endclasses, no completeconversion/purityclaim'})
+    ready=g.product('prepared','Source5primephosphorylated RNA with final3OH/3P classes retained',K.MOLECULAR,state=end_classes(),chemical_state={'RNA_ends3':prior.chemical_state['RNA_ends3'],'end5_expected':'phosphate','scope':'selected endclasses, no completeconversion/purityclaim'})
     g.react('phosphorylate5','Source5primephosphorylation, not removal of final3primeP',S.PHOSPHORYLATION,((prior,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL),(pnk_buffer,R.CONDITION)),(ready,))
     kit_rna=_clean(g,'post_pnk_cleanup',ready,'ActualpublishedStep18RNAcolumn;elute8uL forlibraryprep')
     kit=g.input('kit_supply','ActualNEBNextSmallRNALibraryPrepSetE7330S reagentcollection; multiple stocks, not asserted to be one premix',K.MOLECULAR)
@@ -95,8 +101,8 @@ def protocol_graph():
     remainder=g.product('kit_remaining','Remaining actualkit reagentcollection; stockcount/composition/ordering unassembled',K.MOLECULAR)
     g.react('kit_inventory','Expose source-positive ligation supplies within actualkit collection',S.MAGIC,((kit,R.TEMPLATE),),(adapter,ligase,remainder),changes_molecule=False,reason='Component views of one actual supplied kitcollection, not an invented premix or fresh duplicatekit. No synthetic fluorescent model-adapter is borrowed into sequencing prep.')
     ligation_condition=g.input('ligation3_condition','PublishedStep19override:3prime-adapterligation overnight16C',K.CONDITION)
-    ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR)
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(end_classes(),),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')
+    ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(ligated=True),inferred=True,source=SOURCE)
+    geometry=AdapterLigationGeometry('unavailable','unavailable',(kit_rna.state,),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')
     g.react('ligation3','Source overnight3prime-adapter ligation',S.LIGATION,((kit_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(ligated,),geometry=geometry)
     library=g.product('library','DNA-library material constructed by source NEBNextworkflow; wholepolymer and physicalpurity unassigned',K.LIBRARY)
     g.react('kit_finish','Source actualsmallRNA library-construction continuation',S.MAGIC,((ligated,R.TEMPLATE),(remainder,R.STRUCTURAL)),(library,),reason='PublishedStep19 explicitly constructs smallRNA library by manufacturer instructions. Remaining dual-ligation/directional conversion and PCR are reported in the qualified manuscript; precise adapter/RT/PCR/workup details, individualkitstocks and exactendproducts remain an opaque source-qualified interface; this is a DNA-library product, not sequencing the preparedRNA.')
@@ -166,6 +172,8 @@ def mechanism_workflow():
 
 def molecular_walkthrough():
     def classes(stage):
+        if stage in ("pnk", "ligated"):
+            return end_classes(ligated=stage == "ligated")
         sc=Scene()
         if stage in ('total','fragmented'):
             sc.strand('rna',[role('total RNA population' if stage=='total' else 'fragmented RNA; internal Nm positions unassigned',inferred=True)],label='RNA input class')
@@ -173,13 +181,11 @@ def molecular_walkthrough():
         if stage=='library':
             sc.strand('dna',[role('source DNA-library end; exact polymer unassembled',inferred=True),role('RNA-derived DNA insert',inferred=True),role('opposite DNA-library end; exact polymer unassembled',inferred=True)],label='INFERRED — DNA library class, not sequenced RNA')
             return sc
-        final=stage in ('final','pnk','ligated')
+        final=stage=='final'
         for key,name in (('nm','RNA ending in exposed Nm'),('n','susceptible RNA class; shortening extent unassigned')):
             parts=[role(name,inferred=True)]
-            if stage=='ligated' and key=='nm':parts.append(role('source 3′adapter contribution; sequence unassembled',inferred=True))
             sc.strand(key,parts,label='INFERRED — '+('protected 3′end' if key=='nm' else 'susceptible 3′end'),
-                      mod5='phosphate' if stage in ('pnk','ligated') else '',
-                      mod3='phosphate' if final and key=='n' else ('adapter end unassigned' if stage=='ligated' and key=='nm' else 'OH'))
+                      mod3='phosphate' if final and key=='n' else 'OH')
         return sc
     w=Workflow(MolecularState('0 · 10 µg DNase-treated total RNA',tuple(classes('total').rows())),track_graph=False)
     def add(action,stage,name,note):w.react(action,classes(stage).rows(),name=name,note=note)
@@ -255,6 +261,10 @@ def selftest():
     c('source post-PNK purification feeds actual ligation',[p.material for p in g.steps['ligation3'].inputs if p.role is R.TEMPLATE],['post_pnk_cleanup_rna'])
     c('sourceATP is separate from PNKcatalyst',any(p.material=='atp' and p.role is R.STRUCTURAL for p in g.steps['phosphorylate5'].inputs),True)
     c('post-PNK cleanup preserves blocked3P RNAclass',g.materials['post_pnk_cleanup_rna'].chemical_state['RNA_ends3'],('OH','phosphate'))
+    c("Cleanup preserves the modeled ligation precursor",
+      g.materials["post_pnk_cleanup_rna"].state is g.materials["prepared"].state, True)
+    c("Blocked class retains its phosphate after the conditional ligation",
+      g.materials["ligation3_mixture"].state.strands["n"].mod3, "phosphate")
     c('sourcekitfinishing produces actual libraryclass',g.materials['library'].kind,K.LIBRARY)
     c('sequencingdoesnot target preparedRNA',tuple(g.sequencing),('sequencing_input','control_sequencing_input'))
     c('untreatedcontrol doesnot pass through OED',g.steps['control_kit_prep'].inputs[0].material,'control_rna')

@@ -72,6 +72,19 @@
       ],
       "oligo_scraper": "0hits/0eligible representations; main and caption independently read, no absence claim",
       "verification": "4focusedPASS; private buildPASS/pairing0problems. Both normal gates remainfalse with no sequencing terminal and original pending_assembly uncovered. Combined sourceguard5checked/0failed/0exempt/2wholeTruSeqprimerinputs unrepresented; combined chemistry31unresolved/0contradictory, no full molecular validation."
+    },
+    {
+      "round": "molecular-audit-660",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Version-of-record Science PDF (CiteSeerX copy), page 289 and Fig. 1A, checked against PMC2858594 JATS lines 110–118 and Fig. 1 caption; NEB recognition specificity chart, HindIII and NheI. Required bundle oligo scraper run.",
+      "findings": "Derived the HindIII AGCT 5′ overhang, corresponding blunt fill-in and the NheI-containing AAGCTAGCTT blunt ligation junction. The private model now draws representative digest, fill and ligation states, with unknown genomic flanks and biotin exact site left open.",
+      "deferred": [
+        "Original Supporting Online Material DOI 10.1126/science.1181369 Supplementary text and figures; the Science route redirects to a cookie gate and cached PMC downloads remain gated. Exact fill-in reagent, workup and library finishes are open."
+      ],
+      "scope": "Ordinary chromatin sequencing molecular precursor repair. No public sequencing reads or absence confirmation.",
+      "verification": "Protocol private suite, private preview, duplex lint, source review schema, notes build and diff check."
     }
   ]
 }

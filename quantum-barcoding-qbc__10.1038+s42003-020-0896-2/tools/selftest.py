@@ -8,4 +8,9 @@ c=Check(); c.section("supplementary oligo transcription")
 c("QBC anchor",M.ANCHOR,"GCTCCCTGTCTGACG")
 c("four subcodes plus UMI",(4*7,10),(28,10))
 c("antibody core length",len(M.indexed_core(True).top()),133)
-M.protocol_graph(); c.report()
+graph = M.protocol_graph()
+c("Protein-only PCR receives barcoded cells directly",
+  graph.steps["protein_pcr"].inputs[0].material, "protein_template")
+c("Targeted-RNA second-strand reaction receives the treated lysate",
+  graph.steps["rna_second_strand"].inputs[0].material, "rna_released")
+c.report()

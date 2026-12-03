@@ -2,7 +2,7 @@
 
 ## Sources read
 
-- 🟢 Chen et al., bioRxiv preprint [doi:10.1101/2024.02.12.579864](https://doi.org/10.1101/2024.02.12.579864), the shared defining record.
+- The directory retains the shared [bioRxiv identifier](https://doi.org/10.1101/2024.02.12.579864). The version of record supplies the modeled protocol.
 - 🟢 Chen et al., version of record, *Genome Biology* 26:244 (2025), [doi:10.1186/s13059-025-03708-1](https://doi.org/10.1186/s13059-025-03708-1), especially Methods and Additional file 5.
 
 ## Molecular path
@@ -74,3 +74,7 @@ et al. 2014 (ref. 27) transposome predecessors; TAPS/CAPS+ conversion predecesso
 ## Protocol boundary
 
 This is a separate schematic from scTAPS despite the joint paper. The cell-barcoding front end is shared, but scCAPS+ has two selective chemical oxidations and a 5hmC-only readout; scTAPS instead uses mTET1 and reports 5mC+5hmC.
+
+## Conversion cleanup review, 3 December 2026
+
+The published Methods specify AMPure XP purification after ACT oxidation, purification of the Pinnick product before reduction, and Zymo column purification after reduction. The next reaction in each pair receives the retained preparation. The selected Methods leave the post-Pinnick purification method and discarded fraction contents unresolved.

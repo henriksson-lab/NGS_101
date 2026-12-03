@@ -1,30 +1,29 @@
 # FLEP-seq
 
-## Current bounded publication decision (2026-10-30)
+Jia et al. (2020), *Post-transcriptional splicing of nascent RNA contributes to widespread intron retention in plants*. [Publisher record](https://doi.org/10.1038/s41477-020-0688-1)
 
-🟢 The published SI original was reread at DOI/title, fractionation-marker caption, actual FigS2 PDFp3 and PolyAcaller caption. FigS2 explicitly depicts sequencing-data processing: Guppy basecalling, minimap2 mapping, read filtering, adapter finding and PolyAcaller. These operations do not declare physical rRNA depletion, adapter ligation, an added versus endogenous poly(A) tail, or the RNA/DNA polymer that traversed the pore.
+## RNA 3′ end to cDNA handoff
 
-🟢 Original workbook `s41477-020-0688-1_41477_2020_688_MOESM3_ESM.xlsx` first-sheet header/rows1–8 explicitly identify an **Illumina RNA-seq** library-statistics table. Its chromatin-bound/nucleoplasm sample identifiers and read counts do not establish a Nanopore library recipe. Remaining workbook and reporting-summary scopes are ordinary unread, not deemed irrelevant or inaccessible.
+The author lab hosts a typeset copy of the defining study. Its DOI, title and authors match the publisher record. The copy has placeholder publication dates on its final pages, so the recorded source is the accessible typeset copy. Chemistry was checked in Methods under “Adapter ligation and cDNA synthesis” and “Library construction and sequencing using Nanopore and PacBio.” [Author-lab copy, Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7)
 
-No chemistry graph or builder exists. The exact defining full Methods remains a manual manifest target; it was not requested again. Current inspected originals establish limited identity/processing/statistics scope, not a useful biochemical producer from source RNA through library/readout. A computational diagram is not substituted for that producer, and no later similarly named protocol is inherited. This pass retains a source-scope hold without inventing a model, source absence or new access failure.
+🟢 The source ligates the preadenylated adapter `5′-rAppCTGTAGGCACCATCAAT–NH2-3′` to rRNA-depleted chromatin-bound RNA using truncated T4 RNA ligase 2 K227Q. Cleanup with the named Zymo RNA Clean & Concentrator-5 kit supplies purified, linker-bearing RNA for the next reaction. The ligated linker follows the original RNA end, including any endogenous poly(A) tail.
 
+🟢 First-strand synthesis uses the source replacement for SMART CDS Primer II A, `5′-AAGCAGTGGTATCAACGCAGAGTACATTGATGGTGCCTACAG-3′`.
 
-Defining original: https://doi.org/10.1038/s41477-020-0688-1
+🟡 The primer’s 3′ end, `ATTGATGGTGCCTACAG`, is the reverse complement of the 17-base linker body. Its upstream `AAGCAGTGGTATCAACGCAGAGTAC` segment supplies a 5′ tail on the first-strand DNA. Read from that primer’s 5′ end toward its extension, the handoff is 5′ tail → linker complement → RNA-derived cDNA. Endogenous poly(A), when present on the RNA, is copied after the linker-bound primer as poly(T). Both tailed and untailed RNA can use the same linker landing.
 
-Jia et al.(2020), *Post-transcriptional splicing of nascent RNA contributes to widespread intron retention in plants*.
+🟢 Purified double-stranded cDNA is the physical input to the Nanopore and PacBio library preparations. The paper describes sequencing DNA through Nanopore and using the RNA 3′ linker-derived sequence to orient analysis. It describes separately prepared Illumina libraries in another Methods subsection.
 
-## Source scope
+## Private molecular preview
 
-🟢 The publisher article webpage identifies a Nanopore-based chromatin-bound RNA method assessing splicing, Pol-II position and polyadenylation. Its full Methods are gated. Original publisher SI `s41477-020-0688-1_41477_2020_688_MOESM1_ESM.pdf` was inspected at title/DOI, FigS1 marker-fractionation caption, FigS2 processing workflow (lines48,85–141) and FigS4 PolyAcaller caption441–446. Original workbook `MOESM3_ESM.xlsx` first library table headers and the scraper-hit contexts were checked; its dataset compilation is not a library-oligo table. Reporting-summary PDF and full workbook contents remain deferred.
+The local graph models the compatible RNA 3′ end and the activated, 3′-blocked linker as separate inputs. It tracks the covalent junction through cleanup and computes the primer landing and first-strand extension from the recovered ligated RNA. The selected precursor stops within first-strand synthesis. Transcript-specific bases and the native tail are symbolic, and both platform-specific preparations remain source obligations.
 
-Preliminary2026-10-28 reading was interrupted by explicit goal pause. It did not establish a completed source review. Resumed2026-10-29 pass rechecked bundle identity and ran the mandatory scraper; its three hits include unrelated validation primers/dataset-name false positives, not evidence of missing library primers. Full Methods were not obtained. The article figure1 caption route also failed institutional authorization; no challenge bypass attempted.
+## Remaining source work
 
-## Boundary
+The exact SMARTer PCR cDNA Synthesis Kit (Takara 634926) versioned reagents and template-switch/PCR geometry, PacBio Iso-Seq optimization checklist PN 101-070-200 Version 05, Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol and PacBio SMRTbell Template Prep Kit 1.0-SPv3 remain to be checked. These are source obligations for a finished molecular page. The 42- and 30-nucleotide cDNA adapter definitions given in the analysis Methods are read-filter targets. The 42-nucleotide target has the same length as the ordering primer. Length alone does not establish exact sequence identity or orientation.
 
-The original abstract and processing SI establish the study/readout scope, not the biochemical recipe. In particular, a poly(A)-caller diagram does not determine whether a tail was endogenous or added, whether RNA or cDNA traversed the pore, which RNA5′/3′ends were required, or which oligos/reagents produced the library. No chemistry module or graph is supplied: the accessible material is insufficient for a useful molecular reconstruction. Classification is source-blocked identity/processing notes only, not a collected/source-curated chemistry model.
+## Supplement scope
 
-The catalogue name FLEP-seq labels this selected2020 defining paper. This pass did not establish equivalence to any later detailed protocol or subsequent similarly named revision, and none is imported. Source-supported facets are chromatin-bound RNA, Nanopore long-read profiling and nascent-RNA/splicing/polyadenylation analysis; exact platform preparation, amplification, indexes, identifiers and end chemistry remain unreviewed.
+Supplementary Figure 2 describes read processing, and Supplementary Figure 4 describes PolyAcaller. The supplementary workbook’s first table reports Illumina library statistics. The defining Methods supplies the native linker and primer evidence for the long-read preparation. The earlier attempts to retrieve full Methods from the publisher itself encountered an access gate.
 
-## Remaining sources and lineage
-
-Read the defining full Methods and its direct chemistry-relevant linked material first. Actual gated original: https://doi.org/10.1038/s41477-020-0688-1 . Publisher Fig1 caption route: https://www.nature.com/articles/s41477-020-0688-1/figures/1 . No predecessor library derivation is established by the inspected abstract/SI. Notes status and one bounded pass; no absent-information conclusion.
+The manufacturer indexes a user manual and separate SMARTer II A and PCR Primer II A component documents for catalog 634926. Oxford Nanopore also retains the named SQK-LSK109 protocol, whose overview lists end preparation, adapter attachment and flow-cell loading. Match the study-era revisions and source substitutions before assigning exact molecules or stock amounts. [Takara kit documents](https://catalog.takara-bio.co.jp/com/manual_info.php?unitid=U100006353) · [Oxford Nanopore kit protocol](https://nanoporetech.com/document/lambda-control-sqk-lsk109/)

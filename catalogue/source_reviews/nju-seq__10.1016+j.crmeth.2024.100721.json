@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10985248.1/PMC10985248.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedPMC10985248 identity/Fig1/Methods504\u2013508;syntheticassayandNm-VAQidentifiedasseparate,notadopted."
+      "inspection_scope": "PublishedPMC10985248 identity/Fig1/Methods504–508;syntheticassayandNm-VAQidentifiedasseparate,notadopted."
     }
   ],
   "bounded_checks": [
@@ -17,8 +17,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "PublishedPMC10985248 identity/Fig1/Methods504\u2013508;syntheticassayandNm-VAQidentifiedasseparate,notadopted.",
-      "locations": "PublishedPMC10985248 identity/Fig1/Methods504\u2013508;syntheticassayandNm-VAQidentifiedasseparate,notadopted.",
+      "scope": "PublishedPMC10985248 identity/Fig1/Methods504–508;syntheticassayandNm-VAQidentifiedasseparate,notadopted.",
+      "locations": "PublishedPMC10985248 identity/Fig1/Methods504–508;syntheticassayandNm-VAQidentifiedasseparate,notadopted.",
       "findings": "Published MgR-dependent 3prime RNA endpoint profiling after pre-digestion ligation of a literal poly(A)-ssRNA tail, with matched no-MgR control, post-digestion 5prime PNK and a source-qualified historical small-RNA library boundary.",
       "deferred": [
         "Wholeend/read/productgeometryanddirectlylinkedhistoricalvendor/precursorsremainunreviewed."
@@ -32,13 +32,27 @@
       "date": "2026-11-17",
       "documents": 1,
       "scope": "Selected positive-source molecular presentation; no complete source or absence review",
-      "locations": "Published PMC10985248 Results128/Fig1A\u2013C and Methods504/508",
+      "locations": "Published PMC10985248 Results128/Fig1A–C and Methods504/508",
       "findings": "Nine-step matched TR/NC RNA-class walkthrough; source RNA-tail order retains bothpmarks; MgR3to5 degradation and Nm+1 stop class are distinct from the Nm position; no invented end repair, tail entry geometry, kit oligos or cycle masks.",
       "oligo_scraper": "Mandatory bundle scraper rerun; one large result workbook exceeded ordinary scan size and was not treated as an inspected library oligo table. Literal tail independently verified in Methods508.",
       "deferred": [
         "Fragment/tail terminal processing and occupied MgR entry/sealed ligation geometry",
         "Historical NEB kit polymers; PAGE insert-versus-whole-library wording; exact run/read/index geometry."
       ]
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-640",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published PMC10985248 Key Resources Table line 358 and Methods line 508; NEB combined manual revision history and E7580 section",
+      "oligo_scraper": "Bundle scraper run; the selected handoff adds no sequence declarations.",
+      "findings": "Identify the study’s E7580 kit and use its PAGE-recovered fraction as the physical sequencing library for each arm.",
+      "deferred": [
+        "Study-period E7580 revision and adapter geometry, precise size assignment for the printed PAGE limit"
+      ],
+      "scope": "Bounded conventional human small-RNA library kit identity and PAGE handoff check.",
+      "verification": "11 checks, page build and pairing lint passed"
     }
   ],
   "linked_information": {
@@ -79,7 +93,7 @@
   "public_page_adjudication": {
     "date": "2026-10-30",
     "result": "ready_source_qualified_preparation",
-    "source_scope": "PublishedPMC10985248 identity/Fig1/Methods504\u2013508;syntheticassayandNm-VAQidentifiedasseparate,notadopted.",
+    "source_scope": "PublishedPMC10985248 identity/Fig1/Methods504–508;syntheticassayandNm-VAQidentifiedasseparate,notadopted.",
     "originals": 1,
     "source_cap": 3,
     "findings": "Source-qualified public page adds literal shared-preparation/TR/NC inventories with original selected SourceItem retained and covered. Both source terminal p marks on the whole polyA-ssRNA tail remain. Actual precipitation reagents and PNK ATP/buffer are explicit; PNK3primephosphataseminus is not used to invent RNA3primehealing. Untransferred fragmentedRNA has unresolved fate, not an invented storage instruction. Actual separate TR/NC producers continue through the source historical kit interface; full kit chemistry/read masks remain unassembled. Source5/3 repeat assignment and less50nt PAGE interpretation are publicly qualified. No broad source obligation waived.",

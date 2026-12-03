@@ -81,6 +81,20 @@ class NascentChain:
         # Conditional complete-copy class only; reaction efficiency/priming sites unassigned.
         return revcomp(self.dna)
 
+def copied_nascent_scene():
+    """Representative copied span, with original RNA and reaction companions retained."""
+    payload = "N" * 24
+    original = [role("native RNA leader", inferred=True),
+                Segment("DNA payload", payload, placeholder=True, inferred=True)]
+    copy = [Segment("complementary DNA", revcomp(payload), placeholder=True, inferred=True)]
+    scene = Scene()
+    scene.strand("nascent", original, label="INFERRED — original RNA-primed DNA")
+    scene.anneal("copy", copy, to="nascent", pair=("complementary DNA", "DNA payload"),
+                 label="representative copied DNA span")
+    scene.strand("companions", [role("Other source chains and reaction remnants", inferred=True)])
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     cells=g.input('cells','source K562 orMCF7 individualcellpreparation, not pooledcelltypes',K.BIOLOGICAL,state=pop('genomicDNA and RNA-primednascentDNA pluscellularmaterial'),primary=True)
@@ -95,7 +109,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(control.id,Disposition.UNRESOLVED,'Source control aliquot retained; exact later control fate outside selected branch.'))
     x=cleanup(g,'organic','Source phenol-chloroform extraction thenethanolprecipitation/resuspend22µlDEPCwater',x2,x2.state)
     x=op(g,'lambda_digest','Source overnight37C lambdaexonuclease digestion in32µlbuffer plus2µlenzyme; fragmentsremainuntilworkup',S.DIGESTION,x,pop('lambda-treatedRNA-primedDNA, possible survivingbrokenDNA and digestionproducts; no perfect enrichment'),'source lambdaexonuclease',K.CATALYST,R.CATALYST)
-    x=op(g,'heat','Source95C10min afterlambda digestion',S.MAGIC,x,x.state,'source heat condition; no perfectRNA/primer preservation or ideal inactivation assumed')
+    x=op(g,'heat','Source95C10min afterlambda digestion',S.THERMAL_TREATMENT,x,x.state,'source heat condition; no perfectRNA/primer preservation or ideal inactivation assumed')
     x=cleanup(g,'post_digest','Source ethanolprecipitation/resuspend50µlsterilewater afterheat',x,x.state)
     qc=g.product('qc','source aliquot for knownoriginprimer validation',K.QC,state=x.state);rest=g.product('copy_input','remaining source nascentDNA forrandompriming',K.MOLECULAR,state=x.state)
     g.react('qc_split','Source validationPCR aliquot separated frompreparativeDNA',S.SPLIT,((x,R.TEMPLATE),),(qc,rest));g.mark_terminal(Terminal(qc.id,Disposition.QC,'KnownoriginPCR validation only; not nativeNGSlibrary primeraddition.'))
@@ -104,12 +118,21 @@ def protocol_graph():
     primers=g.product('copy_primers','Source random-priming oligo contribution; whole bodies and distribution unassembled',K.OLIGO)
     nts=g.product('copy_nucleotides','DNA synthesis nucleotide supplies, inferred-required functional class; formulation/doses unassigned',K.MOLECULAR)
     g.react('copy_inventory','Expose functional inventory of aggregate source supplies; not a physical separation or asserted premix',S.GENERIC,((supplies,R.STRUCTURAL),),(enzyme,primers,nts),changes_molecule=False)
-    x=g.product('copy_product','Source duplexcopiednascentDNA and reaction remnants',K.MOLECULAR,state=pop('source duplexcopiednascentDNA, originalRNA-DNA chains and primer/nucleotide/reagentremnants; exact productpositions unassembled'))
-    g.react('copy','Source randompriming withDNApolymeraseIKlenow/DNAPrimeLabelingSystem1h37C',S.MAGIC,((rest,R.TEMPLATE),(enzyme,R.CATALYST),(primers,R.STRUCTURAL),(nts,R.STRUCTURAL)),(x,),reason='Actual named source catalyst and randompriming contributions exposed without stock-packaging inference; nucleotide class is inferred-required, source formulation and whole copied strands unassembled. No unsourced RNA hydrolysis,dUTP orUSER.')
+    x=g.product('copy_product','Copied nascent DNA and reaction remnants',K.MOLECULAR,
+                state=copied_nascent_scene())
+    g.react('copy','INFERRED — Klenow extends random primers on the nascent DNA',
+            S.EXTENSION,((rest,R.TEMPLATE),(enzyme,R.CATALYST),(primers,R.STRUCTURAL),
+                         (nts,R.STRUCTURAL)),(x,))
     x=cleanup(g,'copy_cleanup','Source ethanolprecipitation/resuspend30µlsterilewater',x,x.state)
+    used=g.product('ga_input','1 µg of double-stranded nascent DNA for sequencing preparation',
+                   K.MOLECULAR,state=x.state)
+    balance=g.product('unallocated_copy','Any remaining copied DNA',K.MOLECULAR,state=x.state)
+    g.react('allocate_ga_input','Allocate the reported 1 µg of double-stranded nascent DNA',
+            S.SPLIT,((x,R.TEMPLATE),),(used,balance),changes_molecule=False)
+    g.mark_terminal(Terminal(balance.id,Disposition.UNRESOLVED,'Amount and fate of any balance unresolved.'))
     kit=g.input('ga_library','Source historicalGAII library continuation; exact reagents/oligos/workup unreviewed',K.CONDITION)
     lib=g.product('library','source double-strandednascentDNA sequencinghandoff,1µg reported',K.LIBRARY,state=x.state)
-    g.react('library_prep','Source GAII library handoff afterduplexconversion',S.MAGIC,((x,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Acquisition stated but historical libraryassembly remains unreviewed; not a modernkitrecipe.')
+    g.react('library_prep','Source GAII library handoff afterduplexconversion',S.MAGIC,((used,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Acquisition stated but historical libraryassembly remains unreviewed; not a modernkitrecipe.')
     native(g,lib,'Original IlluminaGAII/Solexa acquisition; cycles/priminglayout unreviewed, no paired-end orstrand-specific run guessed.')
     g.add_source_item(SourceItem('supplement','Actual citedSupplementalMethods/Table1/DataAnalysis, publisherlinkedoriginalidentityunresolved','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
     g.add_source_item(SourceItem('linked_isolation','Source-citedWang2004 isolation and originalDNAPrime/GAII documents','Actualversions and complete physical/strand assembly not reviewed.'))

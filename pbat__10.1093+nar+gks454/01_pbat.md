@@ -72,3 +72,9 @@ opposite-strand branch and a dataset-specific acquired cycle declaration.
 The paper reports multiple single-end datasets; primer geometry alone does
 not select their lengths. This capped pass does not establish publication
 absence or complete the two-reader gate.
+
+### Primer-3 completion and eluate transfer
+
+Primer-3 uses the copied BioPEA2 site on the completed second strand. The model calculates how its 5′ tail supplies P5 and how extension copies the two random-priming regions and genomic insert. The resulting duplex travels in the transferred supernatant to Exonuclease I. The original beads stay behind at transfer. The individual random primer members and genomic coordinates remain unassigned.
+
+[Published Methods, Second-strand DNA synthesis and Elution and size fractionation](https://doi.org/10.1093/nar/gks454)

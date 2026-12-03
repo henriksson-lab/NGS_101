@@ -285,6 +285,24 @@
       "relevance": "relevant",
       "reason": "Author repository has been used for order workbooks, but other protocol/method files and version history remain unexamined.",
       "discovered_from": "srivatsan2019"
+    },
+    {
+      "id": "geo_pilot_gsm4150376",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4150376",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE139944 family SOFT, sample GSM4150376, lines tagged Sample_extract_protocol_ch1. Confirms post-fixation pooling, pellet preparation and named Cao predecessor protocols.",
+      "discovered_from": "srivatsan2019"
+    },
+    {
+      "id": "cao_two_level_workflow",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1126/science.aam8940",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Cao 2017 overview and Fig. 1A–B. Establishes first index in poly(dT)-primed RT and repooling/sorting to second-round wells for the workflow named by the pilot deposit.",
+      "discovered_from": "geo_pilot_gsm4150376"
     }
   ],
   "linked_information": {
@@ -328,6 +346,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/2 unresolved/0 contradictory with sci_rna_indexing MAGIC warning; source guard 0 exact checked, 0 failed, 1 input without exact state (hash oligo literal B); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Conventional two-level RNA library routing for the human/mouse sci-Plex pilot.",
+      "locations": "Defining paper PMC7289078 Results line 85 and Fig. 1B–C; GEO GSM4150376 extraction fields; Cao 2017 published overview and Fig. 1.",
+      "findings": "Fixed nuclei from multiple physical wells are pooled and recovered as a pellet. First-index poly(dT) copying keeps the transcript and hash molecular classes co-present for repooling and redistribution into second-round wells. Their library classes enter one sequencing pool.",
+      "deferred": [
+        "Exact pilot sequences and individual members for RT, PCR and library finishing. The defining supplementary methods remain gated."
+      ],
+      "oligo_scraper": "Ran the full cached bundle; processing order was verified directly in the defining and delegated originals.",
+      "verification": "4 focused checks, build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

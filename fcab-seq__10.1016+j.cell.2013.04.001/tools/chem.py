@@ -92,9 +92,16 @@ def protocol_graph():
     prot=cleanup(g,'protect_cleanup','SourceQiagennucleotideremovalkit',prot,prot.state)
     for branch,current in (('protected',prot),('ordinary',bs)):
         current=op(g,'bisulfite_'+branch,'SourceEpiTect/delegated highthroughputbisulfite route; general twice-program wording, selectedamplicon applicability unreviewed',S.MAGIC,current,pop('sourcebisulfiteprocessedDNA,'+('protected5fC-derivativeclasses/' if branch=='protected' else 'ordinaryunprotected5fC-derivedclasses/')+'othercytosineproducts andpossibledegradation/carryover; exactdistributionsunassembled'),'HistoricalEpiTect/amplicon supplies; main148 says twice-program or highthroughputamplicon sequencing, exact selectedbranch programme/fullphysicalbaseproducts unreviewed')
-        kit=g.input('amplicon_'+branch,'SourceExtendedProcedureshighthroughputbisulfiteampliconandlibraryrecipe; originalgated',K.CONDITION)
-        lib=g.product('library_'+branch,'Source'+branch+'deepampliconsequencinglibrary',K.LIBRARY,state=current.state)
-        g.react('library_'+branch+'_prep','Source '+branch+' amplicon/librarycontinuation',S.MAGIC,((current,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='OriginalFig6establishesNGS butpreciseprimer/PCR/adapter/recoverygeometrybehindunreadSI; no inheritedrecipe.')
+        amplicons=op(
+            g, 'amplify_'+branch, 'Amplify the '+branch+' bisulfite preparation at selected endogenous loci',
+            S.MAGIC, current, pop(branch+' bisulfite amplicons at selected endogenous loci such as Epcam and Ace'),
+            'Extended Experimental Procedures primers and amplification conditions remain unreviewed',
+        )
+        kit=g.input('library_'+branch+'_supplies','Extended Experimental Procedures library continuation remains unreviewed',K.CONDITION)
+        lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=amplicons.state)
+        g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,
+                ((amplicons,R.TEMPLATE),(kit,R.CONDITION)),(lib,),
+                reason='Figure 6B/C establishes the input amplicons and sequencing endpoint. The exact preparation and whether separate adapter addition occurred remain unreviewed.')
         native(g,lib,'SourceFig6deepampliconNGS; exactplatform/run/primer/endgeometryunreviewed.')
     g.add_source_item(SourceItem('gated_si','ActualExtendedExperimentalProceduresSupplement01/02','https://pmc.ncbi.nlm.nih.gov/articles/instance/3657391/bin/NIHMS463944-supplement-01.pdf and supplement-02.pdf; originalgatesrecorded.'))
     return g
@@ -109,6 +116,9 @@ def selftest():
     c('Comparativecallsdonotreplacephysicaltemplate',p.source_reported_class()[1],'C-like')
     c('Protectedandordinarypreparationsremainseparate',set(g.sequencing),{'library_protected','library_ordinary'})
     c('SourceEtONH2cleanupoccursbeforebisulfite',g.steps['bisulfite_protected'].inputs[0].material,'protect_cleanup')
+    for branch in ('protected', 'ordinary'):
+        c(branch+' library continuation consumes the matching bisulfite amplicons',
+          g.steps['library_'+branch+'_prep'].inputs[0].material, 'amplify_'+branch+'_product')
     c('Gatedlibrarypreventsfinishedpublication',bool(g.publication_problems()))
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

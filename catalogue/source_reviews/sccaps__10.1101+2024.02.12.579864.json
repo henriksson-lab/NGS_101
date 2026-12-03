@@ -224,6 +224,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3 checks pass (TAPS paths + Table S3 20 transfer strands/pMENTS and Table S4 4 primers exact against MOESM5); page builds; pairing 0 problems; chemistry 2 established/9 conditional/12 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 2 inputs excepted (i5/i7 transposons; verified by local selftest because guard's preprint-DOI locator filter excludes MOESM5), 2 XT-primer inputs without exact states; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-640",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published PMC12359873 Methods lines 154 and 158, checked joint scCAPS+ workflow and library construction",
+      "oligo_scraper": "Mandatory bundle scraper run. Cleanup edits add no oligo orders.",
+      "findings": "Trace separate purifications after formyl oxidation, Pinnick oxidation and borane reduction. Index PCR consumes the column-purified preparation.",
+      "deferred": [
+        "Exact post-Pinnick purification method and contents of removed fractions"
+      ],
+      "scope": "Bounded molecular material routing across conversion and library amplification.",
+      "verification": "3 local checks, build and pairing passed; source guards retained existing local Table S3 coverage"
     }
   ]
 }

@@ -13,7 +13,7 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
 from topology import InterruptedSplintTopology, SplintProductSegment
 
 TITLE="Quantum Barcoding (QBC) — targeted RNA and protein indexing"
-SOURCE="Roy et al., Communications Biology (2020), doi:10.1038/s42003-020-0896-2"
+SOURCE="O’Huallachain et al., Communications Biology (2020), doi:10.1038/s42003-020-0896-2"
 def seg(name,seq,tag=None,**kw): return Segment(name,seq,tag,**kw)
 
 LEFT_PARTIAL_R1="CCCTACACGACGCTCTTCCGATCT"
@@ -153,22 +153,49 @@ def protocol_graph() -> ProtocolGraph:
       g.react(f"ligate_round_{n}",f"Split into 60 wells, ligate {name}, wash and pool",StepKind.LIGATION,
         ((current,InputRole.TEMPLATE),(ol,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(out,),geometry=ligation_geometry(n))
       current=out; reviewed += [f"round_{n}_subcodes",f"ligate_round_{n}"]
-    rna_ss=g.product("rna_released","barcoded single-stranded targeted cDNA",MaterialKind.MOLECULAR,state=indexed_core(False))
-    ab_t=g.product("protein_template","barcoded antibody-reporter PCR template",MaterialKind.MOLECULAR,state=pcr_template(True))
-    g.react("separate_branches","Lyse cells (RNase H for cDNA samples, proteinase K) and follow targeted-RNA and antibody reporters as separate amplicon classes",StepKind.SPLIT,((current,InputRole.TEMPLATE),),(rna_ss,ab_t),changes_molecule=False)
+    rna_cells = g.product("rna_cells", "barcoded cell aliquot for the targeted-RNA preparation",
+                          MaterialKind.MOLECULAR, state=indexed_core(False))
+    ab_t = g.product("protein_template", "barcoded cells for direct protein-only PCR",
+                     MaterialKind.MOLECULAR, state=pcr_template(True))
+    g.react("separate_branches", "Follow separate targeted-RNA and protein-only cell preparations",
+            StepKind.SPLIT, ((current, InputRole.TEMPLATE),), (rna_cells, ab_t),
+            changes_molecule=False)
+    rnase = g.input("rna_rnase_h", "RNase H in its reaction buffer with DTT", MaterialKind.CATALYST)
+    rna_degraded = g.product("rna_degraded", "barcoded cDNA and RNA hydrolysis products",
+                             MaterialKind.MOLECULAR, state=rna_cells.state)
+    g.react("degrade_rna", "Degrade RNA in the targeted-RNA cell aliquot", StepKind.DIGESTION,
+            ((rna_cells, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (rna_degraded,))
+    protease = g.input("rna_proteinase_k", "Proteinase K for targeted-RNA cell lysis", MaterialKind.CATALYST)
+    lysate = g.product("rna_lysate", "targeted-RNA lysate with barcoded cDNA",
+                       MaterialKind.MOLECULAR, state=rna_cells.state)
+    g.react("lyse_rna_cells", "Lyse targeted-RNA cells with Proteinase K", StepKind.DEPROTEINIZATION,
+            ((rna_degraded, InputRole.TEMPLATE), (protease, InputRole.CATALYST)), (lysate,))
+    heat = g.input("rna_heat", "Proteinase K heat inactivation", MaterialKind.CONDITION)
+    rna_ss = g.product("rna_released", "barcoded single-stranded cDNA in the treated lysate",
+                       MaterialKind.MOLECULAR, state=rna_cells.state)
+    g.react("inactivate_protease", "Heat-inactivate Proteinase K before direct second-strand synthesis",
+            StepKind.THERMAL_TREATMENT,
+            ((lysate, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (rna_ss,))
     ssp=g.input("rna_second_strand_primers","RNA-specific second-strand primers with 5′ Illumina annealing sequence (Supplementary Data 8–10)",MaterialKind.OLIGO)
     hc=g.input("herculase","Herculase II Fusion DNA polymerase",MaterialKind.CATALYST)
     rna_t=g.product("rna_template","barcoded targeted-RNA PCR template",MaterialKind.MOLECULAR,state=pcr_template(False))
-    g.react("rna_second_strand","Second-strand synthesis of targeted cDNA (1–20 cycles; optional thermolabile Exo I)",StepKind.EXTENSION,
+    g.react("rna_second_strand","Second-strand synthesis of targeted cDNA directly in treated lysate (1–20 cycles)",StepKind.EXTENSION,
       ((rna_ss,InputRole.TEMPLATE),(ssp,InputRole.STRUCTURAL),(hc,InputRole.CATALYST)),(rna_t,))
-    reviewed += ["separate_branches","rna_second_strand_primers","herculase","rna_second_strand"]
-    fp=g.input("universal_pcr_primer","NEBNext universal PCR primer",MaterialKind.OLIGO)
-    rp=g.input("indexed_pcr_primer","NEBNext indexed PCR primer",MaterialKind.OLIGO)
-    reviewed += ["universal_pcr_primer","indexed_pcr_primer"]
-    for key,temp,lib in (("rna",rna_t,RNA_LIBRARY),("protein",ab_t,PROTEIN_LIBRARY)):
+    reviewed += ["separate_branches", "rna_rnase_h", "degrade_rna", "rna_proteinase_k",
+                 "lyse_rna_cells", "rna_heat", "inactivate_protease",
+                 "rna_second_strand_primers", "herculase", "rna_second_strand"]
+    for key, temp, lib, kit, enzyme in (
+        ("rna", rna_t, RNA_LIBRARY, "E7600S", "Herculase II Fusion DNA polymerase"),
+        ("protein", ab_t, PROTEIN_LIBRARY, "E7335", "PfuUltra II Fusion HS DNA polymerase"),
+    ):
+      fp = g.input(f"{key}_forward_pcr_primer", f"NEBNext {kit} forward PCR primer", MaterialKind.OLIGO)
+      rp = g.input(f"{key}_reverse_pcr_primer", f"NEBNext {kit} indexed PCR primer", MaterialKind.OLIGO)
+      pol = g.input(f"{key}_pcr_polymerase", enzyme, MaterialKind.CATALYST)
       out=g.product(f"{key}_library",lib.name,MaterialKind.LIBRARY,state=lib)
       g.react(f"{key}_pcr",f"Indexed library PCR for the {key} branch",StepKind.PCR,
-        ((temp,InputRole.TEMPLATE),(fp,InputRole.STRUCTURAL),(rp,InputRole.STRUCTURAL)),(out,),geometry=pcr_geometry(pcr_template(key=="protein")))
+        ((temp,InputRole.TEMPLATE),(fp,InputRole.STRUCTURAL),(rp,InputRole.STRUCTURAL),
+         (pol,InputRole.CATALYST)),(out,),geometry=pcr_geometry(temp.state))
+      reviewed.extend((fp.id, rp.id, pol.id))
       roles=tuple(p.role for p in PRIMERS)
       g.sequence(out,SequencingPlan(library=lib,primers=PRIMERS,acquired_roles=roles,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract","Index 2 (i5)":"extract","Read 2":"include"}))

@@ -92,6 +92,20 @@
       ],
       "scope": "Capped source pass, not full chemistry validation or a new two-reader absence review.",
       "verification": "local suite 3/3 and page build pass; pairing 0 problems; chemistry 0 established/0 conditional/15 unresolved/0 contradictory; source guard 3 exact checked, 0 failures/unrepresented; Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Original amplification-free genomic PBAT, completion and eluate handoff.",
+      "locations": "Published Methods, PMC3458524 lines 46–55 (Second-strand DNA synthesis; Elution and size fractionation).",
+      "findings": "The completed second strand supplies a computed Primer-3 single-strand landing. Primer extension derives the reference duplex strand, with P5 introduced at this stage. The following physical transfer separates eluate from original beads before Exonuclease I.",
+      "deferred": [
+        "Selected random primer members, actual genomic priming coordinates and opposite-strand products."
+      ],
+      "oligo_scraper": "Ran the full source bundle and verified Primer-3 and the physical operation order in the original.",
+      "verification": "5 focused checks, build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

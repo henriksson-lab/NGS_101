@@ -10,7 +10,7 @@ OUT=H.parent/"qbc.html"
 def render():
   rows=[("1: SC1","7-nt cell subcode"),("2: SCN","7-nt cell subcode"),("3: SC2","7-nt cell subcode"),("4: SC3","10-nt UMI + 7-nt cell subcode")]
   return "\n".join([head("Quantum Barcoding chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Quantum Barcoding (QBC)</h1>',
-    '<p class="research-notes"><a href="01_qbc.html">Research notes</a></p>',info('Defining source: <a href="https://doi.org/10.1038/s42003-020-0896-2">Roy et al., <i>Communications Biology</i> (2020)</a>.'),
+    '<p class="research-notes"><a href="01_qbc.html">Research notes</a></p>',info('Defining source: <a href="https://doi.org/10.1038/s42003-020-0896-2">O’Huallachain et al., <i>Communications Biology</i> (2020)</a>.'),
     '<h2>Splint-directed split-pool indexing</h2>',panel(M.splint_scene().rows(),cls="long"),
     '<h3>Nucleotide-resolved Splint6 assembly</h3>',M.SPLINT6_TOPOLOGY.folded_panel(
       'Splint6 is one DNA scaffold interrupted by four non-nucleotide C3 spacers. Exact '

@@ -1,6 +1,6 @@
 {
   "dir": "ribolace__10.1016+j.celrep.2018.09.084",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
@@ -49,6 +49,21 @@
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
       "reason": "Defining published RiboLace original identified by primary publisher index; why: Discovery identified exact article PDF endpoint;verify returned title/DOI/version before chemistry reading. No open main from generic DOI route.; HTTP 403"
+    },
+    {
+      "id": "edinburgh_vor",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/ribolace__10.1016+j.celrep.2018.09.084/source_pdf_c5d5157dbd60cd864e31.pdf.txt",
+      "original": "https://www.pure.ed.ac.uk/ws/files/76585519/1_s2.0_S2211124718315444_main.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher version of record deposited in Edinburgh Research Explorer",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771\u20132794.",
+        "finding": "Magnet retention, unbound fraction discard, two washes and RNA extraction define the footprint RNA precursor. Ingolia 2012 and Table S2 govern the deferred footprint library."
+      }
     }
   ],
   "linked_information": {
@@ -64,18 +79,18 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://www.cell.com/article/S2211124718315444/pdf",
-      "scope": "Exact primary-index original PDF returnedHTTP403; no mainchemistryread. DOIroutealso noopenfulltext. PublishedchemistrySI identity notyetinspected."
+      "locator": "https://doi.org/10.1038/nprot.2012.086",
+      "scope": "Actual directly delegated Ingolia et al. 2012 footprint library preparation and sequencing protocol; applicability and local modifications pending."
     },
     {
-      "locator": "PublishedRiboLaceMethods andchemistrySupportingInformation",
-      "scope": "Originalreagents, molecularcapture/selection/library/end/readlayout uninspected; no recipefromabstract."
+      "locator": "RiboLace Supporting Table S2 of 10.1016/j.celrep.2018.09.084",
+      "scope": "Original forward and indexed reverse PCR primer table; inspect original supplemental file."
     }
   ],
   "open_questions": [
-    "Fullpublishedversion/end/primer/index/readgeometry andexactphysicalfractions remainunassembled."
+    "Exact footprint library and read geometry, including the adopted scope of the delegated method and local PCR oligos."
   ],
-  "conclusion": "Identity/accessonly; uncollectedchemistry, nograph.",
+  "conclusion": "The publisher version now supports a private mammalian footprint recovery graph. Publication and library obligations remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-16",
@@ -91,6 +106,21 @@
       ],
       "oligo_scraper": "Mandatoryfullcache scraper; RiboITP21MBMOESM7datatable skippedbymandatorysizelimit, actualadoptedoligosverifiedinoriginalworkbook.",
       "verification": "Localchecks/guard/schema reportedafterfinalrun; nosecondabsenceaudit."
+    },
+    {
+      "round": "2026-12-03-ribolace-footprint",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected mammalian nuclease-treated RiboLace footprint recovery, through the RNA precursor.",
+      "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771\u20132794.",
+      "findings": "Magnet retention, unbound fraction discard, two washes and RNA extraction define the footprint RNA precursor. Ingolia 2012 and Table S2 govern the deferred footprint library.",
+      "deferred": [
+        "https://doi.org/10.1038/nprot.2012.086",
+        "RiboLace Supporting Table S2 of 10.1016/j.celrep.2018.09.084"
+      ],
+      "oligo_scraper": "Ran on fetched original bundle, zero sequence hits, with no absence conclusion.",
+      "verification": "4 focused tests, private build, pairing lint, scoped docs and source review checks."
     }
   ]
 }

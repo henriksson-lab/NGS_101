@@ -10,6 +10,41 @@
       "relevance": "relevant",
       "inspection_scope": "Indexed title/summary identity verified only;published article/STARMethods not read.",
       "reason": "Standard source fetch obtained0published originals;full primary ScienceDirect open returnedHTTP403. No challenge bypass."
+    },
+    {
+      "id": "published_mirror",
+      "role": "defining",
+      "locator": "https://www.researchgate.net/publication/346252820_A_Highly_Scalable_Method_for_Joint_Whole-Genome_Sequencing_and_Gene-Expression_Profiling_of_Single_Cells",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Journal-paginated version of record, STAR Methods e1–e3, Key Resources Table and nuclear, genome and mRNA methods."
+    },
+    {
+      "id": "smart_seq2_protocol",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nprot.2014.006",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original detailed protocol, primer setup and procedure steps 7–12. The local DNTR STAR Methods govern changes.",
+      "discovered_from": "published_mirror"
+    },
+    {
+      "id": "author_repository",
+      "role": "linked_material",
+      "locator": "https://github.com/EngeLab/DNTRseq",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "README links the published paper and study-era detailed procedure.",
+      "discovered_from": "published_mirror"
+    },
+    {
+      "id": "study_era_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.17504/protocols.io.bdthi6j6",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Exact record could not be opened in the browser pass. Later v3 export has a separate DOI and date.",
+      "discovered_from": "author_repository"
     }
   ],
   "bounded_checks": [
@@ -27,15 +62,31 @@
       ],
       "verification": "Mandatory bundle scrape returned0sequences in0files;this is blocked availability,not absence. No model/preview/check suite exists because Methods remains unread.",
       "oligo_scraper": "Standard bundle scraper returned0sequences in0files. No published chemistry originals were available,so no oligo could be verified;not absence evidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-640",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published article mirror pp. e1–e3 and cited Smart-Seq2 procedure steps 7–12",
+      "findings": "Recovered main Methods in the published mirror and documented separate cytosolic and nuclear library handoffs.",
+      "deferred": [
+        "Published step-by-step supplement and Table S4 index families",
+        "Archived local copy and read/adapter geometry"
+      ],
+      "scope": "Defining Methods and directly cited mRNA design. No accepted absence claim.",
+      "verification": "Source identities and section headings verified.",
+      "oligo_scraper": "Local DNTR bundle scrape returned zero hits in zero files. Key Resources Table inspected in the browser mirror."
     }
   ],
   "linked_information": {
     "result": "blocked",
-    "notes": "No protocol ancestry inference made from abstract. Supplement identities and detailed protocol applicability are unresolved questions,not invented unavailable disclosure documents."
+    "notes": "Article mirror recovers STAR Methods and identifies the directly cited 2014 Smart-Seq2 protocol, published Table S4 and detailed supplement. The index and supplement original remain open."
   },
   "missing_claims": [],
   "pending_sources": [
-    "Published main article/STARMethods at identified ScienceDirect URL",
-    "Identify and inspect published chemistry supplements and directly cited protocols after article access"
+    "Published step-by-step supplement and Table S4 index families",
+    "Local version-of-record cache and exact model/read-layout checks",
+    "Study-era author-linked protocol DOI 10.17504/protocols.io.bdthi6j6; verify actual returned revision and attachments"
   ]
 }

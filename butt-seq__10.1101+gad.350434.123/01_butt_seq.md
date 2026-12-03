@@ -89,7 +89,7 @@ after the NaOH/HCl step the single-stranded cDNA is recovered with 24 µL
 1 µL 0.2% SDS (55 °C, 5 min) dissociates TGIRT before an AMPure cleanup
 and 9 µL elution. PCR uses NEBNext Ultra II Q5 2x master mix with SCP7
 and one Ad1 primer; the detailed protocol states the initial 72 °C step
-fills in the single-stranded meR1R adapter region. The PCR is cleaned with
+fills in the single-stranded meR1R adapter region. The schematic now shows the bead-purified partial duplex first and uses the filled-in duplex for the subsequent primer-binding calculation. The PCR is cleaned with
 65 µL AMPure (1.3x), run on an 8% TBE gel, the smear from 150 to ~700 bp
 is excised (adapter products are ~140 bp) and recovered by crush and soak
 in 300 mM NaCl, Spin-X filtration and isopropanol/GlycoBlue precipitation.

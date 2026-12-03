@@ -66,3 +66,5 @@ the preparative protocol's20mM recipe. Released residue-derived material remains
 copresent until physical cleanup; source shape/amounts of those products are not
 invented. Published wording/version differences remain visible. No missing-
 information conclusion or full chemistry certification is claimed.
+
+The step 18 column eluate is the step 19 ligation precursor. The graph now carries its two 5′-phosphorylated RNA classes into ligation. In the conditional product view, the Nm-ended class receives the 3′ adapter and the susceptible class retains its blocking 3′ phosphate. The diagrams leave biological sequences, actual ligation occupancy and exact kit adapter ends unresolved. [Dai et al., Supplementary Protocol 1, steps 14–19](https://doi.org/10.1038/nmeth.4294)

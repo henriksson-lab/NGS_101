@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -56,12 +56,23 @@ def protocol_graph():
     x=clean('antibody_wash',tagged,'Source poststainingcellwashes;counts/prepare~1000cells/uL')
     x=op('gem',x,'Source Chromiumsingle-cell gel-beademulsioncapture/barcoding','Historical5prime VDJFeatureBarcodingkit;exactguide/revisionunreviewed')
     x=op('capture_copy',x,'Source5primeGEX/TCR/featurecapture andcopying continuation;reporterDNAandRNAtemplateclasses distinct','HistoricalRTandcapturecomponents unassembled')
-    # Manufacturer-directed operations remain coarse; no 3prime CITE-seq size selection or current kit defaults supplied.
-    x=op('source_processing',x,'Manufacturer-directed5prime kitprocessing into source library inputs;exactintermediateoperations unreviewed','HistoricalSingleCellVDJKitwithFeatureBarcoding')
-    gene=g.product('gene_input','Source5primeGEXlibraryaliquot;notclaimedpureRNAderivedfraction',K.MOLECULAR)
-    tcr=g.product('tcr_input','SourceTCRenrichmentaliquot;maycontainothercDNA',K.MOLECULAR)
-    feature_input=g.product('feature_input','Sourcecombined5primeHTO/ADTlibraryinput',K.MOLECULAR)
-    g.react('library_allocation','Source GEX,TCR andcombinedADT/HTO preparation interfaces; physicalallocationstage/amounts unassembled',S.MAGIC,((x,R.TEMPLATE),),(gene,tcr,feature_input),reason='Source162 names three actual library preparations. Their allocation/workup schedule is not reconstructed as a literal three-way split or pure-modality fractionation.')
+    amplified=op('source_processing',x,'Amplify the cDNA and reporter products before separation',
+                 'Source-named historical 5′ Feature Barcode workflow; CG000186 Rev A comparator')
+    beads=g.input('fractionation_beads','SPRIselect cleanup, CG000186 Rev A §3.2 comparator',K.SELECTION)
+    pellet=g.product('cdna_pellet','Pellet routed to cDNA cleanup',K.MOLECULAR)
+    supernatant=g.product('feature_supernatant','Transferred supernatant routed to feature DNA cleanup',K.MOLECULAR)
+    waste=g.product('fractionation_waste','Untransferred supernatant',K.WASTE)
+    g.react('library_fractionation','INFERRED — retain pellet and transferred supernatant separately',
+            S.CLEANUP,((amplified,R.TEMPLATE),(beads,R.SELECTION)),(pellet,supernatant,waste))
+    g.discard(waste,'Guide §3.2 removes remaining supernatant after the separate transfer.')
+    cdna=clean('cdna_branch',pellet,'Pellet cDNA cleanup, guide §3.2A comparator')
+    feature_input=clean('feature_branch',supernatant,'Supernatant feature DNA cleanup, guide §3.2B comparator')
+    gene=g.product('gene_input','cDNA allocated to the gene-expression library',K.MOLECULAR)
+    tcr=g.product('tcr_input','cDNA allocated to mouse T-cell enrichment',K.MOLECULAR)
+    unused=g.product('retained_cdna','Any remaining purified cDNA stock',K.MOLECULAR)
+    g.react('library_allocation','Allocate purified cDNA to GEX and TCR preparations',
+            S.SPLIT,((cdna,R.TEMPLATE),),(gene,tcr,unused),changes_molecule=False)
+    g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Actual stock balance and fate unassigned.'))
     gene=op('gex_library',gene,'Source5primegeneexpressionlibrarypreparation','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry')
     tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed')
     f=op('feature_library',feature_input,'Combined5primeHTO/ADTlibrarypreparation andi7indexing','Chromium5primeFeatureBarcodeLibraryKit+i7MultiplexKitNSetA;exactindexoligosunreviewed')
@@ -77,10 +88,10 @@ def selftest():
     c('Lectinbinding precedes physicalwash',g.steps['lectin_wash'].inputs[0].material,'lectin_stained')
     c('Antibodystaining useswashedcells',g.steps['antibody_stain'].inputs[0].material,'lectin_wash_kept')
     c('Stainedstate retainsaffinityreporterclass',g.materials['tagged'].state.reporter_bound,True)
-    c('CombinedADT/HTOnot inventedseparatelibraries',len(g.steps['library_allocation'].outputs),3)
+    c('Combined ADT and HTO enter one library from the feature fraction',g.steps['feature_library'].inputs[0].material,'feature_branch_kept')
     c('No RNA-onlyvalidationrunassignment',all(not plan.read_lengths for plan in g.sequencing.values()),True)
     c('ReporterDNA derives from same source conjugate inventory',g.steps['antibody_stain'].inputs[2].material in g.steps['conjugate_inventory'].outputs,True)
-    c('Three library names do not assert a physical three-way split',g.steps['library_allocation'].kind,S.MAGIC)
+    c('Only the pellet-derived cDNA supplies the GEX and TCR allocation',g.steps['library_allocation'].inputs[0].material,'cdna_branch_kept')
     c('Partialprivategraph',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'sciadv.abe3610_PMC7895430.xml.txt'
     if p.exists():

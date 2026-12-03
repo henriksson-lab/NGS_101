@@ -1,7 +1,7 @@
 """Butt-seq source oligos, blocked TGIRT starters and reaction graph."""
 import re
 
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -100,6 +100,18 @@ def _known_library_parts():
 
 def pre_pcr_library():
     return Construct(_known_library_parts(), "Butt-seq second-strand PCR template")
+
+
+def pre_fill_scene():
+    """Represent the supplemental protocol's unfilled meR1R-side extension."""
+    parts = _known_library_parts()
+    insert = next(i for i, part in enumerate(parts) if part.name == "nascent-RNA insert")
+    parts[insert] = Segment("nascent-RNA insert (length unspecified)", "N", placeholder=True)
+    shared_start = next(i for i, part in enumerate(parts)
+                        if part.name == "second-starter 3′ overhang")
+    return Scene.duplex(parts, on=parts[shared_start].name,
+                        bottom=complement_segments(parts[shared_start:]),
+                        label="INFERRED — pre-fill cDNA with a single-stranded meR1R region")
 
 
 def final_library():
@@ -214,18 +226,17 @@ def protocol_graph() -> ProtocolGraph:
         "The article does not explain whether its shorter second starter was an earlier "
         "working variant or a truncation in the Methods text."))
     double = graph.product(
-        "double_stranded", "double-stranded Butt-seq product",
+        "double_stranded", "partially duplex Butt-seq cDNA",
         MaterialKind.MOLECULAR,
-        state=pre_pcr_library())
+        state=pre_fill_scene(), inferred=True, source=SOURCE)
     graph.react("second_strand", "Second TGIRT template switch and strand synthesis",
                 StepKind.TEMPLATE_SWITCHING,
                 ((cdna_clean, InputRole.TEMPLATE), (second_primer, InputRole.STRUCTURAL),
                  (tgirt, InputRole.CATALYST)), (double,))
     graph.annotate(DetailView(
         "double_stranded", "Second-strand product before PCR",
-        "The detailed protocol states that the first 72 °C PCR incubation fills in the "
-        "single-stranded meR1R adapter region, so that region of the drawn duplex is "
-        "completed only at the start of PCR."))
+        "The detailed protocol identifies the initial 72 °C incubation as fill-in of the "
+        "single-stranded meR1R adapter region. The modeled pre-fill strand leaves that region unpaired."))
     sds = graph.input("sds", "1 µL 0.2% SDS, 55 °C 5 min", MaterialKind.CONDITION)
     sds_treated = graph.product("tgirt_dissociated", "second-strand product after TGIRT dissociation",
                                 MaterialKind.MOLECULAR, state=double.state)
@@ -233,7 +244,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((double, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (sds_treated,))
     ss_beads = graph.input("ss_ampure", "AMPure XP beads (article 30 µL; detailed protocol 25 µL)",
                            MaterialKind.SELECTION)
-    ds_clean = graph.product("ds_cdna", "bead-recovered double-stranded cDNA",
+    ds_clean = graph.product("ds_cdna", "bead-recovered partially duplex cDNA",
                              MaterialKind.MOLECULAR, state=double.state)
     ds_sup = graph.product("ds_supernatant", "bead supernatant and 80% EtOH washes",
                            MaterialKind.WASTE)
@@ -261,13 +272,19 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO, state=AD1_60)
     polymerase = graph.input("pcr_polymerase", "NEBNext Ultra II Q5 2x master mix",
                              MaterialKind.CATALYST)
+    filled = graph.product("filled_cdna", "Butt-seq duplex after meR1R fill-in",
+                           MaterialKind.MOLECULAR, state=pre_pcr_library())
+    graph.react("fill_in", "Fill in the single-stranded meR1R region at 72 °C",
+                StepKind.EXTENSION,
+                ((ds_clean, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
+                (filled,))
     amplified = graph.product("amplified_library", "amplified Butt-seq library",
                               MaterialKind.MOLECULAR, state=final)
-    graph.react("library_pcr", "72 °C fill-in, then PCR-amplify and index", StepKind.PCR,
-                ((ds_clean, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+    graph.react("library_pcr", "PCR-amplify and index the filled-in cDNA", StepKind.PCR,
+                ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.exact(
-                    ds_clean.state, PCRPrimer("v2_Ad1.60", AD1_60, anneal_nt=24),
+                    filled.state, PCRPrimer("v2_Ad1.60", AD1_60, anneal_nt=24),
                     PCRPrimer("SCP7", SCP7),
                     statement="Primer binding is derived from the published workbook; "
                               "Ad1.60 is one member of the 25-member index panel, and "
@@ -327,7 +344,7 @@ def protocol_graph() -> ProtocolGraph:
         "A 35-base custom primer could skip the fixed T; the reported first-base "
         "interpretation cannot be confirmed from the available run records.",
         slot=AnnotationSlot.SEQUENCING))
-    reviewed.extend(("pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
+    reviewed.extend(("pcr_forward", "pcr_reverse", "pcr_polymerase", "fill_in", "library_pcr",
                      "pcr_ampure", "pcr_cleanup", "size_selection", "select_size",
                      "crush_soak", "gel_extract", "sequencing_library"))
     graph.declare_reviewed_scope(reviewed, source)

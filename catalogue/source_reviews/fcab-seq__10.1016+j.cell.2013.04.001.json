@@ -84,6 +84,20 @@
         "HistoricalEpiTect exactedition/applicability, sourceampliconPCR/adapter/end/read preparation and final-version applicability; not invented missingdocuments."
       ],
       "oligo_scraper": "Wholeexistingbundle mandatoryscan completed:0sequences in0fileswithhits; no absenceclaim. Summary stderr; empty stdout /tmp/fcab-dna32-scraper.log."
+    },
+    {
+      "round": "2026-12-03-fcab-amplicon-handoff",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Selected endogenous mouse genomic bisulfite amplicons.",
+      "locations": "PMC3657391 associated manuscript, Single-base resolution detection of 5fC lines 122–126, fCAB-seq Methods lines 146–148 and Figure 6B–C caption lines 458–460.",
+      "findings": "Protected and ordinary locus amplicons are physically explicit before sequencing continuation. Epcam and Ace are examples. The graph does not assert an additional wet-lab step or separate adapter addition.",
+      "deferred": [
+        "Extended Experimental Procedures SI01 browser challenge; SI02 and exact library conditions remain open."
+      ],
+      "oligo_scraper": "Whole-bundle scan had zero hits. No absence accepted.",
+      "verification": "11 focused checks passed; private build and pairing lint passed; source guard zero exact inputs checked and zero failures."
     }
   ]
 }

@@ -24,7 +24,8 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pcr import PCRGeometry, PCRPrimer
 import illumina as il
 import nextera as nx
 from protocol_graph import Terminal,Disposition
@@ -70,6 +71,27 @@ def index_primer(which):
     else:prefix=il.P7;arm=('GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT' if which=='adt_p7' else nx.ADAPTOR_S7);role='neat.library_i7'
     return ModifiedDNA((Segment('source flowcellpart',prefix),Segment('8bpindex','N'*8,placeholder=True,feature=feature(role,'sample_index','unknown')),Segment('source PCRarm',arm)),prefix+'[8bp index]'+arm[:-2]+'*'+arm[-2]+'*'+arm[-1],(-2,-1))
 
+def reporter_precursor(which):
+    parts = tag(which).parts
+    return Construct([
+        *(replace(part, inferred=True) for part in parts),
+        Segment("Multiome-side primer region", "N", placeholder=True, inferred=True),
+    ], name=f"Inferred {which.upper()} pre-amplification product class")
+
+
+def reporter_pcr_geometry(which, precursor):
+    primer = index_primer(which + "_p7")
+    handle = tag(which).parts[0].top
+    bases = "".join(part.top for part in primer.parts)
+    return PCRGeometry.regional(
+        precursor, PCRPrimer("P7 indexing primer", bases, anneal_nt=len(handle)),
+        reverse_pool="P5 index primer family", reverse_region="Multiome-side primer region",
+        statement="Appendix IV prints the reporter and indexing primer arms. The reference derives "
+                  "the reporter-side 3′ match only. The distal Multiome-side junction, primer "
+                  "footprint, and selected sample index remain open.",
+    )
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     cells=g.input('cells','Source protocol cell preparation;not assigned a particularacceptedmanuscript sample',K.BIOLOGICAL,primary=True)
@@ -112,8 +134,10 @@ def protocol_graph():
     g.react('preamp','PublishedSIstep4.1add1uL20uMprimer mixtureduringpreamp',S.GENERIC,((x,R.TEMPLATE),(preadt,R.STRUCTURAL),(prehto,R.STRUCTURAL)),(pre,))
     gene=g.product('gene_library_input','Sourcegeneexpressionlibraryallocation;exactvolumeunassigned',K.MOLECULAR)
     atac=g.product('atac_library_input','SourceATACsequencinglibraryallocation;exactvolumeunassigned',K.MOLECULAR)
-    adt=g.product('adt_aliquot','22uL preamp aliquotforADTindexPCR',K.MOLECULAR)
-    hto=g.product('hto_aliquot','22uL preamp aliquotforHTOindexPCR',K.MOLECULAR)
+    adt=g.product('adt_aliquot','22uL preamp aliquotforADTindexPCR',K.MOLECULAR,
+                  state=reporter_precursor('adt'),inferred=True,source=SOURCE)
+    hto=g.product('hto_aliquot','22uL preamp aliquotforHTOindexPCR',K.MOLECULAR,
+                  state=reporter_precursor('hto'),inferred=True,source=SOURCE)
     remain=g.product('preamp_remaining','Other unallocatedpreampmaterial;notpresumeddiscarded',K.MOLECULAR)
     g.react('library_allocations','Separate manufacturerGEX/ATACcontinuationsand22uLreporterlibraryaliquots;geometryunassembled',S.SPLIT,((pre,R.TEMPLATE),),(gene,atac,adt,hto,remain))
     g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Exact totalpreampvolume/remainderfatenotassignedfrominspectedSI.'))
@@ -131,7 +155,10 @@ def protocol_graph():
         buffer=g.product(which+'_pcr_buffer','Buffer co-present in same actual master stock',K.CONDITION)
         g.react(which+'_master_components','Expose actual master-stock components; no fresh duplicate additions',S.GENERIC,((master,R.STRUCTURAL),),(polymerase,nts,buffer),changes_molecule=False)
         y=g.product(which+'_pcr_product','ReporterDNAamplificationmixture;originalmodifiedprimersandunmodifiedcopiesnotconflated',K.MOLECULAR)
-        g.react(which+'_index_pcr','Source50uLPCR22uLpreamp/25uLNEBNextHiFi/3uLprimers;98/67/72cycles,source-cyclecountn unassembled',S.GENERIC,((x,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,))
+        g.react(which+'_index_pcr','INFERRED — reporter-side indexing primer match',
+                S.PCR, ((x,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
+                        (polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
+                (y,),geometry=reporter_pcr_geometry(which,x.state))
         sel=g.input(which+'_spri06','0.6xSPRI30uL',K.SELECTION)
         sup=g.product(which+'_supernatant','Source0.6xSPRI supernatant includingreporterproducts',K.MOLECULAR)
         beads=g.product(which+'_large_beads','NonretainedlargefragmentSPRIbeadfraction;compositionnotpure',K.WASTE)
@@ -160,6 +187,11 @@ def selftest():
     c('Hash aliquots receive distinct prepared source antibodies',len({g.steps['hash_'+str(i)].inputs[1].material for i in range(1,6)}),5)
     c('Five disjointsourcehashaliquots',len(g.steps['hash_allocation'].outputs),5)
     c('ReporterPCRsource22uLallocation',g.steps['adt_index_pcr'].inputs[0].material,'adt_aliquot')
+    for which in ("adt", "hto"):
+        geometry = g.steps[which + "_index_pcr"].geometry
+        c(which.upper() + " P7 annealing core matches the actual reporter precursor",
+          geometry.forward_hit.covers, ("source handle",))
+        c(which.upper() + " P5 site remains region-level", geometry.reverse_hit, None)
     c('Secondselection usestransferredsupernatant',g.steps['adt_size12'].inputs[0].material,'adt_used75')
     c('TransferredSPRIremainder accounted',g.terminals['adt_leftover'].disposition,Disposition.UNRESOLVED)
     c('Antibody-DNA is a molecular conjugate, not plain oligo',g.materials['adt_oligo'].kind,K.MOLECULAR)

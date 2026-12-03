@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 640 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 620, and the original first 40 entries all
+Status: 660 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 640, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -886,3 +886,7 @@ Checkpoint 620 was pushed as `ecc29484`. [GitHub Pages CI](https://github.com/he
 The end-class checker now checks the full transferred end when a confirmed PCR footprint extends into the shared mosaic end. Keep the two-primer eligibility check separate from physical recovery of same-end classes.
 
 The [checkpoint 640 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-620.tsv) exercised precursor copies and separate routing for library aliquots and analytical decisions. In the next batch, use source delegation to distinguish primer families from the study-specific index assignments, and check first-copy geometry independently of the final read layout.
+
+Checkpoint 640 was pushed as `7693ebfd`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47215615377) passed while work continued in the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-640.tsv).
+
+The [checkpoint 660 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-640.tsv) recovered several previously inaccessible defining Methods. Continue with the remaining source-linked obligations and make a private verified preview where a source establishes an exact local reaction. Publication still requires the source-backed workflow and sequence gate.

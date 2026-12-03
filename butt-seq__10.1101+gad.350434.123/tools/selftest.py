@@ -30,7 +30,13 @@ if have(check, article, workbook, label="Butt-seq source oligo transcription"):
     check("article's shorter R1ME DNA is distinct from workbook sequence",
           "GCAGCGTCAGATGTGTATAAGAGACAGN" in methods
           and "GCAGCGTCAGATGTGTATAAGAGACAGN" not in table)
-chem.protocol_graph()
+graph = chem.protocol_graph()
+unfilled = graph.materials["ds_cdna"].state
+check("meR1R remains single-stranded until fill-in",
+      {part.name for part in unfilled.strands["bottom"].segs}.intersection(
+          {"Nextera S5'", "mosaic end'"}), set())
+check("Exact PCR geometry uses the filled-in product",
+      graph.steps["library_pcr"].geometry.template is graph.materials["filled_cdna"].state, True)
 spans = sp.feature_spans(chem.FINAL_LIBRARY, chem.SEQ_PRIMERS, chem.READ_LENGTHS)
 check("eight-cycle UMI and i5 sample index land in different index acquisitions",
       [(span.read, span.feature.role, span.cycles) for span in spans],

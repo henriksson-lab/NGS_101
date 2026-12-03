@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -19,9 +20,9 @@ def operations(g):
             condition=g.input(key+'_conditions',label+'; source exposure, not an extra chemical dose',K.CONDITION);inputs.append((condition,R.CONDITION))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
         g.react(key,label,kind,inputs,(y,),**kw);return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,kept_label=None):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept',kept_label or 'Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -30,7 +31,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','amplify_reagent','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','amplify_reagent','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -52,6 +53,22 @@ BLOCK=PhysicalOligo('T'*25,'T23*T*T*/3InvdT/',('terminal phosphorothioate linkag
 ADDITIVE=PhysicalOligo('CCTTGGCACCCGAGAATTCCA','CCTTGGCACCCGAGAATT*C*C*A',('three printed phosphorothioate linkages',))
 def tag_inventory():
     sc=Scene();sc.strand('tag',[Segment('CD4 antibody identity example','AACAAGACCCTTGAG',feature=feature('spots.cd4','feature_barcode','fixed'))]);sc.note('tag','Published MOESM3 CD4 RM4-5 identity only; whole antibody-conjugated oligo and conjugation geometry unassembled.');return sc
+
+def adt_precursor():
+    """Conditional, source-defined order of the amplified ADT reporter regions."""
+    parts = [
+        Segment("Read 1 side", "N", placeholder=True, inferred=True),
+        Segment("spatial barcode", "N", placeholder=True, inferred=True,
+                feature=feature("spots.spatial", "spatial_barcode", "unknown")),
+        Segment("UMI", "N", placeholder=True, inferred=True,
+                feature=feature("spots.umi", "umi", "random")),
+        Segment("poly(A)–poly(T) tract", "N", placeholder=True, inferred=True),
+        Segment("antibody barcode", "N", placeholder=True, inferred=True,
+                feature=feature("spots.antibody", "feature_barcode", "unknown")),
+        Segment("distal antibody-tag handle", "N", placeholder=True, inferred=True),
+    ]
+    return Scene.duplex(parts, label="INFERRED — ADT library precursor classes")
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
@@ -83,19 +100,34 @@ def protocol_graph():
     x=op('amplify',x,'cDNA amplification;publishedSI1uL0.2uM additive/102uL total','Actual source51uL AmpMix and15uL cDNA primers; molecular stock contributions, not a new premix',additional=((amp_add,R.STRUCTURAL),))
     sel=g.input('size_reagent','0.6xSPRI selection',K.SELECTION)
     gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',K.MOLECULAR)
-    adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR)
+    adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
     g.react('size_separate','0.6xSPRI physically separates two retained branches',S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(gene,adt))
     gene=op('gene_library',gene,'Historical Visium cDNA cleanup and spatial GEX library construction;operational recipe unreviewed','Actual source-delegated Visium GEX library molecular supplies; exact identities and packaging unassembled')
     end(g,gene,'Source GEX NextSeq500/Novaseq6000;spatial identifier and UMI classes known,full geometry/run cycles unassembled.')
-    adt=clean('adt_cleanup1',adt,'First1.9xSPRI;discard supernatant,one80%ethanol wash;resuspend beads50uL')
-    adt=clean('adt_cleanup2',adt,'Second1.9xSPRI95uL;two80%ethanol washes;elute45uL water and remove beads')
+    adt = clean("adt_cleanup1", adt,
+                "First 1.9× SPRI: discard supernatant, wash and resuspend the beads in 50 µl water",
+                kept_label="Resuspended first-cleanup beads and retained ADT preparation")
+    adt = clean("adt_cleanup2", adt,
+                "Add 95 µl beads directly to the resuspension; wash, elute and transfer clear supernatant",
+                kept_label="45 µl bead-cleared ADT eluate for indexing PCR")
     f=g.input('si_pcr','Published SI-PCR',K.OLIGO,state=Construct([Segment('SI-PCR',il.P5+'TCTTTCCCTACACGACGCTC')]))
     r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=Construct([Segment('P7',il.P7),Segment('index','AAGATTAC',feature=feature('spots.sample','sample_index','fixed')),Segment('sourceRPI arm','GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA')]))
     y=g.product('adt_pcr_product','ADT PCR population;primer modifications are not copied as phosphorothioates',K.MOLECULAR)
-    mix=g.input('adt_amp_mix','Actual source50uL AmpMix in100uL ADT PCR; internal catalyst/nucleotide inventory unassembled',K.MOLECULAR)
-    g.react('adt_pcr','SI-PCR/RPI indexing PCR6–10cycles in publishedSI',S.MAGIC,((adt,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(mix,R.STRUCTURAL)),(y,),reason='Source operational PCR and actual amplification mix known; exact kit components, primer landing and whole products remain unassembled.')
-    adt=clean('adt_final',y,'1xSPRI;two80%ethanol washes;30uL water elution and remove beads')
-    end(g,adt,'Source ADT NextSeq500/Novaseq6000;spatial address/UMI/antibody barcode not equated;full read-primer geometry unassembled.')
+    mix = g.input("adt_amp_mix", "Source Amp Mix 2000047 (50 µl in the 100 µl reaction)",
+                  K.CATALYST)
+    g.react("adt_pcr", "Index the purified ADT products with SI-PCR and RPI primers",
+            S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (mix, R.CATALYST)), (y,),
+            geometry=PCRGeometry.unavailable(
+                adt.state, reason="Source primer bodies and precursor region order are available; "
+                                  "exact primer footprints and full molecular product remain unresolved."))
+    adt = clean("adt_final", y, "1× SPRI; two ethanol washes and transfer the bead-cleared eluate")
+    qc = g.product("adt_library_qc", "Analytical aliquot for library quantification", K.QC)
+    library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing", K.LIBRARY)
+    g.react("allocate_adt_qc", "Allocate ADT library material for quantification and sequencing",
+            S.SPLIT, ((adt, R.TEMPLATE),), (qc, library), changes_molecule=False)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Published SI permits Qubit, Bioanalyzer or qPCR."))
+    end(g,library,'Source ADT NextSeq500/Novaseq6000; spatial address, UMI and antibody barcode are distinct. Full read-primer geometry remains unresolved.')
     return incomplete(g)
 def selftest():
     from checks import Check
@@ -104,6 +136,10 @@ def selftest():
     c('Private partial graph',g.publishable,False)
     c('ADT cleanup uses retained supernatant',g.steps['adt_cleanup1'].inputs[0].material,'adt_supernatant')
     c('Second cleanup follows first physical recovery',g.steps['adt_cleanup2'].inputs[0].material,'adt_cleanup1_kept')
+    c("ADT PCR receives the 45 µl bead-cleared eluate",
+      g.steps["adt_pcr"].inputs[0].material, "adt_cleanup2_kept")
+    c("ADT library QC remains separate from the sequencing product",
+      "adt_library_qc" in g.sequencing, False)
     c('Blocker inversion retained',g.materials['polyt_block'].state.source_oligo.modifications[-1],'3-prime inverted dT')
     c('Actual blocker strand carries terminal block',g.materials['polyt_block'].state.strands['oligo'].mod3,'inverted dT (blocked)')
     c('Additive physical modifications retained',g.materials['additive'].state.source_oligo.modifications,ADDITIVE.modifications)
@@ -115,4 +151,4 @@ def selftest():
 
 def render_page():
     g=protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_spots.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('gene_library_product','adt_final_kept'))+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_spots.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('gene_library_product','adt_sequencing_library'))+'</main>'

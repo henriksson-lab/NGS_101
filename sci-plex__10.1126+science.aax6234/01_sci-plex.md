@@ -18,8 +18,7 @@ author manuscript PMC7289078.
 🔴 The Science Supplementary Materials (Materials and Methods, Tables S1–S8;
 PMC NIHMS1595611 supplements and `science.sciencemag.org/content/367/6473/45/suppl/DC1`)
 remain gated (PMC download gate; see `MANIFEST.tsv`). They hold the RT, ligation and
-PCR oligos, enzymes, conditions and sequencing run. GEO GSE139944 (named in the data
-statement) has not been fetched.
+PCR oligos, enzymes, conditions and sequencing run. The cached GSE139944 family record gives both the recovered-nucleus handoff and the cited sci-RNA-seq workflows.
 
 ## What the inspected sources establish
 
@@ -72,3 +71,11 @@ for free hash and transcript-derived molecules. Only the Read 2 site is computed
 - Whether the large screen used one or several hashes per treatment population
   (an earlier note said pairs; not found in the inspected main text).
 - Meaning of the printed `B` (IDT mixed-base convention presumed, not stated).
+
+### Two-level pilot transcriptome handoff
+
+The sci-Plex pilot pools fixed nuclei from multiple wells. The deposited GSM4150376 record describes recovering nucleus pellets before RNA library preparation and points to Cao et al. for two-level indexing. That original places the first barcode and UMI in the poly(dT)-primed cDNA and repools the indexed nuclei for distribution into second-round wells.
+
+The graph depicts endogenous transcript copies and hash copies in the same nuclear preparation. Both classes enter the same sequenced pool. Exact pilot oligo orders, selected barcode members, and the second-index molecular geometry remain unassembled because the defining supplement is still gated.
+
+[Published sci-Plex pilot](https://doi.org/10.1126/science.aax6234) · [GSM4150376](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4150376) · [Cao et al., two-level workflow](https://doi.org/10.1126/science.aam8940)

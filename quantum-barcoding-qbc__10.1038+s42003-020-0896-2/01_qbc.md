@@ -1,9 +1,9 @@
 # Quantum Barcoding (QBC) — source notes
 
-**Defining source:** Roy et al., *Communications Biology* (2020),
+**Defining source:** O’Huallachain et al., *Communications Biology* (2020),
 [doi:10.1038/s42003-020-0896-2](https://doi.org/10.1038/s42003-020-0896-2)
 (PMC7205613, CC BY). An Author Correction exists
-(doi:10.1038/s42003-020-1019-9, PMC7260357); it was not inspected.
+(doi:10.1038/s42003-020-1019-9, PMC7260357); it corrects an author spelling and several figures. The PCR routing below follows the corrected article’s Methods.
 
 **2026-10-17 bounded pass** (round breadth-first-15). Read: PMC7205613 JATS
 (`s42003-020-0896-2_PMC7205613.xml.txt`) Methods lines 216–258 (antibody
@@ -78,3 +78,8 @@ guides were not read.
 - The TotalSeq-B linker/Phi29 extension and SNAIL in-situ amplification variants
   are not drawn.
 - The Author Correction has not been checked for chemistry content.
+
+
+### Post-barcoding PCR routing
+
+The targeted-RNA preparation routes barcoded cells through RNase H, Proteinase K lysis and heat inactivation, then adds Herculase II and second-strand reagents directly to that lysate. The study's selected cell-line mixtures receive an optional thermolabile Exonuclease I treatment after second-strand synthesis. The schematic follows the route without that optional treatment. In the separate protein-only preparation, PCR reagents are added directly to barcoded cells. The PCR inputs use E7600S with Herculase II for the RNA branch and E7335 with PfuUltra II for the protein-only branch. Exact kit index structure remains unresolved. [O’Huallachain et al., Methods](https://www.nature.com/articles/s42003-020-0896-2)

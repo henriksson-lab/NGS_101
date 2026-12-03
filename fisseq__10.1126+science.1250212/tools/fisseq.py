@@ -43,17 +43,22 @@ CIRCLIGASE_C = 60
 CIRCLIGASE_MIN = 60
 
 
-def rt_scene() -> Scene:
-    target = [seg("RNA upstream", "N" * 18, placeholder=True),
+def rt_scene(*, copied: bool = False) -> Scene:
+    target = [seg("RNA upstream", "N" * len(CDNA), placeholder=True),
               seg("random landing site", "N" * 6, placeholder=True),
               seg("RNA downstream", "N" * 18, placeholder=True)]
     primer = [seg("5-prime adapter", ADAPTER, "r1"),
               seg("random hexamer", RANDOM_HEXAMER, "r3", placeholder=True)]
-    sc = Scene(); sc.strand("RNA", target, label="cellular RNA")
-    sc.anneal("RT primer", primer, to="RNA",
+    sc = Scene()
+    sc.strand("RNA", target, label="cellular RNA")
+    strand = "cDNA" if copied else "RT primer"
+    if copied:
+        primer.append(seg("transcript copy", CDNA, placeholder=True))
+    sc.anneal(strand, primer, to="RNA",
               pair=("random hexamer", "random landing site"),
-              unpaired=("5-prime adapter",), label="5'-p RT primer")
-    sc.arrow("RT primer", "M-MuLV copies RNA; aminoallyl-dUTP marks cDNA")
+              unpaired=("5-prime adapter",), label=strand, mod5="p")
+    if not copied:
+        sc.arrow(strand, "M-MuLV copies RNA; aminoallyl-dUTP marks cDNA")
     return sc
 
 
@@ -143,9 +148,10 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_transcriptase", "M-MuLV reverse transcriptase", MaterialKind.CATALYST)
     aminoallyl_dutp = graph.input(
         "aminoallyl_dutp", "aminoallyl-dUTP", MaterialKind.MOLECULAR)
+    hybrid_state = rt_scene(copied=True)
     hybrid = graph.product(
         "rna_cdna_hybrid", "aminoallyl-bearing RNA–cDNA hybrid",
-        MaterialKind.MOLECULAR, state=linear_cdna())
+        MaterialKind.MOLECULAR, state=hybrid_state)
     graph.react(
         "reverse_transcribe",
         "Random-prime RT with aminoallyl-dUTP (10 min 4 °C, then 37 °C 1–2 h to overnight)",
@@ -158,7 +164,7 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.CONDITION)
     immobilized_hybrid = graph.product(
         "immobilized_hybrid", "immobilized aminoallyl-bearing RNA–cDNA hybrid",
-        MaterialKind.MOLECULAR, state=linear_cdna())
+        MaterialKind.MOLECULAR, state=hybrid_state)
     graph.react("immobilize_cdna",
                 "Cross-link the aminoallyl-bearing cDNA in place (BS(PEG)9 1 h, Tris quench)",
                 StepKind.CROSS_LINKING,

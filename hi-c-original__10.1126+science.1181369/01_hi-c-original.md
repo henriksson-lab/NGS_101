@@ -46,3 +46,7 @@ Curator-written literal source inventory now records only the reviewed actual in
 Closed inspected scopes: Associated accepted manuscript PMC2858594 JATS: Main112–118 and completeFig1caption320: formaldehyde/restriction5overhang fill with biotin residue/dilute blunt ligation/shearing/streptavidin/pairedend; separateHindIII repeats versusNcoI and computational dataset combination.
 
 No additional originals were acquired and no shared architecture was changed. Both private previews retain incomplete publication gates, without finished-page markers.
+
+### HindIII fill-in and contact junction
+
+Figure 1A identifies the HindIII 5′ overhang, blunt fill-in and creation of an NheI site after ligation. Using the HindIII cut at A/AGCTT, the private model derives the 5′ AGCT overhang and its fill-in. Joining two filled HindIII ends produces AAGCTAGCTT, which contains the NheI site GCTAGC. The drawing shows a representative end and junction with unknown genomic flanks. Exact biotin position, historical reagent identities and final library preparation remain open while the original supporting methods are inaccessible. [Defining article](https://doi.org/10.1126/science.1181369) · [NEB recognition and cleavage sites](https://www.neb.com/en/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)

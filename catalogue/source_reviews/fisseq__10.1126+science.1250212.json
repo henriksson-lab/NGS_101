@@ -93,6 +93,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "protocol.py test 101 checks pass; protocol.py build page builds; pairing 0 problems; chemistry 0 established/5 conditional/4 unresolved/0 contradictory; source guard 1 exact checked, 0 failed, 1 input without exact state; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-640",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Lee et al. 2015 detailed protocol PMC4327781, primer setup and Procedure steps 3–7",
+      "oligo_scraper": "Bundle scrape with top five hits reviewed; no new oligo declarations.",
+      "findings": "Draw the primed RNA with the extended cDNA still paired through immobilization. The RNA removal step produces the single-stranded cDNA used for circularization.",
+      "deferred": [
+        "Original Science supplement access and remaining full linked-source review"
+      ],
+      "scope": "Bounded molecular and rendering review of the RT-to-circularization handoff.",
+      "verification": "101 checks, build and pairing passed; source guard 1 checked and 0 failed"
     }
   ]
 }

@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry
+from restriction import Digest, RestrictionEnzyme
 from page import head, info
 
 def mixture(*species):
@@ -47,6 +47,11 @@ def selftest():
     c = Check(); g = protocol_graph()
     c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
     c('Actual unread SI obligation stays uncovered','pending_assembly' in g.source_coverage,False)
+    c("Computed HindIII fill-in junction contains the Figure 1A NheI site",
+      "GCTAGC" in HINDIII_FILL.junction, True)
+    c("One recessed end acquires the derived HindIII complement",
+      g.materials["fill_product"].state.strands["bottom"].segs[-1].top,
+      HINDIII_FILL.right_new_bottom)
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c.report()
@@ -55,9 +60,47 @@ PAGE_FILE='hi-c-original.html'
 TITLE='Hi-C (original2009)'
 NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320'
-CAVEAT='Main-only selected HindIII branch. Biotin nucleotide identity, enzyme/end geometry, cleanup recipe and final adapters require the linked gated Supplementary text. The NcoI replicate is separate. No in-situ or DNase Hi-C recipe is inherited.'
+CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The precise biotinylated base, reagent inventory, workups and final adapters remain open pending the supplementary methods. The NcoI replication uses a separate route.'
 READOUT='Illumina Genome Analyzer paired-end contact-pair sequencing; full adapter/run/index geometry unassembled.'
 PREVIEWS=(("Source-qualified partial molecular route","output"),)
+
+HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
+HINDIII_FILL = Digest(HINDIII, "N", "N").fill_in()
+
+
+def hindiii_end(*, filled=False):
+    """One representative right-end duplex, with unknown genomic flanking DNA."""
+    cut = HINDIII_FILL.digest.enzyme
+    flank = Segment("genomic flank", "N", placeholder=True)
+    paired = Segment("paired restriction-site base", cut.site[cut.bottom_cut:])
+    overhang = Segment("HindIII overhang", cut.overhang)
+    top = [overhang, paired, flank]
+    bottom = [
+        Segment("genomic flank'", "N", placeholder=True),
+        Segment("paired restriction-site base'", revcomp(paired.top)),
+    ]
+    if filled:
+        bottom.append(Segment("new fill-in bases", HINDIII_FILL.right_new_bottom))
+    scene = Scene()
+    scene.strand("top", top, label="HindIII fragment")
+    scene.anneal("bottom", bottom, to="top",
+                 pair=("paired restriction-site base'", paired.name),
+                 label="filled strand" if filled else "recessed 3′ end")
+    if filled:
+        scene.mark("bottom", "new fill-in bases", "Biotin is incorporated within the fill-in; exact base open")
+    return scene
+
+
+def hindiii_junction():
+    cut = HINDIII_FILL.digest.enzyme
+    sequence = HINDIII_FILL.junction
+    left = Segment("filled left end", sequence[:cut.bottom_cut])
+    right = Segment("filled right end", sequence[cut.bottom_cut:])
+    scene = Scene.duplex([Segment("first genomic flank", "N", placeholder=True),
+                         left, right, Segment("second genomic flank", "N", placeholder=True)])
+    scene.junction("top", left.name, right.name, text="blunt-end ligation")
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -68,15 +111,17 @@ def protocol_graph():
     g.react('fix','Formaldehyde crosslink spatially adjacent chromatin',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(fix_conditions,R.CONDITION)),(product,))
     current=product
     reagent=g.input('digest_reagent','HindIII digestion; source five-prime-overhang class',K.CATALYST)
-    product=g.product('digest_product','HindIII digestion; source five-prime-overhang class',K.MOLECULAR,state=molecule('source product classes',(role('crosslinked restriction fragments with source5′overhangs; small fragments retained'),)))
+    product=g.product('digest_product','HindIII digestion; source five-prime-overhang class',K.MOLECULAR,state=hindiii_end())
     g.react('digest','HindIII digestion; source five-prime-overhang class',S.DIGESTION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     reagent=g.input('fill_reagent','Actual fill-in nucleotide-containing supply including biotin residue; nucleotide identity and enzyme inventory pending genuine SI',K.MOLECULAR)
-    product=g.product('fill_product','Fill overhangs including a biotinylated residue; nucleotide identity pending SI',K.MOLECULAR,state=molecule('source product classes',(role('blunt genomic ends with incorporated biotinylated nucleotide; exact position and molecular assembly unreviewed'),)))
-    g.react('fill','Fill overhangs including a biotinylated residue; nucleotide identity pending SI',S.MAGIC,((current,R.TEMPLATE),(reagent,R.STRUCTURAL)),(product,),reason='Main specifies fill-in; biotin nucleotide identity and exact molecular geometry await SI.')
+    product=g.product('fill_product','Fill overhangs including a biotinylated residue; nucleotide identity pending SI',K.MOLECULAR,state=hindiii_end(filled=True))
+    polymerase = g.input('fill_polymerase', 'Fill-in polymerase (historical stock unresolved)', K.CATALYST)
+    g.react('fill','Fill recessed 3′ ends with biotin-containing nucleotides',S.EXTENSION,
+            ((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(polymerase,R.CATALYST)),(product,))
     current=product
     reagent=g.input('join_reagent','Source dilute blunt-end ligation',K.CATALYST)
-    product=g.product('join_product','Source dilute blunt-end ligation',K.MOLECULAR,state=molecule('source product classes',(role('ligation-product population including biotin-marked contact junctions and unligated/background classes'),)))
+    product=g.product('join_product','Source dilute blunt-end ligation',K.MOLECULAR,state=hindiii_junction())
     g.react('join','Source dilute blunt-end ligation',S.PROXIMITY_LIGATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'purify_product','Source DNA purification, recipe pending SI',current,molecule('recovered DNA',(role('purified ligation-product population; exact partition unquantified'),)))
@@ -92,6 +137,6 @@ def protocol_graph():
     current=product
     g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Supplementary text and Supplementary Figures linked from PMC2858594, canonical requests returned PMC preparing-download gates.'))
     # Literal main-only operational inventory; this does not cover unavailable SI.
-    g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill','join_reagent','join','purify_product_condition','purify_product_step','shear_reagent','shear','capture_reagent','capture'),g.authority)
+    g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','shear_reagent','shear','capture_reagent','capture'),g.authority)
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Supplementary text and Supplementary Figures linked from PMC2858594, canonical requests returned PMC preparing-download gates.'))
     return g

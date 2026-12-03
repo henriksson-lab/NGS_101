@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_41587_2022_1536_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI Library Preparation Workflow pp14\u201321; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1."
+      "inspection_scope": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1."
     },
     {
       "id": "antibody_table",
@@ -32,7 +32,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_PMC10272089.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Accepted manuscript Methods86\u2013120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established."
+      "inspection_scope": "Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established."
     }
   ],
   "bounded_checks": [
@@ -42,8 +42,8 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Source-local operational graphs and selected molecular interfaces;private partial models,no source-absence acceptance.",
-      "locations": "Published SI Library Preparation Workflow pp14\u201321; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.; PublishedSupplementaryTable1:CD4RM4-5 identity AACAAGACCCTTGAG;panelclone/barcode context.; Accepted manuscript Methods86\u2013120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established.",
-      "findings": "\ud83d\udfe2 The published SI is the operational authority here. This route represents the optional buffer exchange recommended for panels over20 antibodies. After fixation,blocking,saponin permeabilization and90min antibody staining,the slide is washed and imaged; tissue-removal enzyme/SDS permeabilization and SSC washes precede the historical Visium reverse-transcription handoff. Whole capture probes,antibody-conjugated polymers and historical guide recipe are unassembled.\n\n\ud83d\udfe2 Published SI adds2\u00b5l100\u00b5M FB additive primer to second-strand synthesis (77\u00b5l total),then1\u00b5l0.2\u00b5M to cDNA amplification (102\u00b5l total). The accepted manuscript instead gives8.8\u00b5l and4\u00b5l. These are different source versions,not an established publication error;the model uses the published SI without merging values. qPCR cycle determination is an analytical allocation,not all cDNA consumed before amplification.\n\n\ud83d\udfe2 A0.6xSPRI selection retains both fractions: RNA-derived cDNA enriched on beads;ADT-enriched supernatant retained. The latter undergoes two1.9xSPRI cleanups (130\u00b5l then95\u00b5l reagent),ethanol washes and45\u00b5l elution;SI-PCR/RPI PCR6\u201310cycles;final1xSPRI cleanup/30\u00b5l elution. GEX continues through the historical Visium library procedure,whose detailed original remains unread.\n\n\ud83d\udfe2 Published oligos verbatim: dT25block `TTTTTTTTTTTTTTTTTTTTTTT*T*T*/3InvdT/`;FB additive `CCTTGGCACCCGAGAATT*C*C*A`;SI-PCR `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC`;RPI_B1 `CAAGCAGAAGACGGCATACGAGAT AAGATTAC GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. Its table Index field is `GTAATCTT`,distinct from the printed primer orientation. No sequencer orientation inference is made. The inverted terminaldT and phosphorothioates belong to the physical oligos;PCR copies do not inherit their backbone modifications.\n\n\ud83d\udfe2 CD4 antibody barcode example is `AACAAGACCCTTGAG`;this inventory is not the full conjugated oligo. Spatial barcode,UMI,antibody identity and sample index have distinct meanings. Source reports GEX/ADT NextSeq500 (spleen) orNovaSeq6000 (breast cancer);exact run cycles/read-primer binding unassembled.\n\nComponent ancestry: the published SI explicitly continues Visium Spatial Gene Expression UserGuide with local modifications;matching endpoint does not establish all source recipes. Staining/blocking adapted from source reference17 in accepted Methods;predecessor recipe not read. No automatic CITE-seq/DBiT recipe inheritance.",
+      "locations": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.; PublishedSupplementaryTable1:CD4RM4-5 identity AACAAGACCCTTGAG;panelclone/barcode context.; Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established.",
+      "findings": "🟢 The published SI is the operational authority here. This route represents the optional buffer exchange recommended for panels over20 antibodies. After fixation,blocking,saponin permeabilization and90min antibody staining,the slide is washed and imaged; tissue-removal enzyme/SDS permeabilization and SSC washes precede the historical Visium reverse-transcription handoff. Whole capture probes,antibody-conjugated polymers and historical guide recipe are unassembled.\n\n🟢 Published SI adds2µl100µM FB additive primer to second-strand synthesis (77µl total),then1µl0.2µM to cDNA amplification (102µl total). The accepted manuscript instead gives8.8µl and4µl. These are different source versions,not an established publication error;the model uses the published SI without merging values. qPCR cycle determination is an analytical allocation,not all cDNA consumed before amplification.\n\n🟢 A0.6xSPRI selection retains both fractions: RNA-derived cDNA enriched on beads;ADT-enriched supernatant retained. The latter undergoes two1.9xSPRI cleanups (130µl then95µl reagent),ethanol washes and45µl elution;SI-PCR/RPI PCR6–10cycles;final1xSPRI cleanup/30µl elution. GEX continues through the historical Visium library procedure,whose detailed original remains unread.\n\n🟢 Published oligos verbatim: dT25block `TTTTTTTTTTTTTTTTTTTTTTT*T*T*/3InvdT/`;FB additive `CCTTGGCACCCGAGAATT*C*C*A`;SI-PCR `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC`;RPI_B1 `CAAGCAGAAGACGGCATACGAGAT AAGATTAC GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. Its table Index field is `GTAATCTT`,distinct from the printed primer orientation. No sequencer orientation inference is made. The inverted terminaldT and phosphorothioates belong to the physical oligos;PCR copies do not inherit their backbone modifications.\n\n🟢 CD4 antibody barcode example is `AACAAGACCCTTGAG`;this inventory is not the full conjugated oligo. Spatial barcode,UMI,antibody identity and sample index have distinct meanings. Source reports GEX/ADT NextSeq500 (spleen) orNovaSeq6000 (breast cancer);exact run cycles/read-primer binding unassembled.\n\nComponent ancestry: the published SI explicitly continues Visium Spatial Gene Expression UserGuide with local modifications;matching endpoint does not establish all source recipes. Staining/blocking adapted from source reference17 in accepted Methods;predecessor recipe not read. No automatic CITE-seq/DBiT recipe inheritance.",
       "deferred": [
         "Historical Visium Spatial Gene Expression User Guide exact cited revision and complete downstream GEX recipe",
         "Final published main Methods and applicability of accepted-manuscript-only values",
@@ -59,7 +59,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Published SI operational authority plus explicitly qualified associated AM; no source acquisition or new rendered oligo review.",
-      "locations": "MOESM1text669\u2013691,920\u20131107,1107\u20131170; AMidentity1\u20133/Methods84\u2013102.",
+      "locations": "MOESM1text669–691,920–1107,1107–1170; AMidentity1–3/Methods84–102.",
       "findings": "Physical contributor/operation roles corrected, qPCR separated, fresh amplification additive and actual AmpMix allocations explicit; no retained-old-primer dose substituted for fresh addition. Unknown Visium reactions are MAGIC interfaces. Literal inventory replaces graph enumeration; original whole-library/source obligation retained.",
       "deferred": [
         "Exact historical Visium guide/revision and complete RT/GEX/internal-kit producers.",
@@ -67,6 +67,19 @@
       ],
       "oligo_scraper": "/tmp/unlinked19-spots-scraper.log completed204hits/2files; no new whole oligo adopted by scraping.",
       "verification": "8focusedPASS/private render/pairing0; original unassembled remains uncovered. No source-absence claim or finished marker."
+    },
+    {
+      "round": "molecular-audit-660",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Version-of-record publisher Extended Data Fig. 2 panels a–d; published MOESM1 Supplementary Note 2 Library Preparation Workflow lines 1065–1169 and oligo table lines 1248–1294. Required bundle oligo scraper run.",
+      "findings": "Carries the representative precursor region order from the ADT-enriched 0.6× SPRI supernatant through the two 1.9× workups. The second cleanup directly receives first bead resuspension and yields bead-cleared PCR eluate. Declares the indexing PCR with source primers and Amp Mix catalyst, limited binding geometry, and separate analytical allocation after final cleanup.",
+      "deferred": [
+        "Exact listed historical Visium guide revision and capture/second strand/GEX recipes; actual ADT primer footprint and full readout geometry."
+      ],
+      "scope": "Ordinary mammalian spatial transcriptomic/protein library only; no public reads or accepted absence claim.",
+      "verification": "Private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
     }
   ],
   "linked_information": {
