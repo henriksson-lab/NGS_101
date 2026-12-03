@@ -6,7 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from circular import CircularizationGeometry, circularize_ssdna
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -17,9 +18,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -66,6 +67,71 @@ def adapter_duplex():
     sc.anneal('b',[Segment('sourcefixedanchor','TCAG'),Segment('sourceUMI','N'*5,feature=UMI),Segment('source5primeextension','AGATC'),Segment('sourcepairedcore',revcomp(U)),Segment('source3primeT','T')],to='u',pair=('sourcepairedcore','sourceU'),mod5='P')
     sc.ligation_end('b','source3primeT',kind='cohesive',polarity='3-prime',owner='adapter');return sc
 def reverse_primer():return Construct([Segment('sourceP7',il.P7),Segment('sourceB01physicalindex','CGTGAT',feature=INDEX),Segment('sourceannealingarm',il.TRUSEQ_READ2)])
+def selected_relinearization():
+    """Follow one adapter-bearing strand through fill, closure and G^GATCC cleavage."""
+    insert = Segment("protected genomic DNA", "[insert]", placeholder=True)
+    tail = Segment("retained dA", "A", inferred=True)
+    fill = (
+        Segment("copied adapter extension", revcomp("AGATC")),
+        Segment("copied UMI", "N" * 5, feature=UMI),
+        Segment("copied fixed anchor", revcomp("TCAG")),
+    )
+    site = U.index("GGATCC")
+    cut = site + 1
+    window = revcomp(CUT)
+    start = U.index(window)
+    if not start <= site < site + 6 <= start + len(window):
+        raise ValueError("the printed cut oligo must cover the whole BamHI recognition site")
+    before = Segment("adapter before the cut window", U[:start])
+    binding = Segment("BamHI cut window", U[start:start + len(window)])
+    after = Segment("adapter after the cut window", U[start + len(window):])
+    precursor = Construct([insert, tail, before, binding, after, *fill],
+                          name="Representative filled single strand")
+    circle = circularize_ssdna(precursor, five_prime_phosphate=True)
+
+    hybrid = Scene()
+    hybrid.strand("circle window", [binding], label="Local window of the filled circle")
+    hybrid.anneal("cut oligo", [Segment("Nex_cut_BamHI", CUT)], to="circle window",
+                  pair=("Nex_cut_BamHI", binding.name))
+    hybrid.note("circle window", "BamHI cleaves the retained strand at G^GATCC.")
+
+    opened = Construct([Segment("adapter after BamHI cleavage", U[cut:]), *fill,
+                        insert, tail, Segment("adapter before BamHI cleavage", U[:cut])],
+                       name="Representative BamHI-opened library strand")
+    cut_at = len(insert.top) + len(tail.top) + cut
+    if opened.top() != precursor.top()[cut_at:] + precursor.top()[:cut_at]:
+        raise ValueError("opening must rotate the entire retained strand at the BamHI cut")
+    return precursor, circle, hybrid, opened
+
+
+def library_pcr_geometry(opened):
+    """Check PCR pairing for a representative selected relinearized product."""
+    f = il.NEBNEXT_UNIVERSAL_PRIMER
+    r = reverse_primer()
+    # The first B01 copy pairs to the adapter remnant and the inferred retained dA.
+    # U contributes 21 bases on this end (through the G of the BamHI site).
+    remnant = next(s for s in opened if s.name == "adapter before BamHI cleavage")
+    reverse_nt = len(remnant.top) + 1
+    first_copy = PrimerExtension(
+        opened, r, reverse_nt,
+        "INFERRED: the B01 footprint includes the retained genomic-side dA at its 3′ end.",
+    )
+    duplex = first_copy.product("Representative completed PCR duplex")
+    # Use the first copy as the top strand, so B01 is forward in this orientation.
+    universal_nt = len(next(iter(opened)).top.removeprefix("GATC")) + len(revcomp("AGATC"))
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer("B01", r.top(), anneal_nt=len(r)),
+        PCRPrimer("Universal", f, anneal_nt=universal_nt),
+        statement="Representative B01 first copy and reciprocal universal-primer site. "
+                  "Genomic sequence and alternative occupied ends remain open.",
+    )
+    product = PrimerExtension(
+        duplex, Construct([Segment("universal PCR primer", f)]), universal_nt,
+        "Representative reciprocal copy within the same PCR.",
+    ).product("Representative indexed library copy")
+    return geometry, product
+
+
 def protocol_graph():
     g=ProtocolGraph('ChIP-nexus — published2014detailedprotocol/B01component',authority=SOURCE,representation='published_instance')
     x=g.input('chromatin','SourcecrosslinkedchromatinimmunoprecipitatedonDynabeads;PartA/Bcell/antibodycontextunassigned',K.MOLECULAR,primary=True)
@@ -80,21 +146,39 @@ def protocol_graph():
     for key,label,reagent in [('fill','SourceKlenowexo-/dNTP37C30minadapteroverhangfill','Klenowexo-/dNTP'),('trim','SourceT4DNApolymerase12C5minendtrim','T4DNApolymerase/dNTP'),('lambda','Sourcelambda37C60min5primeexonucleaseresection','Lambda/DMSO/Triton'),('recj','SourceRecJf37C60minssDNAexonuclease','RecJf/DMSO/Triton')]:
         x=op(g,key,x,label,S.EXTENSION if key=='fill' else S.DIGESTION,reagent=reagent,catalyst=True,product='SourceprocessedDNAclassesplusoriginalDNA,removedDNA/adapterproducts,proteins/beads/reagents;noinstantperfectdepletion')
         x=cleanup(g,'wash_'+key,x,'Source'+('threeRIPAwashes' if key=='recj' else 'A–D/Triswash')+'after'+key)
-    x=op(g,'elution',x,'Sourceelutionbuffer65C20min',product='SourceelutedDNA/protein/RNA/reagentsplusbeadsuntilsupernatantcollection')
+    x=op(g,'elution',x,'Sourceelutionbuffer65C20min',S.EXTRACTION,product='SourceelutedDNA/protein/RNA/reagentsplusbeadsuntilsupernatantcollection')
     x=cleanup(g,'collect_supernatant',x,'Sourcespin1minandtransfer100ulsupernatantinto100ulTE')
-    x=op(g,'reverse_crosslink',x,'Source65C6hcrosslinkreversal',product='DNA/RNA/protein/remnantmixture;noRNAorproteinclearanceasserted')
+    x=op(g,'reverse_crosslink',x,'Source65C6hcrosslinkreversal',S.CHEMICAL_CONVERSION,product='DNA/RNA/protein/remnantmixture;noRNAorproteinclearanceasserted')
     x=op(g,'rnase',x,'SourceRNaseA37C2h',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,product='DNAplusdigestedRNAproducts/proteins/reagentsuntilphenolworkup')
     x=op(g,'pk',x,'SourceproteinaseK55C2h',S.DEPROTEINIZATION,reagent='SourcePK',catalyst=True)
     x=cleanup(g,'phenol',x,'Sourcephenolthenphenol/chloroform/IAAextraction')
     x=cleanup(g,'ethanol',x,'Sourceglycogen/NaOAc/EtOHminus80C2h,pellet/70%wash,resuspend12ul')
     assay=g.product('qpcr_aliquot','Source1ulqPCRanalyticalallocation;inputcontrolreactionseparate',K.QC);keep=g.product('library_11ul','Source11ulretainedDNAlibrarypreparation',K.MOLECULAR);g.react('allocate_qpcr','Source12ulsplit1ulqPCR/11ullibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,keep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'SourceqPCRmaterialdoesnotbecomelibrarytemplate.'))
-    x=op(g,'denature',keep,'Source95C5mindenaturethenice',S.THERMAL_TREATMENT)
-    x=op(g,'circle',x,'SourceCircLigase/ATP/Mn60C1hssDNAself-circularization',reagent='SourceCircLigase;selectedcircleendgeometryunassembled',catalyst=True,product='SelectedssDNAcircleclassesplusuncircularizedDNA/enzymes/reagents;notallmoleculesassertedcircular')
-    cut=g.input('cut_oligo','SourceunmodifiedNexcutBamHI',K.OLIGO,state=Construct([Segment('sourcecutoligo',CUT)]));y=g.product('cut_hybrid','Sourcecut-oligo/circleduplexwindowplusunboundcutoligo/linearDNA/remnants',K.MOLECULAR);g.react('anneal_cut','PublishedSI95C1min,coolto25C/hold30min;notAM5minsubstitution',S.HYBRIDIZATION,((x,R.TEMPLATE),(cut,R.STRUCTURAL)),(y,))
-    x=op(g,'bamhi',y,'SourceFastDigestBamHI37C30min',S.DIGESTION,reagent='SourceBamHI/buffer',catalyst=True,product='SelectedrelinearizedlibraryDNAplusdigestedcutoligoproducts,uncutcircles,linearDNA/reagents;nodigestioncleanupassumed')
-    x=cleanup(g,'postcut_ethanol',x,'SourceTE/NaOAc/ethanolprecipitation,pellet/cold70%wash,dry/resuspend36ul')
-    f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','SourcePhusion/HFbuffer/dNTP',K.CATALYST);xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR)
-    g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(xout,),geometry=PCRGeometry.unavailable(scene('Completecircle-cut/PCRtemplategeometryunassembled'),reason='Knownsourceoligosdonotestablishwholegenomiclibrarycopies.'))
+    precursor, circle, bound_window, linearized = selected_relinearization()
+    x = op(g, 'denature', keep, 'Denature the library aliquot', S.THERMAL_TREATMENT,
+           state=precursor, product='Selected filled strand plus other denatured material')
+    cyclase = g.input('circle_stock', 'Source CircLigase', K.CATALYST)
+    cofactor = g.input('circle_conditions', 'Source CircLigase buffer, ATP and Mn', K.CONDITION)
+    circularized = g.product('circle_product', 'Selected circle plus uncircularized DNA and reagents',
+                             K.MOLECULAR, state=circle)
+    g.react('circle', 'Self-ligate the selected library strand', S.CIRCULARIZATION,
+            ((x,R.TEMPLATE), (cyclase,R.CATALYST), (cofactor,R.CONDITION)), (circularized,),
+            geometry=CircularizationGeometry.known(
+                'single-strand intramolecular ligation',
+                statement='Part E directly circularizes denatured ChIP DNA. The drawing follows one filled strand.'))
+    cut = g.input('cut_oligo', 'Unmodified Nex_cut_BamHI', K.OLIGO,
+                  state=Construct([Segment('source cut oligo', CUT)]))
+    hybrid = g.product('cut_hybrid', 'Occupied BamHI window plus other reaction material',
+                       K.MOLECULAR, state=bound_window)
+    g.react('anneal_cut', 'Anneal the cut oligo to restore the duplex BamHI site', S.HYBRIDIZATION,
+            ((circularized,R.TEMPLATE), (cut,R.STRUCTURAL)), (hybrid,))
+    x = op(g, 'bamhi', hybrid, 'Digest with FastDigest BamHI', S.DIGESTION,
+           reagent='Source BamHI preparation', catalyst=True, state=linearized,
+           product='Selected relinearized strand plus cut oligo fragments, remaining circles and reagents')
+    x=cleanup(g,'postcut_ethanol',x,'SourceTE/NaOAc/ethanolprecipitation,pellet/cold70%wash,dry/resuspend36ul',state=x.state)
+    pcr_geometry, amplified = library_pcr_geometry(x.state)
+    f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','SourcePhusion/HFbuffer/dNTP',K.CATALYST);xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
+    g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(xout,),geometry=pcr_geometry)
     x=cleanup(g,'gel',xout,'Source2%gel/MinEluteRTdissolution/elute12ul;excludeprimer/adapterdimers')
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzeranalyticalallocationandretainedproductionlibrary')
     lib=g.product('library','Sourcephysicalsequencinglibrary;fullmolecular/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

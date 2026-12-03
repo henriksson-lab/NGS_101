@@ -89,3 +89,9 @@ mechanisms. Existing GEO-based UMI assignments above are retained as earlier
 provenance, not newly reverified: the generic GSM3347523 endpoint is a manual
 challenge entry in the local manifest. This capped check is not a full protocol
 review or confirmation of missing information.
+
+
+🟡 Barcoded copies pass through GEM release and a separate purification
+before end repair. The ligation view checks the reported dA-tail against
+an inferred complementary adapter dT. The full PN-120262 stock, sealed
+junctions, and indexing sites remain open.

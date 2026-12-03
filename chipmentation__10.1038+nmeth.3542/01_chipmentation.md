@@ -43,3 +43,11 @@ Inspected 3 originals: Published PMC4589892 JATS Methods57–76 ChIP/beadbound a
 Removed chromatin_epigenetics endpoint/scene defaults. Native source positive beadbound37°C10min route, washes, chosenChIP finalwash/elution/reversecrosslink/purification, analytical1µlqPCRaliquot, KAPA preactivation/actual72°Cnicktranslation and qPCR-selected enrichment are explicit. Unknown variant-specific ChIP reagents, native loaded adapter/primer strands/gap geometry remain unassigned. Real taggedDNA input feedsPCR, independent residualorigins preserved. Explicit0.7×retain-supernatant long-fragment removal followed by2×recovery; source differingSR/PE examples retained without canonical indexwidth/acquisition.
 
 Deferred: Detailed chosen ChIP supplementary protocol variant and linked ATAC customprimer originals; Native Nextera loaded strand/gap and first-cycle nicktranslation geometry; Exact study primer/indexmember/width and full run-specific acquisition masks; remainingTable2rows not re-curated. This capped pass does not accept source-wide absence or establish complete experimental validation. Earlier dated/provisional interpretations above are historical; this entry describes the current source scope.
+
+🟡 The workflow tracks heat activation of KAPA ReadyMix before PCR
+assembly and distinguishes the ReadyMix aliquots used for analytical
+qPCR and production amplification. Only the analytical branch carries
+SYBR Green. Both nick-translation products remain on their respective
+PCR paths. The original specifies the ATAC-derived primer family.
+Study-specific primer members, native nick-translated strand ends, and
+inward landing sites remain open.

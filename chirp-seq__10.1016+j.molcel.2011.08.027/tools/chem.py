@@ -69,14 +69,29 @@ def graph_for_scope(pool='odd',crosslinker='glutaraldehyde'):
     eluents=[]
     for n in (1,2):
         key='rna_elution_'+str(n)
-        x=op(g,key,x,'SourceRNaseA100ug/ml/RNaseH0.1U/ul37CelutioninDNAelutionbuffer',S.DIGESTION,reagent='SourceRNaseA/H; sourceDNAelutionNaHCO3/SDS/NaCl',product='ReleasedDNA-containingreactionplusRNAcleavageproducts/beads/probe/remnants; noperfectRNAremovalasserted')
+        buffer = g.input(key + '_buffer', 'Source DNA elution buffer', K.CONDITION)
+        rnase_a = g.input(key + '_rnase_a', 'RNase A', K.CATALYST)
+        rnase_h = g.input(key + '_rnase_h', 'RNase H', K.CATALYST)
+        treated = g.product(key + '_product',
+                            'Released DNA, RNA cleavage products and residual bead material',
+                            K.MOLECULAR)
+        g.react(key, 'Digest the RNA bridge during DNA elution', S.DIGESTION,
+                ((x,R.TEMPLATE), (buffer,R.CONDITION), (rnase_a,R.CATALYST), (rnase_h,R.CATALYST)),
+                (treated,))
+        x = treated
         liquid=g.product(key+'_eluate','SourcecollectedDNA-containingeluent'+str(n),K.MOLECULAR);residue=g.product(key+'_residue','Remainingbead-associatedmaterialafterelution'+str(n),K.MOLECULAR)
         g.react(key+'_collect','Sourcephysicaleluentcollection',S.CLEANUP,((x,R.TEMPLATE),),(liquid,residue));eluents.append(liquid);x=residue
     g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,'Sourcepost-elutionbead/probe/residualDNA/RNAcompanion, laterfateunassigned.'))
     x=g.product('pooled_eluate','Actualcombinedfirst+secondDNA-containingeluents, withunremovedreactioncompanions',K.MOLECULAR);g.react('combine_eluents','Sourcecombinesbothelutionsteps',S.POOL,tuple((z,R.TEMPLATE) for z in eluents),(x,))
-    if crosslinker=='formaldehyde':x=op(g,'reverse_crosslink',x,'SourceFA65Covernightcrosslinkreversal',S.THERMAL_TREATMENT,reagent='Source65Covernightconditions')
-    else:x=op(g,'proteinase',x,'SourceGA/nonreversiblecrosslinkpreparation PK65C45min',S.DEPROTEINIZATION,reagent='SourcePK0.2U/ul',product='ProteolyzedDNA/RNA/proteinremnantmixture; GAdoesnotbecomeFAreversiblecrosslinks')
-    x=clean(g,'organic_recover',x,'Sourcephenol/chloroform/isoamylaqueousDNArecoveryandEtOHminus80Covernightprecipitation')
+    if crosslinker=='formaldehyde':x=op(g,'reverse_crosslink',x,'SourceFA65Covernightcrosslinkreversal',S.CHEMICAL_CONVERSION,reagent='Source65Covernightconditions')
+    else:x=op(g,'proteinase',x,'SourceGA/nonreversiblecrosslinkpreparation PK65C45min',S.DEPROTEINIZATION,reagent='SourcePK0.2U/ul',catalyst=True,product='ProteolyzedDNA/RNA/proteinremnantmixture; GAdoesnotbecomeFAreversiblecrosslinks')
+    organic = g.input('organic_extraction_mix', 'Phenol/chloroform/isoamyl alcohol', K.CONDITION)
+    aqueous = g.product('aqueous_dna', 'Recovered DNA-bearing aqueous phase', K.MOLECULAR)
+    other_phase = g.product('organic_residue', 'Excluded organic and interphase material', K.WASTE)
+    g.react('organic_extract', 'Extract DNA into the recovered aqueous phase', S.EXTRACTION,
+            ((x,R.TEMPLATE), (organic,R.CONDITION)), (aqueous, other_phase))
+    g.discard(other_phase, 'Excluded during aqueous phase transfer; exact carryover open.')
+    x = clean(g, 'organic_recover', aqueous, 'Recover DNA by ethanol precipitation')
     x=op(g,'dna_library',x,'SourcecitedJohnson2007ChIP-seqDNA-libraryconstructioninterface',reagent='ActualcitedpredecessorDNAendrepair/adapters/PCR/readgeometryunreviewed; no modernChIPkit substituted')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='PublishedGenomeAnalyzerIIx36bpreads; exactlibraryprimers/index/endsunassembled. Odd/evenconcordanceiscomputedcomparison, notphysicalmixingofcapturepools. RNA/proteinvalidationelutionsareseparateassaybranches.'))
     g.add_source_item(SourceItem('pending','ActualpublishedSI/probeTableS4andcitedJohnson2007DNA-libraryoriginal','Mainfinalsourceknownoperationsmodelled; probesequences/fullspacercomposition/end/librarygeometryunreviewed, noabsenceclaim.'))

@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 140 distinct protocols have a recorded pass, with one sci-CAR-seq
-recheck. The original first 40 entries all have recorded dispositions.
+Status: 160 distinct protocols have a recorded pass, with one sci-CAR-seq
+recheck. The original first 40 entries all have recorded dispositions. A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as a recorded audit pass while that protocol stays broken.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 
@@ -342,6 +342,35 @@ barcode-side sequence and cassette order. BD Rhapsody follows the actual
 RPE eluate, PCR allocations and cleanup into indexing. Spatial-ATAC-Hi-C
 references the actual bead-bound PCR preparation, and ASAP-seq follows
 both retained fractions into tag PCR and checks a representative first copy.
+
+The [twenty-first batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-twenty-first-pass.tsv)
+separates PCR roles and material transfers where exact primer sites remain
+open. Bind-n-Seq keeps the QC assay separate, SLIC-CAGE distinguishes
+carrier and library targets, and CAPP-seq follows each capture-derived
+aliquot. AHARIBO stages the named RNA-seq kit at the level supported by
+its guide.
+
+The [twenty-second batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-twenty-second-pass.tsv)
+starts with the Chem-seq affinity workup. Both JQ1 branches preserve
+the physical SDS eluate and residual beads separately. Crosslink
+reversal operates on the recovered material. ChAIR and cfMeDIP-seq track
+separate PCR precursors, and ChIP-BS-seq exposes both consecutive conversions
+before post-conversion PCR diagnostics. CELLO-seq checks conditional first
+copies and carries the independent qPCR and production fractions.
+
+The [twenty-third batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-twenty-third-pass.tsv)
+starts with the P2-defined copy and lambda-defined P1 window of ChIP-exo
+and the recovered barcoded pool of ChIA-Drop. Each confines its ligation
+claim to the region supported by the source or explicitly marked inference.
+ChIPmentation separates ReadyMix activation and analytical and production
+PCR allocations. ChIP-nexus derives its relinearized PCR precursor
+from the printed cut oligo and shows both reciprocal copies.
+
+The [twenty-fourth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-twenty-fourth-pass.tsv)
+starts with the two regional RNA ligation boundaries in ChRO-seq.
+The pre-PCR model references the incoming cDNA that carries those ends.
+ChIRP-seq distinguishes the elution enzymes from physical phase recovery.
+ChOR-seq shows the inferred ligating end and washed bead-bound PCR input.
 
 ## Review and disposition
 

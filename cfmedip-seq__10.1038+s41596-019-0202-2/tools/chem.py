@@ -195,24 +195,47 @@ def _local_graph(d, final, primers):
     reverse = graph.input("library_reverse", "NEB index primer, one unique index per sample (NEBNext Multiplex Oligos; sequence not printed)",
                           MaterialKind.OLIGO, source=primer_source, inferred=True)
     polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "amplified double-stranded cfMeDIP-seq library (2 × 55 µL)",
+    water = graph.input("pcr_water", "Molecular-grade water for the PCR mix", MaterialKind.CONDITION)
+    mixed = graph.product("pcr_mix", "110 µL of mixed production PCR reagents and IP eluate",
+                          MaterialKind.MOLECULAR, state=production.state)
+    graph.react("mix_pcr", "Mix the 44 µL IP eluate with the library PCR reagents",
+                StepKind.GENERIC, ((production, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                   (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                                   (water, InputRole.CONDITION)), (mixed,),
+                changes_molecule=False, source=source + " (Procedure Step 129)")
+    tubes = tuple(
+        graph.product(f"pcr_tube_{i}", f"55 µL from mixed production PCR, tube {i}",
+                      MaterialKind.MOLECULAR, state=mixed.state)
+        for i in (1, 2)
+    )
+    graph.react("split_pcr", "Split the prepared PCR mixture between two tubes",
+                StepKind.SPLIT, ((mixed, InputRole.TEMPLATE),), tubes,
+                changes_molecule=False, source=source + " (Procedure Step 130)")
+    amplicons = []
+    for tube, step_id in zip(tubes, ("library_pcr", "library_pcr_second")):
+        tube_product = graph.product(tube.id + "_product",
+                                     "Indexed cfDNA amplicons with carried reaction material",
+                                     MaterialKind.MOLECULAR, state=final)
+        graph.react(step_id, "Amplify with the QC2-selected program and the primer pair already mixed in",
+                    StepKind.PCR, ((tube, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                   (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (tube_product,), source=source + " (Procedure Step 131)",
+                    geometry=PCRGeometry.unavailable(tube.state, reason=
+                        "Each tube receives the recovered single-stranded IP mixture. "
+                        "Native primer sites and first-copy geometry remain undeclared."))
+        amplicons.append(tube_product)
+    amplified = graph.product("amplified", "Pooled PCR products with co-carried nonlibrary material",
                               MaterialKind.MOLECULAR, state=final)
-    residual=graph.product("coip_nonlibrary","co-IP filler/control material outside amplified cfDNA endpoint",MaterialKind.MOLECULAR)
-    graph.react("library_pcr", "INFERRED primer sequences — amplify and index the 44 µL eluate with the NEB universal and a unique NEB index primer (KAPA HiFi HotStart; 95 °C 3 min, then the QC2 qPCR-determined number of 98 °C 20 s / 65 °C 15 s / 72 °C 30 s cycles, ≤15 for IP samples; 72 °C 1 min)",
-                StepKind.PCR,
-                ((production, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,residual), source=primer_source,
-                geometry=PCRGeometry.unavailable(production.state, reason=
-                    "The actual input is the purified single-stranded IP mixture. Physical NEBNext primer sites and first-copy geometry remain undeclared; completed library endpoints do not supply those coordinates."))
-    graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Lambda filler is not adapter-ligated and is not a NEBNext library-PCR target. Non-amplification does not prove physical removal; control/filler recovery through later cleanup is not quantified here."))
+    graph.react("pool_pcr", "Pool both amplified tubes for bead cleanup",
+                StepKind.POOL, tuple((product, InputRole.TEMPLATE) for product in amplicons),
+                (amplified,), changes_molecule=False, source=source + " (Procedure Step 133)")
     beads = graph.input("ampure", "AMPure XP beads, 80% ethanol, low TE", MaterialKind.CONDITION,
                         source=source + " (Procedure Steps 132–156)")
     cleaned = graph.product("cleaned", "1× AMPure-purified library (100 µL low TE)",
                             MaterialKind.MOLECULAR, state=final)
     cleanup_waste = graph.product("cleanup_waste", "1× AMPure supernatant (primers, unincorporated reagents)",
                                   MaterialKind.WASTE)
-    graph.react("ampure_cleanup", "Pool the two PCR tubes and purify with 1× AMPure XP (Steps 132–143)",
+    graph.react("ampure_cleanup", "Purify the pooled PCR with 1× AMPure XP (Steps 134–143)",
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
                 (cleaned, cleanup_waste), source=source + " (Procedure Steps 132–143)")
     graph.discard(cleanup_waste, "1× AMPure supernatant removed")
@@ -231,7 +254,7 @@ def _local_graph(d, final, primers):
             limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING)
     graph.sequence(library, plan)
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "amplified",
-                     "library_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
+                     "mix_pcr", "pcr_water", "split_pcr", "library_pcr", "library_pcr_second", "pool_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
                      "size_beads", "library_library", "large_fragments", "small_fragments",
                      "dual_size_selection"))
     graph.declare_reviewed_scope(reviewed, source)

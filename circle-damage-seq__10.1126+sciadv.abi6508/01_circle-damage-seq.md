@@ -19,7 +19,11 @@ Source scope: 🟢 published main article PMC8324051, Methods text139–185, inc
 5'-phos-GATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCTACACGACGCTCTTCCGATC*C-3'
 ```
 
-The5′ phosphate, internal deoxyuridine and final phosphorothioate bond are retained. The printed right arm has `ACACTCTTTCCT`, differing from a canonical `ACACTCTTTCCCT` sequence; the original PDF confirms this printing. Neither replacing it with the canonical adapter nor declaring a publication error is justified by the selected scope. Complete folding, ligation and USER product geometry remains unassembled.
+The5′ phosphate, internal deoxyuridine and final phosphorothioate bond are retained. The printed right arm has `ACACTCTTTCCT`, differing from a canonical `ACACTCTTTCCCT` sequence; the original PDF confirms this printing. Neither replacing it with the canonical adapter nor declaring a publication error is justified by the selected scope. 🟡 The graph distinguishes blunt intramolecular duplex closure from the
+later adapter ligation. The latter shows the local dA:dT pair for the
+printed T-ended adapter. The C-ended variant remains in the input
+inventory. Its pairing and fate, complete folding and sealed junctions,
+and USER product geometry remain open.
 
 🟢 PCR lists25µllibrary+25µlQ5+2.5µli5+2.5µli7 but calls this50µl; listed sum55µl is a second apparent source volume discrepancy. Initial98°C30s,12cycles98°C10s/65°C75s,65°C5min;1×AMPure50µl/elute20µl. Qubit3/Bioanalyzer/KAPAlibraryquantification are distinct analytical QC allocations. HiSeq2500PE150 is acquisition; later2×80 hard clipping/divergent alignments are computational. Their selected cut interpretation is not an assertion of universal perfect lesion specificity.
 

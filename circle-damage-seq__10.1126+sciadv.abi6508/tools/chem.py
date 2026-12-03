@@ -31,6 +31,27 @@ def adapter_inventory():
         sc.strand(name,[Segment(name,seq,note='Published internal deoxyU; phosphorothioate bond before final nucleotide; full folding unassembled')],mod5='P')
     return sc
 
+def adapter_end_geometry():
+    terminal = adapter_sequences()[0][-1]
+    ready = Scene()
+    ready.strand('A-tailed DNA', [Segment('lesion-opened fragment', '[DNA]', placeholder=True),
+                                  Segment('fragment dA', 'A')], mod3='OH')
+    ready.anneal('printed T-ended adapter',
+                 [Segment('adapter flank', '[printed adapter flank]', placeholder=True),
+                  Segment('adapter dT', terminal, note='Source phosphorothioate bond before dT')],
+                 to='A-tailed DNA', pair=('adapter dT', 'fragment dA'), mod5='P')
+    ready.ligation_end('A-tailed DNA', 'fragment dA', kind='cohesive',
+                       polarity='3-prime', owner='substrate')
+    ready.ligation_end('printed T-ended adapter', 'adapter dT', kind='cohesive',
+                       polarity='3-prime')
+    return AdapterLigationGeometry.known(
+        'cohesive', ready, adapter_inventory(),
+        statement='The Methods print both terminal variants. The local view pairs '
+                  'the reported dA tail with the printed T variant. The C variant '
+                  'remains in the input inventory with pairing and fate open.',
+    )
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
@@ -46,8 +67,14 @@ def protocol_graph():
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=adapter_inventory() if key=='adapter' else None,chemical_state=adapter_orderings() if key=='adapter' else None);inputs.append((o,R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
+        if kind==S.CIRCULARIZATION:
+            kw['geometry'] = CircularizationGeometry.known(
+                'double-strand intramolecular ligation',
+                statement='The CPD workflow closes blunt, end-repaired double-stranded '
+                          'fragments with T4 DNA ligase before linear-DNA digestion. '
+                          'Genomic endpoints and molecule-specific closure remain open.',
+            )
+        if kind==S.LIGATION:kw['geometry']=adapter_end_geometry()
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):

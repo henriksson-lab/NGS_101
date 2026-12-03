@@ -2,9 +2,9 @@
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       duplex_rows, feature, revcomp)
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            Disposition, StepKind, Terminal)
 
 
 TITLE = "CELLO-seq — long-UMI single-cell long-read RNA-seq"
@@ -25,7 +25,8 @@ CAVEAT = ("This page represents the defining 2022 CELLO-seq protocol and its 22-
           "the nick between the bottom-splint 3′ T15 and the cDNA 5′ phosphate is not described, "
           "so the drawn junction is a model interpretation. The CELLO-seq PCR primers are named "
           "only as 'forward and reverse PCR primers'; the Nextera R1/R2 pair matching the TSO "
-          "and bottom-splint handles is inferred.")
+          "and bottom-splint handles is inferred. The representative first copy "
+          "uses the complement of the first TSO riboguanosine at the NexteR1 3′ end.")
 
 NEXTERA_R1 = "CGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
 NEXTERA_R2 = "GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
@@ -46,9 +47,7 @@ CELL = feature("cello_cell_barcode", "cell_barcode", "whitelist",
 UMI = feature("cello_umi", "umi", "random",
               note="original 22-nt NRY repeat design")
 
-FINAL_LIBRARY = Construct([
-    Segment("proprietary motor-loaded ONT adapter", "[motor adapter]", "r2",
-            placeholder=True, inferred=True),
+LIGATED_CDNA = Construct([
     Segment("Nextera R2 priming site", NEXTERA_R2, "r2"),
     Segment("cell barcode 1 representative", BARCODE_1, "cbc", feature=CELL),
     Segment("barcode/UMI boundary", SPLINT_CONSTANT),
@@ -58,12 +57,34 @@ FINAL_LIBRARY = Construct([
     Segment("oligo(dT) handle", DT_HANDLE),
     Segment("oligo(dT)-derived tract", DT_TRACT, placeholder=True),
     Segment("full-length cDNA", "X" * 42, placeholder=True),
-    Segment("template-switch / Nextera R1 site reverse complement",
-            revcomp(TSO_DNA), "tso"),
+    Segment("first copied TSO riboguanosine", "C", "tso", inferred=True),
+    Segment("template-switch handle complement", revcomp(TSO_DNA), "tso"),
+], name="Representative ligated CELLO-seq first strand")
+R1_PRIMER = Construct([Segment("NexteR1", NEXTERA_R1)], name="NexteR1")
+R2_PRIMER = Construct([Segment("NexteR2", NEXTERA_R2)], name="NexteR2")
+FIRST_COPY = PrimerExtension(
+    LIGATED_CDNA, R1_PRIMER, len(NEXTERA_R1),
+    "INFERRED: NexteR1 pairs when one copied TSO riboguanosine supplies its terminal base partner.",
+)
+PCR_DUPLEX = FIRST_COPY.product("Representative completed CELLO-seq duplex")
+FAMILY_PCR = PCRGeometry.exact(
+    PCR_DUPLEX, PCRPrimer("NexteR1", NEXTERA_R1, anneal_nt=len(NEXTERA_R1)),
+    PCRPrimer("NexteR2", NEXTERA_R2, anneal_nt=len(NEXTERA_R2)),
+    statement="INFERRED pair from Supplementary Table 5. The first NexteR1 copy creates the "
+              "paired NexteR2 site. Both inward sites are checked on that derived duplex.",
+)
+AMP = PrimerExtension(
+    PCR_DUPLEX, R2_PRIMER, len(NEXTERA_R2), "INFERRED reciprocal NexteR2 copy",
+).product("Representative CELLO-seq PCR amplicon")
+FINAL_LIBRARY = Construct([
+    Segment("proprietary motor-loaded ONT adapter", "[motor adapter]", "r2",
+            placeholder=True, inferred=True),
+    *AMP,
 ], name="ONT-adapted original CELLO-seq cDNA")
-FINAL_CAPTION = ("Original CELLO-seq identifier end, with the exact idx1 splint member and "
-                 "22-nt NRY UMI, joined to full-length cDNA. Only the terminal ONT motor "
-                 "adapter is inferred because its bases are proprietary.")
+
+FINAL_CAPTION = ("INFERRED representative amplicon with the printed idx1 barcode and "
+                 "22-nt NRY UMI. The modeled NexteR1 and NexteR2 products retain both "
+                 "identifiers. The ONT motor adapter is symbolic.")
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 SEQUENCING_ENDING = ("There is no synthesis sequencing primer. The ONT motor meters the "
@@ -136,18 +157,9 @@ def splint_scene() -> Scene:
 
 
 def _ligated_scene() -> Scene:
-    parts = [Segment("Nextera R2 tail", NEXTERA_R2, "r2"),
-             Segment("idx1 cell barcode", BARCODE_1, "cbc", feature=CELL),
-             Segment("barcode/UMI boundary", SPLINT_CONSTANT),
-             Segment("22-nt NRY UMI", UMI_PATTERN, "umi", placeholder=True, feature=UMI),
-             Segment("splint-derived junction", revcomp(TOP_SPLINT)),
-             Segment("terminal dT15", "T" * 15),
-             Segment("phosphorylated oligo(dT) and full-length cDNA", "X" * 40,
-                     placeholder=True),
-             Segment("template-switch end", revcomp(TSO_DNA), "tso")]
-    sc = Scene(); sc.strand("ligated cDNA", parts, label="identifier-ligated full-length cDNA")
-    sc.junction("ligated cDNA", "terminal dT15",
-                "phosphorylated oligo(dT) and full-length cDNA", "HiFi Taq ligation")
+    sc = Scene()
+    sc.strand("ligated cDNA", list(LIGATED_CDNA), label="INFERRED representative ligated cDNA")
+    sc.junction("ligated cDNA", "splint terminal dT15", "oligo(dT) handle", "HiFi Taq ligation")
     sc.labels("ligated cDNA")
     return sc
 
@@ -164,16 +176,18 @@ def workflow() -> Workflow:
                       geometry, _ligated_scene().rows(),
                       name="Cell- and molecule-indexed cDNA",
                       note="Splints are pre-annealed (95 °C, 1 °C steps to 4 °C); HiFi Taq ligase with NAD+ ligates at 55 °C 1 h. INFERRED junction: the bottom-splint 3′ T15 is drawn joined to the phosphorylated oligo(dT)-derived cDNA end; the nick template is not described. Proteinase K, pooling and 0.5× AMPure XP clean-up follow.")
-    wf.react("PCR-amplify deliberately to create UMI families",
-             _ligated_scene().rows(), name="Duplicate family for consensus correction",
-             note="KAPA HiFi Uracil+ with betaine and ET SSB; cycle number from a proxy qPCR (25–29 cycles, 10 min extension), then 0.5× AMPure XP. INFERRED primers: the Methods say only forward and reverse PCR primers; the Nextera R1 and R2 sites flank the molecule. High duplicate depth is intentional.")
+    wf.react("INFERRED — check the first NexteR1 copy", FIRST_COPY.rows(),
+             name="NexteR1 annealed to the ligated first strand", note=FIRST_COPY.statement)
+    wf.pcr("PCR-amplify deliberately to create UMI families", FAMILY_PCR,
+           duplex_rows(AMP, label="Duplicate family for consensus correction"),
+           note="A separate proxy qPCR guides production cycling. Amplicons are bead-purified.")
     proprietary = AdapterLigationGeometry.unavailable(
         "200 fmol prepared with ONT Ligation Sequencing Kit SQK-LSK109 (hiPSC, 2-cell blastomeres) or SQK-LSK110 (mESC) and run on MinION R9.4.1; the kit's motor-adapter end sequence and overhang geometry are proprietary and the kit guide was not read.")
     wf.ligate_adapter("Attach the ONT motor adapter", proprietary,
                       duplex_rows(FINAL_LIBRARY, label="ONT library",
                                   unpaired=("proprietary motor-loaded ONT adapter'",)),
                       name="ONT-adapted CELLO-seq library",
-                      note="Only the proprietary terminal adapter remains inferred; the internal CELLO-seq oligos are source-exact.")
+                      note="Table S5 supplies the oligos. Primer assignment, the splint junction and ONT adapter geometry remain inferred or open.")
     return wf
 
 
@@ -205,7 +219,7 @@ def protocol_graph() -> ProtocolGraph:
     ligase = graph.input("hifi_ligase", "HiFi Taq DNA ligase",
                          MaterialKind.CATALYST)
     ligated = graph.product("identifier_ligated_cdna", "cell- and molecule-indexed full-length cDNA",
-                            MaterialKind.MOLECULAR, state=_ligated_scene())
+                            MaterialKind.MOLECULAR, state=LIGATED_CDNA)
     geometry = AdapterLigationGeometry.known(
         "splinted", splint_scene(),
         statement="Supplementary Table 5 prints both splint strands, the idx1 barcode, 22-nt NRY UMI, inverted-dT block and terminal T15; the nick template joining the T15 3′ end to the cDNA 5′ phosphate is not described in the Methods (model interpretation of Fig. 1A).")
@@ -215,19 +229,59 @@ def protocol_graph() -> ProtocolGraph:
                  (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
     primer_note = source + " (Methods name only 'forward and reverse PCR primers'; Nextera R1/R2 from Table S5 inferred from the TSO and bottom-splint handles)"
     r1 = graph.input("nextera_r1", "Nextera R1 PCR primer (inferred identity)",
-                     MaterialKind.OLIGO, inferred=True, source=primer_note)
+                     MaterialKind.OLIGO, state=R1_PRIMER, inferred=True, source=primer_note)
     r2 = graph.input("nextera_r2", "Nextera R2 PCR primer (inferred identity)",
-                     MaterialKind.OLIGO, inferred=True, source=primer_note)
+                     MaterialKind.OLIGO, state=R2_PRIMER, inferred=True, source=primer_note)
+    proteinase = graph.input("proteinase_k", "Proteinase K for post-ligation digestion", MaterialKind.CATALYST)
+    digested = graph.product("post_proteinase_cdna", "Proteinase K-treated ligation preparation",
+                             MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+    graph.react("post_ligation_proteinase", "Digest residual protein before pooling",
+                StepKind.DEPROTEINIZATION, ((ligated, InputRole.TEMPLATE),
+                                          (proteinase, InputRole.CATALYST)), (digested,))
+    other_cells = graph.input("other_cell_products", "Other independently ligated cell preparations",
+                              MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_ligations", "Pooled barcoded cDNA",
+                           MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+    graph.react("pool_cdna", "Pool individual barcoded cDNA preparations", StepKind.POOL,
+                ((digested, InputRole.TEMPLATE), (other_cells, InputRole.TEMPLATE)), (pooled,))
+    beads = graph.input("pool_cleanup_beads", "Post-ligation AMPure XP", MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_ligations", "Purified pooled cDNA", MaterialKind.MOLECULAR,
+                            state=LIGATED_CDNA)
+    waste = graph.product("pool_cleanup_waste", "Removed ligation cleanup fraction", MaterialKind.WASTE)
+    graph.react("pool_cleanup", "Purify pooled ligations", StepKind.CLEANUP,
+                ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (cleaned, waste))
+    graph.discard(waste, "Removed during bead purification.")
+    qc_input = graph.product("proxy_qpcr_input", "0.75 µL proxy qPCR aliquot",
+                             MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+    production = graph.product("family_pcr_input", "Retained production preparation",
+                               MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+    graph.react("allocate_pcr", "Separate the proxy qPCR aliquot from production",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (production, qc_input))
     polymerase = graph.input("pcr_polymerase", "KAPA HiFi Uracil+ hot-start polymerase",
                              MaterialKind.CATALYST)
-    families = graph.product("umi_families", "deliberately amplified UMI duplicate families",
-                             MaterialKind.MOLECULAR, state=_ligated_scene())
+    dye = graph.input("evagreen", "EvaGreen for proxy qPCR", MaterialKind.CONDITION)
+    qc = graph.product("proxy_qpcr", "Analytical proxy qPCR product", MaterialKind.QC,
+                       state=AMP)
+    graph.react("proxy_qpcr_assay", "Use proxy qPCR to guide production cycling",
+                StepKind.PCR, ((qc_input, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                               (r2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                               (dye, InputRole.CONDITION)), (qc,), geometry=FAMILY_PCR)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical aliquot stays separate."))
+    families = graph.product("umi_families", "Amplified UMI duplicate families",
+                             MaterialKind.MOLECULAR, state=AMP)
     graph.react("family_pcr", "PCR-amplify to create UMI families for consensus correction",
                 StepKind.PCR,
-                ((ligated, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                ((production, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
                  (r2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (families,), geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="The ligated cDNA is drawn as a scene; the two source-printed Nextera primer sites flank it."))
+                (families,), geometry=FAMILY_PCR)
+    pcr_beads = graph.input("pcr_cleanup_beads", "Post-PCR AMPure XP", MaterialKind.SELECTION)
+    cleaned_families = graph.product("cleaned_umi_families", "Purified UMI duplicate families",
+                                     MaterialKind.MOLECULAR, state=AMP)
+    pcr_waste = graph.product("pcr_cleanup_waste", "Removed PCR cleanup fraction", MaterialKind.WASTE)
+    graph.react("pcr_cleanup", "Purify PCR amplicons before ONT preparation", StepKind.CLEANUP,
+                ((families, InputRole.TEMPLATE), (pcr_beads, InputRole.SELECTION)),
+                (cleaned_families, pcr_waste))
+    graph.discard(pcr_waste, "Removed during bead purification.")
     ont = graph.input("ont_adapter", "motor-loaded Oxford Nanopore ligation adapter",
                       MaterialKind.ADAPTER, inferred=True,
                       source=source + " (motor-adapter bases and end geometry are proprietary)")
@@ -236,7 +290,7 @@ def protocol_graph() -> ProtocolGraph:
                             source=source + " (terminal ONT motor adapter is proprietary)")
     graph.react("ont_ligation", "Attach the Oxford Nanopore motor adapter",
                 StepKind.LIGATION,
-                ((families, InputRole.TEMPLATE), (ont, InputRole.STRUCTURAL),
+                ((cleaned_families, InputRole.TEMPLATE), (ont, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (library,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The defining paper identifies the ONT ligation kit, but its motor-adapter bases and overhang geometry are proprietary."))
@@ -248,5 +302,8 @@ def protocol_graph() -> ProtocolGraph:
         "rna", "dt_primer", "reverse_transcriptase", "reverse_transcription",
         "tso", "template_switch", "identifier_splint", "hifi_ligase",
         "identifier_ligation", "nextera_r1", "nextera_r2", "pcr_polymerase",
-        "family_pcr", "ont_adapter", "ont_ligation", "library"), source)
+        "proteinase_k", "post_ligation_proteinase", "other_cell_products", "pool_cdna",
+        "pool_cleanup_beads", "pool_cleanup", "allocate_pcr", "evagreen",
+        "proxy_qpcr_assay", "family_pcr", "pcr_cleanup_beads", "pcr_cleanup",
+        "ont_adapter", "ont_ligation", "library"), source)
     return graph.require_publishable()

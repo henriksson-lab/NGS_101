@@ -183,15 +183,22 @@ def _chia_graph(spec):
     reviewed = ["chromatin", "restriction_enzyme", "digest", "sonication", "release",
                 "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",
                 "amplify"]
-    recovered = graph.product("recovered", "pooled, purified barcoded DNA copies",
-                              MaterialKind.MOLECULAR,
-                              state=grouped_fragments("recovered independent copies", copied=True))
-    recovery = graph.input("gem_recovery", "GEM breakup and DNA purification reagents",
+    recovery = graph.input("gem_recovery", "Source GEM release conditions",
                            MaterialKind.CONDITION)
-    graph.react("recover", "Release barcoded amplicons from all GEMs and purify DNA",
-                StepKind.MAGIC,
-                ((copied, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (recovered,),
-                reason="Supplementary Methods p. 6 states release and purification but the kit-era recovery mechanism and exact termini are not resolved in this bounded review. Copies remain separate molecules; collision filtering occurs after sequencing.")
+    released = graph.product("gem_released", "Pooled barcoded copies released from the GEMs",
+                             MaterialKind.MOLECULAR, state=copied.state)
+    graph.react("recover", "Release barcoded DNA from the GEMs", StepKind.EXTRACTION,
+                ((copied, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (released,))
+    purification = graph.input("gem_purification", "Source post-release DNA purification",
+                               MaterialKind.CONDITION)
+    recovered = graph.product("recovered", "Purified pool of independent barcoded DNA copies",
+                              MaterialKind.MOLECULAR, state=released.state)
+    excluded = graph.product("recovery_excluded", "Post-release purification residue",
+                             MaterialKind.WASTE)
+    graph.react("recover_cleanup", "Purify released barcoded DNA", StepKind.CLEANUP,
+                ((released, InputRole.TEMPLATE), (purification, InputRole.CONDITION)),
+                (recovered, excluded))
+    graph.discard(excluded, "Material outside the retained DNA purification fraction; composition open.")
     end_reagents = graph.input("end_repair_reagents", "commercial end-repair reagents",
                                MaterialKind.CATALYST)
     repaired = graph.product("repaired", "end-repaired barcoded DNA", MaterialKind.MOLECULAR,
@@ -207,10 +214,20 @@ def _chia_graph(spec):
     ligase = graph.input("multiplex_ligase", "commercial adapter-ligation reagents", MaterialKind.CATALYST)
     ligated = graph.product("ligated", "adapter-ligated barcoded DNA", MaterialKind.MOLECULAR,
                             state=molecule("ligated copies", (role("one genomic copy bearing barcode and commercial adapter; exact junction unresolved"),)))
-    graph.react("adapter_ligation", "Ligate library adapter to independent DNA copies", StepKind.LIGATION,
+    ready = Scene()
+    ready.strand("barcoded copy", [role("independent barcoded DNA"), Segment("dA", "A")])
+    ready.anneal("PN-120262 adapter", [role("commercial adapter body"),
+                                      Segment("inferred dT", "T", inferred=True)],
+                 to="barcoded copy", pair=("inferred dT", "dA"),
+                 label="INFERRED complementary ligating end")
+    ready.ligation_end("barcoded copy", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("PN-120262 adapter", "inferred dT", kind="cohesive", polarity="3-prime")
+    graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
+                StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-                (ligated,), geometry=AdapterLigationGeometry.unavailable(
-                    "PN-120262 ligation is stated in Supplementary Methods p. 6. Exact adapter termini and junction are unresolved here; the historical vendor original is a deferred follow-up. This is library-adapter ligation, not proximity ligation."))
+                (ligated,), geometry=AdapterLigationGeometry.known(
+                    "cohesive", ready, statement="Supplementary Methods identifies A-tailing followed "
+                    "by PN-120262 ligation. This is a representative complementary end; stock details remain open."))
     amplified = _finish_pcr(graph, ligated, spec, "library", reviewed,
                             "INFERRED — Sample Index PCR; compatible final arms shown")
     size_condition = graph.input("size_condition", "post-PCR size selection around 600 bp", MaterialKind.SELECTION)
@@ -225,7 +242,8 @@ def _chia_graph(spec):
                                             primers=tuple(spec.SEQ_PRIMERS),
                                             read_lengths=spec.READ_LENGTHS,
                                             read_uses={"Read 1": "extract_then_include", "Read 2": "undetermined"}))
-    reviewed.extend(("gem_recovery", "recover", "end_repair_reagents", "end_repair",
+    reviewed.extend(("gem_recovery", "recover", "gem_purification", "recover_cleanup",
+                     "end_repair_reagents", "end_repair",
                      "tail_reagents", "a_tail", "multiplex_adapter", "multiplex_ligase",
                      "adapter_ligation", "size_condition", "size_select", "selected"))
     graph.declare_reviewed_scope(reviewed, source)

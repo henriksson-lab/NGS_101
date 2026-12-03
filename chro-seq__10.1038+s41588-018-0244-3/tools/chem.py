@@ -1,7 +1,7 @@
 """Source-owned ChRO-seq route; leChRO and adapter variants are explicit boundaries."""
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct
+from chemdraw import Construct, Scene
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -67,6 +67,27 @@ def _capture_release(graph, prefix, template):
     return released
 
 
+def rna_adapter_end_geometry(end):
+    """Regional acceptor and donor roles for the inherited RNA ligations."""
+    adapter_is_donor = end == "3′"
+    scene = Scene()
+    scene.strand("nascent RNA", [role("captured run-on RNA")],
+                 mod3="OH" if adapter_is_donor else "",
+                 mod5="" if adapter_is_donor else "phosphate")
+    scene.strand("adapter", [role("study adapter body")],
+                 mod5="inferred phosphate" if adapter_is_donor else "",
+                 mod3="" if adapter_is_donor else "inferred OH")
+    scene.ligation_end("nascent RNA", "captured run-on RNA", kind="single-strand",
+                       polarity="3-prime" if adapter_is_donor else "5-prime", owner="substrate")
+    scene.ligation_end("adapter", "study adapter body", kind="single-strand",
+                       polarity="5-prime" if adapter_is_donor else "3-prime")
+    return AdapterLigationGeometry.known(
+        "single-strand", scene,
+        statement="Regional end roles follow the captured RNA and cited ligation route. "
+                  "Study adapter identities and their exact modifications remain open.",
+    )
+
+
 def protocol_graph():
     source = "Chu et al.2018, original Methods chromatin isolation and ChRO library preparation; doi:10.1038/s41588-018-0244-3"
     graph = ProtocolGraph("ChRO-seq", authority=source)
@@ -109,7 +130,7 @@ def protocol_graph():
                             state=_state("3′-adapted RNA", "nascent RNA with internal biotin near run-on 3′ end", "3′ RNA adapter"))
     graph.react("ligate3", "Ligate the 3′ RNA adapter", StepKind.LIGATION,
                 ((first, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-                (ligated3,), geometry=AdapterLigationGeometry.unavailable("Study-specific adapter variant and exact source end geometry remain under review; predecessor Table1 is not assigned unchanged."))
+                (ligated3,), geometry=rna_adapter_end_geometry("3′"))
     second = _capture_release(graph, "second", ligated3)
     rpph = graph.input("rpph", "RppH, source M0356S", MaterialKind.CATALYST)
     decapped = graph.product("decapped", "5′-decapped RNA pool", MaterialKind.MOLECULAR, state=second.state)
@@ -131,7 +152,7 @@ def protocol_graph():
                             state=_state("doubly adapted RNA", "5′ RNA adapter", "biotin-containing nascent RNA", "3′ RNA adapter"))
     graph.react("ligate5", "Ligate the 5′ RNA adapter", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
-                (ligated5,), geometry=AdapterLigationGeometry.unavailable("Study-specific 5′-adapter variant remains under review."))
+                (ligated5,), geometry=rna_adapter_end_geometry("5′"))
     third = _capture_release(graph, "third", ligated5)
     rt_primer = graph.input("rt_primer", "study adapter-complementary RT primer", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "reverse transcription reagent, source 18080-044", MaterialKind.CATALYST)
@@ -146,7 +167,7 @@ def protocol_graph():
     graph.react("library_pcr", "Amplify to an Illumina-compatible library", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (final,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY, reason="Exact study primer variants and initial cDNA geometry remain unresolved."))
+                geometry=PCRGeometry.unavailable(cdna.state, reason="The incoming cDNA carries both adapter-derived handles; exact study primers and their pairing remain open."))
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

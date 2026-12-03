@@ -22,4 +22,16 @@ PublishedSI controls this preparation: dATP37°C tailing,95°C5min initial denat
 
 ## Boundaries and lineage
 
-PublishedSI PartC explicitly invokes Rhee/Pugh2012 detailedChIP-exo (reference1), while the main also cites original2011ChIP-exo; exact detailed-version scope remains a component ancestry target, not proven complete2011recipe equality. PartE explicitly derives initial library preparation from iCLIP2010 (reference2): ssDNA self-circularization/cut-oligo strategy only, **no RNA or RT substrate inherited**. Full genomic adapter/circle/cut/PCR/read geometry and directly cited historical originals remain unreviewed. Private incomplete graph, no full-source or accepted missing-information audit.
+PublishedSI PartC explicitly invokes Rhee/Pugh2012 detailedChIP-exo (reference1), while the main also cites original2011ChIP-exo; exact detailed-version scope remains a component ancestry target, not proven complete2011recipe equality. PartE explicitly derives initial library preparation from iCLIP2010 (reference2): ssDNA self-circularization/cut-oligo strategy only, **no RNA or RT substrate inherited**. Native genomic ends, alternative occupied molecules, exact read geometry and the directly cited historical originals remain open. Private incomplete graph, no full-source or accepted missing-information audit.
+
+## Representative closure, cleavage and first PCR copy
+
+🟡 The regional model follows the U-derived strand of one filled adapter-bearing
+fragment. Its copied 5′ adapter overhang retains the five-base UMI and fixed
+anchor. CircLigase joins the selected strand's ends. The printed cut oligo pairs
+to a window spanning the complete BamHI site. Cleavage rotates the entire
+selected circular strand into the PCR precursor without dropping sequence or
+the UMI. The derived first B01 copy uses a 22-base footprint, including an
+inferred retained dA. The reciprocal universal primer uses a 19-base footprint.
+The checks apply to this representative species. Exact genomic ends, other
+occupancy classes and the acquired read geometry remain open.

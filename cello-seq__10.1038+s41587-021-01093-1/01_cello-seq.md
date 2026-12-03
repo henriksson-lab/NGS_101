@@ -24,3 +24,16 @@
 - 🟡 Ligation geometry: the Methods say only that the annealed splint is ligated to first-strand cDNA, and Fig. 1A draws it at the 5′-phosphorylated oligo(dT) end. The bottom splint ends in the full oligo(dT) handle plus `T15` and the top splint is the handle's reverse complement plus an M13-like arm with a 3′ inverted dT; which strand templates the nick between the bottom-splint 3′ end and the cDNA 5′ phosphate is not described. The drawn junction is a model interpretation.
 - 🟡 PCR primers: the Methods name only "forward and reverse PCR primers (IDT)" with "All oligo sequences ... in Table S5"; the NexteR1/NexteR2 pair matching the TSO and bottom-splint handles is inferred.
 - Deferred: Springer Supplementary Information PDF (image-only), ONT SQK-LSK109/LSK110 guides (end-prep/dA-tailing and adapter geometry), the 2025 Nature Protocols detailed procedure beyond the version boundary.
+
+
+🟡 In the representative PCR path, the inferred NexteR1 primer uses
+its terminal G to pair with the C at the first copied TSO
+riboguanosine. Its first extension creates the complementary NexteR2
+site. The model checks both inward sites on the resulting duplex and
+tracks the intact idx1 barcode and patterned UMI into the representative
+amplicon. The Methods identify the primer roles, while Supplementary
+Table 5 supplies the candidate sequences. The graph routes the purified
+ligation pool into separate proxy qPCR and production aliquots, then
+follows the production amplicon through cleanup to ONT preparation.
+The native primer assignment, splint nick template, and ONT motor-adapter
+geometry remain unresolved.

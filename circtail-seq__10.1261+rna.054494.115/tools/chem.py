@@ -11,7 +11,7 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), catalyst_stock=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), catalyst_stock=None, state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION, S.CIRCULARIZATION}
     stock = catalyst_stock or g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -20,19 +20,22 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.CIRCULARIZATION:
-        kwargs['geometry'] = CircularizationGeometry.unavailable('Source RNA substrates and closure end geometry unassembled; no source absence claim.')
+        kwargs['geometry'] = CircularizationGeometry.known(
+            'single-strand intramolecular ligation',
+            statement='Representative RNA circles join the transcript 3′ and 5′ ends in the T4 RNA ligase reaction. '
+                      'Native termini and the composition of the reaction mixture remain open.')
     if kind == S.LIGATION:
         kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
@@ -63,7 +66,7 @@ def primer_scenes(gene,replicate):
     return rev,fwd
 
 def aliquot(g,key,x,used,rest):
-    a=g.product(key+'_used',used,K.MOLECULAR);b=g.product(key+'_rest',rest,K.MOLECULAR)
+    a=g.product(key+'_used',used,K.MOLECULAR,state=x.state);b=g.product(key+'_rest',rest,K.MOLECULAR,state=x.state)
     g.react(key,'Physicalsourcealiquot;remainderallocationunassigned',S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,'Unusedsourcefraction,notchemicalwaste'));return a
 
 def protocol_graph_for(gene='co1',replicate='a'):
@@ -76,12 +79,13 @@ def protocol_graph_for(gene='co1',replicate='a'):
     primers=[]
     for target,bases in RT.items():
         sc=Scene();sc.strand(target,[Segment('SourceRTprimer',bases)]);primers.append(g.input('rt_'+target,'Published'+target+'cDNAprimer;allgene-specificprimerssourcepoolmembershipbeyondTableS1unassigned',K.OLIGO,state=sc))
-    x=op(g,'rt',x,'EpiscriptRTwithgene-specificprimerpool;sourceconditionsbeyondnamedRTunreviewed',S.REVERSE_TRANSCRIPTION,reagent='Episcript/sourceRTbuffer;2pmoleachprimer',structural=tuple(primers),product='cDNAcopiesfromRNAcirclejunctionsandotherphysicaltemplatesplusRNA/primers/reagents')
+    x=op(g,'rt',x,'EpiscriptRTwithgene-specificprimerpool;sourceconditionsbeyondnamedRTunreviewed',S.REVERSE_TRANSCRIPTION,reagent='Episcript/sourceRTbuffer;2pmoleachprimer',structural=tuple(primers),product='cDNAcopiesfromRNAcirclejunctionsandotherphysicaltemplatesplusRNA/primers/reagents',
+         state=scene('Representative circle-derived cDNA', '[gene 3′ region and tail / gene 5′ region]'))
     x=aliquot(g,'production_input',x,'SourcecDNAproductioninput;0.25ulperstatedreaction/scalingto100ulunassigned','Remaining20ulRTpreparationafteroptimization/productionallocations;exactvolumenotassigned')
     fp=g.input('fwd','Published'+gene+'3primefwd'+replicate+'indexedprimer',K.OLIGO,state=fwd);rp=g.input('rev','Published'+gene+'5primereverseprimer',K.OLIGO,state=rev)
-    aliquots=tuple(g.product('reaction_'+str(i),'One20ulaliquotofsource100ulproductionPCR',K.MOLECULAR) for i in range(5))
+    aliquots=tuple(g.product('reaction_'+str(i),'One20ulaliquotofsource100ulproductionPCR',K.MOLECULAR,state=x.state) for i in range(5))
     c=g.input('pcr_mix','SourceKAPA2GRobust/buffer/weighted8mMdGTP,dCTP/12mMdTTP,dATP;whetherprintedstockorfinalunassigned',K.CATALYST)
-    mix=g.product('production_mix','Source100ulPCRmastermixwithtemplateandpairedprimers',K.MOLECULAR)
+    mix=g.product('production_mix','Source100ulPCRmastermixwithtemplateandpairedprimers',K.MOLECULAR,state=x.state)
     g.react('assemble_pcr','SourceproductionPCRassembly',S.GENERIC,((x,R.TEMPLATE),(fp,R.STRUCTURAL),(rp,R.STRUCTURAL),(c,R.CATALYST)),(mix,))
     g.react('split_reactions','SupplementMethod12divides100ulinto20ulaliquots',S.SPLIT,((mix,R.TEMPLATE),),aliquots)
     products=[]

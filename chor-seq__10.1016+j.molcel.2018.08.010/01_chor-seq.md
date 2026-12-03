@@ -17,3 +17,9 @@
 ## Separate direct-biotin alternative
 
 🟢 Main395/SI1FigS1G/H also reports biotin-dUTPlabelling withoutDrosophilaspike-in. This route performs streptavidinpull-down onchromatin afterChIPelution andbeforede-crosslinking, usesblockedbeadpreclear/nonblockedT1capture andthen2ngNEBNextUltra librarypreparation. It is a distinctbranch of thisdefiningmethod, not a substitute for the selectedEdU/indexpool-beforeclick/qChORroute and not counted separately. SourceH3K27me3timing/parentalChIP/inputcomparators also stayseparate. DirectlylinkedhistoneChIP/clickchemistry/vendororiginals remainordinaryunread withinthis2-originalpass. No complete reaction/source/absenceaudit.
+
+🟡 The graph shows end repair and dA-tailing as two activities of the same
+HyperPrep reaction. The ligation view checks a representative dA:dT pair
+with the adapter dT marked inferred. The bound indexed-DNA view follows
+the washed beads into PCR. The exact Pentabase adapter structure and
+PCR primer sites remain open.

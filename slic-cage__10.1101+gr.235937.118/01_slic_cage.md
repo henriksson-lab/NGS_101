@@ -17,3 +17,9 @@ The source explicitly follows Murata2014 nAnT-iCAGE for RT/cap-trapping/library 
 🟡 The selected-cut reference accepts caller-supplied DNA and explicit internal cut coordinates, preserves every fragment and is inferred by default. It predicts neither recognition/offsets nor complete carrier depletion, target survival, yield or short-fragment partition. New PCR molecules remain distinct from original templates. Source-read filtering does not physically remove DNA.
 
 The three complete TableS6 primer bodies are imported/computed where canonical and source-transcription checked; whole-library binding geometry is not inferred from their names. No source-limitation or missing-sequence conclusion is accepted. The directly cited Murata chapter and full source component geometry remain ordinary deferred work, not invented inaccessible disclosure documents.
+
+🟡 Both carrier digestions retain their DNA mixture through enzyme heat
+inactivation and hand it into bead cleanup. The qPCR and preparative PCR
+views distinguish the whole-library 5′ and 3′ linker targets from the
+carrier-specific 5′ target. The exact landing sequences in the retained
+molecules and the inherited linker assembly remain open.

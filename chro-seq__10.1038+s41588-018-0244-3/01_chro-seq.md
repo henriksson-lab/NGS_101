@@ -99,3 +99,10 @@ scope. An unspecified manufacturer protocol is an unresolved source identity, no
 invented unavailable document. Full supplementary visual/result-table scope and relevant
 linked material still require bounded dispositions and independent original readings.
 No missing-information claim is accepted at this checkpoint.
+
+
+🟡 Both ligation views show the regional donor and acceptor ends. The
+first pairs the RNA 3′ hydroxyl role with the inferred adapter phosphate
+role. The second uses the RNA 5′ phosphate installed by PNK and the
+inferred adapter hydroxyl role. PCR references the resulting incoming
+cDNA. Exact study adapter and primer identities remain open.

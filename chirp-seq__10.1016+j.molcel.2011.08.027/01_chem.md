@@ -11,3 +11,9 @@ The final article's Methods text1143–1275 supports the operational graph. Odd 
 🟡 `ProbeBackbone` retains the ordered DNA/18-carbon arm/biotin relationship, without asserting the chemical identity of the spacer. Neither probe biotin nor its spacer is transferred onto captured chromatinDNA. Separate RNA/protein elutions, DNA dotblot and qPCR validation are not silently substituted for the DNA-sequencing preparation.
 
 The mandatory scraper found12 candidates across the two read text sources; no exact tiling probe sequence is adopted. The actual supplement01.pdf route is blocked by PMC cooldown, and other named supplement targets remain uninspected. This is two-original capped reading, not confirmed missing information. The source checklist and actual URLs are in `ref/MANIFEST.md` and the review record. Seven local behavior/source checks pass; no public finished schematic is claimed.
+
+
+🟡 Each DNA elution records RNase A and RNase H as distinct catalysts.
+The pooled eluate enters the crosslinker-specific treatment, followed by
+aqueous phase transfer and ethanol recovery. The graph keeps these
+physical recovery steps separate from the delegated library construction.

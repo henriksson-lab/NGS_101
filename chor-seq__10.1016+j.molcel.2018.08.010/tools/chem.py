@@ -11,21 +11,18 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+    def clean(self,key,label,extra=(),state=None):
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
-
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 
 AUTHORITY='PublishedPMC6202308main381–399 andpublishedSI1actualFigS1p2/FigS2p3. Two originals; notAMorlater2021recipe.'
 def source_a_end():
@@ -58,9 +55,23 @@ def protocol_graph():
     b.op('reverse_crosslink','Source65C6hdecrosslink',S.THERMAL_TREATMENT,(b.cond('reverse_conditions','Source65C6h'),))
     b.clean('minelute','SourceMinElutePCRDNAPurification')
     b.split('library_input','Source100ngimmunoprecipitatedDNAselectedforindexedlibrary','Actual100ngpurifiedChIPDNA','UntransferredChIPDNAstock, mass/fateunassigned')
-    b.op('end_a','SourceKAPAHyperprepend-repair/A-tail beforeindexedadapterligation',S.MAGIC,(b.stock('kapa_end_preparation','ActualhistoricalKAPAend/A-tailpreparedmolecularstocks, enzymes/NTformulationsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Sourceend-repair/A-tailpositive; local3Aclassretained, fullDNAenddistributions/historicalstockcompositionunassembled.')
-    adapters=g.input('indexed_adapters','Source1.25uMPentabaseIllumina-compatibleindexedadapterstock; wholeordering/indexlength/valueunassembled',K.ADAPTER,chemical_state={'sample_index_feature':feature('chor.sample','sample_index','unknown'),'whole_adapter':'unassembled'})
-    geom=AdapterLigationGeometry('unavailable','unavailable',(source_a_end(),unknown_scene()),'Known sourceA-tailedsubstrate3A retained; fullPentabaseindexedadapterstrands/ends/wholejunctionunassembled, notabsence.')
+    end_prep=b.stock('kapa_end_preparation','Source KAPA HyperPrep end-prep enzyme mix')
+    b.op('repair_ends', 'Repair the purified ChIP DNA ends', S.END_REPAIR, (end_prep,))
+    b.op('end_a', 'Add dA in the same HyperPrep end-prep reaction', S.TAILING,
+         (end_prep,), state=source_a_end(),
+         product='dA-tailed ChIP DNA with other end-prep components retained')
+    index = feature('chor.sample','sample_index','unknown')
+    adapters=g.input('indexed_adapters','Source Pentabase indexed adapter stock',K.ADAPTER,
+                     chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})
+    ready = source_a_end()
+    ready.anneal('indexed adapter end', [Segment('Pentabase adapter body', '[adapter]', placeholder=True),
+                                        Segment('complementary dT', 'T', inferred=True)],
+                 to='top', pair=('complementary dT', 'source3A'),
+                 label='INFERRED complementary ligating end')
+    ready.ligation_end('indexed adapter end','complementary dT',kind='cohesive',polarity='3-prime')
+    geom = AdapterLigationGeometry.known(
+        'cohesive', ready, statement='Representative dA:dT end of the source A-tailing '
+        'and indexed-adapter ligation route. Exact Pentabase adapter geometry remains open.')
     b.op('indexed_ligate','Sourceindexedadapterligation20C60min',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','ActualsourceKAPAligationcatalystcomponent, doseunassigned',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','Source20C60min/1.25uMadapter')),geometry=geom)
     b.clean('postligation','SourceAMPureXPcleanupbeforeqChORpool')
     own=b.split('own_pool_input','ActualselectedT0indexedDNAcontributionforqChORtimecoursepool','SelectedT0indexedDNAaliquot','OtherT0indexedDNAstock, amount/fateunassigned')
@@ -70,13 +81,19 @@ def protocol_graph():
     b.op('click','SourceClickITRT30minonALREADYindexedmixedDNA',S.CHEMICAL_CONVERSION,(b.stock('biotin_teg_azide','Actual.5mMbiotinTEGazidemolecularreactant',K.MOLECULAR,R.STRUCTURAL),b.stock('click_copper','Actual.1mMCuSO4catalyst',K.CATALYST,R.CATALYST),b.cond('click_conditions','Source1xClickITbuffer/.5mMTHPTA/5mMaminoguanidine/10mMsodiumascorbate')),
        product='SourcebiotinTEG-taggedEdUandunreactedDNA/adapter/free-labelpopulations; nativechemicalEdUnotconvertedtoordinaryT')
     b.clean('postclick_size','SourceAMPureXP200–700bpselection/resuspendTE')
-    captured=g.product('t1_bound','SourceT1-retainedindexedEdUDNApreparation',K.MOLECULAR);unbound=g.product('t1_unbound','ActualT1nonretainedfraction',K.MOLECULAR)
+    on_bead = Scene()
+    on_bead.strand('T1-bound indexed DNA', [
+        Segment('indexed adapter region', '[indexed adapter]', placeholder=True, feature=index),
+        Segment('captured DNA', '[biotin-linked EdU DNA]', placeholder=True),
+        Segment('opposite adapter region', '[adapter region]', placeholder=True),
+    ], label='Representative T1-bound PCR precursor')
+    captured=g.product('t1_bound','SourceT1-retainedindexedEdUDNApreparation',K.MOLECULAR,state=on_bead);unbound=g.product('t1_unbound','ActualT1nonretainedfraction',K.MOLECULAR)
     g.react('t1_capture','SourceMyOneT1equilibratedB&W/equalvolume2xB&W,RT30minrotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1_beads','ActualsourceMyOneStreptavidinT1beads',K.SELECTION,R.SELECTION),b.cond('bw_conditions','Source1xB&W5mMTris7.5/.5mMEDTA/1MNaCl/.05percentTween; equalvolume2xstock')),(captured,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'NonretainedDNAisnotcopiedintoselectedlibrarybyassumption.'));b.x=captured
-    b.clean('t1_wash','Source1xB&W4x/TE.05percentTween2x/10mMTrisonce; resuspendactualbeadsinwater')
+    b.clean('t1_wash','Source1xB&W4x/TE.05percentTween2x/10mMTrisonce; resuspendactualbeadsinwater',state=on_bead)
     bulk=g.input('pcr_stock','ActualsourceKAPAHyperprep10–15cyclepreparedPCRstock; fullprimers/NTs/catalystidentitydosesunassembled',K.MOLECULAR)
     e=g.product('pcr_enzyme','SamepreparedPCRenzymecomponent',K.CATALYST);nt=g.product('pcr_nt','SamepreparedPCRnucleotidecomponent',K.MOLECULAR);f=g.product('pcr_forward','Samepreparedsourceforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_reverse','Samepreparedsourcereverseprimercomponent, wholeorderingunassembled',K.OLIGO);buf=g.product('pcr_buffer','SamepreparedPCRbuffer',K.CONDITION)
     g.react('pcr_components','Representactualpreparedstockcomponents, nofreshduplicateadditions',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
-    b.op('onbead_pcr','SourceKAPA10–15cyclesusingACTUALstreptavidinbeadsuspensionastemplate',S.PCR,((e,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholeindexedtemplate/PCRprimersites/products/cyclechoiceunassembled. AmplifiedDNAcopy distinctfromoriginalcovalentbiotinEdUtemplateclasses.'))
+    b.op('onbead_pcr','SourceKAPA10–15cyclesusingACTUALstreptavidinbeadsuspensionastemplate',S.PCR,((e,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='The washed bead suspension supplies the captured indexed DNA. Exact primer landings and occupied products remain open.'))
     sup=g.product('pcr_supernatant','ActualPCRsupernatant retainedaftermagneticbeadseparation; carryover/yieldunassigned',K.MOLECULAR);beads=g.product('pcr_beads','Actualmagneticallyretainedbeadresidue/originaltemplateclasses; laterfateunassigned',K.MOLECULAR)
     g.react('postpcr_magnet','SourcepostPCRmagneticseparation keepsSUPERNATANTforcleanup',S.SPLIT,((b.x,R.TEMPLATE),),(sup,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Retainedbeadresiduenotimplicitlysequenced; originaltemplatefatesnotquantified.'));b.x=sup
     b.clean('final_ampure','SourceAMPureXPcleanuponactualPCRsupernatant')

@@ -30,3 +30,10 @@ Deferred originals and applicability questions:
 
 - Published MOESM2 and other supplementary data remain unread/deferred; metadata selection of MOESM2 replaced before opening with directly cited oligo workbookMOESM4.
 - Cited SPRITE original/tag sources and complete run-specific primer/plate assignments remain ordinary unread originals; no inherited recipe. AssociatedAM and preprint excluded as alternate/superseded authorities.
+
+
+🟡 The graph distinguishes end repair and A-tailing from bead barcoding.
+The selected bead aliquot passes through protein digestion and then
+crosslink reversal. The isolated DNA enters PCR as separate genomic
+and antibody-ID classes. The PCR view identifies the two indexed
+primer roles, with their exact sites and full tag geometry unresolved.

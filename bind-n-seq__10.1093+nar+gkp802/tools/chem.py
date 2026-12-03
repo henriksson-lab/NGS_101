@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -75,17 +76,32 @@ def branch_graph(branch='resin'):
         x=clean('gel_liquid',x,'Transfer source liquid awayfromgel')
         x=clean('ethanol',x,'Source2volumesethanol−80°C20min,pellet/wash500µLethanol/dry/resuspend50µL')
     analytical,production=split(g,'qc_allocate',x,('Source1µLanalyticalreal-timePCRinput','Retained production preparation,analyticaltube notsequencinglibrary'))
-    q=g.product('qpcr_result','SourcequantitativePCRdiagnostic;Pr4-f/Pr3-r/SYBR,notRT',K.QC);qa=g.input('qpcr_supplies','Actual source20ulanalyticalSYBRGreenPCRMasterKit/0.5uMPr4-f/Pr3-r contributions; wholeprimerorders and reagentformulation unassembled',K.MOLECULAR);g.react('qpcr','Sourceanalytical40-cyclethermalprogram+meltingcurve+standardcurve',S.MAGIC,((analytical,R.TEMPLATE),(qa,R.STRUCTURAL)),(q,),reason='Source actual real-time DNA PCR analytical assay; detailed stock/primer/input-product geometry unassembled. This QC tube is not a production library.');g.terminals[q.id]=Terminal(q.id,Disposition.QC,'AnalyticalPCR tube retainedasQC,notpooledassourcelibrary.')
-    f=g.input('pcr_forward','SourcePr4-f wholebodyunreviewed',K.OLIGO);r=g.input('pcr_reverse','SourcePr3-r wholebodyunreviewed',K.OLIGO)
+    f = g.input('pcr_forward', 'Pr4-f primer; full sequence unresolved', K.OLIGO)
+    r = g.input('pcr_reverse', 'Pr3-r primer; full sequence unresolved', K.OLIGO)
+    qa = g.input('qpcr_supplies', 'SYBR Green PCR Master Kit', K.CATALYST)
+    q = g.product('qpcr_result', 'Analytical PCR reaction used to estimate production cycles', K.QC)
+    reference = Scene()
+    reference.strand('QC DNA', [
+        Segment('assayed library fragment', '[recovered barcode-bearing DNA]', placeholder=True)
+    ])
+    g.react('qpcr', 'Quantify the analytical DNA aliquot by real-time PCR', S.PCR,
+            ((analytical, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (qa, R.CATALYST)),
+            (q,), geometry=PCRGeometry.unavailable(
+                reference, reason='The publication identifies Pr4-f and Pr3-r, but the model '
+                                  'does not establish their complete sequences or binding sites.'))
+    g.mark_terminal(Terminal(q.id, Disposition.QC, 'Analytical reaction excluded from sequencing.'))
     normalized=g.product('normalized','Source normalized/amplified outputDNA forpooling;newcopies distinct fromoriginalprotein-associatedDNA,fullworkupunassembled',K.MOLECULAR)
     g.react('normalization','Sourceproductionnormalization/amplificationboundaryguidedbyquantitativePCR',S.MAGIC,((production,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),(normalized,),reason='Main specifies analyticalPCR andsource goal ofequalconcentration sequencingoutputs;exactproductioncycles/workupnotfullyassembled,noanalyticaltubeconvertedintolibrary.')
-    x=op('pool',normalized,'SourceapproximatelyequalDNAconcentrationsfromdifferentbarcodedexperiments pooled')
+    others = g.input('other_barcoded_libraries', 'DNA from other barcoded experiments', K.MOLECULAR)
+    x = g.product('pool_product', 'Physical pool of normalized barcoded DNA', K.MOLECULAR)
+    g.react('pool', 'Pool DNA from different barcoded experiments', S.POOL,
+            ((normalized, R.TEMPLATE), (others, R.TEMPLATE)), (x,), changes_molecule=False)
     end(g,x,'PublishedIlluminaGenomeAnalyzerGAI(run1)/GAII(run2),version1reagents;actualrun-specific readcycles/primergeometryunassembled. N21 isbindingtarget,notUMI;conditionbarcode3nt.')
     return incomplete(g,branch)
 
 # Independently curated source inventory: main Methods25-59, with actual opaque
 # production/primer/linked-original limits still behind the unassembled item.
-COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse normalization pool pool_product'.split())
+COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse normalization other_barcoded_libraries pool pool_product'.split())
 RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect'.split())
 GEL_SCOPE=tuple('emsa_reagent emsa band_selection band elute_gel gel_liquid_selection gel_liquid ethanol_selection ethanol'.split())
 

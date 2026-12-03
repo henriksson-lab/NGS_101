@@ -8,8 +8,15 @@ import chem
 from checks import Check
 c=Check()
 g=chem.protocol_graph()
-# The preceding IP material is not a completed duplex library. The unavailable
-# geometry must preserve precisely that incoming Scene rather than manufacture it.
-c("IP PCR geometry retains actual production aliquot",
-  g.steps["library_pcr"].geometry.template is g.materials["production_template"].state,True)
+# Both reactions start from separate aliquots of the same single-stranded IP mixture.
+pcr_steps = (g.steps["library_pcr"], g.steps["library_pcr_second"])
+c("Production PCR has two distinct tube inputs",
+  tuple(step.inputs[0].material for step in pcr_steps), ("pcr_tube_1", "pcr_tube_2"))
+c("Both PCR geometries retain their incoming IP mixture",
+  all(step.geometry.template is g.materials[step.inputs[0].material].state for step in pcr_steps),
+  True)
+c("Cleanup receives the physical pool of both PCR products",
+  (tuple(port.material for port in g.steps["pool_pcr"].inputs),
+   g.steps["ampure_cleanup"].inputs[0].material),
+  (tuple(step.outputs[0] for step in pcr_steps), g.steps["pool_pcr"].outputs[0]))
 c.report()

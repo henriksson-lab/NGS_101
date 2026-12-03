@@ -84,7 +84,12 @@ def protocol_graph():
             g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source analytical PCR/gel only; not carried into bisulfite or preparative PCR.'))
             return main
         sample = diagnostic(branch + '_pre_qc', sample, ' before bisulfite')
-        sample = operation(branch + '_bisulfite', 'Source two successive5h EpiTect treatments, FFPE program', S.MAGIC, sample, 'Historical EpiTect Bisulfite kit; exact edition/intermediate strand and degradation chemistry unassembled', output_label='Bisulfite-processed insert and carrier plus retained methylated-adapter regions; possible unconverted/degraded molecules unquantified', reason='Source conversion is known; exact complete polymer/adduct/recovery geometry and historical kit operations not assembled. PhysicalU is distinct from later copiedT.')
+        for suffix, order in (('_bisulfite', 'First'), ('_bisulfite_repeat', 'Second')):
+            sample = operation(
+                branch + suffix, order + ' EpiTect bisulfite treatment', S.CHEMICAL_CONVERSION,
+                sample, 'Source EpiTect FFPE treatment mix',
+                output_label='Bisulfite-treated DNA with unresolved conversion and degradation classes',
+            )
         sample = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
         pcr_input = g.product(branch + '_pcr_input', 'Source24µl across eight3µl preparative PCR aliquots', K.MOLECULAR)
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)

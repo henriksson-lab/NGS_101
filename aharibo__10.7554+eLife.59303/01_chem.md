@@ -2,7 +2,7 @@
 
 Minati et al.2021, DOI https://doi.org/10.7554/eLife.59303 . Private capped selected-source curation; no completed schematic or missing-information claim.
 
-🟢 Published eLife article v2 XML mainMethods335–365/405–407/453–465 inspected; DOI/title and version identity checked against publisher original. Its appended peer-review correspondence is not the operative recipe. Protein AHA labeling/click capture is distinct from direct labeling of RNA. RNA-seq and protected-footprint branches have source-specific preparations; the proteomics Mag-DBCO branch is not substituted for the soluble DBCO-biotin RNA capture route. Historical library-kit internals remain unreviewed, with no source-family import.
+🟢 Published eLife article v2 XML mainMethods335–365/405–407/453–465 inspected; DOI/title and version identity checked against publisher original. Its appended peer-review correspondence is not the operative recipe. Protein AHA labeling/click capture is distinct from direct labeling of RNA. RNA-seq and protected-footprint branches have source-specific preparations; the proteomics Mag-DBCO branch is not substituted for the soluble DBCO-biotin RNA capture route. Exact historical kit internals and primer geometry remain open.
 
 ## Chemistry and physical fractions
 
@@ -25,3 +25,12 @@ Independent selected-source implementation review corrected the RPF branch to fo
 ## Bounded unlinked-page adjudication (2026-10-30, batch25)
 
 The bounded contributor pass now exposes the actual RNAseq hypotonic-buffer molecular/catalyst inventory, source 40 U Superase-In capture contribution, 20 µl 10% SDS and 5 µl Proteinase K. Phenol/chloroform/isoamyl alcohol, isopropanol/GlycoBlue and ethanol are physical inputs. Precipitation centrifugation removes supernatant before ethanol washing; phase transfer remains distinct from reagent addition. Medium/sBlock changes are noncovalent bookkeeping. The recovered 10 µl RNA stock is allocated to the actual 5 ng library input plus any untransferred stock with unresolved amount/fate, without inventing a concentration. Optional RNA QA is not asserted universal or fed into production. Final analytical QA remains separate from retained DNA library typing. RPF timing remains source-qualified and is not unified with the RNAseq preparation. Historical kit internals/full library remain unresolved: the original required `pending` SourceItem stays unchanged and uncovered. No public promotion follows from these corrections.
+
+
+🟡 The manual for catalog 634443 supports the RNA-seq branch's order of
+first-strand synthesis and template switching, index PCR, cleanup,
+ribosomal cDNA cleavage, universal PCR, and final cleanup. The graph
+tracks the actual 5 ng allocation into that route. Exact study lot,
+primer bodies, and ribosomal cleavage occupancy remain open. The
+footprint branch still uses its separately named RiboLace kit.
+[Takara manual, Figure 1 and §V](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)

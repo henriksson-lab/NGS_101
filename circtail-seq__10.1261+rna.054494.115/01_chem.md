@@ -28,3 +28,6 @@ Deferred source scope:
 - Riley2014 original recovery method, directly cited by main Methods152; modified400ulelution/twocolumns locally established, full component not inherited.
 - Source-cited conventional circularRT-PCR predecessor originals, including Slomovic/Schuster; no original read within cap.
 - Exact diagnostic optimization/production sample allocation, remaining run members and full transcript/junction geometries remain open questions.
+
+
+🟡 The model records intramolecular RNA closure for the representative circular product and follows the RT preparation into each of the five PCR tubes. Native RNA ends, the actual circle junction sequence, and occupied PCR sites remain open.

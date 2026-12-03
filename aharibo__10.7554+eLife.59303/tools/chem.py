@@ -135,12 +135,55 @@ def graph_for_scope(footprints=False,aha_present=True):
         g.react('library_allocate','Source 10 ul RNA recovery then 5 ng library-input allocation; no invented concentration',S.SPLIT,((x,R.TEMPLATE),),(selected,stock))
         g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Untransferred stock amount/fate unresolved; optional RNA assays not asserted universal.'))
         x=selected
-        x=op(g,'library',x,'Source5ngRNA SMARTSeqStranded634443 librarypreparation',reagent='HistoricalTakara634443 internaloligos/RT/PCR/readgeometryunreviewed; notSMARTseqfamilydefault')
+        x = stranded_library(g, x)
         x=qc_split(g,'library_qc',x,'SourceBioAnalyzerDNA1000/QubitdsDNAHS analyticalaliquots,retainedproductionlibrary')
         acquisition='SourceHiSeq2500; exactrunlength/primer/index/kitgeometryunreviewed.'
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=acquisition+' PeptidemetaboliccaptureidentifiesassociatedRNA/RPFs,notRNAcovalentbiotinmark; separateproteomicsonMag-DBCObeadsnotsequencinglibrary.'))
     g.add_source_item(SourceItem('pending','ActualhistoricalSMARTSeqStranded634443/RiboLacemodule2/DBCO/sBlockvendororiginals andfullassociatedsourcefigures/data','Sourceknownbranches throughacquisition, exactkit/modifiedmolecule/primer/readgeometry unreviewed; noacceptedabsence.'))
     return g
+
+def stranded_library(g, rna):
+    """Regional kit-family route for the RNA-seq branch named by the article."""
+    guide = 'Takara SMART-Seq Stranded Kit 634443, User Manual, Figure 1 and §V'
+    n6 = g.input('smart_scn6', 'SMART scN6 first-strand primer', K.OLIGO, source=guide)
+    rt = g.input('smartscribe', 'SMARTScribe reverse transcriptase', K.CATALYST, source=guide)
+    first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template', K.MOLECULAR)
+    g.react('stranded_rt', 'Random-prime first-strand synthesis', S.REVERSE_TRANSCRIPTION,
+            ((rna,R.TEMPLATE), (n6,R.STRUCTURAL), (rt,R.CATALYST)), (first,), source=guide)
+    tso = g.input('smart_sctso', 'SMART scTSO', K.OLIGO, source=guide)
+    switched = g.product('stranded_switched', 'Template-switched cDNA preparation', K.MOLECULAR,
+                         state=scene('first-strand cDNA', '[first copy with kit priming handles]'))
+    g.react('stranded_switch', 'Copy the SMART handle during first-strand synthesis',
+            S.TEMPLATE_SWITCHING, ((first,R.TEMPLATE), (tso,R.STRUCTURAL), (rt,R.CATALYST)),
+            (switched,), source=guide)
+    polymerase = g.input('stranded_seqamp', 'SeqAmp DNA polymerase', K.CATALYST, source=guide)
+
+    def amplify(key, template, label, primer_description, state, output_id):
+        f = g.input(key+'_forward', primer_description+' forward', K.OLIGO, source=guide)
+        r = g.input(key+'_reverse', primer_description+' reverse', K.OLIGO, source=guide)
+        product = g.product(output_id, label, K.MOLECULAR, state=state)
+        g.react(key, label, S.PCR,
+                ((template,R.TEMPLATE), (f,R.STRUCTURAL), (r,R.STRUCTURAL),
+                 (polymerase,R.CATALYST)), (product,),
+                geometry=PCRGeometry.unavailable(template.state,
+                    reason='Kit guide gives primer roles and reaction order. Study primer bodies and exact sites remain open.'),
+                source=guide)
+        return product
+
+    indexed = amplify('stranded_pcr1', switched, 'PCR1 adds the sequencing adapters and indexes',
+                       'Indexed PCR1 primer', scene('indexed cDNA', '[indexed kit-family cDNA]'), 'stranded_indexed')
+    purified = clean(g, 'stranded_pcr1_cleanup', indexed, 'Purify PCR1 material with AMPure beads')
+    probes = g.input('stranded_scr_probes', 'Mammalian rRNA-directed scR-Probes', K.OLIGO, source=guide)
+    zap = g.input('stranded_sczapr', 'scZapR', K.CATALYST, source=guide)
+    depleted = g.product('stranded_depleted', 'Indexed cDNA with ribosomal cDNA cleavage products',
+                          K.MOLECULAR, state=indexed.state)
+    g.react('stranded_ribo_depletion', 'Cleave ribosomal cDNA before final amplification',
+            S.DIGESTION, ((purified,R.TEMPLATE), (probes,R.STRUCTURAL), (zap,R.CATALYST)),
+            (depleted,), source=guide)
+    amplified = amplify('stranded_pcr2', depleted, 'PCR2 amplifies surviving library molecules',
+                        'Universal PCR2 primer', indexed.state, 'library_product')
+    return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads')
+
 
 def protocol_graph():return graph_for_scope()
 def selftest():
@@ -163,7 +206,7 @@ def selftest():
     if have(c,p,label='publishedsource'):
         t=p.path.read_text();c('SourceexplicitdistinctRNAandproteomicscapture','Mag-DBCO beads' in t and 'dibenzocyclooctyne-PEG4-biotin' in t,True)
     c('Source Proteinase K is a catalyst consumed before phase extraction',g.materials['proteolysis_pk'].kind==K.CATALYST and 'proteolysis_pk' in tuple(z.material for z in g.steps['proteolyze'].inputs),True)
-    c('Actual5ngallocationprecedeslibraryfactory',g.steps['library'].inputs[0].material,'library_rna_5ng')
+    c('Actual5ngallocationprecedeslibraryfactory',g.steps['stranded_rt'].inputs[0].material,'library_rna_5ng')
     c('RNA stock remainder is unresolved not library input',g.terminals['rna_stock_remainder'].disposition,Disposition.UNRESOLVED)
     c('Ethanol wash follows actual precipitation centrifugation',g.steps['ethanol_add'].inputs[0].material,'precipitation_spin_kept')
     c('Retained analytical-QC remainder is a DNA library',g.materials['library_qc_retained'].kind,K.LIBRARY)

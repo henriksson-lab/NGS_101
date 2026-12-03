@@ -16,8 +16,8 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+    def clean(self,key,label,extra=(),*,state=None):
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
@@ -62,16 +62,43 @@ def protocol_graph():
     g.react('pool_beads','Source selected equal-bead pooling; titrated alternative not merged',S.POOL,((selected,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
     b.x=chromatin;b.op('pooled_ip','Source labeled beadpool added lysate1hRT',S.BINDING,((pool,R.STRUCTURAL),b.stock('ip_biotin_fc','ActualPBSt+10mMbiotin+1xPIC+2.5ugHumanIgGFc per10ulbeads',K.MOLECULAR,R.STRUCTURAL)))
     b.clean('ip_washes','2xIPwashI150mMNaCl/2xII500mMNaCl/2xM2; retain physical antibody/bead/oligo/chromatin complexes')
-    b.op('end_repair','OnbeadNEBNextE6050L T4polymerase/T4PNK20C15min',S.MAGIC,(b.stock('repair_mix','Actual enzyme cocktail/reactionbuffer; complete NT/occupied DNA states unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock('repair_blockers','Actual4mMbiotin/1ugIgGFc per10ulbeads',K.MOLECULAR,R.STRUCTURAL)))
+    b.op('end_repair', 'Repair and phosphorylate bead-bound DNA ends', S.END_REPAIR, (
+        b.stock('repair_mix', 'E6050L enzyme cocktail containing T4 DNA polymerase and T4 PNK'),
+        b.cond('repair_buffer', 'NEBNext End Repair Reaction Buffer'),
+        b.stock('repair_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
+    ))
     b.clean('repair_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash')
-    b.op('da_tail','SourceNEBNextE6053L dA-tail37C15min',S.MAGIC,(b.stock('tail_mix','Actualsource dA-tail module/reactionbuffer; source parenthetical3prime→5primeexo versus explicitKlenowexo- retained unresolved',K.MOLECULAR,R.STRUCTURAL),b.stock('tail_blockers','Actual4mMbiotin/1ugIgGFc per10ulbeads',K.MOLECULAR,R.STRUCTURAL)))
+    b.op('da_tail', 'A-tail the repaired DNA', S.TAILING, (
+        b.stock('tail_mix', 'E6053L Klenow preparation; SI exonuclease descriptions conflict'),
+        b.cond('tail_buffer', 'NEBNext dA-tailing reaction buffer'),
+        b.stock('tail_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
+    ))
     b.clean('tail_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash')
     b.op('dpm_tag','Source DPM split-and-pool ligation attaches common sticky end to DNA',S.MAGIC,(b.stock('dpm_stock','ActualDPM tag/ligase preparation; full modified strands/geometries unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock('dpm_blockers','Actual2mMbiotin/5.4uMProteinG',K.MOLECULAR,R.STRUCTURAL)),reason='Positive bead-associated DPM ligation; no covalent antibody-ID–genomic DNA fusion inferred. Whole tags/geometry/catalyst stock unassembled.')
     b.op('split_pool','Source >=6 Odd/Even/Terminal split-pool ligation rounds,5minRT each',S.MAGIC,(b.stock('tag_plates','Actual round-specific Odd/Even/Terminal tags and ligase stocks; whole orderings unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock('tag_blockers','Actual2mMbiotin/5.4uMProteinG perround',K.MOLECULAR,R.STRUCTURAL)),reason='Source shared combinatorial bead tags join DNA and antibody-ID reads computationally, not one covalent molecule. Most experiments6rounds24–36tags; per-run plate assignments/wholeproducts unassembled.')
     b.split('library_aliquot','Resuspend1mlPKbuffer; source selected.05–4percent bead aliquot','Actual chosen bead aliquot; unique library-index pair later','Actual remaining barcoded bead stock/other aliquots, no duplicated fullstock')
-    b.op('deproteinize','Source8ulPK55C2h1200rpm;65Covernight1600rpm reverse-crosslink',S.MAGIC,(b.stock('pk','Actual8ulProteinaseK'),))
-    b.clean('dna_isolate','ZymoIC/6xDNAbindingbuffer/elute21ulwater')
-    b.op('pcr','21ulDNA+2uli5(12.5uM)+2uli7(12.5uM)+25ul2xQ5,9–12cycles',S.MAGIC,(b.stock('pcr_mix','ActualQ5HS2xMasterMix25ul; whole NT/catalyst composition unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock('pcr_primers','Actuali5/i7 primerpair, full orderings unassembled; aliquot-specific sample indexes',K.MOLECULAR,R.STRUCTURAL)))
+    b.op('deproteinize', 'Digest proteins in the selected aliquot', S.DEPROTEINIZATION,
+         (b.stock('pk', 'Source Proteinase K'),))
+    b.op('reverse_crosslinks', 'Reverse crosslinks by overnight incubation', S.CHEMICAL_CONVERSION,
+         (b.cond('reversal_conditions', 'Source 65 °C incubation'),))
+    precursor = Scene()
+    precursor.strand('genomic DNA', [
+        Segment('genomic DNA fragment', '[genomic DNA]', placeholder=True),
+        Segment('genomic DNA tag region', '[split-pool tag region]', placeholder=True),
+    ])
+    precursor.strand('antibody-ID DNA', [
+        Segment('antibody-ID tag region', '[split-pool tag region]', placeholder=True),
+        Segment('antibody-ID DNA region', '[antibody-ID DNA]', placeholder=True),
+    ])
+    b.clean('dna_isolate', 'ZymoIC/6xDNAbindingbuffer/elute21ulwater', state=precursor)
+    b.op('pcr', 'Amplify the selected purified aliquot with i5 and i7 primers', S.PCR, (
+        b.stock('pcr_mix', 'Q5 Hot-Start High-Fidelity 2× Master Mix'),
+        b.stock('pcr_i5', 'Aliquot-specific i5 primer', K.OLIGO, R.STRUCTURAL),
+        b.stock('pcr_i7', 'Aliquot-specific i7 primer', K.OLIGO, R.STRUCTURAL),
+    ), geometry=PCRGeometry.unavailable(
+        b.x.state, reason='The isolated DNA contains distinct genomic and antibody-ID classes. '
+        'Complete tag arrangements, primer sequences and binding sites remain open.'),
+        product='Mixed indexed genomic DNA and antibody-ID amplicons')
     b.clean('library_clean','1.2xSPRI/elute20ulwater/2percentagarose removes unused primers')
     lib=g.product('joint_library','Actual mixed antibody-ID and genomic DNA read classes carrying shared split-pool tags, NOT covalent pairwise DNA-antibody fusion',K.LIBRARY);g.react('load','Source asymmetrical paired-end acquisition',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(read_lengths={'R1':100,'R2':200},limitation='Selected SI300cycle run100R1/200R2; alternative50/150 and publishedmainAVITI not merged. Exact tags/primers/landing unassembled. DNA dedup alignment position percluster; antibody-ID dedup UMI.'))

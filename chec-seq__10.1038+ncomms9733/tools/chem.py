@@ -186,12 +186,40 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("recover_selected", "Re-extract small-DNA supernatant and precipitate before library preparation", StepKind.CLEANUP,
                 ((selected, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (recovered, removed))
     graph.discard(removed, "Physical source recovery removes RNase/reagents; complete species-specific depletion is not asserted.")
-    preparation = graph.input("native_method", "native library preparation from cited2011/2013 methods; exact implementation unassigned", MaterialKind.CONDITION)
-    prepared = graph.product("native_prepared", "actual native library-PCR precursor; ends unassigned", MaterialKind.MOLECULAR,
-                             state=native_library_state("native pre-PCR molecules", carrier=True))
-    graph.react("native_prepare", "Native cited-method library preparation boundary", StepKind.MAGIC,
-                ((recovered,InputRole.TEMPLATE),(preparation,InputRole.CONDITION)), (prepared,),
-                reason="Defining Methods cites Henikoff2011 and Zentner2013 and specifies KAPA amplification. Those detailed predecessor implementations are outside this capped pass; the later Orsi reference does not establish native ends, chemistry or primer identity.")
+    predecessor = "ChEC Methods and cited Henikoff 2011 and Zentner 2013 library preparation"
+    preparation = graph.input("native_end_reagents", "Historical Illumina end-preparation enzymes",
+                              MaterialKind.CATALYST, inferred=True, source=predecessor)
+    ready = graph.product("native_ready", "Representative ligation-ready ChEC fragments",
+                          MaterialKind.MOLECULAR, inferred=True, source=predecessor)
+    graph.react("native_end_prepare", "INFERRED — prepare fragment ends for adapter ligation",
+                StepKind.END_REPAIR,
+                ((recovered, InputRole.TEMPLATE), (preparation, InputRole.CATALYST)), (ready,))
+    adapter = graph.input("native_adapter", "Historical Illumina library adapter",
+                          MaterialKind.ADAPTER, inferred=True, source=predecessor)
+    ligase = graph.input("native_ligase", "Historical adapter ligation enzyme",
+                         MaterialKind.CATALYST, inferred=True, source=predecessor)
+    adapted = graph.product("native_ligated", "Representative native adapter-ligated DNA",
+                            MaterialKind.MOLECULAR,
+                            state=native_library_state("adapter-ligated native molecules", carrier=True),
+                            inferred=True, source=predecessor)
+    graph.react("native_ligate", "INFERRED — ligate library adapters",
+                StepKind.LIGATION,
+                ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (adapted,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The cited methods support adapter ligation. Study-specific adapter "
+                    "revision, termini and occupied junctions remain open."))
+    cleanup = graph.input("native_ligation_beads", "Post-ligation AMPure cleanup",
+                          MaterialKind.SELECTION, inferred=True, source=predecessor)
+    prepared = graph.product("native_prepared", "Recovered adapter-ligated library-PCR precursor",
+                             MaterialKind.MOLECULAR, state=adapted.state)
+    ligation_waste = graph.product("native_ligation_waste", "Removed post-ligation material",
+                                  MaterialKind.WASTE)
+    graph.react("native_ligation_cleanup", "INFERRED — clean up the adapter ligation",
+                StepKind.CLEANUP,
+                ((adapted, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (prepared, ligation_waste))
+    graph.discard(ligation_waste, "Removed post-ligation material in the cited workflow.")
     forward=graph.input("native_forward", "unassigned native forward library-primer role", MaterialKind.OLIGO, inferred=True)
     reverse=graph.input("native_reverse", "unassigned native opposite library-primer role", MaterialKind.OLIGO, inferred=True)
     polymerase=graph.input("native_kapa", "KAPA polymerase named by defining ChEC Methods", MaterialKind.CATALYST)
@@ -204,7 +232,9 @@ def protocol_graph() -> ProtocolGraph:
                     reason="Actual native prepared molecules are the input. Opposing primer roles are unassigned, not two verified source oligos; first-cycle chemistry and ends remain unresolved."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Copying does not erase original templates or carrier; source-specific final recovery is unassigned."))
     graph.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
-    reviewed.extend(("postselect_recovery","recover_selected","native_method","native_prepare","native_forward","native_reverse","native_kapa","native_pcr","native_library"))
+    reviewed.extend(("postselect_recovery","recover_selected","native_end_reagents","native_end_prepare",
+                     "native_adapter","native_ligase","native_ligate","native_ligation_beads",
+                     "native_ligation_cleanup","native_forward","native_reverse","native_kapa","native_pcr","native_library"))
     graph.declare_reviewed_scope(reviewed, source)
     graph.annotate(SourceDiscrepancy(
         "fusion_cells", "Published correction: original Reb1 result table",

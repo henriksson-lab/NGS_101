@@ -33,3 +33,9 @@ The source explicitly adapts its library preparation from Smith2009 and Gu2010/2
 🟢 Main148/150 diagnostic PCRs are now actual three-reaction0.3ul template collections with source LPX/NT/polymerase/buffer functional supplies and stage-specific tested cycle numbers. Their analytical outputs remain QC material. Preparative amplification explicitly allocates3ul into each of eight independent25ul reactions before amplification; its compound output is a reaction collection, not one PCR relabeled as eight. Backup follows analytical consumption and24ul preparative allocation; no numerical16ul remainder is asserted. Actual remaining volume is unassigned.
 
 Final analytical-gel and Quant-iT allocations are separate from retained production libraries. Low/high fractions still remain physically separate through sequencing, and only reads are combined computationally afterward. The original predecessors SourceItem stays required and uncovered. Upstream ChIP, exact methylated adapters/LPX/kit geometry and independent source inventories remain unresolved; no source absence, generated coverage or endpoint-only promotion is claimed.
+
+
+🟡 Each library branch now passes the retained DNA through two consecutive
+bisulfite conversions before post-conversion PCR diagnostics. The model
+keeps physical uracil distinct from thymine reported after copying.
+Conversion occupancy and historical inter-treatment workup remain open.

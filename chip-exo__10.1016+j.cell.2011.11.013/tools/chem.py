@@ -23,8 +23,21 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
+def adapter_boundary(precursor, statement):
+    return AdapterLigationGeometry('unavailable', 'unavailable', (precursor,), statement)
 
+
+def p2_copy_scene(*, p1_ligated=False):
+    sc = Scene()
+    regions = [
+        Segment('P2 side', '[P2-defined region]', placeholder=True),
+        Segment('copy', '[copied retained genomic span]', placeholder=True),
+        Segment('resection boundary', '[λ-defined boundary]', placeholder=True, inferred=True),
+    ]
+    if p1_ligated:
+        regions.append(Segment('P1 side', '[P1 adaptor region]', placeholder=True))
+    sc.strand('regional library path', regions, label='Representative regional library path')
+    return sc
 
 
 def qc(g,key,x,label):
@@ -33,7 +46,7 @@ def qc(g,key,x,label):
 
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
 
 from chemdraw import revcomp
 SOURCE='AssociatedAMNIHMS338311/PMC3243364 Methods132,Results40/Fig1;DOI10.1016/j.cell.2011.11.013. DefiningpublishedCellversionapplicability andchemistrySI unreviewed/gated;originalSOLiDscope,notlaterIlluminaadaptation.'
@@ -54,16 +67,20 @@ def protocol_graph():
     x=g.input('chip','SourceimmunoprecipitatedcrosslinkedchromatinonSepharose;priorstandardChIPVenters2009methodunreviewed',K.MOLECULAR,primary=True)
     x=op(g,'polish',x,'Sourceon-resinDNApolishing',S.END_REPAIR,reagent='ExactchemistrySIenzyme/endsunreviewed',catalyst=True)
     a=g.input('p2_adapter','SourceoriginalSOLiDP2adapterfamily;exactsequence/modifications/endgeometryunreviewed',K.OLIGO);cat=g.input('p2_ligase','Sourceadapterligationcatalyticconditionsunreviewed',K.CATALYST);y=g.product('p2_product','P2-bearingchromatinDNAplusunligatedDNA/freeP2/resin/reactioncompanions',K.MOLECULAR)
-    g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=adapter_boundary(
+        scene('polished on-resin DNA'),
+        'The source places P2 ligation on polished DNA before resection. The P2 end structure remains open.'))
     x=op(g,'lambda',y,'Sourcelambda5to3exonucleaseresectiontowardcrosslinkbarriers',S.DIGESTION,reagent='Sourcelambdaexonuclease;stopdistribution/yieldnotpredicted',catalyst=True,product='SelectedresectedDNAclassesplusremovedDNAproducts,unresectedDNA,P2/protein/resin/reagents;digestionnotphysicaldiscard')
     x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
     x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')
     x=op(g,'denature',x,'Source95CDNAdenaturation',S.THERMAL_TREATMENT,reagent='Source95Cconditions',product='SeparatephysicalDNAstrandsplusretainedcompanions;denaturationdoesnotdeleteoriginalDNA')
-    primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','Sourceprimer-extensionpolymeraseunreviewed',K.CATALYST);y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR)
+    primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','Sourceprimer-extensionpolymeraseunreviewed',K.CATALYST);y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
     g.react('p2_extend','SourceP2-primerextensionafter95Cdenaturation',S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
-    a=g.input('p1_adapter','SourceoriginalSOLiDP1adapterfamily;exactbody/endgeometryunreviewed',K.OLIGO);cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST);x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR)
-    g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),geometry=uncertain_ligation())
+    a=g.input('p1_adapter','SourceoriginalSOLiDP1adapterfamily;exactbody/endgeometryunreviewed',K.OLIGO);cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST);x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p2_copy_scene(p1_ligated=True))
+    g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),geometry=adapter_boundary(
+        y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
+        'The exact native end chemistry and strand pairing remain open.'))
     x=unknown_pcr(g,'pcr',x,'SourcePCRamplification;cycles/completegeometryunreviewed','SourceoriginalSOLiDlibraryPCR')
     x=cleanup(g,'gel',x,'Sourcegelpurificationofamplifiedlibrary;windowunreviewed')
     lib=g.product('library','Sourcephysicalsequencinglibrary;fullmolecular/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

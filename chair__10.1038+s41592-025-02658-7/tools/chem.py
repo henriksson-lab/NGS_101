@@ -141,7 +141,7 @@ def gem_state():
     return molecule("GEM products", (CELL, role("transposed ChAIR DNA"), role("cDNA")))
 
 
-def _pcr(g, ident, label, template, mix, construct, hifi, out):
+def _pcr(g, ident, label, template, mix, hifi, out):
     """PCR with a kit primer mix; its two primer species are declared, not sequenced."""
     a = g.input(ident + "_primer_1", mix + ", first primer species (kit-defined)",
                 MaterialKind.OLIGO)
@@ -150,7 +150,7 @@ def _pcr(g, ident, label, template, mix, construct, hifi, out):
     g.react(ident, label, StepKind.PCR,
             ((template, InputRole.TEMPLATE), (a, InputRole.STRUCTURAL),
              (b, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (out,),
-            geometry=PCRGeometry.unavailable(construct, reason=(
+            geometry=PCRGeometry.unavailable(template.state, reason=(
                 mix + " is a 10x kit reagent; ChAIR does not print its sequences and the "
                 "kit revision is not cited.")))
 
@@ -218,14 +218,23 @@ def protocol_graph():
     tagged = g.product("tagged", "transposed nuclei carrying contact and accessible fragments", M)
     g.react("tagment", "Tagment 12,000 nuclei, 37 °C 1 h", StepKind.TAGMENTATION,
             ((nuclei, R), (tn5_ends, S), (tn5, C)), (tagged,))
-    beads = g.input("gel_beads", "Multiome Gel Beads / GEM master mix, Chip J (" + kit + ")",
-                    MaterialKind.ADAPTER)
-    gems = g.product("gems", "cell-barcoded DNA and cDNA in GEMs", M,
+    beads = g.input("gel_beads", "Multiome Gel Beads (" + kit + ")", MaterialKind.ADAPTER)
+    oil_stock = g.input("partitioning_oil_stock", "Chip J Partitioning Oil", MaterialKind.CONDITION)
+    master_mix = g.input("gem_master_mix", "GEM master mix with copying enzymes (" + kit + ")",
+                         MaterialKind.CATALYST)
+    emulsion = g.product("gem_emulsion", "nuclei, gel beads and master mix in GEM emulsion", M)
+    carried_enzymes = g.product("gem_copying_enzymes",
+                                "Copying enzymes carried in the same GEM master mix",
+                                MaterialKind.CATALYST)
+    g.react("assemble_gems", "Generate and transfer the Chip J emulsion", StepKind.GENERIC,
+            ((tagged, R), (beads, S), (oil_stock, T), (master_mix, C)),
+            (emulsion, carried_enzymes),
+            changes_molecule=False)
+    gems = g.product("gems", "cell-barcoded DNA and cDNA in the same GEM preparation", M,
                      state=gem_state())
-    g.react("gem_barcoding", "Partition and barcode in GEMs (37 °C 45 min, 25 °C 30 min)",
-            StepKind.MAGIC, ((tagged, R), (beads, S)), (gems,),
-            reason=("Chip J partitioning, ATAC-fragment barcoding and reverse transcription "
-                    "follow CG000338 'strictly' (SI steps 36-41); kit reactions not re-modelled."))
+    g.react("gem_barcoding", "Incubate with the carried master mix to barcode ATAC DNA and reverse-transcribe mRNA",
+            StepKind.EXTENSION, ((emulsion, R), (carried_enzymes, C)), (gems,),
+            source="ChAIR Supplementary Information steps 36–41 and CG000338 Rev G introduction")
     recovery = g.input("recovery_agent", "Recovery Agent", MaterialKind.SELECTION)
     broken = g.product("recovered", "aqueous GEM products", M)
     oil = g.product("partitioning_oil", "Recovery Agent/partitioning oil phase", MaterialKind.WASTE)
@@ -246,18 +255,18 @@ def protocol_graph():
     g.discard(sup1, "removed on the magnet")
     m280 = g.input("m280", "Dynabeads M-280 streptavidin, iBlock- and genomic-DNA-blocked",
                    MaterialKind.SELECTION)
-    dna = g.product("dna_component", "biotinylated DNA on M-280 beads (DNA component)", M)
+    dna = g.product("dna_component", "biotinylated DNA on M-280 beads (DNA component)", M, state=contact_state())
     cdna = g.product("cdna_component", "M-280 supernatant (cDNA component)", M)
     g.react("streptavidin_capture", "Capture biotinylated dsDNA on M-280 beads (RT 45 min)",
             StepKind.AFFINITY_CAPTURE, ((cleaned, R), (m280, InputRole.SELECTION)),
             (dna, cdna), changes_molecule=False)
 
     hifi = g.input("nebnext_hifi", "NEBNext High-Fidelity 2× PCR Master Mix", MaterialKind.CATALYST)
-    dna_amp = g.product("dna_preamp", "pre-amplified ChAIR DNA", M)
+    dna_amp = g.product("dna_preamp", "pre-amplified ChAIR DNA", M, state=molecule("pre-amplified ChAIR DNA", (CELL, role("pre-amplified contact and accessible DNA"))))
     _pcr(g, "dna_preamp_pcr", "Pre-amplify on beads (72 °C 5 min; 7 cycles)", dna,
-         "Pre-Amp Primers", FINAL_LIBRARY, hifi, dna_amp)
+         "Pre-Amp Primers", hifi, dna_amp)
     spri = g.input("spriselect", "SPRIselect beads", MaterialKind.SELECTION)
-    dna_clean = g.product("dna_preamp_clean", "1.6× SPRI-purified DNA pre-amplicons", M)
+    dna_clean = g.product("dna_preamp_clean", "1.6× SPRI-purified DNA pre-amplicons", M, state=dna_amp.state)
     m280_waste = g.product("used_m280", "M-280 beads and SPRI-excluded material", MaterialKind.WASTE)
     g.react("dna_preamp_cleanup", "Discard M-280 beads; 1.6× SPRI", StepKind.CLEANUP,
             ((dna_amp, R), (spri, InputRole.SELECTION)), (dna_clean, m280_waste),
@@ -265,7 +274,7 @@ def protocol_graph():
     g.discard(m280_waste, "beads removed on the magnet; unbound material in SPRI supernatant")
     dna_idx = g.product("dna_indexed", "sample-indexed ChAIR DNA", M)
     _pcr(g, "dna_index_pcr", "Sample-index PCR (7 cycles)", dna_clean,
-         "SI-PCR Primer B + Sample Index N", FINAL_LIBRARY, hifi, dna_idx)
+         "SI-PCR Primer B + Sample Index N", hifi, dna_idx)
     dna_lib = g.product("dna_library", "ChAIR-DNA library", MaterialKind.LIBRARY,
                         state=FINAL_LIBRARY)
     dna_rej = g.product("dna_size_rejects", "fragments outside the 0.55×/0.8× window",
@@ -276,18 +285,18 @@ def protocol_graph():
     g.discard(dna_rej, "excluded by double-sided SPRI selection")
     g.sequence(dna_lib, SequencingPlan(limitation=SEQUENCING_ENDING))
 
-    cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M)
+    cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=molecule("cDNA component", (role("GEX cell barcode"), role("molecular UMI"), role("cDNA"))))
     cdna_rej = g.product("cdna_sup_rejects", "1.8× SPRI supernatant", MaterialKind.WASTE)
     g.react("cdna_cleanup", "1.8× SPRI of the M-280 supernatant", StepKind.CLEANUP,
             ((cdna, R), (spri, InputRole.SELECTION)), (cdna_clean, cdna_rej),
             changes_molecule=False)
     g.discard(cdna_rej, "SPRI supernatant removed; non-biotinylated DNA fate not stated")
-    cdna_amp = g.product("cdna_preamp", "pre-amplified cDNA", M)
+    cdna_amp = g.product("cdna_preamp", "pre-amplified cDNA", M, state=cdna_clean.state)
     _pcr(g, "cdna_preamp_pcr", "Pre-amplify cDNA (72 °C 5 min; 7 cycles), 1.6× SPRI",
-         cdna_clean, "Pre-Amp Primers", RNA_LIBRARY, hifi, cdna_amp)
+         cdna_clean, "Pre-Amp Primers", hifi, cdna_amp)
     cdna_full = g.product("cdna_amplified", "amplified cDNA (0.6× SPRI)", M)
     _pcr(g, "cdna_amplification", "cDNA amplification (7 cycles), 0.6× SPRI", cdna_amp,
-         "cDNA Primers", RNA_LIBRARY, hifi, cdna_full)
+         "cDNA Primers", hifi, cdna_full)
     gex = g.input("gex_reagents", "GEX fragmentation, end-repair/A-tailing, adaptor and "
                   "sample-index reagents (" + kit + ")", MaterialKind.CATALYST)
     rna_lib = g.product("rna_library", "ChAIR-RNA library", MaterialKind.LIBRARY,

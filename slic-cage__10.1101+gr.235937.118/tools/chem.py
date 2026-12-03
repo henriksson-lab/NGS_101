@@ -40,8 +40,27 @@ class SelectedCuts:
         return tuple(self.sequence[a:b] for a,b in zip(points,points[1:]))
 
 def oligo(name,seq):return Construct([Segment(name,seq)])
-def unknown_scene(label):
-    s=Scene();s.strand('population',[Segment('unassembled','['+label+']',placeholder=True)]);return s
+def primer_template(carrier_only=False):
+    """Regional library view using the source's diagnostic primer targets."""
+    scene = Scene()
+    region = 'carrier 5′ primer target' if carrier_only else '5′ linker primer target'
+    scene.strand('representative DNA', [
+        Segment('upstream target', '[' + region + ']', placeholder=True),
+        Segment('library insert', '[retained insert]', placeholder=True),
+        Segment('downstream target', '[3′ linker primer target]', placeholder=True),
+    ])
+    return scene
+
+
+def physical_treatment(g, key, material, label):
+    program = g.input(key + '_condition', label, K.CONDITION)
+    out = g.product(key + '_product', material.label, K.MOLECULAR, state=material.state)
+    g.react(key, label, S.THERMAL_TREATMENT,
+            ((material, R.TEMPLATE), (program, R.CONDITION)), (out,),
+            changes_molecule=False)
+    return out
+
+
 def opaque(g,key,x,label):
     y=g.product(key+'_product',label+'; molecular inventory and companions remain unassembled',K.MOLECULAR)
     g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Source-known continuation; complete source component chemistry/conditions/geometry not assembled.');return y
@@ -54,7 +73,7 @@ def digest(g,key,x):
     enzymes=g.input(key+'_enzymes','Source I-SceI5U/I-CeuI5U/CutSmart; genomic off-target sites and carrier copy distribution unassigned',K.CATALYST)
     y=g.product(key+'_mixture','Selected cut carrier/other site-bearing DNA fragments plus uncut/partly cut DNA, enzymes and buffers; no chemical deletion or perfect depletion',K.MOLECULAR)
     g.react(key,'Source carrier digestion37C3h',S.DIGESTION,((x,R.TEMPLATE),(enzymes,R.CATALYST)),(y,))
-    y=opaque(g,key+'_heat',y,'Source65C20min enzyme heat-inactivation; fragments remain until beads')
+    y=physical_treatment(g,key+'_heat',y,'Heat-inactivate the restriction enzymes; retain the DNA mixture')
     return y
 def diagnostic(g,key,x,label):
     keep=g.product(key+'_production','Source retained production preparation independently from analytical aliquots',K.MOLECULAR)
@@ -74,22 +93,22 @@ def graph_for_cleanup(short_fragments=None):
     x=digest(g,'digest1',x)
     x=cleanup(g,'clean1',x,'Source1.8xAMPure;42ulwater elution thenconcentrate20ul')
     # Separate diagnostic reactions; never place all three primers in one tube.
-    prod=g.product('pcr_input','Source18ul production DNA allocated to100ul amplification',K.MOLECULAR)
+    prod=g.product('pcr_input','Source18ul production DNA allocated to100ul amplification',K.MOLECULAR,state=primer_template())
     sample=g.product('qpcr_input','Source analytical DNA allocation;1ul per qPCR, whole-library and carrier-selective assays; technical replicates/scaling unassigned',K.QC)
     g.react('qpcr_allocate','Source20ul preparation/qPCR/18ul PCR allocation; no invented replicate count',S.SPLIT,((x,R.TEMPLATE),),(prod,sample))
-    assay_inputs=[g.product(k+'_input','Source separate1ul '+k+'qPCR input; technical replicate counts/scaling unassigned',K.QC) for k in ('whole','carrier')]
+    assay_inputs=[g.product(k+'_input','Source separate1ul '+k+'qPCR input; technical replicate counts/scaling unassigned',K.QC,state=primer_template(k=='carrier')) for k in ('whole','carrier')]
     g.react('diagnostic_allocate','Allocate separate whole-library and carrier-selective qPCR aliquots',S.SPLIT,((sample,R.TEMPLATE),),tuple(assay_inputs))
     for key,substrate,forward in zip(('whole','carrier'),assay_inputs,(FWD,CARRIER_F)):
         qf=g.input(key+'_f','PublishedTableS6 separate diagnostic forward primer',K.OLIGO,state=oligo('source forward',forward))
         qr=g.input(key+'_r','PublishedTableS6 separate diagnostic adapter_r1 aliquot',K.OLIGO,state=oligo('source reverse',REV))
         qe=g.input(key+'_kapa','Source KAPA SYBR FAST qPCR kit;TableS7 conditions',K.CATALYST)
         assay=g.product(key+'_assay','Source '+key+'qPCR products; actualCt not simulated',K.QC)
-        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',S.PCR,((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),(assay,),geometry=PCRGeometry.unavailable(unknown_scene('Diagnostic full-template geometry unassembled'),reason='Source diagnostic primer bodies known; full source library binding geometry unassembled.'))
+        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',S.PCR,((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),(assay,),geometry=PCRGeometry.unavailable(substrate.state,reason='Methods locate the target regions and Table S6 gives the primers. Exact strand pairing on the retained molecules remains open.'))
         g.mark_terminal(Terminal(assay.id,Disposition.QC,'Diagnostic products not mixed into the sequencing preparation.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
     enz=g.input('kapa','Source KAPA HiFi HSReadyMix; cycle count selected from diagnosticCt, no fixed universalcycles',K.CATALYST)
     x=g.product('pcr_product','New DNA copies plus original cut/uncut templates and primers/reagents; no perfectly carrier-free population assumed',K.MOLECULAR)
-    g.react('pcr','Source100ulPCR with18ulDNA; qPCR-selectedcycles',S.PCR,((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST)),(x,),geometry=PCRGeometry.unavailable(unknown_scene('Full nAnT/copy/primer-landing geometry unassembled'),reason='Source primer bodies known; inherited library/full product geometry not assembled.'))
+    g.react('pcr','Source100ulPCR with18ulDNA; qPCR-selectedcycles',S.PCR,((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST)),(x,),geometry=PCRGeometry.unavailable(prod.state,reason='Methods assign the 5′ and 3′ linker regions; the inherited library and exact primer pairing remain open.'))
     x=cleanup(g,'pcr_clean',x,'Source1.8xAMPure;42ulelution thenconcentrate14ul')
     x=digest(g,'digest2',x)
     x=cleanup(g,'clean2',x,'Source stringent1xAMPure;42ulelution thenconcentrate12ul')

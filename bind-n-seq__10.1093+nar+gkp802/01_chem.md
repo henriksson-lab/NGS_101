@@ -38,3 +38,10 @@ Published main Methods25–59 was re-read in the closed one-original pass, with 
 Source “RT-PCR” is real-time DNA PCR, not RNA reverse transcription. The source1µl diagnostic aliquot remains QC; its tube is not reused as the production library. The separate production-normalization interface remains explicitly unassembled, with no optional extra-selection PCR cycle count substituted into baseline production. A curator-written literal source inventory replaces graph-node enumeration, without claiming full93mer, Pr4-f/Pr3-r or acquired primer/read geometry.
 
 The original required `unassembled` item is retained and uncovered. The current single-input pool representation and untyped final DNA/library boundary still need source-qualified collection/stock/product assembly; those are model obligations rather than evidence that the article omitted a recipe. Actual3nt condition barcodes and N21 binding targets are not UMIs. No source or molecular requirement is excluded, narrowed or covered by an opaque product, and no missing-information claim is accepted.
+
+The analytical aliquot enters a dedicated real-time DNA PCR with the
+source-named primer pair and SYBR master mix. Its output stays in QC.
+The retained production preparation continues separately through the
+unresolved production amplification and normalization step. The final
+pool has a separate input for DNA from the other barcoded experiments.
+Exact primer pairing and production cycling remain open.

@@ -15,3 +15,10 @@ Prepare T1streptavidin Dynabeads by blocking in PBS/.5%BSA. BSA is a real molecu
 🟢 In vitro route is a separate actual preparation, selectable locally: untreated MM1.S cells receive1%formaldehyde20min, and nuclei/chromatin are prepared as above. T1beads are pre-incubated in PBS/.5%BSA with200µM bio-JQ1 for6h, then washed4×PBS/.5%BSA before addition to the clarified nuclear sonicate. Capture16–20h4°C and subsequent recovery follow the source's in-vivo procedure. This does not add a second free5µM drug dose to fixed cells or manufacture an in-vitro sample by splitting one completed in-vivo experiment. Bead-bound probe/unbound probe and wash BSA are physical inventory classes.
 
 AT7519, psoralen/UVA/photoreversal, inactive enantiomer, vehicle and protein-antibody ChIP comparisons remain distinct source branches. Their1%SDS or other settings are not used to silently replace the selected JQ1 source10%SDS. Source similarities between in-vivo and in-vitro occupancy do not imply equal molecular substrates, exact yields or complete site specificity. No construct, oligo, crosslink-free DNA product, NGS-ready geometry or confirmed absence is supplied where this selected source scope does not justify it.
+
+
+🟡 The graph distinguishes fixation, chromatin extraction and shearing,
+affinity bead preparation, SDS elution, and subsequent crosslink
+reversal. Both JQ1 routes carry the protein–DNA eluate into reversal,
+with a separate residual bead fraction. The delegated library finishing
+remains open.

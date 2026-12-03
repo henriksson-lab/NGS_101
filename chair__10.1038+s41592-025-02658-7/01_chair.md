@@ -104,3 +104,11 @@ The model records none of these durations.
 - 🔴 Read lengths actually acquired for each dataset.
 - 🔴 Predecessor ChIATAC (ref. 11) and the Current Protocols ChIA-PET linker source
   (Wang et al. 2021) were not read in this pass.
+
+
+🟡 The graph separates Chip J emulsion generation from copying during GEM
+incubation. The copying enzymes remain part of the same loaded master
+mix. The ChAIR-DNA and cDNA PCR views reference their own recovered or
+pre-amplified preparations, before sample indexing and GEX library
+construction. Exact primer landing sites and the historical GEX kit
+geometry remain open.

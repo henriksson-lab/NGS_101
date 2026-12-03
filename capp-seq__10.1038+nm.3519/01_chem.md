@@ -17,3 +17,10 @@ Sources inspected within three originals: associated main Methods cellfreeDNApur
 Diagnostic source SI primers include HCC78 `AGACGGGAGAAAATAGCACC`/`ACCAAGGGTTGCAGAAATCC` and NCIH3122 `GAGATGGAGTTTCACTCTTGTTGC`/`GAACCTTTCCATCATACTTAGAAATAC` (associatedSItext1731). These validate fusion controls, not universal library primers. Their existence does not establish complete selector/adapter geometry. No oligo has been asserted absent because the main scraper mostly found diagnostic sequences.
 
 Documented component adaptation: the source main directly cites Fisher2011 DOI10.1186/gb-2011-12-1-r1 for with-bead library preparation. That original and exact historicalKAPA/TruSeq/SeqCap manuals remain ordinary unread targets; no full constructor reuse or equality is inferred. Full final main comparison, source-specific molecular ends/read plan, exact index identity, branch/cycle/pool assignment and complete kit reaction sequence remain open. The default graph illustrates the documented four-reaction end of the4–6range; it is not an assignment to a particular profiled sample. Private incomplete graph only; no accepted absence or full validation claim.
+
+🟡 Both library PCRs now reference representative fragments in their actual
+input preparations. The pre-capture view follows the ligated material
+through PEG selection. The post-capture view follows multiplex pooling,
+hybrid selection, and recovery into each independent PCR allocation. The
+adapter regions are symbolic and the historical ligating ends, index
+sequences, and occupied PCR sites remain open.
