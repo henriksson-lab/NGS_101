@@ -10,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned'):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned',*,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -34,7 +34,7 @@ DECLARED_UM=500
 WELL_UL=250
 UNTRANSFERRED_UL=TOTAL_UL-3*WELL_UL
 def protocol_graph():
-    b=B('SMAdd-seq selected spheroplast preparation','PublishedPMC12276009main84–98/SI FigS1/S2. Upstreamref30preparationoutsideboundary; historicalONTkitinternalsunassembled.','Sourcepreparedspheroplastsfrom250mllogculture; exactsourcepredecessorchemistryunassembled');g=b.g
+    b=B('SMAdd-seq selected spheroplast preparation','PublishedPMC12276009main84–98/SI FigS1/S2. Upstreamref30preparationoutsideboundary; SQK-LSK110 end preparation and ligation inferred from the matching genomic DNA guide.','Sourcepreparedspheroplastsfrom250mllogculture; exactsourcepredecessorchemistryunassembled');g=b.g
     b.clean('spheroplast_wash','Source2xTMSorbitolwash/resuspend500ul1.2Msorbitol20mMTris8/1mMMgCl2')
     b.op('add_angelicin','Source50ul10mMangelicinin490ulbufferaddedto500ulsuspension;5minRT',S.GENERIC,(b.stock('angelicin','SourcephysicalangelicinSigmaA0956 stockin100percentethanol; actualtagprecursor',K.MOLECULAR,R.STRUCTURAL),b.cond('mix_conditions','Source5minRT; declared500uM vs literal1040ul/~480.8uM retained as sourcearithmeticdifference')),product='Sourceangelicin/spheroplastmixture, pre-UVnoncovalent/intercalated/freeclassesunassigned; notyetassumedcovalentadduct')
     branches=[('w'+str(i),'Source250ulwell'+str(i),None)for i in range(1,4)]+[('remainder','Nominal290uluntransferredsourcepreirradiationmixture; actualfateunassigned',Disposition.UNRESOLVED)]
@@ -49,7 +49,23 @@ def protocol_graph():
     b.clean('hmw_extract','SourceMonarchHMWTissueT3060Lextraction/wideboretips; retainHMWDNA, exactinternalstocks/physicalsubfractionsunassembled')
     b.split('dna_qc','ActualQubitBroadRange/TapeStationQC aliquotsseparatefromDNAproductionstock',[('production','RemainingHMWDNAstock',None),('qubit','SourceQubitBroadRangeQCaliquot; volumeunassigned',Disposition.QC),('tapestation','SourcegenomicDNAQCaliquot; volumeunassigned',Disposition.QC)])
     b.split('library_input','Source3–4ugHMWDNAselectedforONTkit; otherstockretained',[('selected','Source3–4ugselectedDNA',None),('remainder','UntransferredHMWDNAstock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
-    b.op('ont_kit','SourcehistoricalSQKLSK110librarypreparation; internalrepair/ligation/purificationunassembled',S.MAGIC,(b.stock('ont_preparation','ActualhistoricalONTkitpreparationmolecularstock; exactcomponents/endsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='SourceONTproductionlibrary; adapterends/fullDNAproductsandresidualclassesunassembled')
+    insert=Segment('unknown genomic insert','N'*20,placeholder=True,inferred=True)
+    opposite=Segment('opposite genomic strand','N'*20,placeholder=True,inferred=True)
+    tail=Segment('3′ dA','A',inferred=True)
+    ends=Scene()
+    ends.strand('top',[insert,tail],label='Representative end-prepared DNA')
+    ends.anneal('bottom',[opposite,tail],to='top',pair=(opposite.name,insert.name),unpaired=(tail.name,))
+    b.op('ont_end_prep','INFERRED — repair and dA-tail the selected DNA using the SQK-LSK110 guide',
+         S.END_REPAIR,(b.stock('ont_repair_mix','NEBNext FFPE DNA Repair Mix'),
+                       b.stock('ont_end_prep_mix','NEBNext Ultra II End Repair/dA-Tailing module')),
+         product='End-prepared DNA with representative opposing 3′ dA tails',state=ends)
+    b.op('ont_ligation','INFERRED — ligate Adapter Mix F to prepared genomic DNA',
+         S.LIGATION,(b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL),
+                     b.stock('ont_ligase','NEBNext Quick T4 DNA Ligase')),
+         geometry=AdapterLigationGeometry('unavailable','unavailable',(ends,),
+             'The kit guide identifies dA-tailed genomic DNA and Adapter Mix F. Exact adapter strands and the sealed junction remain unresolved.'),
+         product='Adapter-bearing library with other ligation products')
+    b.clean('ont_ligation_cleanup','INFERRED — recover the ligated library by the kit guide’s bead cleanup; study buffer choice unresolved')
     b.split('loading','Sourceapproximately1.5ugfinishedlibraryselectedforflowcell',[('selected','Sourceapproximately1.5ugloadingaliquot',None),('remainder','Untransferredfinishedlibrarystock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
     lib=g.product('library','SelectedangelicinDNAONTlibraryaliquot',K.LIBRARY);g.react('load','SourceR9.4.1FLOMIN106MinION24h/MUXscan6h',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMinIONR9.4.1/LSK11024h6hMUX; exacthistoricaladapter/motorgeometryunassembled. Nuclei/controltrainingbranchesnotmerged; nanoporeadductcallnotchemicalbaseconversion.'))
     g.add_source_item(SourceItem('unassembled','Sourcevolume/concentrationarithmeticdifference500uMvs1040ulliteralmixture, interpretedassourcevariantsnotnormalized.','Wholelibrarygeometry/upstreamref30kitdetailsunassembled; noabsenceaudit.'));return g
@@ -57,7 +73,7 @@ def protocol_graph():
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
-    c=Check();g=protocol_graph();c('Literalnominaluntransferredmixture',UNTRANSFERRED_UL,290);c('Declaredconcentrationnotrewritten',DECLARED_UM,500);c('Literalrecipeconcentrationdifferent',round(LITERAL_CALCULATED_UM,3),480.769);c('Noangelicinreadditionduringphotocycles',sum(any(p.material=='angelicin'for p in s.inputs)for s in g.steps.values()),1);c('Threewellphotocyclecount',sum(k.startswith('uv')for k in g.steps),21);c('Eachwellactual7darkintervals',sum(k.startswith('dark')for k in g.steps),21);c('Pooltakes3producedwellfractions',len(g.steps['pool_wells'].inputs),3);c('ProductionDNAexcludesQC',g.steps['library_input'].inputs[0].material,'dna_qc_production');c('KitconsumesselectedDNAaliquot',g.steps['ont_kit'].inputs[0].material,'library_input_selected');c('Loadnotwholekitstock',g.steps['load'].inputs[0].material,'loading_selected');c('Remainderunresolved',g.terminals['plate_allocation_remainder'].disposition,Disposition.UNRESOLVED)
+    c=Check();g=protocol_graph();c('Literalnominaluntransferredmixture',UNTRANSFERRED_UL,290);c('Declaredconcentrationnotrewritten',DECLARED_UM,500);c('Literalrecipeconcentrationdifferent',round(LITERAL_CALCULATED_UM,3),480.769);c('Noangelicinreadditionduringphotocycles',sum(any(p.material=='angelicin'for p in s.inputs)for s in g.steps.values()),1);c('Threewellphotocyclecount',sum(k.startswith('uv')for k in g.steps),21);c('Eachwellactual7darkintervals',sum(k.startswith('dark')for k in g.steps),21);c('Pooltakes3producedwellfractions',len(g.steps['pool_wells'].inputs),3);c('ProductionDNAexcludesQC',g.steps['library_input'].inputs[0].material,'dna_qc_production');c('KitconsumesselectedDNAaliquot',g.steps['ont_end_prep'].inputs[0].material,'library_input_selected');c('Loadnotwholekitstock',g.steps['load'].inputs[0].material,'loading_selected');c('Remainderunresolved',g.terminals['plate_allocation_remainder'].disposition,Disposition.UNRESOLVED)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkaf671_PMC12276009.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkaf671')):
         t=p.read_text();c('Originalliteral490ulbuffer', '490' in t and '500' in t and 'seven'in t,True)

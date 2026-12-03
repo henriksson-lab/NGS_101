@@ -1,6 +1,6 @@
 {
   "dir": "methyl-maps__10.1101+gr.101535.109",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "defining",
@@ -13,6 +13,21 @@
       "source_version": "Published2010definingoriginal;identity/overviewonly,fullMethodsunread",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "early_publisher_pdf",
+      "role": "defining",
+      "locator": "https://genome.cshlp.org/content/early/2010/05/20/gr.101535.109.full.pdf",
+      "original": "https://genome.cshlp.org/content/early/2010/05/20/gr.101535.109.full.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2010 publisher early-online article. Browser-readable; direct source downloader HTTP 403.",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6\u20137.",
+        "finding": "Internal-adaptor biotin retains the ligated mate-pair DNA on streptavidin beads, which are washed and incubated with DNA polymerase I before bead-templated PCR."
+      }
     }
   ],
   "linked_information": {
@@ -21,7 +36,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Identity/accessonly;nofakegraphorchemistrycollectedcount. Actualdefiningoriginalaccessbarrier,notacceptedabsence.",
+  "conclusion": "The publisher early-online Methods support a private human mate-pair capture-to-PCR material graph. Historical oligos and exact chemistry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-20",
@@ -36,6 +51,34 @@
       ],
       "oligo_scraper": "0originals/0files; mandatoryscraper0hits. Primarydiscoveryidentity/abstract does not establishfullchemistryreading.",
       "verification": "HELP12checks pass/guard6literalstrands0fail0exempt1unassembledRTprimer;chemistry19unresolved0contradictory. Other2identity/accessonlynogr\u00adaphs(notcollected).3reviewschemasvalid1in_progress2blocked;6note/refpagesbuilt. IndependentcriticalHELPimplementationreviewclosed,notabsenceaudit."
+    },
+    {
+      "round": "2026-12-03-methyl-maps-bead-precursor",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Human restriction-enzyme-compartment mate-pair capture and on-bead PCR handoff.",
+      "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6\u20137.",
+      "findings": "Internal-adaptor biotin retains the ligated mate-pair DNA on streptavidin beads, which are washed and incubated with DNA polymerase I before bead-templated PCR.",
+      "deferred": [
+        "Applied Biosystems SOLiD System Mate-paired Library Preparation Protocol",
+        "https://genome.cshlp.org/content/20/7/972.full.pdf"
+      ],
+      "oligo_scraper": "Ran on external cache. Browser-readable PDF could not be cached through standard fetcher. No exact oligo adopted and no absence conclusion.",
+      "verification": "4 focused tests, private build, pairing lint, docs and scope review. Source guard has no exact inputs."
     }
+  ],
+  "pending_linked_targets": [
+    {
+      "locator": "Applied Biosystems SOLiD System Mate-paired Library Preparation Protocol",
+      "scope": "Actual directly delegated manufacturer adaptor and primer sequences; exact historical revision and selected study applicability pending."
+    },
+    {
+      "locator": "https://genome.cshlp.org/content/20/7/972.full.pdf",
+      "scope": "Publisher final pagination version and actual linked supplementary files remain to be reconciled; standard retrieval gated."
+    }
+  ],
+  "open_questions": [
+    "Exact local adaptor, primer and on-bead fill-in geometry."
   ]
 }

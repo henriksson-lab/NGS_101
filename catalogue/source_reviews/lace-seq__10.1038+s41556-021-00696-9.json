@@ -1,6 +1,6 @@
 {
   "dir": "lace-seq__10.1038+s41556-021-00696-9",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
@@ -35,13 +35,18 @@
     {
       "id": "protocol_v1",
       "role": "detailed_protocol",
-      "locator": "https://doi.org/10.21203/rs.3.pex-1499/v1",
+      "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
       "original": "https://doi.org/10.21203/rs.3.pex-1499/v1",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Oligos p. 4\u20135 and low-input steps 24\u201332 pp. 8\u20139; raw text 112 and 207\u2013226.",
+        "finding": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR."
+      },
       "pass_2": null,
-      "reason": "Standardfetch ResearchSquare Cloudflare barrier; no originalread"
+      "source_version": "Exact cited Protocol Exchange revision 1, mirrored PDF title leaf verified"
     }
   ],
   "linked_information": {
@@ -50,7 +55,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Positive comparison-table preparation facts only; ordered library preparation inaccessible, no invented graph or collected count. No accepted absence.",
+  "conclusion": "The exact cited revision now supports a private first-strand cDNA capture handoff; complete defining Methods, tailing, amplification and read geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-21",
@@ -67,6 +72,20 @@
       ],
       "oligo_scraper": "Mandatory rerun after all acquisition:96candidate hits/oneworkbook; selected source rows followed. No absence conclusion.",
       "verification": "Notes/ref only; no fabricated molecular graph."
+    },
+    {
+      "round": "2026-12-03-lace-first-strand-transfer",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Low-input mouse RNA library, first-strand release and capture only.",
+      "locations": "Oligos p. 4\u20135 and low-input steps 24\u201332 pp. 8\u20139; raw text 112 and 207\u2013226.",
+      "findings": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR.",
+      "deferred": [
+        "Defining full Methods and remaining downstream reaction/read geometry."
+      ],
+      "oligo_scraper": "Ran on full external bundle; the T7-RT ordering and 5\u2032 biotin were verified in original Oligos section.",
+      "verification": "5 focused checks including exact external source ordering, private preview/pairing, docs and scope review."
     }
   ],
   "independent_implementation_recheck": {
@@ -74,5 +93,11 @@
     "date": "2026-10-30",
     "scope": "Selected comparison TableS1 lines1\u201317 and TableS10 headers/SELEX rows; notes/access boundary only, not a full original/linked-source absence audit.",
     "finding": "Positive table preparation facts consistent; no ordered recipe or LACE library oligo identity can be supplied by the separate SELEX primer. Keeping uncollected and without invented graph matches inspected scope."
-  }
+  },
+  "pending_linked_targets": [
+    {
+      "locator": "https://doi.org/10.1038/s41556-021-00696-9",
+      "scope": "Full definitive Methods, selected specimen applicability and remaining downstream molecular library plan."
+    }
+  ]
 }

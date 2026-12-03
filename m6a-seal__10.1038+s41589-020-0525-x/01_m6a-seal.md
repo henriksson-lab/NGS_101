@@ -18,6 +18,12 @@ The published main HTML is a subscription preview: identity and abstract are acc
 
 🟢 Supplement Note3 (583–617) describes independently synthesized spike-in RNAs: HiScribe T7 High Yield RNA Synthesis Kit, 500ng DNA template, 1µl T7 RNA Polymerase Mix in20µl, 37°C16h, phenol/chloroform purification; 300pg modified or unmodified spike-in is added to3µg fragmented sample before library preparation. This is a source experiment's control preparation and allocation, not a claim that every human/rice arm used that same input mass. The literal subsection calls one template “single m6A” and separately labels a capped reagent; exact transcription starts/cap installation are not modeled from prose alone.
 
+## Human input-control library handoff
+
+🟢 The authors’ [HEK293T input-control record GSM4487615](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615) names the RNA library kit and separates the two RNA inputs. After fragmentation, an aliquot of the human poly(A)+ RNA is reserved for the input-control library. The enrichment arm instead follows the chemical labeling, streptavidin capture and DTT elution route. The record reports NEBNext Ultra II Directional RNA Library Prep Kit for Illumina for both the reserved input and recovered RNA. The two RNA pools enter library preparation separately. This establishes the RNA-to-kit handoff at the level of the submitter’s sample metadata.
+
+The exact kit revision, any additional fragmentation during library preparation, ligated adapter and amplification primer sites remain open. The published full Methods and matching historical manufacturer protocol are needed before extending this handoff. No reads were sampled.
+
 ## Oligo roles and sequencing
 
 🟢 Supplement Table2 (156 onward) identifies qPCR enrichment primers. Table3 SELECT up/down oligos include source5phos annotations and target/control sites. These analytical primers are not assigned as sequencing-library RT/PCR adapters. Note3 supplies spike-in DNA template sequences, specified NTP pools and cap notation, with an underlined T7 promoter in the original. Their full molecules, promoter boundary and modification distributions remain unassembled; no guessed adapter sequence is adopted.
@@ -26,4 +32,4 @@ The published main HTML is a subscription preview: identity and abstract are acc
 
 ## Deferred work
 
-The published full article/Methods is an actual outstanding original, requested in geturl.txt. After obtaining it, resolve the operational biological-sample FTO/DTT/MTSEA recipe, physical capture/elution, library kit/version, oligo roles, stages, side products and full read geometry. Note3 directly identifies HiScribe and EpiMark N6-Methyladenosine Enrichment Kit originals for the control reagents; these are ordinary unreviewed linked sources, not established access failures. Remaining supplement originals have not been read. No missing-information claim is accepted, and related method comparisons do not establish ancestry.
+The published full article/Methods is an actual outstanding original, requested in geturl.txt. After obtaining it, resolve the operational biological-sample FTO/DTT/MTSEA recipe, physical capture/elution, the sample record’s kit identification against the published Methods, kit version, oligo roles, stages, side products and full read geometry. Note3 directly identifies HiScribe and EpiMark N6-Methyladenosine Enrichment Kit originals for the control reagents; these are ordinary unreviewed linked sources, not established access failures. Remaining supplement originals have not been read. No missing-information claim is accepted, and related method comparisons do not establish ancestry.

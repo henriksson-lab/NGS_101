@@ -22,6 +22,21 @@
       "inspection_scope": "NamedMatMeth original not obtained; associatedmain delegates operative recipe here.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "author_protocol",
+      "role": "detailed_protocol",
+      "locator": "/husky/henriksson/NGS101_papers/sources/repair-seq-neuronal-synthesis__10.1126+science.abb9032/preprintdetail.html.txt",
+      "original": "https://bio-protocol.org/exchange/preprintdetail?id=1011&type=3",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Reid and Gage 2021, Bio-protocol prep1011, explicitly links the published paper",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Steps 24\u201361; transfer and PCR discrepancy at steps 52\u201356, converted lines 508\u2013541 and continuing.",
+        "finding": "Pre-capture adapter preparation, subsequent streptavidin selection, washed on-bead PCR and eventual eluate are confirmed. PCR input volume and some wording conflict within the protocol."
+      }
     }
   ],
   "bounded_checks": [
@@ -38,6 +53,20 @@
         "Fullcapture/library/primer/rungeometry andfinalversioncomparison"
       ],
       "oligo_scraper": "Mandatorywholebundle run; relevant TableS4 hits verified inoriginalZIP/XML forNAIL. Emptyentrap/Repair hits not absenceevidence."
+    },
+    {
+      "round": "2026-12-03-neuronal-repair-pre-capture-library",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Conventional library preparation, pull-down and amplification for neuronal repair measurement.",
+      "locations": "Steps 24\u201361; transfer and PCR discrepancy at steps 52\u201356, converted lines 508\u2013541 and continuing.",
+      "findings": "Pre-capture adapter preparation, subsequent streptavidin selection, washed on-bead PCR and eventual eluate are confirmed. PCR input volume and some wording conflict within the protocol.",
+      "deferred": [
+        "Published Science supplementary abb9032_reid_sm.pdf (HTTP 403); precise Swift kit version and end/priming geometry; conflicting indexing aliquot."
+      ],
+      "oligo_scraper": "Ran on current external cache. No exact geometry asserted.",
+      "verification": "10 focused checks, temporary private preview, pairing lint, docs and scope review."
     }
   ],
   "linked_information": {

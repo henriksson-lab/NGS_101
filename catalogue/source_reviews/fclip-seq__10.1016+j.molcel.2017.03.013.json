@@ -1,6 +1,6 @@
 {
   "dir": "fclip-seq__10.1016+j.molcel.2017.03.013",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "published_main",
@@ -12,6 +12,22 @@
       "reason": "StandardgenericDOIroutefoundnoopenfulltext; standarddeclaredofficialPDFreturnedHTTP403. No challengebypass orrecipeequivalence substitution.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_sample",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/fclip-seq__10.1016+j.molcel.2017.03.013/GSE93651_family.soft.gz.txt",
+      "original": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE93nnn/GSE93651/soft/GSE93651_family.soft.gz",
+      "discovered_from": "published_main",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Defining-study author-deposited metadata, GSE93651, GSM2459873",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-03",
+        "locations": "Official SOFT lines 6\u201312 and 50\u201370, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
+        "finding": "Denaturing PAGE recovers 3\u2032-ligated RNA, then 5\u2032 ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500."
+      }
     }
   ],
   "bounded_checks": [
@@ -29,6 +45,20 @@
       ],
       "oligo_scraper": "Mandatorybundle /tmp/ngs40-fclip-scraper.log:0sequences/0files, notabsenceevidence.",
       "verification": "Identity/retrievalnotesonly; no molecularmodelorselftestsjustified. Note/refbuild/schema validation only."
+    },
+    {
+      "round": "2026-12-03-fclip-geo-rna-handoff",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Defined HEK293T endogenous fCLIP-seq sample, gel-recovered RNA to cDNA handoff.",
+      "locations": "Official SOFT lines 6\u201312 and 50\u201370, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
+      "findings": "Denaturing PAGE recovers 3\u2032-ligated RNA, then 5\u2032 ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500.",
+      "deferred": [
+        "Defining Methods PDF HTTP 403; actual chemistry supplement, full ordering oligos and end/read geometry."
+      ],
+      "oligo_scraper": "Ran on external cache including the GEO conversion. Trimming strings not adopted as whole ordering oligos.",
+      "verification": "4 focused tests, private build, pairing lint, docs and scope review. No exact input oligos were asserted."
     }
   ],
   "linked_information": {
@@ -44,7 +74,7 @@
       "why": "Actualofficialdefining2017mainPDFreturnedHTTP403 throughstandarddeclaredsource; actualpreparationandlinkedchemistrySIunread."
     }
   ],
-  "conclusion": "Uncollectedsource-retrievalhold/privateidentitynotes; no completepreparation/source/absenceclaim.",
+  "conclusion": "The matched sample record now supports a private downstream library handoff. Full Methods and exact local geometry remain open.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round40",
     "date": "2026-10-30",

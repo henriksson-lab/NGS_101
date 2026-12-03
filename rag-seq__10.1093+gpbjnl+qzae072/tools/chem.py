@@ -2,9 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -12,20 +13,20 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,chemical_state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,chemical_state=chemical_state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=self.x.state,chemical_state=self.x.chemical_state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state,chemical_state=self.x.chemical_state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def pcr(self,key,label,forward,reverse,**kw):
+    def pcr(self,key,label,forward,reverse,*,first_copy=None,**kw):
         # Source one bulk preparation: produced components are copresent, not physical fractions.
         chemicals=kw.pop('primer_chemicals',{})
         stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
@@ -34,9 +35,32 @@ class B:
         for suffix,kind,state,role in specs:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
+        geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.')
+        if first_copy is not None:
+            reverse_stock=out[1]
+            first=self.g.product(key+'_first_r','Reverse primer contribution to representative first copy',
+                                 K.OLIGO,state=reverse_stock.state,chemical_state=first_copy.primer)
+            remaining=self.g.product(key+'_remaining_r','Reverse primer remaining in the same PCR',
+                                     K.OLIGO,state=reverse_stock.state,chemical_state=first_copy.primer)
+            self.g.react(key+'_primer_allocation','Account for reverse primer contributions within the source PCR',
+                         S.SPLIT,((reverse_stock,R.TEMPLATE),),(first,remaining))
+            copy=first_copy.product('Representative P7-initiated complement')
+            paired=self.g.product(key+'_paired','Inferred locally paired molecule after the first P7 copy',
+                                  K.MOLECULAR,state=first_copy.template,chemical_state=copy,inferred=True)
+            self.g.react(key+'_first_copy','INFERRED — P7-mediated first copy exposes complementary P5',
+                         S.EXTENSION,((self.x,R.TEMPLATE),(first,R.STRUCTURAL),(out[2],R.CATALYST)),
+                         (paired,),geometry=first_copy)
+            self.x=paired
+            ins[1]=(remaining,R.STRUCTURAL)
+            geometry=PCRGeometry.exact(
+                first_copy.template,PCRPrimer('P5',FINAL_P5,len(FINAL_P5)),
+                PCRPrimer('indexed P7',first_copy.primer.top(),first_copy.anneal_nt),
+                statement='Footprints on the representative paired region created within this PCR. '
+                          'The P7 index and flow-cell arm are the 5′ primer tail.')
+            kw['state']=Construct(complement_segments(list(copy)),name='Inferred primer-derived RAG-seq library')
+        return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
+        y=self.g.product(key,label,K.LIBRARY,state=self.x.state);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
@@ -53,14 +77,25 @@ OLIGODT=CUSTOM_P5+'T'*30+'VN'
 T7_CUSTOM='GATCACTAATACGACTCACTATAGGGTCTCG'
 T7_ME=T7_CUSTOM+'TGGGCTCGG'+ME
 FINAL_P5=P5+TRUSEQ_READ1[4:]+'CT'
-FINAL_P7=P7+'N'*8+'GTCTCGTGGGCTCGGAGATGT'
+P7_FOOTPRINT='GTCTCGTGGGCTCGGAGATGT'
+FINAL_P7=P7+'N'*8+P7_FOOTPRINT
+
+def rt2_reference():
+    if P7_FOOTPRINT not in T7_ME:
+        raise ValueError('The P7 site must lie downstream of the T7 start in the transferred arm')
+    return Construct([
+        Segment('RT-incorporated full P5 primer',FINAL_P5,inferred=True),
+        role('RNA-derived insert and remaining adapter tract',inferred=True),
+        Segment('copy of the T7-proximal adapter footprint',revcomp(P7_FOOTPRINT),inferred=True),
+    ],name='Representative second RT cDNA')
+
 SOURCE_ORDERINGS={'NSR':NSR,'oligodT':CUSTOM_P5+'T30VN','MErev':'/Phos/'+ME_RC,'T7ME':T7_ME,'customP5':CUSTOM_P5,'T7custom':T7_CUSTOM,'P5':FINAL_P5,'P7':FINAL_P7}
 AUTHORITY='Published RAG mainPMC11658833Methods198/214–240, originalTableS2wholeoligos andTableS3guides. Selected3.0single-cell branch, not earlier1/2 orSmart3 comparator.'
 def nsr_scene():
     s=Scene();s.strand('nsr',[Segment('source adapter portion','TCCGATCTGA'),Segment('source preceding N','N',placeholder=True,note='Source one N before six-underlined NSR positions; purpose unassigned'),Segment('source NSR six-class window','N'*6,placeholder=True,note='Source underlined non-rRNA priming classes; actual selected pool members unassembled, not a UMI')]);return s
 
 def index_scene():
-    s=Scene();s.strand('primer',[Segment('P7',P7),Segment('sample index','N'*8,placeholder=True,feature=feature('rag.i7','sample_index','unknown')),Segment('source right body','GTCTCGTGGGCTCGGAGATGT')]);return s
+    s=Scene();s.strand('primer',[Segment('P7',P7),Segment('sample index','N'*8,placeholder=True,feature=feature('rag.i7','sample_index','unknown')),Segment('source right body',P7_FOOTPRINT)]);return s
 
 def loaded_duplex():
     s=Scene();s.strand('top',[Segment('source T7 tail',T7_ME[:-len(ME)]),Segment('source ME',ME)])
@@ -100,13 +135,22 @@ def protocol_graph():
     b.clean('rna_cleanup','Sourceadd45ul10mMTris to55ultotal then55ulHXP20%PEG/2.5MNaCl; eluteRNA11ul')
     b.op('rt2_prepare','Source11ulRNA+1ul10mMdNTP+1ul10uMP5primer65C5min/ice2min',S.THERMAL_TREATMENT,(b.stock('rt2_nt','Source1ul10mMdNTP'),b.stock('rt2_primer','Source1ul10uMwholeP5primer',K.OLIGO,state=oligo(FINAL_P5)),b.cond('rt2_anneal','Source65C5min/ice2min')))
     tmp=g.product('rt2_template','Same-tube preparedRNAtemplate',K.MOLECULAR);pr=g.product('rt2_retained_primer','Same-tube retainedP5primer',K.OLIGO,state=oligo(FINAL_P5));g.react('rt2_components','CopresentRNA and retained externalprimer, not fractions',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
-    b.op('rt2','SourceSSIII200U25C5min50C1h70C15min',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Source1ul200UulSSIII'),b.cat('rt2_inhib','Source1ulRNaseinhibitor'),b.cond('rt2_buffer','Source4ul5xbuffer+1ulwater')))
+    native=rt2_reference()
+    native_scene=Scene()
+    native_scene.strand('cDNA',list(native))
+    b.op('rt2','SourceSSIII200U25C5min50C1h70C15min',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Source1ul200UulSSIII'),b.cat('rt2_inhib','Source1ulRNaseinhibitor'),b.cond('rt2_buffer','Source4ul5xbuffer+1ulwater')),state=native_scene,chemical_state=native)
     b.aliquot('final_template','Selectsource10ulRTcDNA from20ultotal','Actual10ulRTcDNA','Untransferred10ulRTcDNA')
-    b.pcr('final_pcr','Source50ulPCR:25ul2xQ5,.5uleach10uMP5/P7,14ulwater;3–5cycles',oligo(FINAL_P5),index_scene())
+    p7_scene=index_scene()
+    p7_primer=Construct(list(p7_scene.strands['primer'].segs),name='Table S2 indexed P7 primer family')
+    first_copy=PrimerExtension(
+        native,p7_primer,len(P7_FOOTPRINT),
+        'Conditional first P7 extension on a full-length local RT copy of the T7-proximal adapter arm.')
+    b.pcr('final_pcr','INFERRED — amplify the paired region in the source 3–5-cycle indexing PCR',
+          oligo(FINAL_P5),p7_scene,first_copy=first_copy)
     b.clean('final_cleanup','Source.8xAMPure/elute20ulTE')
     b.aliquot('qubit','SourceQubitanalyticalallocation amountunassigned',qc=True)
     b.aliquot('loading','SourceNovaSeqloadingallocation amountunassigned')
-    b.finish('library','RAG3.0selectedlibrary','SourceNovaSeq6000pairedend; actualsampleindex/completephysicalreadmask/primerlanding unassembled. No claim of exact RNAstrand-transfer endpoints or complete rRNAremoval.')
+    b.finish('library','RAG3.0selectedlibrary','SourceNovaSeq6000pairedend; actual sample index, complete physical read mask and unmodeled molecular classes remain open. No claim of exact RNAstrand-transfer endpoints or complete rRNAremoval.')
     return g
 
 def selftest():

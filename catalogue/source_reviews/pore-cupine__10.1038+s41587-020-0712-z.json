@@ -31,6 +31,27 @@
       "inspection_scope": "Actual PublisherCorrection body713: ReportingSummary replacement.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "supp_table_3",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Supplementary Table 3, Sheet1 Oligo A and Oligo B Tetrahymena rows. Source names the pair as the RTA replacement. RNA junction and sample assignment remain open.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "srx8237438",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original deposit metadata, Library and Construction protocol, GSM4490615. Direct RNA text and generic cDNA selection disagree. Exposure duration not assigned; no read sampling.",
+      "pass_1": null,
+      "pass_2": null,
+      "discovered_from": "source_0"
     }
   ],
   "bounded_checks": [

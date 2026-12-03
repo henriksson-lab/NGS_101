@@ -39,6 +39,20 @@
         "Directlylinkedchemistry/predecessor/vendororiginals aftermain/SIreading"
       ],
       "oligo_scraper": "Mandatoryemptyvalidatedbundlerun; nohits suppliesnoabsenceevidence."
+    },
+    {
+      "round": "2026-12-03-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Publisher Results excerpt, endogenous mammalian DNA arm and conventional downstream library routing only.",
+      "locations": "Published Results paragraph accompanying Figure 1d; supporting-information listing and accession notice",
+      "findings": "The released primer-extension products, not the bead-retained template, enter Adaptor 2 ligation and then library PCR. Exact junction, PCR primer geometry and other fraction fates remain open.",
+      "oligo_scraper": "Ran on external manifest-only bundle; zero source files. No oligo absence claim.",
+      "deferred": [
+        "Published full article and experimental details supplement including Supplementary Table 1",
+        "Directly cited library preparation originals after the Methods are available"
+      ]
     }
   ],
   "linked_information": {
@@ -48,7 +62,7 @@
     "notes": "PublishedindexedmainlinksSupportingInformation, butexactoriginalURLnotresolved; do notinventdocidentity. Mechanismpredecessors/githubanalysis/vendororiginalsunread. Noacceptedmissingclaim."
   },
   "missing_claims": [],
-  "conclusion": "Sourceblockedidentity/excerptnotesonly; notchemistrycollected. FulloriginalandSIreadingrequired.",
+  "conclusion": "Publisher Results supports the extension-product-to-library handoff for endogenous mammalian DNA profiling. Full source and molecular geometry review is blocked.",
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round33",
     "date": "2026-10-30",

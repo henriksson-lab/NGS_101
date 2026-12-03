@@ -23,9 +23,26 @@ def selected_reference(template,primer,copies,*,five_prime_phosphate,three_prime
     circle=circularize_ssdna(c,five_prime_phosphate=five_prime_phosphate,three_prime_oh=three_prime_oh)
     return SelectedRCAReference(rolling_circle(circle,primer,copies=copies))
 
-def opaque(g,key,x,label):
-    c=g.input(key+'_condition','Source conditions/handling not fully assembled',K.CONDITION);y=g.product(key+'_product',label+'; complete molecular mixture and residual classes unassembled',K.MOLECULAR)
-    g.react(key,label,S.MAGIC,((x,R.TEMPLATE),(c,R.CONDITION)),(y,),reason='Main establishes selected operation; detailed SI/geometry/handling unassembled.');return y
+def separated_strand(label):
+    scene=Scene()
+    scene.strand(label,[Segment('unknown genomic span','N'*20,placeholder=True,inferred=True)],
+                 mod5='p',label=label)
+    return scene
+
+
+def concatemer_population():
+    scene=Scene()
+    repeats=[Segment(f'representative copy {i}','N'*12,placeholder=True,inferred=True)
+             for i in (1,2)]
+    scene.strand('single strand',repeats,label='Single-stranded tandem-copy product')
+    scene.strand('duplex template',repeats,label='Product with secondary priming')
+    opposite=[Segment(f'opposite copied span {i}','N'*12,placeholder=True,inferred=True)
+              for i in (2,1)]
+    scene.anneal('secondary copy',opposite,to='duplex template',
+                 pair=('opposite copied span 1','representative copy 1'),
+                 label='Representative complementary span')
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph('DNA circle sequencing — finalmain glycosylase-containing route',authority=SOURCE,representation='published_instance')
@@ -33,14 +50,22 @@ def protocol_graph():
     shear=g.input('shearing','Source shearing conditions unassigned in inspected main',K.CONDITION);y=g.product('sheared','Fragmented genomicDNA plus all fragments; no exact boundaries predicted',K.MOLECULAR);g.react('shear','Source genomicDNA shearing',S.FRAGMENTATION,((x,R.TEMPLATE),(shear,R.CONDITION)),(y,))
     gel=g.input('gel','Source1.5percentlowmeltingagarose/narrow150bpslice; full extraction workup unreviewed',K.SELECTION);x=g.product('selected','Source physically selected DNA fraction; no perfect length cutoff or purity assertion',K.MOLECULAR);w=g.product('outside_slice','Actual material outside selected gel slice',K.WASTE);g.react('gel_select','Source narrow150bp nominal slice',S.SELECTION,((y,R.TEMPLATE),(gel,R.SELECTION)),(x,w));g.discard(w,'Physical gel selection, not computationally deleted reads.')
     e=g.input('phosphorylation_stock','Source phosphorylation catalyst/buffer; identity and exact end populations unreviewed',K.CATALYST);y=g.product('phosphorylated','Source phosphorylated DNA and reagent/partial-conversion classes; full end inventory unassembled',K.MOLECULAR);g.react('phosphorylate','Source DNA phosphorylation',S.PHOSPHORYLATION,((x,R.TEMPLATE),(e,R.CATALYST)),(y,))
-    x=opaque(g,'denature',y,'Source DNA denaturation; both original strand classes and residualduplex/other material retained in same preparation')
+    heat=g.input('denature_condition','Source DNA denaturation conditions',K.CONDITION)
+    top=g.product('denature_top','Original top-strand class in the denatured preparation',
+                  K.MOLECULAR,state=separated_strand('Original top strand'))
+    bottom=g.product('denature_bottom','Original bottom-strand class in the same preparation',
+                     K.MOLECULAR,state=separated_strand('Original bottom strand'))
+    remaining=g.product('denature_remaining','Residual duplex and reaction companions',
+                         K.MOLECULAR)
+    g.react('denature','INFERRED — expose both original phosphorylated strands in one preparation',
+            S.STRAND_SEPARATION,((y,R.TEMPLATE),(heat,R.CONDITION)),(top,bottom,remaining))
     ligase=g.input('circligase','SourceCircLigaseIIssDNAligase;300ngDNA/~3pmol/20ulreaction; full formulation unreviewed',K.CATALYST);y=g.product('closure_mixture','Source ssDNAcircle/uncircularizedDNA/reagent populations; no perfect closure or end product count asserted',K.MOLECULAR)
-    g.react('circle','Source single-strand intramolecular circularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(ligase,R.CATALYST)),(y,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='MainFig1B/Methods explicitly denaturedssDNA andCircLigaseII; exact source base/end/junction inventory unassembled.'))
+    g.react('circle','Source single-strand intramolecular circularization',S.CIRCULARIZATION,((top,R.TEMPLATE),(bottom,R.TEMPLATE),(remaining,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='MainFig1B/Methods explicitly denaturedssDNA andCircLigaseII; exact source base/end/junction inventory unassembled.'))
     exo=g.input('exonuclease','Source exonuclease for uncircularized DNA; enzyme/end specificity unassigned in main',K.CATALYST);x=g.product('post_exo','Circular/uncut populations plus linearDNAhydrolysis products and retained enzyme/reagents; no undocumented physical cleanup',K.MOLECULAR);g.react('digest_linear','Source exonucleolytic processing of uncircularizedDNA',S.DIGESTION,((y,R.TEMPLATE),(exo,R.CATALYST)),(x,))
     primer=g.input('random_primers','Source exonuclease-resistant random DNA primers; length/bond modification/whole sequence unassigned',K.OLIGO);c=g.input('anneal_conditions','Source annealing conditions; exact temp/time/workup in inaccessibleSI',K.CONDITION);y=g.product('primed_mixture','Source primed/unprimed circles, remaining substrates and primers/reagents',K.MOLECULAR);g.react('anneal','Source random primers annealed to variable circle amounts',S.HYBRIDIZATION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(c,R.CONDITION)),(y,))
-    pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reactionbuffer/dNTPs/BSA; exact composition/time unreviewed',K.CONDITION)
-    x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR)
-    g.react('rca','SourcePhi29 strand displacement and secondary random priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION)),(x,))
+    pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reaction buffer and BSA; exact composition unreviewed',K.CONDITION);nts=g.input('rca_dntps','Source dNTPs',K.MOLECULAR)
+    x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR,state=concatemer_population())
+    g.react('rca','INFERRED — Phi29 strand displacement and secondary priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION),(nts,R.STRUCTURAL)),(x,))
     # Main gives no complete downstream template conversion/adapter sequence recipe.
     stock=g.input('downstream_stock','Historical source-compatible Illumina library conversion components; actual workup/end/adapter chemistry unassembled',K.CONDITION);lib=g.product('library','Source MiSeq sequencing preparation; full concatemer-to-library molecule and companions unassembled',K.LIBRARY)
     g.react('ngs_boundary','Unassembled downstream workup/adapter/library/acquisition boundary',S.MAGIC,((x,R.TEMPLATE),(stock,R.CONDITION)),(lib,),reason='Definingmain says protocol precedes standardlibrarypreparation; actualsourceSIunavailable. No modern kit or Duplex comparator constructor imported.')

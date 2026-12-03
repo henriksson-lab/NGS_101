@@ -13,6 +13,14 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Standard published-source routes and exact declared OUP article URL returned HTTP403; no published original received. Linked superseded preprint was not used."
+    },
+    {
+      "id": "advance_article_pdf",
+      "role": "defining",
+      "locator": "https://academic.oup.com/clinchem/advance-article/doi/10.1093/clinchem/hvag046/8708885",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher advance PDF in browser, selected Results pp. 4–5 and human genomic DNA scope. Final issue version not fully compared."
     }
   ],
   "linked_information": {
@@ -47,6 +55,20 @@
         "before_open_counter": "/tmp/round28-dna-original-counts.tsv",
         "source_investigation_closed": true
       }
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-680",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Publisher advance article, streamlined MEDUSA Results around Figure 3 and repair steps on pp. 4–5",
+      "findings": "Trace representative repaired human DNA through apyrase nucleotide depletion and restricted dA-tailing.",
+      "deferred": [
+        "Original detailed supplement, final issue comparison and CODEC library adapter, primer and acquisition assignment"
+      ],
+      "scope": "Bounded molecular topology of streamlined human genomic DNA end preparation.",
+      "verification": "3 focused tests, private build and pairing passed",
+      "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or absence claim."
     }
   ]
 }

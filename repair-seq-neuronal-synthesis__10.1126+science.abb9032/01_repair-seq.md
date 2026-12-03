@@ -13,3 +13,9 @@
 ## Limits
 
 One associated manuscript original was read in this pass, including source identity, main89, Figure1caption270 and MatMeth delegation193. This supports a coarse private model only. Exact supplement: `NIHMS1747554-supplement-Figs__S1-S20___Mat___Meth__Refs_.pdf` at the PMC manifest URL. Other study RNA/ATAC/ChIP/Hi-C libraries are comparators, not steps in Repair-seq. The CRISPR perturbation-outcome method with the same name is a separate molecular preparation. The concurrently noted Wu et al. study is not split into another protocol here without a demonstrated boundary. No missing-information claim passed an absence audit.
+
+## Bounded library handoff — 2026-12-03
+
+Reid and Gage’s 2021 author-posted “Repair-Seq” protocol explicitly cites the defining *Science* paper. Steps 24–44 place preparation of the adapter-bearing DNA with Swift Accel-NGS 2S before biotin pull-down. Step 45 combines same-sample preparations after the pre-capture cleanup. The revised private graph shows adapter preparation before streptavidin selection, retention of the washed bead fraction for amplification, and recovery of the amplified library eluate. These source-positive transitions refine the associated article’s condensed Figure 1A caption. [Author protocol](https://bio-protocol.org/exchange/preprintdetail?id=1011&type=3)
+
+The author protocol identifies beads as the template in step 53 and in the “Sample (T1 beads)” table entry. The same subsection describes an eluted library and gives 10 µL and 20 µL bead inputs in different locations. The private model follows the physical bead-associated precursor and leaves the exact indexing aliquot unresolved. The publisher-listed `abb9032_reid_sm.pdf` returned HTTP 403 through the source tool. Exact kit revision, primer bodies, amplification volumes and sequencing read geometry remain open.

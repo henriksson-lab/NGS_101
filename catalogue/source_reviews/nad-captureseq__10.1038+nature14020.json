@@ -208,6 +208,20 @@
       ],
       "oligo_scraper": "Mandatory whole-bundle scraper completed; source pointers read, no hit or abstract used as absence evidence.",
       "verification": "20focusedchecks across Cappable/Rend (10each);0exactsourceinputs/0failed/0exempt/6unassembled across2graphs;40unresolved0contradictory chemistryclaims. NADcomponentnotesonly/noNGSgraph. IndependentcriticalselectedAM/mainimplementationreviewsclosed;notfullsourceorabsenceaudits."
+    },
+    {
+      "round": "2026-12-03-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published 2015 publisher caption and matching Supplementary Table 1 opening for conventional nonpathogenic laboratory-strain library only.",
+      "locations": "Extended Data Figure 2b,c and associated dataset definitions; Supplementary Table 1 capture and sequencing oligo headings",
+      "findings": "The sequencing precursor is agarose-selected PCR-amplified cDNA. Both arms of A1/B1 (JM109) and A2/B2 (K-12) use 120\u2013160 bp; both arms of separate A3/B3 (JM109) use 50\u2013300 bp. Gel sizes describe amplicons, with RNA insert sizes unassigned.",
+      "oligo_scraper": "Ran against cached bundle; checked Supplementary Table 1 oligo roles; no new oligo assignment.",
+      "deferred": [
+        "Full 2015 Methods and its directly delegated library preparation sources",
+        "Full source-version verification before assigning precise reaction or adapter geometry"
+      ]
     }
   ],
   "independent_component_recheck": {

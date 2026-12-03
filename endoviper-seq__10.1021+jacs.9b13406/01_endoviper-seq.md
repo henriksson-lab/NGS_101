@@ -22,6 +22,12 @@ This capped pass uses the associated author manuscript NIHMS1587417 / PMC7286354
 
 🟢 Main100 describes computational HEADCROP3 on read2, attributed to the PicoV2 template-switching oligo, followed by mapping/deduplication. This is read processing, not physical removal of three RNA bases or evidence of a molecular UMI. Main92 gene-specific primers are analytical validation oligos and are not substituted for kit sequencing primers.
 
+## Named kit’s cDNA handoff
+
+The [Takara Bio SMARTer Pico Input Mammalian v2 guide, revision 050619](https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf) documents the standard kit handoff in Figures 1–2 and sections V.A–F. Random priming and template switching produce first-strand cDNA with primer-derived sequence on one side and sequence copied from the SMART adapter on the other. The first PCR uses those two handles to append indexed Illumina ends. The standard kit then purifies the PCR products and cleaves ribosomal cDNA with ZapR v2 and R-Probes v2. The uncleaved indexed molecules retain both primer sites and supply the template for the final PCR with universal primers. The final PCR thus amplifies the indexes already attached in the first PCR.
+
+This is the standard order for the named kit. The defining study identifies already-fragmented brain mRNA inputs but leaves the exact kit manual revision, any further fragmentation, any deviations from the standard cDNA depletion route, and actual index values unverified.
+
 ## Open scope
 
 The final published article and actual named SI files remain subject to source verification. Synthetic oligo/hairpin assays, glyoxal chemical atom maps, complete RNA/adapter/library molecules, per-step off-products, exact historical kit internals and read landing are outside this capped model. No information is declared absent.

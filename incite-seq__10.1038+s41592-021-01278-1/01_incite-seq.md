@@ -19,3 +19,7 @@ Sources inspected: associated `s41592-021-01278-1_PMC8532076.xml` selectedMethod
 - s41592-021-01278-1.html: Published finalNatureidentity/abstract/EDcaptions read; actualfullMethods notexposed: subscriptionpreview.
 
 Capped positive/component review only; ordinary unread references and unavailable sources do not establish source absence.
+
+## HTO and ADT indexing review, 3 December 2026
+
+The author-hosted version of record confirms two 6 µl aliquots from the 24 µl tag preparation. They enter separate PCRs with modality-specific index primer mixes and NEBNext M0541L. The graph types both reactions as PCR and keeps their precursor footprints and primer orders open. [Published Methods](https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf)

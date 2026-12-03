@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8532076.1/PMC8532076.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedNIHMS1745895identity; selectedMethods173\u2013209, TotalSeq-Aformat197, directnuclearstaining/capture/physicallibraryfractions.",
+      "inspection_scope": "AssociatedNIHMS1745895identity; selectedMethods173–209, TotalSeq-Aformat197, directnuclearstaining/capture/physicallibraryfractions.",
       "cached_original": "s41592-021-01278-1_PMC8532076.xml"
     },
     {
@@ -29,6 +29,14 @@
       "inspection_scope": "Published finalNatureidentity/abstract/EDcaptions read; actualfullMethods notexposed: subscriptionpreview.",
       "cached_original": "s41592-021-01278-1.html",
       "reason": "ActualfinalarticleHTML is subscriptionpreview; fullMethods unavailable throughthis response. Identity/abstractscope stillread/countedasoriginal."
+    },
+    {
+      "id": "author_hosted_vor",
+      "role": "defining",
+      "locator": "https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Typeset version of record, selected inCITE-seq Methods and tag library preparation lines 659–667."
     }
   ],
   "bounded_checks": [
@@ -37,9 +45,9 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "AssociatedNIHMS1745895/PMC8532076.1 Methods173\u2013209; publishedMOESM1reportingsummarycontext only; finalNaturemain subscriptionpreview, no finalrecipeequivalence.",
-      "locations": "AssociatedNIHMS1745895identity; selectedMethods173\u2013209, TotalSeq-Aformat197, directnuclearstaining/capture/physicallibraryfractions.; Published reporting-summary identity/study/antibody/flowcytometryscope. Verified reportingsummary, NOTan oligotable or central chemistryrecipe.; Published finalNatureidentity/abstract/EDcaptions read; actualfullMethods notexposed: subscriptionpreview.",
-      "findings": "Associated inCITE-seq fixed/permeabilized nuclei with dextran/BSA/FcXblocking and TotalSeq-Aprotein/hash reporters, historicalv3GEM/RNA-DNAtagcopying, actualWTA40\u219210/30ul andtags24\u21926/6/12ul branches\u2192threeNGSlibraries.",
+      "scope": "AssociatedNIHMS1745895/PMC8532076.1 Methods173–209; publishedMOESM1reportingsummarycontext only; finalNaturemain subscriptionpreview, no finalrecipeequivalence.",
+      "locations": "AssociatedNIHMS1745895identity; selectedMethods173–209, TotalSeq-Aformat197, directnuclearstaining/capture/physicallibraryfractions.; Published reporting-summary identity/study/antibody/flowcytometryscope. Verified reportingsummary, NOTan oligotable or central chemistryrecipe.; Published finalNatureidentity/abstract/EDcaptions read; actualfullMethods notexposed: subscriptionpreview.",
+      "findings": "Associated inCITE-seq fixed/permeabilized nuclei with dextran/BSA/FcXblocking and TotalSeq-Aprotein/hash reporters, historicalv3GEM/RNA-DNAtagcopying, actualWTA40→10/30ul andtags24→6/6/12ul branches→threeNGSlibraries.",
       "deferred": [
         "FinalNaturefullMethods blockedbysubscriptionpreview; associatedAMrecipe notautomaticallyequivalent.",
         "Actualhistorical10X3primev3manufacturerprotocol/TotalSeq-Aformat/fullHTO-ADTprimerstockorderings ordinaryunreviewed; no modernwholeconstruct substitution.",
@@ -47,6 +55,20 @@
       ],
       "verification": "Repair9/inCITE12focusedchecksPASS; two-graphsourceguard0exact/0failed/0exceptions/1unassembledinput. Chemistry51unresolved0contradictory; not complete validation. ProximIDno model/notcollected.",
       "oligo_scraper": "Mandatoryscrapers:Repair1candidate/1representation atselectedreadtime;inCITE1200/6 withactualMOESM7normal10MBscan-size-skip;ProximID0/0. No sourceabsenceinferredfromhits."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-680",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Author-hosted Nature Methods version of record, inCITE-seq Methods lines 659–667, and associated version lines 198–209",
+      "findings": "Type the separate HTO and ADT PCR reactions on the two aliquots of purified tag material. Preserve the source mixes and unresolved primer footprints.",
+      "deferred": [
+        "Exact study HTO/ADT index mixes and primer footprints, historical manufacturer geometry and full read compatibility"
+      ],
+      "scope": "Bounded molecular and routing review of the study HTO and ADT indexing reactions.",
+      "verification": "12 protocol checks and source-review validation passed",
+      "oligo_scraper": "Bundle scrape run; no new oligo declarations."
     }
   ],
   "pass_1": null,
@@ -60,7 +82,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round33",
     "date": "2026-10-30",
-    "scope": "SameassociatedNIHMS1745895/PMC8532076Methods173\u2013209; samepublishedMOESM1reportingsummaryidentity andfinalpublisherpreview;3originalcombinedscope.",
+    "scope": "SameassociatedNIHMS1745895/PMC8532076Methods173–209; samepublishedMOESM1reportingsummaryidentity andfinalpublisherpreview;3originalcombinedscope.",
     "findings": "Verified literalFA-NTstockaddition/glycine, actualBSA/FcXblocking andfreshstainstocks, TotalSeq-A/nucleushashintranuclearbranch,20kHeLapool,53Creversecrosslink/RT,0.6SPRIWTA/tagpartition, actual10of40WTA and6+6of24tagaliquots/remainders, separateindexPCRs/libraries/physicalpool. Preserves75cyclekitversus28/8/55description withoutnormalization; no fullfinal/AMequivalence or modernkitrecipeinheritance. No criticaldefect found.",
     "verification": "12focusedchecks independently rerunPASS; selectedcriticalcheckonly, notfullsource/reaction/absenceaudit."
   }

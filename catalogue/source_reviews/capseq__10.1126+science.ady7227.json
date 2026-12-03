@@ -190,6 +190,21 @@
       ],
       "scope": "Capped follow-up; published original still unread; preprint/GEO used as labelled fallback; no accepted missing-information claim.",
       "verification": "notes-only: no suite/page/pairing; check_chemistry not applicable (0 graph declarations); source guard 0 checked/0 failed/0 graphs; audit --check pass; Markdown built (01_capseq.html)"
+    },
+    {
+      "round": "2026-12-03-molecular-library-handoff",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Private downstream component for the author-deposited human WBC preparation only; final Science methods linkage remains incomplete. No read analysis or accepted absence claim.",
+      "locations": "Science DOI publisher/PubMed identity and companion abstract; author GEO GSM8830586 source-accession and library paragraph lines 1\u201315; NEB original E7805/E6177 kit manual Figure 1 end prep, 5-prime phosphorylation and dA tailing.",
+      "oligo_scraper": "Bundle scanned; source oligo order checked against the exact author GEO record. Do not mix the later CapMux-era sample or preprint orderings.",
+      "findings": "The deposited downstream component can use an explicitly unvalidated amplified-cDNA handoff. The source /5Phos/ and /3ddC/ strand pairs with the /5AmMC6/ strand over 12 bases and gives a 3-prime T. Documented kit treatment provides complementary 3-prime dA. Three SPRI operations represented and 12-cycle PCR uses unresolved Table S25 primer classes on actual recovered adapter-bearing precursor.",
+      "deferred": [
+        "Defining Science final full text and supplementary Tables S21\u2013S25; final-version applicability",
+        "Native upstream capsule RT/barcoding geometry, Table S25 indexing primers and acquired cycles"
+      ],
+      "verification": "Private graph builds and remains outside publication gate, 2 exact source oligos, 2 established/11 unresolved/0 contradictory, direct ligation end and PCR precursor checks, notes/schema/diff."
     }
   ],
   "unlinked_page_adjudication": {

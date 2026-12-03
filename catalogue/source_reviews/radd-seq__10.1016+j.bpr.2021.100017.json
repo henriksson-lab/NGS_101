@@ -49,6 +49,21 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper: MASD18hits/2representations;RADD0hits/0files;adduct0hits/emptybundle. Zero hits are not absence evidence.",
       "verification": "38focusedchecks(21MASD/17RADD)pass;guard4exact0fail1independentlyverifiedmodifiedhairpinformattingexemption0unassembledinputstates;chemistry2narrowestablished2conditional46unresolved0contradictory. No adductgraph/fullvalidation."
+    },
+    {
+      "round": "2026-12-03-molecular-library-handoff",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Downstream conventional human DNA sequencing-library handoff only. The particular kit lot and internal oligo publication status remain open.",
+      "locations": "Published PMC8651515 JATS Methods lines 104\u2013108; published Document S1 figure text for stated workflow context; original Illumina TruSeq Nano DNA Library Prep guide 15041110 Rev. D, June 2015, Repair Ends, Adenylate 3-prime Ends, Ligate Adapters and Enrich DNA Fragments sections (locally cached vendor original).",
+      "oligo_scraper": "Published source bundle rescanned. No absence conclusion is based on the empty results.",
+      "findings": "The named kit guide supports blunt end repair and opposed 3-prime dA before ligation of complementary 3-prime dT adapter ends. RADD Methods specifically skip additional fragmentation and size selection. Post-ligation purification and PCR are represented with actual precursor lineage and unknown kit primer sites.",
+      "deferred": [
+        "Study kit lot and index members, exact primer/adapter ordering and PCR timing",
+        "Upstream QIAquick and GenElute original review remains outside the local handoff scope"
+      ],
+      "verification": "17 local tests; direct handoff topology/state, chemistry, source guard, notes, schema, diff."
     }
   ],
   "independent_implementation_recheck": {

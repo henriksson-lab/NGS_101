@@ -46,6 +46,21 @@
         "Directly cited historical precursor/vendor originals and full molecular contexts outside selected scope"
       ],
       "oligo_scraper": "Mandatory bundle scan and relevant source pointer/original verification; actual modified tables inspected."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Local conventional mouse RAG-seq3.0 downstream second RT and final PCR only; no RNA targeting/reagent engineering or public sequencing reads.",
+      "locations": "Published PMC11658833 Methods Second RT/PCR lines 232\u2013234, Figure 3F and mouse sample discussion lines 162\u2013168; published original Supplementary Table S2 (whole P5, eight-position P7 index, T7-Tn5-MEB).",
+      "oligo_scraper": "Published source bundle rescanned, then verified all end and primer facts directly in main Methods and Table S2.",
+      "findings": "The final RT uses full P5 and copies an IVT-derived T7-proximal adapter region. The structured representative ssDNA supports a 21-base first P7 footprint, then a 60-base P5 site after complementary copying in the same PCR. Copied-end/product reference and sample-index feature now track through cleanup, aliquots and library. Mouse transcriptome inserts remain symbolic.",
+      "deferred": [
+        "Upstream SHERRY/Tn5, NSR and DASH delegated originals outside selected downstream scope",
+        "Whole occupied molecules, actual index sample allocation and read acquisition"
+      ],
+      "verification": "14 local tests, direct precursor/21/60 footprints and index checks, chemistry, source guard, Markdown, schema and diff."
     }
   ],
   "linked_information": {

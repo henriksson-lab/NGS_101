@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276009.1/PMC12276009.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published2025OA main84\u201398 and sourceidentity/Results53/76/Fig1caption154; actual selected nuclei/spheroplast angelicin labeling andONTloading.",
+      "source_version": "Published2025OA main84–98 and sourceidentity/Results53/76/Fig1caption154; actual selected nuclei/spheroplast angelicin labeling andONTloading.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,9 +20,17 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276009.1/gkaf671_supplemental_files.zip#Supplementary Material_250613.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI FigS1/S2captions5\u201337: libraryQC/sourcecontrol/concentration andminorcrosslinksideclasses; remainingSI analysesnotfullchemistrysourceaudit.",
+      "source_version": "PublishedSI FigS1/S2captions5–37: libraryQC/sourcecontrol/concentration andminorcrosslinksideclasses; remainingSI analysesnotfullchemistrysourceaudit.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ont_lsk110_genomic_guide",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "DNA repair/end preparation and adapter ligation/cleanup for the named kit; actual study guide revision unassigned."
     }
   ],
   "linked_information": {
@@ -44,7 +52,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Selectedsource-specificpreparation; notes preservephysicalstocks/sourcevariants andunassembledboundaries.",
-      "locations": "Published2025OA main84\u201398 and sourceidentity/Results53/76/Fig1caption154; actual selected nuclei/spheroplast angelicin labeling andONTloading.; PublishedSI FigS1/S2captions5\u201337: libraryQC/sourcecontrol/concentration andminorcrosslinksideclasses; remainingSI analysesnotfullchemistrysourceaudit.",
+      "locations": "Published2025OA main84–98 and sourceidentity/Results53/76/Fig1caption154; actual selected nuclei/spheroplast angelicin labeling andONTloading.; PublishedSI FigS1/S2captions5–37: libraryQC/sourcecontrol/concentration andminorcrosslinksideclasses; remainingSI analysesnotfullchemistrysourceaudit.",
       "deferred": [
         "Wholehistoricalkitformulations/products/readprimerlanding andcitedchemistrypredecessorsunassembled; no publicationabsence conclusion.",
         "Unopenedfetchedtable/resultoriginalsremaindeferred, notnegativeevidence.",
@@ -61,14 +69,28 @@
       },
       "oligo_scraper": "Mandatoryscraper1/2/8hits respectively; relevantpointersverifiedonlyinselectedoriginals; imageTableS1PADSEinspected.",
       "verification": "46focusedchecks(SMAdd13/ssGap12/PADSE21)PASS;sourceguard8exact0fail0exempt0unassembledinputs/3graphs. Chemistry0established0conditional127unresolved0contradictory. Same-selected-originalindependentcriticalreviewsclosedfor3, nofullchemistry/absenceaudit/publicpromotion."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-680",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published PMC12276009 Methods line 98 and official genomic DNA SQK-LSK110 guide sections 4–5",
+      "findings": "Trace the selected HMW DNA into inferred kit end preparation, AMX-F ligation and ligation cleanup. Draw opposing 3′ dA tails at the ligation-ready intermediate.",
+      "deferred": [
+        "Exact study kit revision, optional preligation cleanup, fragment buffer, adapter and motor junctions and study-specific sizing"
+      ],
+      "scope": "Bounded molecular and routing review of the downstream kit for recovered yeast genomic DNA.",
+      "verification": "13 local graph checks and source-review checks passed",
+      "oligo_scraper": "Bundle scrape run; no new oligo declarations."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round32",
     "date": "2026-10-30",
     "documents": 2,
-    "scope": "Same two selected originals: published nar_gkaf671_PMC12276009.xml Methods84\u201398 and nar_gkaf671_supp_gkaf671_supplemental_files_Supplementary_Material_250613.pdf FigS1/S2 captions5\u201337. Narrow implementation recheck only; combined two-original count unchanged, no new original/linked-source/absence audit.",
-    "finding": "Selected spheroplast\u2014not nuclei/control\u2014route matches literal50ul10mMangelicin+490ulbuffer+500ulsuspension,1040ul nominal versus declared500uM,3x250ul wells with unresolved nominal290ul,seven5minUVA/dark rounds perwell and actual recovery/pool. SI explicitly supports side-crosslinked classes, not pure monoadduct. Source3\u20134ugHMW and~1.5ugfinishedlibrary selected aliquots/remainders and QC separations preserved; historicalLSK110/R9.4.1 not replaced. No blocking critical issue within selected scope.",
+    "scope": "Same two selected originals: published nar_gkaf671_PMC12276009.xml Methods84–98 and nar_gkaf671_supp_gkaf671_supplemental_files_Supplementary_Material_250613.pdf FigS1/S2 captions5–37. Narrow implementation recheck only; combined two-original count unchanged, no new original/linked-source/absence audit.",
+    "finding": "Selected spheroplast—not nuclei/control—route matches literal50ul10mMangelicin+490ulbuffer+500ulsuspension,1040ul nominal versus declared500uM,3x250ul wells with unresolved nominal290ul,seven5minUVA/dark rounds perwell and actual recovery/pool. SI explicitly supports side-crosslinked classes, not pure monoadduct. Source3–4ugHMW and~1.5ugfinishedlibrary selected aliquots/remainders and QC separations preserved; historicalLSK110/R9.4.1 not replaced. No blocking critical issue within selected scope.",
     "verification": "13 focused checks pass."
   }
 }

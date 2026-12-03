@@ -1,12 +1,12 @@
 # Molecular transition fallback audit
 
-Status: 679 distinct catalogue protocols have a recorded pass. The last CI-verified
-checkpoint was 660, and the original first 40 entries all
+Status: 699 distinct catalogue protocols have a recorded pass. The last CI-verified
+checkpoint was 680, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 160 still need a recorded pass.
-These include 90 notes, 41 documented protocols, 28 constructs and one assay.
+TSV header once. Of 839 catalogue entries, 140 still need a recorded pass.
+These include 71 notes, 40 documented protocols, 28 constructs and one assay.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -899,3 +899,15 @@ Checkpoint 660 was pushed as `441f02f7`. [GitHub Pages CI](https://github.com/he
 For the next checkpoint, verify newly added private graphs through their normal protocol test and preview commands. Check their pending source items against the exact cited revision. If a delegate is unavailable, record the original locator and the molecular handoff that can be verified from the defining study.
 
 The [checkpoint 680 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-660.tsv) records twenty further passes. Checkpoint labels retain their historical numbering. The catalogue-matched count at this checkpoint is 679.
+
+Checkpoint 680 was pushed as `c75b1a4f`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47220937638) passed while work continued in the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-680.tsv) began.
+
+The full local site build after the checkpoint 680 audit passed link checking and included 502 finished schematics. It built 465 documented NGS schematics that satisfy the typed graph contract. Five existing pages were omitted by the normal build.
+
+
+The [checkpoint 700 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-680.tsv)
+records twenty further passes. Before promoting a partial schematic, follow
+the exact kit or paper cited for its historical route. Treat repository run
+metadata as scoped sample evidence. Preserve mismatched metadata fields and
+unassigned exposure conditions, and test the exact local pairing before
+assigning a full adapter junction.

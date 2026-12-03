@@ -15,3 +15,21 @@
 🟢 Whole TableS2: NSR `TCCGATCTGANNNNNNN` (last6N underlined in actual workbook; the precedingN is not called UMI). P5-oligodT `CCTACACGACGCTCTTCCGATCTCT`+T30+VN. CustomP5 `CCTACACGACGCTCTTCCGATCTCT`; T7customB `GATCACTAATACGACTCACTATAGGGTCTCG`. FinalP5 `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCTCT`; finalP7 `CAAGCAGAAGACGGCATACGAGAT`+[8ntindex]+`GTCTCGTGGGCTCGGAGATGT`. NSR binding sequences are source-degenerate classes rather than a claimed enumerated pool. Smart-seq3 comparators in the same table are not inherited.
 
 🟡 Deferred: directly cited Tn5loading predecessor53, NSR pool design/application, whole sgRNA scaffolds, exact occupied hybrids/junctions/physical read masks. Three originals closed; no source absence or full validation claim.
+
+## Second RT to indexing PCR
+
+The local model follows the representative second-RT product of the
+published mammalian RAG-seq3.0 route. The published P5 oligo is also the
+second-RT primer, so its full sequence is present at the cDNA's 5′ end.
+The opposite cDNA interval is the complement of the retained
+T7-proximal adapter. That 21-base interval supports the inferred first
+extension by the indexed P7 primer. In the resulting local pair, the
+P5 primer has a 60-base footprint. Both actions occur within one
+published 3–5-cycle indexing PCR.
+
+The amplicon retains the P7-derived eight-position sample index as
+a symbolic window. The full RNA-derived insert, intermediate adapter
+tracts, actual member and acquired read cycles remain open. This local
+repair leaves DASH depletion, the pre-amplification and upstream
+RNA/DNA tagmentation outside its scope.
+[Published RAG-seq article and Table S2](https://doi.org/10.1093/gpbjnl/qzae072)

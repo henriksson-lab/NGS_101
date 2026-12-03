@@ -21,3 +21,7 @@ The circle preparation precedes ordinary sequencing-library construction. The ma
 No numerical error rate, independent-copy statistical guarantee or perfect damage removal is asserted by the model. Published2014comment/reply identities surfaced during discovery—[Schmitt et al.](https://doi.org/10.1073/pnas.1400941111) and [reply](https://doi.org/10.1073/pnas.1402606111)—but their originals remain uninspected. They are recorded as follow-up material, not silently adjudicated or called chemical publication errors.
 
 Needed next: actualSI MaterialsMethods/FigS1, full source library/oligo/end inventory, and only then the directly linked component/interpretation material. The source access checklist remains blocked, not a confirmed missing-information conclusion. This is a private incomplete graph; no public schematic or full source/absence audit is claimed.
+
+## Strand topology review, 3 December 2026
+
+The graph now represents both original phosphorylated strand classes as co-present after denaturation. Both feed circularization, with residual material accounted for. The amplification output illustrates selected single-stranded and secondary-primed duplex tandem copies. Displayed repeat lengths and counts are symbolic. The nucleotide input is distinct from the reaction buffer.

@@ -13,3 +13,7 @@
 🟢 Pool actual threewell contents and source100µlbuffer wash recovery (per-well allocation unassembled). NEBMonarchHMWTissueT3060L extraction uses widebore tips. Actual Qubit BroadRange andTapeStationQC aliquots remain separate from retained DNA stock. Select3–4µg for historicalONT SQK-LSK110/R9.4.1(FLO-MIN106); exact internal ligation ends/stock formulation unassembled. Select approximately1.5µg finishedlibrary forMinION24h, MUXscan6h, retaining untransferred stocks. No equimolar library pool is inferred.
 
 🟢 Purified~6µgHMWDNA angelicin/UV and ethanol/UV controls train NEMO; these are distinct controlpreparations, not the selected nuclei/spheroplast input. Computationalbasecalling/NEMO/kmer/filtering is not physical DNA cleanup. Exact downstream ONT kit/capture geometry remains unassembled, not confirmed absent.
+
+## SQK-LSK110 library handoff, 3 December 2026
+
+The named genomic DNA kit guide supports a representative end-prepared dA-tailed duplex followed by Adapter Mix F ligation and bead cleanup. The graphic footprints are inferred for the study’s selected DNA aliquot. The exact study revision, optional preligation cleanup, wash-buffer choice and adapter junction remain open. No vendor example loading amount is assigned to the study. [Oxford Nanopore genomic DNA guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)

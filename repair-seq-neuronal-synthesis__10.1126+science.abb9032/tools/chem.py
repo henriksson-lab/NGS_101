@@ -1,4 +1,4 @@
-"""Private neuronal Repair-seq: only associated source Figure1 preparation."""
+"""Private neuronal Repair-seq: scoped Figure 1 and author-reported library handoff."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -16,11 +16,12 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
+    def clean(self,key,label,*,kind=K.MOLECULAR):
+        y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',kind);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual separation only, not perfect specificity or complete molecular cleanup.');self.x=y
 
-AUTHORITY='Associated AM NIHMS1747554/PMC9179101 main89/Fig1caption270/MatMethdelegation193; no final-equivalence claim.'
+AUTHORITY='Associated AM NIHMS1747554/PMC9179101 Fig. 1A; complementary author protocol Reid and Gage 2021.'
+LIBRARY_SOURCE='Reid and Gage, Bio-protocol prep1011 (2021), steps 24–61, explicitly associated with doi:10.1126/science.abb9032.'
 def protocol_graph():
     b=B('Repair-seq neuronal synthesis, associated-manuscript coarse preparation',AUTHORITY,'Source prepared ESC-induced postmitotic neurons; differentiation chemistry outside graph');g=b.g
     b.op('incorporate','Source culture neurons with EdU for24h',S.MAGIC,
@@ -31,15 +32,26 @@ def protocol_graph():
     b.op('click','Source click reaction adds biotin to EdU',S.CHEMICAL_CONVERSION,
        (b.stock('biotin_reagent','Actual source biotin-bearing click reactant; exact linker/formulation unassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('click_conditions','Source click catalyst/conditions delegated to gatedMatMeth')),
        product='Source biotin-labelled EdU DNA, unlabelled DNA, incomplete reaction and free-label classes; no quantitative specificity/yield claim')
-    bound=g.product('bound','Source streptavidin-bead retained DNA preparation; recovery/specificity unassigned',K.MOLECULAR)
-    unbound=g.product('unbound','Source physically non-retained capture fraction; exact composition/later fate unassigned',K.MOLECULAR)
-    g.react('capture','Source enrich biotin-DNA fragments on streptavidin beads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin','Source streptavidin beads',K.SELECTION,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Non-retained fraction is not implicitly sequenced.'));b.x=bound
-    b.op('amplify','Source subsequently amplify retained material; whole library preparation delegated to actualMatMeth',S.MAGIC,
-       (b.stock('amplification_preparation','Actual prepared source amplification/library stock; whole primers, nucleotide pool, catalysts and quantities unassembled',K.MOLECULAR,R.STRUCTURAL),),
-       reason='Associated source Fig1 specifies amplification after capture; exact adapter installation, primer ends and PCR programme remain in gated source, not filled from another library recipe.')
-    lib=g.product('library','Source Repair-seq NGS library preparation; full DNA/read geometry unassembled',K.LIBRARY)
-    g.react('load','Source NGS of enriched/amplified preparation; loading aliquot/stock remainder unassembled',S.MAGIC,((b.x,R.TEMPLATE),),(lib,),reason='Positive NGS readout; exact platform/run mask/loading allocation and complete molecules delegated to gated MatMeth.')
-    g.sequence(lib,SequencingPlan(limitation='Associated manuscript source only. Exact platform, adapters/ends, primers and runmask unassembled; no final-equivalence, completeness or source-absence claim. Other RNA/ATAC/ChIP/HiC comparators are not production steps.'))
+    b.clean('clicked_cleanup','Recover the clicked DNA eluate after the pre-library AMPure cleanup')
+    kit=b.stock('swift_library_stock','SwiftBio Accel-NGS 2S DNA Library Kit reagents',K.MOLECULAR,R.STRUCTURAL,
+                source=LIBRARY_SOURCE)
+    prep=b.op('install_adapters','Prepare adapter-bearing DNA with Swift Accel-NGS 2S before biotin pull-down',
+              S.MAGIC,(kit,),product='Recovered adapter-bearing biotin-labeled DNA',
+              reason='The author protocol steps 24–44 establish kit treatment and cleanup before capture. Exact end and adapter geometry remain open.')
+    bound=g.product('bound','Streptavidin-bead retained biotinylated adapter-bearing DNA',K.MOLECULAR)
+    unbound=g.product('unbound','Physically non-retained capture fraction',K.WASTE)
+    beads=b.stock('streptavidin','Source streptavidin beads',K.SELECTION,R.SELECTION)
+    g.react('capture','Enrich adapter-bearing biotin-DNA on streptavidin beads',S.AFFINITY_CAPTURE,
+            ((prep,R.TEMPLATE),beads),(bound,unbound))
+    g.discard(unbound,'The linked author protocol removes the pull-down supernatant.')
+    b.x=bound
+    b.clean('bound_wash','Wash and retain the adapter-bearing DNA on streptavidin beads')
+    b.op('amplify','Amplify the washed bead-associated DNA with the dual-index PCR reagents',S.MAGIC,
+       (b.stock('amplification_preparation','Source dual-index amplification stock',K.MOLECULAR,R.STRUCTURAL),),
+       product='Amplified library mixture',
+       reason='Steps 53–57 identify beads as the PCR template. The same subsection calls it an eluate and gives inconsistent bead volumes, leaving exact allocation unresolved.')
+    b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
+    g.sequence(b.x,SequencingPlan(limitation='Exact platform, adapters, primers, sample indices and run mask remain open.'))
     g.add_source_item(SourceItem('matmeth','Actual named associated MatMeth/Figs supplement is gated/TDM.','NIHMS1747554-supplement-Figs__S1-S20___Mat___Meth__Refs_.pdf; source partial only.'));return g
 
 def selftest():
@@ -48,8 +60,11 @@ def selftest():
     c=Check();g=protocol_graph()
     c('Source click follows physical sonication',g.steps['click'].inputs[0].material,'sonicate_product')
     c('Biotin reactant contributes matter',next(x.role for x in g.steps['click'].inputs if x.material=='biotin_reagent'),R.STRUCTURAL)
-    c('Amplification uses physically bound fraction',g.steps['amplify'].inputs[0].material,'bound')
-    c('Non-retained material not silently sequenced',g.terminals['unbound'].disposition,Disposition.UNRESOLVED)
+    c('Adapter installation precedes the biotin pull-down',
+      g.steps['capture'].inputs[0].material,'install_adapters_product')
+    c('Amplification uses washed bead-associated DNA',g.steps['amplify'].inputs[0].material,'bound_wash_kept')
+    c('Non-retained pull-down fraction is discarded by the source',g.terminals['unbound'].disposition,Disposition.DISCARD)
+    c('PCR cleanup supplies the sequenced library',set(g.sequencing),{'pcr_cleanup_kept'})
     c('Cellular precursor not fresh EdUTP',g.materials['edu'].label.find('deoxyuridine')>=0,True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'science.abb9032_PMC9179101.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1126/science.abb9032')):

@@ -1,14 +1,22 @@
 """Protocol-owned RADD oxidation damage preparation; private partial model."""
 TITLE='RADD-seq selected oxidation-damage route'
-AUTHORITY='Published PMC8651515 main76–108/130–141; DocumentS1 FigS1–S5captions only;2originals. HistoricalTruSeqDNA-Nanokit and exact libraryends unreviewed.'
+AUTHORITY='Published PMC8651515 main76–108/130–141; DocumentS1 FigS1–S5captions only;2originals. TruSeq Nano DNA Library Prep Guide 15041110 Rev. D downstream end prep and ligation.'
 INITIAL='Source2.2ug extracted U2OSgenomicDNA after50mMKBrO3 1h andPBSwash; damage sample selected, independent1hrepairedsample and negativecontrols separate'
 CELL_INPUT=False
-READOUT='Source HiSeq2500 50base single-end reads; no index/primer/wholeDNAjunction geometry assigned from unreviewed historical TruSeqDNANano kit. Biotin-dUTP repairincorporation is chemicalmarking, not a source UMI/sampleindex or absolute lesioncount from reads. Computationalbackgroundmasking/repairratios are not physical DNA removal.'
-DEFERRED='Historical TruSeqDNA-Nano/GenElute/QIAquick kit originals and exact source-specific DNArepair end/adapter/read states unassembled. Main30ulrepair→120ulhydratedsonicationtransfer→500ulIP-input volume/mass bridge unassigned, not a fabricated inaccessible disclosure document. No confirmed missing claim.'
+READOUT='Source HiSeq2500 50base single-end reads; exact index/primer orders and full ligated geometry remain open. Biotin-dUTP repairincorporation is chemicalmarking, not a source UMI/sampleindex or absolute lesioncount from reads. Computationalbackgroundmasking/repairratios are not physical DNA removal.'
+DEFERRED='Exact study TruSeq Nano adapter/primer orders and GenElute/QIAquick kit originals remain open. Main30ulrepair→120ulhydratedsonicationtransfer→500ulIP-input volume/mass bridge unassigned, not a fabricated inaccessible disclosure document. No confirmed missing claim.'
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry
+from protocol_model import role
+
+KIT_GUIDE="Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev. D, June 2015"
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -61,10 +69,65 @@ def protocol_graph():
     ec=g.input('elution_magnet','Source postelutionmagneticpulldown',K.CONDITION);eluate=g.product('eluate','Source recoveredDNA-containing eluate',K.MOLECULAR);eb=g.product('elution_beads','Source co-separatedspentbeads/residualDNA; laterfateunassigned',K.MOLECULAR)
     g.react('elution_separate','Source separateDNAeluatefrombeads',S.CLEANUP,((x,R.TEMPLATE),(ec,R.CONDITION)),(eluate,eb));g.mark_terminal(Terminal(eb.id,Disposition.UNRESOLVED,'No assumed completeDNArelease or beadrecycling.'));x=eluate
     clean('ip_clean','SourceQIAquickPCRPurification column afterIPelution')
-    op('library_kit','SourceTruSeqDNA-Nano prep WITHOUTadditionalfragmentation orsize selection',S.MAGIC,'HistoricalTruSeqDNA-Nano kit oligos/stages/ends/indexes unassembled','Source amplified Illumina library; no new fragmentation/size-selection imposed from generic kit knowledge')
-    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    insert=Construct([role("immunoenriched genomic DNA insert; sequence and biotin-dU sites unassigned")],
+                     name="Representative RADD-enriched fragment")
+    blunt=Scene.duplex(list(insert),label="Representative blunt end-repaired DNA",
+                       unpaired=tuple(part.name+"'" for part in insert))
+    end_mix=g.input('nano_end_mix','TruSeq Nano end repair mix',K.CATALYST,source=KIT_GUIDE)
+    repaired=g.product('nano_end_repaired','End-repaired DNA represented by a blunt duplex',
+                       K.MOLECULAR,state=blunt,inferred=True,source=KIT_GUIDE)
+    g.react('library_kit','INFERRED — TruSeq Nano blunt end repair',
+            S.END_REPAIR,((x,R.TEMPLATE),(end_mix,R.CATALYST)),(repaired,))
+    tail_mix=g.input('nano_tail_mix','TruSeq Nano A-tailing mix',K.CATALYST,source=KIT_GUIDE)
+    tail_state=dA_tailed_scene(EndPreparedDuplex(insert,None,"A"),
+                               label="Representative duplex with opposed 3′ dA overhangs")
+    tailed=g.product('nano_tailed','End-repaired DNA with opposite 3′ dA overhangs',
+                     K.MOLECULAR,state=tail_state,inferred=True,source=KIT_GUIDE)
+    g.react('nano_a_tail','INFERRED — add 3′ dA overhangs',S.TAILING,
+            ((repaired,R.TEMPLATE),(tail_mix,R.CATALYST)),(tailed,))
+    adapter=Scene()
+    adapter.strand('kit adapter',[role('TruSeq Nano adapter body; exact ordering unassigned'),
+                                  Segment('adapter 3′ dT','T',inferred=True)])
+    adapter.ligation_end('kit adapter','adapter 3′ dT',kind='cohesive',polarity='3-prime',owner='adapter')
+    adapter_input=g.input('nano_adapter','Indexed TruSeq Nano adapter family',K.ADAPTER,
+                          state=adapter,inferred=True,source=KIT_GUIDE)
+    ligase=g.input('nano_ligase','TruSeq Nano ligation mix',K.CATALYST,source=KIT_GUIDE)
+    adapted=Scene()
+    adapted.strand('adapted DNA',[role('adapter-derived end; exact sequence unassigned'),
+                                 role('RADD-enriched genomic DNA; molecular marks unassigned'),
+                                 role('opposite adapter-derived end; exact sequence unassigned')],
+                   label="Representative adapter-bearing strand")
+    ligated=g.product('nano_ligated','Source library precursor with adapter-bearing DNA',
+                      K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
+    g.react('nano_ligate','INFERRED — ligate the kit adapter to complementary dA ends',
+            S.LIGATION,((tailed,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(ligase,R.CATALYST)),
+            (ligated,),geometry=AdapterLigationGeometry.known(
+                'cohesive',tail_state,adapter,
+                statement='The named kit guide gives opposed 3′ dA tails and adapter 3′ dT. '
+                          'The actual indexed oligo members and whole product occupancy remain unassigned.'))
+    recovery=g.input('nano_recovery_beads','TruSeq Nano post-ligation purification beads',
+                     K.SELECTION,source=KIT_GUIDE)
+    recovered=g.product('nano_recovered','Recovered adapter-bearing preparation',
+                        K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
+    waste=g.product('nano_recovery_waste','Post-ligation purification fractions',K.WASTE)
+    g.react('nano_recover','INFERRED — purify the ligated DNA before PCR',
+            S.CLEANUP,((ligated,R.TEMPLATE),(recovery,R.SELECTION)),(recovered,waste))
+    g.discard(waste,'Physical kit workup with unquantified recovery and carryover.')
+    primer_mix=g.input('nano_primer_mix','TruSeq Nano PCR primer cocktail',K.MOLECULAR,source=KIT_GUIDE)
+    first=g.product('nano_forward','Primer cocktail component for the first adapter end',K.OLIGO)
+    other=g.product('nano_reverse','Primer cocktail component for the opposite adapter end',K.OLIGO)
+    g.react('nano_primer_components','Account for primer components in the same kit cocktail',
+            S.GENERIC,((primer_mix,R.STRUCTURAL),),(first,other),changes_molecule=False)
+    pcr_mix=g.input('nano_pcr_mix','TruSeq Nano enhanced PCR mix',K.CATALYST,source=KIT_GUIDE)
+    library=g.product('library','Source amplified sequencing library with unassigned full adapter/index geometry',
+                      K.LIBRARY)
+    g.react('nano_amplify','INFERRED — enrich adapter-bearing DNA by kit PCR',S.PCR,
+            ((recovered,R.TEMPLATE),(first,R.STRUCTURAL),(other,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(library,),
+            geometry=PCRGeometry.unavailable(
+                recovered.state,reason='The kit reference identifies the PCR primer cocktail and adapter '
+                                     'ligation. Exact study primer and adapter orderings remain open.'))
+    g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
+                                     limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

@@ -84,14 +84,8 @@ def pre_index_template():
 
 
 def distal_tailed_scene():
-    # Only the sonication-created distal end is prepared here. The proximal
-    # adapter is already covalently installed; it must not gain a second dA end.
-    body=[Segment("modified P5",DSB_P5,"p5"),Segment("genomic insert","X"*30,placeholder=True)]
-    bottom=complement_segments(body)
-    sc=Scene();sc.strand("top",[*body,Segment("distal3′dA","A")])
-    sc.anneal("bottom",bottom,to="top",pair=(bottom[-1].name,body[0].name))
-    sc.overhang("top","distal3′dA",polarity="3-prime",owner="substrate",text="distal3′dA only")
-    return sc
+    # The proximal adapter is already installed. Only the distal end is tailed.
+    return break_end_scene(distal=True, tailed=True)
 
 def p5_adapter_scene():
     sc=Scene();sc.strand("P5top",[Segment("P5 paired core",DSB_P5[:-1]),Segment("P5terminalT",DSB_P5[-1])],mod5="biotin")
@@ -108,13 +102,24 @@ def p7_adapter_scene():
     return sc
 
 
-def native_tailed_scene():
-    body=[Segment("native-break-adjacent genomic DNA","X"*30,placeholder=True)]
-    bottom=complement_segments(body)
-    sc=Scene();sc.strand("top",[*body,Segment("native3′dA","A")])
-    sc.anneal("bottom",bottom,to="top",pair=(bottom[-1].name,body[0].name))
-    sc.overhang("top","native3′dA",polarity="3-prime",owner="substrate",text="repaired native-break3′dA")
+def break_end_scene(*, distal, tailed):
+    body = [Segment("native-break-adjacent genomic DNA", "X" * 30, placeholder=True)]
+    if distal:
+        body.insert(0, Segment("modified P5", DSB_P5, "p5"))
+    tail_name = "distal3′dA" if distal else "native3′dA"
+    top = [*body, Segment(tail_name, "A")] if tailed else body
+    bottom = complement_segments(body)
+    sc = Scene()
+    sc.strand("top", top)
+    sc.anneal("bottom", bottom, to="top", pair=(bottom[-1].name, body[0].name))
+    if tailed:
+        sc.overhang("top", tail_name, polarity="3-prime", owner="substrate",
+                    text="distal 3′ dA" if distal else "native-break 3′ dA")
     return sc
+
+
+def native_tailed_scene():
+    return break_end_scene(distal=False, tailed=True)
 
 
 FINAL_LIBRARY,SEQ_PRIMERS=dsbcapture_library()
@@ -136,7 +141,7 @@ def protocol_graph():
     repair = graph.input("repair_enzyme", "NEB Quick Blunting Kit Blunting Enzyme Mix + dNTPs, 25 °C 45 min in situ",
                          MaterialKind.CATALYST, source=PROTEX)
     repaired = graph.product("repaired", "blunt repaired native breaks",
-                             MaterialKind.MOLECULAR, state=nuclei.state)
+                             MaterialKind.MOLECULAR, state=break_end_scene(distal=False, tailed=False))
     graph.react("repair", "Blunt native break ends in situ", StepKind.END_REPAIR,
                 ((nuclei, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,),
                 source=PROTEX)
@@ -203,7 +208,7 @@ def protocol_graph():
     distal_repair = graph.input("distal_repair", "Quick Blunting Enzyme Mix + dNTPs on beads, 25 °C 45 min",
                                 MaterialKind.CATALYST, source=PROTEX)
     distal_blunt = graph.product("distal_blunt", "blunt sonication-created distal ends",
-                                 MaterialKind.MOLECULAR, state=captured.state)
+                                 MaterialKind.MOLECULAR, state=break_end_scene(distal=True, tailed=False))
     graph.react("repair_distal", "Blunt the sonication-created distal end",
                 StepKind.END_REPAIR,
                 ((captured, InputRole.TEMPLATE), (distal_repair, InputRole.CATALYST)),

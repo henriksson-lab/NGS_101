@@ -24,7 +24,7 @@ Both correction bodies were actually read. Neither states a chemistry change. Th
 
 ## Deferred scope
 
-The full published main Methods are subscription-gated in the fetched main page. Obtain that actual source before assembling the complete cellular preparation or detailed sequencing workflow. Current SI files are cached but ordinary unread, not described as inaccessible or absent. Exact source oligos, modified end geometry, control allocation, actual kit revision and all full molecular products remain unassembled. No missing-information or complete validation claim is made.
+The full published main Methods are subscription-gated in the fetched main page. Obtain that actual source before assembling the complete cellular preparation or detailed sequencing workflow. Most cached supplements remain unread. Modified RNA end geometry, control allocation, the exact kit revision, and complete molecular products remain open. No missing-information or complete validation claim is made.
 
 ## Bounded unlinked-page adjudication (2026-10-30)
 
@@ -33,3 +33,22 @@ The Bioanalyzer analytical allocation is now typed as QC material, matching its 
 The original selected-scope and both correction SourceItems remain uncovered; no runtime graph-derived coverage is added. The source-positive 100mM/5min NAI-N3 Tetrahymena example does not reconstruct the full original RNA synthesis, workup, adapter/motor or sequencing preparation. Unmodified and25min examples are separate source comparisons, not invented common-stock aliquots or a physical pool. Native modified RNA remains the readout polymer; protective cDNA presence or absence is not inferred from the caption.
 
 The closed pass reread only the published main preview abstract/ExtendedData4 and the actual two correction bodies. The author correction concerns affiliation/acknowledgment; the publisher correction concerns an initially wrong reporting summary. Those scoped findings establish neither whole-recipe equivalence nor the chemistry of the replacement summary. Current SI originals remain ordinary unread, not inaccessible or confirmed lacking information. No original acquisition, new access failure, public builder or completion marker is introduced.
+
+
+## Tetrahymena adapter evidence
+
+Supplementary Table 3 (MOESM5 workbook) lists phosphorylated Oligo A and
+Oligo B Tetrahymena as the pair that replaces the RTA. Their stated sequences
+support a 20-base duplex between A bases 1–20 and B bases 20–39, numbered
+from each strand's 5′ end. A full straight duplex fails the pairing check at the flanks, so this
+interval is a local pairing inference. The flank conformation is unresolved. The exact RNA docking interval
+and the downstream motor-bearing junction remain open.
+
+The study's [original experiment record](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
+identifies a Tetrahymena NAI sample, GSM4490615, as a single-read MinION run.
+The depositor's construction text states 3′ adapter ligation, motor association,
+and direct RNA acquisition. Its generic selection field says cDNA. The record
+does not identify the exposure duration, so it remains supporting evidence for
+the route and does not assign that run to the five-minute branch. The full
+Methods and applicability of the cited Garalde direct-RNA method remain open
+before any read analysis.

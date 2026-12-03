@@ -2,10 +2,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
+    sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)],label=label);return sc
 
 def add(g,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):
     return (g.input(key,label,kind,**kw),role)
@@ -24,7 +25,7 @@ def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 TITLE='inCITE-seq: associated-manuscript nuclear protein/RNA preparation'
-AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; publishedMOESM1 reporting-summaryidentityonly. No final-body equivalence or whole modern10X/CITE recipe inherited.'
+AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; Publication Methods in the author-hosted version of record confirm the HTO/ADT PCR handoffs. Full source and kit geometry remain open.'
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('hela_cells','SourceHeLa sample forselectednuclearp65/HTO/RNAlibrary branch; priorculture/stimulationoutsideboundary',K.BIOLOGICAL,primary=True)
@@ -48,12 +49,20 @@ def protocol_graph():
     a=g.product('wta_ten_ul','Source10ulof40ulWTAforGEXconstruction',K.MOLECULAR);r=g.product('wta_thirty_ul','Source30ulWTAstockremaining',K.MOLECULAR);g.react('wta_aliquot','ActualWTA10of40ulaliquot',S.SPLIT,((wta,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'UntransferredWTAstock.'))
     a=opaque(g,'gex_library','Sourcehistoricalv3enzymaticfragmentation/adapterligation/sampleindex/elute30ulEB',a,(add(g,'gex_preparation','Sourceactualhistoricalv3GEXmolecularconstructionstocks; fullends/primersunassembled'),))
     tags=cleanup(g,'tag_cleanup','Source1.4xSPRI5minRT/5minmagnet/2x80percentethanol/elute24ulwater',tags)
-    h=g.product('hto_six_ul','Source6ulof24ultagstockforHTOindexPCR',K.MOLECULAR);d=g.product('adt_six_ul','Source6ulof24ultagstockforADTindexPCR',K.MOLECULAR);r=g.product('tag_twelve_ul','Source12ultagstockremainder',K.MOLECULAR)
+    tag_state=unknown_scene('Recovered feature-derived DNA preparation; exact strand inventory unresolved')
+    h=g.product('hto_six_ul','Source6ulof24ultagstockforHTOindexPCR',K.MOLECULAR,state=tag_state);d=g.product('adt_six_ul','Source6ulof24ultagstockforADTindexPCR',K.MOLECULAR,state=tag_state);r=g.product('tag_twelve_ul','Source12ultagstockremainder',K.MOLECULAR)
     g.react('tag_aliquots','Actual6ulHTO+6ulADT aliquots fromsame24ulstock',S.SPLIT,((tags,R.TEMPLATE),),(h,d,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualunusedtagstock.'))
     libs=[('gex',a)]
     for name,part in [('hto',h),('adt',d)]:
-        part=opaque(g,name+'_index_pcr','Source6ultemplate,unique'+name+'indexprimermix/NEBNext2xMastermixM0541L;21cycles98C2s/72C15s',part,(add(g,name+'_pcr_stock','SourceactualNEBNextMastermix+indexprimerpreparedreaction; whole molecularcomponents/indicesunassembled'),))
-        part=cleanup(g,name+'_cleanup','Source2xSPRI10min/5minmagnet/2xethanol/elute20ulEB',part);libs.append((name,part))
+        forward=add(g,name+'_forward','Forward primer component of the '+name.upper()+' index mix',K.OLIGO)
+        reverse=add(g,name+'_reverse','Reverse primer component of the same '+name.upper()+' index mix',K.OLIGO)
+        catalyst=add(g,name+'_polymerase','Polymerase component of NEBNext 2× M0541L',K.CATALYST,R.CATALYST)
+        amplified=g.product(name+'_index_pcr_product','Amplified '+name.upper()+' library and reaction companions',
+                            K.MOLECULAR)
+        g.react(name+'_index_pcr','Index the separate '+name.upper()+' aliquot in the reported 21-cycle PCR',
+                S.PCR,((part,R.TEMPLATE),forward,reverse,catalyst),(amplified,),
+                geometry=PCRGeometry.unavailable(part.state,reason='The study names the modality-specific index mix. Exact oligos and precursor footprints remain unresolved.'))
+        part=cleanup(g,name+'_cleanup','Source2xSPRI10min/5minmagnet/2xethanol/elute20ulEB',amplified);libs.append((name,part))
     chosen=[]
     for name,part in libs:
         part=qc(g,name+'_qc','SourceQubit/TapeStationanalyticalaliquots,amountunassigned',part);chosen.append(aliquot(g,name+'_pool_input','Selected'+name+'libraryaliquotforactualNGSpool;volumeunassigned',part))

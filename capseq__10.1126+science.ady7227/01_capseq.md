@@ -6,7 +6,21 @@
 
 The processed Read1 layout follows linker removal and read reassembly; it is not an acquired-cycle or whole-molecule declaration. The Science defining full article/SI remains an actual manual source target in the manifest. Final-VOR applicability is unresolved; the preprint, later patent, later GEO sample and CapMux claims are not substituted for it. The old failed source routes below are history, not new access attempts or evidence that relevant information is absent.
 
-No chemistry graph, public builder or finished page exists. A future source-qualified GEO downstream component could start at amplified cDNA, but would not document the whole unread Science method. This bounded pass therefore retains a published-source-scope hold. The existing blocked oligo questions remain open; earlier preprint audit/absence wording is historical and establishes no accepted missing-information claim. No source acquisition, new preprint/patent reading or model fabrication was performed.
+The private downstream graph implements this GEO sample's preparation from
+already amplified human white-blood-cell cDNA through fragmentation, end
+preparation, the custom adapter, indexing PCR and recovery. The input explicitly
+records the unvalidated upstream capsule-derived cDNA origin. The model pairs
+the printed adapter over a 12-base stem and shows its 3′ dT beside the kit's
+complementary 3′ dA substrate overhang. All three original terminal modifications
+are retained on their respective physical strands. The vendor guide is used
+for the E7805S end-preparation mode. The deposited custom adapter and
+sample-specific recipe control the downstream chemistry.
+[GEO GSM8830586](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586)
+[NEBNext Ultra II FS guide](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6177-e7805.pdf?hash=633520E477BEFF793DD3D25971E69207&rev=cfd70057c01446f7bbdeea0efc8d70d9)
+
+The entry remains notes-only. Science full text, supplement applicability,
+Table S25 primer geometry, and the upstream capsule reactions remain open.
+The processed read layout supplies no acquired cycles for the private graph.
 
 ## Earlier reference notes (history)
 

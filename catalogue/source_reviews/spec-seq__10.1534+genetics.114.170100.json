@@ -55,6 +55,20 @@
       ],
       "verification": "Focused local checks/build/sourceguard/chemistry/schema/pairing results reported to coordinator;not complete chemistry validation.",
       "oligo_scraper": "Mandatory fullbundle scraper run;sourcepointers checked in selected scopes. Zero hits/retrievedfiles do not establish absence."
+    },
+    {
+      "round": "2026-12-03-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Original 2014 PMC-indexed Methods excerpt, conventional library recovery and PCR only.",
+      "locations": "Published paragraph containing shifted/unshifted excision, separate column cleanup and PE1-Genetics1/2 plus PE2.0 indexed amplification; following typical MiSeq layout paragraph",
+      "findings": "Bound and unbound DNA are gel-recovered separately and independently indexed during amplification; recommended MiSeq SE75 is not assigned as a verified run setting.",
+      "oligo_scraper": "Ran on external manifest-only bundle; zero files, no sequence absence claim.",
+      "deferred": [
+        "Complete original Methods and linked original supplementary materials",
+        "Exact library primer sequences, index assignments, run metadata, and applicable delegated sources"
+      ]
     }
   ],
   "linked_information": {

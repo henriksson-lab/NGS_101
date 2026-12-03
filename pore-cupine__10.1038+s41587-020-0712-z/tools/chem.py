@@ -25,11 +25,11 @@ class B:
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
 
 
-AUTHORITY='Published main Nature HTML abstract/ExtendedData4 caption; actual author/publisher corrections read. Full main Methods and all SI originals uninspected. Narrow in-vitro TetrahymenaRNA5min branch only, no full kit or successor equivalence.'
+AUTHORITY='Published main Nature HTML abstract/ExtendedData4 caption; actual author/publisher corrections read. Full main Methods uninspected; Supplementary Table 3 establishes the standalone Tetrahymena adapter. Narrow in-vitro TetrahymenaRNA5min branch only, no full kit or successor equivalence.'
 def protocol_graph():
     b=B('PORE-cupine selected chemical-probed native-RNA preparation',AUTHORITY,'Source in-vitro transcribed full-length Tetrahymena RNA; synthesis/whole sequence/ends unassembled');g=b.g
     g.add_source_item(SourceItem('author_correction','Published AuthorCorrection10.1038/s41587-020-00755-w actual body707: missing Lambert affiliation and acknowledgment.','Retain stated correction scope only; does not establish complete article/recipe equivalence.'))
-    g.add_source_item(SourceItem('publisher_correction','Published PublisherCorrection10.1038/s41587-021-00889-5 actual body713: initially attached ReportingSummary belonged to another paper.','Use current main caption only for selected preparation; corrected summary/SI chemistry not read or inherited.'))
+    g.add_source_item(SourceItem('publisher_correction','Published PublisherCorrection10.1038/s41587-021-00889-5 actual body713: initially attached ReportingSummary belonged to another paper.','Use current main caption only for selected preparation; corrected summary not read or inherited.'))
     g.add_source_item(SourceItem('selected_scope','Published main ExtendedData4f–i caption: NAI-N3 100mM5min and25min comparison with Bioanalyzer/mapping/readlength results.','Model selects source5min condition; no inference of complete adduct occupancy, RNA ends, library recipe or modification-to-signal specificity. Unmodified and25min comparisons are not pooled into this branch.'))
     b.op('probe','Source NAI-N3 100mM5min chemical RNA probing',inputs=(b.stock('nai_n3','Actual source NAI-N3 chemical contributor; molecular adduct populations unassembled'),b.cond('probe_conditions','Source100mM5min; other detailed reaction conditions unassembled')),product='Source chemically modified Tetrahymena RNA preparation; whole adduct locations/stereochemistry and unreacted/off-product populations unassembled')
     b.aliquot('bioanalyzer','Actual source Bioanalyzer analytical allocation; amount unassigned',qc=True)

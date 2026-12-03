@@ -28,6 +28,21 @@
         "Directlylinkedpredecessor/vendororiginals"
       ],
       "oligo_scraper": "Mandatorywholebundle run; relevant TableS4 hits verified inoriginalZIP/XML forNAIL. Emptyentrap/Repair hits not absenceevidence."
+    },
+    {
+      "round": "2026-12-03-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Published ACS abstract and SI listing, with attempts to open the full original and resolve the listed Methods PDF. Only generic mouse genomic DNA library handoff considered.",
+      "locations": "Published abstract; Supporting Information listing (Methods PDF and peak annotation XLSX)",
+      "findings": "The published abstract identifies the mouse embryonic fibroblast genome as the sequenced specimen. The accessible publisher excerpt supplies no library-preparation handoff to encode. Full text and the Methods PDF did not resolve through the available routes.",
+      "oligo_scraper": "Ran on external manifest-only bundle; zero source files. No sequence-absence finding.",
+      "deferred": [
+        "Published full article",
+        "Actual publisher Supporting Information Methods PDF; download URL remains unconfirmed",
+        "Applicable directly cited predecessor or kit originals once the library preparation is identified"
+      ]
     }
   ],
   "linked_information": {

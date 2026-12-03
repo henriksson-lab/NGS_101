@@ -12,4 +12,18 @@ Two current originals were inspected: associatedauthor manuscriptNIHMS1809916/PM
 
 🟢 Actual[correction](https://doi.org/10.1016/j.molcel.2022.06.022) concerns cryo-EMcomplexes inFigures7E/F: a non-acetylatedcomplex hydrogen-bond distance was reworded from2.1angstrom to2.1or2.7angstrom afterprogram-specificrefinement, withgraphicalabstract/Fig7Flabelsupdated. The acetylatedcomplexwasunaltered. The inspectedcorrectiondoesnotstateaNGSlibrary/reductionchange; this limitedobservationdoesnotestablishcompletefinal/AMrecipeequivalence.
 
-The publishedlaterSTARprotocol10.1016/j.xpro.2022.101858 is supportingmaterialforthissame method, notanotherprotocolentry andnotanadoptedrecipehere. Unavailablemain-linkedSI files andallother linkedchemistryoriginals were not treated as evidence of missingsequences. Fullsourcechecklist/vendorapplicability/actualkitvariant/wholeproductandreadout follow-up remains open.
+## Later author protocol
+
+The [December 2022 STAR Protocols article](https://pmc.ncbi.nlm.nih.gov/articles/PMC9676198/)
+describes the same mammalian RNA assay. Steps 8–15 establish a positive
+library route for that version. Random-primed first-strand synthesis uses
+the reported 48 °C reverse-transcription step. The purified second-strand
+cDNA enters end preparation, followed by adaptor ligation and USER
+treatment. Bead purification supplies the ligated cDNA eluate to PCR with
+a sample-specific barcoded primer and a universal primer. A further
+bead purification recovers the library after PCR. The STAR route supplies
+the intermediate order and confirms the 48 °C modification also reported
+in the defining manuscript. Exact historical kit identity and applicability
+of the full later route to the original study remain open. The later route
+does not establish the original study's physical oligo sequences, sample
+index assignments, or complete primer and junction geometry.

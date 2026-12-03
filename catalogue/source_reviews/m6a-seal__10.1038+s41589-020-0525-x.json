@@ -32,6 +32,21 @@
         "finding": "Positive chemical-labeling/spike-in preparation; not a complete library recipe."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo-human-seal-input",
+      "role": "supplement",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615",
+      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-03",
+        "locations": "GSM4487615 identity, extraction protocol, library strategy and platform",
+        "finding": "Sample submitter names reserved fragmented poly(A)+ RNA and separately recovered RNA as directional library kit inputs. Kit version and study-specific molecular geometry are unresolved."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -49,6 +64,21 @@
         "Remaining SI originals and directly identified control-kit originals"
       ],
       "verification": "Notes-only selectedcriticalreviewclosed against originalSI; no graph/fullsource/absenceaudit."
+    },
+    {
+      "round": "2026-12-03-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Publisher article preview, published SI MOESM1 selected positive preparation/readout, and exact submitter HEK293T-SEAL input-control record. Metadata reviewed without reads.",
+      "locations": "Publisher title/abstract and data availability; SI Table 1 and Fig. 17; GSM4487615 title, extraction protocol, platform",
+      "findings": "Separate input and enrichment-arm RNA handoffs to the directional kit per study-sample metadata.",
+      "oligo_scraper": "Ran against the cached source bundle and checked assay roles; no new oligo assignment.",
+      "deferred": [
+        "Published full Methods",
+        "Study-applicable historical NEBNext Ultra II RNA library kit manual and multiplex oligo set",
+        "Remaining supplements and linked control methods"
+      ]
     }
   ],
   "linked_information": {
@@ -58,7 +88,7 @@
     "notes": "SI Note3 names HiScribe T7 and EpiMark control-kit originals, unreviewed not access-blocked. Preprint superseded and excluded. Full main necessary before complete linked-material enumeration."
   },
   "missing_claims": [],
-  "conclusion": "Source-positive limited preparation notes. Full defining Methods blocked by subscription preview; no graph, full audit or missing-information acceptance.",
+  "conclusion": "Source-positive limited preparation notes with submitter-supported RNA routing to the named kit. Full defining Methods remains access-blocked; no full-library graph or missing-information acceptance.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round27",
     "date": "2026-10-30",

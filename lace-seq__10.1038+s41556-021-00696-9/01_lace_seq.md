@@ -13,3 +13,9 @@ The publisher article reference at text1369 directly names Su, Wang, Cao and Xue
 The source pass therefore stops at a genuine access boundary. No reaction graph, final library sequence or borrowed CLIP recipe is supplied. This entry remains outside the chemistry-collected total pending an ordered preparative original. The table facts above are positive partial information; no sequence, reagent or operation is asserted absent from the publication.
 
 Sources inspected: published article HTML abstract/reference/availability and extended-data overview, and supplementary workbook TableS1 plus selected TableS10 headers/rows. Reporting summary, other source-data originals, data/code and remaining workbook sheets were not reviewed. Needed next: full published Methods and/or the exact source-cited revision1 detailed protocol, then original library-oligo and read-layout inspection.
+
+## Bounded first-strand transfer review — 2026-12-03
+
+A mirror of the exact cited Protocol Exchange revision was recovered. Its title leaf prints DOI 10.21203/rs.3.pex-1499/v1, and its “Oligos” section gives the biotinylated T7-RT primer as `/Biotin/GATCACTAATACGACTCACTATAGGGACACTCTTTCCCTACACGACGCTCTTCCGATCT`. The primer gives the selected first-strand cDNA its 5′ biotin. [Cited revision 1](https://pdfs.semanticscholar.org/e44f/be78d4cfa6137056a19d7ae6a8865542e1a4.pdf)
+
+Low-input steps 24–29 separate two bead operations. RNase H releases first-strand cDNA from the RNA on the original Protein A/G bead preparation. The transferred liquid then supplies cDNA to fresh streptavidin beads. The second capture’s supernatant is discarded, and the washed retained beads supply the material for tailing and pre-PCR. The private preview draws the exact primer-derived sequence and keeps the insert symbolic. The original article’s full Methods and its complete downstream library geometry remain open.

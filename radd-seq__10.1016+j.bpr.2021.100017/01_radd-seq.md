@@ -16,6 +16,19 @@ Private source-qualified partial model. Published main76–108/130–141 and Doc
 
 🟢 Overnight4°C capture is followed by seven700µlIP-buffer washes,5min each at4°C. The retained bead-associated preparation receives40µlelutionbuffer(10mMTE/1mg/mlProteinaseK/0.5%SDS),50°C3h/900rpm. Proteolysis/release precedes magnetic separation; it does not instantly remove bead material from the tube. Co-separated beads and noncaptured DNA have explicit unassigned fates, while the transferred eluate receives QIAquick purification.
 
-🟢 Historical TruSeqDNANano library preparation is used with **no additional fragmentation and no size selection**, then HiSeq2500 collects50bp single-end reads. The kit finish remains one source-specific unassembled compound boundary; no generic kit fragmentation, size selection, adapter body, index or PCR programme is inserted. This is the only opaque kit boundary, following the source's explicit repair and physical-enrichment preparation.
+🟢 Historical TruSeqDNANano library preparation is used with **no additional fragmentation and no size selection**, then HiSeq2500 collects50bp single-end reads. The kit guide supports the local end-preparation handoff after physical enrichment. Exact study adapter and primer orders remain open.
 
 The Nt.BspQI/PreCR nicking proof-of-concept is a separate route, not an extra enzyme in the oxidation preparation. Rapid-RADD uses fluorescent ATTO550-UTP instead of biotin-dUTP and is a separate quantitative optical assay. Read normalization/background masks and damage-to-repaired ratios are computational operations, not physical DNA selection. Published main describes adaptation from nonsequencing RADD assays; no ancestry from a merely similar NGS primer or capture endpoint is asserted. Full precursor/kit review and molecular end/ligation geometry remain unassembled, not absent.
+
+## TruSeq Nano handoff
+
+The published RADD-seq method sends the cleaned immunoenriched eluate to
+TruSeq Nano DNA preparation and explicitly skips additional fragmentation
+and size selection. The vendor guide revision D supplies the applicable
+blunt end repair, opposed 3′ dA tails and complementary adapter 3′ dT.
+The model shows this local ligation geometry and the kit's post-ligation
+cleanup and amplification. Exact study adapter and primer sequences,
+index assignments and PCR timing remain open. The guide's historical
+revision does not identify the study lot.
+[Published RADD-seq Methods](https://doi.org/10.1016/j.bpr.2021.100017)
+[TruSeq Nano guide revision D](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf)
