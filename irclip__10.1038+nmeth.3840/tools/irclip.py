@@ -70,6 +70,31 @@ def conditional_first_extension(circle=None):
         'circular cDNA; it does not specify these exact traversal/stop coordinates.'))
 
 
+def conditional_pcr1_landings(circle, extension):
+    """Show local matches without flattening the circle's C18 nodes."""
+    adapter_copy, rt_tail_copy = extension.product.nodes[-2:]
+    copied_tract = Backbone((DNA('copied adapter-side tract',
+                                 adapter_copy.sequence + rt_tail_copy.sequence),))
+    landings = (
+        ('P6tall', circle, 'P6 handle', P6TALL),
+        ('P3tall', copied_tract, 'copied adapter-side tract', P3TALL),
+    )
+    for name, template, block, primer in landings:
+        scene = Scene()
+        hit = bind_suffix(template, primer, block_name=block)
+        paired = template.nodes[hit.node_index].sequence[hit.start:hit.end]
+        footprint = len(paired)
+        site = name + ' site'
+        tail = name + ' 5′ tail'
+        scene.strand(site, [Segment('matching interval', paired, inferred=True)],
+                     label='INFERRED ' + block + ' window')
+        scene.anneal(name, [Segment(tail, primer[:-footprint]),
+                            Segment('paired 3′ suffix', primer[-footprint:])],
+                     to=site, pair=('paired 3′ suffix', 'matching interval'),
+                     unpaired=(tail,), label=name)
+        yield scene
+
+
 @dataclass(frozen=True)
 class SpacerMixture:
     backbone: Backbone
@@ -333,6 +358,7 @@ ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditio
 def render_page():
     g=protocol_graph()
     primer=rt_primer_backbone();circle=linear_cdna_backbone().close();first=conditional_first_extension(circle)
+    p6_site, p3_site = conditional_pcr1_landings(circle,first)
     return assemble_page(g,(head('irCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>irCLIP</h1>',
       AnnotationSlot.INTRO,info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>. This preparation is qualified to the associated accepted manuscript PMC5477425; full final-procedure equivalence has not been verified.'),
       '<p>A preadenylated, infrared-dye/biotin DNA adapter makes crosslinked RNA complexes visible and supports streptavidin capture after TGIRT reverse transcription. Source cDNA circularization and two PCR stages produce sequencing libraries. The graph starts from actual trimmed, dephosphorylated post-IP RNA; it does not invent an upstream RBP preparation.</p>',
@@ -343,6 +369,10 @@ def render_page():
       '<h2>Read setup and identifiers</h2><p>Source custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq>. Acquired read cycles, read-end count, final primer landing and sample pooling/loading amounts are unassigned in this model. ATCACG is the source barcode1 sample identifier; it is inline in the RT primer, not a separately asserted index read. The W3/N3/N5 composite molecular-identifier role is inferred from the source degenerate-barcode/duplicate-processing context and remains labelled as such.</p>',
       info('Source-version comparison: accepted-manuscript Methods prints the IR800CW–DBCO click step as 2 h at 37 °C; publisher Supplementary Figure S1a prints click 1 hr. This graph follows the inspected manuscript, retaining both locations. A revision difference or schematic shorthand is possible; no publication error or full final-version equivalence is asserted.'),
       '<p>PCR1 is monitored in real time and stopped at the exponential-growth knee within the programmed 15 cycles. Two bead size selections precede elution into the actual PCR2 primer mix, addition of fresh master mix and three PCR2 cycles. The conditional first-copy panel below is an analytical reference, not an extra physical aliquot or PCR reaction.</p>',
+      panel(p6_site.rows(),caption='INFERRED PCR1 footprint — P6tall lands on the circle.'),
+      panel(p3_site.rows(),caption='INFERRED PCR1 footprint — P3tall lands across the copied '
+            'adapter-arm and RT-tail boundary on the conditional P6tall copy. This match '
+            'depends on the C18-stop hypothesis.'),
       '<details><summary>Conditional C18 topology reference</summary>',panel(circle.rows(),caption='INFERRED — circle opened only for display; both source C18 nodes remain.'),panel(first.product.rows(),caption='INFERRED analytical reference only — first P6 extension under explicit stop hypothesis; not the unique actual PCR1 product.'),'</details>',
       '<details><summary>Full selected workflow and unresolved molecular checks</summary>',WorkflowSection('Activated adapter → RNA capture → circular cDNA → actual two-PCR finish'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
       '<p><a href="01_irclip.html">Source notes and limitations</a></p></div>'))

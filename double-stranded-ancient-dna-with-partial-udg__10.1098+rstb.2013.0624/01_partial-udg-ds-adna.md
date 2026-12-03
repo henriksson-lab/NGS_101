@@ -34,3 +34,12 @@ Inspected: Original PMC4275898 article HTML text1147–1184,1219.
 Retyped paired inline barcodes as extract/sample identifiers rather than UMIs. Removed false covalent rejoining across an excised internal uracil; cleavage products unresolved. Added UGI inhibition before end repair, named Bst fill-in polymerase and 30-cycle Pfu Turbo Cx PreHyb PCR. Replaced unverified supplement-absence assertions with deferred scope.
 
 Deferred: Original electronic supplementary working protocol/TableS1 and cited predecessor methods; exact adapter-facing ends/index choices and terminal-damage probabilities. This is a capped check, not a full source audit or confirmation of missing information.
+
+## Short-adapter intermediates
+
+Rohland et al. Methods §2 (PMC4275898 text lines 1174–1181) describes
+partially duplex barcode adapters ligated to blunted DNA, followed by Bst
+fill-in and a PCR that leaves the adapters short. The representative
+intermediates retain both barcode landmarks and keep the short adapter
+windows symbolic. Both PCR steps use the corresponding short-adapter
+input. Exact oligo sequences and primer landings remain open.

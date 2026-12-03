@@ -152,10 +152,32 @@ def selftest():
 
 # Publication wiring deferred until the original required source/model scope is assembled.
 
+def v2_preamplification_geometry(forward, reverse):
+    from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+
+    first_strand = Construct([
+        *oligo_dt(2),
+        Segment("variable cDNA insert", "X" * 24, placeholder=True),
+        Segment("inferred copied TSO", TSO.source(2).complementary_copy(), inferred=True),
+    ], name="Representative switched v2 cDNA")
+    first = PrimerExtension(first_strand, forward, len(forward),
+                            "Table S2 forward primer pairs to the copied TSO DNA.")
+    daughter = first.product("Representative first PCR copy")
+    second = PrimerExtension(daughter, reverse, len(reverse),
+                             "The reverse primer pairs to the copied oligo-dT handle.")
+    duplex = second.product("Representative v2 cDNA amplification duplex")
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer("Table S2 cDNA Amp RV", reverse.top()),
+        PCRPrimer("Table S2 cDNA Amp FW", forward.top()),
+        statement="Both primers face inward on the representative duplex derived "
+                  "from successive copies. The native insert remains variable.")
+    return first, second, geometry
+
+
+
 def full_v2_graph():
-    from protocol_graph import SequencingPlan,SourceCoverage
-    from chemdraw import Scene
-    from pcr import PCRGeometry
+    from protocol_graph import DetailView,SequencingPlan,SourceCoverage
+    from pcr import PCRGeometry, PrimerExtension
     g=graph_for_version(2,collection=True)
     # The prefix represents the complete reaction collection, not one cell copied eight times.
     del g.terminals['abasic_tso']
@@ -166,10 +188,10 @@ def full_v2_graph():
         return out
     def clean(k,x,ratio):
         b=inp(k+'_beads',ratio+' source AMPure allocations per corresponding compartment',K.SELECTION)
-        out=g.product(k+'_kept','Recovered DNA collection after '+ratio+' cleanup',K.MOLECULAR);w=g.product(k+'_removed','Corresponding physically removed bead/wash fractions',K.WASTE)
+        out=g.product(k+'_kept','Recovered DNA collection after '+ratio+' cleanup',K.MOLECULAR,state=x.state);w=g.product(k+'_removed','Corresponding physically removed bead/wash fractions',K.WASTE)
         g.react(k,'Source '+ratio+' cleanup of corresponding compartment collection',S.CLEANUP,((x,R.TEMPLATE),(b,R.SELECTION)),(out,w));g.discard(w,'Physical removed fractions, not catalytic disappearance.');return out
     def select(k,x,label,qc=False):
-        take=g.product(k+'_selected',label,K.QC if qc else x.kind);rest=g.product(k+'_remainder','Remaining source stock in matching compartments; volume unassigned',x.kind)
+        take=g.product(k+'_selected',label,K.QC if qc else x.kind,state=x.state);rest=g.product(k+'_remainder','Remaining source stock in matching compartments; volume unassigned',x.kind,state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest),changes_molecule=False)
         if qc:
             g.mark_terminal(Terminal(take.id,Disposition.QC,'Actual source assay fraction; quantity unassigned.'));return rest
@@ -180,15 +202,41 @@ def full_v2_graph():
         nt=g.product(k+'_nt','Nucleotide component of same actual KAPA supply allocations',K.MOLECULAR);buf=g.product(k+'_buf','Buffer component of same actual KAPA supply allocations',K.CONDITION)
         f=g.product(k+'_fw','Source forward/IndexAmp primer component',K.OLIGO,state=Construct([Segment('source primer',fw)]))
         r=g.product(k+'_rv',('Source reverse primer component' if not index else 'Actual0.4ul each5uM i5/i7 primer allocations; selected index wholeorders unassembled'),K.OLIGO,state=None if index else Construct([Segment('source primer',rv)]))
-        g.react(k+'_components','Expose components of actual source PCR allocations',S.MAGIC,((stock,R.TEMPLATE),),(polymerase,nt,buf,f,r),changes_molecule=False,reason='Source PCR component inventory. Same actual KAPA MasterMix component views; primer allocations not fresh additional doses or an invented premix. Index species/count and physical packaging unassigned.')
-        sc=Scene();sc.strand('unassembled',[Segment('occupied cDNA sites','[unassembled]',placeholder=True)],label='Source-positive PCR, geometry unassembled')
-        geom=PCRGeometry.unavailable(sc,reason='Whole occupied cDNA/selected indexes and primer landing remain unassembled; no canonical finished library is borrowed.')
-        return op(k,programme,x,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(polymerase,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),S.PCR,geometry=geom)
+        g.react(k+'_components','Identify components of the source PCR allocations',S.GENERIC,
+                ((stock,R.TEMPLATE),),(polymerase,nt,buf,f,r),changes_molecule=False,source=SOURCE)
+        inputs = ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(polymerase,R.CATALYST),
+                  (nt,R.STRUCTURAL),(buf,R.CONDITION))
+        if index:
+            landing = PrimerExtension(
+                x.state, f.state, 27,
+                "The 27-base 3′ end of the Table S2 IndexAmp primer pairs to "
+                "the TSO-derived end of the carried cDNA reference. The other "
+                "index primer footprints and full indexed product remain unassigned.")
+            g.annotate(DetailView(x.id, 'INFERRED — IndexAmp on the carried cDNA',
+                                  landing.statement, state=landing.rows()))
+            geom = PCRGeometry.unavailable(x.state, reason=landing.statement)
+            return op(k,programme,x,inputs,S.PCR,geometry=geom)
+        first, second, geom = v2_preamplification_geometry(f.state, r.state)
+        out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
+                        K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)
+        g.react(k, programme, S.PCR, ((x,R.TEMPLATE), *inputs), (out,), geometry=geom)
+        g.annotate(DetailView(out.id, 'INFERRED — first copy from the switched cDNA',
+                              first.statement, state=first.rows()))
+        g.annotate(DetailView(out.id, 'INFERRED — reverse primer on the first PCR copy',
+                              second.statement, state=second.rows()))
+        g.annotate(DetailView(out.id, 'INFERRED — paired primer sites on the derived duplex',
+                              geom.statement, state=geom.rows()))
+        return out
     x=pcr('preamplify',g.materials['abasic_tso'],'Per-well95°C3min;21cycles98°C20s/65°C15s/72°C5min;72°C5min; AP-TSO/RNA remains until actual cleanup','GCTCGGAGATGTGTATAAGAGACAG','TCGTCGGCAGCGTCAGTTG')
     x=clean('cdna_cleanup',x,'1.8x')
     x=select('picogreen',x,'Per-well actual PicoGreen assay aliquots; volume unassigned',True)
     dilution=inp('dilution_water','Source dilution supplies to0.2ng/ul in corresponding wells',K.CONDITION)
-    x=op('dilute','Dilute measured cDNA stocks to0.2ng/ul, keeping distinct occupied wells',x,((dilution,R.CONDITION),))
+    diluted = g.product('dilute_product', 'Diluted per-well cDNA collection; representative duplex shown',
+                        K.MOLECULAR, state=x.state)
+    g.react('dilute', 'Dilute measured cDNA stocks to 0.2 ng/µL in their wells',
+            S.GENERIC, ((x,R.TEMPLATE),(dilution,R.CONDITION)), (diluted,),
+            changes_molecule=False, source=SOURCE)
+    x = diluted
     x=select('index_template',x,'Actual1.5ul diluted cDNA selected per occupied well,0.3ng calculated template')
     x=pcr('index_pcr',x,'Per-well source direct-index4ul PCR:95°C3min;10cycles98°C20s/62°C15s/72°C5min;72°C5min','GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTC','',True)
     # Explicit actual eight-plate collection boundary, not a physical split of one pooled molecule.

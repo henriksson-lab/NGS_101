@@ -1,6 +1,6 @@
 # Molecular transition fallback audit
 
-Status: 40 distinct protocols have a recorded pass, with one sci-CAR-seq
+Status: 60 distinct protocols have a recorded pass, with one sci-CAR-seq
 recheck. The original first 40 entries all have recorded dispositions.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
@@ -173,6 +173,47 @@ Start with SHARE-seq, MATQ-seq, scDamID and scRRBS. Their flagged steps test
 source-known primer arms, single-primer cycling, a finished-library proxy
 and an unverified material transfer. Give each source blocker a concrete
 next source before moving to the next independent protocol.
+
+## Catalogue audit after the first 40
+
+SHARE-seq and MATQ-seq show checked first copies, scope the paired template
+to representative molecules and preserve known identifiers. scDamID uses
+the actual precursor even where PCR cannot yet be placed. scRRBS carries
+the same molecular state across the transfer between PCR rounds while
+retaining uncertainty about transfer and recovery. See the [first
+catalogue batch ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-first-pass.tsv).
+
+The [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-second-pass.tsv)
+compares vendor-dependent joins, multiple capture-derived products and
+reaction inventory. ChAR-seq shows a local cohesive join with the
+complete USER hairpin still unspecified. Slide-tags now shows post-GEM
+recovery and local GEX adapter bonds. SMART-seq-total shows both first
+copies and one regional indexing landing in its notes-only model.
+ECCITE-seq shows checked local reverse-primer landings for antibody tags
+and hashtags. Full native cDNA geometry remains open.
+
+The [third catalogue batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-third-pass.tsv)
+prioritizes physical transitions that precede an indexed output. 5PSeq
+shows a regional barcode-to-RNA bond and separate fragmentation.
+snRandom-seq derives a representative preamplification duplex. IRCLIP
+shows its checked circle and first-copy primer footprints. ZipSeq now
+starts cDNA amplification from the recovered mixed eluate.
+
+Next, inspect scCAT-seq, sci-L3-WGS, Nick-seq and LM-seq to test how
+published local sequence and end evidence can resolve native PCR or adapter
+fallbacks across other library families.
+
+The [fourth catalogue batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-fourth-pass.tsv)
+records the checked local sci-L3-WGS hairpin join and Nick-seq's separate
+restriction digests, cleanups and pooling. scCAT-seq checks both initial
+PCR footprints and carries recovered material into final PCR. LM-Seq
+checks both primer sites on an inferred ligation product.
+
+The [60-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-checkpoint-60.tsv)
+records symmetric or regional priming in scMT-seq, DR-seq and scSNV-seq,
+and distinct short-adapter PCR inputs in partial-UDG ancient DNA. Next
+inspect CUT&RUN.ChIP, G4-seq, scTrio-seq and nanonome for prior-stage
+hand-offs and checked local molecular geometry.
 
 ## Review and disposition
 

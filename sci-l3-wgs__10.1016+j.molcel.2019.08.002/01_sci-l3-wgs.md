@@ -30,3 +30,13 @@ The T7 promoter is in the loop; both-sided, one-sided and failed ligations remai
 🟢 RNaseH/RNaseA37°C30min cleaves transcripts and freeRNAprimers before Q5 second-strand synthesis. SSSprimer `NNNN [UMI] ZZZZZZ [bc3] GGGATGCAGCTCGCTCCTG` adds4ntUMI to individual IVTtranscripts, not original genomic DNA, plus6ntthirdcellbarcode. DCC5 and historicalNEBNextUltraII finishing/minimal3PCRcycles make WGS library. Symmetric finishing permits eitherP5/P7orientation; targeted PCR and RNA/DNA coassay finishing are not inherited.
 
 Two text-matching exceptions cover the numbered hairpin components and adjacent annotated UMI/bc3 windows. Raw source patterns/full fixed-base fixtures remain locally checked; they are not concrete study codes. Needed: associatedSI and actual TableS5 original `https://pmc.ncbi.nlm.nih.gov/articles/instance/6874760/bin/NIHMS1537467-supplement-5.xls`, final published version and historical finishing kit. Exact end/ligation/RT/read geometry remains unassembled. No absent-disclosure or complete validation claim.
+
+## Local second-round ligation
+
+The associated manuscript STAR Methods (JATS lines 282 and 288) and
+Fig. 2B caption (line 770) identify complementary transposon sp1 and
+hairpin overhangs. The model pairs those terminal windows and marks the
+inferred bond from the hairpin 3′ end to the transposon 5′ phosphate.
+The selected local product keeps both barcode regions. The complete
+two-ended population, exact first barcode width and WGS adapter primer
+geometry remain unresolved.

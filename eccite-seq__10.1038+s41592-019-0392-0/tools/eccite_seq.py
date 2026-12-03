@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from pcr import PCRGeometry
-from protocol_graph import Disposition,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal
+from protocol_graph import DetailView,Disposition,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal
 from protocol_model import molecule, role
 
 seg=Segment
@@ -135,6 +135,30 @@ def short_population(label):
         (role("amplified guide-tag population; native ends unassigned",molecular_feature=GUIDE_FEATURE),))
 
 
+def tag_priming_window(handle, barcode, identifier, primer_name, primer_handle, p7):
+    """Check the known tag-facing site on the copy of the ordered tag."""
+    pairing_length = min(len(handle), len(primer_handle))
+    footprint = primer_handle[-pairing_length:]
+    scene = Scene()
+    copied = [
+        Segment("copied tag TSO-facing end", revcomp(TAG_TSO_END)),
+        Segment("copied tag barcode", revcomp(barcode), "cbc", feature=identifier),
+    ]
+    distal = handle[pairing_length:]
+    if distal:
+        copied.append(Segment("copied handle beyond landing", revcomp(distal), "r2"))
+    copied.append(Segment("copied tag primer footprint", revcomp(handle[:pairing_length]), "r2"))
+    scene.strand("tag copy", copied, label="Representative local tag-derived cDNA")
+    tail = p7 + "N" * 8 + primer_handle[:-len(footprint)]
+    scene.anneal("indexing primer", [
+        Segment("index-bearing primer tail", tail, placeholder=True),
+        Segment("primer 3′ footprint", footprint, "r2"),
+    ], to="tag copy", pair=("primer 3′ footprint", "copied tag primer footprint"),
+        label=primer_name, unpaired=("index-bearing primer tail",))
+    return scene
+
+
+
 def primer_state(label,prefix,arm,index=False):
     parts=[Segment(label+"5′part",prefix)] if prefix else []
     if index:parts.append(Segment("i7 sample index","N"*8,placeholder=True,length_bp=8,feature=I7_TAG))
@@ -234,6 +258,15 @@ def protocol_graph():
     g.react("hto_pcr","Hashtag PCR with SI-PCR/D7xx_s",StepKind.PCR,
         ((hto_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(d7,InputRole.STRUCTURAL),(hto_pol,InputRole.CATALYST)),(hto_raw,),
         geometry=PCRGeometry.unavailable(hto_in.state,reason="Actual mixed short-product aliquot; native hashtag first-cycle geometry unassigned."),source=source)
+    for material, handle, barcode, identifier, primer, primer_handle, p7 in (
+        (adt_in, PROTEIN_TAG_HANDLE, ANTIBODY_LONG_BARCODE, ANTIBODY_FEATURE, "RPIx", RPI1_HANDLE, RPI1_P7),
+        (adt_in, PROTEIN_TAG_HANDLE, ANTIBODY_SHORT_BARCODE, ANTIBODY_FEATURE, "RPIx", RPI1_HANDLE, RPI1_P7),
+        (hto_in, HASHTAG_HANDLE, HASHTAG_A_BARCODE, HASHTAG_FEATURE, "D7xx_s", D701S_HANDLE, D701S_P7),
+    ):
+        g.annotate(DetailView(material.id, f"{primer} landing on a {len(barcode)}-base tag example",
+                             "Local reverse primer geometry derived from the ordered tag in published MOESM3. "
+                             "Complete native cDNA ends and the selected index remain unassigned.",
+                             state=tag_priming_window(handle, barcode, identifier, primer, primer_handle, p7)))
     gd_add=g.input("guide_enrich_gd_add","gd_add_v4 named in MOESM3 enrichment; precise listed-member assignment unresolved",MaterialKind.OLIGO)
     enrich_pol=g.input("guide_enrich_polymerase","KAPA HiFi100µl,8–10cycles at64°C",MaterialKind.CATALYST)
     enriched=g.product("guide_enriched","guide-enriched PCR pool; native ends unassigned",MaterialKind.MOLECULAR,

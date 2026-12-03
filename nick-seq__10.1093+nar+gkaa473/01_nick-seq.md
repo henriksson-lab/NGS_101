@@ -67,3 +67,12 @@ No preprint values, newly inferred kit primers or new absence conclusions are ad
 Reproduce the visual inspection with LibreOffice headless DOCX-to-PDF conversion
 into a temporary directory, then render pages1–3; the original DOCX remains in its
 external source location and no source material is checked into the repository.
+
+## Restriction preparations stay separate until pooling
+
+The published Methods (PMC7337925, JATS line 135) specify separate NciI,
+HindIII/XhoI, and SalI/XbaI/NdeI digestions, with RNase A in each. The
+graph routes each DNA aliquot through its own digestion and column
+cleanup, then pools the retained DNA for blocking. The individual
+genomic fragment boundaries and historical SMART ChIP kit geometry
+remain unassigned.

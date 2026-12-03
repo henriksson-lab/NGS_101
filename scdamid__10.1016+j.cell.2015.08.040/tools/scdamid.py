@@ -24,6 +24,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import molecule, role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -63,16 +64,44 @@ def damid_adaptor_scene() -> Scene:
     sc.anneal("AdRb", [predecessor("paired end reverse complement", ADRB)],
               to="AdRt", pair=("paired end reverse complement", "paired end"),
               label="AdRb")
+    sc.ligation_end("AdRt", "paired end", kind="blunt")
     return sc
 
 
 def dpni_fragment(insert_nt: int = 28) -> Construct:
     """Blunt genomic fragment selected between two Dam-methylated GATC sites."""
     return Construct([
-        seg("left GATC", "GATC"),
+        seg("left DpnI half-site", JUNCTION),
         seg("Dam-marked genomic DNA", "X" * insert_nt, placeholder=True),
-        seg("right GATC", "GATC"),
+        seg("right DpnI half-site", revcomp(JUNCTION)),
     ], name="DpnI-selected genomic fragment")
+
+
+def adapted_end_scene() -> Scene:
+    """One local strand junction in the conventional-adaptor reference."""
+    fragment = list(dpni_fragment())
+    tail = predecessor("AdRt 5′ tail", ADRT[:-len(ADRB)])
+    end = predecessor("AdRt paired end", ADRT[-len(ADRB):])
+    scene = Scene()
+    scene.strand("ligated reference", [tail, end, *fragment],
+                 label="INFERRED conventional-adaptor junction")
+    scene.anneal("genomic partner", complement_segments(fragment),
+                 to="ligated reference",
+                 pair=(fragment[0].name + "'", fragment[0].name))
+    scene.anneal("AdRb", [predecessor("paired AdRb", ADRB)],
+                 to="ligated reference", pair=("paired AdRb", end.name))
+    scene.junction("ligated reference", end.name, fragment[0].name,
+                   "AdRt 3′ end to genomic 5′ end")
+    return scene
+
+
+def dpni_ready_scene() -> Scene:
+    fragment = dpni_fragment()
+    scene = Scene.duplex(fragment.segments)
+    scene.ligation_end("top", fragment.segments[0].name, kind="blunt",
+                       owner="substrate", text="DpnI blunt end")
+    return scene
+
 
 
 def preamp_product(insert_nt: int = 28) -> Construct:
@@ -139,7 +168,7 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.BIOLOGICAL, primary=True)
     dpni = graph.input("dpni", "DpnI", MaterialKind.CATALYST)
     fragments = graph.product("dpni_fragments", "DpnI-selected GATC fragments",
-                              MaterialKind.MOLECULAR, state=dpni_fragment())
+                              MaterialKind.MOLECULAR, state=dpni_ready_scene())
     graph.react("dpni_digest", "Digest Dam-methylated GATC sites with DpnI",
                 StepKind.DIGESTION,
                 ((genome, InputRole.TEMPLATE), (dpni, InputRole.CATALYST)), (fragments,))
@@ -148,13 +177,16 @@ def protocol_graph() -> ProtocolGraph:
                           source=secondary_source)
     ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
     adapted = graph.product("adapted_fragments", "DamID-adaptor-ligated fragments",
-                            MaterialKind.MOLECULAR, inferred=True, source=secondary_source)
+                            MaterialKind.MOLECULAR, state=adapted_end_scene(),
+                            inferred=True, source=secondary_source)
     graph.react("adaptor_ligation", "Ligate the DamID adaptor to both blunt ends",
                 StepKind.LIGATION,
                 ((fragments, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The defining paper establishes adaptor ligation but does not print the adaptor terminal bases."))
+                geometry=AdapterLigationGeometry.known(
+                    "blunt", damid_adaptor_scene(), fragments.state,
+                    statement="INFERRED — the conventional AdRt/AdRb pair gives a blunt "
+                              "ligating end, consistent with the DpnI digest and reported adaptor ligation."))
     preamp_primer = graph.input("preamp_primer", "single N4-tailed pre-amplification primer",
                                 MaterialKind.OLIGO, inferred=True, source=secondary_source)
     polymerase = graph.input("polymerase", "DamID pre-amplification polymerase, identity unresolved",
@@ -166,8 +198,8 @@ def protocol_graph() -> ProtocolGraph:
                 ((adapted, InputRole.TEMPLATE), (preamp_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (preamp,),
                 geometry=PCRGeometry.unavailable(
-                    preamp_product(), symmetric_species=True,
-                    reason="The paper's own primer figure is unavailable; the symmetric primer drawn is the reused conventional-DamID AdR_PCR with the stated NNNN tail."))
+                    adapted.state, symmetric_species=True,
+                    reason="The source states the N4 tail; the conventional oligo gives a junction-spanning candidate. The selected initial template and opposite-strand copying path remain unresolved."))
     end_repair = graph.input("end_repair_enzymes", "end-repair enzymes",
                              MaterialKind.CATALYST)
     repaired = graph.product("repaired_product", "end-repaired DamID amplicon",
@@ -181,8 +213,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
     indexed_adapter = graph.input("indexed_adapter", "indexed Illumina adaptor",
                                   MaterialKind.ADAPTER, inferred=True, source=secondary_source)
+    outer_precursor = molecule("Regional indexed-adaptor-ligated precursor", (
+        role("ligated adapter end"), *preamp_product(), role("ligated adapter end opposite")))
     adapter_ligated = graph.product("adapter_ligated", "indexed-adaptor-ligated library precursor",
-                                    MaterialKind.MOLECULAR, inferred=True,
+                                    MaterialKind.MOLECULAR, state=outer_precursor, inferred=True,
                                     source=secondary_source)
     graph.react("illumina_ligation", "Ligate the indexed Illumina adaptor", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (indexed_adapter, InputRole.STRUCTURAL),
@@ -202,7 +236,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((adapter_ligated, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (library_polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The paper names no library-prep kit or PCR primer, and Table S2 is unavailable."))
+                    adapter_ligated.state, reason="The paper names no library-prep kit or PCR primer, and Table S2 is unavailable."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 51},

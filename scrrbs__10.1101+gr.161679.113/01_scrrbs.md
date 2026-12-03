@@ -41,3 +41,12 @@ One published original inspected: PMC3847781 JATS Methods lines 103–113, inclu
 Removed queued `lib/rrbs.py` source defaults and the canonical adapter/readout detail panels. Local native population constructors now preserve mouse/lambda/tRNA, protected originals and ordinary PCR copies, actual incoming PCR states, source-known physical column/PAGE fates and explicitly unresolved inter-round transfer. Source positive lysis, spike-in, enzymes, reaction volumes, cycles and sequencing platform remain local.
 
 Deferred: full publisher supplement including validation Table 5; Gu 2011 bulk predecessor; full 2015 detailed protocol; matching historical adapter/primer specifications; native ligation/PCR geometry, modified-adaptor positions, run/index cycles, inter-round physical allocation and class-specific recoveries. This capped pass is not a full protocol review or either independent missing-information pass; no publication-wide absence is accepted.
+
+## Inter-round PCR handoff
+
+The defining Methods line 105 specifies two PCR rounds in order. The
+handoff now carries forward the first-round molecular state into the
+second round. The transfer procedure, exact carried classes and native
+primer landings remain unassigned. The first PCR creates ordinary copies
+of the converted templates; surviving originals stay a separate class in
+the representative view.

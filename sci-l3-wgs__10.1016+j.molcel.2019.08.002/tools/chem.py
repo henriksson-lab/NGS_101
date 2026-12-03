@@ -43,10 +43,38 @@ SOURCE_OLIGO_EXCEPTIONS={'bc2_ligate_oligo_0':'Associatedmain288 prints six numb
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def bc2_ligation_views():
+    """Representative local junction before Bst gap extension."""
+    pad = Segment('transposon sp1', 'GTCTTG')
+    tip = Segment('hairpin 5′ overhang', 'CAAGAC')
+    bc1 = Segment('transposon bc1', '[bc1]', placeholder=True,
+                         feature=feature('sci_bc1', 'cell_barcode', 'unknown'))
+    flank = Segment('ME and genomic flank outside this window', '[ME and genomic flank]', placeholder=True)
+    hairpin = Segment('hairpin bc2 terminus', 'N'*7, placeholder=True,
+                      feature=feature('sci_bc2', 'cell_barcode', 'unknown'))
+    ready = Scene()
+    ready.strand('transposon window', [pad, bc1, flank], mod5='P')
+    ready.anneal('hairpin 5′ window', [tip], to='transposon window',
+                 pair=(tip.name, pad.name))
+    ready.ligation_end('transposon window', pad.name, kind='cohesive',
+                       polarity='5-prime', owner='substrate')
+    ready.ligation_end('hairpin 5′ window', tip.name, kind='cohesive', polarity='5-prime')
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', ready,
+        statement='STAR Methods and Fig. 2B identify the complementary landing pad and hairpin overhang. '
+                  'Only the reacting terminal windows are shown.')
+    joined = Scene()
+    joined.strand('locally ligated strand', [hairpin, pad, bc1, flank],
+                  label='INFERRED representative hairpin-to-transposon covalent strand')
+    joined.junction('locally ligated strand', hairpin.name, pad.name,
+                    'hairpin 3′ end to phosphorylated transposon 5′ end')
+    return geometry, joined
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(), *, geometry=None, state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -56,9 +84,9 @@ def protocol_graph():
         kw={'changes_molecule':False} if kind==S.GENERIC else {}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
+        if kind==S.LIGATION:kw['geometry']=geometry
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=state is not None);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
@@ -82,7 +110,9 @@ def protocol_graph():
     op('pool1','Sourcephysicallypoolwellsintrough',S.GENERIC,'Wholewellclasspool; exactindividualinputsaggregated','Sourcefirst-roundphysicalnucleipool')
     clean('pool1_wash','Add1mllysisbuffer/pellet/resuspend312uldNTP/MgTrisbuffer/water/lysisbuffer')
     op('redistribute','Source4.7ulnucleimixpernewwell',S.MAGIC,'Source64second-roundwells;actualpartitionoccupanciesunassembled','Sourceredistributednucleiclasses')
-    op('bc2_ligate','0.8ul1.5uMhairpin/1.18ulligasemix20C30min',S.LIGATION,'Source0.6ul10xligasebuffer/0.48ulPEG4000/0.1ulT4ligase','Sourcebc2-hairpinligatedDNAclasses;one-sided/two-sided/unligatedclassesremain',('Sourcebc2hairpin T7loop inventory',))
+    bc2_geometry, bc2_joined = bc2_ligation_views()
+    op('bc2_ligate','0.8ul1.5uMhairpin/1.18ulligasemix20C30min',S.LIGATION,'Source0.6ul10xligasebuffer/0.48ulPEG4000/0.1ulT4ligase','Sourcebc2-hairpinligatedDNAclasses;one-sided/two-sided/unligatedclassesremain',('Sourcebc2hairpin T7loop inventory',),
+       geometry=bc2_geometry, state=bc2_joined)
     op('stop2','Add4ulstopsolution',S.QUENCHING,'SourceEDTA/spermidine','Stoppedligationpreparation')
     op('pool2_sort','Sourcepool~630ul/DAPI5ugml;sort100–300nucleiperwellinto3ullysisbuffer',S.MAGIC,'SourceFACS;wholeunselectedsortingfractionnotreconstructed','Sourcechosen100–300nucleiperwellplusunassignedsortedwellclasses;notasingle-nucleuswell')
     aliquot('chosen_sorted_well','Sourcechosenwell100–300nuclei;otherwells/uncollectednucleiremainunassigned')

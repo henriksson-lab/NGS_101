@@ -3,20 +3,20 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from dataclasses import dataclass
-from protocol_model import role
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from dataclasses import dataclass, replace
+from protocol_model import molecule, role
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 
 TITLE="SHARE-seq"
 NOTES="01_share-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2020.09.056">Ma et al., <i>Cell</i> (2020)</a>.'
 SUMMARY="Fixed permeabilized cells are first tagmented and reverse-transcribed. Three split-pool hybridization rounds assemble the same barcode chain on ATAC fragments and biotinylated cDNA; blocking oligos sequester free adapters, then one ligation seals the chain before the modalities are separated."
-CAVEAT=("Published STAR Methods and TableS1 establish the shared5′ligation anchor, distinct three-round linkers and final Ad1/P7 ends. Superseded preprint wording is not a published-source conflict. Native first-cycle/TSO/end-gap proofs remain unassigned; source-primer-derived final libraries are separate references. Blocking is hybridization, not physical disposal; well-path/collision filtering remains computational. Source NextSeq30/99/8/30 is selected; NovaSeq50/99/8/50 is separate. Sequencing primer compatibility is inferred, while acquired cycle allocation is source-positive.")
+CAVEAT=("Published STAR Methods and TableS1 establish the shared5′ligation anchor, distinct three-round linkers and final Ad1/P7 ends. Superseded preprint wording is not a published-source conflict. The checked targets represent selected cDNA and barcode-bearing ATAC/RNA classes. Template-switch and gap-fill structures are inferred; the inserts and other preparation classes stay variable. Blocking is hybridization, not physical disposal; well-path/collision filtering remains computational. Source NextSeq30/99/8/30 is selected; NovaSeq50/99/8/50 is separate. Sequencing primer compatibility is inferred, while acquired cycle allocation is source-positive.")
 BC1=feature("cell_barcode_round1","cell_barcode","combinatorial",group="cell_barcode",part="round 1")
 BC2=feature("cell_barcode_round2","cell_barcode","combinatorial",group="cell_barcode",part="round 2")
 BC3=feature("cell_barcode_round3","cell_barcode","combinatorial",group="cell_barcode",part="round 3")
@@ -116,6 +116,7 @@ AD1_PRIMER = Construct([
             feature=AD1_I5_FEATURE),
     Segment("Read 1 arm (S5) and mosaic-end start", nx.S5 + nx.ME[:10], "s5"),
 ], name="v2_Ad1 primer family")
+AD1_A1_INDEX = "TAGATCGC"  # Supplementary Table S1, Ad1 sheet A1
 P7_PRIMER = Construct([Segment("P7", il.P7, "p7")], name="P7 primer")
 LIBRARY_PCR_SOURCE = ("Ma et al. (2020), STAR Methods (JATS lines 241 and 249) and "
                       "Table S1 (sheets 'Ad1' and 'bulk oligos')")
@@ -125,7 +126,7 @@ RNA = _final_library("SHARE-seq RNA library", [
     Segment("Tn5-fragmented cDNA (mRNA sense)", "X" * 30, placeholder=True),
     Segment("VN complement", "NB", placeholder=True),
     Segment("poly(A) complement of dT tract and biotin-dT", "A" * 15),
-    Segment("UMI", "U" * 10, "umi", placeholder=True, feature=UMI_FEATURE),
+    Segment("UMI", "N" * 10, "umi", placeholder=True, feature=UMI_FEATURE),
 ])
 ATAC = _final_library("SHARE-seq ATAC library", [
     Segment("accessible DNA", "X" * 34, placeholder=True),
@@ -190,9 +191,9 @@ def _base_segments(kind: str) -> list[Segment]:
     if kind == "RNA":
         parts.extend([
             Segment("mosaic-end-derived RT handle", ME, "me"),
-            Segment("UMI", "U" * 10, "umi", placeholder=True, feature=UMI_FEATURE),
+            Segment("UMI", "N" * 10, "umi", placeholder=True, feature=UMI_FEATURE),
             Segment("internal biotin-dT", "T"),
-            Segment("oligo-dT and VN anchor", RT_DT, placeholder=True),
+            Segment("oligo-dT and VN anchor", RT_DT, placeholder=True, bottom="A" * 14 + "BN"),
             Segment("first-strand cDNA", "X" * 28, placeholder=True),
         ])
     else:
@@ -270,12 +271,12 @@ def _both_modalities(rounds: int):
 TSO_DNA = RNA_PCR + "GAAT"   # DNA part of the TSO; the 3' end is rG rG +G (written above)
 
 
-def _amplified_cdna() -> Construct:
-    """Ligated first strand plus TSO complement, drawn in the ligated-strand orientation."""
+def _switched_cdna() -> Construct:
+    """Representative first strand with the copied TSO site."""
     return Construct([
         *_prefix(3), *_base_segments("RNA"),
-        Segment("complement of TSO (CCC opposite rGrG+G)", revcomp(TSO_DNA + "GGG")),
-    ], name="amplified SHARE-seq cDNA")
+        Segment("copied TSO boundary", revcomp(TSO_DNA + "GGG"), inferred=True),
+    ], name="Representative switched SHARE-seq cDNA")
 
 
 def _tagmented_cdna() -> Scene:
@@ -301,8 +302,8 @@ def _rt_primer():
 
 def _ss_switched():
  sc=_molecule_scene("RNA",3)
- sc.strands["rna"].segs.append(Segment("copied TSO boundary",revcomp(TSO_DNA+"GGG"),inferred=True))
- sc.strand("RNA template",[role("native RNA template retained; removal/degradation unassigned")],label="independent RNA, not the copied strand")
+ sc.strands["rna"].segs.append(_switched_cdna().segments[-1])
+ sc.strand("RNA template",[role("native RNA template retained; removal/degradation unassigned")],label="independent RNA template")
  return sc
 
 
@@ -315,21 +316,91 @@ def _clean(g,key,template,label,state=None):
  return kept
 
 
-def _controlled_pcr(g,key,template,f,r,enzyme,state,qc_volume,qc_dye):
- residual=g.product(key+"_residual","co-carried RNA/other polymers and off-target products; physical recovery unassigned",MaterialKind.MOLECULAR,state=template.state)
+def _cdna_first_copies(g, mixed, p7, rnap, enzyme):
+    native = _switched_cdna()
+    seed = g.product("cdna_seed", native.name, MaterialKind.MOLECULAR,
+                     state=molecule(native.name, tuple(native)), chemical_state=native,
+                     inferred=True)
+    companions = g.product("cdna_companions", "Co-carried RNA and other cDNA classes",
+                           MaterialKind.MOLECULAR, state=_captured_rna())
+    g.react("cdna_classes", "Track the selected cDNA strand and its companions in the same mix",
+            StepKind.GENERIC, ((mixed, InputRole.TEMPLATE),), (seed, companions),
+            changes_molecule=False)
+    first = PrimerExtension(native, rnap.state, len(rnap.state),
+                            "The printed RNA PCR primer lands on the inferred switched handle.")
+    first_reference = first.product("Representative first copy carrying the P7 site")
+    copied = g.product("cdna_first_copy", first_reference.name, MaterialKind.MOLECULAR,
+                       state=molecule(first_reference.name, tuple(first_reference)),
+                       chemical_state=first_reference)
+    g.react("cdna_copy_tso", "Extend the RNA PCR primer on the copied TSO handle",
+            StepKind.EXTENSION, ((seed, InputRole.TEMPLATE), (rnap, InputRole.STRUCTURAL),
+                                 (enzyme, InputRole.CATALYST)), (copied,), geometry=first)
+    second = PrimerExtension(first_reference, p7.state, len(p7.state),
+                             "P7 lands on the newly copied third-round barcode arm.")
+    duplex_reference = second.product("Representative SHARE-seq cDNA duplex")
+    duplex = g.product("cdna_duplex", duplex_reference.name, MaterialKind.MOLECULAR,
+                       state=duplex_reference)
+    g.react("cdna_copy_p7", "Extend P7 from the first copy in the same PCR mix",
+            StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (p7, InputRole.STRUCTURAL),
+                                 (enzyme, InputRole.CATALYST)), (duplex,), geometry=second)
+    geometry = PCRGeometry.exact(
+        duplex_reference, PCRPrimer("P7", p7.state.top()), PCRPrimer("RNA PCR", rnap.state.top()),
+        statement="Both printed primers face inward on the derived cDNA duplex.")
+    g.annotate(DetailView(duplex.id, "Paired sites on the derived cDNA", geometry.statement,
+                          state=geometry.rows()))
+    return duplex, companions, geometry
+
+
+def _index_pcr_geometry(g, key, template, ad1, p7, polymerase):
+    kind = key.upper()
+    substrate_end = _base_segments(kind)[:-1]
+    reference = Construct([
+        Segment("Transferred Read1 arm", READ1, "s5", inferred=True),
+        Segment("Selected variable insert", "X" * 30, placeholder=True),
+        *complement_segments([*_prefix(3), *substrate_end]),
+    ], name=f"Representative filled {kind} target")
+    # Use one actual Ad1-family member in the pairing view. The graph's
+    # input and library remain the source family with an unassigned index.
+    example = Construct([replace(part, top=AD1_A1_INDEX, placeholder=False)
+                         if part.feature == AD1_I5_FEATURE else part for part in ad1.state],
+                        name="Table S1 Ad1 A1 example")
+    geometry = PCRGeometry.exact(
+        reference, PCRPrimer(example.name, example.top()), PCRPrimer("P7", p7.state.top()),
+        statement="Both printed 3′ arms land inward on this inferred filled class. "
+                  "Ad1 A1 illustrates the family; its well assignment is unassigned.")
+    paired = Scene.duplex(list(reference), label=reference.name)
+    paired.strand("companions", [role("Other end classes in the same PCR preparation")])
+    filled = g.product(key+"_filled", "Mixed preparation after the initial hold",
+                       MaterialKind.MOLECULAR, state=paired, inferred=True)
+    g.react(key+"_initial_hold", "INFERRED — fill selected ends during the initial 72 °C hold",
+            StepKind.EXTENSION, ((template, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
+                                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+            (filled,), source=LIBRARY_PCR_SOURCE)
+    g.annotate(DetailView(filled.id, f"{kind} indexing primer sites", geometry.statement,
+                          state=geometry.rows()))
+    return filled, geometry
+
+
+
+def _controlled_pcr(g,key,template,f,r,enzyme,state,qc_volume,qc_dye,geometry,*,
+                    companions=None, later_geometry=None):
+ residual=g.product(key+"_residual","co-carried RNA/other polymers and off-target products; physical recovery unassigned",MaterialKind.MOLECULAR,state=companions.state if companions is not None else template.state)
  amp=g.product(key+"_five","5-cycle source PCR material",MaterialKind.MOLECULAR,state=state)
- g.react(key+"_five_cycles","Initial5cycles source "+key+" PCR",StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(template.state,reason="Actual native precursor; complete first-cycle/end geometry remains unassigned."))
+ templates=((template,InputRole.TEMPLATE),)
+ if companions is not None:
+    templates+=((companions,InputRole.TEMPLATE),)
+ g.react(key+"_five_cycles","Initial five-cycle "+key+" PCR block",StepKind.PCR,(*templates,(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(amp,residual),geometry=geometry)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR specificity does not physically remove co-carried RNA or off-target polymers; recovery through later cleanups unassigned."))
  production=g.product(key+"_production","remaining5-cycle material for production PCR",MaterialKind.MOLECULAR,state=state)
  qc=g.product(key+"_qc_aliquot",qc_volume+" analytical qPCR aliquot",MaterialKind.MOLECULAR,state=state)
  g.react(key+"_qc_split","Take source qPCR aliquot after5cycles",StepKind.SPLIT,((amp,InputRole.TEMPLATE),),(production,qc),changes_molecule=False)
  dye=g.input(key+"_qc_dye",qc_dye+" qPCR cocktail;20cycles to saturation",MaterialKind.CONDITION)
  qc_product=g.product(key+"_qc_product","analytical qPCR product measuring1/3saturation cycle requirement",MaterialKind.QC,state=state)
- g.react(key+"_qpcr","Measure remaining cycle requirement by qPCR",StepKind.PCR,((qc,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),(dye,InputRole.CONDITION)),(qc_product,),geometry=PCRGeometry.unavailable(qc.state,reason="Actual analytical aliquot; qPCR product geometry not separately proven."))
+ g.react(key+"_qpcr","Measure remaining cycle requirement by qPCR",StepKind.PCR,((qc,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),(dye,InputRole.CONDITION)),(qc_product,),geometry=later_geometry or geometry)
  g.mark_terminal(Terminal(qc_product.id,Disposition.QC,"Analytical amplification used to choose1/3saturation cycle count, not the production library."))
  extra=g.input(key+"_extra_cycles","extra cycle count selected from qPCR1/3saturation; sample-specific",MaterialKind.CONDITION)
  completed=g.product(key+"_amplified","source qPCR-controlled production amplicons",MaterialKind.MOLECULAR,state=state)
- g.react(key+"_extra_pcr","Complete production PCR with qPCR-defined extra cycles",StepKind.PCR,((production,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),(extra,InputRole.CONDITION)),(completed,),geometry=PCRGeometry.unavailable(production.state,reason="Actual5-cycle production aliquot; native selected ends remain bounded."))
+ g.react(key+"_extra_pcr","Complete production PCR with qPCR-defined extra cycles",StepKind.PCR,((production,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),(extra,InputRole.CONDITION)),(completed,),geometry=later_geometry or geometry)
  return completed
 
 
@@ -383,9 +454,11 @@ def protocol_graph():
  g.react("template_switch","INFERRED copied-end reference — on-beadMaxima template switch:RT30min,42°C90min",StepKind.TEMPLATE_SWITCHING,((rna,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
  switched=_clean(g,"wash_switch",switched,"Magnetic supernatant removal andSTE wash after template switching")
  p7=g.input("p7","sourceP7 primer",MaterialKind.OLIGO,state=P7_PRIMER)
- rnap=g.input("rna_pcr_primer","sourceRNA_PCR_primer",MaterialKind.OLIGO,state=RNA_PCR)
+ rnap=g.input("rna_pcr_primer","sourceRNA_PCR_primer",MaterialKind.OLIGO,state=Construct([Segment("RNA PCR primer",RNA_PCR)]))
  kapa=g.input("kapa","KAPAHifi cDNA PCRmix",MaterialKind.CATALYST)
- amp=_controlled_pcr(g,"cdna",switched,p7,rnap,kapa,_amplified_cdna(),"2.5µl","1×EvaGreen")
+ duplex, companions, cdna_geometry=_cdna_first_copies(g,switched,p7,rnap,kapa)
+ amp=_controlled_pcr(g,"cdna",duplex,p7,rnap,kapa,duplex.state,"2.5µl","1×EvaGreen",
+                     cdna_geometry,companions=companions)
  amp=_clean(g,"cdna_ampure",amp,"Selected cell-line0.8×AMPure;10µlTris elution (primary-tissue0.6×separate)")
  amount=g.input("cdna_amount","50ng amplified cDNA for fragmentation",MaterialKind.CONDITION)
  input_cdna=g.product("cdna_input","50ng cDNA aliquot",MaterialKind.MOLECULAR,state=amp.state)
@@ -401,12 +474,27 @@ def protocol_graph():
  fragments=_clean(g,"rna_zymo",fragments,"ZymoDNAclean&Concentrator;10µlTris elution")
  ad1=g.input("ad1","sourceAd1sample-indexed primer familyN8",MaterialKind.OLIGO,state=AD1_PRIMER)
  pol=g.input("library_polymerase","NEBNextHighFidelity2×PCRMasterMix",MaterialKind.CATALYST)
+ fragments, rna_geometry=_index_pcr_geometry(g,"rna",fragments,ad1,p7,pol)
  amplified=g.product("rna_amplified","source RNA indexed amplicons",MaterialKind.MOLECULAR,state=RNA)
- g.react("rna_index_pcr","72°C5min then7cyclesAd1/P7PCR",StepKind.PCR,((fragments,InputRole.TEMPLATE),(ad1,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(fragments.state,reason="Actual nativeRead1-tagged input; precise gap/first-cycle derivation unassigned."))
+ residual=g.product("rna_index_companions","Other molecules in the RNA indexing reaction",
+                    MaterialKind.MOLECULAR)
+ g.react("rna_index_pcr","Amplify the selected RNA-library class in the same seven-cycle PCR",
+         StepKind.PCR,((fragments,InputRole.TEMPLATE),(ad1,InputRole.STRUCTURAL),
+                       (p7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+         (amplified,residual),geometry=rna_geometry)
+ g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                          "Recovery of other end classes through the following cleanup is unassigned."))
  rna_clean=_clean(g,"rna_final_cleanup",amplified,"0.7×AMPure;10µlTris elution")
  rna_library=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA)
  g.react("rna_qc","Quantify recovered RNA library withKAPA;retain for sequencing",StepKind.GENERIC,((rna_clean,InputRole.TEMPLATE),),(rna_library,),changes_molecule=False)
- atac_amp=_controlled_pcr(g,"atac",atac,ad1,p7,pol,ATAC,"25µl","0.6×SYBRgreen")
+ atac, atac_geometry=_index_pcr_geometry(g,"atac",atac,ad1,p7,pol)
+ indexed_reference=Construct([replace(part,top=AD1_A1_INDEX,placeholder=False)
+                              if part.feature == AD1_I5_FEATURE else part for part in ATAC],
+                             name="Representative ATAC amplicon with the A1 index")
+ atac_later=PCRGeometry.exact(indexed_reference,atac_geometry.forward,atac_geometry.reverse,
+     statement="The checked A1 amplicon has the same two primer sites in subsequent aliquots.")
+ atac_amp=_controlled_pcr(g,"atac",atac,ad1,p7,pol,ATAC,"25µl","0.6×SYBRgreen",
+                          atac_geometry,later_geometry=atac_later)
  atac_library=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC)
  g.react("atac_qc","Quantify source ATAC library withKAPA;retain for sequencing",StepKind.GENERIC,((atac_amp,InputRole.TEMPLATE),),(atac_library,),changes_molecule=False)
  for lib,endpoint,primers in ((rna_library,RNA,RNA_P),(atac_library,ATAC,ATAC_P)):
@@ -414,4 +502,4 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cells","transposome","tn5","tagment","wash_tagment_selection","wash_tagment","rt_primer","rt","reverse_transcribe","wash_rt_selection","wash_rt","barcode_1","linker_1","hybridize_1","blocker_1","block_1","barcode_2","linker_2","hybridize_2","blocker_2","block_2","barcode_3","linker_3","hybridize_3","blocker_3","block_3","wash_hybridizations_selection","wash_hybridizations","ligase","seal","wash_ligation_selection","wash_ligation","cell_aliquot","aliquot_cells","release_condition","release","streptavidin","affinity_split","atac_minelute_selection","atac_minelute","rna_bead_wash_selection","rna_bead_wash","tso","template_switch","wash_switch_selection","wash_switch","p7","rna_pcr_primer","kapa","cdna_five_cycles","cdna_qc_split","cdna_qc_dye","cdna_qpcr","cdna_extra_cycles","cdna_extra_pcr","cdna_ampure_selection","cdna_ampure","cdna_amount","sample_cdna","rna_transposome","rna_tn5","rna_tagment","rna_zymo_selection","rna_zymo","ad1","library_polymerase","rna_index_pcr","rna_final_cleanup_selection","rna_final_cleanup","rna_qc","rna_library","atac_five_cycles","atac_qc_split","atac_qc_dye","atac_qpcr","atac_extra_cycles","atac_extra_pcr","atac_qc","atac_library")
+REVIEWED=("cells","transposome","tn5","tagment","wash_tagment_selection","wash_tagment","rt_primer","rt","reverse_transcribe","wash_rt_selection","wash_rt","barcode_1","linker_1","hybridize_1","blocker_1","block_1","barcode_2","linker_2","hybridize_2","blocker_2","block_2","barcode_3","linker_3","hybridize_3","blocker_3","block_3","wash_hybridizations_selection","wash_hybridizations","ligase","seal","wash_ligation_selection","wash_ligation","cell_aliquot","aliquot_cells","release_condition","release","streptavidin","affinity_split","atac_minelute_selection","atac_minelute","rna_bead_wash_selection","rna_bead_wash","tso","template_switch","wash_switch_selection","wash_switch","p7","rna_pcr_primer","kapa","cdna_classes","cdna_copy_tso","cdna_copy_p7","cdna_five_cycles","cdna_qc_split","cdna_qc_dye","cdna_qpcr","cdna_extra_cycles","cdna_extra_pcr","cdna_ampure_selection","cdna_ampure","cdna_amount","sample_cdna","rna_transposome","rna_tn5","rna_tagment","rna_zymo_selection","rna_zymo","ad1","library_polymerase","rna_initial_hold","rna_index_pcr","rna_final_cleanup_selection","rna_final_cleanup","rna_qc","rna_library","atac_initial_hold","atac_five_cycles","atac_qc_split","atac_qc_dye","atac_qpcr","atac_extra_cycles","atac_extra_pcr","atac_qc","atac_library")

@@ -321,15 +321,33 @@ def protocol_graph() -> ProtocolGraph:
                            state=dA_tailed_scene(tailed_state, label="dA-tailed contact duplex"))
     graph.react("da_tail", "Add one 3′ dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
+    # Draw a single regional join while retaining the hairpin topology as a role.
+    contact = Segment("contact flank", "XXXXXXXXXXXX", placeholder=True)
+    tail = Segment("contact 3′ dA", "A")
+    tip = Segment("inferred adapter 3′ dT", "T", inferred=True)
+    ready = Scene()
+    ready.strand("contact", [contact, tail], mod3="OH")
+    ready.anneal("hairpin tip", [tip], to="contact", pair=(tip.name, tail.name),
+                 label="INFERRED local hairpin tip; remainder outside this view")
+    ready.ligation_end("contact", tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("hairpin tip", tip.name, kind="cohesive", polarity="3-prime")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready, statement="The reported dA-tailed substrate and NEBNext USER hairpin "
+                                    "support an inferred local 3′ dA/dT junction.")
+    joined = Scene()
+    adapter_arm = role("hairpin arm continuing into the USER-sensitive loop", inferred=True)
+    joined.strand("joined contact strand", [contact, tail, adapter_arm],
+                  label="INFERRED local ligation product")
+    joined.junction("joined contact strand", tail.name, adapter_arm.name,
+                    "contact 3′ end joined to hairpin 5′ end")
     hairpin = graph.input("hairpin_adapter", "NEBNext USER hairpin adapter", MaterialKind.ADAPTER,
                           source=hairpin_source, inferred=True)
     hairpin_ligated = graph.product("hairpin_ligated", "hairpin-adapted contact library",
-                                    MaterialKind.MOLECULAR, source=hairpin_source)
+                                    MaterialKind.MOLECULAR, state=joined, inferred=True, source=hairpin_source)
     graph.react("hairpin_ligation", "Ligate NEBNext hairpin adapters", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (hairpin, InputRole.STRUCTURAL),
                  (dna_ligase, InputRole.CATALYST)), (hairpin_ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The exact two-ended hairpin product is topological and cannot be flattened into this compact single-junction Scene."),
+                geometry=geometry,
                 source=hairpin_source)
     user = graph.input("user_enzyme", "USER enzyme", MaterialKind.CATALYST)
     opened = graph.product("opened_library", "USER-opened adapter library",

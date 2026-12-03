@@ -60,3 +60,14 @@ landing.
 (Smart-seq2 Nat Methods 2013 and its protocol not read in this pass); BGISEQ-500
 circle/DNB oligos and sequencing-primer entry (ref 36 not read). These remain named
 deferrals, not confirmed absences.
+
+## ATAC preamplification handoff
+
+The defining Methods (PMC6349937, JATS paragraph 225) specify the
+72 °C hold, eight PCR cycles and subsequent KingFisher XP recovery.
+The model shows the inferred fill during the initial hold and both
+published primer footprints on one representative filled target.
+Cycling uses the same primer and polymerase inputs. The recovered
+preamplification products enter the final universal/barcode PCR.
+The exact near-end geometry in the native carrier-containing mixture
+and the final PCR primer landings remain unassigned.

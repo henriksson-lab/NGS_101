@@ -80,3 +80,14 @@ The full Next_nst_x source family is printed at MOESM3 line 429 and independentl
 The protein/hashtag input DNA oligos are ordered 5′-handle–barcode–TAG_TSO_END-3′. Their Read1-facing copied library interval must therefore be the reverse complement of that complete ordered interval. The previous endpoint reverse-complemented the TSO end and handle but retained the ordering-oligo barcode unchanged. Both antibody examples and the hashtag example are now corrected to the barcode reverse complement, with the same feature identities. A constructor invariant checks the complete copied handle–barcode–TSO-end interval together, rejecting this mixed-polarity assembly. This was a repository transformation error, not a published-source discrepancy; source barcode constants remain unchanged.
 
 The guide has a different capture mechanism: RT copies a 5′-protospacer→scaffold RNA, followed by template switching and copying into the common Read1-facing strand. That guide-facing strand retains protospacer sense before the scaffold region reverse-complementary to the printed Next_nst_x reverse-primer annealing segment. The template/primer relationship is separate from direct DNA-tag extension; no blanket tag-barcode reversal is applied to the guide. The exact selected protospacer sequence remains a placeholder, and native first-cycle geometry is still unassigned. No new originals or source-absence claims were added in this implementation review.
+
+## Protein-tag and hashtag primer windows
+
+Published Supplementary Protocol MOESM3 describes the shared short
+fraction and its separate hashtag and protein-tag PCRs (text 187–225).
+Its ordered tags and primers (text 384–424) support local checked
+reverse-primer landings on representative tag copies. RPIx pairs to
+the protein-tag handle in both barcode-length examples. D7xx_s pairs
+to the corresponding part of the hashtag handle. These views retain
+the physical mixed input and the index-bearing tail. Complete native
+cDNA ends and the selected index remain unassigned.

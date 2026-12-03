@@ -49,3 +49,14 @@ The RNA paired100 and DNA paired50-or100 HiSeq2500 alternatives are kept without
 ### Independent component-inheritance correction
 
 The later CEL-Seq library RT now has its own unassigned historical catalyst. ArrayScript/MessageAmp II is positively assigned to the initial cellular RT and is not reused as evidence for the later library RT. Both RT views explicitly leave the RNA template's subsequent physical disposition unassigned; a DNA product does not establish RNA destruction or removal. No new original was investigated for this implementation correction. The independent review otherwise found the mixed inputs, source physical fates, actual ss PCR precursor and vendor/geometry boundaries consistent within the stated source scope.
+
+## Primer geometry in the two mixed aliquots
+
+The DR-seq Methods (PMC4374170 PDF text lines 369–373 and 393–405)
+print the P1, P2 and biotin-P3 primers. Both inward P2 footprints
+check on the representative Ad-2/Ad-2 genomic molecule. A separate
+local view checks the P1 footprint across the inferred spacer and T7
+promoter on the Ad-1x-bearing strand. Both aliquots still contain
+genome- and transcript-derived material. The full Ad-1x and Ad-2
+working sequences remain inferred, and the mismatched P3 first cycles,
+historical kit geometry and CEL-Seq finishing primers remain unassigned.

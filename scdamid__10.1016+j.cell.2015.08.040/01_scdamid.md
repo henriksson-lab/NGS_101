@@ -283,6 +283,21 @@ Deferred: original Figure S1E, Extended Experimental Procedures and Table S2;
 Vogel 2007 and authoritative historical Illumina documents; exact modified
 oligos, DpnI/ligation end geometry, any DpnII stage, library completion and
 recovery, study index width/acquisition and cell sorting/lysis graph states.
-The drawn full-GATC fragment is a summarized motif view, not a validated
-base-resolved DpnI cleavage product. Historical EpiDamID-based oligo inference
-is not a source rereading in this pass. No missing-information claim is accepted.
+That pass used a full-GATC motif view and retained the historical
+EpiDamID-based oligo inference.
+
+## PCR substrate audit
+
+The published Results and “The single-cell DamID protocol” (PMC4583798
+JATS lines 90 and 204) describe DpnI digestion, adapter ligation, and
+amplification in one well. The Figure S1E legend (line 252) supplies the
+N4 tail. EpiDamID's published Key Resources (PMC9153956 JATS lines
+574–583) prints the conventional DamID adapter pair and primer with
+Vogel et al. attribution. The model uses that pair as an inferred
+reference and shows the local blunt junction to the DpnI fragment.
+The `GA|TC` cleavage coordinates follow the
+[NEB DpnI enzyme listing](https://enzymefinder.neb.com/).
+Reciprocal sealing and the initial primer-copying path remain
+unassigned. Both PCR entries now point to their own ligation precursors.
+The study-specific oligo figure and Table S2 remain unresolved in this
+pass.

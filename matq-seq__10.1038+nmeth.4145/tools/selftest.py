@@ -14,4 +14,17 @@ if have(c,src,label='published MATQ oligos'):
   c(label+' source transcription',seq in text,True)
 for step,template in (('wta','duplex'),('conversion','wta_clean'),('library_pcr','ligated')):
  c(step+' uses its actual precursor',g.steps[step].geometry.template is g.materials[template].state,True)
+first_copy = g.steps["copy_gat27"].geometry
+second_copy = g.steps["copy_gat21"].geometry
+c("successive WTA footprints use the same primer", (first_copy.primer, second_copy.primer),
+  (P.GAT27_PRIMER, P.GAT27_PRIMER))
+c("WTA landings pair 27 bases then the copied 21-base handle",
+  (first_copy.anneal_nt, second_copy.anneal_nt), (27, 21))
+c("second-strand UMI persists in the WTA reference",
+  [(s.feature.id, len(s.top)) for s in g.materials["wta_product"].state if s.feature],
+  [("matq_amplicon_umi", 6)])
+conversion = g.steps["conversion"].geometry
+c("conversion windows reserve the degenerate 5′ bases at both ends",
+  [(hit.end - hit.start, hit.free5) for hit in (conversion.forward_hit, conversion.reverse_hit)],
+  [(24, 3), (24, 3)])
 c.report()

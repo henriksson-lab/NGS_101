@@ -42,11 +42,41 @@ def protocol_graph():
     start=g.input('source','Actual50–100ugDNA-freeTOTALRNA mixture; native5P subset displayed, other5endclasses/populationsunassembled',K.MOLECULAR,primary=True,state=native_rna_scene(),chemical_state={'source_native_five_prime':'P on ligatable nativeRNAclass, notalltotalRNA','input_history':'DNAfree totalRNA already prepared; extraction/DNase history unassembled'})
     b=B.__new__(B);b.g=g;b.x=start
     oligo=g.input('barcode_oligo','ActualsourceDNA/RNA molecular-barcode ligation oligo; full ordering/length/sugar/biotinlocationunassembled',K.OLIGO,state=source_oligo_scene(),chemical_state={'molecular_barcode':feature('fivepseq.molecule','umi','random',note='SourceFig1molecularbarcode/main141randombarcodecollapse; length/coordinate/readspanunassembled'),'native_rna_end':'Source5P substrate','adapter_acceptor_3prime':'ConditionalOH requiredbylocalRNA5P ligation interpretation, not directlyassignedsourcewholeoligo','biotin_location':'Unassigned; later streptavidincapture doesnotaloneidentify carrierstrand'})
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(native_rna_scene(),source_oligo_scene()),'Source5P RNA subset andDNA/RNAbarcodedoligo positive. Exactadapterstrand/body/ends/sugars/junctionunassembled;3OHacceptor isconditionalchemistryinterpretationonly, notcompletegeometry.')
-    b.op('native_ligation','Source direct native5primeP ligation, NO CIP/TAP inproduction',S.MAGIC,((oligo,R.STRUCTURAL),b.stock('ligation_preparation','Actual source RNA5P ligation preparation; ligase/cosubstrates/buffer/dosesunassembled',K.MOLECULAR,R.STRUCTURAL)),geometry=geometry,reason='Source direct native5P ligation positive; completeoccupiedRNA/adapterends/sugarpartition/junctions/offproductclassesunassembled. No PARE/HT5PSeq adapter or vendor recipe inherited.',product='Source ligated/unligated native5P and otherendRNA/oligo classes; no perfectligation or automaticexclusionofcappedRNA claim')
+    molecular_barcode = oligo.chemical_state['molecular_barcode']
+    rna_region = Segment("Native 5′P RNA body", "[RNA body]", placeholder=True)
+    adapter_region = Segment("Barcode-bearing DNA/RNA oligo", "[barcode oligo]",
+                             placeholder=True, feature=molecular_barcode)
+    ends = Scene()
+    ends.strand("ligatable RNA", [rna_region], mod5="P")
+    ends.strand("barcode oligo", [adapter_region], mod3="OH (inferred)")
+    ends.ligation_end("ligatable RNA", rna_region.name, kind="single-strand",
+                      polarity="5-prime", owner="substrate")
+    ends.ligation_end("barcode oligo", adapter_region.name, kind="single-strand",
+                      polarity="3-prime")
+    geometry = AdapterLigationGeometry.known(
+        "single-strand", ends,
+        statement="Figure 1A assigns the native RNA 5′ phosphate to the ligating end. "
+                  "The complementary oligo 3′ hydroxyl is inferred from bond polarity. "
+                  "Sequence, sugar placement and biotin location are unassigned.")
+    joined = Scene()
+    joined.strand("representative joined RNA", [adapter_region, rna_region],
+                  label="Inferred regional bond on the ligatable RNA class")
+    joined.junction("representative joined RNA", adapter_region.name, rna_region.name,
+                    "oligo 3′ end joined to RNA 5′ end")
+    ligated = g.product(
+        "native_ligation_product", "Native-end ligation mixture; representative joined RNA shown",
+        K.MOLECULAR, state=joined, inferred=True)
+    preparation = b.cond("ligation_preparation", "Source RNA ligation; reagent formulation unassigned")
+    g.react("native_ligation", "Ligate the barcode oligo to native RNA 5′ phosphate",
+            S.LIGATION, ((start, R.TEMPLATE), (oligo, R.STRUCTURAL), preparation), (ligated,),
+            geometry=geometry, source=AUTHORITY)
+    b.x = ligated
     enriched=g.product('polya_enriched','Actual selected sourcepolyA-enrichedRNA preparation afternativeendligation',K.MOLECULAR);other=g.product('polya_other','Actual otherRNA/enrichmentworkupfractions, fatesunassigned',K.MOLECULAR)
     g.react('poly_a_enrich','Source primarypolyAenrichment branch; rRNAdepletionalternative notmerged',S.MAGIC,((b.x,R.TEMPLATE),b.stock('enrichment_preparation','Actual source polyAenrichment preparation; capturearm/wholeworkup formulationunassembled',K.MOLECULAR,R.STRUCTURAL)),(enriched,other),reason='Positive sourcepolyAenrichment afterRNA5Pligation. Exactcapturetechnology/reagents/endclasses/fractionsunassembled; no invented oligo-dT manufacturer recipe.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Actualnonselectedenrichmentfraction notimplicitlysequenced.'));b.x=enriched
-    b.op('fragment','Source RNA fragmentation AFTERendligation/polyAenrichment',S.MAGIC,(b.stock('fragment_preparation','ActualsourceRNAfragmentationpreparation, reagent/time/dose/endchemistryunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Source RNA fragmentation positive, no borrowedchemicalhydrolysis/RNaseI or exactfragmentlength/enddistribution.')
+    b.op("fragment", "Fragment poly(A)-enriched RNA after native-end ligation",
+         S.FRAGMENTATION, (b.cond("fragment_preparation",
+                                  "RNA fragmentation; mechanism and conditions unassigned"),),
+         product="RNA fragment mixture; barcode-linked class and fragment ends unassigned")
     primer=g.input('random_hexamers','Actualsourceexternalrandom-hexamerRTpriming preparation; NOTadditionalmoleculeUMI',K.OLIGO,state=random_primer_scene(),chemical_state={'priming_class':'random hexamer','identifier_meaning':'none; sourceUMI belongs to native5ligationoligo, nottheseprimers'})
     b.op('random_rt','Source random-hexamer reverse transcription ofRNAfragments',S.MAGIC,((primer,R.STRUCTURAL),b.stock('rt_preparation','Actual source RT reaction preparation; enzyme/nucleotides/buffer/doseunassembled',K.MOLECULAR,R.STRUCTURAL)),reason='Positive randomhexamerRT; completeoccupiedRNA/primerproducts/unextendedclassesunassembled. No assignment of biotin to RTprimer merelyfromdownstreamcapture.',product='Source cDNA/RNA/ligatedoligo preparations; intendedcDNAclasses retain5prime-ligatedoligoinformation, exactcovalentbiotincarrierunassigned')
     bound=g.product('streptavidin_bound','Actualsource retainedcDNA preparation containing5prime-ligatedoligo; capturecompetencepositive but exactbiotincarrier/occupancyunassembled',K.MOLECULAR);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)

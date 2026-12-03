@@ -8,7 +8,7 @@ from chemdraw import Construct, Row, Segment
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_extensions import analyte_split
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE="scCAT-seq — transcriptome and chromatin accessibility"
 NOTES="01_sccat-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-018-08205-7">Liu et al., <i>Nature Communications</i> (2019)</a>.'
@@ -110,12 +110,39 @@ def protocol_graph():
     ad1=g.input("atac_adapter1","published transposase adapter 1 primer",MaterialKind.OLIGO,state=Construct((Segment("adapter 1",ATAC_PREAMP_FORWARD),)))
     ad2=g.input("atac_adapter2","published transposase adapter 2 primer",MaterialKind.OLIGO,state=Construct((Segment("adapter 2",ATAC_PREAMP_REVERSE),)))
     neb=g.input("atac_preamp_polymerase","NEBNext High-Fidelity 2x PCR Master Mix",MaterialKind.CATALYST)
-    atac_pre=g.product("atac_preamplified","8-cycle preamplified adapter-flanked transposed DNA",MaterialKind.MOLECULAR,state=ATAC)
-    g.react("atac_preamp","Gap-fill at 72 °C, then preamplify 8 cycles with adapter 1/2 primers and purify (1x XP)",StepKind.PCR,((atac_clean,InputRole.TEMPLATE),(ad1,InputRole.STRUCTURAL),(ad2,InputRole.STRUCTURAL),(neb,InputRole.CATALYST)),(atac_pre,),
-            geometry=PCRGeometry.exact(ATAC,PCRPrimer("transposase adapter 1",ATAC_PREAMP_FORWARD,anneal_nt=len(ATAC_PREAMP_FORWARD)),PCRPrimer("transposase adapter 2",ATAC_PREAMP_REVERSE,anneal_nt=len(ATAC_PREAMP_REVERSE)),
-            statement="The two published 33/34-nt primers are the full S5+ME and S7+ME adapter strands, so after 72 °C gap fill each anneals across its whole length to one end of a heterologously tagged fragment."))
+    preamp_reagents = ((ad1, InputRole.STRUCTURAL), (ad2, InputRole.STRUCTURAL),
+                       (neb, InputRole.CATALYST))
+    filled = g.product("atac_filled", "Representative filled ATAC target in the carrier-containing mixture",
+                       MaterialKind.MOLECULAR, state=ATAC, inferred=True, source=SOURCE_METHODS)
+    g.react("atac_initial_hold", "INFERRED — fill selected transposed ends during the 72 °C hold",
+            StepKind.EXTENSION, ((atac_clean, InputRole.TEMPLATE), *preamp_reagents),
+            (filled,), source=SOURCE_METHODS)
+    geometry = PCRGeometry.exact(
+        filled.state,
+        PCRPrimer("transposase adapter 1", ATAC_PREAMP_FORWARD,
+                  anneal_nt=len(ATAC_PREAMP_FORWARD)),
+        PCRPrimer("transposase adapter 2", ATAC_PREAMP_REVERSE,
+                  anneal_nt=len(ATAC_PREAMP_REVERSE)),
+        statement="Both published primers face inward on the representative gap-filled target.")
+    g.annotate(DetailView(filled.id, "INFERRED — both ATAC preamplification primer sites",
+                          geometry.statement, state=geometry.rows()))
+    cycled = g.product("atac_cycled", "ATAC preamplification mixture after eight cycles",
+                           MaterialKind.MOLECULAR, state=filled.state)
+    g.react("atac_preamp", "Preamplify for eight cycles in the same reaction mix",
+            StepKind.PCR, ((filled, InputRole.TEMPLATE), *preamp_reagents),
+            (cycled,), geometry=geometry, source=SOURCE_METHODS)
+    beads = g.input("xp_beads_10", "AMPure XP beads, 1:1 on KingFisher Flex",
+                    MaterialKind.SELECTION)
+    atac_pre = g.product("atac_preamplified", "Recovered ATAC preamplification material",
+                         MaterialKind.MOLECULAR, state=cycled.state)
+    waste = g.product("preamp_cleanup_waste", "Nonretained bead cleanup material",
+                      MaterialKind.WASTE)
+    g.react("cleanup_atac_preamp", "Recover preamplified material with 1× XP beads",
+            StepKind.CLEANUP, ((cycled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (atac_pre, waste), changes_molecule=False, source=SOURCE_METHODS)
+    g.discard(waste, "Nonretained cleanup material; native molecular partition remains unassigned")
 
-    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","preamp_forward","preamp_reverse","preamp_polymerase","preamp","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_preamp","atac_preamplified"]
+    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","preamp_forward","preamp_reverse","preamp_polymerase","preamp","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
     endpoint_src=SOURCE_METHODS+" (endpoint primer sequence not published in the defining paper)"
     def endpoint(prefix,template,state,label,pcr_label,pcr_reason,polymerase_label):
         f=g.input(prefix+"_forward",label+" forward endpoint primer",MaterialKind.OLIGO,inferred=True,source=endpoint_src)

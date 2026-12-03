@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
-from chemdraw import Construct, MolecularState, Row, Scene, Workflow, feature
+from chemdraw import Construct, MolecularState, Row, Scene, Workflow, complement_segments, feature
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -73,15 +73,48 @@ def partial_user_rows(product):
 
 
 
+def short_adapter_precursor(*, filled):
+    """Representative local architecture before either indexing handle is added."""
+    p5 = seg("truncated P5 adapter arm", "X" * 12, placeholder=True, inferred=True)
+    p7 = seg("truncated P7 adapter arm", "X" * 12, placeholder=True, inferred=True)
+    core = [FINAL_LIBRARY.get(name) for name in (
+        "P5-side 7-nt molecular barcode", "partial-UDG ancient DNA insert",
+        "P7-side 7-nt molecular barcode",
+    )]
+    if filled:
+        return Scene.duplex([p5, *core, p7], label="INFERRED filled short-adapter library")
+    scene = Scene()
+    scene.strand("top", [p5, *core], label="INFERRED representative ligated strand")
+    bottom = complement_segments([*core, p7])
+    land = core[1].name
+    scene.anneal("bottom", bottom, to="top", pair=(land+"'",land),
+                 label="INFERRED opposing ligated strand")
+    scene.junction("top", core[0].name, land, "P5-side adapter join")
+    scene.junction("bottom", land+"'", core[2].name+"'", "P7-side adapter join")
+    return scene
+
+
+def barcode_adapter_geometry():
+    scene = Scene()
+    scene.strand("adapter", [seg("adapter-facing duplex window", "X"*8, placeholder=True)],
+                 label="INFERRED blunt-facing end of partially double-stranded adapter")
+    scene.anneal("adapter complement", [seg("paired window", "x"*8, placeholder=True)], to="adapter",
+                 pair=("paired window","adapter-facing duplex window"))
+    scene.ligation_end("adapter", "adapter-facing duplex window", kind="blunt")
+    return AdapterLigationGeometry.known(
+        "blunt", scene, statement="The published Methods anneal matching terminal seven-base "
+                                "barcodes and ligate the partial duplexes to blunted DNA. "
+                                "Exact complete adapter sequences remain unassigned.")
+
+
+
 def sections():
     survivor=PartialUDGProduct("U","ACGTCG","U")
-    lig=Scene.duplex(list(FINAL_LIBRARY),label="barcoded library")
-    lig.junction("top","P5-side 7-nt molecular barcode","partial-UDG ancient DNA insert","adapter ligation")
-    lig.junction("top","partial-UDG ancient DNA insert","P7-side 7-nt molecular barcode","adapter ligation")
+    lig=short_adapter_precursor(filled=False)
     return [
         ("Partial USER treatment", partial_user_rows(survivor),
          "UDG and Endonuclease VIII act before T4 polymerase and kinase; terminal uracils remain inefficiently removed."),
-        ("End repair and barcode-adapter ligation", AdapterLigationGeometry.unavailable("Rohland et al. specify blunt end repair and two seven-base molecular barcodes, while the original supplementary adapter oligo table remains deferred; the adapter-facing ends cannot be verified.").rows()+lig.rows(),
+        ("End repair and barcode-adapter ligation", barcode_adapter_geometry().rows()+lig.rows(),
          "T4 polymerase/PNK blunt the surviving fragments; distinct P5- and P7-side 7-mers are ligated. ** marks both ligations."),
         ("INFERRED — fill in and indexed PCR", [Row(chunks=[("short barcoded library → fill-in → i5/i7 PCR → sequencing library",None,False)])],
          "The paper explicitly describes this order; unavailable supplementary oligo bases are not presented as source-transcribed."),
@@ -89,7 +122,7 @@ def sections():
 
 def workflow():
     s=sections();w=Workflow(MolecularState(s[0][0],tuple(s[0][1])))
-    g=AdapterLigationGeometry.unavailable("Rohland et al. specify blunt end repair and two seven-base molecular barcodes, while the original supplementary adapter oligo table remains deferred; the adapter-facing ends cannot be verified.")
+    g=barcode_adapter_geometry()
     w.ligate_adapter(s[1][0],g,s[1][1],note=s[1][2]);w.react(s[2][0],s[2][1],note=s[2][2]);return w
 
 
@@ -126,23 +159,20 @@ def protocol_graph():
                          source=SOURCE+" (supplementary adapter-end bases unavailable)")
     ligase=graph.input("adapter_ligase","blunt-end adapter ligase",MaterialKind.CATALYST)
     ligated=graph.product("ligated","dual molecular-barcode ancient-DNA library precursor",
-                          MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True,
-                          source=SOURCE+" (completed compatible shell inferred)")
-    geometry=AdapterLigationGeometry.unavailable(
-        "The paper specifies blunt end repair and two seven-base molecular barcodes, while the original supplementary adapter oligo table remains deferred.")
+                          MaterialKind.MOLECULAR,state=short_adapter_precursor(filled=False),inferred=True,
+                          source=SOURCE+" (regional short-adapter precursor inferred)")
+    geometry=barcode_adapter_geometry()
     graph.react("ligate_adapters","Ligate the two molecular-barcode adapters",
                 StepKind.LIGATION,
                 ((repaired,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),geometry=geometry)
-    fill_primer=graph.input("fill_primer","adapter fill-in primer",MaterialKind.OLIGO,
-                            inferred=True,source=SOURCE+" (supplementary sequence unavailable)")
     fill_polymerase=graph.input("fill_polymerase","Bst polymerase, large fragment",
                                 MaterialKind.CATALYST)
     filled=graph.product("filled","filled-in short-adapter library",
-                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True,
+                         MaterialKind.MOLECULAR,state=short_adapter_precursor(filled=True),inferred=True,
                          source=ligated.source)
     graph.react("fill_in","Fill in the ligated short adapters",StepKind.EXTENSION,
-                ((ligated,InputRole.TEMPLATE),(fill_primer,InputRole.STRUCTURAL),
+                ((ligated,InputRole.TEMPLATE),
                  (fill_polymerase,InputRole.CATALYST)),(filled,))
     prehyb_forward=graph.input("prehyb_forward","PreHyb PCR forward primer",
                                MaterialKind.OLIGO,inferred=True,
@@ -152,14 +182,14 @@ def protocol_graph():
                                source=SOURCE+" (supplementary sequence unavailable)")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     prehyb=graph.product("prehyb","PreHyb-amplified short-adapter library",
-                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True,
+                         MaterialKind.MOLECULAR,state=short_adapter_precursor(filled=True),inferred=True,
                          source=ligated.source)
     graph.react("prehyb_pcr","Amplify the short-adapter library before capture: 30 cycles with Pfu Turbo Cx",
                 StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(prehyb_forward,InputRole.STRUCTURAL),
                  (prehyb_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (prehyb,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The accessible paper names PreHyb PCR with primer assignment still unresolved."))
+                    filled.state,reason="The accessible paper names PreHyb PCR with primer assignment still unresolved."))
     index_forward=graph.input("index_forward","i5 indexing PCR primer",MaterialKind.OLIGO,
                               inferred=True,source=SOURCE+" (selected index varies)")
     index_reverse=graph.input("index_reverse","i7 indexing PCR primer",MaterialKind.OLIGO,
@@ -170,13 +200,13 @@ def protocol_graph():
                 ((prehyb,InputRole.TEMPLATE),(index_forward,InputRole.STRUCTURAL),
                  (index_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
+                    prehyb.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((
         "ancient_dna","udg","endonuclease_viii","partial_user","repair_enzymes",
         "ugi","inhibit_udg","end_repair","barcoded_adapters","adapter_ligase","ligate_adapters",
-        "fill_primer","fill_polymerase","fill_in","prehyb_forward","prehyb_reverse",
+        "fill_polymerase","fill_in","prehyb_forward","prehyb_reverse",
         "pcr_polymerase","prehyb_pcr","index_forward","index_reverse","index_pcr",
         "library"),SOURCE)
     return graph.require_publishable()

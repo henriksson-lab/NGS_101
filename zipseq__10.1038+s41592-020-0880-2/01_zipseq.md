@@ -19,3 +19,14 @@ Three originals were inspected; this is a bounded implementation pass, not a com
 All PCRGeometry inputs are actual recovered copied/amplified or adapter-ligated precursors, never completed final duplex shells. The native post-GEM recovery before amplification is an explicit bounded boundary: detailed operations and molecular partition were not inspected within this frozen pass. Source-known recoveries are explicit; physical waste is limited to wash/selection fractions and the FACS-excluded gate. Native sample-index features remain unassigned-width roles. Exact NPOM positions, ordered additive/primer/adapter strands, CITE revision/RPI member and loaded zipcode sequencing oligo/entry remain open questions, not confirmed missing information. No extra source hunting occurred after the three-original cap.
 
 Mandatory bundle scraper:1084hits in13files; large35MB2019 predecessor workbook skipped. Hits were pointers only; active bases were verified in the published oligo list. Historical source passes remain in catalogue/source_reviews.
+
+## Tumor v3 post-GEM recovery
+
+The published Library Construction paragraph (PMC7891292 JATS line 276)
+delegates GEM-derived cDNA preparation to the applicable 10x protocol.
+For the represented v3 branch, CG000183 Rev A §2.1 separates Recovery
+Agent and partitioning oil from the aqueous material, then binds,
+washes and elutes nucleic acids with SILANE beads. The graph now shows
+those two cleanup phases before cDNA amplification. The recovered
+transcript- and zipcode-derived copies share the same PCR input, with
+molecular-class recovery and historical primer landings unassigned.

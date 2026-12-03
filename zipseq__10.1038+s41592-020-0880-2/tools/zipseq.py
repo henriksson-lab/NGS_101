@@ -124,13 +124,15 @@ def protocol_graph():
  bead=inp("bead_primer","v3 native cell16/UMI12 oligo(dT) primer; full strand unassigned",MaterialKind.OLIGO)
  rt=inp("rt_mix","native v3 RT mix",MaterialKind.CATALYST)
  copied=op("rt","Copy independent RNA and zipcode-DNA templates with bead primers",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),copies())
- recovery=inp("gem_recovery_conditions","CG000183 native post-GEM recovery/cleanup boundary; detailed operations not assigned in inspected sections")
- recovered=prod("recovered_copies","native recovered mixed RT copies; physical partition/integrity unresolved",copies())
- g.react("gem_recovery","Native post-GEM recovery before cDNA amplification",StepKind.MAGIC,((copied,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),(recovered,),reason="Guide process has post-GEM recovery before cDNA amplification; detailed native recovery operations/partition were not inspected within the frozen source cap.")
- copied=recovered
+ aqueous=clean("gem_phase_recovery",
+               "Recover aqueous GEM-RT phase and remove Recovery Agent/partitioning oil (CG000183 Rev A §2.1a–b)",
+               copied)
+ recovered=clean("gem_silane_cleanup",
+                 "Bind to SILANE beads, wash and elute mixed RT products (CG000183 Rev A §2.1c onward)",
+                 aqueous)
  f=inp("cdna_primer","native10x cDNA amplification primer species",MaterialKind.OLIGO);r=inp("additive","partial SmallRNA Read2 additive; native sequence/revision unassigned",MaterialKind.OLIGO);pol=inp("amp_mix","native cDNA amplification mix",MaterialKind.CATALYST)
  amp=prod("amplified","amplified transcript and short zipcode molecules",copies(amp=True))
- g.react("cdna_pcr","Amplify cDNA with partial SmallRNA Read2 additive",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(copied.state,reason="Native primer species/end geometry not assigned in inspected sources."))
+ g.react("cdna_pcr","Amplify cDNA with partial SmallRNA Read2 additive",StepKind.PCR,((recovered,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(recovered.state,reason="Native primer species/end geometry not assigned in inspected sources."))
  spri=inp("split_selection","post-amplification SPRI",MaterialKind.SELECTION)
  rna=prod("rna_fraction","bead-bound transcript cDNA",copies("transcript",True));z=prod("zip_fraction","decanted <200bp zipcode supernatant",copies("zipcode",True))
  g.react("split","SPRI physical bead/supernatant split; purity unassigned",StepKind.SELECTION,((amp,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(rna,z))
@@ -158,5 +160,5 @@ def protocol_graph():
  g.react("pool","Mix zipcode and associated RNA libraries1:10molar",StepKind.POOL,tuple((x,InputRole.TEMPLATE) for x in outputs),(pooled,),changes_molecule=False)
  g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],limitation=LIMIT))
  # Manual source scope: local known operations only; no absence/full-review claim.
- g.declare_reviewed_scope(("gem_recovery","gem_recovery_conditions","prehybridize","coat","coat_wash","uncage","hybridize","tag_wash","block","block_wash","sort","cell_wash","partition","rt","cdna_pcr","split","zip_clean1","zip_clean2","fragment_endprep","rna_size","rna_ligate","rna_lig_cleanup","rna_index_pcr","zip_index_pcr","rna_final_size","pool","cells","antibody_anchor","caged_oligo","coat_wash_selection","light","zipcode","tag_wash_selection","blocker","block_wash_selection","sort_gate","cell_wash_selection","gem_conditions","bead_primer","rt_mix","cdna_primer","additive","amp_mix","split_selection","zip_clean1_selection","zip_clean2_selection","fragment_endprep_mix","rna_size_selection","rna_adapter","ligase","rna_lig_cleanup_selection","rna_forward","rna_reverse","rna_polymerase","zip_forward","zip_reverse","zip_polymerase","rna_final_size_selection","sequencing_pool"),SOURCE)
+ g.declare_reviewed_scope(("gem_phase_recovery","gem_phase_recovery_selection","gem_silane_cleanup","gem_silane_cleanup_selection","prehybridize","coat","coat_wash","uncage","hybridize","tag_wash","block","block_wash","sort","cell_wash","partition","rt","cdna_pcr","split","zip_clean1","zip_clean2","fragment_endprep","rna_size","rna_ligate","rna_lig_cleanup","rna_index_pcr","zip_index_pcr","rna_final_size","pool","cells","antibody_anchor","caged_oligo","coat_wash_selection","light","zipcode","tag_wash_selection","blocker","block_wash_selection","sort_gate","cell_wash_selection","gem_conditions","bead_primer","rt_mix","cdna_primer","additive","amp_mix","split_selection","zip_clean1_selection","zip_clean2_selection","fragment_endprep_mix","rna_size_selection","rna_adapter","ligase","rna_lig_cleanup_selection","rna_forward","rna_reverse","rna_polymerase","zip_forward","zip_reverse","zip_polymerase","rna_final_size_selection","sequencing_pool"),SOURCE)
  return g.require_publishable()

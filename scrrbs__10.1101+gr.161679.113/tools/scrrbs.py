@@ -44,14 +44,14 @@ def population(stage,*,carrier=False):
                 if stage=="converted":
                     text=(species+" "+strand+" converted original: unmethylatedC→U when converted; "+("original genomic5mC and " if species=="mouse genomic" else "")+"protected-adaptorC retained; native junctions unassigned")
                 sc.strand(species+strand,[role(text,indexed=True)],label="independent converted original; former genomic partners need not complement" if stage in {"sulfonated","converted"} else "native adaptor-ligated original strand class")
-        elif stage in {"first_pcr","second_template","second_pcr"}:
+        elif stage in {"first_pcr","second_pcr"}:
             sc.strand(species+" daughters",[role(species+" ordinary PCR DNA daughters; converted-site readoutT/A and retainedC/G; native ends/index coordinate unassigned",indexed=True)],label="ordinary DNA copies; methyl protection is not copied")
             sc.strand(species+" originals",[role(species+" possible carried U-bearing originals / protected methylated adaptors; recovery and second-round transfer unassigned",indexed=True)],label="independent original polymers; not chemically erased by PCR")
         else:
             raise ValueError(stage)
     if carrier:
         sc.strand("trna",[role("10ng tRNA carrier; retained amount and later recovery unassigned")],label="independent RNA polymer population")
-    if stage in {"first_pcr","second_template","second_pcr"}:
+    if stage in {"first_pcr","second_pcr"}:
         sc.note("mouse genomic daughters","Polymerase copying does not reproduce 5mC protection or U chemistry in ordinary DNA daughters. Original modified molecules can remain; their survival and native primer selection are unresolved.")
     if stage=="prepared":
         sc.note("mouse genomica","Source unmodified dCTP supplies fill-in C, distinct from native genomic methylation. Exact base-resolved duplex assembly is not supplied.")
@@ -90,8 +90,11 @@ def protocol_graph():
     cx=g.input("cx","1U PfuTurbo Cx;50µl firstPCR",M.CATALYST)
     first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr",carrier=True))
     g.react("library_pcr","FirstPCR:95°C2min;25cycles95°C20s/60°C30s/72°C1min",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact primer species, first-cycle sites and native adaptor ends unassigned; completed canonical product is not an input."))
-    template=g.product("second_template","source secondPCR input;transfer fraction and preparation unassigned",M.MOLECULAR,state=population("second_template",carrier=True))
-    g.react("between_rounds","Transfer first-round material to secondPCR;scope unresolved",K.MAGIC,((first,I.TEMPLATE),),(template,),reason="Methods105 specifies two50µlPCR rounds but transfer fraction, dilution, cleanup and differential recovery of originalU-bearing DNA/tRNA versusordinarycopies remain unassigned. No specific physical aliquot or cleanup is invented.")
+    template = g.product("second_template", "First-round material entering second PCR",
+                         M.MOLECULAR, state=first.state)
+    g.react("between_rounds", "Carry first-round products into the second PCR",
+            K.GENERIC, ((first, I.TEMPLATE),), (template,), changes_molecule=False,
+            source=AUTHORITY+" Methods line 105; transfer procedure and carried classes unassigned.")
     sf=g.input("second_forward","native second-round forward primer;identity/relationship to first-round primer unassigned",M.OLIGO)
     sr=g.input("second_reverse","native second-round reverse primer;identity/relationship to first-round primer unassigned",M.OLIGO)
     phusion=g.input("phusion","1U Phusion high-fidelity;50µl secondPCR",M.CATALYST)

@@ -16,4 +16,13 @@ c("published template-switching oligo",ss2.TSO,"AAGCAGTGGTATCAACGCAGAGTACATrGrG+
 c("published cDNA PCR primer",ss2.ISPCR,"AAGCAGTGGTATCAACGCAGAGT")
 c("published modified oligo-dT primer",ss2.OLIGO_DT,
   "AAGCAGTGGTATCAACGCAGAGTAC"+"T"*30+"VN")
+graph = chem.protocol_graph()
+hold = graph.steps["atac_initial_hold"]
+pcr = graph.steps["atac_preamp"]
+cleanup = graph.steps["cleanup_atac_preamp"]
+c("ATAC cycling starts on the filled target in the same mix",
+  (pcr.inputs[0].material, pcr.inputs[1:]), (hold.outputs[0], hold.inputs[1:]))
+c("ATAC universal/barcode PCR starts on the recovered preamplification material",
+  (cleanup.inputs[0].material, graph.steps["atac_final_pcr"].inputs[0].material),
+  (pcr.outputs[0], cleanup.outputs[0]))
 c.report()

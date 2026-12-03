@@ -84,3 +84,14 @@ Actual source dot-blot aliquots, phase extraction, linear-polyacrylamide carrier
 The conditional P6/C18 first-copy reference remains **nonphysical analytical bookkeeping** (`changes_molecule=False`) with an unresolved terminal. It is not a second physical PCR/aliquot and its hypothetical output is **not** the actual PCR1 template. The actual source PCR1/PCR2 branch retains known whole primers with unavailable occupied-product geometry. No exact linker readthrough/stopping distribution, acquired read count/cycles, read mask or final-version equivalence is invented. The full workflow and warnings remain visible under an expandable section. Original build/selftest paths and all independent synthetic spacer tests remain.
 
 This bounded follow-up used only the closed original source set above. It is not a complete chemistry or missing-information audit.
+
+## Conditional PCR1 primer footprints
+
+The associated accepted manuscript prints P6tall and P3tall and
+describes the C18 spacers as necessary for linear PCR products (Online
+Methods JATS 71–77). The model now checks the P6tall 3′ footprint on
+the circular cDNA and the P3tall 3′ footprint across the copied
+adapter-arm/RT-tail junction on the inferred P6tall first copy. Both
+views preserve the source-written primer tails. The second match is
+conditional on the existing C18-stop hypothesis. The full PCR1 product
+population, PCR2 sites and final-procedure applicability remain open.

@@ -72,3 +72,11 @@ complete topology and native input-to-output molecular proof, precise internal
 TEG bond, and the Hi-C/mock-ChAR/control variants. The reported biological read
 is single-end 152 bases; index acquisition remains unassigned. This bounded
 migration does not complete a source audit or accept any missing-information claim.
+
+## Regional USER-hairpin join
+
+The published v2 extended protocol (text lines 774–782 and 830) identifies
+the NEBNext adapter, USER opening and the hairpin topology. The prepared
+contact ends carry 3′ dA. The model shows an inferred local complementary
+3′ dT and marks the contact-to-adapter bond. The complete hairpin arms,
+selected NEBNext kit member and subsequent primer landings remain unassigned.

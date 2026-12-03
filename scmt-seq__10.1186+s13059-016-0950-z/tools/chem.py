@@ -1,11 +1,12 @@
 """Hu et al. 2016: native scMT-seq branches; unassigned inherited strands stay roles."""
-from chemdraw import Construct, Scene, Segment
-from protocol_model import role
+from chemdraw import Construct, Scene, Segment, revcomp
+from protocol_model import molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
+from rt import SMART_HANDLE
 import seqprimers as sp
 
 TITLE = 'scMT-seq — transcriptome and DNA methylome'
@@ -16,12 +17,13 @@ SOURCE = ('Hu et al., Genome Biology (2016), '
 SUMMARY = ('Physically pipetted nucleus and cytosol enter separate scRRBS and Smart2-seq branches. '
            'SuperScript III is the study-specific RT substitution; methylome PCR has two rounds, '
            '20 then 12 cycles, followed by 180–500 bp PAGE.')
-CAVEAT = ('Native Smart2-seq primer/TSO strands, Nextera index primers and scRRBS adapters remain '
-          'unassigned in this bounded source scope. The named predecessors are Picelli2014 '
-          'nprot.2014.006 and Guo2015 nprot.2015.039; an older generic RRBS recipe and a chosen '
-          'Smart-seq2 linker are not substituted. DNA 5′ phosphorylation and native adapter '
-          'end geometry remain unassigned. PCR round counts do not establish nestedness or an '
-          'inter-round purification.')
+SMART_SOURCE = ('Hu et al. Methods, Smart2-seq with SuperScript III substitution; '
+                'cited Picelli et al. 2014 doi:10.1038/nprot.2014.006, Reagent Setup and steps 12–14.')
+CAVEAT = ('INFERRED — the representative cDNA amplification reference follows the Smart2-seq '
+          'oligo architecture from the cited Picelli 2014 protocol. The SuperScript III substitution '
+          'and native product variation remain explicit. Nextera index primers and scRRBS adapters '
+          'are unassigned. The methylome branch retains its unresolved DNA end chemistry and '
+          'inter-round PCR handling.')
 
 RNA = Construct([role('native RNA-library end A'), role('transcript/ERCC-derived cDNA insert'),
                  role('native RNA-library end B')], name='scMT transcriptome endpoint')
@@ -52,6 +54,19 @@ def rna_population(stage):
                 parts.append(role('template-switch-derived end: ' + identity))
             sc.strand(identity + ' cDNA', parts, label='single-strand cDNA; RNA remains a separate molecule')
     return sc
+
+
+def representative_switched_cdna():
+    # The cited 2014 oligo-dT primer carries the common handle followed by AC.
+    # The DNA part of its TSO carries the common handle followed by ACAT.
+    return Construct([
+        Segment('RT primer common handle', SMART_HANDLE, inferred=True),
+        Segment('RT primer linker and dT tract', 'AC' + 'T' * 30, inferred=True),
+        role('anchor and variable RNA-derived cDNA'),
+        role('variable template-switch junction', inferred=True),
+        Segment('copied TSO DNA arm', revcomp(SMART_HANDLE + 'ACAT'), inferred=True),
+    ], name='Representative Smart2-seq switched cDNA')
+
 
 
 def duplex(parts, label):
@@ -100,32 +115,64 @@ def protocol_graph():
     g.react('separate', 'Lyse and physically pipette the nucleus away from cytosol', StepKind.SPLIT,
             ((cell, InputRole.TEMPLATE), (lysis, InputRole.CONDITION), (ercc, InputRole.SPIKE_IN)),
             (cytosol, nucleus))
-    rtp = g.input('rt_primer', 'Smart2-seq RT primer; native strand unassigned', MaterialKind.OLIGO)
+    rtp = g.input('rt_primer', 'Picelli 2014 Smart2-seq oligo-dT30VN primer reference', MaterialKind.OLIGO,
+                  inferred=True, source=SMART_SOURCE)
     rt = g.input('rt', 'SuperScript III replaces SuperScript II', MaterialKind.CATALYST)
     copied = g.product('copied', 'first-strand RNA/cDNA mixture', MaterialKind.MOLECULAR,
                        state=rna_population('copied'))
     g.react('reverse_transcribe', 'Reverse-transcribe cytosolic poly(A) RNA and RNA spike-ins',
             StepKind.REVERSE_TRANSCRIPTION, ((cytosol, InputRole.TEMPLATE),
             (rtp, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (copied,))
-    tso = g.input('tso', 'Smart2-seq TSO; native bases/modifications unassigned', MaterialKind.OLIGO)
+    tso = g.input('tso', 'Picelli 2014 Smart2-seq TSO reference', MaterialKind.OLIGO,
+                  inferred=True, source=SMART_SOURCE)
     switched = g.product('switched', 'template-switched single-strand cDNA reaction',
                          MaterialKind.MOLECULAR, state=rna_population('switched'))
     g.react('template_switch', 'Template-switch nascent cDNA; inherited component sequence unassigned',
             StepKind.TEMPLATE_SWITCHING, ((copied, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
             (rt, InputRole.CATALYST)), (switched,))
-    pre_f = g.input('pre_f', 'cDNA PCR forward-binding primer role; identity unassigned', MaterialKind.OLIGO)
-    pre_r = g.input('pre_r', 'cDNA PCR reverse-binding primer role; identity relation unassigned', MaterialKind.OLIGO)
+    ispcr_ref = Construct([Segment('ISPCR', SMART_HANDLE, inferred=True)], name='Picelli 2014 ISPCR')
+    ispcr = g.input('ispcr', 'Single ISPCR primer species from the cited workflow',
+                    MaterialKind.OLIGO, state=ispcr_ref, inferred=True, source=SMART_SOURCE)
     pre_pol = g.input('pre_pol', 'Smart2-seq cDNA PCR polymerase', MaterialKind.CATALYST)
-    amplicon = duplex([role('native preamplification end A'), role('transcript/ERCC cDNA copy'),
-                      role('native preamplification end B')], 'cDNA PCR product')
-    amplified = g.product('amplified', 'amplified cDNA', MaterialKind.MOLECULAR, state=amplicon)
-    residual = g.product('rna_residual', 'RNA templates/nonamplified products; physical fate unassigned',
+    reference = representative_switched_cdna()
+    seed = g.product('preamp_seed', reference.name, MaterialKind.MOLECULAR,
+                     state=molecule(reference.name, tuple(reference)),
+                     chemical_state=reference, inferred=True)
+    companions = g.product('preamp_companions', 'Co-carried RNA and other cDNA classes',
+                           MaterialKind.MOLECULAR)
+    g.react('preamp_classes', 'Track a switched cDNA class in the mixed preparation',
+            StepKind.GENERIC, ((switched, InputRole.TEMPLATE),), (seed, companions),
+            changes_molecule=False)
+    first = PrimerExtension(reference, ispcr_ref, len(SMART_HANDLE),
+                            'ISPCR lands on the copied DNA arm of the cited template-switch oligo.')
+    first_ref = first.product('Representative first ISPCR copy')
+    first_copy = g.product('ispcr_first_copy', first_ref.name, MaterialKind.MOLECULAR,
+                           state=molecule(first_ref.name, tuple(first_ref)),
+                           chemical_state=first_ref, inferred=True)
+    g.react('ispcr_copy_tso', 'INFERRED — extend ISPCR on the copied TSO arm',
+            StepKind.EXTENSION, ((seed, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+                                 (pre_pol, InputRole.CATALYST)), (first_copy,), geometry=first)
+    second = PrimerExtension(first_ref, ispcr_ref, len(SMART_HANDLE),
+                             'The same ISPCR oligo lands on the newly copied RT-primer handle.')
+    amplicon = second.product('Representative duplex with two ISPCR sites')
+    paired = g.product('ispcr_duplex', amplicon.name, MaterialKind.MOLECULAR,
+                       state=amplicon, inferred=True)
+    g.react('ispcr_copy_rt', 'INFERRED — extend ISPCR on the copied RT-primer handle',
+            StepKind.EXTENSION, ((first_copy, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+                                 (pre_pol, InputRole.CATALYST)), (paired,), geometry=second)
+    geometry = PCRGeometry.symmetric(
+        amplicon, PCRPrimer('ISPCR', SMART_HANDLE, len(SMART_HANDLE), inferred=True),
+        statement='Both inward sites on the representative duplex use the same ISPCR oligo.')
+    g.annotate(DetailView(paired.id, 'INFERRED — opposing ISPCR sites',
+                          geometry.statement, state=geometry.rows()))
+    amplified = g.product('amplified', 'amplified cDNA', MaterialKind.MOLECULAR, state=amplicon,
+                          inferred=True)
+    residual = g.product('rna_residual', 'RNA templates and other products; physical fate unassigned',
                          MaterialKind.MOLECULAR)
-    g.react('preamp', 'Amplify template-switched cDNA', StepKind.PCR,
-            ((switched, InputRole.TEMPLATE), (pre_f, InputRole.STRUCTURAL),
-             (pre_r, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (amplified, residual),
-            geometry=PCRGeometry.unavailable(switched.state,
-                     reason='Actual single-strand switched-cDNA mixture; native primer strands unassigned.'))
+    g.react('preamp', 'Amplify the representative duplex class in the same reaction',
+            StepKind.PCR, ((paired, InputRole.TEMPLATE), (companions, InputRole.TEMPLATE),
+                           (ispcr, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)),
+            (amplified, residual), geometry=geometry, source=SMART_SOURCE)
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                     reason='Nonamplification does not establish RNA destruction or physical removal.'))
     recovery = g.input('cdna_recovery', 'cDNA purification conditions; implementation unassigned', MaterialKind.CONDITION)
@@ -222,7 +269,7 @@ def protocol_graph():
     g.sequence(dna_library, SequencingPlan(library=DNA, primers=(), limitation='HiSeq2500 known; native DNA sequencing/index primers and cycle allocation unassigned.'))
     g.declare_reviewed_scope((
         'cell','lysis','ercc','separate','cytosol','nucleus','rt_primer','rt','reverse_transcribe',
-        'copied','tso','template_switch','switched','pre_f','pre_r','pre_pol','preamp','amplified',
+        'copied','tso','template_switch','switched','ispcr','pre_pol','preamp_classes','ispcr_copy_tso','ispcr_copy_rt','preamp','amplified',
         'cdna_recovery','purify_cdna','purified_cdna','cdna_amount','take_cdna','cdna_aliquot',
         'transposome','tn5','tagment','tagged','rna_f','rna_r','rna_pol','rna_pcr','rna_library',
         'rrbs_lysis','release_dna','genome','lambda','mspi','digest','fragments','endprep',

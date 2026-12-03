@@ -46,3 +46,13 @@ Removed generic TruSeq dual-index shell, fixed12-A TdT tract and unsupported enz
 Deferred: Vazyme ND607-01 version-matched adapter and PCR source; exact fragmentation mechanism and native read-primer geometry; Bead predecessor Delley2021, full five-member RT primer population/whitelist scope and source-data workbook; no new absence claim accepted. This capped pass is not a complete source review and does not accept publication-wide absence.
 
 🟢 The bead-primer Table1 line is `NNNNNNNNTTTTTTTTTTTTTTTTTTTT`: N8 followed by T20. This corrects this repository's earlier T21 transcription; it is not a publication discrepancy.
+
+## Representative preamplification primer sites
+
+The published Droplet barcoding Methods and Supplementary Table 1 support
+a selected bead-extended cDNA window with a copied RT handle at one end
+and the bead PCR2 handle at the other. The model checks PCR1 on the
+copied RT handle, then PCR2 on the newly copied bead handle. It checks
+opposing sites on the resulting duplex and preserves the three barcode
+regions and UMI. The bead release boundary, other molecular classes and
+native kit indexing geometry remain open.

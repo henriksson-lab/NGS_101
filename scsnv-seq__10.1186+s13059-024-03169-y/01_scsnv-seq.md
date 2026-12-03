@@ -95,3 +95,15 @@ recovery is not inferred from nested-PCR specificity or computational cell calli
 ## Independent implementation correction (2026-10-18)
 
 Confirmed separate expanded-cell sampling for Chromium and Tapestri, correct distinct cell identities/computational clone linkage, exact source RT-target computation and actual mixed precursors for native first/nested PCR. Found/fixed premature Chromium bead row in expanded cells and separately sampled Tapestri states: beads now appear only after GEM partitioning and in downstream copied/amplified mixtures. Native manufacturer and reverse-primer/index-run boundaries remain explicit.
+
+## Local indexing-primer footprint
+
+The published Methods (PMC10789043, JATS line 119) place the analogous
+nested enrichments after cDNA amplification and small-fraction recovery.
+The published Additional file 3, Table S2, rows 13 and 15, lists the same
+indexed forward primer for both libraries. Each first-enrichment mixture
+now has a conditional view of the forward primer against the complement
+of its 3′ arm, with P5 and the ten-base index on the unpaired 5′ tail.
+The view derives the local matching sequence from the printed primer.
+The site's position on a native first-enrichment strand and the reverse
+primer site remain unassigned.

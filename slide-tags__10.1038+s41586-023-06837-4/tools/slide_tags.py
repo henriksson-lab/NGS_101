@@ -188,6 +188,43 @@ def _library(g,key,template,endpoint,primers=()):
  return lib
 
 
+def _gex_ligate(g, prefix, selected, prepared, adapter_source):
+ long_arm = Segment("PN-2000094 long Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True)
+ stem = Segment("PN-2000094 short stem", il.STEM_COMPLEMENT, "r2", inferred=True)
+ dt = Segment("adapter dT", "T", inferred=True)
+ da = Segment("recipient dA", prepared.three_prime_overhang)
+ ready = Scene()
+ ready.strand("long", [long_arm], label="INFERRED PN-2000094 long strand")
+ ready.anneal("short", [stem, dt], to="long", pair=(stem.name, long_arm.name),
+              label="INFERRED PN-2000094 short strand")
+ ready.anneal("recipient", [da], to="short", pair=(da.name, dt.name), above=True,
+              label="prepared GEX terminus")
+ ready.ligation_end("short", dt.name, kind="cohesive", polarity="3-prime")
+ ready.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime", owner="substrate")
+ adapter = g.input(prefix+"_adapter", "PN-2000094 GEX adapter", MaterialKind.ADAPTER,
+                   inferred=True, source=adapter_source)
+ ligase=g.input(prefix+"_ligase","native GEX ligation mix",MaterialKind.CATALYST)
+ adapted_state = Scene()
+ adapted_state.strand("adapted_fragment", [*prepared.insert.segments, da, long_arm],
+                       label="INFERRED ligated GEX end; distal end outside the view")
+ # Draw the opposing bond at the selected end without inventing complementary insert bases.
+ flank = role("complementary GEX flank")
+ adapted_state.anneal("opposite", [stem, dt, flank], to="adapted_fragment",
+                      pair=(stem.name, long_arm.name), unpaired=(flank.name,),
+                      label="INFERRED short arm attached to opposing GEX strand")
+ adapted_state.junction("adapted_fragment", da.name, long_arm.name)
+ adapted_state.junction("opposite", dt.name, flank.name)
+ adapted_state.strand("other", [role("co-carried RNA/gDNA/short tags and other fragment classes")],
+                       label="other molecular populations; recovery unassigned")
+ adapted = g.product(prefix+"_adapted", "GEX fragments with representative ligated end",
+                     MaterialKind.MOLECULAR, state=adapted_state, inferred=True, source=adapter_source)
+ g.react(prefix+"_ligate", "Ligate PN-2000094 to the selected GEX fragment end",
+         StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                             (ligase, InputRole.CATALYST)), (adapted,),
+         geometry=AdapterLigationGeometry.known("cohesive", ready, statement=adapter_source))
+ return adapted
+
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  routes={}
@@ -224,19 +261,34 @@ def protocol_graph():
   rt=g.input(design+"_rt","native3′GEM RT/extension mix; identities unassigned",MaterialKind.CATALYST)
   copied=g.product(design+"_rt_mixture","mixedss nuclearcDNA/spatialcopy reaction",MaterialKind.MOLECULAR,state=mixed(design,"rt"))
   g.react(design+"_rt_capture","Capture RNA andspatialtags in mixed3′RT reaction",StepKind.REVERSE_TRANSCRIPTION,((gem,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(feature,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(copied,))
-  recovery=g.input(design+"_gem_recovery_kit","CG317 nativepostGEM recovery; internalreagents/order unassigned",MaterialKind.CONDITION)
-  recovered=g.product(design+"_gem_recovered","nativepostGEM recovered mixedss/copy material",MaterialKind.MOLECULAR,state=copied.state)
-  g.react(design+"_gem_recovery","Bounded nativeCG317 postGEM recovery before cDNAamplification",StepKind.MAGIC,((copied,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),(recovered,),reason="HistoricalCG317 component sourcepass didnotinspect postGEM recovery operations. MixedRT material is carried through without assigning oil/reagent or molecularclass removal from CG338.")
-  amplified=_pcr(g,design+"_cdna_pcr",recovered,mixed(design,"preamp"),"Source3′cDNA amplification; nativeGEMrecovery/primerdetails unassigned")
+  broken = _clean(g, design+"_gem_break", copied,
+                  "CG000317 Rev C §2.1: break GEMs with Recovery Agent and remove the oil phase")
+  recovered = _clean(g, design+"_gem_recovery", broken,
+                     "CG000317 Rev C §2.1: recover aqueous GEM-RT products with Dynabeads MyOne SILANE")
+  amplified=_pcr(g,design+"_cdna_pcr",recovered,mixed(design,"preamp"),"CG000317 Rev C §2.2: amplify recovered mixed cDNA and spatial copies")
   spri=g.input(design+"_spri","source3′SPRI separation at§2.3; native ratio unassigned",MaterialKind.SELECTION)
   cdna=g.product(design+"_cdna_fraction","retained cDNA-size fraction; class-specific purity unassigned",MaterialKind.MOLECULAR,state=amplified.state)
   short=g.product(design+"_tag_supernatant","retained short spatialcopy-containing SPRIsupernatant§2.3",MaterialKind.MOLECULAR,state=amplified.state)
   g.react(design+"_spri_split","Physically retain cDNA fraction andspatialtag supernatant",StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(cdna,short),changes_molecule=False)
-  native_kit=g.input(design+"_gex_kit","CG317 historical3′GEX construction reagents; internalorderunassigned",MaterialKind.CONDITION)
-  rna_endpoint=RNA if design=="tags" else SLAC_RNA
-  rna=g.product(design+"_rna_native","native3′GEX endpoint",MaterialKind.MOLECULAR,state=rna_endpoint)
-  g.react(design+"_gex_construct","Bounded nativeCG3173′GEX construction after cDNA recovery",StepKind.MAGIC,((cdna,InputRole.TEMPLATE),(native_kit,InputRole.CONDITION)),(rna,),reason="PriorCG317source scope inspectedAppendix71–72/scaffolds/CSPendpoint only, not3′GEX internalreactionorder. CG338Multiome order is notprojected intoCG317.")
-  _library(g,design+"_rna_library",rna,rna_endpoint)
+  prefix = design+"_gex"
+  end_prep = g.input(prefix+"_end_prep_mix", "CG000317 Rev C §3.1 Fragmentation Mix",
+                     MaterialKind.CATALYST)
+  insert = Construct([role("cell-barcode region of selected GEX fragment", molecular_feature=CELL),
+                      role("UMI region of selected GEX fragment", molecular_feature=UMI),
+                      role("fragmented cDNA insert")], name="representative 3′ GEX fragment")
+  prep = EndPreparedDuplex(insert, five_prime_phosphate=False, three_prime_overhang="A",
+                           overhang_inferred=False)
+  tailed = g.product(prefix+"_end_prepared", "selected GEX fragment class after end prep",
+                     MaterialKind.MOLECULAR, state=dA_tailed_scene(prep, label="prepared GEX fragment"))
+  g.react(prefix+"_end_prep", "CG000317 Rev C §3.1: fragment cDNA, repair ends and add dA",
+          StepKind.END_REPAIR, ((cdna, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)), (tailed,))
+  selected = _clean(g, prefix+"_fragment_spri", tailed, "CG000317 Rev C §3.2: double-sided SPRIselect")
+  adapted = _gex_ligate(g, prefix, selected, prep, "CG000317 Rev C §3.3 and Appendix p. 72")
+  washed = _clean(g, prefix+"_post_ligation", adapted, "CG000317 Rev C §3.4: SPRIselect after ligation")
+  rna_endpoint = RNA if design == "tags" else SLAC_RNA
+  rna = _pcr(g, prefix+"_index_pcr", washed, rna_endpoint, "CG000317 Rev C §3.5: sample indexing PCR")
+  rna = _clean(g, prefix+"_post_pcr", rna, "CG000317 Rev C §3.6: double-sided SPRIselect")
+  _library(g, design+"_rna_library", rna, rna_endpoint)
   short=_clean(g,design+"_supernatant_cleanup",short,"Source cleaned spatialtag supernatant; nativecleanupimplementation unassigned")
   if design=="slac":
    amount=g.input("slac_input_amount","10µl cleaned§2.3supernatant",MaterialKind.CONDITION)
@@ -306,14 +358,8 @@ def protocol_graph():
  tailed=g.product("multi_gex_tailed","3′A-tailedGEX fragments;5′chemistryunassigned",MaterialKind.MOLECULAR,state=dA_tailed_scene(prepared,label="source3′A;5′statusunassigned"))
  g.react("multi_atail","CG338§7.1 Atailling",StepKind.TAILING,((repaired,InputRole.TEMPLATE),(at,InputRole.CATALYST)),(tailed,))
  selected=_clean(g,"multi_gex_double_spri",tailed,"CG338§7.2 doublesidedSPRI; nativecutoffsunassigned")
- adapter=g.input("multi_gex_adapter","CG338§7.3 nativeadapter; strandgeometryunassigned",MaterialKind.ADAPTER)
- ligase=g.input("multi_gex_ligase","CG338§7.3 ligationenzymes; identitiesunassigned",MaterialKind.CATALYST)
- adapted_state=Scene()
- adapted_state.strand("adapted_fragment",[role("native adapter-derived endA; junction unassigned"),*fragment_state.strands["target"].segs,role("native adapter-derived endB; junction unassigned")],label="actual adapted cDNAfragment class; paired extent unassigned")
- adapted_state.strand("opposite",[role("opposite adapted DNAstrand; native geometry unassigned")],label="separate complementary-copy role")
- adapted_state.strand("other",[role("co-carried RNA/gDNA/shorttags and other fragmentclasses; recovery unassigned")],label="other independent molecular populations")
- adapted=g.product("multi_gex_adapted","nativeadapter-ligatedGEX fragments",MaterialKind.MOLECULAR,state=adapted_state)
- g.react("multi_gex_ligate","CG338§7.3 adapterligation",StepKind.LIGATION,((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable("Knownnative3′A substrate; sourcecapdidnotreadexactadapterstrands/junctiongeometry."))
+ adapted = _gex_ligate(g, "multi_gex", selected, prepared,
+                        "CG000338 Rev F §7.3 names PN-2000094. CG000317 Rev C Appendix p. 72 prints both strands of that part.")
  adapted=_clean(g,"multi_gex_ligation_spri",adapted,"CG338§7.4 SPRIafterligation")
  indexed=_pcr(g,"multi_gex_index_pcr",adapted,MULTI_RNA,"CG338§7.5 nativeGEXindexPCR")
  indexed=_clean(g,"multi_gex_final_spri",indexed,"CG338§7.6 doublesidedSPRIafterindexPCR")
@@ -331,4 +377,11 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("tags_gem_recovery_kit","tags_gem_recovery","slac_gem_recovery_kit","slac_gem_recovery","experiment_sections","allocate_experiments","tags_array","tags_uv","tags_photocleave","tags_tissue","tags_transfer","tags_pellet600_reagent","tags_pellet600","tags_filter40_reagent","tags_filter40","tags_dapi","tags_stain","tags_pellet200_reagent","tags_pellet200","slac_array","slac_uv","slac_photocleave","slac_tissue","slac_transfer","slac_pellet600_reagent","slac_pellet600","slac_filter40_reagent","slac_filter40","slac_dapi","slac_stain","slac_pellet200_reagent","slac_pellet200","multi_array","multi_uv","multi_photocleave","multi_tissue","multi_transfer","multi_pellet600_reagent","multi_pellet600","multi_filter40_reagent","multi_filter40","multi_dapi","multi_stain","multi_pellet200_reagent","multi_pellet200","tags_gem_condition","tags_partition","tags_rna_bead","tags_feature_bead","tags_rt","tags_rt_capture","tags_cdna_pcr_forward","tags_cdna_pcr_reverse","tags_cdna_pcr_polymerase","tags_cdna_pcr","tags_spri","tags_spri_split","tags_gex_kit","tags_gex_construct","tags_rna_library","tags_tag_forward","tags_tag_reverse","tags_tag_pcr_polymerase","tags_tag_pcr","tags_tag_library","slac_gem_condition","slac_partition","slac_rna_bead","slac_feature_bead","slac_rt","slac_rt_capture","slac_cdna_pcr_forward","slac_cdna_pcr_reverse","slac_cdna_pcr_polymerase","slac_cdna_pcr","slac_spri","slac_spri_split","slac_gex_kit","slac_gex_construct","slac_rna_library","slac_input_amount","slac_take","slac_forward","slac_reverse","slac_tag_pcr_polymerase","slac_tag_pcr","slac_tag_library","multi_transposome","multi_tn5","multi_transpose","multi_gem_condition","multi_partition","multi_rna_bead","multi_rt","multi_rt_capture","multi_recovery_agent","multi_break","multi_dynabeads_reagent","multi_dynabeads","multi_spike","multi_preamp_primers","multi_preamp_mix","multi_preamp","multi_spri160","multi_preamp_spri","multi_split_eluate","multi_atac_index_pcr_forward","multi_atac_index_pcr_reverse","multi_atac_index_pcr_polymerase","multi_atac_index_pcr","multi_atac_double_spri_reagent","multi_atac_double_spri","multi_atac_library","multi_cdna_pcr_forward","multi_cdna_pcr_reverse","multi_cdna_pcr_polymerase","multi_cdna_pcr","multi_cdna_spri_reagent","multi_cdna_spri","multi_fragment_reagent","multi_fragment","multi_endrepair_reagent","multi_endrepair","multi_at_reagent","multi_atail","multi_gex_double_spri_reagent","multi_gex_double_spri","multi_gex_adapter","multi_gex_ligase","multi_gex_ligate","multi_gex_ligation_spri_reagent","multi_gex_ligation_spri","multi_gex_index_pcr_forward","multi_gex_index_pcr_reverse","multi_gex_index_pcr_polymerase","multi_gex_index_pcr","multi_gex_final_spri_reagent","multi_gex_final_spri","multi_rna_library","multi_tag_amount","multi_tag_take","multi_tag_forward","multi_tag_reverse","multi_tag_pcr_polymerase","multi_tag_pcr","multi_tag_library","multi_atac_library_retain","multi_rna_library_retain","multi_tag_library_retain","multi_tag_supernatant_cleanup","multi_tag_supernatant_cleanup_reagent","slac_rna_library_retain","slac_supernatant_cleanup","slac_supernatant_cleanup_reagent","slac_tag_library_retain","tags_rna_library_retain","tags_supernatant_cleanup","tags_supernatant_cleanup_reagent","tags_tag_library_retain")
+REVIEWED=("tags_gem_break_reagent","tags_gem_break","tags_gem_recovery_reagent","tags_gem_recovery","slac_gem_break_reagent","slac_gem_break","slac_gem_recovery_reagent","slac_gem_recovery","experiment_sections","allocate_experiments","tags_array","tags_uv","tags_photocleave","tags_tissue","tags_transfer","tags_pellet600_reagent","tags_pellet600","tags_filter40_reagent","tags_filter40","tags_dapi","tags_stain","tags_pellet200_reagent","tags_pellet200","slac_array","slac_uv","slac_photocleave","slac_tissue","slac_transfer","slac_pellet600_reagent","slac_pellet600","slac_filter40_reagent","slac_filter40","slac_dapi","slac_stain","slac_pellet200_reagent","slac_pellet200","multi_array","multi_uv","multi_photocleave","multi_tissue","multi_transfer","multi_pellet600_reagent","multi_pellet600","multi_filter40_reagent","multi_filter40","multi_dapi","multi_stain","multi_pellet200_reagent","multi_pellet200","tags_gem_condition","tags_partition","tags_rna_bead","tags_feature_bead","tags_rt","tags_rt_capture","tags_cdna_pcr_forward","tags_cdna_pcr_reverse","tags_cdna_pcr_polymerase","tags_cdna_pcr","tags_spri","tags_spri_split","tags_rna_library","tags_tag_forward","tags_tag_reverse","tags_tag_pcr_polymerase","tags_tag_pcr","tags_tag_library","slac_gem_condition","slac_partition","slac_rna_bead","slac_feature_bead","slac_rt","slac_rt_capture","slac_cdna_pcr_forward","slac_cdna_pcr_reverse","slac_cdna_pcr_polymerase","slac_cdna_pcr","slac_spri","slac_spri_split","slac_rna_library","slac_input_amount","slac_take","slac_forward","slac_reverse","slac_tag_pcr_polymerase","slac_tag_pcr","slac_tag_library","multi_transposome","multi_tn5","multi_transpose","multi_gem_condition","multi_partition","multi_rna_bead","multi_rt","multi_rt_capture","multi_recovery_agent","multi_break","multi_dynabeads_reagent","multi_dynabeads","multi_spike","multi_preamp_primers","multi_preamp_mix","multi_preamp","multi_spri160","multi_preamp_spri","multi_split_eluate","multi_atac_index_pcr_forward","multi_atac_index_pcr_reverse","multi_atac_index_pcr_polymerase","multi_atac_index_pcr","multi_atac_double_spri_reagent","multi_atac_double_spri","multi_atac_library","multi_cdna_pcr_forward","multi_cdna_pcr_reverse","multi_cdna_pcr_polymerase","multi_cdna_pcr","multi_cdna_spri_reagent","multi_cdna_spri","multi_fragment_reagent","multi_fragment","multi_endrepair_reagent","multi_endrepair","multi_at_reagent","multi_atail","multi_gex_double_spri_reagent","multi_gex_double_spri","multi_gex_adapter","multi_gex_ligase","multi_gex_ligate","multi_gex_ligation_spri_reagent","multi_gex_ligation_spri","multi_gex_index_pcr_forward","multi_gex_index_pcr_reverse","multi_gex_index_pcr_polymerase","multi_gex_index_pcr","multi_gex_final_spri_reagent","multi_gex_final_spri","multi_rna_library","multi_tag_amount","multi_tag_take","multi_tag_forward","multi_tag_reverse","multi_tag_pcr_polymerase","multi_tag_pcr","multi_tag_library","multi_atac_library_retain","multi_rna_library_retain","multi_tag_library_retain","multi_tag_supernatant_cleanup","multi_tag_supernatant_cleanup_reagent","slac_rna_library_retain","slac_supernatant_cleanup","slac_supernatant_cleanup_reagent","slac_tag_library_retain","tags_rna_library_retain","tags_supernatant_cleanup","tags_supernatant_cleanup_reagent","tags_tag_library_retain")
+REVIEWED += tuple(
+    design+"_gex_"+operation for design in ("tags", "slac")
+    for operation in ("end_prep_mix", "end_prep", "fragment_spri_reagent", "fragment_spri",
+                      "adapter", "ligase", "ligate", "post_ligation_reagent", "post_ligation",
+                      "index_pcr_forward", "index_pcr_reverse", "index_pcr_polymerase",
+                      "index_pcr", "post_pcr_reagent", "post_pcr")
+)

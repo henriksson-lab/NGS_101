@@ -13,4 +13,12 @@ source=Source(data_root() / 'sources/cite-seq__10.1038+nmeth.4380/nmeth.4380_sup
 if have(c,source,label="ZipSeq cited predecessor RPI transcription"):
     source_text=re.sub(r"\s+", "", source.path.read_text())
     c("RPI1 checked against independently extracted original protocol", P.CITE_RPI1 in source_text, True)
+graph = P.protocol_graph()
+recovery = graph.steps["gem_phase_recovery"]
+silane = graph.steps["gem_silane_cleanup"]
+amplification = graph.steps["cdna_pcr"]
+c("SILANE recovery takes the separated aqueous GEM-RT phase",
+  silane.inputs[0].material, recovery.outputs[0])
+c("cDNA amplification takes the mixed SILANE eluate",
+  amplification.inputs[0].material, silane.outputs[0])
 c.report()

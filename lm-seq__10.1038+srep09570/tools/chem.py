@@ -7,12 +7,12 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from illumina import TRUSEQ_SMALL_RNA_RA3, INDEX2_PRIMER_RC, NEBNEXT_UNIVERSAL_PRIMER, P7
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem)
+                            StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem, DetailView)
 
 AUTHORITY = 'Published PMC4381617 main55/73/83–95/Fig1p2; published SI Methods1–8/Table2; two-original closed source pass.'
 RT_TAIL = revcomp(TRUSEQ_SMALL_RNA_RA3)
@@ -86,8 +86,24 @@ def index_primer_scene(index='NNNNNNNNNN'):
 def lc056_scene():
     sc = Scene(); sc.strand('LC056', [Segment('source LC056', NEBNEXT_UNIVERSAL_PRIMER)]); return sc
 
-def unavailable_scene():
-    sc = Scene(); sc.strand('unassembled', [Segment('whole copied products', '[unassembled products]', placeholder=True)]); return sc
+def representative_copies():
+    donor = PhysicalDonor()
+    precursor = Construct([
+        Segment('RT-primer tail', RT_TAIL),
+        Segment('random hexamer and cDNA insert', 'X' * 26, placeholder=True),
+        Segment('ligated donor body', donor.body),
+        Segment('terminal ddC base', donor.terminal_base),
+    ], name='Inferred ligated cDNA')
+    lc056 = Construct(list(lc056_scene().strands['LC056'].segs), name='LC056')
+    index = Construct(list(index_primer_scene().strands['index primer'].segs),
+                      name='Sample-index primer')
+    first = PrimerExtension(precursor, lc056, len(donor.body),
+                            'LC056 pairs to the donor body. The terminal ddC stays on the original donor.',
+                            template_mod3='ddC')
+    second = PrimerExtension(first.product(), index, len(RT_TAIL),
+                             'The index primer pairs to the copied HZG883 tail.')
+    return first, second
+
 
 def sequence_of(sc):
     return ''.join(s.top for strand in sc.strands.values() for s in strand.segs)
@@ -174,12 +190,27 @@ def protocol_graph():
     premix_buffer = g.product('pcr_premix_buffer', 'Buffer/condition component of the same actual30ulPremixE', K.CONDITION)
     g.react('premix_components', 'Represent components of source30ulPremixE, not fresh independent additions', S.GENERIC,
             ((premix, R.TEMPLATE),), (premix_nts, premix_buffer), changes_molecule=False)
+    first, second = representative_copies()
+    duplex = second.product('Representative duplex with both primer sites')
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer('index-primer 3′ arm', RT_TAIL),
+        PCRPrimer('LC056', NEBNEXT_UNIVERSAL_PRIMER),
+        statement='Both primers face inward on the derived reference. '
+                  'The sample index is outside the checked index-primer footprint.')
+    for title, copying in (
+        ('LC056 on the ligated donor body', first),
+        ('Index primer on the copied HZG883 tail', second),
+    ):
+        g.annotate(DetailView(x.id, 'INFERRED — ' + title, copying.statement,
+                              state=copying.rows()))
+    g.annotate(DetailView(x.id, 'INFERRED — paired PCR primer sites',
+                          geometry.statement, state=geometry.rows()))
     op('pcr', 'Source60.1ulFailSafePCR;95C1min/18cycles95C10s55C10s68C3min/68C7min', S.PCR,
        ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
         reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),
         (premix_nts, R.STRUCTURAL), (premix_buffer, R.CONDITION),
         reagent('pcr_water', 'Actual source8.5ulwater addition;20ul transferred material already supplies template')),
-       geometry=PCRGeometry.unavailable(unavailable_scene(), reason='Source full primers known; complete occupied template/landing/strand products unassembled. Physical donor ddC is not copied as a sugar modification.'),
+       geometry=geometry,
        product='PCR copiedDNA plus remaining native donor/cDNA/primers/off-products; physical3ddC applies only to source original donor, not newly made DNA')
     cleanup('pcr_clean', 'Source60ulAMPure on60.1ulPCR (nominal1x);elute22ul')
     transfer('pcr_transfer', 'Source20ul transfer from22ul eluate')
@@ -234,6 +265,13 @@ def selftest():
     c('Pool uses postQC stock', g.steps['pool'].inputs[0].material, 'single_qc_stock')
     c('QC is not sequencing production', g.terminals['pool_qc_aliquot'].disposition, Disposition.QC)
     c('Loading remainder not discarded', g.terminals['loading_remainder'].disposition, Disposition.UNRESOLVED)
+    first, second = representative_copies()
+    c('LC056 footprint excludes the appended donor ddC',
+      first.site(), (len(first.template) - len(donor.sequence), len(first.template) - 1))
+    c('Index primer matches the copied HZG883 tail',
+      second.anneal_nt, len(RT_TAIL))
+    c('Representative PCR geometry checks both primer sites',
+      g.steps['pcr'].geometry.availability, 'exact')
     c('Whole PCR copied products unassembled', g.materials['pcr_product'].state, None)
     c('Private incomplete graph', bool(g.publication_problems()), True)
     c.report()

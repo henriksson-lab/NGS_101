@@ -42,22 +42,43 @@ READ_SPECS=(sp.read_spec('Read 1',75,'NT- or TdT-derived genomic sequence; sourc
 def protocol_graph():
  g=ProtocolGraph(TITLE,representation='published_instance',authority='Cao2020 published Materials and Methods; positive nickase-validation NT/TdT branches')
  dna=g.input('dna','E.coliDH10B genomic DNA supplies for three separate1µg restriction reactions; total stock unassigned',K.MOLECULAR,state=NickState('starting DNA end mixture',carryover='possible RNA carryover'),primary=True)
- enzymes=g.input('fragmentation_enzymes','three SEPARATE digests:NciI;HindIII+XhoI;SalI+XbaI+NdeI;RNaseA',K.CATALYST)
- fragments=g.product('fragments','restriction-fragmented DNA preparations',K.MOLECULAR,state=NickState('pre-existing3-primeOH/3-primeP end mixture',carryover='RNA digestion products'))
- g.react('fragment','Digest in three separate preparations with RNaseA',S.MAGIC,((dna,R.TEMPLATE),(enzymes,R.CATALYST)),(fragments,),reason='Actual three parallel restriction reactions, each with1µg DNA and RNaseA; per-reaction allocation and complete molecular products unassembled, not one mixed-enzyme tube.')
- def recover(prefix,template,label,*,state=None,kind=K.MOLECULAR,compound=False):
+ def recover(prefix,template,label,*,state=None,kind=K.MOLECULAR):
   cond=g.input(prefix+'_condition',label,K.CONDITION)
   retained=g.product(prefix+'_dna','retained DNA',kind,state=template.state if state is None else state)
   waste=g.product(prefix+'_waste','removed recovery fractions',K.WASTE)
-  g.react(prefix,label,S.MAGIC if compound else S.CLEANUP,((template,R.TEMPLATE),(cond,R.CONDITION)),(retained,waste),reason=('Source purifies each of three separate digests then pools; source array handled as an opaque compound boundary, not one cleanup of a mixed digest.' if compound else ''));g.discard(waste,'Physical source cleanup removes separated fractions; exact composition and recovery efficiency unassigned.')
+  g.react(prefix,label,S.CLEANUP,((template,R.TEMPLATE),(cond,R.CONDITION)),(retained,waste))
+  g.discard(waste,'Physical source cleanup removes separated fractions; exact composition and recovery efficiency unassigned.')
   return retained
+
+ digests=(('ncii','NciI'),('hindiii_xhoi','HindIII and XhoI'),('sali_xbai_ndei','SalI, XbaI and NdeI'))
+ aliquots=[g.product(key+'_input',name+' DNA aliquot',K.MOLECULAR,state=dna.state)
+           for key,name in digests]
+ g.react('allocate_digests','Allocate genomic DNA to three separate digestions',
+         S.SPLIT,((dna,R.TEMPLATE),),aliquots,changes_molecule=False)
+ rnase=g.input('fragment_rnase','RNase A reagent for each digest',K.CATALYST)
+ recovered=[]
+ digest_scope=['allocate_digests','fragment_rnase','pool_digests']
+ for (key,name),aliquot in zip(digests,aliquots,strict=True):
+  enzyme=g.input(key+'_enzymes',name,K.CATALYST)
+  fragments=g.product(key+'_fragments',name+' restriction fragments',K.MOLECULAR,
+                      state=NickState('pre-existing 3′ end mixture',carryover='RNA digestion products'))
+  g.react(key+'_digest','Digest with '+name+' and RNase A',S.DIGESTION,
+          ((aliquot,R.TEMPLATE),(enzyme,R.CATALYST),(rnase,R.CATALYST)),(fragments,))
+  cleanup=key+'_cleanup'
+  recovered.append(recover(cleanup,fragments,'Purify the '+name+' digest',
+                           state=NickState('pre-existing DNA end mixture')))
+  digest_scope.extend((aliquot.id,enzyme.id,key+'_digest',cleanup,cleanup+'_condition',
+                       cleanup+'_dna',cleanup+'_waste'))
+ current=g.product('pooled_digests','Pooled purified restriction fragments',K.MOLECULAR,
+                   state=NickState('pre-existing DNA end mixture'))
+ g.react('pool_digests','Pool the three purified DNA preparations',S.POOL,
+         tuple((item,R.TEMPLATE) for item in recovered),(current,),changes_molecule=False)
  def select(i,stock,label):
   chosen=g.product(i+'_selected',label,stock.kind,state=stock.state)
   rest=g.product(i+'_remaining','Untransferred source stock; amount/future use unassigned',stock.kind,state=stock.state)
   g.react(i,label,S.SPLIT,((stock,R.TEMPLATE),),(chosen,rest))
   g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual stock outside selected transfer; remaining amount/fate unassembled.'))
   return chosen
- current=recover('fragment_cleanup',fragments,'Qiagen PCR purify each digest;pool',state=NickState('pre-existing DNA end mixture'),compound=True)
  current=select('blocking_selection',current,'Source selected1µg pooled DNA for40µl blocking reaction; untransferred pooled stock remains')
  sap=g.input('sap','Source first1µl shrimp alkaline phosphatase',K.CATALYST)
  oldoh=g.product('old_oh','DNA preparation with3-primeP class dephosphorylated',K.MOLECULAR,state=NickState('pre-existing3-primeOH substrate class; no complete conversion guarantee',carryover='phosphatase reaction products'))
@@ -112,7 +133,7 @@ def protocol_graph():
   selected=recover(prefix+'_final_cleanup',pooled,'AMPure source size selection after matched-control pooling',kind=K.LIBRARY)
   selected=select(prefix+'_loading',selected,'Selected source sequencing contribution; loading volume/concentration unassembled')
   g.sequence(selected,SequencingPlan(library=library_state,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':75,'Read 2':75},acquired_roles=('Read 1','Read 2')))
- g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+('dna','fragmentation_enzymes','fragments','fragment','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
+ g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
  return g.require_publishable()
 
 ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading')
@@ -214,7 +235,8 @@ def selftest():
   c(prefix+' actual matched-control pooling',prefix+'_matched_control' in ports(prefix+'_control_pool'),True)
   c(prefix+' kit nucleotide contribution',prefix+'_kit_nucleotides' in ports(prefix+'_kit_library'),True)
   c(prefix+' loading remainder terminal',g.terminals[prefix+'_loading_remaining'].disposition is Disposition.UNRESOLVED,True)
- c('parallel restriction scope is opaque not single mixed tube',g.steps['fragment'].kind is S.MAGIC,True)
+ c('pooling consumes the three separately cleaned digests',ports('pool_digests'),
+   ('ncii_cleanup_dna','hindiii_xhoi_cleanup_dna','sali_xbai_ndei_cleanup_dna'))
  c('no publication gate problems',g.publication_problems(),[])
  source=Source(sources_root()/HERE.parent.name/'nar_gkaa473_PMC7337925.xml.txt','Published source Methods136–150')
  if have(c,source,label='Nick-seq published source'):

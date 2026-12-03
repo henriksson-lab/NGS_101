@@ -97,7 +97,7 @@ def render() -> str:
              'in one well without intermediate purification. Figure S1E and Table S2 are '
              'unavailable in the located bundle. The exact DamID oligos, library PCR '
              'catalyst, end preparation and index cycle count remain unresolved; inferred '
-             'steps are a reconstruction, not a verified detailed protocol. The full-GATC fragment panel summarizes motifs rather than validated cleavage coordinates.'),
+             'steps are a reconstruction, not a verified detailed protocol. The junction view shows one strand and leaves reciprocal sealing and initial primer copying open.'),
         oligos(), '<h2>Reaction workflow</h2>' , protocol_graph_panels(graph, cls="long"),
         sequencing(), '</div>',
     ])

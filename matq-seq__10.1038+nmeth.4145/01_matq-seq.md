@@ -63,3 +63,25 @@ Inspected: Published supplementary protocol MOESM227 extracted text1–142 (enti
 Native graph separates three RT primer/target populations, retained RNA, source RNase digestion, variable TdT dC tail, ten-cycle second-strand extension, 24-cycle GAT27 WTA and two 20-cycle 3NGAT24 conversion blocks with their separate recoveries. Fragmentation, end repair, dA tailing, source-limited TruSeq ligation and five-cycle KAPA PCR use actual precursor states. Prior independently reviewed Online Methods end preparation and five-cycle/2×75 run scope retained, not re-read in this pass. The earlier bounded conversion label understated the two source blocks. Fig21 85×2 versus named 2×75 run discrepancy remains displayed.
 
 Deferred: Full adapter/index family and ligation geometry; complete WTA/conversion molecular geometry; cached defining main article not re-read this pass; acquired index-cycle assignment. This capped pass does not establish publication-wide absence or complete molecular proof.
+
+## Checked amplification windows
+
+The published supplementary MATQ-seq protocol (MOESM227, steps 5–8 and
+ordered oligos, text lines 54–140) establishes the dC-tail and primer
+sequences. The defining article's Fig. 1a identifies the six-base
+amplicon UMI at second-strand synthesis. Its Online Methods, “Reverse
+transcription and second-strand synthesis” and “PCR amplification and
+purification,” describe the same transitions. The representative model
+uses one oligo(dT)-primed class whose second strand copies the full RT
+handle. GAT27 then binds that 27-base site. A second copy uses the same
+primer's 21-base 3′ end at the copied GAT21 site, leaving a six-base
+5′ tail. The derived duplex carries the UMI and supports two complete
+GAT27 sites. The conversion view aligns the common 24-base 3′ region of
+3NGAT24 at both ends of that duplex. Its 5′ degenerate bases, final
+conversion ends, tail length, and other priming outcomes remain unassigned.
+
+The defining Online Methods list eight WTA tubes and 60 °C annealing.
+Supplementary step 7 lists four WTA tubes and 62 °C annealing. The model
+follows the supplementary WTA-to-conversion path and shows both source
+statements on the page. It makes no assignment of these variants to
+individual experiments.

@@ -96,3 +96,21 @@ physically removed because they lack intended ends. Source NextSeq30/99/8/30
 remains selected; NovaSeq50/99/8/50 stays a separate run. Compatible Nextera
 sequencing-primer landing is inferred from source arms, while acquisition is
 source-positive. No new source-absence or review-status conclusion.
+
+## Checked cDNA and indexing primer sites
+
+The published STAR Methods (PMC7669735 JATS lines 241, 245 and 249)
+and Supplementary Table S1 (bulk oligos and Ad1 sheet, A1 example) give
+the cDNA and indexed-library primers. The first cDNA copy follows the
+RNA PCR primer at the inferred TSO-derived site. P7 then binds the newly
+copied round-3 end. The derived representative duplex supplies both
+sites through the five-cycle block and the separate analytical and
+production aliquots. RNA and other classes are carried in the same
+preparation.
+
+Each final-library PCR has a reported 72 °C hold. The model interprets
+this as gap fill and shows the selected filled class derived from the
+transferred Read1 oligo and the printed ligated barcode-bearing end.
+It checks both inward primer sites and shows the 5′ Ad1 tail using the
+published A1 example. Actual sample index assignment, insert sequences
+and other preparation classes remain variable.

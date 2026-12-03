@@ -1,8 +1,9 @@
 """MATQ-seq source-owned mixed priming, tailing, conversion and library graph."""
 from chemdraw import Construct,Scene,Segment,oligo,revcomp,feature
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal,SourceDiscrepancy,SourceClaim
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule,role
 import seqprimers as sp
 from endprep import repair_and_dA_tail,dA_tailed_scene
@@ -11,14 +12,31 @@ GAT27 = "GTGAGTGATGGTTGAGGATGTGTGGAG"
 GAT27_DT = GAT27 + "N" * 5 + "T" * 20
 GAT27_5N3G = GAT27 + "N" * 5 + "GGG"
 GAT27_5N3T = GAT27 + "N" * 5 + "TTT"
-GAT21_6N3G = "GATGGTTGAGGATGTGTGGAG" + "N" * 6 + "GGG"
+GAT21_HANDLE = "GATGGTTGAGGATGTGTGGAG"
+GAT21_6N3G = GAT21_HANDLE + "N" * 6 + "GGG"
 THREE_N_GAT24 = "N" * 3 + "AGTGATGGTTGAGGATGTGTGGAG"
+GAT27_PRIMER = Construct([Segment("GAT27", GAT27, "tso")], "GAT27 primer")
+SECOND_STRAND_PRIMER = Construct([
+    Segment("GAT21", GAT21_HANDLE, "tso"),
+    Segment("amplicon UMI", "N" * 6, "umi", placeholder=True,
+            feature=feature("matq_amplicon_umi", "umi", "random")),
+    Segment("terminal GGG", "GGG"),
+], "GAT21-6N3G primer")
+CONVERSION_PRIMER = Construct([
+    Segment("degenerate N3", "N" * 3, placeholder=True),
+    Segment("GAT24", THREE_N_GAT24[3:], "tso"),
+], "3NGAT24 primer pool")
 
 TITLE="MATQ-seq — multiple annealing and dC-tailing single-cell RNA-seq"
 NOTES="01_matq-seq.html"
 SOURCE='Sheng et al., Nature Methods(2017), <a href="https://doi.org/10.1038/nmeth.4145">doi:10.1038/nmeth.4145</a>; published supplementary protocol.'
 SUMMARY="Mixed oligo-dT/random RT primers repeatedly sample total RNA; variable dC tails support second-strand synthesis before GAT27 amplification and3NGAT24 conversion."
-CAVEAT="INFERRED library ends — the dC tract length and complete multi-priming product geometries are unassigned, not fixed12nt tails or annealed-primer views used as synthesized products. Native TruSeq adapter/index species remain unassigned. Prior article2×75 versus SupplementaryFig21 85×2 read statements remain distinct below."
+CAVEAT = (
+    "INFERRED — the displayed copies track one successfully extended oligo(dT)-primed class. "
+    "Transcript length, dC tail length, folding, and other outcomes of repeated priming remain unassigned. "
+    "The 3NGAT24 view checks the common 24-base footprint. "
+    "The degenerate 5′ bases and the native TruSeq adapter/index species remain unassigned."
+)
 FINAL_LIBRARY=Construct([role("TruSeq-family left end; physical species unassigned",inferred=True),role("sheared MATQ amplified cDNA"),role("TruSeq-family opposite end/index architecture unassigned",inferred=True,molecular_feature=feature("matq_sample_index","sample_index","unknown"))],name="MATQ source-limited TruSeq endpoint")
 SEQ_PRIMERS=()
 FINAL_CAPTION="INFERRED library ends — historical TruSeq endpoint roles; native primer/adapter geometry and index widths remain unassigned."
@@ -41,11 +59,9 @@ def oligos():
                                 seg("N5", "N" * 5, placeholder=True), seg("3G", "GGG")])
     yield oligo("GAT27-5N3T", [seg("GAT27", GAT27, "tso"),
                                 seg("N5", "N" * 5, placeholder=True), seg("3T", "TTT")])
-    yield oligo("GAT21-6N3G", [seg("GAT21", "GATGGTTGAGGATGTGTGGAG", "tso"),
-                                seg("N6", "N" * 6, placeholder=True), seg("3G", "GGG")])
-    yield oligo("GAT27 PCR", [seg("GAT27", GAT27, "tso")])
-    yield oligo("3NGAT24", [seg("N3", "N" * 3, placeholder=True),
-                             seg("GAT24", "AGTGATGGTTGAGGATGTGTGGAG", "tso")])
+    yield oligo("GAT21-6N3G", list(SECOND_STRAND_PRIMER))
+    yield oligo("GAT27 PCR", list(GAT27_PRIMER))
+    yield oligo("3NGAT24", list(CONVERSION_PRIMER))
 
 
 def rt_primers():
@@ -61,6 +77,22 @@ def target_copies(*,tailed=False):
         if tailed:parts.append(role("TdT dC tract; length unassigned"))
         sc.strand(key,parts,label="independent "+key+"-primed cDNA target class")
     return sc
+
+def representative_second_strand():
+    first = Construct([
+        Segment("GAT27 in RT primer", GAT27, "tso"),
+        Segment("RT primer N5", "N" * 5, placeholder=True),
+        Segment("oligo(dT)", GAT27_DT[-20:]),
+        role("RNA-derived cDNA of variable extent", inferred=True),
+        role("remaining variable dC tract", inferred=True),
+        Segment("three paired tail bases", "CCC", inferred=True),
+    ], "Representative oligo(dT)-primed cDNA with a dC tail")
+    return PrimerExtension(
+        first, SECOND_STRAND_PRIMER, 3,
+        "INFERRED — one successful copy initiated at the dC tail. The terminal GGG site "
+        "is shown. The N6 pairing and tail length remain unassigned."
+    )
+
 
 def duplex_products(label):
     sc=Scene()
@@ -84,20 +116,76 @@ def protocol_graph():
     tdt=g.input("tdt","TdT withdCTP,37°C15min,72°C15min",MaterialKind.CATALYST)
     tailed=g.product("tailed","variable dC-tailed cDNA target populations",MaterialKind.MOLECULAR,state=target_copies(tailed=True))
     g.react("tail","Add terminal dC tract; do not assign tail length",StepKind.TAILING,((cleaned,InputRole.TEMPLATE),(tdt,InputRole.CATALYST)),(tailed,))
-    secondp=g.input("second_strand_primer","GAT21-6N3G",MaterialKind.OLIGO,state=GAT21_6N3G)
-    vent=g.input("deep_vent","DeepVent exo−;10×48°C20s/72°C1min",MaterialKind.CATALYST)
-    second=g.product("duplex","second-strand extension/amplification products",MaterialKind.MOLECULAR,state=duplex_products("post-GAT21 synthesis"))
-    g.react("second_strand","GAT21-6N3G priming and second-strand synthesis",StepKind.EXTENSION,((tailed,InputRole.TEMPLATE),(secondp,InputRole.STRUCTURAL),(vent,InputRole.CATALYST)),(second,))
-    p=g.input("gat27_primer","single source GAT27 PCR primer",MaterialKind.OLIGO,state=GAT27)
-    wta=g.product("wta_product","GAT27-amplified cDNA",MaterialKind.MOLECULAR,state=duplex_products("GAT27 amplification"))
-    g.react("wta","DeepVent24-cycle GAT27 amplification",StepKind.PCR,((second,InputRole.TEMPLATE),(p,InputRole.STRUCTURAL),(vent,InputRole.CATALYST)),(wta,),geometry=PCRGeometry.unavailable(second.state,symmetric_species=True,reason="Actual post-second-strand product classes enter this single-primer amplification. Native loop/handle first-cycle geometry is unassigned."))
+    secondp = g.input("second_strand_primer", "GAT21-6N3G", MaterialKind.OLIGO,
+                      state=SECOND_STRAND_PRIMER)
+    vent = g.input("deep_vent", "Deep Vent exo− DNA polymerase", MaterialKind.CATALYST)
+    second_copy = representative_second_strand()
+    second_ref = second_copy.product("Representative completed second strand")
+    second = g.product("second_strand_product", second_ref.name, MaterialKind.MOLECULAR,
+                       state=molecule(second_ref.name, tuple(second_ref)),
+                       chemical_state=second_ref, inferred=True)
+    g.react("second_strand", "GAT21-6N3G priming and ten second-strand extension cycles",
+            StepKind.EXTENSION, ((tailed, InputRole.TEMPLATE), (secondp, InputRole.STRUCTURAL),
+                                 (vent, InputRole.CATALYST)), (second,))
+    g.annotate(DetailView(second.id, "INFERRED — GAT21-6N3G tail landing",
+                          second_copy.statement, state=second_copy.rows()))
+
+    wta_primer = g.input("gat27_primer", "Single GAT27 PCR primer", MaterialKind.OLIGO,
+                        state=GAT27_PRIMER)
+    first_wta = PrimerExtension(
+        second_ref, GAT27_PRIMER, len(GAT27),
+        "INFERRED — full GAT27 landing on the complement of the RT-primer handle."
+    )
+    daughter = first_wta.product("First GAT27 copy with a copied GAT21 site")
+    first = g.product("wta_first_copy", daughter.name, MaterialKind.MOLECULAR,
+                      state=molecule(daughter.name, tuple(daughter)),
+                      chemical_state=daughter, inferred=True)
+    g.react("copy_gat27", "INFERRED — extend GAT27 from the copied RT handle",
+            StepKind.EXTENSION, ((second, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
+                                 (vent, InputRole.CATALYST)), (first,), geometry=first_wta)
+
+    second_wta = PrimerExtension(
+        daughter, GAT27_PRIMER, len(GAT21_HANDLE),
+        "INFERRED — the same primer lands on the copied GAT21 site. The six remaining "
+        "bases at its 5′ end form a tail."
+    )
+    duplex_ref = second_wta.product("Representative duplex with two GAT27 sites")
+    duplex = g.product("duplex", duplex_ref.name, MaterialKind.MOLECULAR,
+                       state=duplex_ref, inferred=True)
+    g.react("copy_gat21", "INFERRED — extend the same GAT27 primer from the copied GAT21 site",
+            StepKind.EXTENSION, ((first, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
+                                 (vent, InputRole.CATALYST)), (duplex,), geometry=second_wta)
+    wta_geometry = PCRGeometry.symmetric(
+        duplex_ref, PCRPrimer("GAT27", GAT27, len(GAT27)),
+        statement="Both full GAT27 sites face inward in the derived duplex."
+    )
+    g.annotate(DetailView(duplex.id, "INFERRED — paired GAT27 sites in the derived duplex",
+                          wta_geometry.statement, state=wta_geometry.rows()))
+    wta = g.product("wta_product", "Representative GAT27-amplified cDNA", MaterialKind.MOLECULAR,
+                    state=duplex_ref, inferred=True)
+    g.react("wta", "Amplify the duplex class in the same 24-cycle GAT27 reaction",
+            StepKind.PCR, ((duplex, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
+                           (vent, InputRole.CATALYST)), (wta,), geometry=wta_geometry)
     column=g.input("wta_column","QiagenPCR purification",MaterialKind.SELECTION)
     cleanw=g.product("wta_clean","column-purified WTA product",MaterialKind.MOLECULAR,state=wta.state)
     cw=g.product("wta_column_waste","column flowthrough/washes",MaterialKind.WASTE)
     g.react("wta_cleanup","Purify WTA product",StepKind.CLEANUP,((wta,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(cleanw,cw),changes_molecule=False);g.discard(cw,"source column exclusion")
-    conv=g.input("gat24_primer","3NGAT24 conversion primer",MaterialKind.OLIGO,state=THREE_N_GAT24)
-    converted=g.product("converted","3NGAT24 converted duplex target population",MaterialKind.MOLECULAR,state=duplex_products("post-3NGAT24 conversion"))
-    g.react("conversion","200ng input;source conversion lists two20-cycle blocks with intervening95°C",StepKind.PCR,((cleanw,InputRole.TEMPLATE),(conv,InputRole.STRUCTURAL),(vent,InputRole.CATALYST)),(converted,),geometry=PCRGeometry.unavailable(cleanw.state,symmetric_species=True,reason="The published protocol lists a single3NGAT24 species and two20-cycle blocks; conversion-end geometry remains undeclared rather than borrowing the final sequencing library."))
+
+    conv = g.input("gat24_primer", "3NGAT24 conversion primer pool", MaterialKind.OLIGO,
+                   state=CONVERSION_PRIMER)
+    conversion_geometry = PCRGeometry.symmetric(
+        duplex_ref, PCRPrimer("3NGAT24", THREE_N_GAT24, len(THREE_N_GAT24) - 3),
+        statement="Both common 24-base 3′ footprints face inward on the WTA duplex. "
+                  "The degenerate 5′ N3 bases and the conversion product ends remain unassigned."
+    )
+    # The final PCR row marks amplicon boundaries. Only show the binding footprint here.
+    g.annotate(DetailView(cleanw.id, "INFERRED — 3NGAT24 binding windows on the WTA duplex",
+                          conversion_geometry.statement, state=conversion_geometry.rows()[:-1]))
+    converted = g.product("converted", "3NGAT24 converted duplex target population",
+                          MaterialKind.MOLECULAR, state=duplex_products("post-3NGAT24 conversion"))
+    g.react("conversion", "3NGAT24 conversion in two 20-cycle blocks with intervening denaturation",
+            StepKind.PCR, ((cleanw, InputRole.TEMPLATE), (conv, InputRole.STRUCTURAL),
+                           (vent, InputRole.CATALYST)), (converted,), geometry=conversion_geometry)
     cb=g.input("conversion_beads","1.2×AMPureXP",MaterialKind.SELECTION)
     amplified=g.product("amplified","purified converted MATQ cDNA",MaterialKind.MOLECULAR,state=converted.state)
     cwater=g.product("conversion_waste","AMPure supernatant/washes",MaterialKind.WASTE)
@@ -122,5 +210,15 @@ def protocol_graph():
     g.react("library_pcr","INFERRED ends — amplify sequencing library for5cycles",StepKind.PCR,((ligated,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual adapter-ligated fragment is the input, with historical primer/end geometry unassigned."))
     g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy("library","Source run alternatives remain unresolved",(SourceClaim("Prior defining OnlineMethods cost paragraph","NextSeq5002×75 midoutput kit"),SourceClaim("Published SupplementaryFig21","paired85×2 bases")),"Select2×75; keep85×2 as separate source claim.","Existing article/facet source review retained; Supplementary figure source inspected in this round.","Exact relation between those statements remains unassigned."))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","wta","wta_column","wta_cleanup","gat24_primer","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.annotate(SourceDiscrepancy(
+        "wta", "Published GAT27 amplification programs differ",
+        (SourceClaim("Defining Online Methods, PCR amplification and purification",
+                     "Eight PCR tubes; 60 °C annealing"),
+         SourceClaim("Supplementary MATQ-seq protocol, step 7",
+                     "Four PCR tubes; 62 °C annealing")),
+        "Use the supplementary protocol for the representative WTA-to-conversion path.",
+        "Both versions use the printed GAT27 sequence and 24 cycles.",
+        "The study-wide assignment of these program variants remains unassigned."
+    ))
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

@@ -4,8 +4,8 @@ from __future__ import annotations
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
-from pcr import PCRGeometry
-from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal)
 
 import seqprimers as sp
@@ -283,13 +283,18 @@ def protocol_graph():
     p2_product = g.product(
         "p2_product", "P2-amplified genomic products", MaterialKind.MOLECULAR,
         state=common_population())
+    p2_geometry = PCRGeometry.symmetric(
+        GDNA_AMPLICON, PCRPrimer("P2", P2, len(P2)),
+        statement="The published P2 primer faces inward at both ends of the inferred "
+                  "Ad-2/Ad-2 genomic class. The mixed aliquot also contains transcript-derived material.")
+    g.annotate(DetailView(
+        dna.id, "INFERRED — P2 sites on the representative genomic amplicon",
+        p2_geometry.statement, state=p2_geometry.rows()))
     g.react(
         "p2_pcr", "Amplify the genome aliquot with P2 (21 cycles), column clean-up", StepKind.PCR,
         ((dna, InputRole.TEMPLATE), (p2_forward, InputRole.STRUCTURAL),
          (p2_polymerase, InputRole.CATALYST)), (p2_product,),
-        geometry=PCRGeometry.unavailable(
-            dna.state,symmetric_species=True,
-            reason="The actual aliquot retains both analytes. The source gives one P2 sequence for the repeated Ad-2 handles; this representative construct does not assert a unique oriented primer pair."))
+        geometry=p2_geometry)
 
     p3 = g.input("p3_biotin", "5-prime-biotin P3 primer", MaterialKind.OLIGO,
                  state=Construct([seg("5'-biotin P3", P3)], name="5'-biotin P3"))
@@ -345,6 +350,13 @@ def protocol_graph():
         StepKind.EXTENSION,
         ((rna, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
          (second_polymerase, InputRole.CATALYST)), (t7_template,))
+    p1_copy = PrimerExtension(
+        CDNA_AMPLICON, p1.state, len(P1),
+        "The printed P1 footprint crosses the inferred Ad-1x spacer and T7 promoter. "
+        "This view selects the transcript-derived strand from the mixed RNA aliquot.")
+    g.annotate(DetailView(
+        rna.id, "INFERRED — P1 landing on the Ad-1x-bearing strand",
+        p1_copy.statement, state=p1_copy.rows()))
     t7_polymerase = g.input("t7_polymerase", "T7 RNA polymerase",
                             MaterialKind.CATALYST)
     arna = g.product("arna", "cell-barcoded antisense RNA copies",

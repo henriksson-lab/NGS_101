@@ -5,8 +5,8 @@ ROOT=Path(__file__).resolve().parents[2]; sys.path[:0]=[str(ROOT/'lib')]
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 TITLE='snRandom-seq — FFPE single-nucleus total RNA'
 NOTES='01_snrandom-seq.html'
@@ -99,10 +99,32 @@ def protocol_graph():
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  primers=g.input('preamp_primers','SI Table1 PCR Primer1',MaterialKind.OLIGO,state=Construct([Segment('PCR1',PCR1)]))
  reverse=g.input('preamp_reverse','SI Table1 PCR Primer2',MaterialKind.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
- amp_sc=native_duplex([Segment('PCR2-side handle',PCR2),*barcode_parts(),role('copied transcript insert'),Segment('PCR1 opposite end',revcomp(PCR1))],label='barcoded cDNA amplicon')
- amp=g.product('amplified','barcoded cDNA PCR product',MaterialKind.MOLECULAR,state=amp_sc)
- other=g.product('nonamplified','nonamplified RNA/genomic DNA; partition unassigned',MaterialKind.MOLECULAR)
- g.react('preamp','Amplify purified product with Primer1/2; cycle count unassigned',StepKind.PCR,((purified,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(extension,InputRole.CATALYST)),(amp,other),geometry=PCRGeometry.unavailable(purified.state,reason='Actual recovered barcoding mixture; complete first-copy strand and release geometry unassigned.'))
+ representative = Construct([
+     Segment('bead-side PCR2 handle', PCR2), *barcode_parts(),
+     role('RNA-derived copied insert'), Segment('copy of representative RT handle', revcomp(RT_HANDLE)),
+ ], name='Representative bead-extended cDNA window')
+ first = PrimerExtension(representative, primers.state, len(PCR1),
+                         'PCR1 binds the copied RT handle.')
+ second = PrimerExtension(first.product(), reverse.state, len(PCR2),
+                          'PCR2 binds the complementary bead handle made by PCR1.')
+ duplex = second.product('Representative preamplification duplex')
+ geometry = PCRGeometry.exact(
+     duplex, PCRPrimer('PCR2', PCR2), PCRPrimer('PCR1', PCR1),
+     statement='Both primers face inward on the derived duplex from the selected cDNA class.')
+ for anchor, title, copying in (
+     (purified.id, 'PCR1 on copied RT handle', first),
+     (purified.id, 'PCR2 on the newly copied bead handle', second),
+ ):
+     g.annotate(DetailView(anchor, 'INFERRED — '+title, copying.statement, state=copying.rows()))
+ g.annotate(DetailView(purified.id, 'INFERRED — paired PCR1 and PCR2 sites',
+                       geometry.statement, state=geometry.rows()))
+ amp_sc = native_duplex(list(duplex), label='representative barcoded cDNA amplicon')
+ amp = g.product('amplified','barcoded cDNA PCR product',MaterialKind.MOLECULAR,state=amp_sc,
+                 chemical_state=duplex)
+ other = g.product('nonamplified','nonamplified RNA/genomic DNA; partition unassigned',MaterialKind.MOLECULAR)
+ g.react('preamp','Amplify purified product with Primer1/2; cycle count unassigned',StepKind.PCR,
+         ((purified,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
+          (extension,InputRole.CATALYST)),(amp,other),geometry=geometry)
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,reason='Non-amplification or cleanup does not establish a genomic DNA/RNA discard fraction.'))
  clean=g.product('clean_amp','AMPure-purified cDNA amplicons',MaterialKind.MOLECULAR,state=amp_sc)
  waste=g.product('clean_amplicon_waste','post-PCR AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)

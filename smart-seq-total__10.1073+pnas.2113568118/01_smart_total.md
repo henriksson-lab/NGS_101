@@ -40,3 +40,15 @@ Main Introduction53 explicitly says inspired by Smart-seq2ref19; Results57 cites
 🟡 Original required unreviewed_remaining_preparation remains uncovered: version-specific capping, cDNA/PCR/index branches, DASH and acquired read geometry. Actual selected v2 direct-index producer/physical finishing is extended, but occupied capping and acquired primer geometry remain unassembled and the published custom Read1 values differ. Loading is not coverage for unresolved acquired geometry.
 
 The module retains a source-qualified private producer graph and a page renderer, but its normal publication gate remains false. The page is not promoted or generated as a valid public schematic. This is an unresolved model/source-coverage obligation, not a confirmed absence claim. No additional originals or vendor recipes were acquired in this implementation pass.
+
+## v2 amplification precursor
+
+In the v2 route, the two cDNA Amp primers in Supplementary Table S2 (p. 37)
+have checked sites on successive copies from a representative switched
+strand. The forward primer lands on the copied TSO region. Its copy
+exposes the oligo-dT-derived site for the reverse primer. The resulting
+duplex retains the constrained UMI and carries through cleanup and the
+per-well dilution and aliquot steps. A checked 27-base 3′ landing places
+IndexAmp on that carried reference. The other index primers, full indexed
+product and acquired sequencing geometry remain open. The selected duplex
+represents one molecular geometry in the v2 well collection.

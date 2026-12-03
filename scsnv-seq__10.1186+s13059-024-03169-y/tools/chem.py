@@ -4,7 +4,7 @@ from protocol_model import role
 import seqprimers as sp
 import illumina as il
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
 TITLE = "scSNV-seq — genotype-linked single-cell transcriptomes"
 NOTES = "01_scsnv-seq.html"
@@ -15,8 +15,8 @@ CAVEAT = ("Supplementary Table S2 prints the vector-construction primers, both c
           "amplicon panel and the integrated pKLV2 region (guide 19N, scaffold, iBAR 6N, "
           "PuroR 5′ UTR barcode 12N). Those sequences are exact below, and both spike-in "
           "RT arms are checked against that vector sequence. INFERRED: the paired "
-          "commercial 10x 5′ HT strand assembly and reverse nested primer, and the Mission "
-          "Bio Tapestri native endpoint. Cell-barcode/UMI widths, native index geometry and acquired cycles remain unassigned here. Genotyping uses separately sampled expanded cells, with clone linkage computational through vector barcodes. Sequencing was on a "
+          "commercial 10x 5′ HT strand assembly, local forward-primer sites, and the Mission "
+          "Bio Tapestri native endpoint. The reverse primer remains unassigned. Cell-barcode/UMI widths, native index geometry and acquired cycles remain unassigned here. Genotyping uses separately sampled expanded cells, with clone linkage computational through vector barcodes. Sequencing was on a "
           "NovaSeq 6000; study read allocation remains unassigned in this capped model.")
 
 ULTRAMER_5UTR = "CTTGTCTCGCTCCGGGGAACGCTCGGAAACTCCCGGCCGCCGCCACCCGCGTCTGTTCTGTTACACAAGGGAAGAAAAGCCGCTGCCGCACTCCGAGTGT"
@@ -97,6 +97,26 @@ def oligos():
         f"<b>Kosuke_Guide_i5longFwd / Puro_i5longFwd</b> — 5′-{I5_LONG}-3′",
     )
 
+def nested_forward_oligo(label):
+    return Construct([
+        Segment("P5 tail", il.P5),
+        Segment("N10 index", "N" * I5_INDEX_NT, "cbc", placeholder=True, feature=SAMPLE),
+        Segment("nested primer 3′ arm", NESTED_FWD.sequence[-NESTED_FWD.anneal_nt:]),
+    ], name=label)
+
+
+def nested_forward_footprint(oligo):
+    """Show only the complementary window implied by the published primer."""
+    primer_tip = oligo.segments[-1]
+    site = Segment("inferred complementary window", revcomp(primer_tip.top), inferred=True)
+    view = Scene()
+    view.strand("template window", [site], label="Conditional local template window")
+    view.anneal("nested forward primer", oligo.segments, to="template window",
+                pair=(primer_tip.name, site.name), above=True)
+    view.arrow("nested forward primer", "3′ extension")
+    return view
+
+
 def population(*,copied=False,amplified=False,bead=False):
  sc=Scene()
  sc.strand("gDNA",[role("genomic DNA; separate polymer")],label="retained DNA; no Tapestri routing from Chromium droplets")
@@ -153,11 +173,15 @@ def protocol_graph():
   enzyme=g.input(key+"_polymerase","nested enrichment PCR polymerase; identity unassigned",MaterialKind.CATALYST)
   first=g.product(key+"_first","first enrichment products within mixed aliquot",MaterialKind.MOLECULAR,state=template.state)
   g.react(key+"_first_pcr","First "+key+" enrichment stage implied by source nested PCR",StepKind.PCR,((template,InputRole.TEMPLATE),(first_f,InputRole.STRUCTURAL),(first_r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(first,),geometry=PCRGeometry.unavailable(template.state,reason="Mixed small-fraction precursor; first-round primer species, cycle counts and native products remain unassigned."))
-  nested=g.input(key+"_nested_forward","TableS2 shared N10 i5long nested forward",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),Segment("N10index","N"*10,"cbc",placeholder=True,feature=SAMPLE),Segment("nested3′arm",il.TRUSEQ_READ1)],name=key+" nested forward"))
+  nested=g.input(key+"_nested_forward","TableS2 shared N10 i5long nested forward",MaterialKind.OLIGO,state=nested_forward_oligo(key+" nested forward"))
+  g.annotate(DetailView(first.id, "INFERRED — nested forward-primer footprint",
+                       "The printed 3′ arm defines the local sequence that would accept this primer. "
+                       "The 5′ tail carries the index. The intervening native structure and opposite "
+                       "primer site remain unassigned.", state=nested_forward_footprint(nested.state)))
   reverse=g.input(key+"_nested_reverse","native nested opposite primer; selected strand unassigned",MaterialKind.OLIGO)
   lib=g.product(key+"_library","conditional source-target nested endpoint",MaterialKind.LIBRARY,state=endpoint)
   other=g.product(key+"_residual","co-carried other transcripts/DNA and non-target PCR products",MaterialKind.MOLECULAR,state=first.state)
-  g.react(key+"_nested_pcr","Nested "+key+" PCR using printed i5long forward primer",StepKind.PCR,((first,InputRole.TEMPLATE),(nested,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(lib,other),geometry=PCRGeometry.unavailable(first.state,reason="Actual first-enrichment mixture; reverse primer/native assembly unassigned. Final reference is not a PCR input."))
+  g.react(key+"_nested_pcr","Nested "+key+" PCR using printed i5long forward primer",StepKind.PCR,((first,InputRole.TEMPLATE),(nested,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(lib,other),geometry=PCRGeometry.unavailable(first.state,reason="Actual first-enrichment mixture. The inferred forward footprint is shown separately; its position in a native strand and the reverse site are unassigned."))
   g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Nested primer selectivity is not physical modality purification; native off-target/RNA/DNA recovery remains unassigned."))
   g.sequence(lib,SequencingPlan(library=endpoint,limitation="NovaSeq6000; native acquired reads/index cycles and primer landing unassigned."))
  dna_kit=g.input("tapestri_kit","Tapestri native custom amplicon workflow; TableS2 JAK1 and vector target panel",MaterialKind.CONDITION)

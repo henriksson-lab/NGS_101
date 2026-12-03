@@ -101,3 +101,19 @@ post-GEM recovery stage before3′cDNA amplification. It carries the actual mixe
 RT material through without borrowing CG338 RecoveryAgent/oil/Dynabeads operations.
 The Multiome spatial endpoint retains structuredI5/I7 identifier meanings on
 unknown native indexing-end roles, without assigning their positions or widths.
+
+## 3′ recovery and GEX ligation audit
+
+The published Supplementary Methods §1.5 use CG000317 Rev C for the TAGS
+and SLAC 3′ experiments. The guide's §2.1, pp. 37–38, separates Recovery
+Agent/oil removal from SILANE bead recovery before cDNA amplification.
+CG000317 Rev C §§3.1–3.6 support the GEX path from cDNA size selection
+through end preparation, adaptor ligation, cleanup and index PCR. The
+spatial-tag supernatant follows its separate preparation.
+
+CG000317 Rev C Appendix p. 72 prints both PN-2000094 strands and diagrams
+the joined product. The independently cited Multiome guide, CG000338
+Rev F §7.3, identifies the same catalogue part. The page shows the
+representative GEX dA/dT landing and both local bonds on each applicable
+path. The distal fragment end, actual 5′ modifications and the historical
+primer identities and landing coordinates remain unassigned.
