@@ -1,12 +1,12 @@
 # Molecular transition fallback audit
 
-Status: 779 distinct catalogue protocols have a recorded pass. The last CI-verified
+Status: 799 distinct catalogue protocols have a recorded pass. The last CI-verified
 checkpoint was 740, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 60 still need a recorded pass.
-These include 33 notes, 7 documented protocols, 20 constructs.
+TSV header once. Of 839 catalogue entries, 40 still need a recorded pass.
+These include 33 notes and 7 constructs.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -958,3 +958,7 @@ Checkpoint 760 includes the publication repair for the Zhang et al. SLiCE exampl
 The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-760.tsv) counts geometry limitations per reaction. Reusing the same geometry object in multiple reactions must not collapse their count. When comparing page warnings, build each protocol in its own process and verify the resulting page title, since some legacy wrappers import a local module named `chem`.
 
 Checkpoint 780 records the CATCH Nanopore workflow warning, the reaction-level geometry count fix, and local publication dispositions. Partial presentation passes retain their source and molecular follow-up in the ledger.
+
+For the next batch, inspect the seven unreviewed documented graphs with no unavailable or regional geometry declarations. Check for explicit unresolved transitions, material fates and readout limits before treating the absence of these constructors as meaningful. Continue notes-only source dispositions independently.
+
+Checkpoint 800 records separate audit evidence for construct endpoints and unresolved material fates. A valid construct endpoint and visible sequence establish publication eligibility. Source review and unresolved transitions remain open where the ledger says so.
