@@ -6,7 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments
 from restriction import Digest, MBOI
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -25,7 +26,7 @@ WORKFLOW = ContactWorkflow("in situ Hi-C", MBOI, "bulk nuclei", "biotin-fill",
                            "PCR", capture=True)
 TITLE = "in situ Hi-C — MboI proximity ligation in intact nuclei"
 CITATION = 'Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'
-LIBRARY_CAVEAT = "Rao et al. name an indexed Illumina adapter but do not identify its kit generation or print its ligation geometry."
+LIBRARY_CAVEAT = "Rao et al. specify ligation of an indexed Illumina adapter to an on-bead dA-tailed insert. The compatible 3′ dT donor end is inferred; the exact indexed oligos and kit generation remain unresolved."
 SEQUENCING_UNAVAILABLE = "The source does not print or identify the sequencing-primer set."
 REQUIRED_ROLES = ("Read 1", "Read 2")
 
@@ -117,6 +118,36 @@ def sheared_insert() -> Construct:
         seg("locus B read end", "X" * 28, placeholder=True),
     ], name="biotin-selected Hi-C insert")
 
+
+def tailed_insert_scene() -> Scene:
+    return dA_tailed_scene(EndPreparedDuplex(
+        sheared_insert(), five_prime_phosphate=True, three_prime_overhang="A"),
+        label="Bead-bound contact DNA, dA-tailed")
+
+
+def indexed_adapter_geometry():
+    return reported_adapter_end(
+        "indexed Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(tailed_insert_scene(),), inferred=True,
+        statement="INFERRED — Rao Extended Experimental Procedures I.a.1 steps 48–55 "
+                  "and the 2007 Illumina guide Fig. 2 and pp. 11–12 describe dA-tailing "
+                  "before adapter ligation. The compatible donor 3′ dT is inferred.",
+    )
+
+
+def ligated_insert_scene() -> Scene:
+    left = role("unresolved 5′ adapter arm", inferred=True)
+    donor_end = seg("inferred adapter-derived dT", "T", inferred=True)
+    tail = seg("insert-derived dA", "A", inferred=True)
+    right = role("unresolved 3′ adapter arm", inferred=True)
+    parts = [left, donor_end, *sheared_insert(), tail, right]
+    scene = Scene.duplex(parts, label="Bead-bound ligated contact DNA; local inferred junctions",
+                         unpaired=(left.name + "'", right.name + "'"))
+    for strand, suffix in (("top", ""), ("bottom", "'")):
+        scene.junction(strand, donor_end.name + suffix, "locus A read end" + suffix,
+                       "inferred adapter junction")
+        scene.junction(strand, tail.name + suffix, right.name + suffix, "inferred adapter junction")
+    return scene
 
 def final_library() -> Construct:
     """Indexed Illumina library; the protocol does not disclose adapter bases."""
@@ -211,17 +242,17 @@ def protocol_graph() -> ProtocolGraph:
     exo_minus = g.input("klenow_exo_minus", "Klenow exo minus (NEB M0212) with dATP",
                         MaterialKind.CATALYST)
     tailed = g.product("tailed", "bead-bound 3′-dA-tailed fragments",
-                       MaterialKind.MOLECULAR, state=sheared_insert())
+                       MaterialKind.MOLECULAR, state=tailed_insert_scene())
     g.react("da_tail", "Add 3′ dA on beads", StepKind.TAILING,
             ((repaired, InputRole.TEMPLATE), (exo_minus, InputRole.CATALYST)), (tailed,))
     adapter_ligase = g.input("adapter_ligase", "NEB Quick ligase (M2200), 15 min", MaterialKind.CATALYST)
     ligated = g.product("ligated", "adapter-ligated contact DNA",
-                        MaterialKind.MOLECULAR, state=sheared_insert())
-    g.react("adapter_ligation", "Ligate an Illumina indexed adapter on beads",
+                        MaterialKind.MOLECULAR, state=ligated_insert_scene(), inferred=True)
+    g.react("adapter_ligation", "INFERRED — ligate an Illumina indexed adapter on beads",
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (adapter_ligase, InputRole.CATALYST)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable(LIBRARY_CAVEAT))
+            geometry=indexed_adapter_geometry())
     forward = g.input("pcr_forward", "Illumina PCR forward primer", MaterialKind.OLIGO,
                       inferred=True, source=SEQUENCING_UNAVAILABLE)
     reverse = g.input("pcr_reverse", "Illumina PCR reverse primer", MaterialKind.OLIGO,

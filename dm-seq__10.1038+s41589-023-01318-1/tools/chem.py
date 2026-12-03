@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -75,6 +76,33 @@ class ModifiedDNA:
 def copy_primer():
     sc=Scene();sc.strand('copy_primer',[Segment('v2',COPY_BODY,note='EveryCexplicitlywritten/5mC/inpublishedTable1; DNAprimer, notnativegenomicmethylation')]);return sc
 
+PAGE_FILE = "dm-seq.html"
+
+
+def copied_strand_preview():
+    primer = copy_primer().strands["copy_primer"].segs[0]
+    copied = Segment("Copied genomic sequence", "X" * 30, placeholder=True,
+                     note="Synthetic 5mC at incorporated cytosines")
+    state = Scene()
+    state.strand("copy", [primer, copied], label="New copy from published v2 primer")
+    state.junction("copy", primer.name, copied.name, "Inferred extension boundary")
+    state.strand("originals", [Segment("original DNA", "[independent original DNA]",
+                                       placeholder=True)], label="Original strand classes")
+    return state
+
+
+def render_page():
+    title = "DM-Seq — private optimized GBM preview"
+    return "\n".join((
+        head(title), '<main class="wrap">', f"<h1>{title}</h1>",
+        '<p><a href="01_dm_seq.html">Research notes</a></p>',
+        info("The new copy retains the published methylated v2 primer. The joined "
+             "genomic sequence, ligated adapter geometry and final PCR remain unresolved."),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "load_selected")),
+        "</main>",
+    ))
+
+
 def graph_for_branch(branch='optimized_gbm'):
     if branch not in {'optimized_gbm','si_commercial'}:raise ValueError('sourceoptimizedGBMorSIcommercialalternativebranchrequired')
     g=ProtocolGraph('DM-Seq — '+branch,authority=SOURCE,representation='published_instance')
@@ -91,8 +119,8 @@ def graph_for_branch(branch='optimized_gbm'):
     x=qc(g,'ligated_qubit',x,'SourceanalyticalQubitofligatedDNA')
     used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',K.MOLECULAR);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',K.MOLECULAR);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))
     copynts=tuple(g.input('copy_'+name.lower(),'Actual source '+name+' contribution,1mM individual final concentration; no stock-packaging inference',K.MOLECULAR) for name in ('dATP','dGTP','dTTP','dmCTP'))
-    primer=g.input('copy_primer','Publishedfullymethylatedcopyprimer(v2)',K.OLIGO,state=copy_primer(),chemical_state=ModifiedDNA(COPY_BODY,tuple((i,'5mC') for i,b in enumerate(COPY_BODY) if b=='C')));cat=g.input('bst','Actual source Bst largefragment8U contribution; not unoptimized Klenow',K.CATALYST);y=g.product('copied','OriginalDNAplusselectedmethylatedBstcopy-strands retainingactualv2primer andpossibleuncopied/displacedDNA/enzymes; sequencecopydoesnotpreservenativemethylation',K.MOLECULAR)
-    g.react('copy','Sourcecopyprimeranneal thenBst65°C30min; notunoptimizedKlenow/v1',S.EXTENSION,((used,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST))+tuple((n,R.STRUCTURAL) for n in copynts),(y,))
+    primer=g.input('copy_primer','Publishedfullymethylatedcopyprimer(v2)',K.OLIGO,state=copy_primer(),chemical_state=ModifiedDNA(COPY_BODY,tuple((i,'5mC') for i,b in enumerate(COPY_BODY) if b=='C')));cat=g.input('bst','Actual source Bst largefragment8U contribution; not unoptimized Klenow',K.CATALYST);y=g.product('copied','OriginalDNAplusselectedmethylatedBstcopy-strands retainingactualv2primer andpossibleuncopied/displacedDNA/enzymes; sequencecopydoesnotpreservenativemethylation',K.MOLECULAR,state=copied_strand_preview(),inferred=True)
+    g.react('copy','INFERRED — retain the v2 primer in the Bst copy after annealing and Bst extension at 65 °C for 30 min',S.EXTENSION,((used,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST))+tuple((n,R.STRUCTURAL) for n in copynts),(y,))
     gt=g.input('glucosylate_gt','Actual source T4betaGT10U contribution',K.CATALYST)
     sugar=g.input('glucosylate_sugar','Actual source UDPglucose40uM contribution',K.MOLECULAR)
     x=op(g,'glucosylate',y,'SourcebetaGT/UDPglucose37°C1hprotectoriginal5hmC',S.CHEMICAL_CONVERSION,reagent='Source37C1h programme and buffer conditions',product='Selected5hmC→5gmCDNA withsyntheticmCcopy/originalbiologicalmCandothercytosines/remnantsretained',extra_inputs=((gt,R.CATALYST),(sugar,R.STRUCTURAL)))

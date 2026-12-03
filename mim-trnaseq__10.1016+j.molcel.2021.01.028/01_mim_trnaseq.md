@@ -55,3 +55,8 @@ Inspected: Published PMC8062790 JATS Results84/92, STAR Methods382–410 and pre
 Selected primer-dependent low-salt 42°C/16h I1 branch is explicit, with I2–I4 and alternative TS/high-salt/short-RT/charging branches separate. Native graph includes adapter preadenylation, physical terminal ddC, source ligation/PAGE, RT and persistent RNA until NaOH hydrolysis, actual spacer-containing ss-cDNA and ss-circle, one-fifth circle aliquot and actual-circle PCR input. Non-nucleotide iSp18 remains physical; the blocked adapter suffix beyond the RT-binding site is not automatically copied into cDNA. Full circle-PCR molecular proof is unresolved; final candidate roles do not become the initial template. Narrow adapter source-guard exemption documents scraper omission of terminal C in /ddC/, independently covered by the complete modified-oligo regression.
 
 Deferred: Full ss-circle amplification geometry, complete internal final construct, acquired read/index cycle mask beyond reported total150 cycles; MethodsS1 not newly re-read and no vendor recipe borrowed. This capped pass does not establish publication-wide absence or complete molecular proof.
+
+
+## First library PCR copy
+
+The original Table S4 forward primer's 21-base 3′ region pairs to the RT-left handle. Starting at that site, the polymerase can copy across the native circular closure through tRNA-derived sequence to the RT-right handle. The diagram shows the uninterrupted DNA tract up to the iSp18 boundary and derives a representative first copy containing the reverse-primer site. It leaves original circle carryover, termination at the spacer and later paired amplification unresolved. The first copy and later amplification use one primer addition and the article's source PCR program.

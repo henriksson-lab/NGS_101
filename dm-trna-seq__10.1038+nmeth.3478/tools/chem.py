@@ -4,7 +4,7 @@ from __future__ import annotations
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry
 import illumina as il
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import closed_circle, molecule, role
 
@@ -54,6 +54,17 @@ def dna_parts():
             Segment('source-specified initiating T', 'T'),
             role('tRNA-derived cDNA beyond initiating T'))
 
+def circle_copy_reference():
+    """Unroll one traverse of the minimal circle without an opening reaction."""
+    landing = Segment('Forward primer landing on circular DNA', revcomp(FORWARD_ANNEAL),
+                      inferred=True)
+    opposite = Segment('Reverse-primer region in circular DNA', REVERSE_ANNEAL, inferred=True)
+    starter, *extended = dna_parts()
+    if landing.top + opposite.top != starter.top:
+        raise ValueError('The two priming regions must partition the source-derived circle core.')
+    return Construct([opposite, *extended, landing], name='INFERRED — one circular traverse')
+
+
 def starter_scene(*, extended=False):
     sc = Scene()
     sc.strand('rna', [DM_TEMPLATE], label='blocked RNA starter', mod3='/3SpC3/')
@@ -97,25 +108,49 @@ def protocol_graph():
                 ((intermediate, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (cdna, rna_waste))
     graph.discard(rna_waste, 'RNA is hydrolyzed before cDNA gel purification and circularization.')
     circligase = graph.input('circligase', 'CircLigase II (Epicentre)', MaterialKind.CATALYST)
-    circle_construct = Construct(dna_parts(), name='minimal single-stranded cDNA')
+    circle_reference = circle_copy_reference()
     circle = graph.product('circular_cdna', 'circular single-stranded cDNA', MaterialKind.MOLECULAR,
-                            state=closed_circle('INFERRED — minimal cDNA circle', dna_parts()))
+                            state=closed_circle('INFERRED — minimal cDNA circle', dna_parts()),
+                            chemical_state=circle_reference)
     graph.react('circularize', 'INFERRED — minimal assembly; CircLigase II circularization (60°C, 5 h)',
                 StepKind.CIRCULARIZATION,
                 ((cdna, InputRole.TEMPLATE), (circligase, InputRole.CATALYST)), (circle,),
                 geometry=CircularizationGeometry.known('single-strand intramolecular ligation',
                     statement='The 2015 Methods circularize purified single-stranded cDNA with CircLigase II.'))
-    forward = graph.input('pcr_forward', 'source multiplex PCR primer', MaterialKind.OLIGO,
-                           state=molecule('multiplex PCR primer', (DM_FORWARD,)))
+    forward_body = Construct([DM_FORWARD], name='Published multiplex PCR primer')
+    forward = graph.input('pcr_forward', 'source multiplex PCR primer stock', MaterialKind.OLIGO,
+                          state=forward_body)
     reverse = graph.input('pcr_reverse', 'source indexed PCR primer', MaterialKind.OLIGO,
-                           state=molecule('indexed PCR primer; selected barcode unassigned', REVERSE_PARTS))
+                          state=molecule('indexed PCR primer; selected barcode unassigned', REVERSE_PARTS))
     polymerase = graph.input('pcr_polymerase', 'Phusion-HF (Thermo Scientific)', MaterialKind.CATALYST)
+    first_forward = graph.product('first_forward', 'Multiplex primer for the first copy',
+                                  MaterialKind.OLIGO, state=forward_body)
+    remaining_forward = graph.product('remaining_forward', 'Remaining primer from the same addition',
+                                      MaterialKind.OLIGO, state=forward_body)
+    graph.react('primer_allocation', 'Account for primer contributions within the source PCR',
+                StepKind.SPLIT, ((forward, InputRole.TEMPLATE),),
+                (first_forward, remaining_forward))
+    first_copy = PrimerExtension(
+        circle_reference, forward_body, len(FORWARD_ANNEAL),
+        'INFERRED — the linear view is the copying path within one representative '
+        'traverse of the still-closed minimal circle.')
+    copy_reference = first_copy.product('INFERRED — first circle-derived DNA copy')
+    first_copy_scene = Scene()
+    first_copy_scene.strand('First DNA copy', list(copy_reference), label=copy_reference.name)
+    first_product = graph.product('first_circle_copy', 'INFERRED — first PCR copy from the circle',
+                                  MaterialKind.MOLECULAR, state=first_copy_scene,
+                                  chemical_state=copy_reference, inferred=True)
+    graph.react('first_copy', 'INFERRED — Copy across the circular junction within the source PCR',
+                StepKind.EXTENSION, ((circle, InputRole.TEMPLATE), (first_forward, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST)), (first_product,), geometry=first_copy)
     library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react('pcr', 'Amplify circular cDNA with Phusion HF (12 cycles)', StepKind.PCR,
-                ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+    graph.react('pcr', 'Complete amplification within the source 12-cycle Phusion HF program',
+                StepKind.PCR,
+                ((first_product, InputRole.TEMPLATE), (remaining_forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(circle_construct,
-                    reason='Circular-to-linear PCR extension and selected barcode are not assembled in this model.'))
+                geometry=PCRGeometry.unavailable(first_copy_scene,
+                    reason='Selected index and subsequent paired PCR product are unassigned. '
+                           'The original circular template and other copy classes can remain in the tube.'))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.steps) + tuple(graph.materials), graph.authority)
     return graph.require_publishable()

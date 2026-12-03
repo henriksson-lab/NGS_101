@@ -19,4 +19,13 @@ if have(c, grozhik):
     rt = re.findall(r"RT(\d+): /5phos/N[Nn]([acgt]{4})NNN" + M.RT_FIXED[:19] + "gatc" + M.RT_FIXED[23:], text)
     c("Grozhik 2017 RT1–RT16 barcodes", tuple(b for _, b in sorted(rt, key=lambda x: int(x[0]))), M.RT_BARCODES)
 
-build_page.render(M); c.report()
+graph = M.protocol_graph()
+donor, acceptor = graph.steps["adapter_ligation"].geometry.scenes
+c("Selected linker 5′ rApp and RNA 3′ OH are explicit",
+  (donor.strands["L3"].mod5, acceptor.strands["target"].mod3), ("rApp", "OH"))
+c("After ligation the RNA retains the ddC linker block and enters RT",
+  (graph.materials["released_rna"].state.strands["target"].mod3,
+   graph.steps["reverse_transcribe"].inputs[0].material),
+  ("ddC (inferred 2017 linker)", "released_rna"))
+build_page.render(M)
+c.report()

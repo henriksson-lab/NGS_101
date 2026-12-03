@@ -57,6 +57,39 @@ def hairpin_scene(name='1001'):
  if i<len(seq):segments.append(Segment('adapterbody'+str(i),seq[i:]))
  s=Scene();s.strand('SourcebcAd'+name,segments,mod5='P');return s
 
+PAGE_FILE = "hidef-seq.html"
+
+
+def blunt_library_candidate():
+    """Representative closed product, with the printed blunt hairpin at each end."""
+    from dumbbell import Dumbbell
+    from chemdraw import Construct
+
+    hairpin = source_hairpin()
+    insert = Construct([Segment("Native insert", "X" * 36, placeholder=True)])
+    return Dumbbell(
+        insert, hairpin.sequence, hairpin.sequence,
+        name="INFERRED — bcAd1001 blunt library",
+        insert_overhang="", adapter_overhang="",
+        left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len,
+    )
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    title = "HiDEF-seq — private blunt library preview"
+    return "\n".join((
+        head(title), '<main class="wrap">', f"<h1>{title}</h1>",
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info("The closed example uses the printed bcAd1001 hairpin at both ends. "
+             "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        "</main>",
+    ))
+
+
 def graph_for_mode(mode):
  if mode not in {'blunt','a_tailed'}:raise ValueError('Sourceblunt/nonAtailed orsourceA-tailed mode required')
  g=ProtocolGraph('HiDEF-seq — '+mode+'sourcecase',authority=SOURCE,representation='published_instance');x=g.input('genomic','SourcenativeextractedDNA500–3000ng;noPCRorcompleteDNAdamagerepairassumed',K.MOLECULAR,primary=True);x=assay(g,'input_qc',x,'SourceNanoDrop/Qubitinputdiagnosticallocations')
@@ -68,7 +101,7 @@ def graph_for_mode(mode):
  used,rest=split(g,'klenow_input',x,('Source21ulDNAaliquotto30ulKlenowreaction','ResidualpostnickDNAeluate;exactremainingamountafterQCunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source22ulelutiondoesnotallenter21ulKlenowinput.'))
  x=op(g,'klenow',used,'SourceKlenowexo-minus7.5U,NEBuffer4,37C30min;'+('ddCTP/ddGTP/ddTTP,NOdATP' if mode=='blunt' else 'dATPplusddCTP/ddGTP/ddTTP'),S.EXTENSION,'SourcenuclotidesandKlenow;damage/mismatch/nativeoriginalDNAandallpossibleproductsretained;noadversarialrepairprediction')
  x=op(g,'dilute3',x,'Sourceconcentrationcappedat10ng/ulusingpriorQubit;dilutionconditional',S.GENERIC);x=cleanup(g,'selection3',x,'Source0.75xdilutedAMPurePB,22ulTrispH8;adjustto30ulNEBuffer4/NFW')
- ad=g.input('hairpin_adapter','SourcebcAd1001blunt5phosphateadapterstock;separate95C3min/RT30minannealingbeforecontactDNA' if mode=='blunt' else 'SourcePacBioBarcodedOverhangAdapter;exactwholeoligo/endinventoryunreviewed',K.ADAPTER,state=hairpin_scene() if mode=='blunt' else None,chemical_state=source_hairpin() if mode=='blunt' else None);e=g.input('ligation_stock','SourceSMRTbellExpressTemplatePrep2.0:2.5uladapter+15ulligationmix+0.5uladditive+0.5ulenhancer,20C60min,lidoff',K.CATALYST);y=g.product('ligated','Hairpin-ligated/linear/nickedDNA/freehairpinsandligationremnants;notassumedallSMRTbells',K.MOLECULAR);g.react('adapter_ligation','Sourcehairpinadapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('HiDEFbluntadapter',kind='blunt',statement='Publishedsourceblunthairpinand5phosphateinventory;fullselectedDNAnicks/ligationgeometryunassembled.') if mode=='blunt' else AdapterLigationGeometry('unavailable','unavailable',(unknown('Wholehistoricaloverhangadapter/endgeometryunreviewed'),),'Sourcebarcodedoverhangadapterknown;exactgeometrynotassembled.'))
+ ad=g.input('hairpin_adapter','SourcebcAd1001blunt5phosphateadapterstock;separate95C3min/RT30minannealingbeforecontactDNA' if mode=='blunt' else 'SourcePacBioBarcodedOverhangAdapter;exactwholeoligo/endinventoryunreviewed',K.ADAPTER,state=hairpin_scene() if mode=='blunt' else None,chemical_state=source_hairpin() if mode=='blunt' else None);e=g.input('ligation_stock','SourceSMRTbellExpressTemplatePrep2.0:2.5uladapter+15ulligationmix+0.5uladditive+0.5ulenhancer,20C60min,lidoff',K.CATALYST);y=g.product('ligated','Hairpin-ligated/linear/nickedDNA/freehairpinsandligationremnants;notassumedallSMRTbells',K.MOLECULAR,state=blunt_library_candidate() if mode=='blunt' else None,inferred=mode=='blunt');g.react('adapter_ligation','Sourcehairpinadapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('HiDEFbluntadapter',kind='blunt',statement='Publishedsourceblunthairpinand5phosphateinventory;fullselectedDNAnicks/ligationgeometryunassembled.') if mode=='blunt' else AdapterLigationGeometry('unavailable','unavailable',(unknown('Wholehistoricaloverhangadapter/endgeometryunreviewed'),),'Sourcebarcodedoverhangadapterknown;exactgeometrynotassembled.'))
  x=op(g,'nuclease_cleanup',y,'Immediatelyadd4ulSMRTbellEnzymeCleanUp1.0A/B/C/Dmix,37C60min;physicaldigestionofunsealed/nickedclasses',S.DIGESTION,'SourcePacBioEnzymesA2ul/B0.5ul/C0.5ul/D1ul;actualenzymeidentities/endproductsunreviewed')
  x=cleanup(g,'selection4',x,'Source1.2xdilutedAMPurePB,24ulTrispH8elution')
  if mode=='blunt':x=cleanup(g,'blunt_dimer_cleanup',x,'Additionalsource1.1xdilutedAMPurePBremovesresidualadapterdimers')

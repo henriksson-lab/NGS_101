@@ -32,3 +32,23 @@ The page covers the targeted receptor branch: re-amplification, double capture, 
 One original was re-read: the published2019 Methods and demultiplexing sections. The graph begins with the explicitly source-amplified Chromium3′v2 full-length cDNA pool, retaining the upstream commercial RT/amplification boundary. The expression and targeted-capture aliquots carry the same transcriptome mixture. R1/TSO primers remain in the local source-owned module; their ends and source16nt barcode/10nt UMI lineage remain explicit. PCR geometries receive the actual incoming amplified or capture-bound material. Capture-bound DNA, probe and background rows are separate; wash transfer is physical but does not assert pure receptor recovery. BaselineLSK108 native joining stays unassigned; the one LSK3081D2 sample analysed as1D is retained as a separate historical alternative. Source NextSeq500150bps paired-end wording is positive but does not assign an exact per-read/index mask here: the read table leaves cycles unassigned rather than inventing150/150. Linked historical SeqCap/ONT/vendor recipes were not followed within this capped pass, and no publication-wide absence is concluded.
 
 The local curator-written review target tuple is independent of graph contents. This capped pass does not complete the missing-information audit and accepts no source-absence claim.
+
+## Bounded baseline SQK-LSK108 ligation review — 2026-12-03
+
+The published Nanopore Methods and Supplementary Table 8 identify
+SQK-LSK108 as the baseline and LSK308 as a distinct sample alternative.
+The historical ONT same-kit non-barcoded guide
+CDE_9001_v108_revV_18Oct2016 (last updated 23 October 2017) documents
+end repair and dA-tailing for an input that can be cDNA, cleanup before
+AMX1D ligation, and AMPure/ABB recovery after ligation. These selected
+kit operations support an inferred representative 3′ dA-cDNA and
+compatible 3′ dT donor end. The model shows one local ligation orientation
+and the actual carried RAGE cell barcode and UMI. It leaves the opposite
+junction, whole motor adapter and exact study revision unresolved.
+[Published RAGE-Seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC6635368/)
+[Historical ONT SQK-LSK108 original](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf)
+
+The source does not establish exact per-sample kit conditions. The
+vendor control's input-specific handling does not enter the model.
+The LSK308 branch and linked SeqCap and 10x protocol scopes remain open.
+No public reads were sampled.

@@ -47,6 +47,11 @@ so both PCR ends carry the same attachment tag.
 1. 🟢 10 ng poly(A)+ RNA or 500 ng total RNA + CRTA + Annealing Buffer, 60 °C 5 min,
    then 5 min at room temperature (lines 642–687).
 2. 🟢 T3 DNA Ligase in StickTogether buffer with RNaseOUT, 10 min RT.
+   🟡 The published RTP pairs to the retained CRTA's 3′ region. Extension through
+   the CRTA and into RNA places the retained CRTA's 5′ end at the RNA poly(A)
+   3′ end and the opposite strand's poly(T) at its own 3′ end. The alignment
+   illustrates the tail pairing with a symbolic span. The exact bottom-strand
+   stem footprint, tail length and modification pattern remain open.
 3. 🟢 Lambda Exonuclease + USER, 37 °C 5 min: “digest the bottom strand of the ligated
    CRTA so that the RT Primer (RTP) can bind” (line 747). 🟡 That implies a uracil-
    containing, 5′-phosphorylated bottom strand; neither is printed.
@@ -81,7 +86,8 @@ pre-March-2026 SQK-PCS114 revisions if a dataset used them. No absence claim is 
 Native graph migration (2026-10-18): the incoming RT mixture is explicit RNA,
 CRTA, inferred first-strand cDNA and SSPII populations. SSPII terminal mGmGmG
 means three physical 2′O-methyl RNA guanosines; copied DNA is a separate molecular
-class. Native CRTA ligation/hybrid and second-strand geometry remain unassigned.
+class. The 2026-12-03 junction audit adds the inferred ligation and overhang polarity.
+The full native CRTA duplex and second-strand geometry remain unassigned.
 The exact cPRM landing calculation is a derived duplex reference, never the graph's
 incoming PCR substrate. Each of four 5 µl aliquots has its own PCR and ExoI reaction;
 the 2.5 µl unallocated RT remainder and original-template recovery are unresolved.

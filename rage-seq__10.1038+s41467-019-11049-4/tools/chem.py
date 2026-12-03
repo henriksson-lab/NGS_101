@@ -1,6 +1,7 @@
 from protocol_handoff import declare_input_origin
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight
 import seqprimers as sp
@@ -36,8 +37,9 @@ def _amplicon(name: str) -> Construct:
 
 
 def _long_library() -> Construct:
-    return Construct([role("baselineSQK-LSK108 adapter; native assembly unassigned",inferred=True), *_amplicon_segments(),
-                      role("baselineSQK-LSK108 opposite end; native assembly unassigned",inferred=True)],
+    return Construct([role("unresolved SQK-LSK108 motor adapter body", inferred=True),
+                      Segment("inferred adapter-derived dT", "T", inferred=True),
+                      *_amplicon_segments(), Segment("opposite insert-derived dA", "A", inferred=True)],
                      name="RAGE-Seq long-read receptor library")
 
 
@@ -52,7 +54,7 @@ TITLE="RAGE-Seq — repertoire and gene expression by sequencing"
 NOTES="01_rage_seq.html"
 SOURCE='Singh et al., NatureCommunications(2019), <a href="https://doi.org/10.1038/s41467-019-11049-4">doi:10.1038/s41467-019-11049-4</a>; Methods droplet RNA, capture design, targeted capture, Nanopore sequencing and demultiplexing.'
 SUMMARY="Source-amplified Chromium3′v2 cDNA is aliquoted to matched Illumina expression and double-hybrid-capture long-read receptor libraries."
-CAVEAT="This graph begins with the source-amplified3′v2 cDNA pool, whose initial commercial RT/amplification is a declared upstream boundary. Exact R1/TSO reamplification primers and16ntbarcode/10ntUMI come from the defining paper; oligo(dT), remaining native TSO, full capture-bound first-cycle geometry and historicalONT end preparation/adapter assembly remain unassigned. Physical hybrid capture enrichment does not establish pure receptor recovery. LSK1081D is baseline; the one LSK3081D2 sample was analysed as1D, not merged into one adapter chemistry."
+CAVEAT="This graph begins with the source-amplified3′v2 cDNA pool, whose initial commercial RT/amplification is a declared upstream boundary. Exact R1/TSO reamplification primers and16ntbarcode/10ntUMI come from the defining paper; oligo(dT), remaining native TSO, full capture-bound first-cycle geometry and full historical adapter body and opposite junction remain unassigned. The inferred ONT end preparation and AMX1D 3′ dT follow a historical same-kit reference. Physical hybrid capture enrichment does not establish pure receptor recovery. LSK1081D is baseline; the one LSK3081D2 sample was analysed as1D, not merged into one adapter chemistry."
 LONG_LIBRARY=_long_library()
 SHORT_LIBRARY=Construct([role("source Chromium3′v2 Illumina adapter/index assembly unassigned"),Segment("source16ntcellbarcode","N"*16,placeholder=True,feature=CELL_BARCODE),Segment("source10ntUMI","N"*10,placeholder=True,feature=UMI),role("matched transcriptome fragment; full end geometry unassigned")],name="RAGE matched expression library")
 FINAL_LIBRARIES=(("Long-read receptor library",LONG_LIBRARY,(),"Native adapter assembly bounded; source R1/TSO and identifier lineage retained.","BaselineLSK108 onR9.4.1; statedLSK308/R9.5.1 sample alternatives remain separate."),("Matched expression library",SHORT_LIBRARY,(),"Matched3′v2 transcriptome aliquot; historical library finishing remains source-named boundary.","SourceNextSeq500 “150bps,paired-end”; per-read/index cycle allocation unassigned."))
@@ -89,10 +91,72 @@ def _capture(graph, ident, label, template, reviewed):
     graph.discard(rejected, "not retained by the biotinylated probes; removed in the SeqCap EZ washes")
     return captured
 
+LSK108_SOURCE = (
+    "ONT CDE_9001_v108_revV_18Oct2016, pp. 2–4, same-kit non-barcoded "
+    "end preparation, AMX1D ligation and recovery. Applicable to RAGE-Seq "
+    "as a generic kit-level inference."
+)
+
+
+def lsk108_library(graph, template):
+    end_mix = graph.input("lsk108_end_mix", "SQK-LSK108 end repair and dA-tail enzyme mix",
+                          MaterialKind.CATALYST, source=LSK108_SOURCE)
+    end_state = dA_tailed_scene(EndPreparedDuplex(
+        _amplicon("receptor cDNA"), five_prime_phosphate=False, three_prime_overhang="A",
+        overhang_inferred=True), label="Representative dA-tailed receptor cDNA")
+    end_product = graph.product("lsk108_end_prepared", "End-prepared receptor cDNA",
+                                MaterialKind.MOLECULAR, state=end_state, inferred=True)
+    graph.react("lsk108_end_prepare", "INFERRED — end-repair and dA-tail the captured cDNA",
+                StepKind.END_REPAIR, ((template, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (end_product,), source=LSK108_SOURCE)
+
+    def clean(key, template, label, kind=MaterialKind.MOLECULAR):
+        beads = graph.input(key + "_beads", "AMPure XP kit workup", MaterialKind.SELECTION)
+        recovered = graph.product(key + "_kept", "Recovered DNA preparation",
+                                  kind, state=template.state, inferred=True)
+        waste = graph.product(key + "_waste", "Physically separated wash and supernatant",
+                              MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, waste), source=LSK108_SOURCE, changes_molecule=False)
+        graph.discard(waste, "Physical kit workup fractions; recovery unquantified.")
+        return recovered
+
+    ready = clean("lsk108_end_cleanup", end_product, "INFERRED — purify end-prepared cDNA")
+    motor = graph.input("motor_adapter", "SQK-LSK108 AMX1D; inferred compatible 3′ dT",
+                        MaterialKind.ADAPTER, source=LSK108_SOURCE)
+    ligase = graph.input("adapter_ligase", "Blunt/TA Ligase Master Mix", MaterialKind.CATALYST,
+                         source=LSK108_SOURCE)
+    top = list(LONG_LIBRARY)
+    bottom = complement_segments(top[:-1], " opposite")
+    state = Scene()
+    state.strand("top", top, label="One inferred AMX1D ligation orientation")
+    state.anneal("bottom", bottom, to="top",
+                 pair=("R1 primer site opposite", "R1 primer site"),
+                 unpaired=tuple(segment.name for segment in bottom if segment.is_role_token()),
+                 label="Opposite cDNA strand")
+    state.strand("background", [role("other captured cDNA and ligation reaction products")],
+                 label="Independent carried material")
+    state.junction("top", "inferred adapter-derived dT", "R1 primer site",
+                   "inferred motor junction, one illustrated strand orientation")
+    ligated = graph.product("lsk108_ligated", "AMX1D-ligated cDNA preparation",
+                            MaterialKind.MOLECULAR, state=state, inferred=True)
+    graph.react("ligate_motor", "INFERRED — ligate AMX1D to end-prepared receptor cDNA",
+                StepKind.LIGATION,
+                ((ready, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,), source=LSK108_SOURCE,
+                geometry=reported_adapter_end(
+                    "SQK-LSK108 AMX1D", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+                    substrate_scenes=(end_state,), inferred=True,
+                    statement="The same-kit workflow ligates AMX1D to dA-tailed cDNA. "
+                              "The compatible 3′ dT is inferred; exact motor-adapter body, "
+                              "opposite junction, and study reagent lot remain unresolved."))
+    return clean("long_library", ligated, "INFERRED — recover the ligated library after AMPure/ABB wash",
+                 MaterialKind.LIBRARY)
+
 
 def protocol_graph():
     source=SOURCE
-    final=LONG_LIBRARY
     graph = ProtocolGraph(TITLE, authority=source)
     cdna_state = _duplex(_amplicon("amplified 10x 3′ v2 full-length cDNA"))
     cdna = graph.input("cdna", "Chromium 3′ v2 full-length cDNA (2 extra amplification cycles)",
@@ -120,17 +184,7 @@ def protocol_graph():
     p1 = _pcr(graph, "post_capture1_pcr", "first-round enriched cDNA", c1, "5 cycles", "1 µM", reviewed)
     c2 = _capture(graph, "capture2", "second-round captured receptor cDNA", p1, reviewed)
     p2 = _pcr(graph, "post_capture2_pcr", "double-captured receptor cDNA (0.6–2 kb)", c2, "20 cycles", "1 µM", reviewed)
-    motor = graph.input("motor_adapter", "baselineONT SQK-LSK1081D adapter; sourceLSK308samplealternative not substituted",
-                        MaterialKind.ADAPTER)
-    ligase = graph.input("adapter_ligase", "kit adapter ligation reagents", MaterialKind.CATALYST)
-    long_library = graph.product("long_library", "RAGE-Seq long-read receptor library",
-                                 MaterialKind.LIBRARY, state=final)
-    graph.react("ligate_motor", "Prepare the ONT 1D ligation library (kit protocol)",
-                StepKind.LIGATION,
-                ((p2, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (long_library,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "BaselineLSK108 kit end-preparation/motor joining remain unassigned; original kit protocols were not followed within this capped source scope. The separateLSK3081D2 sample is not treated as equivalent chemistry."))
+    long_library = lsk108_library(graph, p2)
     graph.sequence(long_library, SequencingPlan(library=LONG_LIBRARY,acquisition="unspecified",limitation="SourceMinION1D:R9.4.1FLO-MIN106,threecell-lineR9.5.1FLO-MIN107; Albacore2.2.7. HistoricalONTadapter/motor/endassembly bounded."))
     short=graph.product("expression_library",SHORT_LIBRARY.name,MaterialKind.LIBRARY,state=SHORT_LIBRARY)
     graph.react("expression_library_prep", "Standard Chromium 3′ v2 shearing and Illumina library construction",
@@ -138,6 +192,11 @@ def protocol_graph():
                 reason="Methods states the remainder of the Chromium 3′ v2 protocol was followed (shearing, Illumina library construction); this page does not redraw that vendor chemistry.")
     graph.sequence(short, SequencingPlan(library=SHORT_LIBRARY,acquired_roles=("Read 1","Read 2"),limitation="NextSeq500 source150bps paired-end, >50000 raw reads/cell; exact per-read/index cycle allocation and native read geometry unassigned."))
     graph.declare_reviewed_scope(REVIEWED_TARGETS, source)
+    graph.declare_reviewed_scope((
+        "lsk108_end_mix", "lsk108_end_prepare", "lsk108_end_cleanup_beads", "lsk108_end_cleanup",
+        "motor_adapter", "adapter_ligase", "ligate_motor", "long_library_beads", "long_library",
+        "long_library_kept",
+    ), LSK108_SOURCE)
     declare_input_origin(graph,'cdna',protocol='10x-chromium-single-cell-3-ge-v2',stage='Full-length amplified cDNA before expression-library fragmentation',page='10x-3prime-v2.html',source='Singh et al. 2019, published Methods, droplet RNA preparation and source initial cDNA allocation.',limitation='RAGE-Seq adds two source-specific amplification cycles before this input. The linked standard v2 preparation does not supply that extra step or an established exact historical revision; molecular state remains locally declared.')
     return graph.require_publishable()
 
@@ -148,4 +207,4 @@ def captured_state(label):
     sc.strand("background",[role("carried off-target cDNA; quantitative capture specificity unassigned")],label="independent retained background")
     return sc
 
-REVIEWED_TARGETS=("cdna","split","pre_capture_pcr_r1","pre_capture_pcr_tso","pre_capture_pcr_kapa","pre_capture_pcr","ampure","ampure_cleanup","capture1_probes","capture1","post_capture1_pcr_r1","post_capture1_pcr_tso","post_capture1_pcr_kapa","post_capture1_pcr","capture2_probes","capture2","post_capture2_pcr_r1","post_capture2_pcr_tso","post_capture2_pcr_kapa","post_capture2_pcr","motor_adapter","adapter_ligase","ligate_motor","long_library","expression_library_prep","expression_library")
+REVIEWED_TARGETS=("cdna","split","pre_capture_pcr_r1","pre_capture_pcr_tso","pre_capture_pcr_kapa","pre_capture_pcr","ampure","ampure_cleanup","capture1_probes","capture1","post_capture1_pcr_r1","post_capture1_pcr_tso","post_capture1_pcr_kapa","post_capture1_pcr","capture2_probes","capture2","post_capture2_pcr_r1","post_capture2_pcr_tso","post_capture2_pcr_kapa","post_capture2_pcr","expression_library_prep","expression_library")

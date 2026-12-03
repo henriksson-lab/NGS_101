@@ -63,3 +63,8 @@ The limited private fixes preserve source-known molecules and modifications: rhP
 PAB is a molecular conjugation reagent distinct from its incubation conditions, poly dI:dC is an actual DNA blocker contribution, and R-extension dNTPs are a molecular substrate distinct from RNaseH2/Q5. Known adapters and PCR primer classes are typed as adapters/oligos rather than hidden as general molecular material. L-PCR functional polymerase/nucleotide components derive from its actual source25µl VAHTSHiFi stock. Main106 explicitly reuses the L cycling program for R; it does not independently specify the R formulation here, so that formulation/dose is left unassigned rather than assuming the full L mixture.
 
 A literal reviewed subset records the selected genomic route and these verified inputs; it does not mark the broad full-library assembly item fulfilled. Main106's residual-pellet R release follows the L elution. Source-control NEB/NextSeq settings are not substituted for main VAHTS/HiSeq-or-DNBSEQ PE150. This pass uses the two already inspected published originals only, with no acquisition or source expansion. Ten focused checks and the existing private builder pass; notes status remains a model-scope hold.
+
+The published P5 strands pair for 30 bases and leave one 3′ dT, compatible
+with the source dA-tailed substrate. The diagram retains the end modifications
+and shows this local ligation geometry. Complete sealed P5 and P7 product
+assembly and PCR sites remain unresolved.

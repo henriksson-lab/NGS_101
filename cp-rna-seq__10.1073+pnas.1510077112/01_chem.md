@@ -20,3 +20,9 @@ Open source scope:
 - https://doi.org/10.1038/nprot.2016.025 — final published detailed-protocol original; associated manuscript scope explicit.
 - PMC4852555 Procedure67–72 final nativePAGE recovery and actual acquisition are unreviewed parts of the same available original.
 - Historical source-specific TruSeqSmallRNA kit revision/component geometry; no modern equivalence assigned.
+
+The private preview now shows the two representative adapter junctions for the
+2016 route. The accepted manuscript names kit RS-200-0012 and components RA3
+and RA5. The sequences are inferred for that historical preparation from the
+[Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm). The exact kit lot,
+2015 preparation, and PCR and sequencing geometry remain open.

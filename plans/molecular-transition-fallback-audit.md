@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 360 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 340 protocols, and the original first 40 entries all
+Status: 380 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 360 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -296,6 +296,11 @@ junction or primer footprint. Check known local geometry on the precursor
 even when the full reaction is unresolved. Retain the source-delegation gate
 before using public reads to investigate the remaining gaps.
 
+The [360-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-340.tsv)
+was pushed as `de728e2f` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47179417553). The [next batch ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-360.tsv)
+records the source scope, edits and remaining limits.
+
 After checkpoint 360, continue ranking remaining protocols by explicit PCR,
 ligation and transition fallbacks. Start with published protocols in which
 the reagent order or one binding footprint is already documented, and with
@@ -303,6 +308,14 @@ notes-only protocols whose known local geometry can support a visible
 reaction. Where a primer recognises only the first copy, verify that copy
 before attaching a duplex-level PCR declaration. Where source versions
 differ, record which kit or primer family supports each drawn relation.
+
+The next batch will prioritize the remaining published fallbacks whose
+precursors already carry source-supported arms, including the first copy
+from a circle or a single strand. Keep any spacer, unassigned index, and
+different preparation branch explicit. For notes-only protocols, use the
+same source checks and add a private preview when a reaction can be drawn
+with supported sequence. The visible-sequence gate remains one publication
+requirement, alongside the full workflow and source boundaries.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

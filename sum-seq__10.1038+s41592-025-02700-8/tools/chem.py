@@ -4,14 +4,14 @@ from batch_ngs import seg
 from chemdraw import Construct, feature, revcomp
 import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 TITLE="SUM-seq — sample-indexed, overloaded single-cell RNA and ATAC"
 NOTES="01_sum-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41592-025-02700-8">Llorens-Rico et al., <i>Nature Methods</i> (2025)</a>.'
 SUMMARY="ATAC fragments and RNA are separately sample-indexed in fixed nuclei, then a second 10x droplet barcode resolves overloaded nuclei; the sample-index–droplet-index pair identifies each cell across both modalities."
-CAVEAT="The final libraries are assembled from the Supplementary Table 1 oligos. <inf>Inferred:</inf> the 10x scATAC gel-bead oligo (P5 remainder and 16-nt droplet barcode in front of Nextera Read 1) is not printed in the article or Table 1, and the optional [library_index] length is unprinted (8-nt placeholder). Pre- and final-PCR primer landing is not yet modelled as separate PCR geometry."
+CAVEAT="The final libraries are assembled from the Supplementary Table 1 oligos. <inf>Inferred:</inf> the 10x scATAC gel-bead oligo (P5 remainder and 16-nt droplet barcode in front of Nextera Read 1) is not printed in the article or Table 1, and the optional [library_index] length is unprinted (8-nt placeholder). Final-PCR sites are computed on representative preamplified templates. The mixed first preamplification remains unresolved."
 ATAC_INDEX_1="CATACGGCAGAAGACGAACACCTCCAACTAGTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
 RNA_INDEX_1="CAGACGTGTGCTCTTCCGATCTNNNNNNNNNNAGTGATTAGCATTTTTTTTTTTTTTTTTTTTTTTTTTTTTTVN"
 TN5_ME_DDC="[Phos]CTGTCTCTTATACACATCT[ddc]"
@@ -199,25 +199,43 @@ def protocol_graph():
                 ((recovered,InputRole.TEMPLATE),(pre_primers,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),
                 (preamp,),source=f"{m}, Pre- and final library amplification",
                 geometry=PCRGeometry.unavailable(RNA,reason="Three-primer pre-amplification of mixed RNA/ATAC fragments is not modelled as separate landing objects.",symmetric_species=True))
-    rna_precursor=graph.product("rna_precursor","RNA fraction",MaterialKind.MOLECULAR)
-    atac_precursor=graph.product("atac_precursor","ATAC fraction",MaterialKind.MOLECULAR)
-    graph.react("library_split","Split into two equal fractions",StepKind.SPLIT,
-                ((preamp,InputRole.TEMPLATE),),(rna_precursor,atac_precursor),changes_molecule=False,
-                source=f"{m}, Pre- and final library amplification")
-    rna_primers=graph.input("rna_pcr_primers","Partial-P5-PTO + P7_i7_TruSeqR2 (only the P5 primer has an exact printed sequence)",
-                             MaterialKind.OLIGO,state=(_bases(PARTIAL_P5_PTO),))
-    atac_primers=graph.input("atac_pcr_primers","Partial-P5-PTO + P7-i7-spacer (only the P5 primer has an exact printed sequence)",
-                              MaterialKind.OLIGO,state=(_bases(PARTIAL_P5_PTO),))
-    rna_amp=graph.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR)
-    atac_amp=graph.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR)
-    graph.react("rna_pcr","RNA PCR (5 cycles + qPCR-determined cycles)",StepKind.PCR,
-                ((rna_precursor,InputRole.TEMPLATE),(rna_primers,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),
-                (rna_amp,),source=f"{m}, Pre- and final library amplification",
-                geometry=PCRGeometry.unavailable(RNA,reason="Final-PCR primer landing is not yet modelled as separate geometry; the final construct is assembled from the Table 1 oligos.",symmetric_species=True))
-    graph.react("atac_pcr","ATAC PCR (5 cycles + qPCR-determined cycles)",StepKind.PCR,
-                ((atac_precursor,InputRole.TEMPLATE),(atac_primers,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),
-                (atac_amp,),source=f"{m}, Pre- and final library amplification",
-                geometry=PCRGeometry.unavailable(ATAC,reason="Final-PCR primer landing is not yet modelled as separate geometry; the final construct is assembled from the Table 1 oligos.",symmetric_species=True))
+    rna_template = Construct([
+        *list(RNA)[:-3],
+        seg("Copied RNA preamplification arm", revcomp(TRUSEQ_R2), "r2", inferred=True),
+    ], name="Representative RNA preamp duplex")
+    atac_template = Construct(list(ATAC)[:-2], name="Representative ATAC preamp duplex")
+    rna_precursor = graph.product("rna_precursor", "Mixed aliquot used for RNA PCR",
+                                  MaterialKind.MOLECULAR, state=rna_template, inferred=True)
+    atac_precursor = graph.product("atac_precursor", "Mixed aliquot used for ATAC PCR",
+                                   MaterialKind.MOLECULAR, state=atac_template, inferred=True)
+    graph.react("library_split", "Split the mixed preamplification into two equal fractions",
+                StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (rna_precursor, atac_precursor),
+                changes_molecule=False, source=f"{m}, Pre- and final library amplification")
+    p5 = _bases(PARTIAL_P5_PTO)
+    final_forward = graph.input("final_p5", "Partial-P5-PTO", MaterialKind.OLIGO, state=p5)
+    amplified = []
+    for modality, precursor, reference, reverse_pattern, binding_arm in (
+        ("rna", rna_precursor, RNA, P7_I7_TRUSEQ_R2, TRUSEQ_R2),
+        ("atac", atac_precursor, ATAC, P7_I7_SPACER, ATAC_SPACER),
+    ):
+        right = reverse_pattern.replace("[library_index]", "N" * LIBRARY_INDEX_NT)
+        reverse = graph.input(modality + "_pcr_primers", modality.upper() + " reverse PCR primer family",
+                              MaterialKind.OLIGO, state=right, inferred=True)
+        product = graph.product(modality + "_amplified", reference.name,
+                                MaterialKind.MOLECULAR, state=reference)
+        graph.react(modality + "_pcr", modality.upper() + " PCR (5 cycles + qPCR-determined cycles)",
+                    StepKind.PCR,
+                    ((precursor, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL),
+                     (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (product,),
+                    source=f"{m}, Pre- and final library amplification",
+                    geometry=PCRGeometry.exact(
+                        precursor.state, PCRPrimer("Partial-P5-PTO", p5, len(p5), inferred=True),
+                        PCRPrimer(modality.upper() + " reverse PCR primer", right,
+                                  len(binding_arm), inferred=True),
+                        statement="Representative post-preamplification duplex. Both footprints "
+                        "are computed; the placeholder library index is outside the binding arm."))
+        amplified.append(product)
+    rna_amp, atac_amp = amplified
     rna_library=graph.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA)
     atac_library=graph.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC)
     for ident,amp,library,ratio in (("rna_cleanup",rna_amp,rna_library,"0.72×"),
@@ -241,6 +259,6 @@ def protocol_graph():
         "rna_transposome","rna_tagmentation","gap_fill_rt","exonuclease_i","gap_fill_exo",
         "droplet_bead_oligo","barcoding_enzyme","hopping_blocker","droplet_barcoding",
         "gem_cleanup","preamp_primers","pcr_polymerase","preamp","library_split",
-        "rna_pcr_primers","atac_pcr_primers","rna_pcr","atac_pcr","rna_cleanup","atac_cleanup",
+        "final_p5","rna_pcr_primers","atac_pcr_primers","rna_pcr","atac_pcr","rna_cleanup","atac_cleanup",
         "rna_library","atac_library"),source)
     return graph.require_publishable()

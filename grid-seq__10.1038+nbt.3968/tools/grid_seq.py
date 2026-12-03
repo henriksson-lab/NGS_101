@@ -9,7 +9,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from rna_dna_bridge import BivalentRNADNABridge
@@ -63,6 +63,15 @@ FINAL_LIBRARY = Construct([
     seg("P7-side Y-adapter arm", GRID_P7_ARM, "r2"),
     seg("P7 tail from PCR Primer #2", GRID_P7_TAIL, "p7"),
 ], name="GRID-seq single-end library")
+def sealed_y_strand():
+    """Representative covalent strand from the Y-ligated RNA-tag orientation."""
+    return Construct([
+        seg("Source Y long arm", GRID_Y_BOTTOM[:-2], "r1"),
+        *list(FINAL_LIBRARY)[3:-2],
+        seg("Source phosphorylated Y arm", GRID_P7_ARM, "r2"),
+    ], name="Representative strand of the native sealed Y-adapter precursor")
+
+
 SEQ_PRIMERS = (sp.TRUSEQ["R1"],)
 if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",)):
     raise ValueError("GRID-seq final library: " + "; ".join(problems))
@@ -295,15 +304,18 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (y_adapter, InputRole.STRUCTURAL),
                  (dna_ligase, InputRole.CATALYST)), (y_ligated,), geometry=y_geometry)
+    native_y = sealed_y_strand()
+    native_y_scene = Scene()
+    native_y_scene.strand("Retained Y-ligated strand", list(native_y), label=native_y.name)
     sealed = graph.product("y_sealed", "nick-sealed adapter-ligated tag pair",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=native_y_scene, chemical_state=native_y)
     graph.react("seal_nicks", "Phosphorylate and seal the unligated nick",
                 StepKind.NICK_SEALING,
                 ((y_ligated, InputRole.TEMPLATE), (pnk, InputRole.CATALYST),
                  (dna_ligase, InputRole.CATALYST)), (sealed,))
     gel10 = graph.input("gel_10pct", "10% native polyacrylamide gel", MaterialKind.SELECTION)
     selected = graph.product("y_selected", "165–185-bp adapter-ligated band",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=sealed.state, chemical_state=native_y)
     free_adapter = graph.product("excess_adapter", "excess adapters and other bands",
                                  MaterialKind.WASTE)
     graph.react("select_ligated", "Gel-select the adapter-ligated band", StepKind.SELECTION,
@@ -318,17 +330,36 @@ def protocol_graph():
                                placeholder=True,
                                feature=feature("sample_index_i5", "sample_index", "unknown")),
                            seg("Read 1 site", GRID_R1, "r1")], name="GRID PCR Primer #1"))
-    pcr2 = graph.input("pcr_primer_2", "GRID PCR Primer #2", MaterialKind.OLIGO,
-                       state=Construct([seg("PCR Primer #2", GRID_PCR2, "p7")],
-                                       name="GRID PCR Primer #2"))
+    primer2 = Construct([seg("PCR Primer #2", GRID_PCR2, "p7")], name="GRID PCR Primer #2")
+    pcr2 = graph.input("pcr_primer_2", "GRID PCR Primer #2 stock", MaterialKind.OLIGO,
+                       state=primer2)
+    first_pcr2 = graph.product("initial_pcr2", "Primer #2 contributing to the first copy",
+                               MaterialKind.OLIGO, state=primer2)
+    later_pcr2 = graph.product("remaining_pcr2", "Remaining Primer #2 from the same addition",
+                               MaterialKind.OLIGO, state=primer2)
+    graph.react("allocate_pcr2", "Account for primer contributions within the source PCR",
+                StepKind.SPLIT, ((pcr2, InputRole.TEMPLATE),), (first_pcr2, later_pcr2))
     polymerase = graph.input("pcr_polymerase", "Phusion High-Fidelity DNA polymerase",
                              MaterialKind.CATALYST)
+    extension = PrimerExtension(native_y, primer2, len(GRID_P7_ARM),
+        "Primer #2 binds the source phosphorylated arm on a continuous, sealed strand. "
+        "The insert is drawn in the RNA-tag-first orientation and its exact bases are unassigned.")
+    copied_reference = extension.product("Representative Y-template first PCR copy")
+    copy_scene = Scene()
+    copy_scene.strand("First PCR copy", list(copied_reference), label=copied_reference.name)
+    copied = graph.product("first_pcr_copy", copied_reference.name, MaterialKind.MOLECULAR,
+                           state=copy_scene, chemical_state=copied_reference)
+    graph.react("library_initial_copy", "Extend primer #2 within the published PCR program",
+                StepKind.EXTENSION, ((selected, InputRole.TEMPLATE), (first_pcr2, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST)), (copied,), geometry=extension)
     amplified = graph.product("pcr_product", "16-cycle PCR product", MaterialKind.MOLECULAR)
-    graph.react("library_pcr", "PCR-amplify the GRID-seq library", StepKind.PCR,
-                ((selected, InputRole.TEMPLATE), (pcr1, InputRole.STRUCTURAL),
-                 (pcr2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+    graph.react("library_pcr", "Complete amplification within the published GRID-seq PCR program",
+                StepKind.PCR,
+                ((copied, InputRole.TEMPLATE), (pcr1, InputRole.STRUCTURAL),
+                 (later_pcr2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="The paper prints both primers, but the primer-binding geometry on the Y-ligated template is not drawn in this model."))
+                    copy_scene, reason="Subsequent paired occupancy and selected five-base "
+                    "index remain unassigned; first-copy geometry is verified separately."))
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=FINAL_LIBRARY)
     pcr_waste = graph.product("pcr_gel_waste", "primers and off-size PCR products",

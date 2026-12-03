@@ -44,3 +44,21 @@
 - Which RT barcode (and, strictly, which oligo generation) each 2015 library used. No inspected source maps the 2015 samples to RT1–RT16.
 - The read lengths actually acquired in 2015 and the Read 2 primer. The GEO/SRA run records were not inspected in this pass.
 - Exact CircLigase and BamHI conditions in 2015 (“as described in the iCLIP protocol”). The 2010 and 2017 conditions differ, and neither is asserted for 2015.
+
+## Bounded L3 ligation review — 2026-12-03
+
+Linder's 2015 Methods describes on-bead 3′ dephosphorylation and linker
+ligation and points to König 2010. The cited iCLIP supplement lists a
+5′-phosphorylated, 3′-puromycin linker. The same laboratory's detailed
+2017 miCLIP uses 5′ rApp and 3′ ddC on L3. The 2017 choice remains an
+inference for the original 2015 samples. The model now shows the reactive
+2017-style donor 5′ end and the RNA 3′ OH in the reaction, then the
+RNA–L3 junction with the terminal ddC still on the linker. The released
+RNA carries that same ligated linker into reverse transcription. The
+AMP activates ligation and leaves during formation of the junction.
+[Linder 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4487409/)
+[König 2010](https://doi.org/10.1038/nsmb.1838)
+[Grozhik 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5562447/)
+
+The exact 2015 linker stock, RT barcode assignment and run cycle counts
+remain unresolved. No public sequencing reads were sampled.

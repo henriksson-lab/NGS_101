@@ -72,7 +72,13 @@ stated; P501-Tso and Ad2.1 are shown as representatives.
 
 ## Open questions
 
-- Drop-seq Extended Experimental Procedures / Table S6 (bead sequence, Nextera XT custom
-  P5 primer) are not on disk; the bead constant sequence and 8-T spacer are not re-verified.
+- The local Drop-seq Extended Experimental Procedures / Table S6 confirms the displayed
+  bead SMART handle and 8-T spacer for SeqB. Its exact applicability to the RNA branch’s
+  final Nextera XT indexing primer choices remains open.
 - Purpose of the blocking oligos; the polymerase used for the PCRs; per-library index
   members; the HiSeq Index 2 priming route.
+
+
+## RNA enrichment after the common PCR
+
+The published Methods place one Tso-PCR-only enrichment between two separate 0.6X selections after splitting the common PCR product. The common output view now shows the two independent amplified molecular classes. The paired transcript cDNA has the bead SMART handle and the complementary copied template-switch handle. The graph computes both inward sites for the one primer from published Table S4, using the representative cDNA duplex carried through the split and first selection. Macosko Table S6 corroborates the bead and TSO handle choices. Exact transcript and copied switch sequence, unamplified material recovery, and subsequent Nextera XT primer members remain open.

@@ -126,6 +126,20 @@
       ],
       "scope": "Independent implementation-only review, zero new originals. No source absence/status upgrade.",
       "verification": "Focused suites7/3/27 pass; all3pages build; chemistry3established27conditional39unresolved0contradictions; sourceguard5checked0failed0unknown; pairing0; staticOUTdiscovery passes; schema checked after append."
+    },
+    {
+      "round": "molecular-audit-380",
+      "scope": "CRTA splinted ligation geometry for SQK-PCS114 RNA libraries",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "ONT PCS_9200_v114_revF_31Mar2026 local text line 249 (identity), lines 676–747 (overhang, ligation and bottom-strand digestion), lines 835–860 (RTP); ONT CHTD_500_v1_revAV_24July2026 local text line 164 (identity), section 15 lines 2069–2112 (CRTA and RTP)",
+      "oligo_scraper": "Bundle reviewed with the local scraper and CRTA/RTP checked at the original sequence table.",
+      "findings": "RTP binding and continuation onto RNA imply a splinted junction from the RNA poly(A) 3′ end to the retained CRTA 5′ end. The bottom strand presents the 3′ poly(T) overhang. The page marks the inferred geometry and symbolic tail span separately from the printed CRTA sequence.",
+      "deferred": [
+        "Native bottom-strand stem footprint, tail length, T/U and phosphorylation pattern",
+        "Complete rapid attachment chemistry and motor assembly"
+      ]
     }
   ]
 }

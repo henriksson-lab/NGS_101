@@ -29,11 +29,11 @@ From 102-359-000 Rev08, sections 1–4:
 
 The official FASTA establishes complete PCR oligo identities, including the
 selected barcode; it does not by itself establish their initial footprints on
-the unbarcoded RT/template-switch product. The final dumbbell drawing records closed topology, with inferred hairpin bodies and an explicitly unavailable ligation-end geometry. It does not claim a source-known T overhang: the amplicon procedure does not state one, and the sister WGS kit page is a different procedure.
+the unbarcoded RT/template-switch product. The closed topology is shown with symbolic hairpin bodies. 🟡 The junction detail derives a hairpin 3′ dT end from the cDNA's 3′ dA tail and the [PacBio kit insert](https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-prep-kit-3.0.pdf), which identifies orange-cap adapter 102-167-800 as the overhang adapter in kit 102-141-700. Two inferred sealed nick boundaries are drawn at one representative cDNA end. The opposite end has the same topology. The complete hairpin sequence and stem footprint remain open.
 
 ## Open questions
 
-- SMRTbell adapter bases and ligating end, and the standard sequencing primer bases. These are not printed in either inspected procedure; the Rev07 Iso-Seq SMRTbell section is unread.
+- Complete SMRTbell adapter sequence, stem footprint and the standard sequencing primer bases. These are not printed in either inspected procedure; the Rev07 Iso-Seq SMRTbell section is unread.
 - RT primer mix and TSO 2.0 bases. They are not printed in Rev10. The oligo-dT30VN in the 2022 training belongs to the earlier NEB-based workflow.
 - The substrate specificity of the nuclease mix. The procedures say only "Nuclease treatment".
 

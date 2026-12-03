@@ -280,6 +280,20 @@
       ],
       "scope": "Second-reader re-adjudication of the König 2010 supplement row only; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-03-miclip-l3",
+      "reviewer": "bounded_miclip_ligation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Defining miCLIP Methods, directly cited iCLIP supplement, and same-lab detailed miCLIP protocol.",
+      "locations": "Linder PMC4487409 Methods lines 161–163 and read processing 173; König publisher supplement pp. 1–3, L3 ligation; Grozhik PMC5562447 Oligonucleotides and RNA 3′ linker ligation.",
+      "findings": "Model shows the inferred 2017 donor reaction choice, distinct published König 2010 5′P/3′puromycin linker, explicit RNA 3′OH and L3 5′rApp/3′ddC, sealed local product and retention into RT.",
+      "deferred": [
+        "Exact 2015 linker stock choice, RT barcode assignments and full acquisition scope. No public reads sampled."
+      ],
+      "oligo_scraper": "/tmp/miclip-checkpoint-oligos.txt found 170 candidates in eight files, verified selected L3 against the later original.",
+      "verification": "Eight focused checks, build, pairing lint and source schema passed."
     }
   ]
 }

@@ -148,7 +148,14 @@ def source_ligation(g,ident,label,template,adapter):
     donor=g.input(ident+'_adapter','Source adapter strands, fullassemblyunreviewed',K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if ident.endswith('p7') else {'scope':'SourceP5 modifiedstrandinventory; wholejunctionunassembled'})
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'Source-known adapter identity; substrate end and sealed junction assembly unreviewed, no source-absence claim.')
+    if ident == "p5":
+        geometry = AdapterLigationGeometry.known(
+            "cohesive", adapter,
+            statement="The printed P5 strands form a 30-base duplex with one 3′ dT "
+                      "overhang compatible with the source dA-tailed DNA. The product "
+                      "population and downstream P7 junction remain unresolved.")
+    else:
+        geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'Source-known adapter identity; substrate end and sealed junction assembly unreviewed, no source-absence claim.')
     g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
     return out
 
@@ -175,13 +182,21 @@ def rhp5_scene():
     return sc
 
 def p5_scene():
-    sc=Scene()
-    sc.strand('top',[Segment('P5 top',RHP5_SEQUENCE)],label='P5 adapter top',mod5='C6 amino')
-    sc.strand('bottom',[Segment('P5 bottom','GATCGGAAGAGCACACGTCTGAACTCCAGTC')],label='P5 adapter bottom',mod5='phosphate',mod3='C3 spacer')
+    sc = Scene()
+    sc.strand("top", [Segment("P5 paired stem", RHP5_SEQUENCE[:-1]),
+                      Segment("P5 3′ dT", RHP5_SEQUENCE[-1])],
+              label="P5 adapter top", mod5="C6 amino")
+    sc.anneal("bottom", [Segment("P5 bottom", "GATCGGAAGAGCACACGTCTGAACTCCAGTC")],
+              to="top", pair=("P5 bottom", "P5 paired stem"), label="P5 adapter bottom",
+              mod5="phosphate", mod3="C3 spacer")
+    sc.ligation_end("top", "P5 3′ dT", kind="cohesive", polarity="3-prime", owner="adapter")
     return sc
 
+
 def oligos():
-    return [panel(p5_scene().rows(),caption='Source P5 inventory; duplex/junction assembly unreviewed'),panel(p7_scene().rows(),caption='Source P7 inventory; degenerate window not assigned UMI'),panel(rhp5_scene().rows(),caption='Source blocked rhP5 inventory')]
+    return [panel(p5_scene().rows(), caption="Source P5 duplex and computed 3′ dT overhang"),
+            panel(p7_scene().rows(), caption="Source P7 inventory; degenerate window not assigned UMI"),
+            panel(rhp5_scene().rows(), caption="Source blocked rhP5 inventory")]
 
 
 def rhp5_chemistry():

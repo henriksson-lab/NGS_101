@@ -8,7 +8,6 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import insitu_hic as H
 import seqprimers as sp
-from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Scene, annotation_rows, junction_row, panel,
                       protocol_graph_panels, strand_row)
 from page import head, info
@@ -47,7 +46,8 @@ def library() -> str:
 {panel([strand_row(insert), *annotation_rows(insert)], cls="small", caption="After proteinase K/NaCl crosslink reversal and ethanol precipitation, DNA is sheared to 300–500 bp and double-sided AMPure XP size-selected (0.55×, then +30 µl) before MyOne Streptavidin T1 beads retain fragments carrying a biotin mark (Extended Experimental Procedures I.a.1 steps 18–41).")}
 <h3>(6) On beads: repair ends, add dA, ligate an indexed Illumina adapter, and PCR</h3>
 <p>End repair (T4 PNK, T4 DNA polymerase, Klenow) also removes biotin from unligated ends; Klenow exo minus adds dA; NEB Quick ligase attaches the adapter; 4–12 PCR cycles off the beads are followed by AMPure XP 0.7× and a second 70 µl cleanup (steps 42–70).</p>
-{panel(AdapterLigationGeometry.unavailable("Rao et al. name an indexed Illumina adapter but do not identify the kit or report its ligation-ready end geometry.").rows(), cls="small", caption="Source limitation before adapter ligation.")}
+{panel(H.indexed_adapter_geometry().rows(), cls="small", caption="INFERRED — compatible 3′ dT donor and source-defined 3′ dA insert ends.")}
+{panel(H.ligated_insert_scene().rows(), cls="small", caption="INFERRED — local ligated A/T junctions; exact adapter arms remain unassigned.")}
 {panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)], cls="small", caption="PCR-completed paired-end library. The protocol says only ‘Illumina indexed adapter’; it does not identify a kit generation, index count, or adapter bases.")}
 '''
 
@@ -68,6 +68,7 @@ def render() -> str:
         '<p class="research-notes"><a href="01_in-situ-hi-c.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'),
         info('Crosslink chromatin, digest with MboI, fill the cohesive ends with biotin-dATP, and ligate while the nuclei remain intact.'),
+        info(H.LIBRARY_CAVEAT),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
         digest(), fill_and_ligate(), library(), sequencing(), '</div>'])
 

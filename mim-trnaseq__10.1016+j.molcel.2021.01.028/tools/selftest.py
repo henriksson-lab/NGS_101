@@ -12,5 +12,14 @@ if have(c,src,label='published modified mim oligos'):
  text=re.sub(r'\s+','',src.path.read_text())
  for label,seq in (('I1 with physical ddC','p'+chem.ADAPTER_BASES+'/ddC/'),('RT with RN and nonnucleotide spacer','pRN'+chem.RT_LEFT+'/iSp18/'+chem.RT_BIND),('forward phosphorothioate',chem.MIM_FORWARD[:-1]+'*C'),('reverse phosphorothioate',chem.MIM_REVERSE[:-1]+'*G')):
   c(label+' source transcription',seq in text,True)
-c('PCR preserves actual ss-circle aliquot',g.steps['library_pcr'].geometry.template is g.materials['pcr_aliquot'].state,True)
+extension=g.steps['first_library_extension']
+circle=g.materials['pcr_aliquot']
+first_copy=g.materials['first_library_copy']
+c('First PCR extension uses the circle sample',extension.inputs[0].material,circle.id)
+c('Circle sample retains the native closed drawing',circle.state.rows(),
+  g.materials['circular_cdna'].state.rows())
+c('First-copy product retains the known reverse-primer site',
+  chem.revcomp(chem.MIM_REVERSE[-21:]) in first_copy.chemical_state.top(),True)
+c('Later amplification receives the computed first-copy product',
+  g.steps['library_pcr'].inputs[0].material,first_copy.id)
 c.report()

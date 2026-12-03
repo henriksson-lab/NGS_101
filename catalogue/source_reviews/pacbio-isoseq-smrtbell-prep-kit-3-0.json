@@ -150,6 +150,19 @@
       "date": "2026-10-18",
       "oligo_scraper": "Whole source-bundle scraper run and relevant pointers inspected; no empty result used as source-absence evidence.",
       "scope": "Bounded local ownership/geometry migration; source-positive facts and implementation limits remain distinct. No accepted missing-information conclusion."
+    },
+    {
+      "round": "molecular-audit-380",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "ISO-Seq cDNA monomer SMRTbell 3.0 ligating boundary only",
+      "documents": 3,
+      "locations": "102-396-000 Rev10 pp. 1, 13 (monomer delegation); 102-359-000 Rev08 §§2–3 (A-tailing and orange SMRTbell adapter ligation); PacBio kit insert, https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-prep-kit-3.0.pdf p. 1 Description and Configuration (kit 102-141-700 and orange-cap adapter 102-167-800)",
+      "findings": "Kit insert identifies an overhang adapter for the same kit and reagent. Derive a complementary 3′ dT pairing with the A-tailed cDNA and draw the two sealed boundaries at one representative end. Full connectivity remains represented separately by the dumbbell topology.",
+      "deferred": [
+        "Complete adapter sequence, native stem footprint and sequencing primer",
+        "Earlier Rev07 monomer method remains unavailable"
+      ]
     }
   ]
 }

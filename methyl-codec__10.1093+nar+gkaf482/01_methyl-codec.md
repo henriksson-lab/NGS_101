@@ -15,3 +15,8 @@ Methyl-CODEC enables simultaneous methylation and duplex sequencing. Nucleic Aci
 🟢 MainPCRuses20µlconvertedlibrary+25µlQ5UHotStart+5µlKAPAKK2623primer mix, whereas SIpostconversionelutes16µl. This apparent volume bridge remains unresolved; no extra4µl is silently added. Initialdenaturation30s has no stated temperature in selected SI;8–10cycles98°C20s/60°C30s/65°C2min;65°C5minfinal. Consecutive0.65×AMPure twice gives20µleluate. Qubit/AgilentHighSensitivityDNA are separate analyticalQC. NA12878 usesNovaSeqS4PE169 with noindexcycles; HCT116 usesNovaSeqXPE161 with8indexcycles. These acquisition routes are not merged.
 
 Open scope: full modified ordering/quadruplex/ligation/USER/PCR/read geometry, DTTunit/16-to20µlvolume bridge, historicalkit and precursor originals. No accepted missing-information or complete molecular-validation claim.
+
+The private preview now shows the local dA/dT ligation boundary in Supplementary
+Figure S1A. Supplementary Table S1 supplies the representative adap5-1 terminal
+arm, including the phosphorothioate bond immediately before the final dT. The
+full quadruplex fold, USER cleavage and product assembly remain unresolved.

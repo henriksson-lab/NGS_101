@@ -2,8 +2,8 @@
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from circular import circularize_ssdna,CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_model import molecule,role
+from pcr import PCRGeometry,PrimerExtension
+from protocol_model import Drawing,molecule,role
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
 SOURCE_OLIGO_EXCEPTIONS={"adapter_precursor":"Published TableS4 and Methods394–400 write terminal /ddC/. The source scraper strips that modification without adding its physical C base, while this state correctly retains terminal dideoxy-C as a nucleotide. Local selftest directly verifies the complete source-written adapter including /ddC/ against original TableS4; no altered sequence is substituted."}
 TITLE='mim-tRNAseq — modification-induced misincorporation tRNA sequencing'
@@ -11,7 +11,7 @@ DOI='10.1016/j.molcel.2021.01.028'
 SOURCE='Behrens et al., Molecular Cell(2021), <a href="https://doi.org/10.1016/j.molcel.2021.01.028">doi:10.1016/j.molcel.2021.01.028</a>; published Methods and TableS4.'
 NOTES='01_mim_trnaseq.html'
 SUMMARY='Barcoded3′adapter ligation, primer-dependent low-salt TGIRT and single-strand cDNA circularization retain native modification-dependent substitutions.'
-CAVEAT='Selected route is primer-dependent TGIRT42°C16h after representative I1 adapter ligation; I2–I4 are source alternatives. The tRNA input includes source CC/CCA synthetic standards as independent RNA species. Template-switching/high-salt/short-RT comparators and charging oxidation/β-elimination are not substituted. ddC is a physical terminal nucleotide; iSp18 is a nonnucleotide spacer retained in physical cDNA/circles. Native first-copy PCR and final internal geometry remain unimplemented, not absent publication data.'
+CAVEAT='Selected route is primer-dependent TGIRT42°C16h after representative I1 adapter ligation; I2–I4 are source alternatives. The tRNA input includes source CC/CCA synthetic standards as independent RNA species. Template-switching/high-salt/short-RT comparators and charging oxidation/β-elimination are not substituted. ddC is a physical terminal nucleotide; iSp18 is a nonnucleotide spacer retained in physical cDNA/circles. The first-copy view follows the DNA tract that reaches the reverse-primer region without crossing iSp18. Subsequent PCR and whole-library geometry remain open.'
 ADAPTER_BASES='GATATCGTCAAGATCGGAAGAGCACACGTCTGAA'
 RT_LEFT='AGATCGGAAGAGCGTCGTGTAGGGAAAGAG'
 RT_BIND='GTGACTGGAGTTCAGACGTGTGCTC'
@@ -35,10 +35,18 @@ _BIND=max(n for n in range(1,min(len(RT_BIND),len(ADAPTER_BASES))+1) if revcomp(
 CDNA=Construct([*rt_parts(),Segment('copied adapter between RT site and barcode',revcomp(ADAPTER_BASES[10:-_BIND])),Segment('copied I1 demultiplexing prefix',revcomp(ADAPTER_BASES[:10]),'cbc',feature=BARCODE),role('full-length tRNA cDNA; modifications recorded as substitutions')],name='mim physical single-strand cDNA')
 CLOSED=circularize_ssdna(CDNA,five_prime_phosphate=True)
 class CircleScene(Scene):
-    """Retain actual ss topology for both drawing and unavailable-PCR boundary."""
+    """Retain the closed single-strand topology and physical spacer."""
     def __init__(self):
         super().__init__();self.strand('ss circle',list(CDNA),label='actual single-strand circle; iSp18 retained')
     def rows(self):return CLOSED.rows('covalently closed ss cDNA; physical iSp18 retained')
+
+def first_copy_reference():
+    """The uninterrupted DNA tract of the native circle, starting after iSp18."""
+    parts=list(CDNA)
+    spacer=next(i for i,part in enumerate(parts) if part.name.startswith('non-nucleotide iSp18'))
+    return Construct([*parts[spacer+1:],*parts[:spacer]],
+                     name='Circle copy path bounded by the iSp18 spacer')
+
 
 FINAL_LIBRARY=Construct([Segment('source forward-primer end',MIM_FORWARD),role('circle-derived tRNA/adapter/RN interval; full internal strand geometry unassigned'),Segment('source reverse-primer annealing complement',revcomp('GTGACTGGAGTTCAGACGTGTG')),Segment('indexed-primer index complement','N'*6,placeholder=True,length_bp=6,feature=INDEX),Segment('source P7-primer end complement',revcomp('CAAGCAGAAGACGGCATACGAGAT'))],name='mim primer-derived endpoint reference')
 SEQ_PRIMERS=()
@@ -86,19 +94,50 @@ def protocol_graph():
     enzyme=g.input('circligase','CircLigase;ATP/MgCl2/betaine,60°C3h;80°C10min',MaterialKind.CATALYST)
     circle=g.product('circular_cdna','ss full-length tRNA cDNA circle',MaterialKind.MOLECULAR,state=CircleScene(),chemical_state=CLOSED)
     g.react('circularize','Close5′phosphorylated cDNA intramolecularly',StepKind.CIRCULARIZATION,((sized,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published CircLigase closes RT-primer5′P to cDNA3′OH; physical iSp18 remains in the circle.'))
-    used=g.product('pcr_aliquot','one-fifth circle sample forPCR',MaterialKind.MOLECULAR,state=circle.state)
+    native=first_copy_reference()
+    used=g.product('pcr_aliquot','one-fifth circle sample for PCR',MaterialKind.MOLECULAR,
+                   state=Drawing(tuple(circle.state.rows())),chemical_state=native)
     rest=g.product('unused_circles','remaining four-fifths circle sample',MaterialKind.MOLECULAR,state=circle.state)
     aliquot_rule=g.input('circle_aliquot_rule','one-fifth circularization sample',MaterialKind.CONDITION)
     g.react('sample_circles','Use one-fifth circularization reaction',StepKind.SAMPLING,((circle,InputRole.TEMPLATE),(aliquot_rule,InputRole.CONDITION)),(used,rest),changes_molecule=False);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source uses one-fifth; remaining sample handling unassigned.'))
-    f=g.input('library_forward','source forward;terminal phosphorothioate',MaterialKind.OLIGO,state=MIM_FORWARD,source='Published Methods410/TableS4')
-    r=g.input('library_reverse','six-base indexed reverse;terminal phosphorothioate',MaterialKind.OLIGO,state=Construct([Segment('P7 primer prefix',MIM_REVERSE[:24]),Segment('six-base sample index','N'*6,placeholder=True,length_bp=6,feature=INDEX),Segment('reverse annealing end',MIM_REVERSE[30:],note='terminal phosphorothioate')]),source='Published Methods410/TableS4')
-    pol=g.input('library_polymerase','KAPAHiFi GCbuffer;5–6cycles98/62/72°C',MaterialKind.CATALYST)
+    forward_body=Construct([Segment('Source forward primer',MIM_FORWARD)],
+                           name='Source forward primer with 3′ phosphorothioate')
+    f=g.input('library_forward','source forward; terminal phosphorothioate',MaterialKind.OLIGO,
+              state=forward_body,source='Published Methods410/TableS4')
+    r=g.input('library_reverse','six-base indexed reverse; terminal phosphorothioate',MaterialKind.OLIGO,
+              state=Construct([Segment('P7 primer prefix',MIM_REVERSE[:24]),
+              Segment('six-base sample index','N'*6,placeholder=True,length_bp=6,feature=INDEX),
+              Segment('reverse annealing end',MIM_REVERSE[30:],note='terminal phosphorothioate')]),
+              source='Published Methods410/TableS4')
+    pol=g.input('library_polymerase','KAPA HiFi GC buffer; source 5–6-cycle program',MaterialKind.CATALYST)
+    first_forward=g.product('first_forward','First-copy contribution from forward primer addition',
+                            MaterialKind.OLIGO,state=forward_body)
+    later_forward=g.product('later_forward','Forward primer remaining from the same addition',
+                            MaterialKind.OLIGO,state=forward_body)
+    g.react('forward_allocation','Account for primer contributions within the source PCR',
+            StepKind.SPLIT,((f,InputRole.TEMPLATE),),(first_forward,later_forward))
+    extension=PrimerExtension(native,forward_body,21,
+        'The forward site in the RT-left handle supports copying across the circle closure. '
+        'The projection spans the uninterrupted DNA tract before iSp18; physical termination '
+        'and the fate of copies at the spacer are unassigned.')
+    first_product=extension.product('Representative first PCR copy before the spacer boundary')
+    copy_scene=_single(first_product.name,list(first_product))
+    copied=g.product('first_library_copy',first_product.name,MaterialKind.MOLECULAR,
+                     state=copy_scene,chemical_state=first_product)
+    g.react('first_library_extension','Copy the uninterrupted DNA tract within the source PCR',
+            StepKind.EXTENSION,((used,InputRole.TEMPLATE),(first_forward,InputRole.STRUCTURAL),
+            (pol,InputRole.CATALYST)),(copied,),geometry=extension)
     amp=g.product('amplified','primer-derived PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    g.react('library_pcr','Amplify source circle aliquot with printed primers',StepKind.PCR,((used,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(used.state,reason='Actual template is the closed single strand retaining iSp18. Native first copying, recopy and any spacer boundary are unimplemented; a completed duplex is not used as input.'))
+    g.react('library_pcr','Complete amplification within the published PCR program',
+            StepKind.PCR,((copied,InputRole.TEMPLATE),(later_forward,InputRole.STRUCTURAL),
+            (r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),
+            geometry=PCRGeometry.unavailable(copy_scene,reason='The first-copy view preserves the '
+            'fixed reverse-primer region. Later paired occupancy, selected index and original circle '
+            'carryover remain open.'))
     cleanup=g.input('library_cleanup','DNAclean&concentrator5;8%PAGE130–220bp;ethanol;10µLTris',MaterialKind.SELECTION)
     lib=g.product('library_library','purified mim-tRNAseq library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     w=g.product('library_cleanup_waste','column/gel/precipitation excluded material',MaterialKind.WASTE)
     g.react('library_purify','Purify and gel-select PCR library',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(lib,w),changes_molecule=False);g.discard(w,'source physical column/gel/precipitation transfers')
     g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
+    g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','forward_allocation','first_library_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
     return g.require_publishable()

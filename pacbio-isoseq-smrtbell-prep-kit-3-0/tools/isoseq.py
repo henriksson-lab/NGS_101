@@ -6,7 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, feature_rows, revcomp, strand_row
 from dumbbell import Dumbbell, dumbbell_rows
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role, molecule
@@ -18,7 +19,7 @@ SPK3 = ('PacBio 102-359-000 Rev08 sections 2–4 (repair & A-tailing, adapter li
         'and 1.3X cleanup, nuclease treatment and 1.3X cleanup), the monomer route '
         'named by 102-396-000 Rev10 pp. 1 and 13')
 SUMMARY = "Template-switch reverse transcription captures full-length poly(A) transcripts, cDNA is amplified with a barcoded primer, repaired and A-tailed, then hairpin adapters close both ends into a SMRTbell; a nuclease removes molecules that remain open before circular-consensus sequencing."
-CAVEAT = "PacBio 102-396-000 Rev10 makes the Iso-Seq express 2.0 cDNA (12 PCR cycles for the SMRTbell prep kit 3.0 monomer route) and, since Rev09, sends monomer libraries to the multiplexed amplicon procedure 102-359-000 Rev08 for repair/A-tailing, adapter ligation and nuclease treatment. Earlier 102-396-000 revisions (Rev07, June 2025) contained their own SMRTbell 3.0 section; that revision currently returns 404 and was not read. Neither inspected procedure prints the SMRTbell adapter bases or its ligating end, so the hairpin overhang and full adapter sequence remain unverified, as do the RT primer mix, TSO 2.0 and standard sequencing-primer bases. PacBio does publish the complete bc01–bc12 PCR primers and opposite cDNA amplification primer; those exact sequences are shown. bc01 is the explicit representative used here, while the other eleven remain alternatives. Their initial sites on pre-PCR cDNA have not yet been reconstructed; PCR geometry uses the actual unbarcoded precursor without inventing a previously installed barcode."
+CAVEAT = "PacBio 102-396-000 Rev10 makes the Iso-Seq express 2.0 cDNA (12 PCR cycles for the SMRTbell prep kit 3.0 monomer route) and, since Rev09, sends monomer libraries to the multiplexed amplicon procedure 102-359-000 Rev08 for repair/A-tailing, adapter ligation and nuclease treatment. Earlier 102-396-000 revisions (Rev07, June 2025) contained their own SMRTbell 3.0 section; that revision currently returns 404 and was not read. The SMRTbell hairpin 3′ dT overhang is inferred from the dA-tailed cDNA and the PacBio kit insert's explicit overhang adapter description. The exact hairpin sequence and stem footprint, RT primer mix, TSO 2.0 and standard sequencing-primer bases remain unverified. PacBio does publish the complete bc01–bc12 PCR primers and opposite cDNA amplification primer; those exact sequences are shown. bc01 is the explicit representative used here, while the other eleven remain alternatives. Their initial sites on pre-PCR cDNA have not yet been reconstructed; PCR geometry uses the actual unbarcoded precursor without inventing a previously installed barcode."
 ISOSEQ_5P_PREFIX = "CTACACGACGCTCTTCCGATCT"
 ISOSEQ_5P_SUFFIX = "GCAATGAAGTCGCAGGGTTGGG"
 ISOSEQ_BARCODES = (
@@ -69,10 +70,39 @@ SEQUENCING_UNAVAILABLE = ("PacBio 102-359-000 Rev08 section 5 anneals the Standa
                           "prints their bases; the earlier Iso-Seq-specific 102-396-000 Rev07 "
                           "SMRTbell section remains unread (404).")
 FINAL_CAPTION = "The full-length cDNA is closed by two hairpins for repeated polymerase passes."
-HAIRPIN_END = AdapterLigationGeometry.unavailable(
-    "PacBio 102-359-000 Rev08 section 3 ligates the kit's SMRTbell adapter (ligation "
-    "mix + enhancer, 20 °C 30 min) after repair & A-tailing, but prints neither its "
-    "bases nor its ligating end; the earlier Iso-Seq-specific revision is unavailable.")
+TAILED_CDNA = dA_tailed_scene(
+    EndPreparedDuplex(INSERT, five_prime_phosphate=False, three_prime_overhang="A"),
+    label="repaired cDNA")
+KIT_INSERT = "https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-prep-kit-3.0.pdf"
+HAIRPIN_END = reported_adapter_end(
+    "SMRTbell hairpin 102-167-800", kind="cohesive", polarity="3-prime",
+    terminal_sequence="T", inferred=True, substrate_scenes=(TAILED_CDNA,),
+    statement=("Rev08 §§2–3 prepares dA-tailed cDNA and directly ligates the orange "
+               "SMRTbell adapter. The PacBio insert for kit 102-141-700 identifies "
+               "the orange adapter 102-167-800 and describes overhang adapters. "
+               "A complementary 3′ dT ligating end is inferred; hairpin sequence "
+               "and stem footprint remain unassigned."))
+
+
+def sealed_junction():
+    """Show one of the two equivalent terminal connections in the closed product."""
+    sc = Scene()
+    sc.strand("top", [
+        *INSERT.segments,
+        Segment("cDNA 3′ dA", "A"),
+        Segment("hairpin 5′ side", "XXXXX", placeholder=True, inferred=True),
+    ], label="closed cDNA to hairpin")
+    bottom = complement_segments(INSERT.segments)
+    sc.anneal("bottom", [
+        Segment("hairpin 3′ side", "XXXXX", placeholder=True, inferred=True),
+        Segment("hairpin 3′ dT", "T", inferred=True),
+        *bottom,
+    ], to="top", pair=("hairpin 3′ dT", "cDNA 3′ dA"),
+        label="closed hairpin to opposite cDNA strand")
+    sc.junction("top", "cDNA 3′ dA", "hairpin 5′ side", "inferred sealed junction")
+    sc.junction("bottom", "hairpin 3′ dT", bottom[0].name,
+                "inferred sealed junction")
+    return sc
 
 
 def oligos():
@@ -167,23 +197,23 @@ def protocol_graph():
     end_mix = g.input("end_mix", "Repair buffer, End repair mix and DNA repair mix",
                       MaterialKind.CATALYST, source=SOURCE + " (" + SPK3 + ")")
     tailed = g.product("tailed", "repaired dA-tailed full-length cDNA",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=TAILED_CDNA)
     g.react("end_prep", "Repair and A-tail amplified cDNA (37 °C 30 min, 65 °C 5 min)",
             StepKind.END_REPAIR,
             ((spk3_input, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,),
             source=SOURCE + " (" + SPK3 + ")")
-    hairpins = g.input("hairpins", "SMRTbell adapter; ligating end unresolved",
+    hairpins = g.input("hairpins", "SMRTbell adapter; inferred 3′ dT end",
                        MaterialKind.ADAPTER, inferred=True,
                        source=SOURCE + " (adapter bases not printed in inspected sources)")
     ligase = g.input("ligase", "Ligation mix + Ligation enhancer", MaterialKind.CATALYST,
                      source=SOURCE + " (" + SPK3 + ")")
     closed = g.product("closed", "ligation mixture; a closed SMRTbell candidate is shown",
-                       MaterialKind.MOLECULAR, state=tuple(SMRTBELL_ROWS), inferred=True,
+                       MaterialKind.MOLECULAR, state=tuple(sealed_junction().rows() + SMRTBELL_ROWS), inferred=True,
                        source=SOURCE + " (hairpin bases not verified in inspected sources)")
-    g.react("ligate", "Ligate hairpins to both cDNA ends (20 °C 30 min)", StepKind.LIGATION,
+    g.react("ligate", "INFERRED — Seal cohesive hairpin junctions at both cDNA ends (20 °C 30 min)", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (closed,), geometry=HAIRPIN_END,
-            source=SOURCE + " (" + SPK3 + ")")
+            source=SOURCE + f' (<a href="{KIT_INSERT}">kit component insert</a>)')
     lig_beads = g.input("lig_beads", "1.3X SMRTbell cleanup beads (post-ligation)",
                         MaterialKind.CONDITION)
     closed_clean = g.product("closed_clean", "purified ligation products",

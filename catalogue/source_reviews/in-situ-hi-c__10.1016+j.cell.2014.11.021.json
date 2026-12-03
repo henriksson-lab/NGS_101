@@ -88,6 +88,19 @@
       "relevance": "relevant",
       "reason": "Period-specific original manual identity/version and contents not verified; a web mirror is only a lead.",
       "discovered_from": "encode_transcription"
+    },
+    {
+      "id": "illumina_11251892_reva",
+      "role": "vendor",
+      "locator": "https://studyres.com/doc/22186796/preparing-samples-for-sequencing-genomic-dna",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_insitu_hic_ligation",
+        "date": "2026-12-03",
+        "locations": "Original Illumina copyright 2007, part 11251892 Rev A, Fig. 2 and pp. 11–12",
+        "finding": "Guide describes dA-tailing after 5′ phosphorylation and ensuing adapter ligation; supports conditional complementary terminal dT without proving indexed study oligo order."
+      }
     }
   ],
   "linked_information": {
@@ -139,6 +152,20 @@
       ],
       "scope": "Second reading of the mirrored published Extended Experimental Procedures; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-03-insitu-hic-ligation",
+      "reviewer": "bounded_insitu_hic_ligation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Defining paper, final Extended Experimental Procedures, and cited-category Illumina 2007 vendor original.",
+      "locations": "Rao I.a.1 steps 43–60 and Illumina Part 11251892 Rev A Fig. 2 and pp. 11–12.",
+      "findings": "Model shows opposed source dA tails, inferred 3′ dT donor and adjacent local junctions before PCR.",
+      "deferred": [
+        "Exact study indexed-adapter kit, lot, arm sequences, primer sites and run mask; no public reads sampled."
+      ],
+      "oligo_scraper": "/tmp/insituhic-checkpoint-oligos.txt found five candidates in two files; no full adapter was assigned.",
+      "verification": "103 tests including two scoped regression checks, build, pairing lint and source schema passed."
     }
   ]
 }

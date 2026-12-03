@@ -92,3 +92,19 @@ headings.
 This page is the Rao 2014 MboI in situ Hi-C workflow. Dilution Hi-C, single-cell Hi-C,
 DNase Hi-C, Micro-C, capture Hi-C, HiChIP and later Hi-C 2.0/3.0 variants are distinct
 protocols and are not silently folded into it.
+
+## Bounded library-ligation review — 2026-12-03
+
+Rao Extended Experimental Procedures I.a.1 steps 43–55 describe on-bead
+end repair, Klenow exo-minus dA-tailing and ligation of an indexed Illumina
+adapter. Its PCR section cites Illumina 2007. The historical *Preparing
+Samples for Sequencing Genomic DNA*, part 11251892 Rev A, Fig. 2 and
+pp. 11–12, specifies ligation after dA-tailing. Those sources support an
+inferred compatible adapter 3′ dT. The workflow now shows both opposing
+insert dA ends and the drawn local A/T ligation junctions. No full indexed
+adapter or primer sequence is assigned to the actual study. The cited
+guide's insert-preparation, cleanup and amplification details do not
+override the on-bead procedure.
+[Illumina 2007 original guide](https://studyres.com/doc/22186796/preparing-samples-for-sequencing-genomic-dna)
+
+No public reads were sampled.

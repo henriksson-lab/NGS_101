@@ -24,14 +24,14 @@
         {
           "reviewer": "audit_tenx_closeout",
           "date": "2026-10-16",
-          "locations": "Original JATS Methods75–90; full bundle scraper before reading, expanded64hits/7files after retrieval.",
-          "finding": "Methods90 specifies blocked RNA41, complementary32P-labeledDNA+single3′T, GsI-IIC MalE rigidfusionRT, NaOH RNAhydrolysis, gelpurifiedssDNA, CircLigaseII and exactPCR primers. Corrected repository RNA-as-cDNA state, omitted hydrolysis, inherited PCR recipe and unsupported6nt index. Forward20nt/reverse21nt PCRsuffixes partition RNA41; other primer bases are5′tails, not a source contradiction."
+          "locations": "Original JATS Methods75\u201390; full bundle scraper before reading, expanded64hits/7files after retrieval.",
+          "finding": "Methods90 specifies blocked RNA41, complementary32P-labeledDNA+single3\u2032T, GsI-IIC MalE rigidfusionRT, NaOH RNAhydrolysis, gelpurifiedssDNA, CircLigaseII and exactPCR primers. Corrected repository RNA-as-cDNA state, omitted hydrolysis, inherited PCR recipe and unsupported6nt index. Forward20nt/reverse21nt PCRsuffixes partition RNA41; other primer bases are5\u2032tails, not a source contradiction."
         },
         {
           "reviewer": "independent_rna_contacts",
           "date": "2026-10-16",
           "locations": "Fresh fullbundle scraper55hits/5files; originalJATS90; fresh model/source comparison after correction.",
-          "finding": "Independent original read confirms RNA41/3SpC3, complementary32P-DNA+T, sourceGsI-IICidentity, NaOH→gelssDNA→CircLigaseII→PhusionHF and fullPCR sequences. 32P denotes isotope, not32nt. Corrected model separates inferredDNA from RNA, removes unsupported6nt index and does not infer loadedrunprimer."
+          "finding": "Independent original read confirms RNA41/3SpC3, complementary32P-DNA+T, sourceGsI-IICidentity, NaOH\u2192gelssDNA\u2192CircLigaseII\u2192PhusionHF and fullPCR sequences. 32P denotes isotope, not32nt. Corrected model separates inferredDNA from RNA, removes unsupported6nt index and does not infer loadedrunprimer."
         }
       ]
     },
@@ -70,7 +70,7 @@
       "pass_2": {
         "reviewer": "audit_m3_astar",
         "date": "2026-10-16",
-        "locations": "Original NIHMS701567 supplementary DOC extracted text lines 1–18, all four Supplementary Figure captions; source-bundle oligo scraper run before read (9 hits, all in article text).",
+        "locations": "Original NIHMS701567 supplementary DOC extracted text lines 1\u201318, all four Supplementary Figure captions; source-bundle oligo scraper run before read (9 hits, all in article text).",
         "finding": "Independent read finds only AlkB mutant/demethylation plots, mapping rate, replicate sequencing plots and chromosome 6 tRNA expression. This attachment has no library construction or run-primer information; exclusion as not relevant is supported."
       }
     },
@@ -89,8 +89,8 @@
       "pass_2": {
         "reviewer": "audit_m3_astar",
         "date": "2026-10-16",
-        "locations": "Original InGex TGIRT10.pdf, update 2017-01-23, PDF p.1 overview and p.2 oligonucleotide table (web lines 25–55), p.3 template-switch setup (lines 74–95), p.4 CircLigase II (111–125), p.5 PCR (128–145); source-bundle scraper run before reading.",
-        "finding": "Independent read verifies blocked 41-nt R1R2 RNA, complementary DNA with 3-prime N overhang, same multiplex and barcoded PCR primer family, and CircLigase II completion. It explicitly distinguishes the Read 1 binding site as NEBNext small-RNA primer site. This 2017 alternative uses N overhang while the 2015 paper specifies a T overhang; it neither proves an error nor identifies the original study’s HiSeq run-primer reagent or selected barcode."
+        "locations": "Original InGex TGIRT10.pdf, update 2017-01-23, PDF p.1 overview and p.2 oligonucleotide table (web lines 25\u201355), p.3 template-switch setup (lines 74\u201395), p.4 CircLigase II (111\u2013125), p.5 PCR (128\u2013145); source-bundle scraper run before reading.",
+        "finding": "Independent read verifies blocked 41-nt R1R2 RNA, complementary DNA with 3-prime N overhang, same multiplex and barcoded PCR primer family, and CircLigase II completion. It explicitly distinguishes the Read 1 binding site as NEBNext small-RNA primer site. This 2017 alternative uses N overhang while the 2015 paper specifies a T overhang; it neither proves an error nor identifies the original study\u2019s HiSeq run-primer reagent or selected barcode."
       },
       "discovered_from": "article TGIRT template-switch method and later InGex protocol"
     },
@@ -104,14 +104,14 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Original body114–132 and Methods148–150; template-switching and MRFidentity sections.",
+        "locations": "Original body114\u2013132 and Methods148\u2013150; template-switching and MRFidentity sections.",
         "finding": "Positive GsI-IIC-MRF/TeI4c-MRF identity distinction and single-base switching mechanics. Fig6 uses a distinct SOLiD adapter context; no wholesale transfer into DM2015. Protein-engineering details do not assign DM oligos. Supplemental-material target remains to be inventoried if chemistry-relevant."
       },
       "pass_2": {
         "reviewer": "independent_rna_contacts",
         "date": "2026-10-16",
-        "locations": "Fresh fullscraper then original74–80,120–132,148–150.",
-        "finding": "Original74–80/148–150 identity and120–132 switch mechanics corroborate MRFfamily/single-base pairing, not a later commercial stock recipe."
+        "locations": "Fresh fullscraper then original74\u201380,120\u2013132,148\u2013150.",
+        "finding": "Original74\u201380/148\u2013150 identity and120\u2013132 switch mechanics corroborate MRFfamily/single-base pairing, not a later commercial stock recipe."
       }
     },
     {
@@ -144,13 +144,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Original TGIRT-seq Methods72–75; refs9/37 at359/387; originalCDC supporting-file link.",
+        "locations": "Original TGIRT-seq Methods72\u201375; refs9/37 at359/387; originalCDC supporting-file link.",
         "finding": "Exact same RNA/PCRpositive architecture; complementary42DNA and Noverhang, TeI4c-MRF C-terminal truncation, versus DM2015selectedT/GsI-IIC. NaOH, gelpurification, CircLigaseII and100ntsingle-endMiSeq/HiSeq source-specific."
       },
       "pass_2": {
         "reviewer": "independent_rna_contacts",
         "date": "2026-10-16",
-        "locations": "Own expanded64hitsscraper; actualDOCX72–75; refs9line359/37line387.",
+        "locations": "Own expanded64hitsscraper; actualDOCX72\u201375; refs9line359/37line387.",
         "finding": "Independent read confirms42DNA+N/TeI4c-MRF truncation is a distinct prior variant; sameRNA/PCR/NaOH/CircLigaseII positive. Analysis software links in75 identified but not opened."
       }
     },
@@ -164,14 +164,14 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Entire original5pp; oligos p2, template switching p3, CircLigase/PCRpp4–5.",
-        "finding": "Later author comparator; body undated, filename2016-06-14 not independently a printed revision. Explicit42DNA+N and5′PNKlabel, sameRNA/PCR. Preserve DM2015T/GsI-IIC and unassignedlabelposition. Actual referencesKatibah/Mohr/Shen/Zheng identify prior methods."
+        "locations": "Entire original5pp; oligos p2, template switching p3, CircLigase/PCRpp4\u20135.",
+        "finding": "Later author comparator; body undated, filename2016-06-14 not independently a printed revision. Explicit42DNA+N and5\u2032PNKlabel, sameRNA/PCR. Preserve DM2015T/GsI-IIC and unassignedlabelposition. Actual referencesKatibah/Mohr/Shen/Zheng identify prior methods."
       },
       "pass_2": {
         "reviewer": "independent_rna_contacts",
         "date": "2026-10-16",
         "locations": "Full expanded64hitsscraper; entire5pp/191lines.",
-        "finding": "Independent entire5pp/191lines confirms laterstandaloneTGIRTIII+N/explicit5′label comparator, not source2015selection. Filename date only; named references checked within original."
+        "finding": "Independent entire5pp/191lines confirms laterstandaloneTGIRTIII+N/explicit5\u2032label comparator, not source2015selection. Filename date only; named references checked within original."
       }
     },
     {
@@ -184,13 +184,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Entire original5pp; titleLit29812/2012RevA; requirementspp2–3; procedurep4; optionalcleanup p5.",
-        "finding": "OriginalEpicentre manual mirroredbydistributor requires5′monophosphate/3′OHssDNA and supports circularization. DM2015 extends incubation. Does not locate2015radioactive label; optionalExoI/IIIcleanup not imported."
+        "locations": "Entire original5pp; titleLit29812/2012RevA; requirementspp2\u20133; procedurep4; optionalcleanup p5.",
+        "finding": "OriginalEpicentre manual mirroredbydistributor requires5\u2032monophosphate/3\u2032OHssDNA and supports circularization. DM2015 extends incubation. Does not locate2015radioactive label; optionalExoI/IIIcleanup not imported."
       },
       "pass_2": {
         "reviewer": "independent_rna_contacts",
         "date": "2026-10-16",
-        "locations": "Full expanded64hitsscraper; entire5pp, especiallypp2–5.",
+        "locations": "Full expanded64hitsscraper; entire5pp, especiallypp2\u20135.",
         "finding": "Independent originalfull5pp confirms Lit29812/2012RevA, substrateend requirements, adenylatedintermediate and optionalcleanup. Does not establish2015labelposition/obligatorycleanup."
       }
     },
@@ -204,14 +204,14 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Actual body4403–4528 and primaryHTML namedcompatibility/instrumentguide links.",
+        "locations": "Actual body4403\u20134528 and primaryHTML namedcompatibility/instrumentguide links.",
         "finding": "CurrentHiSeq2500 page lists alternativeHPmixes. Candidate comparison from olderledger, not authorsactualinstrument/mix identity. Namedcompatibility/cBot/HiSeqguides remain unvisited; no kitabsenceclaim."
       },
       "pass_2": {
         "reviewer": "independent_rna_contacts",
         "date": "2026-10-16",
-        "locations": "Fresh64hitsscraper then body4403–4528.",
-        "finding": "Independent body4403–4528 confirms HP10/HP6 R1,HP12/HP8I1,HP9/RMXI2,HP11/HP7R2; children unvisited. Cannot assign2015DMrun."
+        "locations": "Fresh64hitsscraper then body4403\u20134528.",
+        "finding": "Independent body4403\u20134528 confirms HP10/HP6 R1,HP12/HP8I1,HP9/RMXI2,HP11/HP7R2; children unvisited. Cannot assign2015DMrun."
       }
     },
     {
@@ -230,13 +230,13 @@
     "pass_1": {
       "reviewer": "audit_tenx_closeout",
       "date": "2026-10-16",
-      "locations": "Original2015Methods90refs8–10; original2013/2014/2015predecessor targets; source2012manual; later2016/2017methods; currentHiSeqpageactualbody.",
+      "locations": "Original2015Methods90refs8\u201310; original2013/2014/2015predecessor targets; source2012manual; later2016/2017methods; currentHiSeqpageactualbody.",
       "finding": "Recovered and read the positive linked originals. The actual PNAS SI publisher HTTP/HTTPS routes returned 403 and the PMC route returned a download gate; author-copy recovery is pending. The Shen SI original was recovered from CDC. Current HiSeq guide children and the Mohr supplemental-material target have not been opened. No completed linked-source gate or missing-information acceptance is asserted."
     },
     "pass_2": {
       "reviewer": "independent_rna_contacts",
       "date": "2026-10-16",
-      "locations": "Ownfullbundle55/64hitsscrapers; original2015JATS90/Mohridentity/switchsections; PNASmain1862+SIhref; neworiginalmanualfull5pp,authorprotocolfull5pp,ShenSI72–75,HiSeqbody4403–4528.",
+      "locations": "Ownfullbundle55/64hitsscrapers; original2015JATS90/Mohridentity/switchsections; PNASmain1862+SIhref; neworiginalmanualfull5pp,authorprotocolfull5pp,ShenSI72\u201375,HiSeqbody4403\u20134528.",
       "finding": "Independent bounded original reads substantiate the distinct source versions and positive RNA/PCR sequences. The PNAS SI, unvisited HiSeq children and analysis-software links are not represented as completed exclusions from their referring text. No absence is accepted."
     },
     "prior_checks": [
@@ -318,14 +318,28 @@
       "reviewer": "root",
       "date": "2026-10-16",
       "documents": 2,
-      "locations": "Published PMC4624326 JATS84–94, demethylation and TGIRT template-switching; published PDF272–284, independently checked against JATS86",
+      "locations": "Published PMC4624326 JATS84\u201394, demethylation and TGIRT template-switching; published PDF272\u2013284, independently checked against JATS86",
       "oligo_scraper": "Focused original-text scraper run and hits reviewed; source-line pointers verified for facts used. No-hit results do not establish absence. Linked supplements remain deferred unless expressly named.",
-      "findings": "Specified 2h room-temperature wt/D135S AlkB treatment, CircLigaseII60°C5h and 12-cycle PhusionHF PCR. Confirmed printed 41nt blocked RNA starter; reconstructed DNA remains inferred. Documented the published D135S discrepancy (4× of estimated40pmol versus200pmol) on schematic and notes; dose remains unassigned.",
+      "findings": "Specified 2h room-temperature wt/D135S AlkB treatment, CircLigaseII60\u00b0C5h and 12-cycle PhusionHF PCR. Confirmed printed 41nt blocked RNA starter; reconstructed DNA remains inferred. Documented the published D135S discrepancy (4\u00d7 of estimated40pmol versus200pmol) on schematic and notes; dose remains unassigned.",
       "deferred": [
         "Source DNA starter identity and radiolabel position, original supplementary material, deacylation provenance and read acquisition; source total-RNA D135S molar wording not silently corrected"
       ],
       "scope": "Capped source pass; not a full two-reader review or acceptance of missing information.",
       "verification": "local suite/page pass; pairing pass; chemistry no contradictions; source guard 2 checked, 2 unrepresented; review schema pass"
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Human/mammalian RNA library circle and first PCR copying only.",
+      "locations": "PMC4624326 associated manuscript Methods PDF pp. 6\u20137, RNA starter, CircLigase and printed multiplex/indexed PCR primers.",
+      "findings": "Calculated 20-nt exact local forward site in inferred source starter-derived circle, with one hypothetical copying traverse across known covalent closure. Retains physical circle and later index fallback.",
+      "deferred": [
+        "Exact complete starter and acquired reads, reverse member and later full paired amplification. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scanned and Methods oligos reread in original.",
+      "verification": "Protocol suite, standard page and notes builds, direct circle/primer and material checks, pairing lint, source audit and diff."
     }
   ]
 }

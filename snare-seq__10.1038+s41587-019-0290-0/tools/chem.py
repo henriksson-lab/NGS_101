@@ -9,7 +9,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind,
                             ProtocolGraph, SequencingPlan, Step, StepKind, Terminal)
@@ -134,6 +134,19 @@ def gap_filled_scene():
 def preamp_product():
     # The PCR starts inside the SMART handle, so the bead's eight-T spacer is absent.
     return Construct(list(atac_template())[1:], name="SNARE-seq common ATAC preamp product")
+
+
+def rna_preamp_template():
+    return Construct([
+        *_bead_segments()[1:],
+        Segment("Transcript cDNA and switch junction", "[copied interval]", placeholder=True),
+        Segment("Copied TSO-PCR handle", revcomp(TSO_PCR), "r1"),
+    ], name="Representative paired cDNA from the common preamplification")
+
+
+def rna_preamp_scene(template):
+    unknown = tuple(part.name + "'" for part in template if part.is_role_token())
+    return Scene.duplex(list(template), label=template.name, unpaired=unknown)
 
 
 def preamp_scene():
@@ -302,8 +315,14 @@ def protocol_graph() -> ProtocolGraph:
     add_input("tso_pcr", "Tso-PCR", MaterialKind.OLIGO, state=TSO_PCR)
     add_input("nextera_r2", "Nextera-R2", MaterialKind.OLIGO, state=NEXTERA_R2)
     add_input("pcr_polymerase", "PCR polymerase (not named)", MaterialKind.CATALYST)
+    rna_template = rna_preamp_template()
+    rna_duplex = rna_preamp_scene(rna_template)
+    class_separator = Row(chunks=[("Independent transcript cDNA product", None, False)])
+    mixed_preamp_state = MolecularState("Common preamplification products", (
+        *preamp_scene().rows(), class_separator, *rna_duplex.rows(),
+    ))
     preamp = mol("common_preamp", "co-amplified cDNA and chromatin product (10,000 beads)",
-                 preamp_product())
+                 mixed_preamp_state)
     add_step("preamp_pcr", "PCR 10,000 beads with Nextera-R2 / Tso-PCR, 16 cycles total; "
              "column purification", StepKind.PCR,
              (Input(exo_beads.id, InputRole.TEMPLATE),
@@ -314,25 +333,43 @@ def protocol_graph() -> ProtocolGraph:
                  PCRPrimer("Nextera-R2", NEXTERA_R2),
                  statement="Supplementary Table 4 prints both primers; drawn on the chromatin "
                  "product. cDNA amplifies through Tso-PCR sites at both ends."))
-    rna_half = mol("rna_half", "half of the PCR product for the cDNA library")
-    atac_half = mol("atac_half", "half of the PCR product for the chromatin library")
+    rna_half = mol("rna_half", "half of the PCR product for the cDNA library", preamp.state)
+    atac_half = mol("atac_half", "half of the PCR product for the chromatin library", preamp.state)
     add_step("split_halves", "Split the purified PCR product into two halves", StepKind.SPLIT,
              (Input(preamp.id, InputRole.TEMPLATE),), (rna_half, atac_half))
 
-    add_input("spri_06x", "0.6X bead size selection", MaterialKind.SELECTION)
-    rna_enriched = mol("rna_enriched", "Tso-PCR-enriched cDNA after 0.6X selections")
-    rna_small = mol("rna_small_fragments", "fragments not retained by 0.6X beads",
+    add_input("spri_06x", "First 0.6X bead size-selection inventory", MaterialKind.SELECTION)
+    selected_rna_material = mol("rna_selection_retained", "Size-selected portion before enrichment; "
+                                "individual template recoveries unassigned", rna_half.state)
+    short_in = mol("rna_selection_removed", "First size-selection excluded fraction",
+                   kind=MaterialKind.WASTE)
+    add_step("rna_pre_selection", "Size-select the RNA preparation aliquot at 0.6X",
+             StepKind.CLEANUP,
+             (Input(rna_half.id, InputRole.TEMPLATE), Input("spri_06x", InputRole.SELECTION)),
+             (selected_rna_material, short_in))
+    graph.discard(short_in, "Physical first bead-selection rejects.")
+    rna_amp_state = MolecularState("Representative amplified cDNA and possible co-carried products", (
+        *rna_duplex.rows(),
+        Row(chunks=[("Residual copies and non-target product recovery are unassigned.", None, False)]),
+    ))
+    rna_amp = mol("rna_amp", "Tso-PCR amplified RNA preparation", rna_amp_state)
+    add_step("rna_enrich", "Enrich cDNA with Tso-PCR alone", StepKind.PCR,
+             (Input(selected_rna_material.id, InputRole.TEMPLATE), Input("tso_pcr", InputRole.STRUCTURAL),
+              Input("pcr_polymerase", InputRole.CATALYST)), (rna_amp,),
+             geometry=PCRGeometry.symmetric(
+                 rna_template, PCRPrimer("Table S4 Tso-PCR", TSO_PCR, anneal_nt=len(TSO_PCR)),
+                 statement="The same source primer binds opposing SMART sites on the "
+                           "paired cDNA made by the common PCR. Insert and switch junction "
+                           "are symbolic; recovery of other molecular classes is unassigned."))
+    add_input("spri_06x_second", "Second 0.6X bead size-selection inventory", MaterialKind.SELECTION)
+    rna_enriched = mol("rna_enriched", "Tso-PCR-enriched cDNA after second 0.6X selection",
+                       rna_amp.state)
+    rna_small = mol("rna_small_fragments", "Second size-selection excluded fraction",
                     kind=MaterialKind.WASTE)
-    add_step("rna_enrich", "0.6X selection, Tso-PCR-alone enrichment PCR, 0.6X selection",
-             StepKind.PCR,
-             (Input(rna_half.id, InputRole.TEMPLATE), Input("tso_pcr", InputRole.STRUCTURAL),
-              Input("pcr_polymerase", InputRole.CATALYST),
-              Input("spri_06x", InputRole.SELECTION)), (rna_enriched, rna_small),
-             geometry=PCRGeometry.unavailable(
-                 RNA, reason="Single-primer Tso-PCR enrichment of full-length cDNA; the cDNA "
-                 "state is not drawn base by base.", symmetric_species=True))
-    graph.mark_terminal(Terminal(rna_small.id, Disposition.DISCARD,
-                                 "removed by the two 0.6X bead size selections"))
+    add_step("rna_post_selection", "Repeat the 0.6X bead size selection", StepKind.CLEANUP,
+             (Input(rna_amp.id, InputRole.TEMPLATE), Input("spri_06x_second", InputRole.SELECTION)),
+             (rna_enriched, rna_small))
+    graph.discard(rna_small, "Physical second bead-selection rejects.")
     add_input("nextera_xt", "Nextera XT kit (tagmentation + index PCR; primers not printed)",
               MaterialKind.ADAPTER)
     add_input("rna_finish_primers", "Nextera XT PCR primers (P5-side primer and i7 not printed)",
@@ -388,7 +425,8 @@ def protocol_graph() -> ProtocolGraph:
         "barcode_bead_oligo", "capture", "nextera_r1_bk", "nextera_ad2_bk", "block",
         "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
         "exonuclease_i", "exo_i", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
-        "split_halves", "spri_06x", "rna_enrich", "nextera_xt", "rna_finish_primers",
+        "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
+        "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_finish_primers",
         "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac",
         "rna_library", "atac_library",
     )

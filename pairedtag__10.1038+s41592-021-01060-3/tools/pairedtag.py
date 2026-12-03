@@ -15,10 +15,10 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, complement_segments, feature, revcomp
 from dataclasses import dataclass,replace
 from protocol_model import molecule,role
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SourceClaim,
                             SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal, Highlight)
 
@@ -429,6 +429,29 @@ def _p7xx_state():
     return state
 
 
+def anchor_reference(kind: str) -> Construct:
+    copied = complement_segments(list(_indexed_construct(kind, 3)))
+    copied = [replace(part, top=part.top.upper())
+              if part.placeholder and not part.is_role_token() else part for part in copied]
+    return Construct([
+        Segment("Anchor handle", ANCHOR_HANDLE),
+        role("Anchor-GH and variable tail register"),
+        *copied,
+    ], name=f"{kind} Anchor-extension strand")
+
+
+def preamp_population(label, representative, *, paired=False):
+    if paired:
+        unknown = tuple(part.name + "'" for part in representative if part.is_role_token())
+        detail = Scene.duplex(list(representative), label=representative.name,
+                              unpaired=unknown)
+    else:
+        detail = Scene()
+        detail.strand("Anchor extension", list(representative), label=representative.name)
+    other_classes = Row(chunks=[("Other co-present DNA and cDNA classes", None, False)])
+    return MolecularState(label, (*detail.rows(), other_classes, *population(extended=True).rows()))
+
+
 def population(rounds=3,*,tailed=False,extended=False,extra_end=""):
     sc=Scene()
     for kind in ("DNA","RNA","RNA-N6"):
@@ -494,12 +517,40 @@ def protocol_graph():
     g.react("tail","Add variable3′polyC tails",StepKind.TAILING,((den,InputRole.TEMPLATE),(tdt,InputRole.CATALYST)),(tailed,))
     anchor=g.input("anchor","sourceAnchor-FokI-GH;terminal*H retained asprinted",MaterialKind.OLIGO,state=ANCHOR_WRITTEN,source=PRIMER_TABLE)
     pol=g.input("extension_polymerase","KAPAHiFiHS;16sourceAnchorcycles",MaterialKind.CATALYST)
-    extended=g.product("extended","Anchor-extended mixed targetclasses;nativegeometryunassigned",MaterialKind.MOLECULAR,state=population(extended=True))
+    anchor_dna=anchor_reference("DNA")
+    extended=g.product("extended","Anchor-extended mixed DNA and cDNA",MaterialKind.MOLECULAR,
+        state=preamp_population("Post-Anchor mixture, representative DNA copy",anchor_dna),
+        chemical_state=anchor_dna)
     g.react("extend_anchor","Extend from sourceAnchor",StepKind.EXTENSION,((tailed,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(extended,))
-    paf=g.input("pa_f","sourcePA-F",MaterialKind.OLIGO,state=PA_F)
-    par=g.input("pa_r","sourcePA-R",MaterialKind.OLIGO,state=PA_R)
-    preamp=g.product("preamp","pre-amplified mixedDNA/cDNA",MaterialKind.MOLECULAR,state=population(extended=True))
-    g.react("preamp_pcr","Preamplify PA-F/PA-R11cycles",StepKind.PCR,((extended,InputRole.TEMPLATE),(paf,InputRole.STRUCTURAL),(par,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(extended.state,reason="ActualAnchor-extension mixture, variabletail/native ends unassigned. No fixed9C or expectedfinalduplex supplies a precursor."))
+    pa_f=Construct([Segment("PA-F",PA_F)],name="Source PA-F")
+    pa_r=Construct([Segment("PA-R",PA_R)],name="Source PA-R")
+    paf=g.input("pa_f","source PA-F stock",MaterialKind.OLIGO,state=pa_f,source=PRIMER_TABLE)
+    par=g.input("pa_r","source PA-R",MaterialKind.OLIGO,state=pa_r,source=PRIMER_TABLE)
+    first_paf=g.product("pa_f_first_copy","PA-F contributing to first copy",MaterialKind.OLIGO,state=pa_f)
+    later_paf=g.product("pa_f_remaining","Remaining PA-F from same addition",MaterialKind.OLIGO,state=pa_f)
+    g.react("pa_f_allocation","Account for PA-F within one preamplification reaction",
+            StepKind.SPLIT,((paf,InputRole.TEMPLATE),),(first_paf,later_paf),source=PRIMER_TABLE)
+    pcr_pol=g.input("preamp_polymerase","Fresh KAPA HiFi HS in Preamp Mix",
+                    MaterialKind.CATALYST,source=SOURCE)
+    first_copy=PrimerExtension(anchor_dna,pa_f,len(PA_F),
+        "PA-F copies from the round-3 arm complement of the Anchor-extension strand.")
+    paired=g.product("paired_preamp_input","Representative DNA duplex in the mixed preparation",
+        MaterialKind.MOLECULAR,state=preamp_population("Paired and other co-present molecules",anchor_dna,paired=True),
+        chemical_state=first_copy.product())
+    g.react("preamp_first_copy","Copy an Anchor-extension strand within the PA-F/PA-R PCR",
+        StepKind.EXTENSION,((extended,InputRole.TEMPLATE),(first_paf,InputRole.STRUCTURAL),
+        (pcr_pol,InputRole.CATALYST)),(paired,),geometry=first_copy,source=SOURCE)
+    preamp=g.product("preamp","Pre-amplified mixed DNA and cDNA",MaterialKind.MOLECULAR,
+                     state=preamp_population("Representative amplified DNA alongside cDNA",anchor_dna,paired=True))
+    g.react("preamp_pcr","Amplify the paired product within the article’s 11-cycle PA-F/PA-R program (65 °C annealing)",
+        StepKind.PCR,((paired,InputRole.TEMPLATE),(later_paf,InputRole.STRUCTURAL),
+        (par,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(preamp,),
+        geometry=PCRGeometry.exact(
+            anchor_dna,PCRPrimer("PA-R",PA_R,anneal_nt=len(PA_R)),
+            PCRPrimer("PA-F",PA_F,anneal_nt=len(PA_F)),
+            statement="The DNA example displays both source sites. RNA-derived classes "
+                      "share the two handles and remain in the same reaction. The native "
+                      "tailing and Anchor register remain symbolic."))
     preamp=cleanup(g,"preamp_cleanup",preamp,"0.2×+0.65×SPRI double-size;35µlwater")
     dna=g.product("dna_branch","17µlDNA preparation aliquot; mixedmodalitiesretained",MaterialKind.MOLECULAR,state=preamp.state)
     rna=g.product("rna_branch","17µlRNA preparation aliquot; mixedmodalitiesretained",MaterialKind.MOLECULAR,state=preamp.state)
@@ -550,4 +601,4 @@ SHOW_READ_CONTENT=False
 READ_SPECS={name:(sp.read_spec("Read 1",100,"targetDNA or transcriptcDNA;50cycle publishedalternative retained innarrative","include"),sp.read_spec("Index 1 (i7)",7,"source6ntindex plus adjacentadapterbase (derived seventhcycle)","demultiplex"),sp.read_spec("Read 2",100,"N10UMI andBC3/BC2/BC1 chain","extract"),sp.read_spec("Index 2 (i5)","unassigned","RNAphysical8ntprimerwindow; acquisitionunassigned (not applicable toDNAprimerpair)","undetermined")) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS_NOTE="Published100+7+100 example retained;50+7+100 is a separate positive source option. Index2acquisition remainsunassigned."
 SOURCE_OLIGO_EXCEPTIONS={"bc1_transposome":"Physical pMENTs terminalddC is a nucleotide; scraper._letters strips it withoutC. Direct wholemodifiedpMENTs and transferredstrand source regressions cover thisinput; no alteredsequence supplied."}
-REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment","dt_primer","n6_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","bc2","ligate_bc2","stop2","stop_bc2","bc3","ligate_bc3","stop3","stop_bc3","sublibrary_rule","sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature","denature_step","tdt","tail","anchor","extension_polymerase","extend_anchor","pa_f","pa_r","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","dna_restriction","digest_dna","dna_digest_cleanup_rule","dna_digest_cleanup","rna_restriction","digest_rna","rna_digest_cleanup_rule","rna_digest_cleanup","p5_adapter","adapter_ligase","ligate_p5","dna_ligation_cleanup_rule","dna_ligation_cleanup","n5_transposome","rna_tn5","tagment_rna","rna_tagment_cleanup_rule","rna_tagment_cleanup","dna_forward","dna_reverse","dna_polymerase","dna_pcr","dna_final_cleanup_rule","dna_final_cleanup","dna_final_cleanup_clean","rna_forward","rna_reverse","rna_polymerase","rna_pcr","rna_final_cleanup_rule","rna_final_cleanup","rna_final_cleanup_clean")
+REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment","dt_primer","n6_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","bc2","ligate_bc2","stop2","stop_bc2","bc3","ligate_bc3","stop3","stop_bc3","sublibrary_rule","sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature","denature_step","tdt","tail","anchor","extension_polymerase","extend_anchor","pa_f","pa_r","pa_f_allocation","preamp_polymerase","preamp_first_copy","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","dna_restriction","digest_dna","dna_digest_cleanup_rule","dna_digest_cleanup","rna_restriction","digest_rna","rna_digest_cleanup_rule","rna_digest_cleanup","p5_adapter","adapter_ligase","ligate_p5","dna_ligation_cleanup_rule","dna_ligation_cleanup","n5_transposome","rna_tn5","tagment_rna","rna_tagment_cleanup_rule","rna_tagment_cleanup","dna_forward","dna_reverse","dna_polymerase","dna_pcr","dna_final_cleanup_rule","dna_final_cleanup","dna_final_cleanup_clean","rna_forward","rna_reverse","rna_polymerase","rna_pcr","rna_final_cleanup_rule","rna_final_cleanup","rna_final_cleanup_clean")

@@ -78,3 +78,8 @@ in the total-RNA input and gives D135S as both fourfold and 200 pmol
 (PMC4624326 JATS86; PDF278–280). Four times 40 pmol is 160 pmol.
 The intended amount or ratio cannot be selected from this passage; the model
 leaves dose unassigned. This notice is also shown on the schematic page.
+
+
+## First copy on the circular template
+
+The Methods print the RNA starter and forward PCR primer. The last 20 bases of the primer bind the complementary starter region on the minimally reconstructed circle. Following the primer 3′ end across the covalent closure gives an illustrative copying path through the tRNA-derived interval and back to the opposed primer region. That path is shown as one traverse of an intact circle. It contributes a first-copy class within the source's 12-cycle Phusion program. The complete starter, copied tRNA sequence and physical yields remain unassigned. The indexed primer has a printed fixed suffix with an unspecified barcode; later paired amplification remains bounded.

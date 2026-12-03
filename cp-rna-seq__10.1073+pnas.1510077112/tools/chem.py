@@ -2,7 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -29,7 +31,8 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR,
+                  state=x.state if kind is S.QUENCHING else None)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
@@ -50,6 +53,53 @@ def split(g,key,x,label,used,remaining):
     a=g.product(key+'_used',used,K.MOLECULAR);b=g.product(key+'_remainder',remaining,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,'Actualremainingfraction;fatenotassigned'));return a
 
+PAGE_FILE = "cp-rna-seq.html"
+ADAPTER_SOURCE = ("Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA RA3 and RA5. "
+                  "The 2016 manuscript names the same components in kit RS-200-0012; "
+                  "the published vendor sequences are a conditional historical reconstruction.")
+
+
+def add_rna_adapter(graph, template, key, label, reagent, *, incoming, adapter, at_five_prime):
+    adapter_scene = Scene()
+    adapter_scene.strand("adapter", [adapter], label=adapter.name)
+    boundary = "3-prime" if at_five_prime else "5-prime"
+    adapter_scene.ligation_end("adapter", adapter.name, kind="single-strand",
+                               polarity=boundary, owner="adapter", text="Ligating terminus")
+    donor = graph.input(key + "_adapter", adapter.name, K.ADAPTER,
+                        state=adapter_scene, source=ADAPTER_SOURCE, inferred=True)
+    ligase = graph.input(key + "_reagent", reagent, K.CATALYST)
+    parts = [adapter, *incoming] if at_five_prime else [*incoming, adapter]
+    product = Scene()
+    product.strand("target", parts, label="Representative adapted target RNA")
+    adjacent = incoming[0] if at_five_prime else incoming[-1]
+    product.junction("target", adapter.name, adjacent.name, "Inferred adapter junction")
+    if at_five_prime:
+        product.junction("target", incoming[-2].name, incoming[-1].name,
+                         "Inferred RA3 junction retained")
+    product.strand("background", [Segment("background", "[independent residual species]",
+                                          placeholder=True)], label="Other RNA and adapters")
+    out = graph.product(key + "_product", label, K.MOLECULAR, state=product,
+                        source=ADAPTER_SOURCE, inferred=True)
+    graph.react(key, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
+                (ligase, R.CATALYST)), (out,),
+                geometry=AdapterLigationGeometry.known("single-strand", adapter_scene,
+                                                       statement=ADAPTER_SOURCE))
+    return out
+
+
+def render_page():
+    graph = protocol_graph()
+    title = "cP-RNA-seq — private 2016 procedure preview"
+    return "\n".join((
+        head(title), '<main class="wrap">', f"<h1>{title}</h1>",
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info("The preview follows the associated 2016 manuscript. The vendor RA3 and RA5 "
+             "sequences are shown as inferred for this procedure. The 2015 experiment and "
+             "full PCR and sequencing geometry remain unresolved."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
+    ))
+
+
 def protocol_graph():
     g=ProtocolGraph('cP-RNA-seq —2016associateddetailedprotocol, not2015reconstruction',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceextractedtotalRNA;targetsizeclassesstillmixedbyterminalchemistry',K.MOLECULAR,primary=True)
@@ -62,9 +112,16 @@ def protocol_graph():
     x=op(g,'pnk',x,'T4PNK/ATP37C40min restores5primeP/opens3primecP',S.END_REPAIR,reagent='T4PNK/ATP/RNasin',product='LigationcompetentcP-derivedRNAclasses plusoxidized/resistant/nontargetRNAclasses/reagents;efficiencyunpredicted')
     x=clean(g,'pnk_clean',x,'Phenol-chloroform/ethanolprecipitation;10ulelution')
     x=split(g,'ligation_input',x,'5ulof10ulPNK-treatedRNA','5ulRA3ligationinput','5ulremainingPNK-treatedRNA')
-    x=op(g,'ra3',x,'RA3anneal70C2minice1min;truncatedT4RNL2 28C1h/4Covernight',S.LIGATION,reagent='HistoricalTruSeqSmallRNA RA3/HML/RNaseinhibitor/truncatedT4RNL2')
+    target = Segment("cP-derived RNA", "X" * 24, placeholder=True)
+    ra3 = Segment("RA3", TRUSEQ_SMALL_RNA_RA3, "r2", inferred=True)
+    ra5 = Segment("RA5", TRUSEQ_SMALL_RNA_RA5.replace("T", "U"), "r1", inferred=True)
+    x = add_rna_adapter(g, x, "ra3", "INFERRED — anneal RA3 at 70 °C for 2 min, chill 1 min, and ligate at 28 °C for 1 h and 4 °C overnight",
+                        "HML/RNase inhibitor/truncated T4 RNA ligase 2",
+                        incoming=[target], adapter=ra3, at_five_prime=False)
     x=op(g,'stop',x,'STP28C15min;nointerveningcleanup',S.QUENCHING,reagent='SourceSTPstopbuffer',product='StoppedRA3reactionincludingunligatedRNAs/adapters/reagents')
-    x=op(g,'ra5',x,'SeparatelyconditionedRA5/ATP/T4RNL mix;3uladded;28C1h/4Covernight',S.LIGATION,reagent='RA5/ATP/T4RNAligase',product='Dual-adaptedRNAclassesplusunligatedRNA/adapters/reagents')
+    x = add_rna_adapter(g, x, "ra5", "INFERRED — condition RA5 separately, add 3 µL of the ligation mix, and ligate at 28 °C for 1 h and 4 °C overnight",
+                        "RA5/ATP/T4 RNA ligase mix", incoming=[target, ra3],
+                        adapter=ra5, at_five_prime=True)
     x=split(g,'rt_input',x,'Source6ulofadapterligationreaction','6ulRTinput','Remainingligationreaction;allocationunassigned')
     x=op(g,'rt',x,'RTPprimer70C2minthenSSIII50C60min',S.REVERSE_TRANSCRIPTION,reagent='SSIII/DTT/dNTP/RNaseinhibitor')
     x=op(g,'pcr',x,'Add37.5ulPCRmixtotheRTreaction;11–15cycles',S.PCR,reagent='TruSeqPML/RP1/RPIX;RPIXissampleindex,notUMI')

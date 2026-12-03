@@ -23,7 +23,8 @@ SOURCE = 'Commercial protocol: Oxford Nanopore <a href="https://nanoporetech.com
 SUMMARY = "Strand-switch reverse transcription adds a UMI and terminal handles, PCR selects and amplifies full-length cDNA while adding rapid-attachment tags, and a motor-loaded Rapid Adapter prepares one cDNA strand for nanopore sequencing."
 CAVEAT = ("Modelled from protocol revision PCS_9200_v114_revF_31Mar2026 (the March 2026 "
           "method) and CHTD_500 rev AV. ONT publishes CRTA, RTP, SSPII, both cDNA primers "
-          "and the Rapid Adapter top strand. The CRTA overhang strand, the rapid-attachment "
+          "and the Rapid Adapter top strand. The RNA–CRTA junction and CRTA overhang polarity "
+          "are inferred from RTP extension. The complete CRTA bottom strand, the rapid-attachment "
           "chemistry of the cPRM tags and the complete motor-bearing Rapid Adapter assembly "
           "remain unassigned in this bounded source/model scope. The July 2026 sequence reference does not by itself establish complete March 2026 reagent-lot identity. Model correction (2026-10-17): the "
           "cPRM reverse primer now includes the published CTTTGTG segment that an earlier "
@@ -89,16 +90,30 @@ def single(name, segments):
 
 
 def reaction_state(stage):
-    sc=Scene()
-    if stage in {"rna", "annealed", "ligated", "trimmed", "first", "switched"}:
-        sc.strand("RNA", [role("transcript RNA"),
-                           Segment("poly(A) tail", "A"*12, placeholder=True)], label="RNA population")
-    if stage in {"annealed", "ligated", "trimmed", "first", "switched"}:
-        sc.strand("CRTA", [Segment("CRTA printed strand", CRTA)], label="CRTA component")
-        sc.note("CRTA", "RNA junction and native hybrid alignment remain unassigned")
+    sc = Scene()
+    rna = [role("transcript RNA"), Segment("poly(A) tail", "A" * 12, placeholder=True)]
+    joined = stage in {"ligated", "trimmed", "first", "switched"}
+    if joined:
+        rna.append(Segment("retained CRTA", CRTA, inferred=True))
+    sc.strand("RNA", rna, label="RNA–CRTA" if joined else "RNA population")
     if stage in {"annealed", "ligated"}:
-        sc.strand("CRTA bottom", [role("native poly(T)-overhang CRTA bottom; full structure unassigned", inferred=True)],
-                  label="CRTA bottom component")
+        sc.anneal("CRTA bottom", [
+            role("unresolved CRTA bottom body", inferred=True),
+            Segment("CRTA poly(T) overhang", "T" * 12, placeholder=True, inferred=True),
+        ], to="RNA", pair=("CRTA poly(T) overhang", "poly(A) tail"),
+            unpaired=("unresolved CRTA bottom body",),
+            label="CRTA bottom, 3′ tail paired; stem footprint unassigned")
+    if stage == "annealed":
+        sc.strand("CRTA retained", [
+            Segment("CRTA 5′ end", CRTA[:1], inferred=True),
+            Segment("CRTA remaining bases", CRTA[1:]),
+        ], label="Retained CRTA strand shown separately; stem footprint unassigned")
+        sc.ligation_end("RNA", "poly(A) tail", kind="splinted", polarity="3-prime",
+                        owner="substrate", text="RNA 3′ ligation end")
+        sc.ligation_end("CRTA retained", "CRTA 5′ end", kind="splinted",
+                        polarity="5-prime", text="inferred CRTA 5′ ligation end")
+    if joined:
+        sc.junction("RNA", "poly(A) tail", "retained CRTA", "inferred RNA–CRTA junction")
     if stage in {"first", "switched"}:
         parts = FULL_CDNA.segments if stage=="switched" else FULL_CDNA.segments[:4]
         sc.strand("cDNA", list(parts), label="INFERRED first-strand structure")
@@ -146,13 +161,19 @@ def protocol_graph():
     t3 = g.input("t3_ligase", "T3 DNA Ligase in StickTogether ligase buffer, RNaseOUT",
                  MaterialKind.CATALYST)
     ligated = g.product("crta_ligated", "RNA ligated to CRTA", MaterialKind.MOLECULAR, state=reaction_state("ligated"), inferred=True)
-    g.react("ligate_crta", "Ligate CRTA to the RNA (10 min RT)", StepKind.LIGATION,
+    # The structural input names the adapter already present in the annealed pool.
+    g.react("ligate_crta", "INFERRED — Seal the CRTA 5′ end to the RNA 3′ tail (10 min RT)",
+            StepKind.LIGATION,
             ((annealed, InputRole.TEMPLATE), (crta, InputRole.STRUCTURAL),
              (t3, InputRole.CATALYST)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable(
-                "The protocol says the CRTA poly(T) overhang anneals to the very end of the "
-                "poly(A) tail, but does not print the overhang strand, its uracils or which "
-                "strand end is joined to the RNA."))
+            geometry=AdapterLigationGeometry.known(
+                "splinted", reaction_state("annealed"),
+                statement=("Rev F places CRTA poly(T) at the terminal RNA poly(A), "
+                           "then digests the bottom strand before RTP binding. The "
+                           "published RTP anneals at the retained CRTA 3′ region and "
+                           "extends through its 5′ end toward the RNA. This supports "
+                           "the inferred junction and opposite 3′ poly(T) overhang. "
+                           "The bottom-strand stem and native modifications remain unassigned.")))
     lexo = g.input("lambda_exo_user", "Lambda Exonuclease and USER enzyme", MaterialKind.CATALYST)
     trimmed = g.product("crta_bottom_removed", "RNA–CRTA with the CRTA bottom strand digested",
                         MaterialKind.MOLECULAR, state=reaction_state("trimmed"), inferred=True)

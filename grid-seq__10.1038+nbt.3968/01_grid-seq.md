@@ -38,3 +38,8 @@ GRID-seq records a chromatin-associated RNA and a nearby genomic DNA end in one 
 - Exact MmeI tag lengths (2019 protocol: 19–23 bp); the model uses 20 nt per tag.
 - The model does not draw primer-binding geometry for the Y-ligated PCR template.
 - Not inspected in this pass: Extended Data Fig. 1 rendered image, 2019 protocol procedure steps beyond Table 1 and the design sections.
+
+
+## First copy from the sealed Y-adapter precursor
+
+The 2017 library construction Methods print the phosphorylated Y-adapter strand and PCR Primer #2. The primer's terminal region is complementary to that adapter arm. The graph now tracks a representative continuous strand after nick sealing and gel selection, computes the first Primer #2 copy, and carries that product into the rest of the same PCR. The view follows the RNA-tag-first orientation and retains symbolic biological tags. The opposite orientation is also possible. Exact later paired occupancy and the chosen five-base index remain open.

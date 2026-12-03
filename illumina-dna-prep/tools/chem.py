@@ -8,8 +8,8 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, Workflow, feature
-from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind, Terminal,
                             ProtocolGraph, SequencingPlan, StepKind)
 from illumina_vendor_workflows import (Definition, _duplex, _single, _tagged_intermediate,
                                        _workflow, nextera_final_rows)
@@ -28,17 +28,28 @@ PCR_PROGRAM = ("BLT PCR: 68°C 3 min, 98°C 3 min, X × (98°C 45 s, 62°C 30 s,
                "68°C 1 min; X = " + ", ".join(f"{k}: {v}" for k, v in PCR_CYCLES.items()))
 
 
+# One physical primer pair from the vendor's IDT UD table (UDP0001).
+I5_UDP0001 = il.P5 + "TCGTGGAGCG" + nx.S5
+I7_UDP0001 = il.P7 + "CGCTCAGTTC" + nx.S7
+
+
+def gap_filled_reference(insert_name: str) -> Construct:
+    return Construct([
+        Segment("S5", nx.S5, "s5"),
+        Segment("left mosaic end", nx.ME, "me"),
+        Segment(insert_name, "N" * 36, placeholder=True),
+        Segment("right mosaic end reverse complement", nx.ME_RC, "me"),
+        Segment("S7 reverse complement", nx.S7_RC, "s7"),
+    ], name="Representative gap-filled S5/S7 fragment")
+
+
 def dna_prep_library(insert_name: str, title: str):
     """Public Nextera endpoint with UD-length (10 bp) dual sample-index windows."""
     lib = Construct([
         Segment("P5", il.P5, "p5"),
         Segment("i5", "J" * UD_INDEX_NT, "cbc", placeholder=True,
                 feature=feature("sample_index_i5", "sample_index", "unknown")),
-        Segment("S5", nx.S5, "s5"),
-        Segment("left mosaic end", nx.ME, "me"),
-        Segment(insert_name, "N" * 42, placeholder=True),
-        Segment("right mosaic end reverse complement", nx.ME_RC, "me"),
-        Segment("S7 reverse complement", nx.S7_RC, "s7"),
+        *gap_filled_reference(insert_name),
         Segment("i7 reverse complement", "I" * UD_INDEX_NT, "cbc", placeholder=True,
                 feature=feature("sample_index_i7", "sample_index", "unknown")),
         Segment("P7 reverse complement", il.P7_RC, "p7")], name=title)
@@ -98,7 +109,7 @@ def _dna_prep_graph(d, library, primers):
     tag_condition = graph.input("tag_program", TAG_PROGRAM, MaterialKind.CONDITION)
     tagged = graph.product("tagged", "bead-bound tagged genomic fragments",
                            MaterialKind.MOLECULAR,
-                           state=_tagged_intermediate("genomic DNA insert"))
+                           state=_tagged_intermediate("genomic DNA insert", gaps=True))
     tn5_waste = graph.product("tn5_waste", "non-library or same-end tagmentation products",
                               MaterialKind.WASTE)
     graph.react("tagment", "Tagment genomic DNA on bead (55°C 15 min)",
@@ -106,7 +117,8 @@ def _dna_prep_graph(d, library, primers):
                 ((bound, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST), (tag_condition, InputRole.CONDITION)),
                 (tagged, tn5_waste))
-    graph.discard(tn5_waste, "does not form a heterologous amplifiable library fragment")
+    graph.mark_terminal(Terminal(tn5_waste.id, Disposition.UNRESOLVED,
+        "PCR eligibility does not establish physical removal of the other tagmentation products."))
     tsb = graph.input("tsb", "Tagment Stop Buffer (TSB), " + PTC_PROGRAM,
                       MaterialKind.CONDITION)
     stopped = graph.product("stopped", "stopped bead-bound tagged fragments",
@@ -127,22 +139,30 @@ def _dna_prep_graph(d, library, primers):
                 (washed, wash_waste), changes_molecule=False)
     graph.discard(wash_waste, "is removed with the post-tagmentation supernatant and TWB washes")
     # Guide p.27: 10 µl pre-paired i7 and i5 index adapters per sample from one well.
-    i7_adapter = graph.input("i7_adapter", "i7 index adapter (pre-paired well, UD set)",
-                             MaterialKind.OLIGO)
-    i5_adapter = graph.input("i5_adapter", "i5 index adapter (same pre-paired well)",
-                             MaterialKind.OLIGO)
+    i7_adapter = graph.input("i7_adapter", "i7 index adapter (UDP0001 example)",
+                             MaterialKind.OLIGO, state=I7_UDP0001)
+    i5_adapter = graph.input("i5_adapter", "i5 index adapter (same UDP0001 well)",
+                             MaterialKind.OLIGO, state=I5_UDP0001)
     epm = graph.input("epm", "Enhanced PCR Mix (EPM)", MaterialKind.CATALYST)
     pcr_program = graph.input("pcr_program", PCR_PROGRAM, MaterialKind.CONDITION)
+    reference = gap_filled_reference("genomic DNA insert")
+    filled = graph.product("gap_filled", reference.name, MaterialKind.MOLECULAR,
+                           state=reference, inferred=True)
+    graph.react("gap_fill", "INFERRED — fill gaps on the S5/S7 fragment during the initial BLT PCR hold",
+                StepKind.EXTENSION,
+                ((washed, InputRole.TEMPLATE), (epm, InputRole.CATALYST),
+                 (pcr_program, InputRole.CONDITION)), (filled,))
     amplified = graph.product("amplified", "amplified dual-index library (unpurified)",
                               MaterialKind.MOLECULAR, state=library)
     graph.react("index_pcr", "Amplify tagmented DNA with index adapters (BLT PCR)",
                 StepKind.PCR,
-                ((washed, InputRole.TEMPLATE), (i7_adapter, InputRole.STRUCTURAL),
+                ((filled, InputRole.TEMPLATE), (i7_adapter, InputRole.STRUCTURAL),
                  (i5_adapter, InputRole.STRUCTURAL),
                  (epm, InputRole.CATALYST), (pcr_program, InputRole.CONDITION)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    library,
-                    reason="The guide refers index-adapter bases to Illumina Adapter Sequences and leaves the well choice to the user; the public final Nextera sites are exact, the pre-PCR bead-bound population and chosen well are not."))
+                (amplified,), geometry=PCRGeometry.exact(
+                    reference, PCRPrimer("UDP0001 i5", I5_UDP0001, len(nx.S5)),
+                    PCRPrimer("UDP0001 i7", I7_UDP0001, len(nx.S7)),
+                    statement="The published UDP0001 primer pair faces inward on the inferred gap-filled S5/S7 fragment."))
     ipb = graph.input("ipb", "Illumina Purification Beads (IPB), double-sided: 45 µl IPB + 40 µl water, then 15 µl IPB to the supernatant",
                       MaterialKind.SELECTION)
     final = graph.product("library", "Illumina DNA Prep sequencing library",
@@ -167,7 +187,7 @@ def _dna_prep_graph(d, library, primers):
         + ". Libraries from <100 ng are not yield-normalized and must be quantified individually."))
     reviewed = ["dna", "blt_beads", "tb1", "bind_blt", "transposome_adapter", "tn5",
                 "tag_program", "tagment", "tsb", "stop_tagmentation", "wash_condition",
-                "wash", "i7_adapter", "i5_adapter", "epm", "pcr_program", "index_pcr", "ipb",
+                "wash", "i7_adapter", "i5_adapter", "epm", "pcr_program", "gap_fill", "index_pcr", "ipb",
                 "ipb_cleanup", "library"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

@@ -35,7 +35,9 @@ SUMMARY = "UV crosslinking fixes an anti-m6A antibody at a modified adenosine. R
 CAVEAT = ("INFERRED oligo geometry: the 2015 article prints no oligonucleotide and refers to the iCLIP protocol. "
           "Adapter, RT-primer, cut-oligo and PCR-primer bases shown here are the same laboratory’s 2017 detailed miCLIP oligos "
           "(Grozhik et al., section 2.3); which RT barcode each 2015 library used is not stated. "
-          "Antibody-dependent RT outcomes are alternative molecular products. Read lengths are not stated in the 2015 Methods; "
+          "König 2010 lists a 5′-phosphorylated, 3′-puromycin L3; the 2017 miCLIP uses "
+          "a 5′-adenylated, 3′-ddC L3. The displayed junction follows the 2017 linker "
+          "as an inference for 2015. Antibody-dependent RT outcomes are alternative molecular products. Read lengths are not stated in the 2015 Methods; "
           "the 50-cycle value is the 2017 protocol’s recommendation (Note 25).")
 
 # Grozhik 2017 §2.3, transcribed 5′→3′ (modifications recorded separately).
@@ -162,6 +164,33 @@ def _oligo(name: str, seq: str) -> Construct:
     return Construct([seg(name, seq)], name=name)
 
 
+def rna_ligation_state(*, adapted=False):
+    """Selected linker-reactive RNA or its locally sealed product."""
+    rna = seg("crosslinked target RNA", "R" * 36, placeholder=True)
+    parts = [rna]
+    if adapted:
+        parts.append(seg("ligated L3 linker", L3_LINKER, "r2", inferred=True))
+    scene = Scene()
+    scene.strand("target", parts, label="Crosslinked target RNA",
+                 mod3="ddC (inferred 2017 linker)" if adapted else "OH")
+    if adapted:
+        scene.junction("target", rna.name, parts[-1].name, "inferred RNA–L3 phosphodiester junction")
+    else:
+        scene.ligation_end("target", rna.name, kind="single-strand", polarity="3-prime",
+                           owner="substrate", text="RNA 3′ OH")
+    return scene
+
+
+def l3_donor_scene():
+    scene = Scene()
+    end = seg("L3 first base", L3_LINKER[:1], "r2", inferred=True)
+    body = seg("L3 linker body", L3_LINKER[1:], "r2", inferred=True)
+    scene.strand("L3", [end, body], label="Inferred 2017 L3 donor", mod5="rApp", mod3="ddC")
+    scene.ligation_end("L3", end.name, kind="single-strand", polarity="5-prime",
+                       text="pre-adenylated linker 5′ end")
+    return scene
+
+
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     rna = graph.input("fragmented_rna", "fragmented poly(A) RNA (30–130 nt)", MaterialKind.BIOLOGICAL,
@@ -184,26 +213,32 @@ def protocol_graph():
     graph.discard(unbound, "RNA not retained on the beads is removed in the washes")
     pnk = graph.input("pnk", "T4 polynucleotide kinase, pH 6.5 buffer", MaterialKind.CATALYST)
     dephos = graph.product("dephosphorylated_rna", "on-bead RNA with 3′-OH ends",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=rna_ligation_state())
     graph.react("dephosphorylate", "Dephosphorylate RNA 3′ ends on beads (30 min)",
                 StepKind.DEPHOSPHORYLATION,
                 ((enriched, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (dephos,))
     adapter = graph.input("adapter_3p", "L3 linker /5rApp/…/3ddC/ (pre-adenylated)",
                           MaterialKind.ADAPTER, inferred=True, source=OLIGO_SOURCE,
-                          state=_oligo("L3 linker", L3_LINKER))
+                          state=l3_donor_scene())
     ligase = graph.input("rna_ligase", "T4 RNA ligase (NEB), overnight", MaterialKind.CATALYST)
     ligated = graph.product("adapter_ligated", "3′-L3-ligated crosslinked RNA",
-                            MaterialKind.MOLECULAR)
-    graph.react("adapter_ligation", "Ligate the pre-adenylated 3′ linker on beads",
+                            MaterialKind.MOLECULAR, state=rna_ligation_state(adapted=True), inferred=True, source=OLIGO_SOURCE)
+    graph.react("adapter_ligation", "INFERRED — ligate the pre-adenylated 3′ linker on beads",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "Single-strand RNA 3′-OH to adenylated linker 5′ end; the 2015 article names neither the linker sequence nor its ends, and the 2017 L3 (/5rApp/, /3ddC/) is only inferred to apply."))
+                geometry=AdapterLigationGeometry.known(
+                    "single-strand", l3_donor_scene(), dephos.state,
+                    statement="INFERRED — Linder 2015 gives on-bead 3′ dephosphorylation "
+                              "and linker ligation. Grozhik 2017 specifies the pre-adenylated "
+                              "5′ L3 and 3′ ddC block used for this conditional model. "
+                              "The activated AMP is a leaving group during formation of the "
+                              "RNA–linker phosphodiester bond."),
+                source=OLIGO_SOURCE)
     membrane = graph.input("page_membrane", "NuPAGE SDS-PAGE, nitrocellulose transfer, autoradiography",
                            MaterialKind.SELECTION)
     excised = graph.product("membrane_rna", "heavy/light-chain RNA complexes excised from membrane",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
     free_rna = graph.product("membrane_waste", "free linker and non-crosslinked RNA outside the excised regions",
                              MaterialKind.WASTE)
     graph.react("membrane_select", "Elute, SDS-PAGE, transfer and excise antibody-chain regions",
@@ -213,7 +248,7 @@ def protocol_graph():
     graph.discard(free_rna, "membrane regions outside RNA-crosslinked heavy and light chains are not excised")
     protk = graph.input("proteinase_k", "proteinase K", MaterialKind.CATALYST)
     released = graph.product("released_rna", "RNA with residual crosslinked peptide",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
     graph.react("release", "Release RNA with proteinase K; phenol–chloroform extract and precipitate",
                 StepKind.DEPROTEINIZATION,
                 ((excised, InputRole.TEMPLATE), (protk, InputRole.CATALYST)), (released,))

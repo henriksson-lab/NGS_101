@@ -143,6 +143,19 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Historical kit manuals and adapter details not yet read."
+    },
+    {
+      "id": "ont_lsk108_cde_revv",
+      "role": "vendor",
+      "locator": "https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_rage_ligation",
+        "date": "2026-12-03",
+        "locations": "Original ONT SQK-LSK108 CDE_9001_v108_revV_18Oct2016, updated 2017-10-23, pp. 2–4 End-prep, Adapter ligation, AMPure XP bead binding",
+        "finding": "Names cDNA as an end-prep input and specifies dA tailing and AMX1D ligation/recovery. Basis for an inferred local 3′ dT donor end; study revision and full polymer unresolved."
+      }
     }
   ],
   "linked_information": {
@@ -218,6 +231,20 @@
       ],
       "scope": "Implementation-only review; not second original-source reading or acceptedabsence.",
       "verification": "Parentfocused verification/pairing: passed for PairedTag/RAGE; ReDeeM correctedcode ownerchecks passed and parentfocused verification follows."
+    },
+    {
+      "round": "2026-12-03-rage-lsk108",
+      "reviewer": "bounded_rage_ligation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published defining article and published Supplementary Table 8 plus original same-kit historical non-barcoded ONT reference.",
+      "locations": "Article Nanopore Methods 178; published MOESM1 Supplementary Table 8; ONT CDE_9001_v108_revV_18Oct2016 pp. 2–4.",
+      "findings": "Replaced single ligation fallback with inferred matching end preparation, cleanup, AMX1D ligation and cleanup. Compatible local 3′ dT and 3′ dA junction drawn, retaining one illustrated orientation and an unresolved opposite junction.",
+      "deferred": [
+        "Exact study kit revision, AMX body, opposite end, LSK308 branch and remaining SeqCap/10x sources. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "/tmp/rage-checkpoint-oligos.txt found 213 candidates in five files.",
+      "verification": "Five focused tests, native build, pairing lint and source review/schema passed."
     }
   ]
 }

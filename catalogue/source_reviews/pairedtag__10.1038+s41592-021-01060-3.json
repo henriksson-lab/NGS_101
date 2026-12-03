@@ -103,7 +103,7 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Nat Methods author manuscript PMC7954905 JATS Online Methods text lines116–156 (adaptor annealing, transposome assembly, tagmentation, RT line138, ligation barcoding line142, pre-amplification146–148, digestion/2nd adaptor152, indexing PCR/sequencing154), Results56, Extended Data Fig.2a legend254; Supplementary Table 1 workbook all four sheets (Primer Sequences lines1–19, BC Plate #01 A1–C12, #02, #03 A1–H12 lengths 54–57 nt); Supplementary Notes PDF (no chemistry)",
+      "locations": "Published Nat Methods author manuscript PMC7954905 JATS Online Methods text lines116\u2013156 (adaptor annealing, transposome assembly, tagmentation, RT line138, ligation barcoding line142, pre-amplification146\u2013148, digestion/2nd adaptor152, indexing PCR/sequencing154), Results56, Extended Data Fig.2a legend254; Supplementary Table 1 workbook all four sheets (Primer Sequences lines1\u201319, BC Plate #01 A1\u2013C12, #02, #03 A1\u2013H12 lengths 54\u201357 nt); Supplementary Notes PDF (no chemistry)",
       "oligo_scraper": "Scraper run on Supp Table 1 and JATS text; all 21 hits (common primers plus DNA_#01_RE, RNA_#01_RE/NRE, R02_#01, R04_#01) checked against table rows; module sequences match, R04 unphosphorylated and R02/BC1 5'-phosphorylated as printed.",
       "findings": "No sequence corrections needed. Named source catalysts in the graph (T4 DNA ligase M0202L, NEB TdT with dCTP after denaturation, KAPA HiFi HS for 16 linear anchor cycles and 11 PA cycles, T4 ligase for P5 adapter). Corrected the Anchor-FokI-GH oligo display that called the printed '*' a penultimate phosphorothioate. Replaced workflow text claiming NotI 'exposes' the RNA product with the source operations; cross-modality cleavage purpose recorded as inferred in the note. Graph-owned published discrepancies: Methods 'barcoded T15 primer' vs Supp Table 1 T16VN (table used); Methods 'Anchor-FokI-GSH-Oligo' vs table Anchor-FokI-GH with undefined '*'. Read 1 50 vs 100 option disclosed on final-library captions (100 drawn). Note records Blocker/Terminator naming, cleanups and sequencing platforms.",
       "deferred": [
@@ -113,15 +113,15 @@
         "T15 vs T16 RT primer naming",
         "Dataset-specific Read 1 length (50 vs 100)",
         "Extended Data Fig.1 rendered schematic not re-inspected",
-        "Numerical-data supplementary workbooks MOESM13–23 not classified"
+        "Numerical-data supplementary workbooks MOESM13\u201323 not classified"
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 11/11 pass; page builds; pairing 0 problems; chemistry 13 established/3 conditional/15 unresolved/0 contradictory; source guard 6 exact inputs checked, 0 failed, 14 inputs without exact states, no timeout; audit_protocol_sources --check ok; Markdown built; review schema checked"
     },
     {
       "documents": 3,
-      "locations": "Published PMC7954905 JATS Results56 and Methods116–156: plate/transposome assembly, pA-Tn5/RT, ligations/blockers, sublibraries/lysis, TdT/Anchor16cycles and PA11cycles, SbfI/FokI versus NotI, adapter/Tn5-N5 finishing, Q5 and50or100+7+100 acquisition. Published SupplementaryTable1 workbook PrimerSequences and representative BC01A1/B1/C1, BC02/03A1 with sourcephase families. MOESM13 XLSX first sheet heading/e and initial numerical rows classified as data, no chemistry used.",
-      "findings": "Removed shared barcode-round/default finisher. Local source splint geometry and sourceprimer inputs, physical nontransferred pMENTsddC, separate histoneDNA/dT-cDNA/N6-cDNA populations. Actual variableTdTtail/Anchor-extension/PA-PCR inputs with retained identifier chain; no fixed9C or annealed-primer-as-product shortcut. Added source nuclei sublibraries/lysis/cleanup and physical17µl mixed aliquots with1µl remainder. Digests damage opposite-modality architecture without presumed purification. Source P5adapter and Tn5N5 pre-index states precede actualinput indexPCR/0.9×cleanup; incompatibleTn5classes unresolved. Conditional completeendpoint references preserve known sourceprimer/index/read facts; explicit readtables keep index2acquisition unassigned. Existing published dTlength and Anchor-name/mark discrepancies remain visible.",
+      "locations": "Published PMC7954905 JATS Results56 and Methods116\u2013156: plate/transposome assembly, pA-Tn5/RT, ligations/blockers, sublibraries/lysis, TdT/Anchor16cycles and PA11cycles, SbfI/FokI versus NotI, adapter/Tn5-N5 finishing, Q5 and50or100+7+100 acquisition. Published SupplementaryTable1 workbook PrimerSequences and representative BC01A1/B1/C1, BC02/03A1 with sourcephase families. MOESM13 XLSX first sheet heading/e and initial numerical rows classified as data, no chemistry used.",
+      "findings": "Removed shared barcode-round/default finisher. Local source splint geometry and sourceprimer inputs, physical nontransferred pMENTsddC, separate histoneDNA/dT-cDNA/N6-cDNA populations. Actual variableTdTtail/Anchor-extension/PA-PCR inputs with retained identifier chain; no fixed9C or annealed-primer-as-product shortcut. Added source nuclei sublibraries/lysis/cleanup and physical17\u00b5l mixed aliquots with1\u00b5l remainder. Digests damage opposite-modality architecture without presumed purification. Source P5adapter and Tn5N5 pre-index states precede actualinput indexPCR/0.9\u00d7cleanup; incompatibleTn5classes unresolved. Conditional completeendpoint references preserve known sourceprimer/index/read facts; explicit readtables keep index2acquisition unassigned. Existing published dTlength and Anchor-name/mark discrepancies remain visible.",
       "deferred": [
         "ProtocolExchange step-by-step original and predecessor routes not followed within sourcecap",
         "Native variabletail/register/Anchor-extension and first-cycle/end-junction geometry; complete FokI substrate and native P5/Tn5 product assembly",
@@ -150,6 +150,20 @@
       ],
       "scope": "Implementation-only review; not second original-source reading or acceptedabsence.",
       "verification": "Parentfocused verification/pairing: passed for PairedTag/RAGE; ReDeeM correctedcode ownerchecks passed and parentfocused verification follows."
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "PairedTag mixed Anchor extension and PA-F/PA-R preamplification, representative chromatin DNA branch only.",
+      "locations": "Published Methods preamplification lines 144\u2013148; original workbook Supplementary Table 1 Primer Sequences lines 10,15\u201316; cited Protocol Exchange v1 text lines 420\u2013433.",
+      "findings": "Checked first PA-F copy on the Anchor-extended single strand and passed a representative paired intermediate to exact PA-R and PA-F landings. Shared primer contributions and fresh Preamp Mix KAPA retained; other DNA/cDNA classes remain in same mixture. Selected the article 11-cycle/65 \u00b0C schedule; v1 prints 10 cycles/62 \u00b0C.",
+      "deferred": [
+        "Exact tail and Anchor register, native incomplete molecules, and downstream index-PCR geometry. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached complete bundle scanned; applicable workbook rows reread directly.",
+      "verification": "Protocol suite, standard build, primer and handoff assertions, pairing lint, notes, source audit and diff."
     }
   ]
 }

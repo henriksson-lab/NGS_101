@@ -3,7 +3,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from page import head, info
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
@@ -14,6 +16,39 @@ INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydro
 READOUT='SelectedNA12878sourceNovaSeqS4PE169,noindexcycles; HCT116NovaSeqXPE161/eightindexcycles is a separate source cohort. U in chemical DNA is reported as T afterPCR. Pairedcopy/genetic/methylation inference doesnotguarantee two-product recovery orperfectconversion.'
 DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; historicalkit andCODECprecursor originals notreviewed.'
 
+PAGE_FILE = "methyl-codec.html"
+ADAP5_1_INDEX_ARM = "CTTGAACGGACTGTCCAC"
+
+
+def tailed_insert():
+    insert = Construct([Segment("Genomic duplex", "X" * 36, placeholder=True)])
+    return dA_tailed_scene(EndPreparedDuplex(insert), label="Source dA-tailed genomic DNA")
+
+
+def local_ligation(substrate):
+    adapter = Scene()
+    adapter.strand("adap5-1", [
+        Segment("adap5-1 index-side arm", ADAP5_1_INDEX_ARM),
+        Segment("3′ dT", "T", note="Preceding phosphorothioate bond"),
+    ], label="Representative Table S1 adap5-1 terminal arm")
+    adapter.ligation_end("adap5-1", "3′ dT", kind="cohesive", polarity="3-prime", owner="adapter")
+    return AdapterLigationGeometry.known(
+        "cohesive", adapter, substrate,
+        statement="Figure S1A shows the dT-tailed quadruplex. Table S1 confirms the "
+                  "terminal phosphorothioate-linked T of the adap5-1 reference arm.")
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
+        '<p><a href="01_methyl-codec.html">Research notes</a></p>',
+        info("Private preview of the source dA/dT ligation boundary. The full "
+             "quadruplex fold, USER cleavage and final library geometry remain unresolved."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
+    ))
+
+
 def inventory_state(label):return None
 
 def unknown_scene():
@@ -22,7 +57,7 @@ def unknown_scene():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(), *, state=None, geometry=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -32,21 +67,21 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
+        if kind==S.LIGATION:kw['geometry']=geometry
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('shear','Covarismean150bp',S.FRAGMENTATION,'Source ultrasonication','DNAfragments with unfragmentedDNA/endsunassigned')
     clean('shear_clean','SourceAMPurecleanup/elutelowTE')
-    op('endprep','50ulDNA+7ulbuffer+3ulenzyme20C30min65C30min',S.END_REPAIR,'NEBNextUltraIIE7645 EndPrep','Source end-repaired/dA-tailed mixture')
+    op('endprep','50ulDNA+7ulbuffer+3ulenzyme20C30min65C30min',S.END_REPAIR,'NEBNextUltraIIE7645 EndPrep','Source end-repaired/dA-tailed mixture',state=tailed_insert())
     clean('end_clean','Source1.8xAMPure/elute60ul')
-    op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',))
+    op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',),geometry=local_ligation(x.state))
     clean('ligation_clean','Source0.9xAMPure/elute40ul')
     op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
     op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Source strand-displaced protected copies linked to originalDNA and otherproducts; no universal perfectcopy/duplex yield guarantee')

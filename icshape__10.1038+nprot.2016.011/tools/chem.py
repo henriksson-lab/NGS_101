@@ -1,5 +1,5 @@
 """icSHAPE2016 native markedRNA, interruptedssDNA primer and circularPCR input."""
-from chemdraw import Construct,Scene,Segment,MolecularState,feature,circle_rows
+from chemdraw import Construct,Scene,Segment,MolecularState,feature,circle_rows,panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
@@ -33,6 +33,31 @@ def rt_primer():
 
 def adapter_state():
  sc=Scene();sc.strand('adapter',[Segment('sourceadapterDNA',ADAPTER),Segment('physicalterminalddC','C',note='source/3ddC/ addsphysicaldeoxyC; no3′OH')],mod5='App',mod3='ddC-blocked',label='NAI-N3branchadapter');sc.ligation_end('adapter','sourceadapterDNA',kind='single-strand',polarity='5-prime',owner='adapter',text='activated5′App acceptsRNA3′OH');return sc
+
+def p5_circle_footprint():
+    """Draw a compatible P5 site without assigning the order of the first cycle."""
+    prefix = rt_parts()[:3]
+    target = Segment("RT handle footprint", RTHANDLE[:19], inferred=True)
+    primer_tail = Segment("P5 5′ tail", P5[:-19])
+    primer_arm = Segment("P5 3′ arm", P5[-19:])
+    insert = role("RT-stop-derived copy")
+    scene = Scene()
+    scene.strand("circle arc", [insert, *prefix, target,
+                                Segment("RT handle remainder", RTHANDLE[19:])],
+                 label="Local arc of the interrupted cDNA circle")
+    scene.anneal("P5", [primer_tail, primer_arm], to="circle arc",
+                 pair=(primer_arm.name, target.name), unpaired=(primer_tail.name,))
+    scene.junction("circle arc", insert.name, prefix[0].name, "CircLigase closure")
+    return scene
+
+
+TOPOLOGY_PANELS = ((
+    "P5 primer on the circular cDNA",
+    panel(p5_circle_footprint().rows(),
+          caption="INFERRED — the P5 primer has a 19-base footprint on the RT handle. "
+                  "First-cycle order and P3 pairing remain unresolved."),
+),)
+
 
 def native_state(stage):
  sc=Scene()
@@ -99,7 +124,7 @@ def protocol_graph():
  x=clean('circle_cleanup','ZymoDNA C&C5 sourceSSconditions',circle)
  p5=inp('p5_primer','sourceP5-Solexa',M.OLIGO,Construct([Segment('P5',P5)]));pol=inp('phusion','PhusionHF+SYBR;realtimeqPCR untilsignal8000–10000;NAI-N3expected8–11cycles',M.CATALYST)
  lib=prod('pcr_library','PCRdaughters plusnativecircle/linear/offtargetclasses','library',M.LIBRARY)
- g.react('library_pcr','Amplify actualnativecircularcDNA withsourceP5/P3',K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason='Actualsourcecircle plusnativeiSp18spacers/residualclasses entersPCR; firstcycle/primerlanding/fullstrandassembly not replacedbycompletedendpoint.'))
+ g.react('library_pcr','Amplify actualnativecircularcDNA withsourceP5/P3',K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(p5_circle_footprint(),reason='The 19-base P5 site is shown on a local circle arc. First-cycle order, P3 placement and complete amplification remain unresolved.'))
  x=clean('pcr_column','ZymoDNA C&C5 sourcePCRconditions5×buffer;freeze-dry',lib);x=clean('library_page','6%nativePAGE cutabove~150bp;exclude120–130bpdimers;SpinX/Amicon',x);x=clean('final_column','ZymoDNA C&C5;~24µlfinal',x)
  g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},read_uses={'Read 1':'extract_then_include'},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
