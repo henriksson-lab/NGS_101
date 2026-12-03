@@ -1,12 +1,11 @@
 # Molecular transition fallback audit
 
-Status: 818 distinct catalogue protocols have a recorded pass. The last CI-verified
+Status: All 839 catalogue protocols have a recorded first pass. The last CI-verified
 checkpoint was 740, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 21 still need a recorded pass.
-All 21 are notes-only.
+TSV header once. The first-pass count includes partial graph and presentation reviews, which retain their open source and modelling work.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -966,3 +965,7 @@ Checkpoint 800 records separate audit evidence for construct endpoints and unres
 The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-800.tsv) finishes first-pass construct coverage and records notes-only publication decisions. Preserve the difference between retrieval failures, inspected originals with outstanding modelling work, and unresolved evidence that still requires review.
 
 Checkpoint 820 also records PLAYR, an explicit assay publication rather than a construct or NGS workflow. The count was rechecked against catalogue slugs and excludes ledger rows without matching catalogue records.
+
+The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-820.tsv) records first-pass scope for the remaining notes-only entries. Keep private model scope, source review, and publication decisions distinct when planning follow-up.
+
+Checkpoint 840 includes the final 21 first-pass entries. Use catalogue-matched ledger dispositions for follow-up, and prioritize private graph reviews with multiple unresolved transitions or geometry warnings.
