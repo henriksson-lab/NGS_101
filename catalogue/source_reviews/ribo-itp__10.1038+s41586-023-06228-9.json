@@ -168,7 +168,7 @@
       "pass_1": {
         "reviewer": "round16_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedVORPMC10307641 overview70\u201390/Methods188\u2013248/processing256\u2013258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.",
+        "locations": "PublishedVORPMC10307641 overview70–90/Methods188–248/processing256–258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.",
         "finding": "Selectedpositiveoriginalscopeonly, notfull sourceaudit oracceptedabsence."
       },
       "pass_2": null,
@@ -311,7 +311,7 @@
     "pass_1": {
       "reviewer": "round16_source_reader",
       "date": "2026-10-29",
-      "locations": "PublishedVORPMC10307641 overview70\u201390/Methods188\u2013248/processing256\u2013258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
+      "locations": "PublishedVORPMC10307641 overview70–90/Methods188–248/processing256–258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
       "finding": "Actualdirecttargets enumerated; deferatcap orrecordactualaccessbarrier. No absenceverdict."
     },
     "pass_2": null
@@ -342,7 +342,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Bounded10min/3originals, publishedfirst; acceptedmanuscriptlabelsexplicit, norecursivechase.",
-      "locations": "PublishedVORPMC10307641 overview70\u201390/Methods188\u2013248/processing256\u2013258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
+      "locations": "PublishedVORPMC10307641 overview70–90/Methods188–248/processing256–258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
       "findings": "Actualsourceaccess/positivechemistryscope recorded; RPF/RNA/cDNAandphysicalfractions separatewheremodelled. Independent implementation review corrected physical pool provenance with other molecular DNA-library inputs and unassigned half-cDNA fate to UNRESOLVED (no storage instruction inferred).",
       "deferred": [
         "https://ceniklab.github.io/ribo_itp",
@@ -351,6 +351,19 @@
       ],
       "oligo_scraper": "Mandatoryfullcache scraper; RiboITP21MBMOESM7datatable skippedbymandatorysizelimit, actualadoptedoligosverifiedinoriginalworkbook.",
       "verification": "11 local checks pass after implementation review corrections; affected source guard/chemistry/schema/notes checks rerun. Not a second missing-information audit."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-460",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Regional Diagenode D-Plex library precursor and half-allocation to PCR.",
+      "locations": "Published Fig. 2c and Methods line 248; Diagenode D-Plex C05030001 guide v2 March 2024 Steps 2–3; source bundle oligo scraper run on cached publications.",
+      "findings": "The named kit supports separate polyadenylation then RT with template switching. The model carries the regional cDNA and remaining precursors through both aliquots, and no longer treats a UMI inventory as a separate added reagent.",
+      "deferred": [
+        "Exact historical kit revision, ordered RT primer/TSO, physical UMI position and native PCR footprints."
+      ],
+      "verification": "Sixteen source/graph checks, four material/geometry assertions, private render and pairing passed."
     }
   ],
   "unlinked_page_adjudication": {

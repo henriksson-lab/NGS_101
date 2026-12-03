@@ -248,6 +248,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 5/5 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/10 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 8 oligo inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-audit-460",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Productive GATC.20T strand and founding GATE/GATC copies in generic fixed-cell or tissue RNA library preparation.",
+      "documents": 3,
+      "locations": "Kishi et al. 2022 published PDF Fig. 3a–b (caption lines 498–505) and Methods PDF text lines 1505–1538; Supplementary Table 6 (MOESM1 oligo table lines 1145–1193); author protocols.io v1 GATE/GATC qPCR and bulk setup (PDF text lines 2084–2090, 2215–2221).",
+      "findings": "The figure identifies a single productive cross-junction strand. Methods and published oligo table establish GATC.20T initiation and both bulk PCR primers. A reconstructed representative strand carries copied barcode-1 UMI and GATE; GATE and GATC have verified sequential founding sites and both sites face inward on the resulting duplex. The eight-base flank is the representative read-layout branch.",
+      "deferred": [
+        "Transcript-specific interval, junction length and branch yields are unassigned.",
+        "Post-tagmentation precursor and indexing PCR population are outside this bounded pass."
+      ]
     }
   ]
 }

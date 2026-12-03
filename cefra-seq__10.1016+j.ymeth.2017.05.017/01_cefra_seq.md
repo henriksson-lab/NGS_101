@@ -6,4 +6,31 @@ Lefebvre et al.(2017), *CeFra-seq: Systematic mapping of RNA subcellular distrib
 
 The defining abstract lists nuclear, cytosolic, endomembrane, cytoplasmic-insoluble and extracellular extracts, but the actual complete preparative original was not obtained in this pass. No protocol graph, reaction conditions, molecular partition/cleanup recipe, full library construction or read geometry is invented from general fractionation knowledge or abstracts. This entry remains uncollected for chemistry coverage.
 
-A same-method later companion paper, DOI10.1261/rna.063172.117 / PMC5733575, was identified at discovery but was not read/fetched or silently treated as the2017 method version. Its potential component applicability requires a bounded explicit follow-up. Main original URL requiring access: https://www.sciencedirect.com/science/article/pii/S1046202316304066 . No confirmed missing-information claim or two-reader absence audit.
+## Bounded library follow-up
+
+🟢 The publisher preview for Lefebvre et al. names Illumina RiboZero depletion
+and HiSeq 2000 for the K562 fractions. The [full defining article](https://www.sciencedirect.com/science/article/pii/S1046202316304066)
+still could not be opened. The preview does not identify the downstream library
+prep kit or its oligos.
+
+🟢 The [later study](https://doi.org/10.1261/rna.063172.117), Benoit Bouvrette et al.
+(2018), “Library generation and RNA sequencing,” names TruSeq Stranded mRNA for
+libraries made from Epicentre Ribo-Zero Magnetic Gold-depleted RNA or from
+separately poly(A)-enriched RNA. It used paired-end 50-cycle HiSeq 2000
+sequencing. Its named human and fly samples are HepG2 and D17. The gene-specific
+qPCR primers in the preceding validation section are unrelated to library
+construction.
+
+🟡 [Illumina's October 2017 TruSeq Stranded mRNA reference guide](https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseq-stranded-mrna-workflow/truseq-stranded-mrna-workflow-reference-1000000040498-00.pdf)
+(1000000040498 v00, pp. 2–3, Figs. 3–6) identifies the conditional kit precursor
+for that later experiment: a dUTP-marked second cDNA strand, a 3′ dA overhang at
+each end of the blunt cDNA duplex, and complementary 3′ dT adapter ends. The
+workflow figure shows the single-index option and explicitly mentions a
+dual-index alternative. This establishes possible geometry for the later kit
+workflow. The source does not establish which kit chemistry or index option
+the earlier K562 preparation used.
+
+A molecular schematic for the defining 2017 protocol still requires the
+full-text library construction section and the relevant kit or procedural
+sources it identifies. No read analysis or missing-information confirmation
+was performed.

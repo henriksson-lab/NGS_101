@@ -6,18 +6,19 @@ from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
+from protocol_model import role
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -48,8 +49,58 @@ class SourceAnchor:
    if token=='+':positions.append(i)
    else:i+=1
   return tuple(positions)
+ def parts(self):
+  positions = self.lna_positions
+  sequence = self.written.split('/')[2].replace('+', '')
+  return [Segment(f'anchor dT {i+1}', base, note='Locked-nucleic-acid thymidine' if i in positions else '')
+          for i, base in enumerate(sequence)]
  def scene(self):
-  s=Scene();s.strand('source Anchor590ST',[Segment('source LNA-dT' if i in self.lna_positions else 'source dT','T',note='Source locked-nucleic-acid thymidine' if i in self.lna_positions else '') for i in range(15)],mod5='Acryd',mod3='ATTO590N');return s
+  s=Scene();s.strand('source Anchor590ST',self.parts(),mod5='Acryd',mod3='ATTO590N');return s
+
+
+def chip_parts():
+    return [role('array TR1 region'),
+            role('spatial HDMI', molecular_feature=feature('seqscopex_hdmi','spatial_barcode','unknown')),
+            Segment('array 3′ dT30', 'T' * 30)]
+
+
+def capture_scene(assay, *, array_capture=False, include_gel=False, include_chip=False):
+    scene = Scene()
+    target = 'RNA transcript' if assay == 'rna' else 'antibody-tag DNA'
+    poly_a = role(f'{target} sequence and variable poly(A) flank')
+    anchor = SourceAnchor().parts()
+    n = len(chip_parts()[-1].top) if array_capture else len(anchor)
+    scene.strand('target', [poly_a, Segment('poly(A) capture window', 'A' * n)],
+                 label=f'representative {target}')
+    if array_capture:
+        parts = chip_parts()
+        scene.anneal('array primer', parts, to='target', pair=(parts[-1].name,'poly(A) capture window'),
+                     unpaired=tuple(part.name for part in parts[:-1]), mod5='array-bound', mod3='OH',
+                     label='Seq-Scope array oligo-dT')
+        if include_gel:
+            scene.note('array primer', 'Target capture by the array precedes physical gel removal.')
+            scene.strand('gel anchor', anchor, mod5='gel-bound acrydite', mod3='ATTO590N',
+                         label='released pairing partner retained in the gel')
+    else:
+        scene.anneal('gel anchor', anchor, to='target', pair=(anchor[-1].name,'poly(A) capture window'),
+                     mod5='gel-bound acrydite' if include_gel else 'Acryd', mod3='ATTO590N',
+                     label='Anchor590ST LNA-dT capture strand')
+        if include_chip:
+            scene.note('gel anchor', 'Before heating, the target remains paired to the gel anchor.')
+            scene.strand('array primer', chip_parts(), mod5='array-bound', mod3='OH',
+                         label='independently prepared Seq-Scope array')
+    return scene
+
+
+def array_rt_product():
+    scene = Scene()
+    parts = chip_parts()
+    insert = role('copied transcript cDNA; extent varies')
+    scene.strand('array-bound cDNA', [*parts, insert], mod5='array-bound',
+                 label='array oligo-dT extended into RNA-derived cDNA')
+    scene.junction('array-bound cDNA', parts[-1].name, insert.name, 'reverse-transcriptase extension')
+    scene.strand('original RNA', [role('original RNA template; post-RT association unresolved')])
+    return scene
 
 def custom_antibody_tag():
  s=Scene();s.strand('source oYo custom tag',[Segment('sourceTR2body',TRUSEQ_READ2[11:]),Segment('source10ntAbbarcode','N'*10,placeholder=True,feature=feature('seqscopex_antibody','feature_barcode','unknown')),Segment('source10ntUMI N9B','N'*9+'B',placeholder=True,feature=feature('seqscopex_umi','umi','degenerate')),Segment('sourcepolyA32','A'*32,note='Source terminaltwo phosphorothioate bonds, ...A*A')]);return s
@@ -86,17 +137,25 @@ def graph_for_assay(assay):
   x=op(g,'antibody_stain',x,'Sourcemethanol−20C20min,washes/block1h;TotalSeqA Human/Mousecocktail1:3overnight4C;3x37C10minwashes;4%formaldehyde10minpostfixation. ExactADToligos/vendorconjugatesunassembled')
  else:
   x=op(g,'fix',x,'Source4%formaldehyde10minRT;3xPBSwashes;icecoldmethanol−20C20–30min;3x2xSSCwashes')
- anchor=g.input('anchor','SourceAnchor590ST2mM printedstock;15mer LNAoligodT with5Acryd/3ATTO590N',K.OLIGO,state=SourceAnchor().scene());reag=g.input('anchor_conditions','Source2xSSC/30%formamide/yeasttRNA1mgml/dextransulfate10%/SUPERaseIn1%;37C48h after formamidepreincubation',K.CONDITION);y=g.product('anchored_section','Source anchor/polyA target complexes plus unboundRNA/probes/reagents and biologicalmatrix; no perfect capture prediction',K.MOLECULAR);g.react('anchor_hybridize','SourcepolyA anchor hybridization;LNApattern andacrdyite retained',S.HYBRIDIZATION,((x,R.TEMPLATE),(anchor,R.STRUCTURAL),(reag,R.CONDITION)),(y,));x=cleanup(g,'anchor_wash',y,'Source3x2xSSCwash beforegelembedding;unbound fractionsphysicallyremoved')
- x=op(g,'embed',x,'Source2MNaCl/12%sodiumacrylate/3%19:1acryl-bis/60mMTrismonomer;0.2%APS+0.2%TEMEDinitiation,no4hydroxyTEMPOdelay;1–2hRT polymerization;acrydite probesincorporated')
- x=op(g,'clear_tissue',x,'Source3–4.5ml2xSSC/2%SDS/0.5%Triton/1%ProteinaseK37C24h',S.DEPROTEINIZATION,'Source ProteinaseK/SDS clearing; target nucleic acids not asserted nuclease-digested')
+ anchor=g.input('anchor','SourceAnchor590ST2mM printedstock;15mer LNAoligodT with5Acryd/3ATTO590N',K.OLIGO,state=SourceAnchor().scene());reag=g.input('anchor_conditions','Source2xSSC/30%formamide/yeasttRNA1mgml/dextransulfate10%/SUPERaseIn1%;37C48h after formamidepreincubation',K.CONDITION);y=g.product('anchored_section','Source anchor/polyA target complexes plus unboundRNA/probes/reagents and biologicalmatrix; no perfect capture prediction',K.MOLECULAR,state=capture_scene(assay));g.react('anchor_hybridize','Hybridize the 15-mer LNA-dT anchor to target poly(A)',S.HYBRIDIZATION,((x,R.TEMPLATE),(anchor,R.STRUCTURAL),(reag,R.CONDITION)),(y,));x=cleanup(g,'anchor_wash',y,'Source3x2xSSCwash beforegelembedding;unbound fractionsphysicallyremoved')
+ x=op(g,'embed',x,'Source2MNaCl/12%sodiumacrylate/3%19:1acryl-bis/60mMTrismonomer;0.2%APS+0.2%TEMEDinitiation,no4hydroxyTEMPOdelay;1–2hRT polymerization;acrydite probesincorporated',state=capture_scene(assay,include_gel=True))
+ x=op(g,'clear_tissue',x,'Source3–4.5ml2xSSC/2%SDS/0.5%Triton/1%ProteinaseK37C24h',S.DEPROTEINIZATION,'Source ProteinaseK/SDS clearing; target nucleic acids not asserted nuclease-digested',state=x.state)
  x=cleanup(g,'clear_wash',x,'Source digestionbufferremoved/1xSSCgelwash;RNA/protease/waste recovery notperfect')
- x=op(g,'expand',x,'Source0.1xSSC15minexchange/15minexchange/~30minplateau;DAPI final30min;notpurewater;expansionfactor/measuredgeometryunassigned')
- chip=g.input('chip','SourceindependentlypreparedNovaSeq6000S4 SeqScope2024ref15chip withHDMI/oligodT30/TR1;completearrayoligo/sequencedcoordinate mapunassembled',K.OLIGO,state=unknown('Exact2024sourceSeqScopearraymoleculargeometry notborrowedfrom2021construct'))
- assembly=g.product('gel_chip','Source trimmed~7x7mm gel/SeqScopechip sandwich including all gel/array populations',K.MOLECULAR);g.react('sandwich','Source expandedgeloverlaidontospatialarray',S.HYBRIDIZATION,((x,R.TEMPLATE),(chip,R.STRUCTURAL)),(assembly,))
- x=op(g,'partner_switch',assembly,'Sourcehumidity-maintained45C30min:releasefrom15merLNAanchor andcaptureby30merarraydT;sourceTm~39versus>50C,notathermodynamic-yieldprediction')
- kept=g.product('captured_chip','Source retrievedchip withcapturedRNA orADTDNA andcarryover;fullmolecularstatesunassembled',K.MOLECULAR);gel=g.product('removed_gel','Physicalremovedgelwithanchors/residualuntransferredtargets/reagents;actualsubsequentfateunassigned',K.MOLECULAR);g.react('remove_gel','Sourcecarefulphysicalgelremovalaftercapture',S.SPLIT,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Removedgelisnotdeclaredperfectlyemptyorautomaticallydiscarded.'));x=kept
+ x=op(g,'expand',x,'Source0.1xSSC15minexchange/15minexchange/~30minplateau;DAPI final30min;notpurewater;expansionfactor/measuredgeometryunassigned',state=x.state)
+ chip_stock=Scene();chip_stock.strand('array primer',chip_parts(),mod5='array-bound',mod3='OH')
+ chip=g.input('chip','Independently prepared NovaSeq 6000 S4 chip from 2024 Seq-Scope reference 15',K.OLIGO,state=chip_stock)
+ assembly=g.product('gel_chip','Source trimmed~7x7mm gel/SeqScopechip sandwich including all gel/array populations',K.MOLECULAR,state=capture_scene(assay,include_gel=True,include_chip=True));g.react('sandwich','Source expandedgeloverlaidontospatialarray',S.HYBRIDIZATION,((x,R.TEMPLATE),(chip,R.STRUCTURAL)),(assembly,))
+ transfer=g.input('transfer_hold','Humid 45 °C hold for 30 min; source estimated anchor Tm ≈39 °C and array Tm >50 °C',K.CONDITION)
+ switched=g.product('partner_switch_product','Poly(A) transferred to array dT30, with gel still present',K.MOLECULAR,state=capture_scene(assay,array_capture=True,include_gel=True))
+ g.react('partner_switch','Release from LNA-dT and capture on array dT30',S.THERMAL_TREATMENT,
+         ((assembly,R.TEMPLATE),(transfer,R.CONDITION)),(switched,))
+ kept=g.product('captured_chip','Retrieved chip with captured target and possible carryover',K.MOLECULAR,state=capture_scene(assay,array_capture=True));gel=g.product('removed_gel','Physicalremovedgelwithanchors/residualuntransferredtargets/reagents;actualsubsequentfateunassigned',K.MOLECULAR);g.react('remove_gel','Sourcecarefulphysicalgelremovalaftercapture',S.SPLIT,((switched,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Removedgelisnotdeclaredperfectlyemptyorautomaticallydiscarded.'));x=kept
  if assay=='rna':
-  x=op(g,'cited_library',x,'Source2024SeqScopeprotocol15 startingRT andfollowingsteps; OMITS tissueProteinaseK digestionbecausenorealtissueonchip. ActualsourceRT/primers/cleanup/rununassembled,notborrowedfrom2021method')
+  enzyme=g.input('rna_rt_enzyme','Reverse-transcription mix from 2024 Seq-Scope reference 15, Part 3',K.CATALYST)
+  copied=g.product('array_rna_cdna','Array-bound first-strand cDNA from transferred RNA',K.MOLECULAR,state=array_rt_product())
+  g.react('rna_rt','Extend the array oligo-dT 3′ end on the transferred RNA',S.REVERSE_TRANSCRIPTION,
+          ((x,R.TEMPLATE),(x,R.SELF_PRIMER),(enzyme,R.CATALYST)),(copied,))
+  x=op(g,'cited_library',copied,'Continue the 2024 Seq-Scope library procedure after RNA RT, omitting the tissue Proteinase K step per Seq-Scope-X Methods. Later native primers, products and read geometry are unassembled.')
   return finish(g,x,'SourceRNA spatialcDNA library;exact2024array/primer/run/indexgeometry remainsunassembled. Expansion/heat-mediatedpartner-switch isactualprepboundary,notonlyscaledarrayresolution. SpatialcoordinateHDMI andmoleculeidentifiers needactual2024sourceconstruct;noassumedbarcodelengths.')
  x=op(g,'adt_copy',x,'SourceRTenzymeDNA-polymeraseactivity extendsADTDNAprimerfrompolyAtail usingCHIPDNAtemplate encodingoligodT/HDMI/TR1;notRNA reverse-transcriptionorordinarybeadprimerdirection',S.EXTENSION,'SourcealreadydeclaredSeqScopeRTenzyme/buffer;actualhistoricalidentity/geometryunassembled')
  x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease')
@@ -111,6 +170,17 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();r=protocol_graph();p=graph_for_assay('totalseq_a');c('Removedgelphysicalfateretained','removed_gel' in r.terminals,True);c('ATstockremainderretained','index_aliquot_1' in p.terminals,True);c('ProteinbranchusesDNAextension',p.steps['adt_copy'].kind,S.EXTENSION);c('No2021SeqScopeconstructimportorcompleteclaim',bool(r.publication_problems()),True);c('CustomUMIretainsconstrainedterminalB',custom_antibody_tag().strands['source oYo custom tag'].segs[2].top,'N'*9+'B')
+ gel = r.materials['gel_chip'].state
+ transferred = r.materials['partner_switch_product'].state
+ c('array transfer changes which complementary strand binds poly(A)',
+   (len(gel.strands['gel anchor'].segs), gel.strands['gel anchor'].partner,
+    transferred.strands['gel anchor'].partner, transferred.strands['array primer'].partner,
+    transferred.strands['array primer'].segs[-1].top), (15,'target',None,'target','T'*30))
+ c('RNA RT extends the already captured array primer',
+   [(port.material,port.role) for port in r.steps['rna_rt'].inputs[:2]],
+   [('captured_chip',R.TEMPLATE),('captured_chip',R.SELF_PRIMER)])
+ c('Array-derived first strand retains its spatial HDMI feature',
+   r.materials['array_rna_cdna'].state.strands['array-bound cDNA'].segs[1].feature.role,'spatial_barcode')
  src=Source(sources_root()/'seq-scope-expanded__10.1038+s41467-026-69346-8'/'s41467-026-69346-8_PMC13000175.xml.txt','Publishedmainhybridization/TotalSeqAprimers;versionqualificationexplicit')
  if have(c,src,label='PublishedPMCmain'):
   t=''.join(src.path.read_text().split());c('Wholeanchororderingwithmodificationssourceexact',ANCHOR_WRITTEN in t,True);c('BothATPCRPSprimerbodiessourceexact',all(s in t for s in (AT_F_WRITTEN,AT_R_WRITTEN)),True);c('WholeP5TR1andP7SR1sourceorderallfixedbasesindexwindowandPS',all(index_source_ordering(name) in t for name in ('P5TR1','P7SR1')),True)

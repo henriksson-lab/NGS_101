@@ -43,6 +43,22 @@
       ],
       "verification": "17 focused pass (Rapture5/PIC6/HyPR6),2 source-dependent groupsskip; sourceguard4exact/0failed/2missinglocalbundles/4unassembled inputs across3graphs; chemistry0established/66unresolved/0contradictory. Not complete chemical validation.",
       "oligo_scraper": "Mandatoryscrapers: Rapture0/0localfiles;PIC11candidates/1sequence-positivefile;HyPR0/0localfiles. Browserreadmain does not produce a false local match or confirmed absence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Defining PNAS article Results (first section and Figure 1A caption), probe Design Methods (B1H1, complete readout and both initiator sequences), Experimental Protocol reporter ligation, and Data Availability reference 48.",
+      "oligo_scraper": "The local scraper still reports no cached oligo-bearing original for this slug. The browser-readable PNAS Methods provided the actual source sequences used for the checked register.",
+      "findings": "Consecutive 18-, 16- and 15-base complementary sites on B1H1 establish the position of the 3′ initiator, the 5′ initiator and the readout's 3′ end. The regional geometry carries the nicked complex through the wash and seals readout 3′ hydroxyl to initiator 5′ phosphate into the DNA reporter. The target-specific homology remains symbolic.",
+      "deferred": [
+        "Original PNAS SI Appendix, also listed by PMC; the direct PNAS and PMC PDF endpoints remain inaccessible",
+        "The cited 2020 HyPR protocol, which resolves to protocols.io hypr-protocol-3byl42pq2vo5/v1 without readable procedure text",
+        "Original Dataset S3, complete experimental target panel, droplet PCR and index acquisition"
+      ],
+      "scope": "Bounded repair in the private preparation graph. No complete publication or accepted missing-information claim.",
+      "verification": "Nine focused checks pass. The local article-only transcription test still skips because cached XML is absent. Regional diagrams, source-review schema and whitespace checked."
     }
   ],
   "linked_information": {

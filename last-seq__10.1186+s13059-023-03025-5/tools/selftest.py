@@ -20,4 +20,14 @@ if have(c,source,label="publishedoriginaltranscription"):
     written='/5Phos/'+P.DTRU_LINKER+P.DTRU_DNA+''.join('r'+x for x in P.DTRU_RNA)+'/3ddC/'
     c('whole physicalDNA/RNA/ddC sourceordering',written,tail)
     c('sourceBC5/7 collision remains explicit',compact(rows['BC5'])==compact(rows['BC7']))
+c('displayed segmented hairpin preserves the published BC2 sequence',
+  ''.join(part.top for part in P.hairpin_parts()), P.BC2_HAIRPIN)
+captured = P.capture_scene()
+rna_window = captured.strands['RNA'].segs[-1]
+c('captured poly(A) window spans Fig. S3 seven dT and 19 rU residues', rna_window.top, 'A' * 26)
+promoter = P.promoter_scene()
+template = promoter.strands['RNA–DNA template']
+c('duplex promoter complement resides on the original RNA extension',
+  next(part.top for part in template.segs if part.name == "T7 promoter'"),
+  P.revcomp(P.T7_PROMOTER))
 c.report()

@@ -2,7 +2,7 @@
 
 [Genome-wide mapping of protein–DNA damage interaction by PADD-seq](https://doi.org/10.1093/nar/gkad008),2023.
 
-This source-positive private partial model uses the published main91–115/129 and published supplement TableS1 p2 plus Supplementary Protocol160–413 (printedpp13–17). Original oligo table p2 and PCR table p16 were rendered and inspected. Mandatory scraper pointers were checked there. Two originals were counted before opening; the source investigation is closed. Historical kit manuals, Damage-seq predecessor originals and full molecular products remain unassembled. No confirmed missing-information or full reaction-validation claim is made.
+This source-positive private partial model uses the published main91–115/129 and published supplement TableS1 p2 plus Supplementary Protocol160–413 (printedpp13–17). Original oligo table p2 and PCR table p16 were rendered and inspected. Mandatory scraper pointers were checked there. Two originals were counted before opening; the source investigation is closed. Historical kit manuals and full molecular products remain open. A later bounded follow-up identifies the relevant predecessor scope and shows the Ad2 ligation precursor. No confirmed missing-information or full reaction-validation claim is made.
 
 🟢 The source first selects protein-associated chromatin, reverses crosslinks and isolates DNA, then selects damage-containing DNA and maps stalled primer extension. This serial physical selection distinguishes PADD-seq from independent ChIP and damage profiles. The selected detailed supplement route is PolII/CPD with NVP-2, not the separate H3K9ac/cisplatin preparation or photolyase-repaired Input/ChIP-seq comparators.
 
@@ -27,6 +27,18 @@ Source100µM each oligo in50µl hybridization buffer (0.5mMTris8/100mMNaCl/0.05m
 🟢 After Ad1,0.8×FragSelect cleanup gives12.2µl; add5µl8Murea,98°C2min/ice1min. Add2.5µl8×IP buffer and5.5µl separately prepared anti-CPD beads overnight4°C. Preparation combines1.25µlProteinG and1.25µlanti-rabbit beads, rabbit anti-mouse IgG, anti-CPD and salmon-DNA blocking, with actual bead washes before addition. Sequential U/I/II/III/IV/TE washes retain captured material. Elute100µl1%SDS/TE65°C10min; isolate eluate, phenol/chloroform/ethanol, dissolve6µl. Binding is not assumed perfectly specific or quantitatively complete.
 
 🟢 Add7.5µlQ5 master mix and30pmolO3P for extension98°C50s/65°C5min. Lesion-stalled, full-length and unextended classes remain alongside original templates; stalled product is not a perfect yield assertion. Add1µlExoI37°C15min; digestion does not physically remove molecules. Add25µlTE,1.1×FragSelect45.6µl, elute100µl; ethanol concentrate6.5µl. Denature98°C3min/ice1min; Ad2/InstantStickyEndsLigase4°Covernight;1.1×FragSelect55µl gives15.5µl.
+
+🟡 Fig. 1, Table S1 and Supplementary Protocol steps 43–51 support a representative
+O3P extension ready for Ad2 ligation. The inferred view tracks only an eligible
+strand with five terminal bases available for an appropriately complementary
+Ad2B pool member. Its 3′ hydroxyl meets the Ad2T 5′ phosphate at the nick. The
+sealed strand retains the Ad2T 3′ C3 block, and Ad2B remains a separate blocked
+splint. The actual terminal sequences and occupancy vary across molecules.
+The cited [HS-Damage-seq original](https://doi.org/10.1073/pnas.1706522114), Results
+“HS-Damage-Seq” and Fig. 1A/Fig. S1 caption, distinguishes lesion-stalled copies
+from the lesion-bearing template. Its biotin/dU primer and subtractive workup
+are specific to that earlier route. The PADD-seq model uses O3P and the local
+ExoI/cleanup sequence.
 
 🟢 Allocate15µl to production,0.3µl to analytical22-cycleQ5PCR/5%PAGE, and leave the nominal0.2µl untransferred remainder explicit. Production PCR uses15cycles, not the QC cycle count:98°C30s;15×98°C10s/65°C75s;65°C5min. SI originalp16 literally specifies10mM i5/i7 stocks for both QC and production; this suspicious unit is retained as an unresolved source value, not silently changed toµM. Exact historical NEB multiplex primer orderings and selected index identities remain unassembled.
 

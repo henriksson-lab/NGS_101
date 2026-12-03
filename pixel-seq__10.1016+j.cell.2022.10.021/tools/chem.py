@@ -12,8 +12,8 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, feature, inline_sequence, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, complement_segments, feature, inline_sequence, revcomp
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole,
                             MaterialKind, ProtocolGraph, SequencingPlan, StepKind,
                             Terminal)
@@ -73,6 +73,46 @@ UMI = feature("pixel_seq.umi", "umi", "random",
               note="seven random bases introduced by the published UMI primer")
 
 
+def transcript_parts():
+    return [
+        seg("7-nt UMI", "U" * 7, "umi", placeholder=True, feature=UMI),
+        seg("T7-promoter anchor (UMI primer 3' end)", UMI_PRIMER_ANCHOR, "t7"),
+        seg("T7-promoter end", T7_AFTER_ANCHOR, "t7"),
+        seg("24-nt polony spatial barcode", "B" * 24, "cbc", placeholder=True, feature=SPATIAL),
+        seg("polony sequencing-primer site", POLONY_SEQUENCING_SITE, "r3"),
+        seg("19-nt poly(T) capture probe", POLY_T_PROBE),
+        role("captured transcript cDNA (antisense)"),
+    ]
+
+
+def barcode_end_through_transcript():
+    n = max(k for k in range(1,len(UMI_PRIMER_TRUSEQ)+1)
+            if TRUSEQ_SEQUENCING_PRIMER.endswith(UMI_PRIMER_TRUSEQ[:k]))
+    retained = TRUSEQ_SEQUENCING_PRIMER + UMI_PRIMER_TRUSEQ[n:]
+    if not TRUSEQ_LIB_P5.endswith(retained):
+        raise ValueError("the retained universal-PCR arm must match the TruSeq libP5 suffix")
+    return [seg("copied TruSeq primer junction", retained, "r1"), *transcript_parts()]
+
+
+def pixel_tagmented_scene():
+    retained = barcode_end_through_transcript()
+    counterpart = complement_segments(retained)
+    scene = Scene()
+    scene.strand("retained barcode side", retained, label="recessed 3′ end")
+    scene.anneal("transferred Nextera side", [
+        seg("Nextera s7", nx.S7, "s7"),
+        seg("transferred mosaic end", nx.ME, "me"),
+        seg("exposed cDNA across stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        *counterpart,
+    ], to="retained barcode side", pair=(counterpart[0].name,retained[-1].name),
+       unpaired=tuple(part.name for part in counterpart if part.placeholder),
+       label="3′-fragment class with the transferred Nextera end")
+    scene.anneal("short transposon strand", [seg("mosaic-end complement", nx.ME_RC, "me")],
+                 to="transferred Nextera side",pair=("mosaic-end complement","transferred mosaic end"),
+                 above=True,mod5="p")
+    return scene
+
+
 def pixel_library():
     """Informative product of the published TruSeq libP5 + Nextera i7 index PCR.
 
@@ -83,14 +123,7 @@ def pixel_library():
     lib = Construct([
         seg("P5", il.P5[:-4], "p5"),
         seg("TruSeq Read 1 arm (UMI primer)", il.TRUSEQ_READ1, "r1"),
-        seg("7-nt UMI", "U" * 7, "umi", placeholder=True, feature=UMI),
-        seg("T7-promoter anchor (UMI primer 3' end)", UMI_PRIMER_ANCHOR, "t7"),
-        seg("T7-promoter end", T7_AFTER_ANCHOR, "t7"),
-        seg("24-nt polony spatial barcode", "B" * 24, "cbc", placeholder=True,
-            feature=SPATIAL),
-        seg("polony sequencing-primer site", POLONY_SEQUENCING_SITE, "r3"),
-        seg("19-nt poly(T) capture probe", POLY_T_PROBE),
-        role("captured transcript cDNA (antisense)"),
+        *transcript_parts(),
         seg("right mosaic end reverse complement", nx.ME_RC, "me"),
         seg("S7 reverse complement", nx.S7_RC, "s7"),
         seg("i7 sample index reverse complement (length not printed; 8 shown)", "I" * 8,
@@ -370,36 +403,56 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                               MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Nextera XT Tn5 transposase", MaterialKind.CATALYST)
     tagmented = graph.product("tagmented_cdna", "Nextera-tagmented Pixel-seq cDNA pool (~1 ng input)",
-                              MaterialKind.MOLECULAR, state=amplified.state)
-    tn5_losses = graph.product("tagmentation_losses", "non-library tagmentation products",
-                               MaterialKind.WASTE)
+                              MaterialKind.MOLECULAR, state=pixel_tagmented_scene())
+    tn5_losses = graph.product("tagmentation_losses", "other tagmented classes",
+                               MaterialKind.MOLECULAR)
     graph.react(
         "tagment", "Tagment about 1 ng amplified cDNA with Nextera XT", StepKind.TAGMENTATION,
         ((amplified, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
          (tn5, InputRole.CATALYST)), (tagmented, tn5_losses))
-    graph.discard(tn5_losses, "does not form an amplifiable TruSeq-to-Nextera molecule")
+    graph.mark_terminal(Terminal(tn5_losses.id, Disposition.UNRESOLVED,
+        "Other tagmented molecules may remain in the tube; their recovery is unassigned."))
 
     index_forward = graph.input("index_forward", "TruSeq libP5 primer",
                                 MaterialKind.OLIGO,
                                 state=Construct([seg("TruSeq libP5 primer", TRUSEQ_LIB_P5)]))
-    index_reverse = graph.input("index_reverse", "Nextera index primer CAAGCAGAAGACGGCATACGAGAT[INDEX]GTCTCGTGGGCTCGG",
-                                MaterialKind.OLIGO)
+    reverse_ref = NEXTERA_INDEX_PRIMER.replace("[INDEX]", "N"*8)
+    index_reverse = graph.input("index_reverse", "Nextera index primer with unassigned i7 member and width",
+                                MaterialKind.OLIGO,
+                                state=Construct([seg("P7",il.P7,"p7"),
+                                                 role("i7 index; sequence and width unassigned"),
+                                                 seg("Nextera s7",nx.S7,"s7")]))
     index_polymerase = graph.input("index_polymerase", "Nextera XT index-PCR polymerase",
                                   MaterialKind.CATALYST)
+    retained = barcode_end_through_transcript()
+    pcr_template = Construct([
+        *retained,
+        seg("terminal cDNA copied across the stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        seg("right mosaic end reverse complement", nx.ME_RC,"me"),
+        seg("S7 reverse complement", nx.S7_RC,"s7"),
+    ], name="gap-filled Pixel-seq barcode-to-s7 precursor")
+    filled = graph.product("index_gap_filled", pcr_template.name,
+                           MaterialKind.MOLECULAR,state=pcr_template)
+    graph.react("index_gap_fill", "Fill the Nextera stagger before index cycling", StepKind.EXTENSION,
+                ((tagmented,InputRole.TEMPLATE),(index_polymerase,InputRole.CATALYST)),(filled,))
     library = graph.product("sequencing_library", "informative Pixel-seq library",
                             MaterialKind.LIBRARY, state=final)
     uninformative = graph.product(
         "uninformative_fragments", "fragments lacking the TruSeq barcode end or a Nextera i7 end",
-        MaterialKind.WASTE)
+        MaterialKind.MOLECULAR)
     graph.react(
         "index_pcr", "PCR with the TruSeq libP5 primer and a Nextera i7 index primer",
         StepKind.PCR,
-        ((tagmented, InputRole.TEMPLATE), (index_forward, InputRole.STRUCTURAL),
+        ((filled, InputRole.TEMPLATE), (index_forward, InputRole.STRUCTURAL),
          (index_reverse, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
-        (library, uninformative), geometry=PCRGeometry.unavailable(
-            final,
-            reason="Random tagmentation makes a population; the final construct depicts the TruSeq-barcode-to-Nextera subset that both primers amplify exponentially."))
-    graph.discard(uninformative, "is not exponentially amplified or lacks a spatial barcode, UMI or transcript")
+        (library, uninformative), geometry=PCRGeometry.exact(
+            pcr_template, PCRPrimer("TruSeq libP5",TRUSEQ_LIB_P5,len(retained[0].top)),
+            PCRPrimer("Nextera i7 index family",reverse_ref,len(nx.S7),inferred=True),
+            statement="The informative capture-side fragment offers the 23-base retained TruSeq "
+                      "primer junction and copied 15-base Nextera s7 end. The i7 member stays unassigned; "
+                      "the drawing’s eight symbolic positions do not establish its study-specific width."))
+    graph.mark_terminal(Terminal(uninformative.id, Disposition.UNRESOLVED,
+        "Lack of both primer sites does not establish physical removal."))
     graph.sequence(library, SequencingPlan(
         final, tuple(primers), tuple(p.role for p in primers)))
     graph.annotate(Highlight(
@@ -423,6 +476,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "nextera_transposome", "tn5", "tagment", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "sequencing_library",
     ), source)
+    graph.declare_reviewed_scope(("index_gap_fill",),
+        "Source cites Nextera XT FC-131-1024 protocol. Illumina document 15031942, Amplify Libraries opening hold.")
     return graph.require_publishable()
 
 

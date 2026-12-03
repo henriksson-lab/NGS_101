@@ -74,6 +74,19 @@
       ],
       "oligo_scraper": "/tmp/unlinked24-rad-scraper.log20hits/2files, actualwholeMain141orders read; no absenceinference.",
       "verification": "13focusedPASS/privateworkflow/pairing0; actualproducedprimerfixture accessesConstruct.top() correctly; originalhistorical_readoutuncovered. Finalcombinedchecks follow."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-460",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Original P2 distal ligation region.",
+      "locations": "Published Baird PMC2557064 Fig. 1 caption and Methods line 141 P2 oligos, A-tailing, ligation and PCR allocation. Bundle oligo scraper run.",
+      "findings": "The source P2 strands are paired through 24 bases to expose the terminal 3′ T. The inferred selected genomic dA end has two marked ligation bonds, now carried into PCR after the cleanup.",
+      "deferred": [
+        "P1 native genomic join, complete selective PCR geometry, historical model/readout and separately cited prior Y-adapter design."
+      ],
+      "verification": "Thirteen checks, private page build, pairing lint and diff check passed."
     }
   ],
   "implementation_review": {

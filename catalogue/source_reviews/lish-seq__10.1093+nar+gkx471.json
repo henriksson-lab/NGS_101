@@ -38,6 +38,19 @@
         "Whole indexed products/primer landing/runmask and other library aliquots"
       ],
       "oligo_scraper": "Mandatorywholebundle run; wholeprobe/primerorders confirmed inrenderedoriginalTableS1/S3."
+    },
+    {
+      "round": "molecular-audit-460",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Representative human hRPS19_2 RNA-templated nick sealing in Plus-slide LISH.",
+      "documents": 3,
+      "locations": "Credle et al. 2017 Fig. 1 and Plus-slide methods; its Additional Table S1 (PDF p. 7 layout-preserving extraction) and Table S3; Larman et al. 2014 DOI 10.1093/nar/gku636 pp. 9147, 9149 and Fig. 2D for nick chemistry and cited design.",
+      "findings": "Two 20-nt Table S1 probe arms adjoin on the intended RNA interval, reconstructed by reverse complementation. The Scene verifies base pairing; the sealed representative retains terminal probe RNA residues internally. The RASL design is applicable to adjacent targeting but its outside amplification primers do not supply a LISH ordering. The documented LISH OF orientation conflict remains open.",
+      "deferred": [
+        "Predecessor Supplementary Table S5 Primer3 settings and the historical column/polymerase instructions.",
+        "Native preamp orientation, indexing precursor and panel occupancy."
+      ]
     }
   ],
   "linked_information": {

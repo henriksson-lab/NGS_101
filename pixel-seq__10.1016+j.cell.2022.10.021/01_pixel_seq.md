@@ -105,3 +105,18 @@ spatial molecules.
   GEO GSE186097 run metadata not inspected (named follow-up).
 - Whether the cDNA-PCR "TSO" primer is the biotinylated TSO primer (Methods say "TSO
   and TruSeq sequencing primers").
+
+
+## Spatial transcript library indexing precursor, 2026-12-03
+
+The STAR Methods list the TruSeq sequencing primer for the preceding cDNA
+PCR, and then TruSeq libP5 and a Nextera i7 primer for the indexing reaction.
+The printed sequencing primer overlaps 21 bases of the UMI primer’s TruSeq
+arm. Copying through the remaining base gives a 23-base retained handle for
+libP5. The informative tagmented class retains that end and has a staggered
+s7 end across the transcript insert. The Nextera XT opening hold creates the
+paired 15-base s7 site before indexing PCR.
+
+The diagram computes inward sites on this unindexed precursor. Its actual
+sample index and acquired read lengths remain unassigned. Other molecules
+may remain in the reaction even if they lack both primer sites.

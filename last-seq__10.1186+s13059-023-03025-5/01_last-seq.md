@@ -116,3 +116,9 @@ lengths as structured features.
 - Which primers and how many cycles were used for the second ("further") PCR.
 - Whether "P5/P7 primers" in the Methods means the P5/P7-tailed NEBNext primers.
 - Index-read cycles and the intended BC5/BC7 distinct barcode.
+
+## Promoter-attachment precursor
+
+Figure 1a shows annealing of the original poly(A) tail to the capture primer, RNase H nicking in the RNA/dT region and DNA extension from the shortened RNA end. Figure S3 and Table S3 place seven exposed dT residues at this junction. Six occur after the printed DNA linker, and the seventh is the linker's terminal T outside the 17-base linker duplex. The schematic now shows a representative poly(A) window paired to these seven dT and 19 rU residues. [Defining paper and supplements](https://doi.org/10.1186/s13059-023-03025-5)
+
+The promoter-attachment product is one source RNA strand with a covalently connected DNA extension, paired with the original capture primer across the T7 promoter. The exact nick register, residual poly(A) length and upstream extent of copying remain open. Figure S8 concerns the completed library. Its NEBNext endpoints do not assign an earlier PCR phase.

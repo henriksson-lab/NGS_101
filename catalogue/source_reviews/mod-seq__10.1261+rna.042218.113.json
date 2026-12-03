@@ -60,7 +60,7 @@
       "pass_1": {
         "reviewer": "rna_round13_reader",
         "date": "2026-10-29",
-        "locations": "Main identity24\u201327, Fig1/overview56\u201360; Methods98\u2013120 including all library operations106\u2013116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
+        "locations": "Main identity24–27, Fig1/overview56–60; Methods98–120 including all library operations106–116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
         "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
       },
       "pass_2": null,
@@ -89,7 +89,7 @@
         "reviewer": "rna_round13_reader",
         "date": "2026-10-29",
         "locations": "Complete correction paragraph as primary publisher indexed text; original PDF/JATS not obtained",
-        "finding": "Official correction substitutes GTGACTGG\u2026 for original TGTACTGG\u2026 in reversePCRprimer; exact old/new values preserved, corrected value used. Not original rendered-underlining inspection."
+        "finding": "Official correction substitutes GTGACTGG… for original TGTACTGG… in reversePCRprimer; exact old/new values preserved, corrected value used. Not original rendered-underlining inspection."
       },
       "pass_2": null,
       "source_version": "Published2019formalcorrection; indexedprimarytext scope explicit"
@@ -100,7 +100,7 @@
     "pass_1": {
       "reviewer": "rna_round13_reader",
       "date": "2026-10-29",
-      "locations": "Main identity24\u201327, Fig1/overview56\u201360; Methods98\u2013120 including all library operations106\u2013116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
+      "locations": "Main identity24–27, Fig1/overview56–60; Methods98–120 including all library operations106–116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
       "finding": "Capped source pass; directly linked pending originals and actual access barriers in note. No recursive chase or second absence reader."
     },
     "pass_2": null
@@ -131,7 +131,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Max10min/3originals source investigation. Mod-seq formalcorrection counts within cap; figure-only ZIP inventory not chemistrySI. No recursive chase.",
-      "locations": "Main identity24\u201327, Fig1/overview56\u201360; Methods98\u2013120 including all library operations106\u2013116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
+      "locations": "Main identity24–27, Fig1/overview56–60; Methods98–120 including all library operations106–116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
       "findings": "Source-known operations through library/acquisition; physical RNA/crosslink identity distinct from conditional copiedDNA/readout; debris/control fractions preserved.",
       "deferred": [
         "Published main Supplemental Material / Supplemental Files; exact attachment identity unresolved",
@@ -147,14 +147,27 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Published archived main only; official correction indexed-reading/retrieval record retained as qualified history, no fresh source retrieval.",
-      "locations": "Identity1\u20133 and Methods106\u2013116; actualmodifiedoligo/source reaction paragraphs.",
+      "locations": "Identity1–3 and Methods106–116; actualmodifiedoligo/source reaction paragraphs.",
       "findings": "Molecular DMS/quench/NaOH; distinctPNKdoses/inhibitor/ATP supplements; actual3primeRNA+adaptercoheat vs5primelinkeronlyheat; capture consumes actual annealedRNA/probe preparation. Literal inspected subset only, original pending retained; no C18 flattening or source sequence repair.",
       "deferred": [
         "Actual chemistry SupplementalFiles, vendor and specificBrar/Lau originals.",
         "Full C18circle polymerase path, complete acquired read geometry and original correction retrieval; no accepted absence audit."
       ],
-      "oligo_scraper": "/tmp/unlinked21-mod-scraper.log19hits/2files, contexts106\u2013116 read directly.",
+      "oligo_scraper": "/tmp/unlinked21-mod-scraper.log19hits/2files, contexts106–116 read directly.",
       "verification": "12focusedPASS; privateworkflow/correctionnotice/pairing0; originalpendinguncovered. Constructor caught a colliding input/step ID and it was corrected; no invariant weakened. Final combined checks follow."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-460",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Published two-adapter RNA chemistry and local capture precursor.",
+      "locations": "Original PMC3988572 Methods RNA end preparation, adaptor ligation and capture lines 104–112. Source bundle oligo scraper run.",
+      "findings": "The source-positive reactive termini now bound both covalent ligation junctions. The exact DNA capture probe pairs across the mixed-sugar 5-prime adapter. Carry the representative recovered RNA with both adapters into RT.",
+      "deferred": [
+        "Exact C18-circle traversal and PCR primer sites; complete source audit."
+      ],
+      "verification": "Twelve protocol checks, four ligation graph assertions, private render and pairing lint passed."
     }
   ]
 }

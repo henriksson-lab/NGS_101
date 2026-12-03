@@ -40,3 +40,13 @@ Independent selected-source implementation review corrected two provenance assum
 EGTA and SDS are now physical molecular inputs with separate quench conditions. The source RT supplies yield functional catalyst, nucleotide, primer/TSO and buffer inventories; PCR supplies similarly yield actual functional components. Packaging, number of source stocks, doses and whole historical kit oligos remain unassembled. These are provenance decompositions, not a premix factory or modern D-Plex recipe. The existing half-cDNA remainder and analytical Bioanalyzer aliquot stay separate from production. Actual retained library/pool/cleanup products now retain library typing; this does not prove whole sequence assembly or perfect purity. The source 10 µl selected eluate is collected from dephosphorylation buffer, without an invented extra 3 µl addition.
 
 The original `pending` item remains required and uncovered: online protocol, buffer Table6, relevant SI, historical D-Plex inventory/assembly and read geometry are still unreviewed. Published main and original MOESM9 scope stay separate from historical Reporting Summary identity-only scope. No public promotion or missing-information claim.
+
+## D-Plex precursor through PCR allocation
+
+Figure 2c and the named kit support polyadenylation followed by reverse
+transcription with template switching. The regional diagram follows the
+tailed RNA and converted cDNA while retaining the marker and other material
+in the reaction. Both half-allocations retain that precursor representation.
+The later kit guide supports the operation order. The exact study revision,
+RT primer and TSO sequences, physical UMI placement and PCR footprints remain
+open. [D-Plex guide v2](https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf)

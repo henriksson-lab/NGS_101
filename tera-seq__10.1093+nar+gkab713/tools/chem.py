@@ -5,12 +5,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, revcomp
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), geometry=None, state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -26,15 +27,15 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
+        kwargs['geometry'] = geometry or AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=x.state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -71,15 +72,79 @@ class MixedAdapter:
 def adapter5_scene(hydroxyl=False):
     sc=Scene();sc.strand('adapter5',[Segment('Source58ntRNA',ADAPTER5,note='Source TableS1 allRNA; identical Illumina-like base order does not confer Illumina use')],mod5='photocleavable biotin',mod3='phosphate' if hydroxyl else '');return sc
 
-def rta_scene():
-    # Source-underlined20nt at the bottom3primeend pairs to the source3primeRNA/DNAadapter.
+def rta_top_parts():
+    return [Segment('Known duplex core', RTA_CORE),
+            Segment('Source top3primeextension', RTA_TOP[len(RTA_CORE):])]
+
+
+def rta_bottom_parts():
     tail=revcomp((RNA3+DNA3).replace('U','T'))
     core_partner=revcomp(RTA_CORE)
-    if not RTA_TOP.startswith(RTA_CORE) or not RTA_BOTTOM.endswith(core_partner+tail):raise ValueError('Source duplex/adapter-binding arms disagree')
+    if not RTA_TOP.startswith(RTA_CORE) or not RTA_BOTTOM.endswith(core_partner+tail):
+        raise ValueError('Source duplex/adapter-binding arms disagree')
     lead=RTA_BOTTOM[:-len(core_partner+tail)]
-    sc=Scene();sc.strand('top',[Segment('Known duplex core',RTA_CORE),Segment('Source top3primeextension',RTA_TOP[len(RTA_CORE):])],mod5='phosphate')
-    sc.anneal('bottom',[Segment('Source bottom5primeextension',lead),Segment('Core complement',core_partner),Segment('Underlined adapter-binding3primearm',tail)],to='top',pair=('Core complement','Known duplex core'),unpaired=('Source bottom5primeextension','Underlined adapter-binding3primearm'))
+    return [Segment('Source bottom5primeextension', lead),
+            Segment('Core complement', core_partner),
+            Segment('Underlined adapter-binding3primearm', tail)]
+
+
+def rta_scene():
+    sc=Scene()
+    sc.strand('top',rta_top_parts(),mod5='phosphate')
+    sc.anneal('bottom',rta_bottom_parts(),to='top',pair=('Core complement','Known duplex core'),
+              unpaired=('Source bottom5primeextension','Underlined adapter-binding3primearm'))
     return sc
+
+
+def native_three_parts():
+    return [role('selected native RNA; internal sequence unassigned'),
+            *MixedAdapter().scene().strands['adapter3'].segs]
+
+
+def tagged_three_scene():
+    sc=Scene()
+    sc.strand('3′ adapted RNA',native_three_parts(),mod3='OH',
+              label='representative native RNA carrying the mixed 3′ adapter')
+    sc.junction('3′ adapted RNA','selected native RNA; internal sequence unassigned',
+                'Source RNA block','sealed RNA–adapter junction')
+    return sc
+
+
+def three_ligation_geometry():
+    sc=MixedAdapter().scene()
+    sc.strand('RNA',[role('eligible native RNA with 3′-OH')],mod3='OH')
+    sc.ligation_end('adapter3','Source RNA block',kind='single-strand',polarity='5-prime',owner='adapter',
+                    text='RNA adapter 5′ phosphate')
+    sc.ligation_end('RNA','eligible native RNA with 3′-OH',kind='single-strand',polarity='3-prime',
+                    owner='substrate',text='native RNA 3′ hydroxyl')
+    return AdapterLigationGeometry.known('single-strand',sc,
+        statement='Table S1 prints a 5′-phosphorylated RNA/DNA adapter. T4 RNA ligase 1 joins its '
+                  'RNA 5′ end to an eligible native RNA 3′ end.')
+
+
+def splinted_rta_scene(*, sealed=False):
+    sc=Scene()
+    native=native_three_parts()
+    top=rta_top_parts()
+    bottom=rta_bottom_parts()
+    sc.strand('native strand',[*native,*top] if sealed else native,
+              label='one sealed native RNA–RTA molecule' if sealed else 'native RNA with mixed 3′ adapter',
+              mod3='' if sealed else 'OH')
+    sc.anneal('splint',bottom,to='native strand',
+              pair=('Underlined adapter-binding3primearm','Source RNA block'),
+              unpaired=('Source bottom5primeextension',), label='custom RTA bottom strand')
+    if sealed:
+        sc.junction('native strand','Source last two DNA bases','Known duplex core',
+                    'sealed DNA–DNA junction')
+    else:
+        sc.anneal('RTA top',top,to='splint',pair=('Known duplex core','Core complement'),
+                  above=True,mod5='phosphate',label='separate DNA donor')
+        sc.ligation_end('RTA top','Known duplex core',kind='splinted',polarity='5-prime',owner='adapter',
+                        text='RTA top 5′ phosphate at the nick')
+        sc.ligation_end('native strand','Source last two DNA bases',kind='splinted',polarity='3-prime',
+                        owner='substrate',text='mixed adapter DNA 3′ end at the nick')
+    return sc
+
 
 def affinity(g,key,x,label,*,retained):
     beads=g.input(key+'_beads',label,K.SELECTION);k=g.product(key+'_kept',retained,K.MOLECULAR);w=g.product(key+'_removed','Actual physically separated capture fraction; nonideal partition unquantified',K.WASTE)
@@ -115,14 +180,25 @@ def protocol_graph_for(mode='both'):
             x=clean(g,'five_release',x,'75C2min50ulwaterelution thenRNACleanXPrecovery;1.8xfor5Psource')
     if mode in {'tera3','both'}:
         a=g.input('three_adapter','Published5primephosphate18RNA+2DNAadapter',K.ADAPTER,state=MixedAdapter().scene(),chemical_state=MixedAdapter())
-        x=op(g,'three_ligation',x,'T4RNL1 37C3h'+('12.5percentPEGonbeads' if mode=='both' else '7.5percentPEGsolution'),S.LIGATION,reagent='T4RNAligase1/sourcePEGbuffer',structural=(a,),product='3prime-adaptedRNAclasses plusnonligatedRNA/adapters/reagents; mixedRNA/DNAadapterretained')
+        x=op(g,'three_ligation',x,'T4RNL1 37C3h'+('12.5percentPEGonbeads' if mode=='both' else '7.5percentPEGsolution'),S.LIGATION,reagent='T4RNAligase1/sourcePEGbuffer',structural=(a,),product='3′-adapted RNA classes plus unligated RNA, adapter and reagents',
+             geometry=three_ligation_geometry(),state=tagged_three_scene())
         if mode=='both':
             x=clean(g,'three_wash',x,'ThreeBWwashes')
             x=clean(g,'release',x,'50ul95percentformamide/5mMEDTA65C5minrelease then1.8xRNACleanXP/9.5ulelution')
         else:x=clean(g,'three_clean',x,'1xRNACleanXP/9.5ulelution')
         rta=g.input('rta','PublishedcustomRTADNAduplex; fullsourceoligosretained',K.ADAPTER,state=rta_scene())
     else:rta=g.input('rta','HistoricalRNA001/002 RTAstock;wholegeometryunreviewed',K.ADAPTER,state=scene('rta','[historical RTA]'))
-    x=op(g,'rta_ligation',x,'SourceT4DNAligase30C15minRTAligation',S.LIGATION,reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),product='RTA-associatedadaptedRNAclasses plusotherRNA/adapters/reagents; fullRNA/RTAjunctiongeometryunassembled')
+    custom_rta = mode in {'tera3','both'}
+    geometry = None
+    if custom_rta:
+        geometry = AdapterLigationGeometry.known('splinted',splinted_rta_scene(),
+            statement='The written 20-base RTA bottom arm pairs across the mixed 3′ adapter. '
+                      'The nick lies at the mixed adapter’s DNA 3′ end and the phosphorylated '
+                      '5′ end of the RTA top strand.')
+    x=op(g,'rta_ligation',x,'Ligate RTA with source T4 DNA ligase',S.LIGATION,
+         reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),
+         product='RTA-associated RNA classes plus other RNA, adapters and reagents',
+         geometry=geometry,state=splinted_rta_scene(sealed=True) if custom_rta else None)
     x=op(g,'rt',x,'SourceSSIIIreverse transcription; noPCR',S.REVERSE_TRANSCRIPTION,reagent='SSIII/historicalRNA001/002reactionconditionsunreviewed',product='NativeRNAwithcDNAcompanionclasses;RNAremainssequencedmolecule,notreplacementbyDNA')
     x=clean(g,'rt_clean',x,'RNACleanXPrecovery/20ulelution')
     x=op(g,'motor_adapter',x,'T4DNAligase30C15minsequencingadapterligation',S.LIGATION,reagent='T4DNAligase/Quickligationbuffer',product='Motor-adapter-associatedRNA/cDNAclasses plusresidualsubstrates/adapters/reagents')

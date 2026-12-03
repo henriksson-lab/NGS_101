@@ -39,3 +39,11 @@ P1 ligation now receives actual rATP and buffer/water supplies. Quick Blunting i
 The actual5µl amplification-primer mix yields its copresent forward/reverse components. The50µl Phusion master mix similarly supplies polymerase, nucleotide and other components without adding fresh independent doses;40µl water is explicit. Known produced primer bodies now have original-source regression checks because the external-only guard excludes these inventory views. Existing whole P1 fixtures and the precise lowercase-barcode matcher exemption remain unchanged.
 
 Literal inspected source coverage does not cover whole Y/genomic junctions, exact historical products or acquired primer/read geometry. Original `historical_readout` remains required and uncovered. No source-absence claim or public completion marker is introduced.
+
+## P2 before selective amplification
+
+The two printed P2 oligos form a 24-base stem and leave a terminal 3′ T.
+The selected sheared distal end has a 3′ dA and pairs with that T. The
+representative joined region marks the two covalent bonds and is carried
+through P2 cleanup into the PCR aliquot. The full P1 end and PCR founding
+copy remain open.

@@ -24,3 +24,14 @@ Mandatory scraper output was verified in the original. In the trace-control RNA,
 🟢 The source states cBot cluster generation, linearization, 3′ end blocking and primer hybridization before on-flow-cell Klenow extension with dTTP/biotin-16-dUTP. Genome Analyzer II then performs 36 cycles of ordinary sequencing by synthesis. Subsequent fluorescent streptavidin imaging provides tail-length quantitation calibrated against standards; this fluorescence is not a base-called tail sequence. The source describes a 35-base Arabidopsis analysis branch after excluding the first low-quality cycle. The incomplete graph retains this readout limit and does not fabricate full cluster geometry or fluorescence-to-length calibration.
 
 Deferred work includes the failed final PDF, the directly cited 3P-seq partial-RNase-T1 conditions, historical SSII/flow-cell/primer originals, exact substrate/adapter geometry and post-acquisition imaging material fates. Physical fragments and free oligos stay in the reaction until an actual separation; no perfect specificity, complete recovery or accepted missing-information conclusion is asserted.
+
+## Capture-adapter junction
+
+The associated manuscript prints both strands needed to derive the splint
+register. Its nine adapter-complementary bases abut eight bases that pair
+with the terminal RNA poly(A) window. The model checks both arms and marks
+the RNA 3′ hydroxyl opposite the adapter 5′ phosphate. The product retains
+the upstream poly(A) remainder and the 3′ biotin. After on-bead PNK treatment,
+the model marks the second ligation between the mixed adapter's RNA 3′ hydroxyl
+and the captured RNA 5′ phosphate. The two-adapter product enters RT. Later
+reactions remain private and source-bounded.

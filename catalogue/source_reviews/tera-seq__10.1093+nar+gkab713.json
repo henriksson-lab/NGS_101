@@ -103,7 +103,7 @@
       "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
     },
     {
-      "locator": "SupplementaryTable2 and supplementaryFigures1\u20136 remain unreviewed; no absence or independent irrelevance conclusion.",
+      "locator": "SupplementaryTable2 and supplementaryFigures1–6 remain unreviewed; no absence or independent irrelevance conclusion.",
       "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
     }
   ],
@@ -115,21 +115,34 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Capped10min/three-original investigation including administrative source identities; no recursive followup. Implementation consistency verified separately.",
-      "locations": "Methods59\u201373 and Results147/163: RNApreparation, sixend-selectionroutes, kit/acquisition and actual retainedfractions.; Whole adapter table; raw XLSX underlined rich-text runs examined for RTA bottom binding arm.; Identity/contents and SupplementaryNote firsttwo pages only; adapter-detection thresholds are computational, not chemistry.",
+      "locations": "Methods59–73 and Results147/163: RNApreparation, sixend-selectionroutes, kit/acquisition and actual retainedfractions.; Whole adapter table; raw XLSX underlined rich-text runs examined for RTA bottom binding arm.; Identity/contents and SupplementaryNote firsttwo pages only; adapter-detection thresholds are computational, not chemistry.",
       "findings": "Positive method-specific preparation boundaries and source-qualified oligos recorded in note; no unreviewed-source absence inferred.",
       "deferred": [
         "HistoricalSQK-RNA001/SQK-RNA002 originals and corresponding motor/RTA details; exact product/version applicability unreviewed.",
         "Published reference9/43 antisense-probe subtraction component originals; source main establishes retained unbound fraction, not full probe chemistry.",
-        "SupplementaryTable2 and supplementaryFigures1\u20136 remain unreviewed; no absence or independent irrelevance conclusion."
+        "SupplementaryTable2 and supplementaryFigures1–6 remain unreviewed; no absence or independent irrelevance conclusion."
       ],
       "oligo_scraper": "Mandatory whole-bundle scrape completed. Used sequences verified in originals; circTableS1p2rendered,TERAXLSXunderlining directly inspected. Scraper hits never source facts by themselves.",
       "verification": "31focusedchecks (TERA12/circ12/Yu7);6exactsourceinputs/0failed/0exempt/9unassembled;1narrowduplexrelation55unresolved0contradictory chemistryclaims. Independentcriticalimplementationreviewsclosed;notfullsource/absenceaudits."
+    },
+    {
+      "round": "2026-12-03-tera-custom-rta-nick",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published TERA Methods JATS lines65–73 and TERA3 Results lines159–163; original Supplementary Table 1 mixed 3′ adapter and full RTA top/bottom oligo rows; Supplementary PDF notes and representative TERA3 adapter/RTA diagram context. Bundle oligo scraper rerun.",
+      "findings": "The phosphorylated mixed adapter first joins native RNA 3′ end without a splint. The 20-base RTA bottom arm registers across the mixed RNA/DNA adapter. The appended DNA 3′ end and phosphorylated RTA top 5′ end abut, supporting the local splinted geometry and sealed DNA–DNA junction before RT.",
+      "deferred": [
+        "Historical vendor RTA geometry on 5′-only branches, nonproductive product distributions and motor-adapter end geometry."
+      ],
+      "scope": "Native human RNA 3′ ends in TERA3 and 5TERA3 only; no public reads or accepted absence finding. Existing private graph stays private.",
+      "verification": "12 module tests, five direct branch/geometry checks, private selected render with pairing lint, notes and source-review schema check."
     }
   ],
   "implementation_review": {
     "reviewer": "independent round22 DNA implementation reader",
     "date": "2026-10-30",
-    "scope": "TERApublishedmain59\u201373/wholeTableS1; circpublishedmain150\u2013160/SupplementaryMethod1\u201312/TableS1originalp2rendered;Yupublishedmain77\u201399/126\u2013130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
-    "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu\u221280Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
+    "scope": "TERApublishedmain59–73/wholeTableS1; circpublishedmain150–160/SupplementaryMethod1–12/TableS1originalp2rendered;Yupublishedmain77–99/126–130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
+    "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu−80Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
   }
 }

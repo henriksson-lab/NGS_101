@@ -12,7 +12,17 @@
 
 ## Whole source oligos and chemical distinction
 
-🟢 TableS1 hRPS19_2 left3′-Diribo: `GGAGCTGTCGTTCACTCTAGAACCAGTTCTCATCGrUrA`; right5′-Phospho: `/5Phos/GGGAGCAAGCTCTTTGTGCTAGATCGGAAGAGCACAC`. Both probes contain37 nucleotides. The intended sealed reporter has two internal RNA residues, with a terminal RNA-A3′OH joined to the right DNA-G5′P. RNA-template cleavage does not itself turn these reporter RNA residues into DNA. The PCR-copied DNA sequence and original chimeric probe class must be distinguished. Full target occupancy, other panel members, off-target ligations and residual unligated probes remain populations.
+🟢 TableS1 hRPS19_2 left3′-Diribo: `GGAGCTGTCGTTCACTCTAGAACCAGTTCTCATCGrUrA`; right5′-Phospho: `/5Phos/GGGAGCAAGCTCTTTGTGCTAGATCGGAAGAGCACAC`. Both probes contain37 nucleotides. The intended sealed reporter has two internal RNA residues, with a terminal RNA-A3′OH joined to the right DNA-G5′P. RNA-template cleavage does not itself turn these reporter RNA residues into DNA.
+
+🟡 Fig. 1 and Table S1 support a representative nicked hRPS19_2 complex. The
+model reconstructs the target RNA interval as the reverse complement of the two
+20-base target arms and places both probes on that single interval. The outside
+primer tails remain unpaired, and Rnl2 seals the RNA-A 3′-OH to DNA-G 5′-phosphate
+nick while both arms are still bound. The selected sealed reporter retains the
+original RNA chemistry. The target transcript accession and full occupancy of the
+multiplex panel remain unassigned.
+
+The PCR-copied DNA sequence and original chimeric probe class must be distinguished. Full target occupancy, other panel members, off-target ligations and residual unligated probes remain populations.
 
 🟢 TableS3 OF `AGATCGGAAGAGCACAC`; OR `GGAGCTGTCGTTCACTC`. P5/i5 ordering `AATGATACGGCGACCACCGAGATCTACACBBBBBBBBACACTCTTTCCGATCTGGAGCTGTCGTTCACTC`; P7/i7 ordering `CAAGCAGAAGACGGCATACGAGATBBBBBBBBGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`. B8 is explicitly “index nts”, not an IUPACB degenerate pool. Actual sample index values remain unassigned. The model retains the literal orderings and represents the index window as a typed sample-index placeholder.
 
@@ -20,10 +30,10 @@
 
 ## Source orientation discrepancy and sequencing
 
-🟡 TableS1 prints the right probe3′tail identical to TableS3 OF. These literal strands do not provide opposed outside primers on the expected sealed hRPS19_2 reporter: an opposed primer at that end requires the reverse complement of the printed OF. TableS3 indexed P7 primer does end in that reverse complement. AdditionalFig4 is a schematic, and does not resolve the full effective preamplification ordering. We retain the printed sequences and leave preamp geometry unresolved; no source primer is silently repaired, and no claim is made that the experimental method failed. A future public schematic must display this source comparison. Rechecking the two originals/predecessor design and author clarification remain open, not an accepted absence claim.
+🟡 TableS1 prints the right probe3′tail identical to TableS3 OF. These literal strands do not provide opposed outside primers on the expected sealed hRPS19_2 reporter: an opposed primer at that end requires the reverse complement of the printed OF. TableS3 indexed P7 primer does end in that reverse complement. AdditionalFig4 is a schematic, and does not resolve the full effective preamplification ordering. We retain the printed sequences and leave preamp geometry unresolved; no source primer is silently repaired, and no claim is made that the experimental method failed. A future public schematic must display this source comparison. Confirming the effective LISH primer with the authors remains open, not an accepted absence claim.
 
 🟢 SourceHerculaseII preamplification20µl:95°C2min,20cycles95°C20s/59°C30s/72°C30s,72°C3min (30cycles for very small/LCM specimens, not merged into selected routine branch). Select2µl into20µlindexPCR10cycles. Pool actual indexed products, then twoQIAquickpurifications. SourceNextSeq500orHiSeq2500SE50, customRead1 and customi5 forNextSeq500. Source describes40nttarget-derived products; trim3′10readbases and align to possible probe-pair reporters. Mismatched ligation (~5%) is computationally filtered, not physically removed by an invented purification.
 
 ## Limits and linked sources
 
-🟡 Source reference11 delegates probe design; directly linked predecessor and historical manufacturer column/polymerase instructions remain ordinary unread originals outside this two-original pass. Main's ONTNSK-007 hairpin/leader fungal adaptation, LCM alternative and qPCR validation were inspected as boundaries but not modeled or split into extra protocols. Full reporter/template Scene, effective preamp primer, index landing, complete panel/other library allocations and manufacturer internals remain unassembled. No missing-information claim has passed an absence audit.
+🟡 The bounded follow-up checked the [cited RASL precursor](https://doi.org/10.1093/nar/gku636), pp. 9147 and 9149 and Fig. 2D, for its design of adjacent 20-base arms and 3′-diribo/5′-phospho nick chemistry. The LISH-specific probe orderings come from Table S1. The predecessor uses its own amplification system and does not resolve the LISH OF orientation. Its linked Primer3 settings supplement and historical manufacturer column/polymerase instructions remain deferred. Main's ONTNSK-007 hairpin/leader fungal adaptation, LCM alternative and qPCR validation were inspected as boundaries but not modeled or split into extra protocols. Effective preamp primer, index landing, complete panel and other library allocations, and manufacturer internals remain unassembled. No missing-information claim has passed an absence audit.

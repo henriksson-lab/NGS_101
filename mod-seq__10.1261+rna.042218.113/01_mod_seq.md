@@ -31,3 +31,12 @@ Rechecked one published archived main original, PMC3988572 identity1–3 and Met
 Known DMS, quench and NaOH inputs are molecular contributions with exposure conditions separate. The two15U PNK doses are distinct; actual SUPERase-In, ATP and second-stage water/buffer additions are explicit, with the first enzyme already present in the preparation. RNA and3′linker are heated together before ligase addition. The5′linker is heated separately before meeting RNA. Source RNA/probe heating and cooling yield the actual mixture consumed by capture; no fresh probe or unheated adapter is substituted later.
 
 The literal selected inventory covers only inspected end preparation/heating/capture/hydrolysis. Original `pending` remains: genuine chemistry supplements, named vendor/Brar/Lau sources and full C18-circle/PCR/read geometry. Source C18 nodes and mixed sugar/linker/biotin orientations remain intact. A temporary private workflow preview displays the correction and its historical source qualification; it has no publication marker or new builder.
+
+## Adapter ligation and probe capture
+
+The first ligation joins the prepared RNA 3′ hydroxyl to the adenylated DNA
+linker, which retains its 3′ amino block. The second joins the mixed-sugar
+linker’s RNA 3′ hydroxyl to the target’s 5′ phosphate. The capture probe
+pairs across the mixed-sugar linker. Elution restores the representative
+probe-free two-adapter material that enters reverse transcription. The
+source does not quantify the occupancy or recovery of these classes.

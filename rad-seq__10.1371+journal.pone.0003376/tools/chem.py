@@ -47,12 +47,47 @@ def p2_ordering():
     return sc
 
 
+P2_STEM_NT = 24
+
+
 def p2_binding_reference():
-    # Derived complementarity window only; no full Y folding or ligation claim.
-    matches = [P2_A[:n] for n in range(1,len(P2_A)+1) if revcomp(P2_A[:n]) in P2_B]
-    stem = max(matches, key=len)
-    sc = Scene();sc.strand('a',[Segment('derived common window',stem)],label='P2 top component window')
-    sc.anneal('b',[Segment('complementary window',revcomp(stem))],to='a',pair=('complementary window','derived common window'),label='P2 bottom component window')
+    sc = Scene()
+    sc.strand('a', [Segment('P2 top stem', P2_A[:P2_STEM_NT]),
+                    Segment('P2 top fork arm', P2_A[P2_STEM_NT:])],
+              mod5='P', label='P2 top')
+    sc.anneal('b', [Segment('P2 bottom fork arm', P2_B[:-(P2_STEM_NT + 1)]),
+                    Segment('P2 bottom stem', P2_B[-(P2_STEM_NT + 1):-1]),
+                    Segment('terminal T', P2_B[-1])],
+              to='a', pair=('P2 bottom stem', 'P2 top stem'),
+              unpaired=('P2 top fork arm', 'P2 bottom fork arm'), label='P2 bottom')
+    sc.ligation_end('b', 'terminal T', kind='cohesive', polarity='3-prime')
+    return sc
+
+
+def p2_joined_region():
+    sc = Scene()
+    sc.strand('top', [Segment('genomic fragment end', 'X' * 24, placeholder=True),
+                      Segment('insert dA', 'A'), Segment('P2 top stem', P2_A[:P2_STEM_NT]),
+                      Segment('P2 top fork arm', P2_A[P2_STEM_NT:])],
+              label='INFERRED — P2 joined to the selected distal genomic end')
+    sc.anneal('bottom', [Segment('P2 bottom fork arm', P2_B[:-(P2_STEM_NT + 1)]),
+                         Segment('P2 bottom stem', P2_B[-(P2_STEM_NT + 1):-1]),
+                         Segment('terminal T', P2_B[-1]),
+                         Segment('genomic complement', 'x' * 24, placeholder=True)],
+              to='top', pair=('terminal T', 'insert dA'),
+              unpaired=('P2 top fork arm', 'P2 bottom fork arm'), label='opposite joined strand')
+    sc.junction('top', 'insert dA', 'P2 top stem')
+    sc.junction('bottom', 'terminal T', 'genomic complement')
+    return sc
+
+
+def p2_prepared_end():
+    sc = Scene()
+    sc.strand('insert', [Segment('genomic end', 'X' * 24, placeholder=True), Segment('insert dA', 'A')],
+              label='representative distal sheared and A-tailed end')
+    sc.anneal('complement', [Segment('genomic complement', 'x' * 24, placeholder=True)],
+              to='insert', pair=('genomic complement','genomic end'), mod5='P')
+    sc.overhang('insert','insert dA',polarity='3-prime',owner='substrate')
     return sc
 
 
@@ -64,9 +99,9 @@ def protocol_graph():
         product=g.product(key+'_mixture',label+';original and newly generated material/reaction remnants not quantitatively resolved',K.MOLECULAR)
         kwargs={'reason':'Source named preparation; exact historical kit components and molecular end products unreviewed.'} if kind is S.MAGIC else {}
         g.react(key,label,kind,((material,R.TEMPLATE),(reagent,R.STRUCTURAL if molecular else R.CONDITION if is_condition else R.CATALYST))+tuple(additional),(product,),**kwargs);return product
-    def cleanup(key,material,label):
+    def cleanup(key,material,label,*, drawing=None):
         procedure=g.input(key+'_procedure',label,K.SELECTION)
-        keep=g.product(key,'Source recovered preparation;purity/recovery unquantified',K.MOLECULAR)
+        keep=g.product(key,'Source recovered preparation;purity/recovery unquantified',K.MOLECULAR,state=drawing)
         reject=g.product(key+'_reject','Physically excluded fractions;composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((material,R.TEMPLATE),(procedure,R.SELECTION)),(keep,reject))
         g.discard(reject,'Source actual physical separation,not perfect depletion.');return keep
@@ -78,8 +113,14 @@ def protocol_graph():
             atp=g.input('p1_atp','Actual source1ul100mM rATP contribution',K.MOLECULAR)
             buffer=g.input('p1_supplement','Actual1ul10xEcoRIbuffer and5ulwater; separate source supply allocations, packagingunassigned',K.MOLECULAR)
             additions=((atp,R.STRUCTURAL),(buffer,R.STRUCTURAL))
-        product=g.product(key+'_mixture','Selected source ligated DNA plus free adapter/ligase/possible unligated DNA',K.MOLECULAR)
-        geometry=AdapterLigationGeometry.known('cohesive',adapter.state,molecule('Source substrate boundary',(role('Full genomic fragment ends and covalent product junction unassembled'),)),statement='Source SbfI P1 has3prime TGCA;source P2 bottom has terminal3prime T beyond the derived complementary stem. Complete genomic substrate and sealed junction geometry remain unassembled. Separate P2 ordering strands do not assert a complete paired Y fold.')
+        product=g.product(key+'_mixture','Selected ligated DNA and possible companion material',K.MOLECULAR,
+                          state=None if published else p2_joined_region(), inferred=not published)
+        geometry=AdapterLigationGeometry.known(
+            'cohesive', adapter.state,
+            molecule('Source substrate boundary',(role('Full P1 substrate and covalent junction open'),))
+            if published else p2_prepared_end(),
+            statement='The source P1 has a 3′ TGCA end.' if published else
+                      'Both P2 oligos pair over a 24-base stem. Its 3′ T pairs with the genomic 3′ dA.')
         g.react(key,label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
     dna=g.input('dna','Source genomic DNA;sample origins/quantity not treated as separate protocol entries',K.MOLECULAR,primary=True)
     dna=op('digest','Source SbfI digest37°C15min;EcoRI is a separate source adapter branch',S.DIGESTION,dna,'Source SbfI;actual genomic fragment sequences not assigned')
@@ -97,10 +138,10 @@ def protocol_graph():
     adenine=g.input('adenine_supply','Source-written adenine(Fermentas) molecular contribution; exact nucleotide form/formulation unreviewed',K.MOLECULAR)
     dna=op('a_tail','Source Klenow exo-minus/adenine37°C adenylation',S.TAILING,dna,'Source Klenow exo-minus15U;duration unassigned',additional=((adenine,R.STRUCTURAL),))
     dna=cleanup('tail_cleanup',dna,'Source purification after adenylation;precise cartridge not reassigned')
-    p2=g.input('p2','Source divergent P2 ordering strands;complete Y geometry not assembled',K.ADAPTER,state=p2_ordering())
+    p2=g.input('p2','Source divergent P2 ordering strands;complete Y geometry not assembled',K.ADAPTER,state=p2_binding_reference())
     dna=ligate('p2_ligate',dna,p2,'Source P2 ligation after random shearing/end polishing/A-tailing')
-    dna=cleanup('p2_cleanup',dna,'Source purification and50µl elution')
-    aliquot=g.product('pcr_input','Source5µl aliquot for preparative PCR',K.MOLECULAR)
+    dna=cleanup('p2_cleanup',dna,'Source purification and50µl elution',drawing=dna.state)
+    aliquot=g.product('pcr_input','Source5µl aliquot for preparative PCR',K.MOLECULAR,state=dna.state)
     remainder=g.product('pcr_remainder','Independent remainder of source50µl elution;later fate unassigned',K.MOLECULAR)
     g.react('pcr_split','Source5µl PCR allocation with unallocated physical remainder',S.SPLIT,((dna,R.TEMPLATE),),(aliquot,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Source describes PCR aliquot;remaining preparation fate not assigned in model.'))
@@ -115,7 +156,7 @@ def protocol_graph():
     g.react('pcr_components','Expose actual source master-mix components; no fresh independent doses',S.GENERIC,((mix,R.STRUCTURAL),),(poly,nts,other),changes_molecule=False)
     water=g.input('pcr_water','Actual source40ulwater added to PCR',K.MOLECULAR)
     copied=g.product('pcr','New P1-initiated PCR copies plus original templates,unligated/non-P1 background and reaction remnants',K.MOLECULAR)
-    g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),(copied,),geometry=PCRGeometry.unavailable(molecule('Source PCR boundary',(role('Full sheared-template/end/first-copy products unassembled'),)),reason='Known intended Y-adapter gate is distinct from a checked whole molecular PCR relation;source background/yield not predicted.'))
+    g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),(copied,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Known intended Y-adapter gate is distinct from a checked whole molecular PCR relation;source background/yield not predicted.'))
     dna=cleanup('final_gel',copied,'Source final300–700bp gel purification and10nM dilution')
     lib=g.product('library','Source original RAD library;full acquired primer/end/run geometry unassembled',K.LIBRARY)
     g.react('dilute','Source final dilution for acquisition',S.GENERIC,((dna,R.TEMPLATE),),(lib,),changes_molecule=False)
@@ -127,7 +168,7 @@ def protocol_graph():
 
 
 def render_page():
-    return '\n'.join([head('RAD-seq'),'<main class="wrap"><h1>RAD-seq</h1>','<p><a href="01_rad_seq.html">Research notes</a></p>',info(SOURCE),info('Private incomplete source model. INFERRED — P2 functional ligase is required for reported joining; its actual identity/dose remains unreviewed. Original restriction tagging then random shearing differs from ddRAD. Exact source adapter sequences are separate from unassembled full genomic junctions,selected copying and historical readout. No absence or full-validation claim.'),panel(p1_scene().rows(),caption='Source SbfI P1 adapter component'),panel(p2_ordering().rows(),caption='Separate P2 ordering strands'),panel(p2_binding_reference().rows(),caption='Derived P2 complementarity window only'),workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library')),'</main>'])
+    return '\n'.join([head('RAD-seq'),'<main class="wrap"><h1>RAD-seq</h1>','<p><a href="01_rad_seq.html">Research notes</a></p>',info(SOURCE),info('Private incomplete source model. INFERRED — P2 functional ligase is required for reported joining; its actual identity/dose remains unreviewed. Original restriction tagging then random shearing differs from ddRAD. The derived P2 stem and ligated distal end are inferred from the source strands. The full P1 junction, first PCR copy and historical readout still need evidence. No absence or full-validation claim.'),panel(p1_scene().rows(),caption='Source SbfI P1 adapter component'),panel(p2_ordering().rows(),caption='Separate P2 ordering strands'),panel(p2_binding_reference().rows(),caption='INFERRED — P2 Y adapter derived from both printed strands'),workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library')),'</main>'])
 
 
 def selftest():

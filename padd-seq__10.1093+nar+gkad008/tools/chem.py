@@ -7,6 +7,7 @@ from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import role
 TITLE='PADD-seq selected PolII/CPD route with NVP-2'
 AUTHORITY='Published PMC10085696 main91–115/129; published SI TableS1 originalp2 and SupplementaryProtocol160–413, PCRtableoriginalp16 viewed; two originals. H3K9ac/cisplatin and Input/ChIP-seq controls separate.'
 AD1T=NEBNEXT_ARM_READ2+'A'
@@ -35,25 +36,81 @@ def adapter_scene(number):
         sc.ligation_end('top','Ad2 paired donor',kind='splinted',polarity='5-prime',owner='adapter')
         sc.note('top','Source random5nt splint pool contacts an unassigned extension-product terminus; no exact occupied splint/substrate junction or UMI meaning asserted.')
     return sc
-def geometry(n):
-    sc=adapter_scene(n)
-    if n==1:
-        sc.anneal('source_dna_3a',[Segment('sourceDNAunknownbody','[source fragment body unassigned]',placeholder=True),Segment('sourceDNA3A','A')],to='bottom',pair=('sourceDNA3A','Ad1 terminal T'),unpaired=('sourceDNAunknownbody',))
-        sc.ligation_end('source_dna_3a','sourceDNA3A',kind='cohesive',polarity='3-prime',owner='substrate')
-        sc.note('source_dna_3a','Only source dA-tail/adapterT contact is asserted; other genomicstrand/5primeend and full sealed product remain unassembled. Not added to independentadapterstockinventory.')
-    return AdapterLigationGeometry.known('cohesive'if n==1 else'splinted',sc,unknown_scene(),statement='Computed exact local source adapter pairing/end and,forAd1,source3Aprime-tail contact only; complete genomic sealed products, splint occupancy and yields unassembled.')
+def ad1_geometry():
+    scene = adapter_scene(1)
+    scene.anneal("source_dna_3a", [
+        Segment("sourceDNAunknownbody", "[source fragment body unassigned]", placeholder=True),
+        Segment("sourceDNA3A", "A"),
+    ], to="bottom", pair=("sourceDNA3A", "Ad1 terminal T"), unpaired=("sourceDNAunknownbody",))
+    scene.ligation_end("source_dna_3a", "sourceDNA3A", kind="cohesive",
+                       polarity="3-prime", owner="substrate")
+    scene.note("source_dna_3a", "Only the source dA-tail/adapter-T contact is asserted. "
+                              "The other genomic strand and full sealed product remain unassembled.")
+    return AdapterLigationGeometry.known(
+        "cohesive", scene, unknown_scene(),
+        statement="Ad1 pairing and the dA-tail contact are shown. The full sealed product remains unassembled.")
+
+
+def eligible_extension_parts():
+    """Track an O3P-derived strand with a 3′ end that can occupy the Ad2 splint."""
+    return [
+        Segment("O3P primer", O3P),
+        role("intervening copied DNA", inferred=True),
+        Segment("extension terminal five bases", "N" * 5, placeholder=True, inferred=True),
+    ]
+
+
+def extension_scene():
+    scene = Scene()
+    scene.strand("extension", eligible_extension_parts(),
+                 label="eligible denatured O3P extension", mod3="OH")
+    return scene
+
+
+def ad2_ligation_geometry():
+    scene = adapter_scene(2)
+    scene.anneal("extension", eligible_extension_parts(), to="bottom",
+                 pair=("extension terminal five bases", "Ad2 random splint"),
+                 above=True, label="eligible O3P extension", mod3="OH")
+    _, substrate_end = scene.strands["extension"].span("extension terminal five bases")
+    donor_start, _ = scene.strands["top"].span("Ad2 paired donor")
+    if substrate_end != donor_start:
+        raise ValueError("PADD-seq Ad2 ligation requires an adjacent extension 3′ end")
+    scene.stack("extension", "top", "bottom")
+    scene.ligation_end("extension", "extension terminal five bases",
+                       kind="splinted", polarity="3-prime", owner="substrate")
+    return AdapterLigationGeometry.known(
+        "splinted", scene,
+        statement="An appropriately complementary Ad2 random-five member places the "
+                  "extension 3′OH next to the Ad2T 5′ phosphate. The terminal bases and "
+                  "occupancy of individual products are unassigned.")
+
+
+def sealed_ad2_scene():
+    scene = Scene()
+    scene.strand("sealed", [*eligible_extension_parts(), Segment("Ad2T", AD2T)],
+                 label="selected Ad2T-sealed extension", mod3="C3 spacer")
+    scene.anneal("splint", [
+        Segment("Ad2B fixed pairing arm", TRUSEQ_READ1),
+        Segment("complementary Ad2B random member", "N" * 5, placeholder=True, inferred=True),
+    ], to="sealed", pair=("Ad2B fixed pairing arm", "Ad2T"),
+        label="representative Ad2B splint", mod3="C3 spacer")
+    scene.junction("sealed", "extension terminal five bases", "Ad2T",
+                   "extension 3′ end sealed to Ad2T")
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source three15cmdishes~3e7humanfibroblasts; selected PolII/CPD+NVP-2 route',K.BIOLOGICAL,primary=True)
     def inp(key,text,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(key,text,kind,**kw),role)
     def condition(key,text):return inp(key,text,K.CONDITION,R.CONDITION)
-    def op(key,label,kind,ins=(),product='Source reaction mixture with residual substrates/free reagents retained until workup',geometry=None):
+    def op(key,label,kind,ins=(),product='Source reaction mixture with residual substrates/free reagents retained until workup',geometry=None,state=None):
         nonlocal x
         kw={}
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physically retained source fraction; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Source discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physically removes this fraction; no ideal molecular specificity.');x=a
@@ -93,7 +150,7 @@ def protocol_graph():
     clean('chip_clean','Sourcephenol/chloroform+ethanolprecipitation afterreversecrosslink')
     split('chip_dna_aliquot','Source50–100ngChIPDNAselected (SIminimum25ng)','OtherChIPDNA inclQubitHS analyticalallocation unassigned')
     op('endprep','SourceNEBNextUltraIIendrepair/dAtailing; historicalprogrammeunassembled',S.END_REPAIR,(inp('endprep_enz','SourceNEBNextUltraIIendprepmix'),))
-    op('ligate1','Source50pmolAd1 at4Covernight withNEBligationmodule',S.LIGATION,((ad1,R.STRUCTURAL),inp('ligase1','SourceNEBfirstligationmix')),geometry=geometry(1))
+    op('ligate1','Source50pmolAd1 at4Covernight withNEBligationmodule',S.LIGATION,((ad1,R.STRUCTURAL),inp('ligase1','SourceNEBfirstligationmix')),geometry=ad1_geometry())
     clean('ad1_clean','Source0.8xFragSelectcleanup/elute12.2ul0.1xTE')
     op('denature1','Sourceadd5ul8Murea,98C2min/ice1min',S.THERMAL_TREATMENT,(condition('denature1_condition','Sourceurea/heat'),))
     beads=g.input('cpd_bead_stock','Source1.25ulProteinGDynabeads+1.25ulanti-rabbitDynabeads',K.MOLECULAR);anti=g.input('cpd_antibody_stock','Source0.5ulantiCPD+0.5ulrabbitanti-mouseIgG,source50percentglycerolstocks',K.SELECTION);bc=g.input('cpd_prepare_condition','Source2x190ulIPbufferwashes,5ulbuffer+0.25ulboiledsalmonDNA,4Covernight,1wash,resuspend5ulbuffer+0.5ulboiledsalmonDNA',K.CONDITION);br=g.product('cpd_beads_ready','Source5.5ulblockedantiCPDbeadpreparation',K.SELECTION);bw=g.product('cpd_prepare_waste','Source removedbeadloadingwashfractions',K.WASTE)
@@ -105,8 +162,11 @@ def protocol_graph():
     op('extend','Source6ulDNA+7.5ulQ5mix+1.5ul30pmolO3P;98C50s65C5min',S.EXTENSION,(inp('o3p','SourceO3P '+O3P,K.OLIGO,R.STRUCTURAL,state=inventory('o3p')),inp('q5_extension','SourcefreshNEBNextUltraIIQ5')),product='SourceO3Pextensionstrands, lesion-stalledandfulllength/unextendedclasses plusoriginaldamagedtemplates; no perfectstopfrequency or fragment disappearance')
     op('exoi','Source1ulExoI37C15min; nucleaseactionnotphysicalcleanup',S.DIGESTION,(inp('exoi_enzyme','SourceExoI;SIprintsExo1,mainExoI'),))
     clean('extension_clean','Sourceadd25ulTE,1.1xFragSelect45.6ul/elute100ul;ethanolconcentrate6.5ul')
-    op('denature2','Source98C3min/ice1min',S.THERMAL_TREATMENT,(condition('denature2_condition','Sourceheatprogramme'),))
-    op('ligate2','Source1ul40uMAd2+7.5ul2xInstantStickyEndsLigase,4Covernight',S.LIGATION,((ad2,R.STRUCTURAL),inp('ligase2','SourcefreshInstantStickyEndsLigase')),geometry=geometry(2))
+    op('denature2','INFERRED eligible strand — denature O3P extension products',S.THERMAL_TREATMENT,
+       (condition('denature2_condition','Source 98 °C for 3 min, then 1 min on ice'),),state=extension_scene())
+    op('ligate2','INFERRED eligible strand — ligate Ad2 to the denatured extension',S.LIGATION,
+       ((ad2,R.STRUCTURAL),inp('ligase2','Source 1 µL of 40 µM Ad2 plus 7.5 µL of 2× Instant Sticky-Ends Ligase, 4 °C overnight')),
+       geometry=ad2_ligation_geometry(),state=sealed_ad2_scene())
     clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul')
     production=g.product('qc_used','Source15ul productionligationproduct',K.MOLECULAR);analytical=g.product('qc_rest','Source0.3ul analytical22cycleQ5PCR/5percentPAGE',K.QC);unused=g.product('qc_unused','Nominal0.2uluntransferredligationeluate;laterfateunassigned',K.MOLECULAR)
     g.react('qc','Physical15.5ul eluate allocation:15ulproduction,0.3ulQC,nominal0.2ulunused',S.SPLIT,((x,R.TEMPLATE),),(production,analytical,unused));g.mark_terminal(Terminal(analytical.id,Disposition.QC,'Source0.3ulQCworkflow'));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferrednominal0.2ul, not analyticalQC'));x=production
@@ -116,6 +176,7 @@ def protocol_graph():
     clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp')
     lib=g.product('library','Source physicallysizeselectedPADDlibrary',K.LIBRARY);g.react('load','SourceQubitHS/loadingpreparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='SourceSI PE150IlluminaNovaSeq,~20Mrawpairedreads. Damageinference2ntupstreamofmappedreads is computational; no read-endlanding/wholelibrary claim. Input/ChIPcomparatorsphotorepairnotimported intoPADD.'))
+    g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
 def selftest():
     from checks import Check,Source,have

@@ -49,8 +49,14 @@ The official E7300 manual p.16 prints:
 
 The manual's bases and modifications are source-positive. Their mapping to an unverified
 study revision is conditional: drawn kit-reference bases are marked inferred, with a
-preamble and explicit captions. The exact study index member and complete pre-PCR/final
-assembly remain open questions. The kit substrate requirement does not prove that every
+preamble and explicit captions. The exact study index member and complete final assembly remain open questions.
+For the dated kit reference, the SR RT primer pairs to the full 3′ adapter and
+copies toward the RNA 5′ end across the variable RNA insert and the 5′ adapter.
+Within the indexing PCR the SR primer then copies that first cDNA with its P5
+tail initially free. The reverse primer family binds the opposite strand made
+by that copy using its common 3′ end. These are representative founding states
+within the kit workflow. The inferred reference does not identify the study's
+index or complete cycling duplex. The kit substrate requirement does not prove that every
 source RNA is compatible or recovered.
 
 ## Adapter dimers and readout

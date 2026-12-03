@@ -159,6 +159,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 2/2 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/18 unresolved/0 contradictory; source guard 3 exact checked (UMI primer, TruSeq sequencing primer, TruSeq libP5), 0 failed, 10 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-pixel-index-pcr-precursor",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Original author manuscript STAR Methods JATS 242 and Key Resources oligos915–925; historical Illumina Nextera XT document 15031942(C), Amplify Libraries opening hold, and FC-131-1024 current reference 15031942 v07 same stage to confirm component scope. Bundle oligo scraper rerun.",
+      "findings": "The UMI arm and universal TruSeq primer support a 23-base libP5 site on the retained capture end. The staggered s7 end feeds an opening fill step before exact local 23/15-base PCR geometry. Uninformative molecules remain unresolved physical classes.",
+      "deferred": [
+        "Actual Nextera guide revision used, exact i7 length/member, run layout, and universal cDNA PCR counterpart geometry."
+      ],
+      "scope": "Written tissue RNA indexing transition only; no inferential study-specific timing imported from kit revisions and no public read analysis.",
+      "verification": "Two local source tests, six direct original/graph checks, page/notes build, pairing lint and source schema check."
     }
   ]
 }

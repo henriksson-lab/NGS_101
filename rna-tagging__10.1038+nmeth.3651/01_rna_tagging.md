@@ -35,3 +35,12 @@ The graph now represents an explicitly illustrative allocation count (default ni
 In-vivo PUP2/nucleotides are already in the input cells; the model no longer adds a fresh free-enzyme aliquot to them. Initial GTP/ITP and the two separate1200U yeastPAP additions are physical contributions, with no extra nucleotide dose inferred at the second addition. Source selective-RT and second-strand dNTP inputs are explicit. The U-select register, RNA inosine and distinction from synthetic-standard preparations remain unchanged.
 
 Original `pending` remains required: final-VOR and historical kit/source-version reconciliation, along with whole product/read geometry and remaining preparation scope. A literal selected source inventory does not claim unread kit internals. No source-absence claim or finished public page is accepted.
+
+## Representative second strand and PCR input
+
+The Methods print the adapter-tailed random primer used with Klenow. A
+representative paired product retains the copied U-select tract and shows
+the adapter tail on the second strand. The common 3′ arm of the indexed
+reverse primer pairs with that copied tract. Each illustrated PCR aliquot
+receives the same precursor class. The randomer register, selected index
+and complete later PCR geometry remain open.

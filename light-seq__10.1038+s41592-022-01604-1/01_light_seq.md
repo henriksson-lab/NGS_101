@@ -43,6 +43,16 @@ the opposite strand and resume synthesis on the barcode template. The uncrosslin
 product therefore carries GATC–transcript–P-domain–ROI–UMI–GATE on one strand. GATC and
 GATE primers amplify that product; a small qPCR aliquot determines the endpoint cycle.
 
+🟡 The schematic tracks a productive barcode-1 strand initiated by GATC.20T. Bst
+copies the ROI, 12-base UMI and GATE handle in reverse-complement orientation.
+The drawn example uses the eight-base P-domain flank used for the published read
+layout. Fig. 3a also describes a seven-base intermediate. The transcript-specific
+sequence and poly(dA) junction remain symbolic. Within the single bulk GATE/GATC
+PCR, GATE binds the copied GATE handle first and GATC can bind the new opposite
+strand. The two inferred copies establish a duplex with inward sites for both
+published primers before tagmentation. These drawings show molecular states
+within the same PCR.
+
 🟢 Reaction details from the published Methods (JATS lines 202–208): Maxima H Minus RT
 with 1 µM RT primer (30 min 22 °C, 12-cycle 8–42 °C ramp, 42 °C 30 min); formamide
 washes; A-tailing with terminal transferase, 1 mM dATP plus 25 µM ddATP (37 °C, 45 min);

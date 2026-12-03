@@ -18,8 +18,8 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Segment, feature, inline_sequence, oligo, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, inline_sequence, oligo, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import chain, molecule, role
@@ -172,6 +172,28 @@ def _printed(name: str, sequence: str) -> Construct:
     return Construct([Segment(name, sequence)])
 
 
+def stitched_barcode_strand() -> Construct:
+    """Track one productive barcode-1 strand from the Fig. 3b cross-junction reaction."""
+    roi = BARCODE_1[len(GATE) + 12:len(GATE) + 18]
+    constant_and_p = BARCODE_1[len(GATE) + 18:]
+    return Construct([
+        seg("GATC", GATC),
+        seg("GATC.20T primer tract", GATC_20T[len(GATC):]),
+        role("copied cDNA and transcript-specific boundaries", inferred=True),
+        seg("copied barcode constant and P domain", revcomp(constant_and_p), inferred=True),
+        seg("copied ROI barcode 1", revcomp(roi), "cbc", feature=ROI, inferred=True),
+        seg("copied UMI", "H" * 12, "umi", placeholder=True, bottom="D" * 12,
+            feature=UMI, inferred=True),
+        seg("copied GATE", revcomp(GATE), inferred=True),
+    ], name="productive GATC.20T-derived barcode-1 strand")
+
+
+def _single_strand(reference: Construct) -> Scene:
+    scene = Scene()
+    scene.strand("tracked", list(reference), label=reference.name)
+    return scene
+
+
 def _graph(spec):
     source = spec.SOURCE
     graph = ProtocolGraph(spec.TITLE, authority=source)
@@ -210,9 +232,11 @@ def _graph(spec):
     gatc = graph.input("gatc_20t", "GATC.20T cross-junction primer", MaterialKind.OLIGO,
                        state=_printed("GATC.20T", GATC_20T), source=OLIGO_TABLE)
     bst = graph.input("bst", "Bst DNA polymerase large fragment (37 °C 30 min, 80 °C inactivation)", MaterialKind.CATALYST)
+    stitched_reference = stitched_barcode_strand()
     stitched = graph.product("stitched", "single stitched barcode–cDNA readout strands",
-                             MaterialKind.MOLECULAR, state=released.state)
-    graph.react("stitch", "Extend GATC.20T across the cross-junction", StepKind.EXTENSION,
+                             MaterialKind.MOLECULAR, state=_single_strand(stitched_reference),
+                             chemical_state=stitched_reference, inferred=True)
+    graph.react("stitch", "INFERRED productive strand — Extend GATC.20T across the cross-junction", StepKind.EXTENSION,
                 ((released, InputRole.TEMPLATE), (gatc, InputRole.STRUCTURAL),
                  (bst, InputRole.CATALYST)), (stitched,))
     gate = graph.input("gate_primer", "GATE PCR primer", MaterialKind.OLIGO,
@@ -221,18 +245,46 @@ def _graph(spec):
                            state=_printed("GATC", GATC), source=OLIGO_TABLE)
     pcr_enzyme = graph.input("pcr_polymerase", "KAPA HiFi HotStart (SYBR qPCR aliquot sets bulk cycle number)",
                              MaterialKind.CATALYST)
+    first = PrimerExtension(stitched_reference, gate.state, len(GATE),
+                            statement="GATE anneals to the barcode handle copied by Bst.")
+    gate_copy = first.product("GATE-primed founding PCR copy")
+    first_product = graph.product("gate_copy", gate_copy.name, MaterialKind.MOLECULAR,
+                                  state=_single_strand(gate_copy), chemical_state=gate_copy,
+                                  inferred=True)
+    graph.react("gate_extension", "INFERRED within PCR — GATE copies the stitched strand",
+                StepKind.EXTENSION, ((stitched, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
+                                     (pcr_enzyme, InputRole.CATALYST)),
+                (first_product,), geometry=first)
+    second = PrimerExtension(gate_copy, gatc_pcr.state, len(GATC),
+                             statement="GATC anneals to its site on the GATE-primed copy.")
+    gatc_copy = second.product("GATC-primed opposite PCR copy")
+    if not PrimerExtension.matches_reference(gatc_copy, stitched_reference):
+        raise ValueError("Light-Seq founding copies do not preserve both stitched ends")
+    duplex = Scene.duplex(list(gate_copy), label="representative GATE-to-GATC duplex",
+                          unpaired=tuple(x.name + "'" for x in gate_copy if x.is_role_token()))
+    duplex_product = graph.product("founding_duplex", "representative founding PCR duplex",
+                                   MaterialKind.MOLECULAR, state=duplex,
+                                   chemical_state=gatc_copy, inferred=True)
+    graph.react("gatc_extension", "INFERRED within PCR — GATC copies the GATE strand",
+                StepKind.EXTENSION, ((first_product, InputRole.TEMPLATE), (gatc_pcr, InputRole.STRUCTURAL),
+                                     (pcr_enzyme, InputRole.CATALYST)),
+                (duplex_product,), geometry=second)
     amplicon = graph.product("amplicon", "GATE-to-GATC Light-Seq amplicons",
-                             MaterialKind.MOLECULAR, state=stitched.state)
+                             MaterialKind.MOLECULAR, state=duplex, inferred=True)
     graph.react("amplify", "Amplify with GATE and GATC primers", StepKind.PCR,
-                ((stitched, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
+                ((duplex_product, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
                  (gatc_pcr, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
-                (amplicon,), geometry=PCRGeometry.unavailable(
-                    spec.FINAL_LIBRARY, reason="Cross-junction amplification precedes the exact asymmetric Nextera product."))
+                (amplicon,), geometry=PCRGeometry.exact(
+                    gate_copy, PCRPrimer("GATE", GATE, len(GATE)),
+                    PCRPrimer("GATC", GATC, len(GATC)),
+                    statement="Supplementary Table 6 GATE and GATC primers face inward "
+                              "on the inferred founding duplex before tagmentation."))
     tn5_adapter = graph.input("tn5_adapter", "Nextera XT Amplicon Tagment Mix adapters (2 ng input, 55 °C 5 min)",
                               MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Nextera XT Tn5", MaterialKind.CATALYST)
     tagged = graph.product("tagged", "tagmented Light-Seq amplicons",
-                           MaterialKind.MOLECULAR, state=amplicon.state)
+                           MaterialKind.MOLECULAR, state=molecule("variable Nextera XT tagmentation products", (
+                               role("GATE-end fragment"), role("variable tagmented boundary"))))
     tn5_waste = graph.product("tn5_waste", "unusable tagmentation products",
                               MaterialKind.WASTE)
     graph.react("tagment", "Tagment the Light-Seq amplicon", StepKind.TAGMENTATION,
@@ -278,7 +330,7 @@ def _graph(spec):
         "tissue_rna", "rt_primer", "reverse_transcriptase", "reverse_transcribe",
         "tdt", "tail", "barcode", "uv_mask", "photocrosslink", "rnase_h",
         "remove_rna", "gatc_20t", "bst", "stitch", "gate_primer", "gatc_primer",
-        "pcr_polymerase", "amplify", "tn5_adapter", "tn5", "tagment",
+        "pcr_polymerase", "gate_extension", "gatc_extension", "amplify", "tn5_adapter", "tn5", "tagment",
         "s5_gate", "n7_primer", "index_polymerase", "index_pcr", "library"], source)
     return graph.require_publishable()
 
@@ -290,7 +342,7 @@ def get():
         NOTES="01_light_seq.html",
         SOURCE='<a href="https://doi.org/10.1038/s41592-022-01604-1">Kishi et al., <i>Nature Methods</i> (2022)</a>; detailed workflow and oligos in <a href="https://doi.org/10.17504/protocols.io.x54v9jno4g3e/v1">the authors\' protocol</a>.',
         SUMMARY="A random-primed cDNA docking site receives a cnvK-bearing barcode only where UV illuminates the specimen. Cross-junction synthesis converts the covalently linked barcode and cDNA into one strand; a custom asymmetric Nextera XT PCR preserves the GATE end so Read 1 reports UMI, ROI and transcript.",
-        CAVEAT="The final molecule is one informative S502/N701 example. S503 and S505–S508 change only the i5 sample index; N702–N706 change only i7. Two source discrepancies (i5-side indexing primer name; Nextera kit catalogue number) are shown below. The protocol reports weak custom-i5 sequencing on NovaSeq and recommends unique i7 indexes for demultiplexing.",
+        CAVEAT="The depicted productive Bst strand and founding PCR copies are inferred from the source oligos and reaction order. The transcript-specific interval and tail junction remain symbolic. The final molecule is one informative S502/N701 example. S503 and S505–S508 change only the i5 sample index; N702–N706 change only i7. Two source discrepancies (i5-side indexing primer name; Nextera kit catalogue number) are shown below. The protocol reports weak custom-i5 sequencing on NovaSeq and recommends unique i7 indexes for demultiplexing.",
         oligos=oligos, workflow=workflow,
         FINAL_LIBRARY=final,
         FINAL_CAPTION="Representative S502/N701 Light-Seq molecule. The custom Read 1 primer ends immediately before the 12-base UMI; the authors' parser then recognizes the six-base ROI code, fixed TGAGTTAT and eight-base P domain before transcript sequence. The right boundary is random Nextera tagmentation.",

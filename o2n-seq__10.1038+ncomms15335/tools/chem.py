@@ -3,10 +3,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 
 TITLE='o2n-seq — nick-controlled single-strand circle copying'
 AUTHORITY='Published NatureCommunications2017 PMC5458117 main Methods121–151/Results65–67/analysis165–172; published SI Fig1 caption read. Full SI graphical geometry deferred rather than inferred from caption.'
@@ -28,10 +29,55 @@ def inventory_state(label):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def first_endprep():
+    return dA_tailed_scene(repair_and_dA_tail(Construct([
+        Segment("selected genomic duplex", "X" * 36, placeholder=True),
+    ])))
+
+
+def first_adapter_geometry():
+    first, nicking = FIRST_ADAPTER
+    stem_nt = 10
+    sc = Scene()
+    sc.strand("first oligo", [
+        Segment("stem 5′ arm", first[:stem_nt]),
+        Segment("first fork arm", first[stem_nt:]),
+    ], mod5="phosphate", label="first published adapter strand")
+    sc.anneal("nicking oligo", [
+        Segment("second fork arm", nicking[:-(stem_nt + 1)]),
+        Segment("dU-bearing stem", nicking[-(stem_nt + 1):-1], note="U is DNA deoxyuridine"),
+        Segment("terminal T", nicking[-1]),
+    ], to="first oligo", pair=("dU-bearing stem", "stem 5′ arm"),
+       unpaired=("first fork arm", "second fork arm"), mod5="phosphate",
+       label="second published adapter strand")
+    sc.overhang("nicking oligo", "terminal T", polarity="3-prime", owner="adapter")
+    return AdapterLigationGeometry.known("cohesive", first_endprep(), sc,
+        statement="The published strands pair over ten bases and leave the dU-bearing strand's 3′ T to pair with the prepared insert dA.")
+
+
+def representative_ligated_strand():
+    first, nicking = FIRST_ADAPTER
+    return Construct([
+        Segment("dU-bearing adapter", nicking, note="U is DNA deoxyuridine", inferred=True),
+        Segment("genomic interval", "X" * 36, placeholder=True),
+        Segment("insert dA", "A", inferred=True),
+        Segment("opposite adapter strand", first, inferred=True),
+    ], name="Representative ligated original DNA strand")
+
+
+def ligated_strand_view(strand):
+    sc = Scene()
+    sc.strand("ligated reference", list(strand), label="INFERRED — continuous ligated strand",
+              mod5="phosphate", mod3="OH")
+    sc.junction("ligated reference", "dU-bearing adapter", "genomic interval")
+    sc.junction("ligated reference", "insert dA", "opposite adapter strand")
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(),*,geometry=None,drawing=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -43,24 +89,37 @@ def protocol_graph():
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
-    def clean(key,label):
+        if geometry is not None: kw['geometry']=geometry
+        y=g.product(key+'_product',product,K.MOLECULAR,state=drawing);g.react(key,label,kind,inputs,(y,),**kw);x=y
+    def clean(key,label,*,drawing=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=drawing);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('shear','CovarisS220130ulAE;600s4C; source selected gel route',S.FRAGMENTATION,'Duty10percent/intensity5/100cyclesburst','Source approximately100bpDNA fragments and other sizes')
     clean('size','OligoCleanConcentrator then4percentagarose80V70min/60–120bp bands/MinEluteGelExtraction6xQG;900sno-gel alternative not merged')
-    op('endprep','65ul20C30min/65C30min',S.END_REPAIR,'NEBNextUltraE7442S EnzymeMix3ul/buffer6.5ul/DNA55.5ul','Source repaired/dA-tailed DNA mixture')
-    op('adapter','Source add15ulE7445Smix/2uladapter/1ulenhancer20C30min/65C5min/ice',S.LIGATION,'NEBNextUltraLigationE7445S','Source first-adapter ligated and unligated DNA; exact sealed geometry unassembled',('5P-GATCAGTCGTACGTGCTTACTCTCAATAGCAGCTT','5P-GTGGGCAGTCGGTGAACGACTGAUCT; internalU is source DNA deoxyU nicking substrate'))
-    clean('lig_clean','MinEluteReactionCleanup;65C5min/ice;1.8xAMPure')
+    op('endprep','65ul20C30min/65C30min',S.END_REPAIR,'NEBNextUltraE7442S EnzymeMix3ul/buffer6.5ul/DNA55.5ul','Source repaired/dA-tailed DNA mixture',drawing=first_endprep())
+    representative = representative_ligated_strand()
+    ligated_view = ligated_strand_view(representative)
+    circle = circularize_ssdna(representative, five_prime_phosphate=True, three_prime_oh=True)
+    op('adapter','Ligate the published Y adapter to prepared DNA',S.LIGATION,'NEBNextUltraLigationE7445S',
+       'Selected ligated DNA reference and unligated companions',
+       tuple('5P-' + strand for strand in FIRST_ADAPTER),
+       geometry=first_adapter_geometry(),drawing=ligated_view)
+    clean('lig_clean','MinEluteReactionCleanup;65C5min/ice;1.8xAMPure',drawing=ligated_view)
     qc('dsquant','Qubit2dsDNAHS assay')
-    op('denature','Selected30ulDNA<300ng95C3min/ice3min',S.THERMAL_TREATMENT,'Thermaldenaturation','Source separated strands and residual duplexes; complete separation not guaranteed')
-    op('circle','CircLigaseII60C14h/25C2h/95C2min/ice3min',S.CIRCULARIZATION,'3ul10xbuffer/1.5ul50mMMnCl2/1.5ulCircLigaseII stated100U','Source ssDNA circles and unclosed substrates; final volume arithmetic retained as printed')
-    op('linear_digest','37C1h',S.DIGESTION,'ExonucleaseI1ul/ExonucleaseIII1ul/Fpg1ul','Source circles and processed/unprocessed linear/damaged strands plus fragments')
-    clean('circle_clean','MinEluteReactionCleanup3xERC')
+    op('denature','Selected30ulDNA<300ng95C3min/ice3min',S.THERMAL_TREATMENT,'Thermaldenaturation',
+       'Representative separated strand and unresolved companion material',drawing=ligated_view)
+    op('circle','INFERRED — close the original adapter-bearing strand with CircLigase II',
+       S.CIRCULARIZATION,'CircLigase II and cofactors','Selected closed ssDNA and unclosed companions',
+       geometry=CircularizationGeometry.known("single-strand intramolecular ligation",
+           statement="Fig. 1a shows circularization of denatured adapter-bearing DNA. The original 5′ phosphate and 3′ hydroxyl permit closure."),
+       drawing=circle)
+    op('linear_digest','37C1h',S.DIGESTION,'ExonucleaseI1ul/ExonucleaseIII1ul/Fpg1ul',
+       'Source circles and processed/unprocessed linear/damaged strands plus fragments',drawing=circle)
+    clean('circle_clean','MinEluteReactionCleanup3xERC',drawing=circle)
     qc('ssquant','SourceQubitssDNA assay')
     op('primer_anneal','DNA15.8ul/primer1ul/NEBuffer4 2ul;95C3min/45C5min/ice3min',S.HYBRIDIZATION,'Thermalannealing', 'Source primer-associated circle mixture; exact source primer identity not assigned',('Source second-strand primer1ul, exact sequence unassembled',))
     op('second_strand','25C30min/75C20min',S.EXTENSION,'T4DNApolymerase0.5ul/dNTP0.5ul2.5mM/BSA0.2ul100x','Source circle-directed second-strand products and unprocessed substrates')

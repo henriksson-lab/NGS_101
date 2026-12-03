@@ -29,3 +29,18 @@ Deferred source scope:
 - HistoricalSQK-RNA001/SQK-RNA002 originals and corresponding motor/RTA details; exact product/version applicability unreviewed.
 - Published reference9/43 antisense-probe subtraction component originals; source main establishes retained unbound fraction, not full probe chemistry.
 - SupplementaryTable2 and supplementaryFigures1–6 remain unreviewed; no absence or independent irrelevance conclusion.
+
+
+## Custom RTA nick and sealed product, 2026-12-03
+
+The Methods and Supplementary Table 1 support two distinct ligations for
+TERA3 and 5TERA3. T4 RNA ligase 1 joins the mixed adapter’s phosphorylated
+RNA 5′ end to an eligible native RNA 3′ end. The attached adapter retains
+its terminal two DNA bases through recovery.
+
+The 20-base complementary arm of the custom RTA bottom strand pairs across
+the attached adapter. That alignment places the mixed adapter’s DNA 3′ end
+next to the phosphorylated 5′ end of the RTA top strand. The model now
+shows the splinted nick and the sealed local DNA–DNA junction entering
+reverse transcription. Exact historical RTA and motor-adapter geometry in
+other branches remain open.

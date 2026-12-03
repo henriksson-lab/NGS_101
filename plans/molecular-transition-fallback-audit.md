@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 459 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 440, and the original first 40 entries all
+Status: 479 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 460, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -385,6 +385,16 @@ precursors. Keep a cited commercial guide tied to its exact catalog and
 revision, and flag historical applicability when the paper names only the
 kit. Carry the original native mixture through shared PCR and cleanup even
 when only one product class has a checked footprint.
+
+The [460 checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-440.tsv)
+was pushed as `764a797e`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47191771307)
+passed while the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-460.tsv) was underway.
+
+Continue prioritizing whole-template fallbacks. For heterogeneous precursor
+pools, check one source-supported product class and keep its remaining
+companion classes explicit. For inaccessible defining sources, record the
+actual text or figure retrieved and the unresolved source dependency before
+moving to an independent protocol.
 
 ## Rolling catalogue audit
 

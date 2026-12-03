@@ -21,3 +21,20 @@ Deferred source scope:
 - HistoricalGnomeGen sRNA-seq/K02420-L, ScriptSeqv2 and SMARTerStranded634837 originals: identity/complete internals not inspected, no modern-version substitution.
 - Source-cited terminal-tagging/strand-synthesis component originals and exact sample size-window assignments remain unreviewed/unassigned.
 - PublishedS3/S4tables and sourceFigure1/S3plusremainingfigures remain unreviewed; spike-template endpoints and exactchemistry unresolved.
+
+
+## Native-end ligation and first cDNA, 2026-12-03
+
+The published Methods, Results and Fig. 1A distinguish the original RNA
+3′ hydroxyl from the 3′ phosphate left at an RNase T1 cleavage. The local
+diagram shows these as separate molecular classes after fragmentation and
+retains the distinction through poly(A) capture. Only the native-end class
+is drawn with a sealed GnomeGen adapter junction. Adapter activation, strand
+composition and exact sequence remain unassigned.
+
+The first cDNA shows the adapter-complementary RT primer followed by a
+copied poly(T) interval and upstream cDNA. The length and exact bases of a
+particular molecule are unassigned. The NextSeq ScriptSeq and later
+SMARTer routes remain separate. The [related patent](https://patents.google.com/patent/CN105734053A/en)
+describes a GnomeGen K02420s and ScriptSeq combination, but the paper does
+not supply that exact stock assignment for the original NextSeq route.

@@ -18,6 +18,14 @@
       "relevance": "relevant",
       "inspection_scope": "Attemptedcurrent18Marversionidentity/body comparison; directopen500identityredirect,nooriginalreturned",
       "reason": "Attemptedcurrent18Marversionidentity/body comparison; directopen500identityredirect,nooriginalreturned"
+    },
+    {
+      "id": "seq_scope_2024",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11896753/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cited reference 15, Figure 1 and Experimental Procedures overview on exposed 3′ array oligo-dT and RT from the array. Full downstream chemistry remains open."
     }
   ],
   "bounded_checks": [
@@ -35,6 +43,22 @@
       ],
       "verification": "23focusedchecks(9CATS/8SeqScopeX/6SPACECAT)pass. Defaultsourceguard5exact0failed0exempt4unassembled across3graphs; explicitSeqScopeXproteinbranchsourceguard5exact0failed(sharedanchorcountedagain). Chemistry0established/52unresolved/0contradictory,notcompletevalidation.",
       "oligo_scraper": "MandatoryscrapersCATS31candidates/3textfiles(same-mainPDF/XML),SeqScopeX10/2,SPACECAT0/0sequence-positivefiles. Actualselectedsourceliteralsverified; zerohitsnotabsenceevidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Defining PMC13000175.1 PDF pp. 3–4 Figure 1d and JATS lines 115, 285–313 (anchor, heat-mediated transfer and omitted tissue processing). Cited 2024 Seq-Scope protocol PMC11896753, Experimental Procedures overview lines 275–302, Fig. 1 caption and Part 3 RT section.",
+      "oligo_scraper": "Ran the repository source-bundle oligo scraper and verified the full Anchor590ST literal directly in the defining cached JATS Methods.",
+      "findings": "Models a representative poly(A) window changing from a physically gel-bound 15-base LNA-dT anchor to the exposed 3′ end of the array dT30. Gel removal retains a distinct fraction. Directly cited 2024 protocol scopes the RNA first-strand step, drawn as the array oligo-dT extending into cDNA on the captured RNA and retaining spatial HDMI. Protein tag copying remains a different direction and scope. No 2021 array constructor inherited.",
+      "deferred": [
+        "Exact whole 2024 array architecture and experiment-specific coordinate/HDMI words",
+        "Complete downstream RNA or protein library and sequencing geometry",
+        "Stable full publisher-body comparison to the previously reported later date"
+      ],
+      "scope": "Bounded repair of transfer and the immediate array RT product in the existing private graph. No complete source, equivalence or publication claim.",
+      "verification": "Eleven focused checks, selected RNA and protein regional panel rendering, pairing lint, source guard and source-review schema checked."
     }
   ],
   "linked_information": {

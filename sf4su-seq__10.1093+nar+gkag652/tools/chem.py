@@ -1,10 +1,11 @@
 """sf4sU-Seq source definition and size-selection route."""
 from types import SimpleNamespace
+import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
-from protocol_graph import AnnotationSlot, Disposition, Highlight, SourceClaim, SourceDiscrepancy, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import AnnotationSlot, DetailView, Disposition, Highlight, SourceClaim, SourceDiscrepancy, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 # Supplementary Methods, "Kits and Reagents", identifies E7300S. The official
@@ -242,12 +243,22 @@ def protocol_graph():
 
     rt = graph.input("library_reverse_transcriptase", "reverse transcriptase",
                      MaterialKind.CATALYST)
+    rt_geometry = PrimerExtension(
+        doubly_adapted, rt_primer.state, len(RT_PRIMER), template_mod3="NH2",
+        statement="NEB E7300 guide pp. 9 and 16: the SR RT primer pairs to the full 3′ adapter.")
+    cdna_reference = rt_geometry.product("SR RT primer-derived first-strand cDNA")
+    cdna_scene = Scene()
+    cdna_scene.strand("cdna", list(cdna_reference), label=cdna_reference.name)
     cdna = graph.product("library_cdna", "adapter-primed first-strand cDNA",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=cdna_scene,
+                         chemical_state=cdna_reference, inferred=True)
     graph.react("library_rt", "INFERRED kit reference — reverse-transcribe doubly-adapted RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((ligated, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
+    graph.annotate(DetailView("library_rt", "INFERRED kit reference — RT primer binding",
+                              "The SR RT primer covers the 3′ adapter and copies toward the RNA 5′ end.",
+                              state=rt_geometry.rows()))
     reviewed.extend(("library_rt_primer", "library_reverse_transcriptase", "library_rt"))
 
     forward = graph.input("library_pcr_forward", "NEBNext E7300 SR PCR primer",
@@ -263,18 +274,38 @@ def protocol_graph():
                           source=KIT_SOURCE, inferred=True)
     pcr_polymerase = graph.input("library_pcr_polymerase", "library PCR polymerase",
                                  MaterialKind.CATALYST)
+    sr_footprint = len(PCR_FORWARD) - len(il.P5)
+    sr_extension = PrimerExtension(
+        cdna_reference, forward.state, sr_footprint,
+        statement="The SR PCR primer anneals to the copied 5′ SR adapter with its P5 tail free.")
+    sr_copy = sr_extension.product("first SR PCR primer-derived strand")
+    sr_scene = Scene()
+    sr_scene.strand("sr_copy", list(sr_copy), label=sr_copy.name)
+    sr_product = graph.product("sr_first_copy", sr_copy.name, MaterialKind.MOLECULAR,
+                               state=sr_scene, chemical_state=sr_copy, inferred=True)
+    graph.react("sr_pcr_extension", "INFERRED within kit PCR — SR primer copies first-strand cDNA",
+                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                     (pcr_polymerase, InputRole.CATALYST)),
+                (sr_product,), geometry=sr_extension)
     library = graph.product("library_library", "indexed sequencing library",
                             MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)
     dimer = graph.product("adapter_dimer", "source-observed adapter-dimer product class", MaterialKind.MOLECULAR, state=molecule("adapter dimer", (role("adapter-derived short DNA product"),)))
     graph.react("library_pcr", "INFERRED kit reference — index and amplify cDNA", StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((sr_product, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
                 (library, dimer), geometry=PCRGeometry.unavailable(
-                    Construct([role("unassembled adapter-primed first-strand cDNA")], name="initial PCR template"), reason="The E7300 primer family is published; study-specific index/revision assignment and pre-PCR cDNA assembly remain open model questions."))
+                    sr_scene, reason="This founding SR-primer strand supplies a site for the indexed primer. "
+                    "The indexed reverse copy and subsequent cycling duplex remain outside this reference view."))
+    indexed_docking = PrimerExtension(
+        sr_copy, reverse.state, len(RT_PRIMER),
+        statement="The common 3′ end of the guide's indexed primer anneals to the copied RT-primer region.")
+    graph.annotate(DetailView("library_pcr", "INFERRED kit reference — indexed primer binding",
+                              "The common reverse-primer footprint is explicit. The six-base index remains unassigned.",
+                              state=indexed_docking.rows()))
     graph.mark_terminal(Terminal(dimer.id, Disposition.UNRESOLVED, "Supplementary Figure4C shows an adapter-dimer band; its experiment-specific removal or carryover is not assigned by the inspected source."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=SPEC.ACQUIRED_ROLES, read_lengths=SPEC.READ_LENGTHS, limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_polymerase",
-                     "library_pcr", "library_library", "adapter_dimer"))
+                     "sr_pcr_extension", "library_pcr", "library_library", "adapter_dimer"))
     graph.annotate(Highlight("library_pcr", "Source-observed adapter dimers",
                             "Supplementary Figure 4C shows a separate adapter-dimer band. The graph retains that product class with an unresolved study-specific fate, rather than inventing complete removal."))
     graph.annotate(Highlight("ligate_3p", "Conditional dated kit-guide implementation",

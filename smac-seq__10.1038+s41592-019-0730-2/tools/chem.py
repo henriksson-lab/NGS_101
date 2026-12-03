@@ -3,6 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from chemdraw import Construct
+from endprep import dA_tailed_scene, repair_and_dA_tail
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 
 @dataclass(frozen=True)
@@ -20,12 +23,12 @@ class SelectedModifiedStrand:
 
 def protocol_graph_for(variant='yeast_combined'):
     if variant not in {'yeast_combined','human_eco'}:raise ValueError('Source variant required')
-    g=ProtocolGraph('SMAC-seq '+variant,authority='Associated manuscript PMC7968351 Methods134–168; final2020version not merged with later detailed protocol.',representation='published_instance')
+    g=ProtocolGraph('SMAC-seq '+variant,authority='Published 2020 Nature Methods version, Methods verified against associated manuscript; historical kit precursor is explicitly inferred.',representation='published_instance')
     x=g.input('cells','BY4741 yeast cells' if variant=='yeast_combined' else 'GM12878 human cells',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,reagent,product):
+    def op(key,label,kind,reagent,product,*,state=None,inferred=False):
         nonlocal x
-        is_enzyme=kind==S.CHEMICAL_CONVERSION
-        c=g.input(key+'_conditions',reagent,K.CATALYST if is_enzyme else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR)
+        is_enzyme=kind in {S.CHEMICAL_CONVERSION,S.END_REPAIR}
+        c=g.input(key+'_conditions',reagent,K.CATALYST if is_enzyme else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred)
         kw={'reason':'Actual source component; full molecular geometry unassembled.'} if kind==S.MAGIC else {}
         g.react(key,label,kind,((x,R.TEMPLATE),(c,R.CATALYST if is_enzyme else R.CONDITION)),(y,),**kw);x=y
     def clean(key,label):
@@ -47,11 +50,21 @@ def protocol_graph_for(variant='yeast_combined'):
         op('a_only','Source human EcoGII37C10min',S.CHEMICAL_CONVERSION,'200UEcoGII/0.6mMSAM;1xCutSmart/0.3Msucrose','EcoGII exposed chromatin with possiblem6A additions; endogenous cytosine marks remain')
         op('stop','Source SDS stop',S.QUENCHING,'Source0.2percentSDS','Stopped preparation retaining DNA/native marks and reaction remnants')
     clean('hmw','Source MagAttract HMW DNA isolation; historical kit internals unreviewed')
-    op('kit','Source SQK-LSK108 ligation-library component',S.MAGIC,'Historical ONT Ligation Sequencing Kit1D SQK-LSK108; exact original guide unreviewed','Source HMW DNA sequencing library preparation; end repair/adapters/remnants and full modification-preserving geometry unassembled')
+    native=Construct([role('native genomic duplex; sequence and methylation positions unassigned')],
+                     name='SMAC-seq genomic DNA')
+    prepared=dA_tailed_scene(repair_and_dA_tail(native,inferred=True),
+                              label='INFERRED historical SQK-LSK108 end-prepared duplex')
+    op('kit_end_prep','INFERRED — end repair and 3′ dA tailing for historical SQK-LSK108',
+       S.END_REPAIR,'historical ONT kit end-prep reference; exact genomic guide revision unassigned',
+       'Representative ligation-ready native DNA; interior modification identities remain native',
+       state=prepared,inferred=True)
+    op('kit','Source SQK-LSK108 ligation and recovery boundary',S.MAGIC,
+       'Historical ONT Adapter Mix and recovery; exact genomic guide and adapter unresolved',
+       'Source HMW DNA sequencing library mixture with adapter and reagent companions')
     lib=g.product('library','Native DNA source library; full ONT adapter geometry unassembled',K.LIBRARY)
     g.react('library_identity','Recovered source library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Source R9.4 MinION up to48h; native DNA direct readout. No PCR/bisulfite conversion imposed on the ONT route. Tombo/Albacore processing is computational, not physical loss. Modified base identities are not ordinary base substitutions.'))
-    g.add_source_item(SourceItem('pending','Published final article/SI and historical MagAttract/SQK-LSK108 originals','Associated manuscript selected Methods inspected; full source/linked audit and kit geometry remain open.'))
+    g.add_source_item(SourceItem('pending','Historical MagAttract and exact genomic SQK-LSK108 guide; remaining publication supplements','Published Methods and same-kit ONT control end preparation checked; full source inventory and exact product geometry remain open.'))
     return g
 
 def protocol_graph():return protocol_graph_for()

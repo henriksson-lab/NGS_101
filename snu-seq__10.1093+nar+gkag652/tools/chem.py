@@ -7,7 +7,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp, MolecularState, Workflow, workflow_panel
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal, AnnotationSlot)
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal, AnnotationSlot, DetailView)
 from protocol_model import role
 
 TITLE="SNU-Seq — single-nucleotide-resolution 4sU sequencing"
@@ -67,6 +67,36 @@ EXTRA_MOLECULAR_STATES=(("Ion Torrent reference endpoint",ION_LIBRARY,"INFERRED 
 TOPOLOGY_PANELS=(("INFERRED — FWD guide Read 1 entry reference",
                   sp.section(FWD_LIBRARY,(FWD_R1,),required_roles=("Read 1",),read_lengths={"Read 1":READ_CYCLES},
                              intro="Conditional 2021 FWD guide assignment. Read 1 starts from the random second-strand side towards poly(A); variable inserts prevent a fabricated fixed-coordinate endpoint.")),)
+
+
+def quantseq_capture_window():
+    """Illustrative pairing window with the actual tail and primer lengths left open."""
+    sc = Scene()
+    sc.strand('PAP RNA', [role('RNA body and preceding tail'),
+                          Segment('poly(A) window','A' * 8, inferred=True)],
+              label='INFERRED — terminal window of an artificial poly(A) tail')
+    sc.anneal('kit RT primer', [role('kit 5′ primer handle', inferred=True),
+                               Segment('oligo(dT) window','T' * 8,inferred=True)],
+              to='PAP RNA', pair=('oligo(dT) window','poly(A) window'),
+              unpaired=('kit 5′ primer handle',), label='oligo(dT) contact; total primer length unassigned')
+    return sc
+
+
+def quantseq_second_strand():
+    """Regional paired intermediate with unassigned platform-specific oligo ends."""
+    sc = Scene()
+    sc.strand('first cDNA', [role('first-strand primer-side handle', inferred=True),
+                             role('primer-derived poly(dT) region', inferred=True),
+                             Segment('RNA-derived DNA window','X'*20,placeholder=True)],
+              label='INFERRED — first cDNA after RNA removal')
+    sc.anneal('second cDNA', [
+        role('random-primed handle and boundary', inferred=True),
+        Segment('copied cDNA window','x'*20,placeholder=True),
+        role('opposite end beyond selected window', inferred=True)],
+        to='first cDNA',pair=('copied cDNA window','RNA-derived DNA window'),
+        unpaired=('random-primed handle and boundary','opposite end beyond selected window'),
+        label='INFERRED — random-primed second strand')
+    return sc
 
 
 def protocol_graph():
@@ -147,6 +177,9 @@ def protocol_graph():
         first=product('first_strand','oligo(dT)-primed first-strand cDNA/RNA mixture',state=state('first strand','kit first-strand handle','oligo(dT)-primed variable source cDNA'))
         step('rt','Reverse-transcribe from the artificial poly(A) tail',StepKind.REVERSE_TRANSCRIPTION,
              ((substrate,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
+        g.annotate(DetailView(prefix+'_rt','INFERRED — oligo(dT) capture window',
+            'The dated guide places oligo(dT) on the artificial poly(A) tail. The pictured eight bases illustrate a local pairing window; total tail and primer lengths remain open.',
+            state=quantseq_capture_window()))
         removal=add('rna_removal',removal_label,MaterialKind.CONDITION)
         cdna=product('cdna','cDNA after RNA-template degradation',state=first.state)
         rna_products=product('rna_products','degraded RNA-template products; subsequent fate unassigned')
@@ -155,7 +188,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(rna_products.id,Disposition.UNRESOLVED,'RNA degradation is source-described; recovery of individual degradation products through later cleanup is not assigned.'))
         random=add('random_primer',second_label+'; full ordered strand unassigned',MaterialKind.OLIGO)
         enzyme=add('second_enzyme','dated guide second-strand DNA polymerase mix E2',MaterialKind.CATALYST)
-        ds=product('double_stranded','random-primed double-stranded DNA',state=state('second strand','kit second-strand handle','variable RNA-derived DNA interval','first-strand-side handle'))
+        ds=product('double_stranded','random-primed double-stranded DNA',state=quantseq_second_strand())
         step('second_strand','Random-prime the second DNA strand',StepKind.EXTENSION,
              ((cdna,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(ds,))
         cleanup=add('cleanup','dated guide magnetic bead purification',MaterialKind.SELECTION)

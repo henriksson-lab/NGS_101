@@ -3,13 +3,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from chemdraw import Scene, Segment, complement_segments, revcomp, feature
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRGeometry
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*, drawing=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=drawing)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -31,6 +31,48 @@ U_SELECT='G'+revcomp(TRUSEQ_SMALL_RNA_RA3)+'C'*9+'AAA'
 SECOND=TRUSEQ_SMALL_RNA_RA5+'N'*6
 RP1=P5+'GTTCAGAGTTCTACAGTCCGA'
 SOURCE='Lapointe et al.2015 DOI10.1038/nmeth.3651; associated author manuscript PMC4707952 Methods119–181; final-VOR procedural applicability unverified.'
+def first_dna_parts():
+    return [
+        Segment("incorporated U-select primer", U_SELECT),
+        Segment("copied RNA upstream of anchor", "X" * 24, placeholder=True),
+        Segment("representative randomer interval", "X" * 6, placeholder=True),
+    ]
+
+
+def selected_second_dna():
+    first = first_dna_parts()
+    native_copy = list(complement_segments(first[:-1]))
+    second = [
+        Segment("installed 5′ adapter tail", SECOND[:-6]),
+        Segment("incorporated random primer bases", "x" * 6, placeholder=True),
+        *native_copy,
+    ]
+    scene = Scene()
+    scene.strand("first cDNA", first, label="INFERRED — productive first-strand cDNA class")
+    scene.anneal("second cDNA", second, to="first cDNA",
+                 pair=("incorporated U-select primer'", "incorporated U-select primer"),
+                 label="INFERRED — paired Klenow copy with 5′ adapter tail",
+                 unpaired=("installed 5′ adapter tail",))
+    return scene
+
+
+def first_reverse_site(precursor):
+    second = precursor.strands["second cDNA"].segs
+    tract = second[-1].top
+    footprint = TRUSEQ_SMALL_RNA_RA3
+    start = tract.index(footprint)
+    scene = Scene()
+    scene.strand("copied U-select tract", [
+        Segment("upstream copied tract", tract[:start]),
+        Segment("copied primer footprint", footprint),
+        Segment("remaining copied terminus", tract[start + len(footprint):]),
+    ], label="INFERRED — copied U-select region")
+    scene.anneal("reverse primer", [Segment("printed common 3′ arm", revcomp(footprint))],
+                 to="copied U-select tract", pair=("printed common 3′ arm", "copied primer footprint"),
+                 label="indexed PCR primer, common 3′ arm")
+    return scene
+
+
 @dataclass(frozen=True)
 class TaggedRNA:
     original:str
@@ -83,10 +125,11 @@ def graph_for_reaction_count(reaction_count=9):
     random=g.input('second_primer','Source adapter-tailed random hexamer; random priming is not a UMI',K.OLIGO,state=oligo_scene('second_primer',SECOND))
     klenow=g.input('klenow','Source exonuclease-minus Klenow37°C30min',K.CATALYST)
     nts=g.input('second_dntps','Actual source5uL10mM dNTP contribution to second-strand synthesis',K.MOLECULAR)
-    second=g.product('second_dna','Source random-primed secondDNA products, original firstDNA and reaction remnants; priming boundaries unassigned',K.MOLECULAR)
+    paired = selected_second_dna()
+    second=g.product('second_dna','Source random-primed secondDNA products, original firstDNA and reaction remnants; priming boundaries unassigned',K.MOLECULAR,state=paired,inferred=True)
     g.react('second_strand','Source Klenow second-strand synthesis',S.EXTENSION,((cdna,R.TEMPLATE),(random,R.STRUCTURAL),(klenow,R.CATALYST),(nts,R.STRUCTURAL)),(second,))
-    second=clean(g,'second_cleanup',second,'Source two1:1RNA CleanXP purifications')
-    aliquots=[g.product('pcr_'+str(i)+'_template','Illustrative reaction '+str(i)+': actual5uL source-template allocation',K.MOLECULAR)for i in range(1,reaction_count+1)]
+    second=clean(g,'second_cleanup',second,'Source two1:1RNA CleanXP purifications',drawing=second.state)
+    aliquots=[g.product('pcr_'+str(i)+'_template','Illustrative reaction '+str(i)+': actual5uL source-template allocation',K.MOLECULAR,state=second.state)for i in range(1,reaction_count+1)]
     rest=[]
     if reaction_count*5<50:
         leftover=g.product('template_remainder','Unallocated template stock: '+str(50-5*reaction_count)+'uL in this illustrative allocation; later fate unassigned',K.MOLECULAR)
@@ -106,8 +149,11 @@ def graph_for_reaction_count(reaction_count=9):
         other=g.product(key+'_buffer','Other copresent master-mix components; composition unassembled',K.MOLECULAR)
         g.react(key+'_components','Expose copresent components of one source-named master-mix aliquot',S.GENERIC,((mix,R.STRUCTURAL),),(taq,nucleotides,other),changes_molecule=False)
         product=g.product(key+'_product','Independent PCR product, original template and reagent remnants; full geometry unassembled',K.MOLECULAR)
-        g.react(key,'Source GoTaq PCR of independent allocated template',S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),(nucleotides,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(Scene(),reason='Random priming boundaries, sample index and full template assembly unassigned.'))
+        g.react(key,'Source GoTaq PCR of independent allocated template',S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),(nucleotides,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(template.state,reason='Each aliquot carries the representative asymmetric precursor. The reverse primer has a checked local footprint; the selected index and complete later-cycle geometry remain open.'))
         products.append(product)
+    g.annotate(DetailView("pcr_1", "INFERRED — reverse-primer footprint on the first PCR substrate",
+        "The printed common 3′ arm pairs with the copied U-select tract. The selected index is unassigned.",
+        state=first_reverse_site(paired)))
     amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp=clean(g,'size',amp,'Source twice0.8:1RNA CleanXP size selection; synthetic-standard gel route not substituted')

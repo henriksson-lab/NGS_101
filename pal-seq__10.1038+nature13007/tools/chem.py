@@ -65,9 +65,54 @@ SOURCE = 'AssociatedAMPMC4086860 Methods425–482 and originalPDFp8/9 rendered. 
 from illumina import INDEX2_PRIMER_RC,P5,TRUSEQ_READ1
 CAPTURE = INDEX2_PRIMER_RC + 'AGACACATAC'
 SPLINT = 'TTCCGATCTTTTTTTTT'
+CAPTURE_ARM_NT = 9
 RT = P5 + TRUSEQ_READ1[4:18]
 LEFT_DNA = 'CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTA'
 LEFT_RNA = 'CAGUCCGACGAUC'
+
+def capture_geometry():
+    """The printed DNA splint straddles the RNA–capture-adapter bond."""
+    split = CAPTURE_ARM_NT
+    donor_site, tail_site = SPLINT[:split], SPLINT[split:]
+    sc = Scene()
+    sc.strand("splint", [Segment("adapter-binding arm", donor_site),
+                         Segment("tail-binding arm", tail_site)], label="printed DNA splint")
+    sc.anneal("capture adapter", [Segment("adapter 5′ arm", CAPTURE[:split]),
+                                 Segment("remaining adapter", CAPTURE[split:])],
+              to="splint", pair=("adapter 5′ arm", "adapter-binding arm"),
+              label="capture adapter", mod5="phosphate", mod3="biotin")
+    sc.anneal("poly(A) RNA", [
+        Segment("upstream RNA and tail", "[variable RNA and upstream poly(A)]", placeholder=True),
+        Segment("terminal poly(A) window", "A" * len(tail_site)),
+    ], to="splint", pair=("terminal poly(A) window", "tail-binding arm"),
+       label="representative terminal RNA window", mod3="OH", above=True)
+    sc.ligation_end("capture adapter", "adapter 5′ arm", kind="splinted", polarity="5-prime")
+    sc.ligation_end("poly(A) RNA", "terminal poly(A) window", kind="splinted",
+                    polarity="3-prime", owner="substrate")
+    return AdapterLigationGeometry.known("splinted", sc,
+        statement="The source oligos form one splint over the terminal poly(A) window and the capture adapter 5′ phosphate.")
+
+
+def capture_product(*, bound=False, phosphorylated=False, left_ligated=False):
+    sc = Scene()
+    name = "joined RNA and DNA"
+    parts = [
+        Segment("variable RNA and upstream poly(A)", "[RNA and remaining poly(A)]", placeholder=True),
+        Segment("terminal poly(A) window", "A" * (len(SPLINT) - CAPTURE_ARM_NT)),
+        Segment("covalently joined capture adapter", CAPTURE),
+    ]
+    if left_ligated:
+        parts[:0] = [Segment("left DNA arm", LEFT_DNA), Segment("left RNA arm", LEFT_RNA)]
+    mod5 = "C3 spacer" if left_ligated else "phosphate" if phosphorylated else ""
+    sc.strand(name, parts, label="representative selected RNA–DNA product",
+              mod5=mod5, mod3="biotin on bead" if bound else "biotin")
+    sc.junction(name, "terminal poly(A) window", "covalently joined capture adapter")
+    if left_ligated:
+        sc.junction(name, "left RNA arm", "variable RNA and upstream poly(A)")
+    sc.strand("companions", [Segment("unligated material", "[possible remaining RNA, adapter and splint]",
+                                    placeholder=True)])
+    return sc
+
 
 @dataclass(frozen=True)
 class RetainedTailCopy:
@@ -93,14 +138,39 @@ def protocol_graph():
     adapter=g.input('capture_adapter','Source5Pall-DNAadapter3biotin',K.ADAPTER,state=scene('capture','[exactcaptureadapterbelow]'))
     adapter.state.strands.clear();adapter.state.strand('capture',[Segment('CaptureDNA',CAPTURE)],mod5='phosphate',mod3='biotin')
     splint=oligo(g,'splint','SourceDNApolyAsplint',SPLINT)
-    x=op(g,'capture_ligation',x,'SourceT4Rnl2splintedRNA3endligation18Covernight',S.LIGATION,reagent='T4Rnl2',structural=(adapter,splint),product='SelectedRNA-DNAcaptureadapterclasses retainingnativepolyAtailplusunligatedRNA/freeadapter/splint/reagents')
+    ligase = g.input('capture_ligation_reagent', 'T4 Rnl2', K.CATALYST)
+    ligated = g.product('capture_ligation_product', 'Selected ligated RNA and companion material',
+                        K.MOLECULAR, state=capture_product())
+    g.react('capture_ligation', 'Splint-ligate the capture adapter to the RNA 3′ end', S.LIGATION,
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (splint, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), geometry=capture_geometry())
+    x = ligated
     x=op(g,'t1',x,'SourcepartialRNaseT1digestion',S.DIGESTION,reagent='RNaseT1; detaileddirectlycited3Pconditionsunassembled',product='SelectedpolyAtail/captureadapterRNAfragments plus otherRNAfragments/freeDNAadapter/splint/remnants; noRNAfragmentdiscard')
     x=clean(g,'rna_gel',x,'Sourcephenolchloroform/ethanolprecipitation/denaturingPAGE104–750nt; physicallyremovesresidualunreactedadapter')
-    beads=g.input('beads','StreptavidinM280beads',K.SELECTION);bound=g.product('bound','BiotinboundRNA/DNA/beadcomplexesandcarryover',K.MOLECULAR);other=g.product('unbound','Separatedcaptureunboundfraction',K.WASTE)
+    beads=g.input('beads','StreptavidinM280beads',K.SELECTION);bound=g.product('bound','BiotinboundRNA/DNA/beadcomplexesandcarryover',K.MOLECULAR,state=capture_product(bound=True));other=g.product('unbound','Separatedcaptureunboundfraction',K.WASTE)
     g.react('capture','SourceM280capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.discard(other,'Physicalcaptureselection; notperfectpolyAclassification')
-    x=op(g,'pnk',bound,'Sourceon-beadRNA5primephosphorylation',S.END_REPAIR,reagent='3prime-phosphatase-deficientT4PNK',product='SourceRNA5Pclasseswith3endcaptureadapter/beads,companionDNA/splint/reagents retained; no3primephosphateremovalasserted')
-    left=g.input('left_adapter','SourceC3.spacer mixedDNA/RNA5primeadapter',K.ADAPTER,state=MixedLeftAdapter().scene(),chemical_state=MixedLeftAdapter())
-    x=op(g,'left_ligation',x,'SourceT4Rnl1RNA5primeadapterligation22Covernight',S.LIGATION,reagent='T4Rnl1',structural=(left,),product='Mixedleftadapter-RNA-polyA-DNAcaptureadapterclassesplusunligatedclasses/freeoligos/beads/reagents')
+    pnk = g.input('pnk_reagent', '3′-phosphatase-deficient T4 PNK', K.CATALYST)
+    phosphorylated = g.product('pnk_product', 'On-bead RNA with 5′ phosphate',
+                               K.MOLECULAR, state=capture_product(bound=True, phosphorylated=True))
+    g.react('pnk', 'Phosphorylate the captured RNA 5′ end', S.END_REPAIR,
+            ((bound, R.TEMPLATE), (pnk, R.CATALYST)), (phosphorylated,))
+    left = g.input('left_adapter', 'Source C3-blocked mixed DNA/RNA 5′ adapter',
+                   K.ADAPTER, state=MixedLeftAdapter().scene(), chemical_state=MixedLeftAdapter())
+    left_end = MixedLeftAdapter().scene()
+    left_end.ligation_end('left', 'RNAarm', kind='single-strand', polarity='3-prime',
+                          text='adapter RNA 3′ hydroxyl')
+    rna_end = capture_product(bound=True, phosphorylated=True)
+    rna_end.ligation_end('joined RNA and DNA', 'variable RNA and upstream poly(A)',
+                         kind='single-strand', polarity='5-prime', owner='substrate',
+                         text='PNK-installed RNA 5′ phosphate')
+    rnl1 = g.input('left_ligation_reagent', 'T4 Rnl1', K.CATALYST)
+    both = g.product('left_ligation_product', 'Selected on-bead RNA with both adapters ligated',
+                     K.MOLECULAR, state=capture_product(bound=True, left_ligated=True))
+    g.react('left_ligation', 'Ligate the mixed DNA/RNA adapter to the phosphorylated RNA', S.LIGATION,
+            ((phosphorylated, R.TEMPLATE), (left, R.STRUCTURAL), (rnl1, R.CATALYST)), (both,),
+            geometry=AdapterLigationGeometry.known('single-strand', rna_end, left_end,
+                statement='The mixed adapter terminates with RNA 3′ OH; the captured RNA supplies the PNK-installed 5′ phosphate.'))
+    x = both
     primer=oligo(g,'rt_primer','SourceSSII RTprimer',RT)
     x=op(g,'rt',x,'SourceSuperScriptIIreverse transcription',S.REVERSE_TRANSCRIPTION,reagent='SuperScriptII; exactconditions/wholelandingunassembled',structural=(primer,),product='Tail-copyingfirststrandDNAclassesplusoriginalRNA/DNAcaptureadapter,unextendedprimers,freeleftadapter,beadsandremnants; fullnativepolyAkeptthroughcopying')
     x=op(g,'hydrolysis',x,'SourcebasehydrolysisliberatescDNAfrombeads',reagent='Sourcebasehydrolysis; exactconditionsunreviewed',product='LiberatedcDNAplusRNAhydrolysisproducts,originalDNAcaptureadapter/freeprimers/beads/remnantsbeforePAGE')

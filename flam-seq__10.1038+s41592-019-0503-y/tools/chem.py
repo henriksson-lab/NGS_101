@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Scene, Segment, complement_segments, revcomp
+from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -19,7 +20,7 @@ def oligo(g, key, name, bases, **mods):
     sc = Scene(); sc.strand(key, parts, **mods)
     return g.input(key, name, K.OLIGO, state=sc)
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -38,12 +39,12 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=x.state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -86,6 +87,31 @@ class AnchoredCopy:
 def tso_scene():
     sc=Scene();sc.strand('tso',[Segment('5prime iso-dC iso-dG iso-dC','[iso-dC][iso-dG][iso-dC]',placeholder=True,note='Physical noncanonical bases, not ordinary CGC'),Segment('TSO DNA body',TSO_BODY),Segment('terminal RNA GGG','GGG',note='Physical riboguanosines rGrGrG')]);return sc
 
+def blunt_reference(*, adapter=False, ligated=False):
+    """Regional paired interval at a source-supported blunt junction."""
+    insert = role('end-repaired cDNA interval; bases unassigned')
+    stem = role('adapter duplex stem interval; bases unassigned')
+    parts = [stem] if adapter else [insert, stem] if ligated else [insert]
+    scene = Scene()
+    label = ('ligation-ready adapter stem view' if adapter else
+             'one sealed insert–adapter junction' if ligated else
+             'end-repaired cDNA with a blunt end')
+    scene.strand('top',parts,label=label)
+    bottom = complement_segments(parts)
+    scene.anneal('bottom',bottom,to='top',pair=(bottom[0].name,parts[0].name),
+                 unpaired=tuple(part.name for part in bottom),label='paired opposing strand')
+    if adapter:
+        scene.ligation_end('top',stem.name,kind='blunt',polarity='5-prime',owner='adapter',
+                           text='flush adapter end; base and terminal chemistry unassigned')
+    elif ligated:
+        scene.junction('top',insert.name,stem.name,'sealed local blunt junction')
+        scene.strand('other',[role('unligated and partly ligated molecules may coexist')])
+    else:
+        scene.ligation_end('top',insert.name,kind='blunt',polarity='3-prime',owner='substrate',
+                           text='flush repaired cDNA end')
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('FLAM-seq — published2019 supplementary preparation',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','Source totalRNA2–10ug; extraction/application branch unassembled',K.MOLECULAR,primary=True)
@@ -113,9 +139,22 @@ def protocol_graph():
     x=clean(g,'pcr_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
     x=qc(g,'library_qc',x,'Source1ulFragmentAnalyzer and Qubit aliquots')
     x=op(g,'damage_repair',x,'SourceSMRTbell1.0SPv3DNArepair37C60min',S.END_REPAIR,reagent='NamedDNArepairmix/buffer/NAD+/ATP/dNTPs',product='Repair-treateddsDNAandoriginalmolecular/reagentcompanions')
-    x=op(g,'end_repair',x,'Sourceend-repairmix25C5min',S.END_REPAIR,reagent='HistoricalSMRTbellEndRepairMix')
+    x=op(g,'end_repair',x,'End-repair the source cDNA for blunt ligation',S.END_REPAIR,
+         reagent='Historical SMRTbell End Repair Mix',state=blunt_reference())
     x=clean(g,'repair_clean',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
-    x=op(g,'smrtbell_ligation',x,'Sourceannealedbluntadapterligation25C15min/65C10min',S.LIGATION,reagent='Sourceannealedbluntadapter/TemplatePrepBuffer/ATPlow/ligase',product='SMRTbellclassesplusunligated/partlyligateddsDNA/freeadapters/remnants; exactadaptersequenceunassembled')
+    adapter_scene = blunt_reference(adapter=True)
+    adapter = g.input('smrtbell_ligation_adapter','Annealed Blunt Adapter, kit 1.0-SPv3',
+                      K.ADAPTER,state=adapter_scene)
+    ligase = g.input('smrtbell_ligation_reagent','Source Template Prep Buffer, ATP low and ligase',K.CATALYST)
+    ligated = g.product('smrtbell_ligation_product','SMRTbell ligation mixture; one sealed junction represented',
+                        K.MOLECULAR,state=blunt_reference(ligated=True))
+    g.react('smrtbell_ligation','Ligate the annealed blunt adapter to end-repaired cDNA',S.LIGATION,
+            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+            geometry=AdapterLigationGeometry.known(
+                'blunt',x.state,adapter_scene,
+                statement='Published Supplementary Protocol names end-repaired DNA and Annealed Blunt Adapter. '
+                          'The diagram establishes flush local ends; adapter sequence and complete hairpin structure remain open.'))
+    x=ligated
     x=op(g,'exo',x,'SourceExoIIIandVII37C60min',S.DIGESTION,reagent='ExonucleasesIII/VII',product='Sourceexonuclease-treatedSMRTbellpreparationplusdegradedDNAfragments/freeadapters/reagents; noinstantdiscard')
     x=clean(g,'smrt_clean1',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
     x=clean(g,'smrt_clean2',x,'Source repeatedAMPurecleanup/elute11ulEB')

@@ -380,6 +380,18 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 9 checks pass; page builds; pairing 0 problems; chemistry 19 steps 0 established/1 conditional/20 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 0 inputs without exact states (kit oligos inferred/unassigned); Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-460",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Ordinary human sf4sU-Seq RNA library, conditional E7300 guide RT and PCR founding states.",
+      "documents": 3,
+      "locations": "Gerlevik et al. 2026 defining PDF Methods “Size-fractionated 4sU-Seq” text lines 165–174; published supplement “Size fractionated 4sU-Seq,” Figure S4C and “Kits and Reagents” E7300S row; official NEB manual v9.0_07/25 pp. 8–10 (primer hybridization, first-strand synthesis and PCR) and p. 16 (oligos).",
+      "findings": "The dated manual verifies order and adapter/primer families. Computed pairing identifies the complete SR RT primer site, the common 21-base SR primer site on the initial cDNA, and the common 21-base indexed primer site on the SR-primer-derived strand. These are conditional reference states because exact experimental kit revision and index member remain unidentified.",
+      "deferred": [
+        "Study kit revision, actual index member, final cycles and library architecture, and dimer fate remain open. No raw read analysis in this pass."
+      ]
     }
   ]
 }

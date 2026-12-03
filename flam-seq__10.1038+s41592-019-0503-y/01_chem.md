@@ -23,3 +23,18 @@ The source describes the `i` bases as stereoisomers of dC/dG; the physical nonca
 🟢 The published SI explicitly says terminal G/I addition plus the anchored three Ts excludes native terminal modifications from the selected library, and native guanylation cannot be distinguished from added G/I. Non-anchored alternatives are discussed but not implemented as the default. Thus a full-transcript/poly(A) preparation does not establish complete native 3′ end modification coverage.
 
 RNA and other molecular companions are not destroyed by labeling a product “cDNA”: no RNA hydrolysis step is invented. Enzymatic digestion produces fragments before actual cleanup. Analytical aliquots remain separate from production material. Full GI enzyme/nucleotide identity, stochastic tailing, switch/copying geometry, PCR landing, SMRTbell adapter bases and sequencing-primer geometry remain unassembled; actual named historical kit originals and the linked PacBio loading reference are deferred. No missing component is claimed confirmed absent.
+
+
+## Local blunt library ligation, 2026-12-03
+
+The published Supplementary Protocol names end-repaired double-stranded cDNA
+and the Annealed Blunt Adapter of SMRTbell Template Prep Kit 1.0-SPv3. A
+[contemporaneous PacBio Iso-Seq checklist](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/Procedure-Checklist-Iso-Seq-Template-Preparation-Sequel-Systems-Isoseq-Sequel.pdf)
+also shows the same operation with these reagents. The study supplement is
+the authority for the FLAM-seq mixture.
+
+The private model carries a representative flush cDNA end through the AMPure
+recovery into ligation and shows one sealed insert–adapter junction. Exact
+adapter bases, terminal chemistry, both hairpins and full circular geometry
+remain unresolved. The source also allows coexistence of unligated and partly
+ligated products before exonuclease treatment.

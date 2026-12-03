@@ -22,7 +22,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
+    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(x.state or Scene(),reason='The incoming regional cDNA state is carried into PCR. Physical primer footprints and full kit geometry remain open.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular else R.CONDITION))]
     if molecular:
@@ -74,6 +74,29 @@ class SelectedRPF:
 def umi_inventory():
     sc=Scene();sc.strand('umi_adapter',[Segment('umi','N'*12,placeholder=True,feature=feature('riboitp.umi','umi','unknown',note='Source12nt readUMI; physicalkitoligoflanks/orderunassembled')),Segment('unknown_flank','[sourcekitadapterflanks/endgeometryunassembled]',placeholder=True)],label='UMI component inventory only; not an assembledsourceoligo orcomplete read');return sc
 
+def tailed_footprint():
+    sc = Scene()
+    sc.strand("tailed RNA", [
+        Segment("RPF body", "[variable ribosome-protected RNA]", placeholder=True),
+        Segment("poly(A) after tailing", "[added poly(A)]", placeholder=True),
+    ], label="representative tailed RNA", mod3="OH")
+    sc.strand("companion material", [
+        Segment("other RNA and marker DNA", "[untailed RNA, blocked DNA markers and reaction material]", placeholder=True)
+    ])
+    return sc
+
+
+def converted_footprint():
+    sc = tailed_footprint()
+    sc.strand("first cDNA", [
+        Segment("RT primer region", "[D-Plex RT-primer-derived region]", placeholder=True, inferred=True),
+        Segment("copied tail", "[poly(dT) complementary to added RNA tail]", placeholder=True, inferred=True),
+        Segment("footprint copy", "[copied RPF]", placeholder=True),
+        Segment("template switching region", "[D-Plex TSO-derived region]", placeholder=True, inferred=True),
+    ], label="INFERRED — regional cDNA after template switching")
+    return sc
+
+
 def graph_for_mode(mode='single_cell_mnase'):
     if mode not in {'single_cell_mnase','single_cell_rnasei','100_cell_mnase','mouse_mnase_single','mouse_mnase_udi'}:raise ValueError('Selectedsource sample/nuclease/indexbranch required')
     rnasei=mode=='single_cell_rnasei';mouse=mode.startswith('mouse');single_index=mode in {'100_cell_mnase','mouse_mnase_single'}
@@ -91,17 +114,18 @@ def graph_for_mode(mode='single_cell_mnase'):
     kept=g.product('itp_eluate','Source 10 ul between-marker RPF-enriched eluate collected from dephosphorylation buffer; marker/carryover exclusion not perfect',K.MOLECULAR);other=g.product('itp_other','Physicalotherchannel/reservoir/washmaterial includingunselectedRNA/DNAmarkers/protein; exactpartitionandlaterfateunresolved',K.MOLECULAR)
     g.react('itp','Sourceelectrophoreticextraction5%gel→10%sizeselection, elutionwellwash/bufferexchange thenbetween-markercollection',S.SELECTION,((xmix,R.TEMPLATE),(apparatus,R.SELECTION)),(kept,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Actualcompanionfractions; not assumedpurewaste orperfectmarkerremoval.'))
     x=op(g,'dephosphorylate',kept,'SourceD-PlexC05030001 dephosphorylation plus0.5ulT4PNK25min',S.DEPHOSPHORYLATION,catalyst=True,reagent='SourcePNK catalyticcomponent; kitbuffer/othercomponentsunassembled',product='SourceRPF3OHselectedclasses withotherendclasses/markers/companions stillpossible; dephosphorylationdoesnotremoveactualterminalddC')
-    x=op(g,'poly_a',x,'SourceFig2cRPFpolyAtailingwithinsingle-tubeD-Plexkit',reagent='HistoricalD-PlexpolyAoperation/internalreagentsunreviewed',product='SourcepolyA-tailedRNAclasses plusuntailedRNA/markers/remnants; taildistributionunassigned')
-    umi=g.input('umi_component','SourceUMI-containingadapterinventory; exactD-Plexoligo/polymergeometryunassembled',K.OLIGO,state=umi_inventory())
+    x=op(g,'poly_a',x,'Polyadenylate selected RPF termini',S.TAILING,catalyst=True,
+         reagent='D-Plex tailing reagent; historical kit formulation unassigned',
+         state=tailed_footprint(),product='Representative tailed RPF with untailed RNA, markers and reaction companions')
     rt=g.input('rt_components','Actual D-Plex RT supplies; TSO diluted 1:2; stock packaging/count unassembled',K.MOLECULAR)
     rt_cat=g.product('rt_catalyst','Reverse transcriptase functional class; historical identity/dose unreviewed',K.CATALYST)
     rt_nts=g.product('rt_nts','RT nucleotide substrates; identities/doses unreviewed',K.MOLECULAR)
-    rt_primer=g.product('rt_primer','RT primer and diluted TSO oligo inventory; whole bodies/stoichiometry unassembled',K.OLIGO)
+    rt_primer=g.product('rt_primer','RT primer and diluted TSO oligo inventory; whole bodies and physical UMI placement unassigned',K.OLIGO,state=umi_inventory())
     rt_buffer=g.product('rt_buffer','RT buffer components; historical composition unreviewed',K.CONDITION)
     g.react('rt_inventory','Bookkeeping of actual RT supply classes; no prepared master-stock packaging inferred',S.GENERIC,((rt,R.STRUCTURAL),),(rt_cat,rt_nts,rt_primer,rt_buffer),changes_molecule=False)
-    cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR)
-    g.react('rt','SourceD-Plexreverse-transcription/templateswitchinterface',S.MAGIC,((x,R.TEMPLATE),(umi,R.STRUCTURAL),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),reason='SourceRT/templateswitchknown, exactkitRTprimer/oligoorder andmolecularendsunreviewed; no importedSMARTrule.')
-    amplified_half=g.product('cdna_half','Sourcehalf-cDNAallocation for17cyclePCR',K.MOLECULAR);saved=g.product('cdna_remainder','Sourceotherhalf-cDNA reactionallocation, laterfateunassigned',K.MOLECULAR)
+    cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)
+    g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
+    amplified_half=g.product('cdna_half','Sourcehalf-cDNAallocation for17cyclePCR',K.MOLECULAR,state=cdna.state);saved=g.product('cdna_remainder','Sourceotherhalf-cDNA reactionallocation, laterfateunassigned',K.MOLECULAR,state=cdna.state)
     g.react('halve_cdna','Sourcehalf-cDNAusedforPCR',S.SPLIT,((cdna,R.TEMPLATE),),(amplified_half,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'IndependentremainderofphysicalcDNA/RNA/marker/reagentmixture; source laterfate/storageunassigned.'))
     x=op(g,'pcr',amplified_half,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted')
     assay=g.product('bioanalyzer_aliquot','Source1:4dilutedlibraryanalyticalaliquot; volumeunassigned',K.QC);xkeep=g.product('production_library','Retained production library separate from Bioanalyzer-assayed material',K.LIBRARY)

@@ -90,3 +90,11 @@ first-cycle geometry remain unassigned. Optional UMI/UDI/REV/CSP modules and
 sonication are not added. Source13PCRcycles andSR100 do not establish that every
 read reaches the nativeRNA3′end. The1mM/1Mwash-version difference remains public,
 and no family/source-absence equivalence is asserted.
+
+## Regional precursor in both dated guide branches
+
+The kit-reference views now show an illustrative poly(A)/oligo(dT) contact
+and a paired DNA window after random-primed synthesis and RNA removal. Both
+branches carry that paired state into PCR. The drawn window leaves the total
+tail length, physical primer length, randomer register and ordered adapter
+ends unassigned.

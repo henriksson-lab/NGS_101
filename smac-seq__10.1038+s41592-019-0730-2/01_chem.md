@@ -13,3 +13,18 @@ Sources read: associated manuscript PMC7968351 Results58–68 and Methods134–1
 🟢 Source HMW DNA goes through historical SQK-LSK108 Ligation Sequencing Kit1D, followed by R9.4MinION sequencing for up to48h. Exact historical kit originals, adapter ends, ligation junctions and operational read geometry are unassembled. The kit remains an opaque component. The ONT route is not converted to bisulfite/PCR merely because the paper also includes separate PBAT comparator experiments. Albacore/Tombo processing is computational and does not destroy unwanted DNA in the preparation graph.
 
 🟡 `SelectedModifiedStrand` stores caller-selected m6A/5mC coordinates without changing ordinary DNA bases; it rejects wrong substrate bases, defaults to inferred and does not predict accessibility, marking efficiency, enzyme specificity or endogenous/exogenous origin. Marks do not establish that every nucleotide was accessible or modified. Full reaction validation and a two-reader absence audit remain open. No public schematic is promoted.
+
+
+## Historical end-preparation reference, 2026-12-03
+
+The [publisher-formatted version of record](https://mitra.stanford.edu/kundaje/marinovg/oak/papers/2020_SMAC-seq-yeast/2020-02-10-s41592-019-0730-2.pdf)
+confirms SQK-LSK108 and the separate yeast and GM12878 exposure branches.
+The [historical ONT same-kit control guide](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf)
+identifies Ultra II end repair and dA tailing ahead of adapter ligation.
+[NEB’s E7546 component documentation](https://www.neb.com/en/products/e7546-nebnext-ultra-ii-end-repair-da-tailing-module)
+describes the resulting 5′ phosphorylated and 3′ dA-tailed ends.
+
+The private model uses this evidence for an inferred shared-kit precursor
+in both genomic routes. Its native duplex has one 3′ dA at each opposite end
+and an unassigned internal sequence and methylation pattern. The exact
+genomic guide revision, adapter sequence, ligation and recovery remain open.

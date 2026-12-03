@@ -74,20 +74,32 @@ if min(NEB_SITE_NT) < 18 or max(SHORT_SITE_NT) >= 10:
 CELL_FEATURE = feature("last_cell_barcode", "cell_barcode", "whitelist",
                        whitelist="Supplementary Table S3")
 UMI_FEATURE = feature("last_umi", "umi", "random")
+PROMOTER_OFFSET = HAIRPIN_CORE.index(T7_PROMOTER)
 
 
 def hairpin_parts():
-    before=HAIRPIN_LINKER_ARM+HAIRPIN_CORE
-    return [seg("hairpin fixedDNA",before),seg("UMI", "N"*8,"umi",placeholder=True,feature=UMI_FEATURE),seg("cell barcode",BC2,"cbc",feature=CELL_FEATURE),seg("closingarm",HAIRPIN_CLOSING_ARM)]
+    return [seg("hairpin linker arm", HAIRPIN_LINKER_ARM),
+            seg("leading hairpin segment", HAIRPIN_CORE[:PROMOTER_OFFSET]),
+            seg("T7 promoter", T7_PROMOTER, "t7"),
+            seg("hairpin PCR-side sequence", HAIRPIN_CORE[PROMOTER_OFFSET + len(T7_PROMOTER):]),
+            seg("UMI", "N"*8,"umi",placeholder=True,feature=UMI_FEATURE),
+            seg("cell barcode",BC2,"cbc",feature=CELL_FEATURE),seg("closingarm",HAIRPIN_CLOSING_ARM)]
 
 def tail_parts():
-    return [seg("sourceDNA linker",DTRU_LINKER),seg("dT6",DTRU_DNA),seg("rU19",DTRU_RNA,note="19 physicalRNA uridines"),seg("physicalterminalddC","C",note="source/3ddC/ addsphysicalC; no3′OH")]
+    return [seg("paired DNA linker", DTRU_LINKER[:-1]), seg("junction dT", DTRU_LINKER[-1]),
+            seg("dT6",DTRU_DNA),seg("rU19",DTRU_RNA,note="19 physical RNA uridines"),
+            seg("physicalterminalddC","C",note="source /3ddC/ adds physical C without a 3′ hydroxyl")]
 
 def capture_primer():return [*hairpin_parts(),*tail_parts()]
 
 def capture_scene():
-    sc=Scene();sc.strand("primer",capture_primer(),mod3="ddC-blocked",label="actual covalent assembledcaptureprimer; nativehairpinfold validatedseparately")
-    sc.strand("RNA",[role("independentRNAbody; physicalU"),role("originalRNApolyAtail; annealing/nickcoordinateunassigned")],label="originalRNA; no RT beforeIVT")
+    sc=Scene();sc.strand("primer",capture_primer(),mod3="ddC-blocked",label="assembled capture primer")
+    capture_nt = len(DTRU_DNA + DTRU_RNA) + 1
+    body = role("original RNA body and variable poly(A) flank")
+    sc.anneal("RNA", [body, seg("representative poly(A) pairing window", "A" * capture_nt, note="RNA")],
+              to="primer", pair=("representative poly(A) pairing window", "junction dT"),
+              unpaired=(body.name,), label="original RNA")
+    sc.mark("primer", "junction dT", "dT region paired with RNA for RNase H", through="dT6")
     sc.strand("genomicDNA",[role("possible independent genomicDNA/othercellularpolymers; puritynotasserted")])
     return sc
 
@@ -98,10 +110,18 @@ def primer_ligation_geometry():
     return AdapterLigationGeometry.known("splinted",sc,statement="SourceTableS3 gives17bp overlap plusoneunpairedlinkerdT; originalFigS3 showsEcoli nickligation. AdditionalphysicalterminalddC blocks3′extension, not an inertannotation.")
 
 def promoter_scene():
-    sc=Scene();p=seg("T7promoter",T7_PROMOTER,"t7");sc.strand("nontemplate",[p],label="sourcepromoterDNA inhairpin")
-    sc.anneal("template",[seg("promotercomplement",revcomp(T7_PROMOTER))],to="nontemplate",pair=("promotercomplement","T7promoter"),label="new DNAextension copieshairpinpromoter")
-    sc.strand("templatecontext",[role("originalRNA5′body/polyA remnant covalentlyjoined tonew3′DNAextension; nick/extensionextentunassigned"),seg("copiedUMI","N"*8,"umi",placeholder=True,feature=UMI_FEATURE),seg("copiedBC2",revcomp(BC2),"cbc",feature=CELL_FEATURE)],label="context ofsameRNA–DNAtemplate; diagramnot a secondequivalenttemplate or fullfold")
-    sc.strand("originalprimer",capture_primer(),mod3="ddC",label="independent originalhairpin/rU-dT captureprimer")
+    sc = Scene()
+    hairpin, tail = hairpin_parts(), tail_parts()
+    sc.strand("capture primer", [*hairpin, *tail], mod3="ddC", label="original capture primer")
+    context = [role("original RNA body"), role("retained poly(A) RNA"),
+               role("new DNA before the paired linker; extent unresolved")]
+    copied = complement_segments([*hairpin[2:], tail[0]])
+    sc.anneal("RNA–DNA template", [*context, *copied], to="capture primer",
+              pair=("T7 promoter'", "T7 promoter"), unpaired=tuple(part.name for part in context),
+              label="original RNA with its covalent 3′ DNA extension")
+    sc.junction("RNA–DNA template", context[1].name, context[2].name, "RNA-to-DNA backbone junction")
+    sc.mark("RNA–DNA template", "T7 promoter'", "duplex T7 promoter")
+    sc.note("RNA–DNA template", "Regional view. The nick coordinate, poly(A) remainder and upstream extension limit remain unresolved.")
     sc.strand("residuals",[role("RNaseH-cleaved originalRNA3′fragments, carrier/spikeRNA, residualprimerRNA and independentgenomicDNA; hydrolysisnotphysicalremoval")])
     return sc
 
@@ -223,7 +243,7 @@ def protocol_graph():
     g.react("lyse","Lyse independentlybarcodedcellwell",K.THERMAL_TREATMENT,((cell,I.TEMPLATE),(capture,I.STRUCTURAL),(carrier,I.SPIKE_IN),(spike,I.SPIKE_IN),(ly,I.CONDITION)),(lysed,))
     dry=inp("evaporation","Vacufuge30°C25min");x=op("dry","Evaporate eachsourcewelllysate",K.THERMAL_TREATMENT,lysed,((dry,I.CONDITION),),lysed.state)
     rh=inp("rnase_h","RNaseH0.02U/µl; nicksoriginalRNA withinRNA/dT hybrid",M.CATALYST);kl=inp("klenow","Klenowexo−0.3U/µl plusdNTP;37°C30min",M.CATALYST)
-    x=op("install_promoter","RNaseHnicking plusDNAextension oforiginalRNA3′end; noRT",K.EXTENSION,x,((rh,I.CATALYST),(kl,I.CATALYST)),promoter_scene())
+    x=op("install_promoter","Nick the poly(A)/dT region and extend the original RNA to form the duplex T7 promoter",K.EXTENSION,x,((rh,I.CATALYST),(kl,I.CATALYST)),promoter_scene())
     peers=inp("other_wells","nineother independent sourcebarcodedcelllysates/promotertemplates",M.MOLECULAR,promoter_scene());pooled=g.product("pooled","tenindependentwellmixtures pooled; not concatenated",M.MOLECULAR,state=x.state)
     g.react("pool","Physicallypool10barcodedlysates;80wellroute is separate",K.POOL,((x,I.TEMPLATE),(peers,I.TEMPLATE)),(pooled,),changes_molecule=False)
     x=clean("pool_cleanup","0.5×Alinebeads+1.3×buffer;rehydratebeadsin25µlIVTmix",pooled)

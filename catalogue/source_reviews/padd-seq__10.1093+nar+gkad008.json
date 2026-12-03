@@ -58,6 +58,18 @@
       "deferred": [
         "Historicalkit/predecessororiginalsandwholeend/readgeometryunassembled; stock/unitbridgesunassigned, notunavailableinventeddocuments."
       ]
+    },
+    {
+      "round": "molecular-audit-460",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Human Pol II/CPD PADD-seq O3P extension and Ad2 splinted ligation geometry.",
+      "documents": 3,
+      "locations": "Zhu et al. 2023 Materials and Methods PDF text lines 214\u2013235 and Fig. 1; published supplement Table S1 p.2 and Supplementary Protocol steps 43\u201351 pp.15\u201316; Hu et al. 2017 DOI 10.1073/pnas.1706522114 Results \u201cHS-Damage-Seq,\u201d Fig. 1A and Fig. S1 caption.",
+      "findings": "The article and supplement establish Ad2 ligation to denatured O3P extension products. The derived representative pairs a complementary Ad2B random-five member, tests terminal nick adjacency, and retains both C3 blocks in the appropriate strands. The predecessor staging applies qualitatively; its biotin/dU and subtractive workflow does not transfer into the PADD branch.",
+      "deferred": [
+        "Actual terminal bases and mixture occupancy, historical kit multiplex orders and whole PCR/run geometry. The separate cisplatin comparator and Hu 2016 branch remain out of scope."
+      ]
     }
   ],
   "independent_implementation_recheck": {

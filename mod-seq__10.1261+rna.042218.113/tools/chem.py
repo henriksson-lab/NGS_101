@@ -7,9 +7,9 @@ from chemdraw import Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*, drawing=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=drawing)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -83,8 +83,51 @@ class RTMixture:
     def scene(self):
         sc=self.dna.scene();sc.strand('original_rna',[Segment('retained_rna','[modified/end-ligated RNA templates still present before NaOH]',placeholder=True)]);sc.strand('companions',[Segment('carryover','[unextended primers/reagents/remnants]',placeholder=True)]);return sc
 
-def unknown_ligation(statement):
-    sc=Scene();sc.strand('unassembled',[Segment('ends','[source population terminal/junction geometry unassembled]',placeholder=True)]);return AdapterLigationGeometry('unavailable','unavailable',(sc,),statement)
+THREE_LINKER = "CTGTAGGCACCATCAAT"
+
+
+def edited_rna(*, three_ligated=False, five_ligated=False):
+    sc = Scene()
+    body = Segment("RNA fragment", "[modified RNA with variable ends]", placeholder=True)
+    parts = [body]
+    if three_ligated:
+        parts.append(Segment("3′ DNA linker", THREE_LINKER))
+    if five_ligated:
+        mixed = MixedLinker()
+        parts[:0] = [Segment("5′ linker DNA", mixed.dna), Segment("5′ linker RNA", mixed.rna)]
+    sc.strand("selected RNA", parts, mod5="" if five_ligated else "phosphate",
+              mod3="NH2" if three_ligated else "OH", label="representative selected RNA")
+    if three_ligated:
+        sc.junction("selected RNA", "RNA fragment", "3′ DNA linker")
+    if five_ligated:
+        sc.junction("selected RNA", "5′ linker RNA", "RNA fragment")
+    return sc
+
+
+def named_ligation(*, to_five_prime=False):
+    substrate = edited_rna(three_ligated=to_five_prime)
+    substrate.ligation_end("selected RNA", "RNA fragment", kind="single-strand",
+                          polarity="5-prime" if to_five_prime else "3-prime", owner="substrate")
+    if to_five_prime:
+        donor = MixedLinker().scene()
+        donor.ligation_end("five_linker", "RNA", kind="single-strand", polarity="3-prime")
+        statement = "The source mixed linker supplies the terminal RNA 3′ hydroxyl. The prepared target supplies the 5′ phosphate."
+    else:
+        donor = oligo_scene("three linker", THREE_LINKER, mod5="rApp", mod3="NH2")
+        donor.ligation_end("three linker", "three linker", kind="single-strand", polarity="5-prime")
+        statement = "The target RNA 3′ hydroxyl joins the preadenylated DNA linker. The linker retains its 3′ amino block."
+    return AdapterLigationGeometry.known("single-strand", substrate, donor, statement=statement)
+
+def probe_capture_scene():
+    sc = edited_rna(three_ligated=True, five_ligated=True)
+    mixed = MixedLinker()
+    probe = mixed.capture_probe()
+    sc.anneal("capture probe", [
+        Segment("complement of linker RNA", probe[:-len(mixed.dna)]),
+        Segment("complement of linker DNA", probe[-len(mixed.dna):]),
+    ], to="selected RNA", pair=("complement of linker DNA", "5′ linker DNA"),
+       label="source capture probe", mod3="Biotin-TEG")
+    return sc
 
 def reverse_primer():
     sc=Scene();sc.strand('corrected_reverse',[Segment('p7',P7),Segment('sampleindex','N'*6,placeholder=True,feature=feature('modseq.sample_index','sample_index','unknown')),Segment('correctedarm',CORRECTED_REVERSE_ARM)],label='corrected2019 reversePCR family; study index unassigned');return sc
@@ -106,29 +149,29 @@ def graph_for_control(control='dms'):
     supplement=g.input('end_supplement','Actual12.5uLwater and2uL10xPNKbuffer additions; stock packaging unassigned',K.MOLECULAR)
     x=op(g,'phosphorylate',x,'SourceT4PNK/ATP1mM37°C1h5primephosphorylation',S.PHOSPHORYLATION,catalyst=True,reagent='Actual second15U T4PNK dose; first enzyme remains in preparation',additional=((atp,R.STRUCTURAL),(supplement,R.STRUCTURAL)))
     x=clean(g,'end_cleanup',x,'SourceZymoRNAclean column')
-    a=g.input('three_adapter','Source universalmiRNA linker5-rAppCTGTAGGCACCATCAAT-NH2-3; NH2block not an extra nucleotide',K.ADAPTER,state=oligo_scene('three_adapter','CTGTAGGCACCATCAAT',mod5='rApp',mod3='NH2'))
+    a=g.input('three_adapter','Source universalmiRNA linker5-rAppCTGTAGGCACCATCAAT-NH2-3; NH2block not an extra nucleotide',K.ADAPTER,state=oligo_scene('three_adapter',THREE_LINKER,mod5='rApp',mod3='NH2'))
     heat=g.input('lig3_heat','Source RNA+3prime linker80C2min thenice',K.CONDITION)
     warmed=g.product('lig3_heated_rna','Same source RNA preparation after copresent linker heating',K.MOLECULAR)
     heated_adapter=g.product('lig3_heated_adapter','Same copresent3prime linker after heating; not a fresh addition',K.ADAPTER,state=a.state)
     g.react('lig3_coheat','Source heats RNA and3prime linker together',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,heated_adapter))
-    cat=g.input('rnl2','SourceT4RNAligase2truncated16°Covernight',K.CATALYST);y=g.product('lig3_mix','3prime-adapter-ligated RNA plus unligated RNA/adapter/enzyme remnants',K.MOLECULAR)
-    g.react('lig3','Source3prime adapterligation after80°C2min/ice',S.LIGATION,((warmed,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=unknown_ligation('Source3prime adenylated17base/NH2adapter; populationend/junction geometry unassembled.'))
-    x=clean(g,'lig3_clean',y,'SourceZymo>200ntprotocol')
+    cat=g.input('rnl2','SourceT4RNAligase2truncated16°Covernight',K.CATALYST);y=g.product('lig3_mix','3prime-adapter-ligated RNA plus unligated RNA/adapter/enzyme remnants',K.MOLECULAR,state=edited_rna(three_ligated=True))
+    g.react('lig3','Source3prime adapterligation after80°C2min/ice',S.LIGATION,((warmed,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation())
+    x=clean(g,'lig3_clean',y,'SourceZymo>200ntprotocol',drawing=y.state)
     a=g.input('five_adapter','Source mixed-sugar5primeEndAcceptor17.93R',K.ADAPTER,state=MixedLinker().scene(),chemical_state=MixedLinker())
     heat=g.input('lig5_heat','Source5prime linker alone70C2min thenice, before RNA addition',K.CONDITION)
     heated_adapter=g.product('lig5_heated_adapter','Same source mixed-sugar linker after separate heating',K.ADAPTER,state=a.state,chemical_state=a.chemical_state)
     g.react('lig5_linker_heat','Source heats5prime linker separately',S.THERMAL_TREATMENT,((a,R.TEMPLATE),(heat,R.CONDITION)),(heated_adapter,))
-    cat=g.input('rnl1','SourceT4RNAligase1/QuickLigasebuffer22°Covernight',K.CATALYST);y=g.product('lig5_mix','5prime-linkered RNA population plus unligated material and source reaction remnants',K.MOLECULAR)
-    g.react('lig5','Source5prime linkerligation afterlinker70°C2min/ice',S.LIGATION,((x,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=unknown_ligation('Source source-known mixedDNA/RNA5linker; complete ligatingends not assembled from predecessor.'))
-    x=clean(g,'lig5_clean',y,'SourceZymo>200ntprotocol')
+    cat=g.input('rnl1','SourceT4RNAligase1/QuickLigasebuffer22°Covernight',K.CATALYST);y=g.product('lig5_mix','5prime-linkered RNA population plus unligated material and source reaction remnants',K.MOLECULAR,state=edited_rna(three_ligated=True,five_ligated=True))
+    g.react('lig5','Source5prime linkerligation afterlinker70°C2min/ice',S.LIGATION,((x,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation(to_five_prime=True))
+    x=clean(g,'lig5_clean',y,'SourceZymo>200ntprotocol',drawing=y.state)
     probe=g.input('rna_capture_probe','Source5-TTTCAGGTGCCTACGAT-3-BiotinTEG',K.OLIGO,state=oligo_scene('rna_probe',MixedLinker().capture_probe(),mod3='Biotin-TEG'))
     anneal=g.input('rna_probe_conditions','Source RNA+0.67uMprobe90C90sec in1.3xSSC then37C→RT3C/min',K.CONDITION)
-    hybrid=g.product('rna_probe_mixture','Source RNA/probe annealing mixture, with unbound/nonspecific classes unassigned',K.MOLECULAR)
+    hybrid=g.product('rna_probe_mixture','Source RNA/probe annealing mixture, with unbound/nonspecific classes unassigned',K.MOLECULAR,state=probe_capture_scene())
     g.react('rna_probe_anneal','Source copresent RNA/probe denaturation and cooling',S.HYBRIDIZATION,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(anneal,R.CONDITION)),(hybrid,))
     bead=g.input('capture_beads','Source streptavidinMyOneC1beads',K.SELECTION)
-    bound=g.product('rna_bound','5linker-enriched RNA/bead/probe population, not perfectspecificity',K.MOLECULAR);unbound=g.product('rna_unbound','Separatedcaptureflowthrough; exact composition/fateunassembled',K.MOLECULAR)
+    bound=g.product('rna_bound','5linker-enriched RNA/bead/probe population, not perfectspecificity',K.MOLECULAR,state=hybrid.state);unbound=g.product('rna_unbound','Separatedcaptureflowthrough; exact composition/fateunassembled',K.MOLECULAR)
     g.react('rna_capture','Source streptavidin capture of actual RNA/probe mixture',S.AFFINITY_CAPTURE,((hybrid,R.TEMPLATE),(bead,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Actual removed capturefraction, no downstreamfate inferred.'))
-    x=g.product('rna_eluted','Source80°C2minTEmagnet-recovered RNA-supernatant',K.MOLECULAR);beads=g.product('elution_beads','Separatedbead/probe/retainedRNAcompanion, dispositionunassembled',K.MOLECULAR)
+    x=g.product('rna_eluted','Source80°C2minTEmagnet-recovered RNA-supernatant',K.MOLECULAR,state=edited_rna(three_ligated=True,five_ligated=True));beads=g.product('elution_beads','Separatedbead/probe/retainedRNAcompanion, dispositionunassembled',K.MOLECULAR)
     condition=g.input('elution','SourceTE/80°C2min/immediatemagnet',K.CONDITION);g.react('rna_elute','Source thermalRNAelution and magnetseparation',S.CLEANUP,((bound,R.TEMPLATE),(condition,R.CONDITION)),(x,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'No perfect release or beadfate inferred.'))
     p=g.input('rt_primer','Source5phosphateDNAprimer withtwoC18nodes; specificBrar2012component cited',K.OLIGO,state=rt_primer().scene(),chemical_state=rt_primer());rt=g.input('ssii','SourceSuperScriptII50°C',K.CATALYST)
     mix=RTMixture(rt_primer().extend());y=g.product('rt_mix','Actual RTmixture retaining RNA and spacer-containing cDNA class',K.MOLECULAR,state=mix.scene(),chemical_state=mix)

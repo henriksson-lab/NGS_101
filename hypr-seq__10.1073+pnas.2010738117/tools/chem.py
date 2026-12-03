@@ -17,7 +17,7 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -47,6 +47,59 @@ READ1='GACACATGGGCGGAGCTTTGCTAACGGTCGAG'
 INDEX1='GCTGGTGCAACATCCGTAAGCCTGGTGCCAAC'
 INDEX2='CTCGACCGTTAGCAAAGCTCCGCCCATGTGTC'
 INDEXING_NOTICE='Published sequencing paragraph says Index1=8/Index2=12, but custom bead has12J positions and computational demultiplexing calls Index1 bead barcode and Index2 well/sample barcode. ActualSI FigS2 andDatasetS3 unresolved. Keep both printed statements; no silently repaired mask.'
+
+
+def reporter_initiator_parts():
+    return [Segment('5′ initiator', INIT5), Segment('5′ spacer', 'AA'),
+            Segment('target-specific probe arm', 'N' * 25, placeholder=True),
+            Segment('10-nt event UMI', 'N' * 10, placeholder=True,
+                    feature=feature('hypr_umi', 'umi', 'random')),
+            Segment('primer binding site', PBS)]
+
+
+def reporter_ligation_geometry():
+    upstream = revcomp(INIT3) + revcomp(INIT5)
+    if not B1H1.startswith(upstream):
+        raise ValueError('Both HyPR initiators must occupy adjacent upstream B1H1 sites')
+    downstream = B1H1[len(upstream):]
+    footprint = max(n for n in range(1, len(READOUT) + 1)
+                    if downstream.startswith(revcomp(READOUT[-n:])))
+    scene = Scene()
+    scene.strand('B1H1', [Segment('3′ initiator site', revcomp(INIT3), inferred=True),
+                          Segment('5′ initiator site', revcomp(INIT5), inferred=True),
+                          Segment('readout site', downstream[:footprint], inferred=True),
+                          Segment('remaining B1H1 sequence', downstream[footprint:])],
+                 label='INFERRED — regional opened B1H1 scaffold')
+    scene.anneal('3′ probe', [Segment('3′ homology arm', 'N' * 25, placeholder=True),
+                             Segment('3′ spacer', 'TA'), Segment('3′ initiator', INIT3)],
+                 to='B1H1', pair=('3′ initiator', '3′ initiator site'),
+                 unpaired=('3′ homology arm', '3′ spacer'), label='3′ initiator probe')
+    five = reporter_initiator_parts()
+    scene.anneal('5′ probe', five, to='B1H1', pair=('5′ initiator', '5′ initiator site'),
+                 unpaired=tuple(part.name for part in five[1:]), label='5′ initiator probe', mod5='P')
+    scene.anneal('readout', [Segment('readout 5′ tail', READOUT[:-footprint]),
+                             Segment('readout 3′ arm', READOUT[-footprint:])], to='B1H1',
+                 pair=('readout 3′ arm', 'readout site'), unpaired=('readout 5′ tail',),
+                 label='readout oligo', mod3='OH')
+    if scene.strands['5′ probe'].span('5′ initiator')[1] != scene.strands['readout'].span('readout 3′ arm')[0]:
+        raise ValueError('HyPR reporter ends must meet at one ligatable nick')
+    scene.ligation_end('5′ probe', '5′ initiator', kind='splinted', polarity='5-prime',
+                       owner='substrate', text='initiator 5′ phosphate')
+    scene.ligation_end('readout', 'readout 3′ arm', kind='splinted', polarity='3-prime',
+                       text='readout 3′ hydroxyl meets the initiator at the nick')
+    return AdapterLigationGeometry.known('splinted', scene,
+        statement='The PNAS Methods print B1H1 and both ligating oligos. Their complementary spans place '
+                  'the readout 3′ hydroxyl beside the initiator’s 5′ phosphate. The target-specific homologies are symbolic.')
+
+
+def ligated_reporter():
+    scene = Scene()
+    scene.strand('reporter', [Segment('readout', READOUT), *reporter_initiator_parts()],
+                 label='DNA reporter after nick sealing')
+    scene.junction('reporter', 'readout', '5′ initiator', 'T4 DNA ligase joins the DNA reporter')
+    scene.strand('associated species', [Segment('RNA, companion probes and free reagents',
+                 '[source RNA and companion probes in the preparation]', placeholder=True)])
+    return scene
 @dataclass(frozen=True)
 class SelectedProbePair:
  target_reference:str
@@ -62,8 +115,8 @@ class SelectedProbePair:
 def bead_stock():
  s=Scene();s.strand('source custom68mer bead oligo',[Segment('source P7',P7),Segment('12position bead identifier','N'*12,placeholder=True,feature=feature('hypr_bead_barcode','cell_barcode','unknown',note='Source writes12Js; multiple bead barcodes may be coencapsulated and merged computationally.')),Segment('source bead primer tail',BEAD_SUFFIX)],mod5='bead-linker-PC-linker');return s
 
-def hybrid(g,key,x,name,state,label):
- pr=g.input(key+'_probe',name,K.OLIGO,state=state);y=g.product(key+'_product','Source target/probe complexes plus unbound/free reagent and all biological companion classes',K.MOLECULAR);g.react(key,label,S.HYBRIDIZATION,((x,R.TEMPLATE),(pr,R.STRUCTURAL)),(y,));return y
+def hybrid(g,key,x,name,state,label,product_state=None):
+ pr=g.input(key+'_probe',name,K.OLIGO,state=state);y=g.product(key+'_product','Source target/probe complexes plus unbound/free reagent and all biological companion classes',K.MOLECULAR,state=product_state);g.react(key,label,S.HYBRIDIZATION,((x,R.TEMPLATE),(pr,R.STRUCTURAL)),(y,));return y
 
 def protocol_graph():
  g=ProtocolGraph('HyPR-seq — source reporter ligation and droplet readout',authority=SOURCE,representation='published_instance')
@@ -77,9 +130,16 @@ def protocol_graph():
  x=cleanup(g,'probe_washes',x,'Source4x500ulhybridizationbuffer washes10min37C;500ul5xSSCT equilibration5minRT')
  x=hybrid(g,'b1h1',x,'Source MolecularInstrumentsB1H1 hairpin; separate95C90s then30minRT stock cooling',oligo_scene('B1H1',B1H1),'Source200ul75nM cooledB1H1,37C1h')
  x=cleanup(g,'b1h1_wash',x,'Source2x200ul5xSSCT washes after first hairpin; no HCR-chain primer default')
- x=hybrid(g,'readout',x,'Source adaptedB1H2 readout oligo, separately snapcooled95C90s→30minRT',oligo_scene('readout',READOUT),'Source200ul75nM cooledreadout37C1h')
+ geometry=reporter_ligation_geometry()
+ x=hybrid(g,'readout',x,'Source adapted B1H2 readout oligo, separately cooled at 95 °C for 90 s, then 30 min at room temperature',
+          oligo_scene('readout',READOUT),'INFERRED — position the readout at the B1H1 nick (200 µl, 75 nM; 37 °C, 1 h)',
+          product_state=geometry.scenes[0])
  x=cleanup(g,'readout_wash',x,'Source3x500ul5xSSCT wash and200ul1xT4ligasebuffer equilibration')
- x=op(g,'ligate_reporter',x,'Source200ul1xT4ligasebuffer/1:100T4DNAligase,1hRT; readout already in input complex, no second invented addition',S.NICK_SEALING,'Source T4 DNA ligase; complete source hairpin/splint/junction geometry unassembled')
+ ligase=g.input('reporter_ligase','T4 DNA ligase, 1:100 in 200 µl 1× ligase buffer; 1 h at room temperature',K.CATALYST)
+ reporter=g.product('ligate_reporter_product','Covalently ligated single-stranded DNA reporter',K.MOLECULAR,state=ligated_reporter())
+ g.react('ligate_reporter','Ligate the readout 3′ end to the phosphorylated 5′ initiator',S.NICK_SEALING,
+         ((x,R.TEMPLATE),(ligase,R.CATALYST)),(reporter,),geometry=geometry)
+ x=reporter
  x=cleanup(g,'ligated_cell_wash',x,'Source3x500ulPBST washes and20um filtration; retained cells carry ligatedDNA reporters, actualcellloss not predicted')
  x=assay(g,'count_cells',x,'Separate source hemocytometer/single-cell-suspension check allocation')
  used,rest=split(g,'cell_allocation',x,('Source2000cells for25ul emulsionPCR premix','Unused source ligated-cell stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No implicit whole-cell-stock consumption.'))
@@ -102,6 +162,15 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph();p=SelectedProbePair('ACGT'*13);five,three=p.probes();c('Caller-selected reference defaults inferred',p.inferred,True);c('Selected 5prime probe uses downstream target25',five.strands['selected 5prime initiator'].segs[2].top,revcomp(p.target_reference[27:]));c('Cell and PCR stock remainders retained',all(k in g.terminals for k in ('cell_allocation_1','cartridge_load_1')),True);c('PCR mixture does not duplicate external primer additions',g.steps['droplet_uv_pcr'].inputs[0].material,'cartridge_load_0');c('Gel is separate QC, not invented preparative selection','gel_qc_1' in g.terminals,True);c('Exact index/read layout remains unassembled',bool(g.publication_problems()),True)
+ geometry=g.steps['ligate_reporter'].geometry
+ c('B1H1 primer-binding register at the two ligating ends',
+   [part.top for part in geometry.scenes[0].strands['B1H1'].segs[:3]],
+   [revcomp(INIT3),revcomp(INIT5),revcomp(READOUT[-15:])])
+ c('Ligase substrate retains the annealed nick through the wash',
+   g.materials['readout_wash_kept'].state is geometry.scenes[0],True)
+ reporter=g.materials['ligate_reporter_product'].state.strands['reporter'].segs
+ c('Reporter starts with readout joined to the phosphorylated initiator sequence',
+   [part.top for part in reporter[:2]],[READOUT,INIT5])
  src=Source(sources_root()/'hypr-seq__10.1073+pnas.2010738117'/'pnas.2010738117_PMC7776864.xml.txt','Publishedmainwholehairpin/readout/customsequencingprimers')
  if have(c,src,label='Locallycachedpublishedmain'):
   t=''.join(src.path.read_text().replace('\u200b','').split());c('Whole source B1H1/readout/readprimers verified',all(x in t for x in (B1H1,READOUT,READ1,INDEX1,INDEX2)),True)

@@ -42,14 +42,14 @@
       "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
     },
     {
-      "locator": "Potential same-method later companion10.1261/rna.063172.117 /PMC5733575; not read/fetched or assumed2017version equivalent",
-      "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
+      "locator": "https://doi.org/10.1261/rna.063172.117",
+      "scope": "Later companion library methods inspected; earlier K562 route applicability unestablished. Kit reference inspected only for later chemistry scope."
     }
   ],
   "open_questions": [
     "Original chemical adduct/end/strand/full-library geometry and source-linked procedure/readout remain unassembled; no missing-information claim."
   ],
-  "conclusion": "Identity-only/source-blocked, not chemistry-collected. No acquired chemical original, no molecular protocol graph; abstract/index overview not promoted to a complete preparation. Notes status only; no finished schematic or accepted absence claim.",
+  "conclusion": "Defining 2017 preparation remains source-blocked and notes-only. Later companion and conditional kit precursor checked separately; no complete 2017 molecular graph or accepted absence.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-11",
@@ -65,6 +65,19 @@
       ],
       "oligo_scraper": "Mandatory actual-bundle scan; selected original contexts inspected. Proximity/CAP large-file skips explicit; empty CeFra/TRIBE hits do not establish absence.",
       "verification": "18localbehaviorchecks pass across3chemistrymodels, sourceguard0checked0failed6unassembledinputs, chemistry46unresolved0contradictory. CeFra has no graph/tests and is not chemistry-collected."
+    },
+    {
+      "round": "molecular-audit-460",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Ordinary human CeFra-seq RNA library identity and possible kit precursor; no transfer between publications without evidence.",
+      "documents": 2,
+      "locations": "Lefebvre et al. defining publisher indexed preview only, K562 RiboZero and HiSeq 2000; Benoit Bouvrette et al. 2018 published PDF PMC5733575 p. 111, Library generation and RNA sequencing and Data Deposition; Illumina TruSeq Stranded mRNA reference guide 1000000040498 v00 (Oct 2017) pp. 2\u20133, Figs. 3\u20136.",
+      "findings": "The later HepG2 study identifies TruSeq Stranded mRNA after external enrichment; the versioned guide supports the conditional dUTP-marked duplex and dA/dT cohesive ends. The limited defining publisher preview identifies depletion and sequencing but no usable downstream library kit identity. No chemistry was carried over to the K562 route.",
+      "deferred": [
+        "2017 defining full-text library methods and its relevant procedural references after access.",
+        "Actual 2017 kit version, adapter variant, read/index cycle layout and exact molecular precursor. No public sequencing reads sampled."
+      ]
     }
   ]
 }

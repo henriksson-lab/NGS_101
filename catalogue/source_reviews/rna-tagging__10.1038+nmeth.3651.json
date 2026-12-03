@@ -40,7 +40,7 @@
       "pass_1": {
         "reviewer": "rna_round12_reader",
         "date": "2026-10-29",
-        "locations": "Identity/header, overview35\u201353; Methods119\u2013181; source processing187/191; separate comparisonRNAseq235\u2013241 excluded from active library",
+        "locations": "Identity/header, overview35–53; Methods119–181; source processing187/191; separate comparisonRNAseq235–241 excluded from active library",
         "finding": "Source-qualified positive chemistry/identity reading; scope and version limitations in note. No source-absence conclusion."
       },
       "pass_2": null,
@@ -56,7 +56,7 @@
       "pass_1": {
         "reviewer": "rna_round12_reader",
         "date": "2026-10-29",
-        "locations": "Figure1\u20132 captions identifying targeted assay versus synthetic U-tag standards; graphical oligos not transcribed from caption",
+        "locations": "Figure1–2 captions identifying targeted assay versus synthetic U-tag standards; graphical oligos not transcribed from caption",
         "finding": "Source-qualified positive chemistry/identity reading; scope and version limitations in note. No source-absence conclusion."
       },
       "pass_2": null,
@@ -90,7 +90,7 @@
     "pass_1": {
       "reviewer": "rna_round12_reader",
       "date": "2026-10-29",
-      "locations": "Identity/header, overview35\u201353; Methods119\u2013181; source processing187/191; separate comparisonRNAseq235\u2013241 excluded from active library; Figure1\u20132 captions identifying targeted assay versus synthetic U-tag standards; graphical oligos not transcribed from caption; Figure1E data-table identity/header and U-tag calibration summary only; not an oligo or library recipe",
+      "locations": "Identity/header, overview35–53; Methods119–181; source processing187/191; separate comparisonRNAseq235–241 excluded from active library; Figure1–2 captions identifying targeted assay versus synthetic U-tag standards; graphical oligos not transcribed from caption; Figure1E data-table identity/header and U-tag calibration summary only; not an oligo or library recipe",
       "finding": "Capped source pass; actual directly linked pending originals enumerated. No recursive linked-source reading or independent absence audit."
     },
     "pass_2": null
@@ -106,7 +106,7 @@
       "scope": "Remaining actual published supplementary originals not completed in interrupted retrieval; no substituted whole-version equivalence"
     },
     {
-      "locator": "Methods119\u2013181 named GeneJetRNA/PCR, Dynabeads mRNA, yeast RiboZeroGold, RNA CleanXP manuals and source reference23 G-tailing method",
+      "locator": "Methods119–181 named GeneJetRNA/PCR, Dynabeads mRNA, yeast RiboZeroGold, RNA CleanXP manuals and source reference23 G-tailing method",
       "scope": "Historical editions/procedure details unreviewed at cap; no asserted kit mechanism/remnant discard"
     }
   ],
@@ -121,12 +121,12 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Defining article and chemical SI first; max10min/3originals, no recursive chase.",
-      "locations": "Identity/header, overview35\u201353; Methods119\u2013181; source processing187/191; separate comparisonRNAseq235\u2013241 excluded from active library; Figure1\u20132 captions identifying targeted assay versus synthetic U-tag standards; graphical oligos not transcribed from caption; Figure1E data-table identity/header and U-tag calibration summary only; not an oligo or library recipe",
+      "locations": "Identity/header, overview35–53; Methods119–181; source processing187/191; separate comparisonRNAseq235–241 excluded from active library; Figure1–2 captions identifying targeted assay versus synthetic U-tag standards; graphical oligos not transcribed from caption; Figure1E data-table identity/header and U-tag calibration summary only; not an oligo or library recipe",
       "findings": "Physical RNA/modified residues versus complementary DNA/readout kept distinct; source-known operations reach acquisition with unresolved geometry. Independent implementation review correction: selected U-select product retains primer-derived C9/AAA and copies upstreamRNA only, never reverse-transcribes the primer-covered G/I/U tail.",
       "deferred": [
         "https://www.nature.com/articles/nmeth.3651",
         "https://doi.org/10.1038/nmeth.3651",
-        "Methods119\u2013181 named GeneJetRNA/PCR, Dynabeads mRNA, yeast RiboZeroGold, RNA CleanXP manuals and source reference23 G-tailing method"
+        "Methods119–181 named GeneJetRNA/PCR, Dynabeads mRNA, yeast RiboZeroGold, RNA CleanXP manuals and source reference23 G-tailing method"
       ],
       "oligo_scraper": "Mandatory actual-bundle scraper; original pointer contexts inspected. STAMP five large skipped files are unreviewed; no absence conclusion.",
       "verification": "27 local behavior/source-transcription checks pass across3models (RNA Tagging8,LASER11,STAMP8); sourceguard5checked0failed0bundlesskipped3inputswithoutexactstates3graphs; chemistry35unresolved0contradictory. Notes-only, no preview or full endpoint/source/readout promotion."
@@ -137,14 +137,27 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Associated AM PMC4707952 only; no final-VOR equivalence, published-workbook result or synthetic-library recipe transfer.",
-      "locations": "Identity1\u20133; G/Itailing131\u2013133; U-selectRT135\u2013137; distincttargetedassays139\u2013145; transcriptome-wide151\u2013177.",
-      "findings": "Source~9 PCR array now independent illustrative5uLtemplate allocations\u2192separatePCRs\u2192pool, not onePCR relabelledpool. ActualGoTaqGreen componentviews shareonephysicalaliquot. SourcePAPinitial/second doses andGTP/ITP/RT/secondstrand nucleotides explicit. IntracellularPUP2 notnewfreedose. Original pending/source/fullgeometry obligations retained.",
+      "locations": "Identity1–3; G/Itailing131–133; U-selectRT135–137; distincttargetedassays139–145; transcriptome-wide151–177.",
+      "findings": "Source~9 PCR array now independent illustrative5uLtemplate allocations→separatePCRs→pool, not onePCR relabelledpool. ActualGoTaqGreen componentviews shareonephysicalaliquot. SourcePAPinitial/second doses andGTP/ITP/RT/secondstrand nucleotides explicit. IntracellularPUP2 notnewfreedose. Original pending/source/fullgeometry obligations retained.",
       "deferred": [
         "Final-VOR procedure/primer-to-trimming applicability and historical kit/predecessor originals.",
         "Actualexperiment-specific PCRcount/index, remaining input/control allocations and whole end/primer/read geometry."
       ],
       "oligo_scraper": "/tmp/unlinked20-rnatag-scraper.log completed26hits/2files; actual sourceprimer contexts read. No absence inference.",
       "verification": "11focusedPASS including independentpoolparents, allocationcapacity and nozero-volume stock; final private render/pairing and combined schema/chemistry checks follow. Initial extraction-condition and premature-terminal constructor failures corrected; no weakened invariants."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-460",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Associated manuscript ordinary library preparation after selective RT.",
+      "locations": "PMC4707952 Methods lines 137 and 159–167; oligo scraper run on cached bundle.",
+      "findings": "The representative Klenow copy pairs to U-select-derived DNA and retains its primer tail. The printed common indexed-primer 3-prime footprint pairs to the copied U-select tract. Each allocation and its PCR geometry consume the same cleaned precursor class.",
+      "deferred": [
+        "Exact randomer register, index member, complete later PCR and published version applicability."
+      ],
+      "verification": "Eleven source/graph checks, two allocation assertions, private panel render and pairing lint passed."
     }
   ]
 }

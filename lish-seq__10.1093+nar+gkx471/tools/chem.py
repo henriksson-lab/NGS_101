@@ -17,13 +17,13 @@ CUSTOM_I5='GAGTGAACGACAGCTCCAGATCGGAAAGAGTGT'
 I7_SP=INDEX1_PRIMER
 P5_ORDERING=P5+'B'*8+CUSTOM_R1
 P7_ORDERING=P7+'B'*8+TRUSEQ_READ2
-AUTHORITY='PublishedPMC5737328Methods76–112; publishedSI AdditionalFig4p6/TableS1p7 hRPS19_2 andTableS3p11. Two originals only.'
+AUTHORITY='PublishedPMC5737328Methods76–112; publishedSI AdditionalFig4p6/TableS1p7 hRPS19_2 andTableS3p11.'
 
 def left_scene():
-    s=Scene();s.strand('diribo',[Segment('OR handle',OR),Segment('target DNA',LEFT_TARGET_DNA),Segment('terminal RNA2','UA')],mod3='OH; terminal two residues RNA, not DNA');return s
+    s=Scene();s.strand('diribo',[Segment('OR handle',OR),Segment('diribo target DNA',LEFT_TARGET_DNA),Segment('terminal RNA2','UA')],mod3='OH; terminal two residues RNA, not DNA');return s
 
 def right_scene():
-    s=Scene();s.strand('phospho',[Segment('target DNA',RIGHT_TARGET),Segment('OF same-sense tail',OF)],mod5='P',mod3='OH');return s
+    s=Scene();s.strand('phospho',[Segment('phospho target DNA',RIGHT_TARGET),Segment('OF same-sense tail',OF)],mod5='P',mod3='OH');return s
 
 def source_primer(seq):
     s=Scene()
@@ -40,18 +40,49 @@ def reporter_class():
     # Expected sealed subclass, not the complete ligation mixture or a DNA sequence.
     return dict(source_orderings=(LEFT_ORDERING,RIGHT_ORDERING),five_prime_to_three_prime_parts=(OR,LEFT_TARGET_DNA,'rUrA',RIGHT_TARGET,OF),junction='left terminal RNA-A 3OH to right DNA-G 5P',internal_RNA_residues=2,ends=('unassigned left5prime','right3OH'),scope='Source intended hRPS19_2 ligated class; unreacted/off-target probes remain until actual separation')
 
+def reporter_on_rna(*, sealed: bool) -> Scene:
+    """Track only the intended hRPS19_2 nick from Fig. 1 and Table S1."""
+    left = list(left_scene().strands["diribo"].segs)
+    right = list(right_scene().strands["phospho"].segs)
+    left_arm = "".join(part.top for part in left[1:])
+    right_arm = right[0].top
+    scene = Scene()
+    scene.strand("rna", [
+        Segment("phospho-probe binding site", revcomp(right_arm).replace("T", "U"), inferred=True),
+        Segment("diribo-probe binding site", revcomp(left_arm).replace("T", "U"), inferred=True),
+    ], label="reconstructed hRPS19_2 target RNA interval", rev=True)
+    if sealed:
+        scene.anneal("reporter", left + right, to="rna",
+                     pair=(left[1].name, "diribo-probe binding site"),
+                     label="sealed reporter with two internal RNA residues", above=True,
+                     mod3="OH", unpaired=(left[0].name, right[1].name))
+        scene.junction("reporter", left[-1].name, right[0].name, "Rnl2 joins RNA-A to DNA-G")
+    else:
+        scene.anneal("diribo", left, to="rna",
+                     pair=(left[1].name, "diribo-probe binding site"),
+                     label="3′-diribo probe", mod3="OH", above=True,
+                     unpaired=(left[0].name,))
+        scene.anneal("phospho", right, to="rna",
+                     pair=(right[0].name, "phospho-probe binding site"),
+                     label="5′-phospho probe", mod5="P", mod3="OH", above=True,
+                     unpaired=(right[1].name,))
+        scene.footer("RNA-A 3′OH abuts DNA-G 5′P at the nick", "diribo", left[-1].name)
+    scene.rows()
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('LISH published Plus-slide Illumina branch',authority=AUTHORITY,representation='published_instance')
     x=g.input('tissue','Source10umFFPE tissue section onPlus slide; >=48h formalin before embedding, actual RNA population unassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(g.input(k,label,kind,**kw),role)
-    def op(k,label,kind,inputs=(),product='Source mixture with incomplete/off-target/unreacted classes; occupancy/yield/carryover unassigned',**kw):
+    def op(k,label,kind,inputs=(),product='Source mixture with incomplete/off-target/unreacted classes; occupancy/yield/carryover unassigned',state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR)
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
-    def wash(k,label,inputs=()):
+    def wash(k,label,inputs=(),*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Source retained physical fraction, not assumed pure desired molecules',K.MOLECULAR);w=g.product(k+'_waste','Actual removed wash/workup fraction',K.WASTE)
+        y=g.product(k+'_kept','Source retained physical fraction, not assumed pure desired molecules',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actual removed wash/workup fraction',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_buffer',label))+tuple(inputs),(y,w));g.discard(w,'Physical separation only; exact free/retained classes and recovery unassigned');x=y
     def split(k,label,selected,remainder):
         nonlocal x
@@ -68,10 +99,11 @@ def protocol_graph():
     wash('deparaffinize','SourceTrilogy95C2x30min,4water rinses,3x10minPBS/.1percentTriton,2x5min2xSSC/20percentformamide/.1percentTween')
     left=g.input('diribo_probe','ActualhRPS19_2 3primeDiribo '+LEFT_ORDERING,K.OLIGO,state=left_scene(),chemical_state={'source_ordering':LEFT_ORDERING,'sugar_map':'DNA until terminal two RNA residues','known_end':'3OH'})
     right=g.input('phospho_probe','ActualhRPS19_2 5primePhospho '+RIGHT_ORDERING,K.OLIGO,state=right_scene(),chemical_state={'source_ordering':RIGHT_ORDERING,'sugar':'DNA','five_prime':'P','three_prime':'OH'})
-    op('hybridize','Source250ulhybridizationmix5pMeachprobe60C30min then45C2h',S.HYBRIDIZATION,((left,R.STRUCTURAL),(right,R.STRUCTURAL),inp('other_probe_panel','Actualother members ofequimolarmultiplexpanel; completewhole inventory unassembled',K.OLIGO,R.STRUCTURAL),inp('hyb_carrier','Source1mgmlE.colitRNA carrier inhybridizationmix',K.MOLECULAR,R.STRUCTURAL),inp('hyb_conditions','Source2xSSC/20percentformamide/.2mgmlBSA/2mMvanadyl/.1gml dextransulfate')))
-    wash('posthyb','Source45C2xSSC/2mMvanadyl/1mgmltRNA,then37CRnl2buffer', (inp('wash_carrier','Actual1mgmlE.colitRNA suppliedinposthybridizationwash',K.MOLECULAR,R.STRUCTURAL),inp('rnl_buffer_atp','Actual1mMATPcomponentofRnl2bufferwash',K.MOLECULAR,R.STRUCTURAL)))
-    op('rnl2','Source200ulRnl2reaction1.5Uul,37C2h; RNA-templated nick sealing',S.MAGIC,(inp('rnl2_enzyme','SourceQiagenRnl2',K.CATALYST,R.CATALYST),inp('ligation_atp','Source1mMATP inactual freshligationreactionmix',K.MOLECULAR,R.STRUCTURAL),inp('ligation_conditions','Source50mMTris/10mMMg/5mMDTT')),
-       reason='Source RNA-templated ligation positive; full occupied template/probe/panel geometry unassembled, not unavailable sequence claim.',product='LISH chimeric reporter classes retain two internal RNA residues; free probes/misligation/RNA/tRNA remain. Expected selected sealed class specified separately.')
+    nicked = reporter_on_rna(sealed=False)
+    op('hybridize','INFERRED target interval — hybridize adjacent probes to fixed RNA',S.HYBRIDIZATION,((left,R.STRUCTURAL),(right,R.STRUCTURAL),inp('other_probe_panel','Actualother members ofequimolarmultiplexpanel; completewhole inventory unassembled',K.OLIGO,R.STRUCTURAL),inp('hyb_carrier','Source1mgmlE.colitRNA carrier inhybridizationmix',K.MOLECULAR,R.STRUCTURAL),inp('hyb_conditions','Source 250 µL hybridization mix with 5 pM of each probe, 60 °C 30 min then 45 °C 2 h; 2× SSC, 20% formamide, 0.2 mg/mL BSA, 2 mM vanadyl and 0.1 g/mL dextran sulfate')), state=nicked)
+    wash('posthyb','Source45C2xSSC/2mMvanadyl/1mgmltRNA,then37CRnl2buffer', (inp('wash_carrier','Actual1mgmlE.colitRNA suppliedinposthybridizationwash',K.MOLECULAR,R.STRUCTURAL),inp('rnl_buffer_atp','Actual1mMATPcomponentofRnl2bufferwash',K.MOLECULAR,R.STRUCTURAL)), state=nicked)
+    op('rnl2','INFERRED target interval — Rnl2 seals the RNA-templated nick',S.NICK_SEALING,(inp('rnl2_enzyme','SourceQiagenRnl2',K.CATALYST,R.CATALYST),inp('ligation_atp','Source1mMATP inactual freshligationreactionmix',K.MOLECULAR,R.STRUCTURAL),inp('ligation_conditions','Source 200 µL Rnl2 at 1.5 U/µL, 37 °C 2 h; 50 mM Tris, 10 mM Mg and 5 mM DTT')),
+       state=reporter_on_rna(sealed=True),product='LISH chimeric reporter classes retain two internal RNA residues; free probes/misligation/RNA/tRNA remain. Expected selected sealed class specified separately.')
     wash('postligation','Sourceaspirate200ulreactionmix thenroomtemp2xSSCwash')
     op('rnaseh','Source6URNaseH in150ul50mMTrispH8.3/75mMKCl/3mMMg/fresh10mMDTT37C30min',S.MAGIC,(inp('rnase_h','SourceInvitrogenRNaseH; exact isoform/activity distribution unassigned',K.CATALYST,R.CATALYST),inp('rnase_conditions','SourceRNaseH conditions')),
        reason='Source release by RNA hydrolysis; complete target RNA cleavage, original reporter preservation and all released products unassembled. No assumption of perfect RNaseH specificity.',product='Source release mixture: recovered reporter classes and RNA fragments/residual probes; no forced conversion of internal reporter RNA2 to DNA')
