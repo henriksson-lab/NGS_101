@@ -123,6 +123,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3 graph checks + 1 shared source check pass; page builds; pairing 0 problems; chemistry 5 established/2 conditional/13 unresolved/0 contradictory; source guard 5 exact checked, 0 failed, tso/indexed_p1b_primer/indexed_transposome without exact states; no Markdown changed; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Final library PCR handoff from heat-eluted STRT-seq-2i DNA in the published 2017 workflow.",
+      "locations": "Published Methods, Tagmentation and isolation of 5′ fragments, and Table 1 (STRT-Tn5-Idx and P1/P2_2nd_PCR); Supplementary Information Fig. S1h.",
+      "findings": "Tagmentation and strand release retain the printed partial-P7 architecture. The inferred heat-eluted complement feeds a checked P1 first copy within the same bead-supported eight-cycle PCR. P2 is restricted to the region at the 21-base P7 stub and adjacent subarray barcode. Its full printed order would extend three bases into the barcode, so the exact site and junction fate remain unresolved.",
+      "deferred": [
+        "Exact physical P2 contact across the subarray barcode and its resulting junction sequence. The shared final-library model remains an explicitly inferred reference."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle and verified Table 1 and the physical single-strand handoff in the published Methods.",
+      "verification": "7 total checks, page build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

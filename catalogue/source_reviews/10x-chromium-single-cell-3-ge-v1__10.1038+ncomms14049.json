@@ -262,6 +262,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation; prior accepted_missing two-reader record unchanged.",
       "verification": "suite passes (0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/19 unresolved/0 contradictory (17 steps); source guard 0 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-640",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Zheng et al. version-of-record PMC5241818 Methods JATS line 252; vendor original CG00026 Rev B, pp. 26–27 and 31, §§3.4–3.5 and 4.1, from scg mirror with identical MD5 to cached original. Bundle oligo scraper run.",
+      "findings": "Preserved one physical first-strand cDNA through template switching, GEM break and cleanup, separated the unswitched and switched states, and bound the cDNA PCR fallback to the actual recovered switched strand. Modeled the 55 µl cleanup eluate branch for Bioanalyzer QC and the separate 51 µl Covaris input, leaving the remainder fate unresolved.",
+      "deferred": [
+        "Exact oligo bases and primer footprints for the cDNA and sample-index PCRs.",
+        "Alternative guide shearing dilution and downstream QC variants."
+      ],
+      "scope": "Ordinary gene expression library chemistry only; prior missing-information status unchanged. No public sequencing reads sampled.",
+      "verification": "Protocol self-test, page build, pairing lint, source oligo guard and audit schema, notes build and git diff --check."
     }
   ]
 }

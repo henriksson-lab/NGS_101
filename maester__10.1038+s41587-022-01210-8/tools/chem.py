@@ -20,8 +20,8 @@ from chemdraw import Construct, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 TITLE = "MAESTER — mitochondrial variant enrichment from scRNA-seq"
 NOTES = "01_maester.html"
@@ -156,23 +156,38 @@ def protocol_graph():
                      state=Construct([Segment("GoT-P5-i5", GOT_P5)]), source=SOURCE + " (Supplementary Table 3)")
     kapa1 = graph.input("pcr1_polymerase", "KAPA HiFi HotStart ReadyMix; 6 cycles 98/65/72 °C",
                         MaterialKind.CATALYST)
-    pcr1 = graph.product("pcr1", "12 PCR1 mitochondrial amplicon reactions", MaterialKind.MOLECULAR,
+    pcr1 = graph.product("pcr1", "Representative PCR1 mitochondrial amplicon reaction", MaterialKind.MOLECULAR,
                          state=pcr1_product())
-    graph.react("pcr1_multiplex", "PCR1: amplify mitochondrial transcripts in 12 primer-mix reactions", StepKind.PCR,
+    graph.react("pcr1_multiplex", "PCR1: amplify one of 12 parallel primer-mix reactions", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (mt, InputRole.STRUCTURAL),
                  (kapa1, InputRole.CATALYST)), (pcr1,),
                 geometry=PCRGeometry.regional(
                     template, PCRPrimer("GoT-P5-i5-BCXX", GOT_P5, anneal_nt=_OVERLAP),
                     reverse_pool="12 mitochondrial primer mixes (65 primers)", reverse_region=MT_SITES,
                     statement="GoT-P5-i5 overlaps the 10x Read 1 end by 13 nt; each mitochondrial primer anneals at its own transcript site."))
-    ampure1 = graph.input("ampure_1x", "empirical pooling ratios, then 1× AMPure XP; elute 20 µl H2O",
+    other_pcr1 = graph.input("other_pcr1", "Other 11 PCR1 reactions from this sample",
+                             MaterialKind.MOLECULAR)
+    mixture = graph.product("pcr1_mixture", "Combined PCR1 products", MaterialKind.MOLECULAR,
+                            state=pcr1.state)
+    graph.react("pool_pcr1", "Pool contributions from the 12 PCR1 reactions",
+                StepKind.POOL, ((pcr1, InputRole.TEMPLATE), (other_pcr1, InputRole.TEMPLATE)),
+                (mixture,))
+    ampure1 = graph.input("ampure_1x", "1× AMPure XP; elute 20 µl H2O",
                           MaterialKind.SELECTION)
     pooled = graph.product("pooled_pcr1", "pooled, purified PCR1 amplicons", MaterialKind.MOLECULAR,
                            state=pcr1.state)
     waste1 = graph.product("pcr1_primers", "free primers and short products", MaterialKind.WASTE)
-    graph.react("pool_cleanup", "Pool PCR1 reactions and remove primers", StepKind.CLEANUP,
-                ((pcr1, InputRole.TEMPLATE), (ampure1, InputRole.SELECTION)), (pooled, waste1))
+    graph.react("pool_cleanup", "Purify the combined PCR1 reactions", StepKind.CLEANUP,
+                ((mixture, InputRole.TEMPLATE), (ampure1, InputRole.SELECTION)), (pooled, waste1))
     graph.discard(waste1, "is removed by 1× AMPure XP")
+    pcr2_input = graph.product("pcr2_input", "18 µl purified PCR1 eluate for indexing",
+                               MaterialKind.MOLECULAR, state=pooled.state)
+    remaining = graph.product("pcr1_remaining", "Remaining 2 µl PCR1 eluate",
+                              MaterialKind.MOLECULAR, state=pooled.state)
+    graph.react("allocate_pcr2", "Withdraw the 18 µl indexing PCR aliquot", StepKind.SPLIT,
+                ((pooled, InputRole.TEMPLATE),), (pcr2_input, remaining))
+    graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                                 "The article gives the eluate and transfer volumes, but no later use."))
     p5g = graph.input("p5_generic", "P5-generic primer", MaterialKind.OLIGO,
                       state=Construct([Segment("P5-generic", P5_GENERIC, "p5")]))
     p7 = graph.input("got_p7", "GoT-P7-i7-BCXX indexed P7 primer", MaterialKind.OLIGO,
@@ -181,10 +196,10 @@ def protocol_graph():
                         MaterialKind.CATALYST)
     library = graph.product("pcr2", "indexed MAESTER library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("pcr2_index", "PCR2: add the indexed P7 end", StepKind.PCR,
-                ((pooled, InputRole.TEMPLATE), (p5g, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+                ((pcr2_input, InputRole.TEMPLATE), (p5g, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
                  (kapa2, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.exact(
-                    pooled.state, PCRPrimer("P5-generic", P5_GENERIC),
+                    pcr2_input.state, PCRPrimer("P5-generic", P5_GENERIC),
                     PCRPrimer("GoT-P7-i7-BCXX", GOT_P7, anneal_nt=len(HANDLE)),
                     statement="Supplementary Table 3 and Methods: P5-generic plus GoT-P7-i7 (5 µM mix), KAPA, 6 cycles."))
     ampure2 = graph.input("ampure_08x", "0.8× AMPure XP; elute 20 µl TE", MaterialKind.SELECTION)
@@ -208,7 +223,8 @@ def protocol_graph():
         "The final product drawn in Supplementary Figure 3 matches the Table 3 GoT-P5-i5 and GoT-P7-i7 sequences.",
         "No separate XV-series sequence is printed; the XV names are treated as aliases, not distinct oligos."))
     graph.declare_reviewed_scope((
-        "cdna", "mt_primers", "got_p5", "pcr1_polymerase", "pcr1_multiplex", "ampure_1x", "pool_cleanup",
+        "cdna", "mt_primers", "got_p5", "pcr1_polymerase", "pcr1_multiplex", "other_pcr1", "pool_pcr1", "ampure_1x", "pool_cleanup",
+        "allocate_pcr2",
         "p5_generic", "got_p7", "pcr2_polymerase", "pcr2_index", "ampure_08x", "final_cleanup", "library"),
         SOURCE)
     declare_input_origin(graph,'cdna',protocol='10x-chromium-single-cell-3-ge-v3',stage='Full-length amplified cDNA before fragmentation; 20 ng aliquot per reaction',page='10x-3prime-v3.html',source='Associated author manuscript PMC9288977 Methods, 10x Genomics 3′ v3 and MAESTER 10x 3′ v3 (text133/157–163); Supplementary Table 3 and Figure 3.',limitation='The inspected associated author manuscript identifies 3′ v3 cDNA, not a specific revision of the linked guide; final-publication equivalence remains unverified. Mitochondrial target occupancy and complete first-cycle products are not established by the platform name; this is a source-named link without state inheritance.')

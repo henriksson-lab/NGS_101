@@ -31,3 +31,5 @@
 🟢 Both RT families carry a 5′ phosphate. For example, the A1 short-dT RT oligo is `/5Phos/ACGACGCTCTTCCGATCTNNNNNNNNTTCTCGCATGTTTTTTTTTTTTTTT`; the A1 random-N RT oligo is `/5Phos/ACGACGCTCTTCCGATCTNNNNNNNNCGGTCAAGAANNNNNN`. The A1 ligation primer is `AATGATACGGCGACCACCGAGATCTACACCCGCGGCTCAACACTCTTTCCCTAC`, and Table 19 gives the A1 P7 primer `CAAGCAGAAGACGGCATACGAGATccgaatccgaGTCTCGTGGGCTCGG`. Preserve the lowercase index text as printed; its table barcode column is the reverse complement.
 
 🟡 These A1 rows are examples of larger plate-indexed sets. Their constant handles and chemical modifications are source-known, but a specific final library requires selecting matching well barcodes and the tagmentation/indexing configuration. The page now draws the constant handles with placeholder barcodes; A1 is not treated as a universal reagent.
+
+Separate SDS treatment and neutralization, model the initial fill in the same PCR, and carry the selected post-pool aliquot through final AMPure recovery. Complete molecular composition of ME-B-only fragments and unselected pool stock remain unresolved.

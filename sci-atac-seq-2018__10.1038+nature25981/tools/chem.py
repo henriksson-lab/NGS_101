@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 
 import sciatac as S
 from sciatac import indexed_transposome, pool_indexed_nuclei, seg, two_tagmented
-from chemdraw import Construct
+from chemdraw import Construct, revcomp
 import illumina as il
 import nextera as nx
 from page import head, info
@@ -122,19 +122,6 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.DEPROTEINIZATION,
                 ((redistributed, InputRole.TEMPLATE), (decrosslink, InputRole.CONDITION)),
                 (released,))
-    gap_polymerase = graph.input(
-        "gap_polymerase",
-        "NPM polymerase master mix (Illumina FC-121-1012); 72 °C 3 min opening PCR step",
-        MaterialKind.CATALYST)
-    final = FINAL_LIBRARY
-    filled = graph.product(
-        "gap_filled_fragments", "gap-filled redistributed fragments",
-        MaterialKind.MOLECULAR, state=S.gap_filled_fragment())
-    graph.react("gap_fill", "Fill the 9-nt tagmentation gaps",
-                StepKind.EXTENSION,
-                ((released, InputRole.TEMPLATE),
-                 (gap_polymerase, InputRole.CATALYST)), (filled,))
-    pcr_n = PCR_INDEX_NT
     p5 = graph.input(
         "p5_index_primer", "second-round P5 index primer", MaterialKind.OLIGO,
         state=Construct([seg("P5 index primer", p5_sequence, placeholder=True)]))
@@ -142,16 +129,33 @@ def protocol_graph() -> ProtocolGraph:
         "p7_index_primer", "second-round P7 index primer", MaterialKind.OLIGO,
         state=Construct([seg("P7 index primer", p7_sequence, placeholder=True)]))
     polymerase = graph.input(
-        "pcr_polymerase",
-        "7.5 µl NPM master mix, BSA 2×, primers 0.5 µM; 98 °C 30 s then 15–25 cycles "
-        "(98 °C 10 s, 63 °C 30 s, 72 °C 1 min), cycles set by SYBR test wells",
+        "pcr_polymerase", "Polymerase supplied by the single NPM master mix (Illumina FC-121-1012)",
         MaterialKind.CATALYST)
+    bsa = graph.input("pcr_bsa", "Source BSA added before the opening PCR hold",
+                      MaterialKind.CONDITION)
+    prepared = graph.product("prepared_pcr", "Released DNA and both index primers in the prepared PCR",
+                             MaterialKind.MOLECULAR, state=released.state)
+    graph.react("assemble_pcr", "Prepare one PCR in each second-round well",
+                StepKind.GENERIC, ((released, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                                   (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                                   (bsa, InputRole.CONDITION)), (prepared,), changes_molecule=False)
+    final = FINAL_LIBRARY
+    filled = graph.product(
+        "gap_filled_fragments", "gap-filled redistributed fragments",
+        MaterialKind.MOLECULAR, state=S.gap_filled_fragment())
+    graph.react("gap_fill", "Fill the 9-nt tagmentation gaps in the prepared PCR (72 °C, 3 min)",
+                StepKind.EXTENSION,
+                ((prepared, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,))
     amplified = graph.product(
         "pcr_products", "indexed PCR products in each second-round well",
         MaterialKind.MOLECULAR, state=final)
     geometry = PCRGeometry.exact(
-        final, p5_primer, p7_primer,
-        statement="The 2018 oligo table prints both indexed PCR primers.")
+        filled.state, p5_primer, p7_primer,
+        statement="Both Table S12 primers use the gap-filled T5/T7 entry arms and add their outer indexed tails.")
+    copied = (p5_sequence + filled.state.top()[geometry.forward_hit.end:geometry.reverse_hit.start]
+              + revcomp(p7_sequence))
+    if copied != final.top():
+        raise ValueError("The indexed sci-ATAC library must follow from its actual PCR precursor")
     graph.react("index_pcr", "Add second-round P5/P7 indices by PCR",
                 StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
@@ -179,7 +183,7 @@ def protocol_graph() -> ProtocolGraph:
         "indexed_transposomes", "tn5", "tagment_conditions", "tagment",
         "stop_buffer", "stop_tagmentation", *pool_reviewed,
         "second_sort", "redistribute", "reverse_crosslinking_buffer",
-        "reverse_crosslink", "gap_polymerase", "gap_fill", "p5_index_primer",
+        "reverse_crosslink", "pcr_bsa", "assemble_pcr", "prepared_pcr", "gap_fill", "p5_index_primer",
         "p7_index_primer", "pcr_polymerase", "index_pcr", "cleanup",
         "cleanup_library", "library",
     ])

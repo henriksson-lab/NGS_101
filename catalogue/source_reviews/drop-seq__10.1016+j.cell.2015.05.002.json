@@ -147,6 +147,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 4/4 pass; page builds; pairing 0 problems; chemistry 2 established/1 conditional/7 unresolved/0 contradictory; source guard 4 checked, 0 failed, 2 inputs without exact states; Markdown built; audit --check pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Library preparation physical handoffs",
+      "locations": "Published 2015 Supplemental Experimental Procedures mmc7, PCR and library preparation sections",
+      "findings": "Trace paired preamp and indexing pools, the selected 600 pg tagmentation aliquot, and the final two eluates. Keep non-bead-end products in the same PCR vessel until physical cleanup.",
+      "deferred": [
+        "Exact native tagmentation occupancy, the full retained mixture and individual aliquot assignments"
+      ],
+      "verification": "4 checks, 5 guarded oligos, build and pairing",
+      "oligo_scraper": "Scanned cached bundle and verified original supplemental methods"
     }
   ]
 }

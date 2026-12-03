@@ -89,3 +89,7 @@ short Read 2 reports the internal Tn5 sample barcode.
 The page documents library construction and sequencing geometry, not epigenetic-clock
 training, benchmark performance or bait-design results. Bait sequences are target-set
 specific and are not reproduced as “key oligos”; the adapter-blocking oligos are.
+
+## Molecular transition review, 3 December 2026
+
+The bisulfite-converted candidate is single-stranded. The workflow checks the published N501 and N701 contacts on a derived reference after copying, with the index and flow-cell tails and custom handle outside the paired spans. The local B-side interval and occupancy on native founding strands remain open.

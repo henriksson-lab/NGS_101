@@ -26,5 +26,11 @@ if __name__ == "__main__":
     primers = {p.role: p.seq for p in sciatac.SCI3_PRIMERS}
     check("3lv2_seq_R1 is the declared Read 1 primer", primers["Read 1"], SOURCE_SEQ_R1)
     check("3lv2_seq_R2 is the declared Read 2 primer", primers["Read 2"], SOURCE_SEQ_R2)
+    graph = sci3_graph.protocol_graph()
+    geometry = graph.steps["index_pcr"].geometry
+    check("PCR geometry uses the gap-filled material itself",
+          geometry.template, graph.materials["gap_filled_fragments"].state)
+    check("P5/i5 and P7/i7 remain unpaired primer tails on the input duplex",
+          (geometry.forward_hit.free5, geometry.reverse_hit.free5), (39, 34))
     check.report()
     run(sciatac.SCI3)

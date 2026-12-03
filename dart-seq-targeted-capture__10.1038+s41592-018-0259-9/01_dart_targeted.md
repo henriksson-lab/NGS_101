@@ -47,3 +47,9 @@ The model now declares source bead **T7 + PCR handle + J12 + N8 + T30** classes;
 Actual source 6–10 ligation reactions are represented as one representative reaction plus the remaining **5–9** reaction array, with distinct bead/probe allocations and actual product pooling; no arbitrary exact total count is chosen. Other actual B-cell toehold members remain copresent and unassembled, rather than inventing an IgG-only biological experiment. Droplet lysis/capture is followed by actual emulsion break, physical bead recovery/washes and only then bulk RT. One source 200 µl prepared RT mixture supplies copresent primer/TSO, catalyst, nucleotide and buffer components. Selected 2,000-bead PCR contributions, actual 25 µl KAPA ReadyMix components, source cDNA/library Qubit/BioAnalyzer aliquots, selected 600 pg Nextera input and loading/remainders are explicit. The original loaded tagmentation components share a source inventory; free adapters are not invented as an independent fresh addition.
 
 The required `unassembled_source` item remains unchanged and uncovered. Full source-pool, intermediate and final-strand assemblies are still unimplemented, including occupied tagmentation/index interfaces and exact read landing. This is a **blocked model scope**, not a source-absence or fabricated missing-document claim. No complete marker is emitted.
+
+### Human poly(A)-derived cDNA amplification
+
+The detailed protocol prints the bead, template-switch and SMART PCR handles. For the representative human poly(A)-derived cDNA class, the model computes the first SMART primer copy and the two inward primer contacts available during continued PCR. Both stages occur in one physical PCR. The transcript sequence remains unassembled. Targeted cDNA intermediates and final kit-derived primer geometry remain open.
+
+[Published DART-seq article and detailed protocol](https://doi.org/10.1038/s41592-018-0259-9)

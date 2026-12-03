@@ -338,3 +338,5 @@ and cut the P5 hybrid at `GCAGAGT*`, losing the phosphorothioate `*A*C` tail; `-
 does not match across the `*`. It found nothing in the Drop-seq full text, correctly: the
 sequences are only in the supplement (Table S6, obtained 2026-10-17 from the Elsevier CDN). The Master Protocol has no sequences;
 its conditions had to be read.
+
+Trace paired preamp and indexing pools, the selected 600 pg tagmentation aliquot, and the final two eluates. Keep non-bead-end products in the same PCR vessel until physical cleanup. Exact native tagmentation occupancy, the full retained mixture and individual aliquot assignments remain unresolved.

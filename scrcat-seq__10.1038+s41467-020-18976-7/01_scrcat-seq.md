@@ -15,8 +15,7 @@ open-access copy PMC7555861 (JATS XML and PDF).
   is library chemistry.
 - Scope: the 10x Chromium 3′ v3 / 5′ application (Results line 113, Methods line 165) uses
   separate vendor-kit libraries analysed with the scRCAT-seq pipeline; it is not drawn here.
-- Cited Smart-seq2 protocol (Picelli et al., *Nat. Protoc.* 2014, ref 21): not openly
-  available (manifest of the SMART-seq2 bundle records a manual publisher URL); not read.
+- Cited Smart-seq2 protocol ([Picelli et al., 2014](https://doi.org/10.1038/nprot.2014.006), ref. 21): inspected the version of record in the predecessor source bundle, including the TSO and ISPCR reagent setup and preamplification steps.
 
 ## Oligos (verbatim)
 
@@ -63,11 +62,12 @@ Results line 65 and the Fig. 1a legend (line 71) say the tag added to **both** e
 the UMI and cell identifier, and Fig. 1a draws CS2+TAG on the TSO. Methods line 169 identifies
 TSS reads by `GTGGTATCAACGCAGAGTACATGGG` with no random or barcode positions, and only the RT
 primer is printed with N8 and a cell barcode. The model draws UMI and cell barcode on the TES
-end only. The full TSO is not printed, so whether a TSO-end UMI/cell identifier existed
-remains open.
+end only. The scRCAT-seq article gives the TSO read interval. The cited Smart-seq2 protocol supplies the reagent order, while a study-specific TSO-end UMI or cell identifier remains unassigned.
 
 ## Open questions
 
-- Full Smart-seq2 TSO, preamplification primer and cycling (ref 21, not openly available).
+- Complete native first-cycle products and any study-specific deviation from the cited Smart-seq2 preamplification.
 - End-capture PCR polymerase and cycle number; index-read cycles; 16-bp cell-barcode list.
 - Nextera XT adaptor original (kit document) not inspected.
+
+Implement inherited ISPCR preamplification on a representative copied duplex. Calculate indexing primer contacts on the filled capture-tag/S7 precursor, excluding the added index tails. Exact source TSO modifications beyond cited preparation, native founding classes, and historical Nextera XT chemistry remain unresolved.

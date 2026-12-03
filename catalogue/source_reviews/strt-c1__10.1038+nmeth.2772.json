@@ -5,10 +5,10 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "Islam et al. 2014 Nature Methods DOI 10.1038/nmeth.2772",
-      "availability": "unavailable",
+      "locator": "Islam et al. 2014 Nature Methods DOI 10.1038/nmeth.2772; version-of-record PDF mirror https://scispace.com/pdf/quantitative-single-cell-rna-seq-with-unique-molecular-5dno20zovm.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Full original article remains manual in source MANIFEST and Nature redirects to an inaccessible login."
+      "reason": "Nature redirect blocked the historical passes. The later capped pass read Online Methods in the typeset version-of-record PDF."
     },
     {
       "id": "supp266",
@@ -84,14 +84,8 @@
       "finding": "Publisher full article unavailable; source links cannot be completely inventoried."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "STRT-C1 Read 1 and index sequencing-primer bases are unpublished",
-      "disposition": "blocked",
-      "evidence": "Defining article full text remains unavailable despite original supplementary oligo tables."
-    }
-  ],
-  "conclusion": "Supplement table confirms indexed adapter family; missing run-primer claim remains blocked.",
+  "missing_claims": [],
+  "conclusion": "The historical missing-primer assertion is superseded. Online Methods identifies both run primers and published Supplementary Table 2 supplies their sequences. The bounded repair covers the direct single-stranded route.",
   "source_recovery_followup": {
     "reviewer": "audit_rna_contacts_closeout",
     "date": "2026-10-16",
@@ -111,6 +105,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard 2 checked, 1 unrepresented"
+    },
+    {
+      "round": "molecular-audit-640",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Version-of-record PDF Online Methods, physical PDF page 5, Tagmentation and isolation of 5′ fragments and Sequencing and raw data analysis; published MOESM266 Supplementary Note lines 112–150; published MOESM268 Supplementary Table 2 rows 3–8. Required bundle oligo scraper was reviewed against the workbook.",
+      "findings": "Restored per-chamber bead capture, bead pooling, magnetic internal-fragment cleanup, PvuI-HF digestion and washes, NaOH single-strand release and neutralization for 187ss direct sequencing. Identified C1-P1-PCR-2 and C1-TN5-U as source-named run primers and modeled 50-base Read 1 and 8-base index read.",
+      "deferred": [
+        "Ref. 21 cited for the optional 187ds comparison PCR and related workup, which are outside the 187ss route shown. The direct route also cites Ref. 21 for analytical qPCR quantification outside the depicted library conversion.",
+        "Exact sequence of specimen fragments and composition of rejected fractions."
+      ],
+      "scope": "Bounded positive-evidence repair for the published non-pathogenic direct library route; no absence confirmation and no analysis of public reads.",
+      "verification": "Local self-test, page build, pairing lint, source review schema, and source oligo guard."
     }
   ]
 }

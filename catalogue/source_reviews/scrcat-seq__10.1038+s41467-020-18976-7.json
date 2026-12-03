@@ -43,10 +43,11 @@
     {
       "id": "smartseq2",
       "role": "predecessor",
-      "locator": "Smart-seq2 original and detailed method cited as reference 21 in scRCAT main article",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nprot.2014.006",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact inherited TSO/ISPCR and custom tag variant not cross-checked on this pass."
+      "reason": "Cited reference 21 establishes the ISPCR and TSO handles for the inherited preamplification. Study-specific end capture and SuperScript III use remain local.",
+      "inspection_scope": "Version of record PDF in the Smart-seq2 source bundle. Reagent Setup and steps 13–14."
     },
     {
       "id": "other_supp",
@@ -97,6 +98,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (graph construction, 0 explicit checks); page builds; pairing 0 problems; chemistry 1 established/0 conditional/8 unresolved/0 contradictory with preamplify MAGIC warning; source guard 0 exact checked, 0 failed, 3 inputs without exact states (RT primer and both index primers carry symbolic windows); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Library preparation physical handoffs",
+      "locations": "Published Methods lines 149 and 169, and cited Picelli 2014 protocol reagent setup pp. 6–7 and steps 13–14",
+      "findings": "Implement inherited ISPCR preamplification on a representative copied duplex. Calculate indexing primer contacts on the filled capture-tag/S7 precursor, excluding the added index tails.",
+      "deferred": [
+        "Exact source TSO modifications beyond cited preparation, native founding classes, and historical Nextera XT chemistry"
+      ],
+      "verification": "Graph suite, built page and pairing",
+      "oligo_scraper": "20 hits across six files; cited original read from predecessor bundle"
     }
   ]
 }

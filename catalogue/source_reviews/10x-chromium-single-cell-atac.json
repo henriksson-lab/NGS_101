@@ -132,6 +132,20 @@
       ],
       "scope": "Independent bounded review of the migration of the queued nextera same-adaptor outcome rule against CG000168 Rev A; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (0 explicit checks); page builds; pairing 0 problem duplexes; source guard 2 checked, 0 failed, 2 inputs without exact states; build_docs current (note HTML carries the revised section 3)"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "CG000168 Rev A handoff between cell barcode linear extension and sample-index PCR.",
+      "locations": "Original CG000168 Rev A Steps 2.5, 3.1–3.2 and 4.1, and printed Appendix p. 47.",
+      "findings": "The oligo geometry now computes the actual GEM linear single strand and carries it through emulsion recovery, SILANE and SPRIselect. The first i7 extension uses that native strand and establishes the complementary P5 site consumed by SI-PCR Primer B in the same PCR. Both primer contacts are computed on the stage-appropriate substrates.",
+      "deferred": [
+        "Selected barcode members, same-adapter product recoveries and precise role of the initial GEM hold."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle and verified guide oligo and cleanup sections directly.",
+      "verification": "2 focused checks, build, pairing lint, source guard, review schema and diff check passed."
     }
   ]
 }

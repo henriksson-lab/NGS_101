@@ -399,3 +399,5 @@ Inspected: Original PMC3129258 article HTML text1164–1173,1255–1305.
 Added 20-cycle preamplification and 12-cycle library PCR labels plus 55-base graph read length. Custom primer site marked derived/unverified rather than asserting published absence; read text distinguishes variable 3–6 C tail from representative GGG construct.
 
 Deferred: Original Supplemental Table1 and other linked supplements; exact custom primer; full intermediate verification. This is a capped check, not a full source audit or confirmation of missing information.
+
+Show the combined P2 ligation/SalI mix, physical EBT wash, and compute PCR contacts on the washed ligated TSO-end precursor. Carry the PCR products through AMPure before gel selection. Native fragmented ensemble, exact early copied structures and loaded custom read-primer assignment remain unresolved.

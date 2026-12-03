@@ -12,6 +12,7 @@ import nextera as nx
 from sciatac import pool_indexed_nuclei
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
+from dataclasses import replace
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
@@ -21,6 +22,23 @@ def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 
 
 PROTOCOLS_IO = "https://dx.doi.org/10.17504/protocols.io.be8mjhu6"
+
+
+def index_pcr_template(final: Construct) -> Construct:
+    """The filled N5/N7 construct, before the PCR-installed arms and indices."""
+    return Construct([replace(part, inferred=True) for part in final.segments[2:-2]],
+                     name="INFERRED filled N5/N7 template with no PCR-added arms")
+
+
+def index_primer(final: Construct, end: str) -> Construct:
+    index_feature = final.segments[1 if end == "P5" else -2].feature
+    platform, head = (il.P5, S.N5_HEAD) if end == "P5" else (il.P7, S.N7_HEAD)
+    return Construct([
+        seg(end, platform),
+        seg("third-round "+end+" index", "N"*10, "cbc", placeholder=True, feature=index_feature),
+        seg("ligation-oligo head contact", head),
+    ], name=f"{end} round-three PCR primer")
+
 
 
 def splint_segments(which: str) -> list[Segment]:
@@ -177,8 +195,9 @@ def protocol_graph() -> ProtocolGraph:
     n7 = graph.input("n7_adapter", "N7 split-pool ligation oligo",
                      MaterialKind.ADAPTER, state=n7_state)
     final = S.sci3_library()
-    second_ligated = graph.product("n7_ligated", "N5/N7-barcoded fragments",
-                                   MaterialKind.MOLECULAR, state=final)
+    ligated_ends = (ligation_scene("N5"), ligation_scene("N7"))
+    second_ligated = graph.product("n7_ligated", "N5/N7 ligation-barcoded fragments",
+                                   MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("n7_ligation", "Ligate the second-round N7 barcode through its splint (25 °C 1 h; EDTA/spermidine stop)",
                 StepKind.LIGATION,
                 ((pooled1, InputRole.TEMPLATE),
@@ -189,14 +208,14 @@ def protocol_graph() -> ProtocolGraph:
                     "splinted", ligation_reagent_scene("N7"),
                     statement="Table S7 prints the N7 oligo and the 3′-ddC N7 splint; the splint pairs 8 nt of the oligo tail and 8 nt of s7."))
     pooled2, pool2_reviewed = pool_indexed_nuclei(
-        graph, second_ligated, prefix="n7_round", state=final,
+        graph, second_ligated, prefix="n7_round", state=ligated_ends,
         label="N5/N7-barcoded fragments from other second-round wells")
     reversal = graph.input("reverse_crosslink_mix",
                            "EB buffer, Proteinase K and 1% SDS; 65 °C 16 h",
                            MaterialKind.CONDITION, source=PROTOCOLS_IO)
     released = graph.product("released_fragments",
                              "N5/N7 fragments released from 1,000–3,000 nuclei per PCR well",
-                             MaterialKind.MOLECULAR, state=final)
+                             MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("reverse_crosslink",
                 "Redistribute 1,000–3,000 nuclei per well and reverse cross-links",
                 StepKind.DEPROTEINIZATION,
@@ -205,8 +224,9 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("pcr_polymerase",
                              "NEBNext High-Fidelity 2X PCR Master Mix (NEB M0541) with BSA",
                              MaterialKind.CATALYST)
+    precursor = index_pcr_template(final)
     filled = graph.product("gap_filled_fragments", "gap-filled N5/N7 fragments",
-                           MaterialKind.MOLECULAR, state=final, inferred=True,
+                           MaterialKind.MOLECULAR, state=precursor, inferred=True,
                            source=PROTOCOLS_IO + " (step 11 prints 72 °C 5 min before "
                            "98 °C; its fill-in role is inferred)")
     graph.react("gap_fill",
@@ -214,18 +234,12 @@ def protocol_graph() -> ProtocolGraph:
                 "program, before the first denaturation", StepKind.EXTENSION,
                 ((released, InputRole.TEMPLATE),
                  (polymerase, InputRole.CATALYST)), (filled,), source=PROTOCOLS_IO)
-    p5_sequence = il.P5 + "N" * 10 + S.N5_HEAD
-    p7_sequence = il.P7 + "N" * 10 + S.N7_HEAD
-    p5_primer = PCRPrimer("P5/N5 index primer", p5_sequence,
-                          anneal_nt=len(S.N5_HEAD))
-    p7_primer = PCRPrimer("P7/N7 index primer", p7_sequence,
-                          anneal_nt=len(S.N7_HEAD))
-    p5 = graph.input("p5_index_primer", p5_primer.name, MaterialKind.OLIGO,
-                     state=Construct([seg(p5_primer.name, p5_sequence,
-                                          placeholder=True)]))
-    p7 = graph.input("p7_index_primer", p7_primer.name, MaterialKind.OLIGO,
-                     state=Construct([seg(p7_primer.name, p7_sequence,
-                                          placeholder=True)]))
+    p5_state = index_primer(final, "P5")
+    p7_state = index_primer(final, "P7")
+    p5_primer = PCRPrimer("P5/N5 index primer", p5_state.top(), anneal_nt=len(S.N5_HEAD))
+    p7_primer = PCRPrimer("P7/N7 index primer", p7_state.top(), anneal_nt=len(S.N7_HEAD))
+    p5 = graph.input("p5_index_primer", p5_primer.name, MaterialKind.OLIGO, state=p5_state)
+    p7 = graph.input("p7_index_primer", p7_primer.name, MaterialKind.OLIGO, state=p7_state)
     amplified = graph.product("amplified_library", "indexed PCR products",
                               MaterialKind.MOLECULAR, state=final)
     graph.react("index_pcr", "Add the third-round P5/P7 indices by PCR (98/63/72 °C; cycle number from a SYBR test PCR)",
@@ -234,8 +248,9 @@ def protocol_graph() -> ProtocolGraph:
                  (p7, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.exact(
-                    final, p5_primer, p7_primer,
-                    statement="Table S7 prints both third-round PCR primers."))
+                    precursor, p5_primer, p7_primer,
+                    statement="Table S7 specifies the N5 and N7 head contacts. "
+                              "The third-round indices and platform arms are primer tails."))
     cleanup = graph.input("zymo_ampure", "Zymo DNA Clean & Concentrator-5, then 1X AMPure",
                           MaterialKind.SELECTION)
     library = graph.product("library", "sci-ATAC-seq3 sequencing library",

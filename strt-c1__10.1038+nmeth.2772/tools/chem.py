@@ -5,11 +5,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "strt-seq__10.1101+gr.110882.110" / "tools"), str(HERE.parents[1] / "lib")]
 import strt as S
-import illumina as il
-from chemdraw import Construct
+import seqprimers as sp
+from chemdraw import Construct, Scene, complement_segments
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind)
 from page_parts import _front, _pool, _tagment, seg
+
+
+READ1 = sp.custom("Read 1", "C1-P1-PCR-2", S.C1_PCR,
+                  "Online Methods and Supplementary Table 2")
+PRIMERS = (READ1, S.C1_INDEX1)
+READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 8}
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -32,21 +38,72 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.symmetric(
                     preamp_state, primer,
                     statement="C1-P1-PCR-2 binds the shared C1 handles."))
-    tagged = _tagment(graph, amplified, S.c1_library(), reviewed,
+    reference = S.c1_library()
+    tagged = _tagment(graph, amplified, reference, reviewed,
                       inferred=True, source=source)
+    beads = graph.input("streptavidin", "MyOne Streptavidin C1 beads",
+                        MaterialKind.SELECTION)
+    captured = graph.product("chamber_capture", "bead capture mixture per chamber",
+                            MaterialKind.MOLECULAR, state=reference)
+    graph.react("capture_ends", "Capture both biotinylated cDNA end classes per chamber",
+                StepKind.BINDING,
+                ((tagged, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (captured,), changes_molecule=False)
     pooled, pool_reviewed = _pool(
-        graph, tagged, S.c1_library(), identifier="pooled_tagged_cdna",
-        label="other chamber-indexed tagmented cDNA")
+        graph, captured, reference, identifier="pooled_capture",
+        label="other indexed chamber bead-capture mixtures")
     reviewed.extend(pool_reviewed)
-    final = S.c1_library()
-    library = graph.product("library", "STRT-C1 reference library; strand recovery unresolved", MaterialKind.LIBRARY,
-                            state=final, inferred=True, source=source+"; exact post-tagmentation recovery remains unverified")
-    graph.react("recover_library", "Recover the STRT-C1 library without library PCR", StepKind.MAGIC,
-                ((pooled, InputRole.TEMPLATE),), (library,),
-                reason="The published Supplementary Note establishes tagmentation and omission of library PCR, but the inspected source does not establish the previously assumed streptavidin/PvuI/alkaline selection sequence. Main Online Methods remain deferred; an upstream drawing is not evidence.")
-    graph.sequence(library, SequencingPlan(library=final, primers=S.C1_PRIMERS,
-        limitation="Reference primer sites are conditional; run acquisition and exact strand recovery remain unassigned in this bounded pass."))
-    reviewed.extend(["preamp_primer", "preamp_polymerase", "preamp", "recover_library", "library"])
+
+    terminal = graph.product("captured_ends", "bead-bound 5′ and 3′ cDNA fragments (5′ example)",
+                            MaterialKind.MOLECULAR, state=reference)
+    internal = graph.product("internal_fragments", "supernatant enriched for internal cDNA fragments",
+                            MaterialKind.WASTE)
+    graph.react("remove_internal", "Magnetically collect beads and remove internal-fragment supernatant",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE),),
+                (terminal, internal), changes_molecule=False)
+    graph.discard(internal, "Retain the magnetic bead fraction.")
+
+    enzyme = graph.input("pvui", "PvuI-HF", MaterialKind.CATALYST)
+    digested = graph.product("digested_bound_mixture", "retained 5′ fragment and 3′ cleavage products",
+                             MaterialKind.MOLECULAR, state=reference)
+    graph.react("digest_three_prime", "Cut captured transcript-3′ fragments at the PvuI site",
+                StepKind.DIGESTION,
+                ((terminal, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (digested,))
+    washed = graph.product("washed_beads", "washed beads carrying selected transcript-5′ fragments",
+                           MaterialKind.MOLECULAR, state=reference)
+    cuts = graph.product("cleaved_fragments", "wash containing released cleavage products",
+                         MaterialKind.WASTE)
+    graph.react("wash_digest", "Wash away released PvuI cleavage products",
+                StepKind.CLEANUP, ((digested, InputRole.TEMPLATE),),
+                (washed, cuts), changes_molecule=False)
+    graph.discard(cuts, "Retain the magnetic bead fraction.")
+
+    strand = Scene()
+    strand.strand("sequenced_strand", complement_segments(reference.segments),
+                  label="released single-stranded library (reference orientation)")
+    alkali = graph.input("alkali", "NaOH", MaterialKind.CONDITION)
+    released = graph.product("released_strand", "alkaline single-strand eluate",
+                             MaterialKind.MOLECULAR, state=strand)
+    residual = graph.product("residual_beads", "bead residue after alkaline release",
+                             MaterialKind.WASTE)
+    graph.react("release_strand", "Use NaOH to separate strands and magnetically remove beads",
+                StepKind.STRAND_SEPARATION,
+                ((washed, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (released, residual))
+    graph.discard(residual, "Collect the cleared single-strand eluate.")
+
+    neutralizer = graph.input("neutralizer", "HCl and neutralization buffer", MaterialKind.CONDITION)
+    library = graph.product("library", "neutralized STRT-C1 single-stranded library (187ss)",
+                            MaterialKind.LIBRARY, state=strand)
+    graph.react("neutralize_eluate", "Neutralize the eluate for direct sequencing",
+                StepKind.QUENCHING,
+                ((released, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
+                (library,), changes_molecule=False)
+    graph.sequence(library, SequencingPlan(library=reference, primers=PRIMERS,
+                                           read_lengths=READ_LENGTHS))
+    reviewed.extend(("preamp_primer", "preamp_polymerase", "preamp", "streptavidin",
+                     "capture_ends", "remove_internal", "pvui", "digest_three_prime",
+                     "wash_digest", "alkali", "release_strand", "neutralizer",
+                     "neutralize_eluate", "library"))
 
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

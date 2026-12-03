@@ -217,3 +217,5 @@ all 16 i5 and the i7 primers with `illumina.P5` / `nextera.ADAPTOR_S7` already
 recognised. The motif-enrichment tables (Homer, degenerate IUPAC) scored lowest and were
 cut by `--max-hits`. The methods themselves had to be **read**, not scraped — the
 scraper finds oligos, not reaction order.
+
+The ATAC branch now uses the published v2 Ad1/Ad2 primer families, whose binding arms extend from S5/S7 into the mosaic ends. The separate RNA branch keeps its Nextera indexing primers. The physical recovery of same-end fragments is unresolved.

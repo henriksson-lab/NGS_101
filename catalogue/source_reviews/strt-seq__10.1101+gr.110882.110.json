@@ -85,6 +85,20 @@
         "Original Supplemental Table1 and other linked supplements; exact custom primer; full intermediate verification"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Library preparation physical handoffs",
+      "locations": "Published Methods: Sample preparation for high-throughput sequencing, lines 1285–1297",
+      "findings": "Show the combined P2 ligation/SalI mix, physical EBT wash, and compute PCR contacts on the washed ligated TSO-end precursor. Carry the PCR products through AMPure before gel selection.",
+      "deferred": [
+        "Native fragmented ensemble, exact early copied structures and loaded custom read-primer assignment"
+      ],
+      "verification": "1 source check, 7 guarded oligos, build and pairing",
+      "oligo_scraper": "23 hits across five cached files"
     }
   ]
 }

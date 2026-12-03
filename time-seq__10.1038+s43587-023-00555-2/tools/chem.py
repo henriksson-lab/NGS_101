@@ -270,9 +270,19 @@ def protocol_graph():
     bisulfite = graph.input(
         "bisulfite", "EpiTect Fast Bisulfite Conversion Kit (DNA protect buffer, carrier RNA, kit cleanup, 23 µL elution)",
         MaterialKind.CONDITION)
+    protected_a = TIME_METHYLATED_A.replace("/iMe-dC/", "C")
+    converted_reference = Construct([
+        Segment("protected methylated A arm", protected_a, "s5", inferred=True),
+        role("bisulfite-converted target interval"),
+        Segment("B-side intervening fragment", "[B-side interval]", placeholder=True),
+        Segment("B prefix reverse complement", revcomp(TIME_B_PREFIX), "r2", inferred=True),
+    ], name="INFERRED converted A/B fragment")
+    converted_strand = Scene()
+    converted_strand.strand("converted", list(converted_reference),
+                            label="INFERRED selected converted single strand")
     converted = graph.product(
         "converted_pool", "bisulfite-converted captured DNA", MaterialKind.MOLECULAR,
-        state=molecule("bisulfite-converted captured DNA", (role("converted target loci"),)))
+        state=converted_strand)
     graph.react("bisulfite_conversion", "Bisulfite-convert captured DNA",
                 StepKind.CHEMICAL_CONVERSION,
                 ((captured, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)),
@@ -289,8 +299,10 @@ def protocol_graph():
     amplified = graph.product("amplified_pool", "indexed PCR product of one pool",
                               MaterialKind.MOLECULAR, state=library)
     geometry = PCRGeometry.exact(
-        library, PCRPrimer("N501", TIME_N501), PCRPrimer("N701", TIME_N701),
-        statement="Griffin et al. Supplementary Table 5 publishes both indexed PCR primers.")
+        converted_reference, PCRPrimer("N501", TIME_N501, len(nx.S5)),
+        PCRPrimer("N701", TIME_N701, len(TIME_B_PREFIX)),
+        statement="INFERRED — the protected A-arm tract and B-side prefix anchor "
+                  "PCR after copying. The final adapter extensions and indexes are primer tails.")
     graph.react("indexed_pcr", "PCR with indexed P5 and P7 primers", StepKind.PCR,
                 ((converted, InputRole.TEMPLATE), (n501, InputRole.STRUCTURAL),
                  (n701, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),

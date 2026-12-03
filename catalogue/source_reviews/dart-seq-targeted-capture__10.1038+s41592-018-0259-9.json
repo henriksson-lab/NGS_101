@@ -68,6 +68,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked7-dart-scraper.log:164hits/5representations;11MBsoftware refFASTA skipped, not a missingchemistrysource.; raw selected workbook rows/modified polymer contexts verified; no missing-information inference.",
       "verification": "26focusedPASS incl4whole publishedprotocol fixtures/sourcefeature-preservation;32steps/4established34unresolved0contradictory. Requiredunassembled_source still onlypublicationfailure; privatebuildPASS/no complete marker; duplex0; combinedsourceguard10exact0failed0exemptions4externalwhole-unassembled inputs. Known produced/bead polymer classes additionally checked in original protocol fixtures."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Generic human poly(A)-derived cDNA amplification in the published human B-cell workflow.",
+      "locations": "Published DART-seq original and exact published detailed protocol, oligo list and generic RT/SMART PCR sections.",
+      "findings": "The common bead and template-switch arms support a computed first-copy template and symmetric SMART primer geometry for the human poly(A) class in one PCR. The targeted cDNA pool remains outside that reference. The private model gate and final indexing uncertainty remain in place.",
+      "deferred": [
+        "Targeted intermediates, exact final tagmented substrates and index-PCR contacts."
+      ],
+      "oligo_scraper": "Searched the cached bundle for the shared generic SMART handle and verified the detailed original sections.",
+      "verification": "28 focused checks, private page build, pairing lint, source guard, review schema and diff check passed."
     }
   ],
   "linked_information": {

@@ -95,17 +95,17 @@ _TELOMERE=Segment("telomere","TTAGGG"*4,"r1")
 _SUBTEL=Segment("subtelomere","X"*30,placeholder=True)
 RELEASED_PARTS=(F01_PARTS[0],F01_PARTS[1],
                 Segment("telobait arm to EcoRI cut",F01[13:_CUT],"r3"))
-# Released duplex drawn by its G-rich strand; the 5'-AATT overhang on the R strand is
-# stated in prose because a Construct carries one blunt duplex.
-RELEASED=Construct([_SUBTEL,_TELOMERE,*RELEASED_PARTS],name="EcoRI-released telomere fragment")
-# INFERRED: SMRTbell end repair is assumed to fill the 5'-AATT overhang (kit guide unread).
-INSERT=Construct([_SUBTEL,_TELOMERE,*RELEASED_PARTS,
-                  Segment("EcoRI overhang fill-in",ECORI.overhang,"r3",inferred=True)],
-                 name="end-repaired telomere fragment")
+# The EcoRI cut leaves the R strand longer than the G-rich strand by 5′ AATT.
+# A separate kit guide shows digestion of single-stranded overhangs before end prep.
+INSERT=Construct([_SUBTEL,_TELOMERE,*RELEASED_PARTS],name="overhang-trimmed telomere fragment")
+RELEASED=Scene.duplex(list(INSERT.segments), on=RELEASED_PARTS[-1].name,
+                      bottom=[Segment("EcoRI 5′ overhang",ECORI.overhang,"r3"),
+                              *complement_segments(INSERT.segments)])
 SMRTBELL=Dumbbell(INSERT,"N"*16,"N"*16,name="telobait SMRTbell")
+KIT_GUIDE="https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf"
 SOURCE='Tham et al., Nature Communications (2023), doi:10.1038/s41467-023-35823-7'
 
-def panels(): return [("Restriction digest and terminal ligation in one incubation",[Row(chunks=[(f"subtelomere -- {RSAI.name}/{HINFI.name} cuts -- telomere -- native 3′ overhang",None,False)])],"RsaI, HinfI, phased telobaits and T4 ligase are co-incubated overnight; neither enzyme cuts canonical TTAGGG repeats."),("Anneal and ligate one of six phased, barcoded 3′-biotin telobaits",TELOBAIT_SCENE,"F01 pairs with six R partners whose 3′ arms cover all repeat phases; R01-1 is drawn. ** marks the G-rich 3′ end to F01 5′-phosphate ligation."),("Capture, fill the gap, and release with EcoRI",[Row(chunks=[("3′ biotin -> streptavidin capture -> T4 polymerase gap fill -> EcoRI release",None,False)])],"Gap filling happens on the captured molecules (Methods order); EcoRI (G^AATTC) leaves the biotinylated stub on the beads, and 0.45× AMPure PB purifies the released fragments."),("Build a PacBio HiFi SMRTbell",[*dumbbell_rows(SMRTBELL),strand_row(INSERT),*feature_rows(INSERT,prefix_width=4)],"INFERRED — SMRTbell end repair is drawn as filling the EcoRI 5′-AATT overhang. Hairpins close the selected fragment; the eight-base telobait sample index remains inside the insert. ** marks each sealed insert–adapter junction.")]
+def panels(): return [("Restriction digest and terminal ligation in one incubation",[Row(chunks=[(f"subtelomere -- {RSAI.name}/{HINFI.name} cuts -- telomere -- native 3′ overhang",None,False)])],"RsaI, HinfI, phased telobaits and T4 ligase are co-incubated overnight; neither enzyme cuts canonical TTAGGG repeats."),("Anneal and ligate one of six phased, barcoded 3′-biotin telobaits",TELOBAIT_SCENE,"F01 pairs with six R partners whose 3′ arms cover all repeat phases; R01-1 is drawn. ** marks the G-rich 3′ end to F01 5′-phosphate ligation."),("Capture, fill the gap, and release with EcoRI",[Row(chunks=[("3′ biotin -> streptavidin capture -> T4 polymerase gap fill -> EcoRI release",None,False)])],"Gap filling happens on the captured molecules (Methods order); EcoRI (G^AATTC) leaves the biotinylated stub on the beads, and 0.45× AMPure PB purifies the released fragments."),("Build a PacBio HiFi SMRTbell",[*dumbbell_rows(SMRTBELL),strand_row(INSERT),*feature_rows(INSERT,prefix_width=4)],"INFERRED — The reference Express 2.0 workflow trims the EcoRI 5′-AATT overhang before end prep. Hairpins close the selected fragment; the eight-base telobait sample index remains inside the insert. ** marks each sealed insert–adapter junction.")]
 
 
 def protocol_graph():
@@ -168,13 +168,26 @@ def protocol_graph():
                 StepKind.CLEANUP,((released,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),
                 (purified,ampure_waste))
     graph.discard(ampure_waste,"short material and buffer not retained by 0.45× beads")
-    end_mix=graph.input("end_mix","SMRTbell Express Template Prep Kit 2.0 damage/end repair and dA-tailing",
+    trim_mix=graph.input("overhang_mix","Express 2.0 DNA Prep Enzyme and Additive",
+                         MaterialKind.CATALYST,inferred=True,source=KIT_GUIDE)
+    blunt=graph.product("trimmed_insert","reference telomere insert after overhang digestion",
+                        MaterialKind.MOLECULAR,state=INSERT,inferred=True,source=KIT_GUIDE)
+    graph.react("trim_overhang","INFERRED — digest the single-stranded EcoRI overhang",
+                StepKind.DIGESTION,((purified,InputRole.TEMPLATE),(trim_mix,InputRole.CATALYST)),
+                (blunt,))
+    damage_mix=graph.input("damage_mix","Express 2.0 DNA Damage Repair Mix v2",
+                           MaterialKind.CATALYST,source=KIT_GUIDE)
+    repaired=graph.product("damage_repaired","damage-repaired insert",
+                           MaterialKind.MOLECULAR,state=INSERT)
+    graph.react("damage_repair","Repair DNA damage",StepKind.END_REPAIR,
+                ((blunt,InputRole.TEMPLATE),(damage_mix,InputRole.CATALYST)),(repaired,))
+    end_mix=graph.input("end_mix","SMRTbell Express Template Prep Kit 2.0 End Prep Mix",
                         MaterialKind.CATALYST)
     end_product=repair_and_dA_tail(INSERT,inferred=True)
     tailed=graph.product("tailed","repaired dA-tailed telomere inserts",
                          MaterialKind.MOLECULAR,state=dA_tailed_scene(end_product))
     graph.react("end_prep","Repair and dA-tail enriched telomere inserts",StepKind.END_REPAIR,
-                ((purified,InputRole.TEMPLATE),(end_mix,InputRole.CATALYST)),(tailed,))
+                ((repaired,InputRole.TEMPLATE),(end_mix,InputRole.CATALYST)),(tailed,))
     hairpins=graph.input("hairpins","T-overhang PacBio SMRTbell hairpin adapters",
                          MaterialKind.ADAPTER,inferred=True,
                          source=SOURCE+" (hairpin-body bases proprietary)")
@@ -203,6 +216,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "genomic_dna","restriction_enzymes","trim_genome","telobait","terminal_ligase",
         "ligate_telobait","fill_polymerase","gap_fill","streptavidin","capture",
-        "ecori","release","ampure_pb","ampure_cleanup","end_mix","end_prep","hairpins","smrt_ligase",
+        "ecori","release","ampure_pb","ampure_cleanup","overhang_mix","trim_overhang",
+        "damage_mix","damage_repair","end_mix","end_prep","hairpins","smrt_ligase",
         "ligate_hairpins","library"),SOURCE)
     return graph.require_publishable()

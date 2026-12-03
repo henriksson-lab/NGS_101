@@ -86,3 +86,9 @@ conflict with the NovaSeq production runs. The page uses the article values.
   stated; the model labels that role inferred.
 - The 15 dark cycles cover the N5/N7 heads; which recipe step makes them dark is in the
   custom recipe, not in the inspected sources.
+
+### Handoff from ligation to third-round PCR
+
+The post-ligation molecule carries the N5 and N7 barcodes. The two end diagrams show the splint-mediated junctions. The inferred filled duplex presents the two ligation-oligo heads to the PCR primers. Table S7 puts the platform arm and ten-base third-round index on each primer's 5′ tail. The model introduces those tails only during PCR, after both ligations. The authors' published procedure lists the initial 72 °C hold. Its role in filling the gaps remains inferred.
+
+[Published article and Table S7](https://doi.org/10.1126/science.aba7612) · [Authors' sci-ATAC-seq3 protocol](https://doi.org/10.17504/protocols.io.be8mjhu6)

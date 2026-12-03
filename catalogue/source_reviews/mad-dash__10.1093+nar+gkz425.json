@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "coordinator_round19",
         "date": "2026-10-29",
-        "locations": "PublishedVORMethods52\u201362/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
+        "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
         "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
       },
       "pass_2": null
@@ -27,7 +27,7 @@
       "pass_1": {
         "reviewer": "coordinator_round19",
         "date": "2026-10-29",
-        "locations": "PublishedSI1085\u20131468: sourceidentity/reproducedprotocol,adapterpolarity1135\u20131145,allocation1351\u20131354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.",
+        "locations": "PublishedSI1085–1468: sourceidentity/reproducedprotocol,adapterpolarity1135–1145,allocation1351–1354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.",
         "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
       },
       "pass_2": null
@@ -53,7 +53,7 @@
     "pass_1": {
       "reviewer": "coordinator_round19",
       "date": "2026-10-29",
-      "locations": "PublishedVORMethods52\u201362/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
+      "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
       "finding": "Source points to Roberts2015,Alon2011 andDASH;direct predecessors remain deferred/no constructors imported. This selected enumeration is not a full linked-source audit."
     },
     "pass_2": null
@@ -67,7 +67,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Publishedmain+chemistrySI+oligoworkbook,preprintexcluded; sourceinvestigationclosed.",
-      "locations": "PublishedVORMethods52\u201362/main study brain/multiplex/bead route; sourceguide preparation scope positive only.; PublishedSI1085\u20131468: sourceidentity/reproducedprotocol,adapterpolarity1135\u20131145,allocation1351\u20131354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.; OriginalworkbookTableS1ordering/RT/PCRrows,sharedstrings/rowassociations;Index01wholefixedflanks give7ntCAAACGC,not6ntadapterdiversity.",
+      "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.; PublishedSI1085–1468: sourceidentity/reproducedprotocol,adapterpolarity1135–1145,allocation1351–1354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.; OriginalworkbookTableS1ordering/RT/PCRrows,sharedstrings/rowassociations;Index01wholefixedflanks give7ntCAAACGC,not6ntadapterdiversity.",
       "findings": "LimitedPCR/Cas9/RNase/PKinactivation/PCR2 physicalorder,sourcecohort/readout,syntheticRNAdiversityvs7ntsampleindex retained;3adapterendpolarityunresolved ratherthansilentlyrepaired.",
       "deferred": [
         "DirectRoberts2015/Alon2011 andsourcecitedDASHoriginals",
@@ -77,12 +77,26 @@
       ],
       "oligo_scraper": "Mandatoryscraperallpublishedbundle;wholeoriginalTableS1rN/RT/PCRrows independentlyreadbycoordinator,13localchecks.",
       "verification": "13localchecks;sourceguard10checked0failed0exempt;chemical21unresolved0contradictory. Independentselectedimplementationreviewclosed;notfullsourceorabsenceaudit."
+    },
+    {
+      "round": "molecular-audit-640",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Hardigan et al. version-of-record Methods, MAD-DASH small RNA sequencing; published Supplemental Materials v3 Reverse Transcription and First PCR steps 8–10; Roberts et al. reference 22 DOI 10.1093/nar/gkv724 Materials and Methods conventional small-RNA library preparation and Fig. 1. Bundle oligo scraper run; no new oligo transcription.",
+      "findings": "The PCR1 fallback now carries a representative primer-extended first-copy precursor directly from the actual RT product, with the published RT primer represented as the cDNA 5′ segment. The RNA and other carried-through companions remain in the reaction mixture. The predecessor documents conventional step order; local study takes priority for allocation.",
+      "deferred": [
+        "Exact ligation and adapter-junction topology; exact PCR1 and PCR2 footprints and full duplex assemblies.",
+        "Further predecessor supplements and historical adapter-order originals."
+      ],
+      "scope": "Ordinary human small-RNA RT-to-PCR1 handoff only. No nuclease, guide or target changes; no public reads or accepted absence claim.",
+      "verification": "Protocol private self-test, source-review schema, Markdown build and git diff --check."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "independent_multi_reader_round19",
     "date": "2026-10-29",
-    "scope": "Publishedmain52\u201362,SI1135\u20131145 andTableS1rN rows; selected implementationreview,notnotes/fullsource/absenceaudit",
+    "scope": "Publishedmain52–62,SI1135–1145 andTableS1rN rows; selected implementationreview,notnotes/fullsource/absenceaudit",
     "finding": "13checks pass;retainedRTprimer,mainstudyallocation/4PCR/cleanup/RNP/RNase/PK/heat/11PCR2/noinventedprePCR2cleanup,serialbeadfractions/QC/pool/sourcevariantsconsistent. Endpolarityunresolvedasprinted;no silent repair or idealdepletion."
   }
 }

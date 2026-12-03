@@ -1,17 +1,31 @@
 """STRT-seq-2i source-owned reaction graph."""
 from __future__ import annotations
 import sys
+from dataclasses import replace
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "strt-seq__10.1101+gr.110882.110" / "tools"), str(HERE.parents[1] / "lib")]
 import strt as S
 import illumina as il
-from chemdraw import Construct
-from pcr import PCRGeometry, PCRPrimer
+from chemdraw import Construct, Scene, complement_segments
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
 from page_parts import _front, _pool, _tagment, seg
+
+
+def tagmented_reference() -> Construct:
+    """Selected TSO-ended class, with the printed P7 stub still adjacent to its index."""
+    final = S.two_i_library()
+    return Construct([replace(part, inferred=True) for part in final.segments[:-1]],
+                     name="INFERRED tagmented TSO-end class with partial P7")
+
+
+def heat_eluted_reference(tagmented: Construct) -> Construct:
+    return Construct(complement_segments(tagmented.segments),
+                     name="INFERRED heat-eluted strand from the biotin-selected TSO-end class")
+
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -49,11 +63,12 @@ def protocol_graph() -> ProtocolGraph:
         graph, amplified, indexed_state, identifier="subarray_pool",
         label="other well-indexed cDNA from the subarray")
     reviewed.extend(pool_reviewed)
-    tagged = _tagment(graph, pooled, S.two_i_library(), reviewed)
+    tagmented = tagmented_reference()
+    tagged = _tagment(graph, pooled, tagmented, reviewed)
     capture = graph.input("streptavidin_beads", "Dynabeads MyOne Streptavidin C1 in BB buffer",
                           MaterialKind.SELECTION)
     captured = graph.product("captured_cdna", "captured biotinylated tagmented cDNA",
-                             MaterialKind.MOLECULAR, state=S.two_i_library())
+                             MaterialKind.MOLECULAR, state=tagmented)
     capture_waste = graph.product("capture_waste",
                                   "unbound tagmented fragments without a biotinylated end",
                                   MaterialKind.WASTE)
@@ -78,7 +93,7 @@ def protocol_graph() -> ProtocolGraph:
         "neither establishes physical removal or carryover."))
     exosap = graph.input("exosap", "ExoSAP-IT", MaterialKind.CATALYST)
     cleaned = graph.product("adapter_cleaned_cdna", "adapter-cleaned captured cDNA",
-                            MaterialKind.MOLECULAR, state=S.two_i_library())
+                            MaterialKind.MOLECULAR, state=tagmented)
     cleanup_waste = graph.product("adapter_cleanup_waste",
                                   "digested residual adapters", MaterialKind.WASTE)
     graph.react("remove_adapters", "Remove leftover adapters with ExoSAP-IT",
@@ -88,9 +103,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(cleanup_waste, "residual adapters digested before elution")
     heat = graph.input("heat_elution", "70 °C strand-elution condition",
                        MaterialKind.CONDITION)
+    eluted = heat_eluted_reference(tagmented)
+    eluted_scene = Scene()
+    eluted_scene.strand("eluted strand", list(eluted), label=eluted.name)
     ss_template = graph.product("single_strand_template",
                                 "eluted single-stranded library template",
-                                MaterialKind.MOLECULAR, state=S.two_i_library(),
+                                MaterialKind.MOLECULAR, state=eluted_scene, chemical_state=eluted,
                                 inferred=True,
                                 source=source + " (P2/barcode junction unresolved)")
     strand_waste = graph.product("captured_strand_waste", "bead-retained strand",
@@ -104,7 +122,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.SELECTION)
     bound_template = graph.product("bead_bound_template",
                                    "AMPure-bound single-stranded library template",
-                                   MaterialKind.MOLECULAR, state=S.two_i_library(),
+                                   MaterialKind.MOLECULAR, state=eluted_scene, chemical_state=eluted,
                                    inferred=True,
                                    source=source + " (P2/barcode junction unresolved)")
     bind_waste = graph.product("ampure_binding_supernatant",
@@ -115,7 +133,7 @@ def protocol_graph() -> ProtocolGraph:
                  (bind_beads, InputRole.SELECTION)), (bound_template, bind_waste))
     graph.discard(bind_waste, "supernatant removed before resuspending beads in second-PCR mix")
     final = S.two_i_library()
-    p1_primer = PCRPrimer("P1 second-PCR", il.P5[:24])
+    p1_primer = PCRPrimer("P1 second-PCR", il.P5[:24], anneal_nt=24)
     p2_primer = PCRPrimer("P2 second-PCR", il.P7)
     p1 = graph.input("p1_second_pcr", p1_primer.name, MaterialKind.OLIGO,
                      state=Construct([seg(p1_primer.name, p1_primer.sequence)]))
@@ -123,18 +141,31 @@ def protocol_graph() -> ProtocolGraph:
                      state=Construct([seg(p2_primer.name, p2_primer.sequence)]))
     second_polymerase = graph.input("second_pcr_polymerase", "KAPA HiFi polymerase",
                                    MaterialKind.CATALYST)
+    extension = PrimerExtension(eluted, p1.state, len(p1_primer.sequence),
+                                "INFERRED P1 first copy of the heat-eluted TSO-end strand on beads.")
+    copied_reference = extension.product("INFERRED first P1 copy retaining the partial-P7 junction")
+    first_copy = graph.product("p1_first_copy", "Representative P1 copy in the same on-bead PCR",
+                               MaterialKind.MOLECULAR, state=copied_reference,
+                               chemical_state=copied_reference, inferred=True)
+    graph.react("copy_p1", "INFERRED — make the first P1 copy in the same on-bead PCR",
+                StepKind.EXTENSION,
+                ((bound_template, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
+                 (second_polymerase, InputRole.CATALYST)), (first_copy,), geometry=extension)
     unselected_library = graph.product(
         "unselected_library", "amplified STRT-seq-2i library",
         MaterialKind.MOLECULAR, state=final, inferred=True,
         source=source + " (P2/barcode junction unresolved)")
     graph.react("second_pcr", "Amplify the selected strand with P1/P2 (8 cycles)",
                 StepKind.PCR,
-                ((bound_template, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
+                ((first_copy, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
                  (p2, InputRole.STRUCTURAL),
                  (second_polymerase, InputRole.CATALYST)), (unselected_library,),
-                geometry=PCRGeometry.exact(
-                    final, p1_primer, p2_primer,
-                    statement="Table 1 prints both second-PCR primers."))
+                geometry=PCRGeometry.regional(
+                    copied_reference, p1_primer,
+                    reverse_pool=p2_primer.name, reverse_region=copied_reference.segments[-1].name,
+                    statement="Table 1 prints a 21-nt P7 stub followed by the subarray barcode. "
+                              "The full P2 primer would extend its contact three bases into the barcode. "
+                              "The complete physical P2 contact and its consequence remain unresolved."))
     cleanup_beads = graph.input("pcr_cleanup_beads", "0.7X AMPure beads",
                                 MaterialKind.SELECTION)
     cleaned_library = graph.product(
@@ -168,7 +199,7 @@ def protocol_graph() -> ProtocolGraph:
         "indexed_p1b_primer", "indexed_pcr_polymerase", "graft_well_index",
         "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "exosap",
         "remove_adapters", "heat_elution", "strand_elution", "p1_second_pcr",
-        "p2_second_pcr", "second_pcr_polymerase", "second_pcr",
+        "p2_second_pcr", "second_pcr_polymerase", "copy_p1", "second_pcr",
         "size_selection_beads", "size_select", "library",
         "captured_dt_end_fragments", "ampure_binding_beads", "ampure_bind",
         "pcr_cleanup_beads", "pcr_cleanup",

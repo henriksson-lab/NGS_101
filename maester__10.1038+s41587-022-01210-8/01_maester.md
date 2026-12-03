@@ -54,3 +54,7 @@ not a verified final-VOR original. Methods133/157–163 specify3′v3 WTA cDNA a
 this input. The source-named link now states that manuscript/version limitation.
 Mandatory bundle scraper:313 sequences across two files. Exact historical guide
 revision, target occupancy and full first-cycle products remain unresolved.
+
+## Molecular transition review, 3 December 2026
+
+The representative targeted PCR1 and the other 11 PCR1 reactions enter one pool and share the first AMPure cleanup. The Methods use 18 µl of the 20 µl eluate for PCR2. The workflow retains the other 2 µl as a separate remainder.

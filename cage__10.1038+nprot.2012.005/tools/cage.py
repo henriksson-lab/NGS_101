@@ -10,7 +10,8 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       feature, oligo, revcomp)
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+                            Disposition, SequencingPlan, SourceClaim, SourceDiscrepancy,
+                            StepKind, Terminal)
 
 TITLE = "CAGE — cap analysis of gene expression"
 NOTES = "01_cage.html"
@@ -379,23 +380,57 @@ def protocol_graph():
                 ((ligated,InputRole.TEMPLATE),(long_piece,InputRole.TEMPLATE),
                  (mpg2,InputRole.SELECTION)),(bead_tags,unbound))
     graph.discard(unbound,"left in solution and washes")
-    forward=graph.input("pcr_forward","published CAGE forward PCR primer",
-                        MaterialKind.OLIGO,state=FWD)
-    reverse=graph.input("pcr_reverse","published CAGE reverse PCR primer",
-                        MaterialKind.OLIGO,state=REV)
-    pcr_polymerase=graph.input("pcr_polymerase","Phusion High-Fidelity DNA polymerase",
-                               MaterialKind.CATALYST)
-    amplified=graph.product("amplified",FINAL_LIBRARY.name,MaterialKind.MOLECULAR,
-                            state=FINAL_LIBRARY)
-    graph.react("library_pcr","Test cycle number, then bulk-PCR the 96-bp CAGE tags",StepKind.PCR,
-                ((bead_tags,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.exact(
-                    pre_pcr_library(),PCRPrimer("PCR Forward",FWD,anneal_nt=len(FWD)-len(FWD_TAIL)),
-                    PCRPrimer("PCR Reverse",REV),
-                    statement="Table 1 primers: the forward primer's 3′ 21 nt match the 5′ linker "
-                              "handle and its 5′ tail completes the P5 side; the reverse primer "
-                              "equals the 3′ lower linker."))
+    trial_template = graph.product("trial_template", "bead-bound cDNA aliquots for cycle testing",
+                                   MaterialKind.MOLECULAR, state=bead_tags.state)
+    bulk_template = graph.product("bulk_template", "remaining 12 µl bead-bound cDNA for bulk PCR",
+                                  MaterialKind.MOLECULAR, state=bead_tags.state)
+    graph.react("allocate_pcr", "Reserve cycle-test and bulk PCR aliquots of bead-bound cDNA",
+                StepKind.SPLIT, ((bead_tags, InputRole.TEMPLATE),),
+                (trial_template, bulk_template), changes_molecule=False)
+    graph.annotate(DetailView(
+        "trial_template", "Cycle testing and bulk amplification",
+        "Use separate aliquots of the captured bead-bound cDNA for trial PCRs. "
+        "Measure size and concentration on 1 µl from each trial by Bioanalyzer. "
+        "Apply the chosen cycle count to the six bulk PCRs using the remaining 12 µl of cDNA."))
+    geometry = PCRGeometry.exact(
+        bead_tags.state, PCRPrimer("PCR Forward", FWD, anneal_nt=len(FWD) - len(FWD_TAIL)),
+        PCRPrimer("PCR Reverse", REV),
+        statement="Table 1 primers: the forward primer's 3′ 21 nt match the 5′ linker "
+                  "handle and its 5′ tail completes the P5 side; the reverse primer "
+                  "equals the 3′ lower linker.")
+    def amplify(prefix, template, label, conditions=()):
+        forward = graph.input(prefix + "_forward", "Published CAGE forward PCR primer",
+                              MaterialKind.OLIGO, state=FWD)
+        reverse = graph.input(prefix + "_reverse", "Published CAGE reverse PCR primer",
+                              MaterialKind.OLIGO, state=REV)
+        polymerase = graph.input(prefix + "_polymerase", "Phusion High-Fidelity DNA polymerase",
+                                 MaterialKind.CATALYST)
+        product = graph.product(prefix + "_pcr_product", FINAL_LIBRARY.name,
+                                MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+        graph.react(prefix + "_pcr", label, StepKind.PCR,
+                    ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST), *conditions),
+                    (product,), geometry=geometry)
+        return product
+
+    trial_product = amplify("trial", trial_template,
+                            "Test candidate cycle counts on bead-bound cDNA aliquots")
+    trial_qc = graph.product("trial_qc", "1 µl from each cycle-test PCR for Bioanalyzer",
+                             MaterialKind.QC, state=FINAL_LIBRARY)
+    trial_remainder = graph.product("trial_remainder", "remaining cycle-test PCR product",
+                                    MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    chosen_cycles = graph.product("chosen_cycles", "Bulk PCR cycle count determined by Bioanalyzer",
+                                  MaterialKind.CONDITION)
+    graph.react("allocate_trial_qc", "Measure size and concentration on the test PCR aliquots",
+                StepKind.SPLIT, ((trial_product, InputRole.TEMPLATE),),
+                (trial_qc, trial_remainder, chosen_cycles), changes_molecule=False)
+    graph.mark_terminal(Terminal(trial_qc.id, Disposition.QC,
+                                 "The check determines cycle count for bulk PCR in Procedure step 54."))
+    graph.mark_terminal(Terminal(trial_remainder.id, Disposition.UNRESOLVED,
+                                 "Procedure step 53 permits storage and gives no further transfer."))
+    amplified = amplify("bulk", bulk_template,
+                        "Amplify the remaining bead-bound cDNA in six reactions using the tested cycle count",
+                        ((chosen_cycles, InputRole.CONDITION),))
     exo=graph.input("exonuclease_i","Exonuclease I, then QIAquick column",MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
@@ -413,6 +448,7 @@ def protocol_graph():
         "linker_ampure","purify_pool","second_primer","second_polymerase","second_strand",
         "phosphatase","dephosphorylate","ecop15i","digest","three_prime_linker",
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
-        "pcr_forward","pcr_reverse","pcr_polymerase","library_pcr","exonuclease_i",
+        "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",
+        "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","exonuclease_i",
         "exo_cleanup","library"),SOURCE)
     return graph.require_publishable()

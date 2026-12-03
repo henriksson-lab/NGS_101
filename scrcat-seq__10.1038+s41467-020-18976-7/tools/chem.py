@@ -3,10 +3,10 @@
 Source scope (round 2026-10-17-breadth-first-17): published Nat. Commun. article
 PMC7555861 (JATS Results line 65, Fig. 1a legend line 71, Methods lines 147-149
 library construction, 169-171 TSS/TES read processing; rendered Fig. 1a on PDF p. 3).
-The cited Smart-seq2 Nature Protocols original (ref 21) is not open and was not read,
-so the TSO and preamplification primer stay unresolved.
+The cited Picelli et al. 2014 Smart-seq2 reagent setup establishes the shared
+TSO and ISPCR handle used for the inherited preamplification.
 """
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
@@ -106,7 +106,7 @@ FINAL_LIBRARIES = (
 )
 CAVEAT = ("Both end molecules are assembled from the printed primers and TSS read tag; the mosaic "
           "end on the P7 side is inferred from the Nextera XT kit (not inspected). The Smart-seq2 "
-          "TSO and preamplification primer (ref 21, not openly available) are not reconstructed.")
+          "TSO and ISPCR handle follow the cited 2014 protocol; source-specific occupancy remains inferred.")
 SEQUENCING_UNAVAILABLE = ""
 
 
@@ -125,27 +125,41 @@ def protocol_graph():
     g.react("reverse_transcribe", "Oligo(dT)-primed reverse transcription", StepKind.REVERSE_TRANSCRIPTION,
             ((cell, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (ssiii, InputRole.CATALYST)),
             (first,), source=METHODS)
-    tso = g.input("tso", "Smart-seq2 template-switch oligo (full sequence not printed; read part "
-                  + TSO_READ_PART + ")", MaterialKind.OLIGO, inferred=True,
-                  source=AUTHORITY + ", Methods read processing (partial); Smart-seq2 Nat. Protoc. ref 21 not read")
-    switched = g.product("switched", "first strand extended across the TSO (…ACAT+GGG at the 5′ cap end)",
-                         MaterialKind.MOLECULAR,
-                         state=molecule("template-switched cDNA", (role("RT handle/UMI/cell barcode/T30VN"),
-                                                                   role("antisense cDNA"), role("CCC"),
-                                                                   role("TSO complement"))))
-    g.react("template_switch", "Template switching at the transcript 5′ end", StepKind.TEMPLATE_SWITCHING,
-            ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (ssiii, InputRole.CATALYST)),
-            (switched,), source=AUTHORITY + ", Results line 65; Methods line 149")
-    smart_pcr = g.input("smart_seq2_pcr", "Smart-seq2 preamplification reagents (ref 21, not read)",
-                        MaterialKind.CONDITION)
-    amplified = g.product("amplified", "full-length cDNA carrying the capture tag at both ends",
-                          MaterialKind.MOLECULAR,
-                          state=molecule("amplified cDNA", (role("TSO end"), role("cDNA"),
-                                                            role("T30/cell barcode/UMI/RT-handle end"))))
-    g.react("preamplify", "Amplify full-length cDNA per Smart-seq2", StepKind.MAGIC,
-            ((switched, InputRole.TEMPLATE), (smart_pcr, InputRole.CONDITION)), (amplified,),
-            source=METHODS,
-            reason="The article cites the Smart-seq2 protocol for PCR and does not print its primer or cycling; ref 21 was not available.")
+    smart_source = "Picelli et al. 2014, doi:10.1038/nprot.2014.006, Reagent Setup and steps 13–14"
+    tso_body = RT_HANDLE + "ACATGGG"
+    tso = g.input("tso", "Cited Smart-seq2 TSO; terminal rGrG+G", MaterialKind.OLIGO,
+                  state=Construct([Segment("TSO DNA-alphabet view", tso_body)]),
+                  inferred=True, source=smart_source)
+    preamp_template = Construct([
+        Segment("RT handle", RT_HANDLE),
+        Segment("UMI", "N" * 8, feature=UMI),
+        Segment("cell barcode", "B" * 16, placeholder=True, feature=CELL),
+        Segment("oligo(dT)", "T" * 30),
+        Segment("VN anchor", "VN", placeholder=True),
+        Segment("antisense cDNA", "X" * 36, placeholder=True),
+        Segment("copied TSO", revcomp(tso_body), inferred=True),
+    ], name="INFERRED switched cDNA reference")
+    switched_strand = Scene()
+    switched_strand.strand("switched", list(preamp_template))
+    switched = g.product("switched", "Template-switched first strand", MaterialKind.MOLECULAR,
+                         state=switched_strand)
+    g.react("template_switch", "Template-switch to the inherited common handle",
+            StepKind.TEMPLATE_SWITCHING,
+            ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
+             (ssiii, InputRole.CATALYST)), (switched,), source=METHODS)
+    smart_pcr = g.input("smart_seq2_pcr", "ISPCR primer inherited from reference 21",
+                        MaterialKind.OLIGO, state=RT_HANDLE, source=smart_source)
+    preamp_mix = g.input("smart_seq2_mix", "KAPA HiFi PCR mix in cited Smart-seq2 preparation",
+                         MaterialKind.CATALYST, source=smart_source)
+    amplified = g.product("amplified", "Full-length amplified cDNA",
+                          MaterialKind.MOLECULAR, state=preamp_template)
+    g.react("preamplify", "Amplify full-length cDNA with ISPCR", StepKind.PCR,
+            ((switched, InputRole.TEMPLATE), (smart_pcr, InputRole.STRUCTURAL),
+             (preamp_mix, InputRole.CATALYST)), (amplified,),
+            source=METHODS, geometry=PCRGeometry.symmetric(
+                preamp_template, PCRPrimer("ISPCR", RT_HANDLE, len(RT_HANDLE)),
+                statement="INFERRED — the 2014 Smart-seq2 ISPCR handle is present at both "
+                          "ends of the representative duplex after first copying."))
     purification = g.input("purification", "cDNA purification (method not stated)", MaterialKind.SELECTION)
     purified = g.product("purified_cdna", "purified cDNA (0.1 ng taken for tagmentation)",
                          MaterialKind.MOLECULAR, state=amplified.state)
@@ -172,6 +186,10 @@ def protocol_graph():
     p7 = g.input("p7_index_primer", "Nextera P7 index primer ([8 bps of index])", MaterialKind.OLIGO,
                  source=METHODS)
     polymerase = g.input("capture_polymerase", "end-capture PCR polymerase (not named)", MaterialKind.CATALYST)
+    tes_template = Construct([
+        Segment("Retained RT handle", RT_HANDLE),
+        *TES_LIBRARY.segments[5:-2],
+    ], name="INFERRED filled TES-end precursor")
     captured = g.product("captured_library", "one indexed library holding TSS-end and TES-end molecules",
                          MaterialKind.LIBRARY, state=TES_LIBRARY, inferred=True,
                          source=METHODS + " (assembly derived; P7-side mosaic end inferred)")
@@ -182,9 +200,11 @@ def protocol_graph():
             ((tagmented, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (captured, unselected), source=METHODS,
             geometry=PCRGeometry.exact(
-                TES_LIBRARY, PCRPrimer("P5 index primer after [index]", P5_INNER),
-                PCRPrimer("P7 index primer after [index]", P7_INNER, anneal_nt=len(P7_INNER)),
-                statement="Primer portions 3′ of the symbolic index windows located on the derived TES-end molecule; the TSS-end molecule shares both sites."))
+                tes_template,
+                PCRPrimer("P5 index primer", P5_OUTER + "N" * 8 + P5_INNER, len(CAPTURE_TAG)),
+                PCRPrimer("P7 index primer", P7_OUTER + "N" * 8 + P7_INNER, len(P7_INNER)),
+                statement="INFERRED — the capture tag and S7 are present before indexing. "
+                          "Flow-cell and index tails are added by PCR; the TSS end shares the sites."))
     g.mark_terminal(Terminal("unselected_fragments", Disposition.UNRESOLVED,
                              "Derived candidate: no capture-tag site for the P5 index primer, so not exponentially "
                              "amplified; the 200–300 bp selection is the only separation described."))
@@ -224,7 +244,7 @@ def protocol_graph():
         "The full TSO sequence (Smart-seq2 ref 21) is not printed, and the article does not say how a TSO-end UMI or cell identifier would be read."))
     g.declare_reviewed_scope((
         "cell", "rt_primer", "superscript_iii", "reverse_transcribe", "tso", "template_switch",
-        "smart_seq2_pcr", "preamplify", "purification", "purify_cdna", "nextera_xt_adaptors", "tn5",
+        "smart_seq2_pcr", "smart_seq2_mix", "preamplify", "purification", "purify_cdna", "nextera_xt_adaptors", "tn5",
         "tagment", "p5_index_primer", "p7_index_primer", "capture_polymerase", "end_capture_pcr",
         "ampure", "ampure_cleanup", "egel", "size_select", "size_selected_library"), AUTHORITY)
     return g.require_publishable()

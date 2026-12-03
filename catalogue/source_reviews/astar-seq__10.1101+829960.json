@@ -295,6 +295,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass; page builds; pairing 0 problems; chemistry 4 established/2 conditional/11 unresolved/0 contradictory; source guard 4 exact checked (biotin_dt, tso, c1_primer, c1_primer_2), 0 failed, 6 inputs without exact states (atac/rna transposomes, i5/i7 primers); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "ATAC branch indexing and end-class fates",
+      "locations": "Published Genome Research article Methods line 162 and Supplemental Table 5, custom Ad1 and Ad2 sheets",
+      "findings": "Calculate ATAC footprints on recovered gap-filled DNA using whole v2 Ad1/Ad2 architectures. Distinguish the RNA PCR primer family and leave physical recovery of same-end species unassigned.",
+      "deferred": [
+        "Exact per-cell index combinations, same-end physical recovery and historical commercial RNA library components"
+      ],
+      "verification": "4 checks, 6 guarded oligos, built page and pairing",
+      "oligo_scraper": "24 hits across six files"
     }
   ]
 }

@@ -104,6 +104,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 9/9 pass; page builds; pairing 0 problems; chemistry 3 established/0 conditional/14 unresolved/0 contradictory; source guard 4 exact checked, 0 failed, 2 inputs (linker scenes) without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-640",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Takahashi et al. defining procedure PMC4094379 JATS lines 789–867, Procedure steps 51–57. Required bundle oligo scraper run; already-modeled Table 1 primer sequences and geometry reused.",
+      "findings": "Split captured cDNA into independent cycle-test and bulk PCR branches. Track the Bioanalyzer aliquot and test-PCR remainder separately; bulk reactions amplify remaining bead-bound cDNA with the tested cycle count and supply the existing downstream cleanup.",
+      "deferred": [
+        "QIAquick procedure and historical cluster-generation references are outside the edited allocation and PCR steps."
+      ],
+      "scope": "Ordinary RNA sequencing aliquot and handoff repair only; no public reads or accepted absence claim.",
+      "verification": "Protocol suite, page build, pairing lint, source oligo guard and review schema, notes build, diff check."
     }
   ]
 }

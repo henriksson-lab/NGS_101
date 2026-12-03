@@ -32,7 +32,7 @@ import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, Terminal,
                             StepKind)
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "random")
@@ -225,30 +225,56 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.symmetric(
                     wta_product(),PCRPrimer("TSO_PCR",rt.SMART_HANDLE),
                     statement="The molecule carries the same SMART handle at both amplification boundaries, so one primer amplifies it."))
+    def clean_pair(ident, first, second, *, state):
+        combined = graph.product(ident + "_combined", "Pooled products from two PCR aliquots",
+                                 MaterialKind.MOLECULAR, state=state)
+        graph.react(ident + "_pool", "Pool two independently amplified aliquots",
+                    StepKind.POOL, ((first, InputRole.TEMPLATE), (second, InputRole.TEMPLATE)),
+                    (combined,))
+        beads = graph.input(ident + "_beads", "0.6× AMPure XP", MaterialKind.SELECTION)
+        eluate = graph.product(ident + "_eluate", "Retained 10 µl eluate",
+                               MaterialKind.MOLECULAR, state=state)
+        waste = graph.product(ident + "_waste", "Removed bead cleanup fractions", MaterialKind.WASTE)
+        graph.react(ident + "_cleanup", "Recover the paired PCR pool by bead cleanup",
+                    StepKind.CLEANUP, ((combined, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (eluate, waste))
+        graph.discard(waste, "Removed during the source-reported cleanup.")
+        return eluate
+
+    partner = graph.input("preamp_partner", "Second 1,000-bead preamplification, same source workflow",
+                          MaterialKind.MOLECULAR, state=amplified.state)
+    cleaned = clean_pair("preamp_pair", amplified, partner, state=amplified.state)
+    tagment_input = graph.product("tagment_input", "Selected 600 pg cDNA aliquot",
+                                  MaterialKind.MOLECULAR, state=cleaned.state)
+    other_aliquots = graph.product("other_cdna", "Batch cDNA outside this tagmentation aliquot",
+                                   MaterialKind.MOLECULAR, state=cleaned.state)
+    graph.react("allocate_tagment", "Select one 600 pg aliquot for the represented tagmentation",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (tagment_input, other_aliquots))
+    graph.mark_terminal(Terminal(other_aliquots.id, Disposition.UNRESOLVED,
+                                 "The individual pool-to-aliquot assignments are unassigned."))
     transposome=graph.input("transposome","Nextera XT transposome (600 pg cDNA per reaction)",MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     selected=selected_tagmented_strand()
     tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,
                          state=selected,source=source)
     waste=graph.product("tagment_waste","tagmentation products without the bead end",
-                        MaterialKind.WASTE)
+                        MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment cDNA; the bead end nearest an s7 insertion is the selectable fragment",
                 StepKind.TAGMENTATION,
-                ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
+                ((tagment_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
-    graph.discard(waste,"fragments lacking the bead-derived handle are not PCR-selected")
     p5=graph.input("p5_primer","P5-TSO_Hybrid (200 nM)",MaterialKind.OLIGO,
                    state=tuple(p5_hybrid()),source=source)
     p7=graph.input("p7_primer","Nextera_N701 (200 nM; N702/N703 when multiplexed)",MaterialKind.OLIGO,
                    state=tuple(n701()),source=source)
     polymerase=graph.input("library_polymerase","Nextera XT PCR mix",MaterialKind.CATALYST)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
+    indexed=graph.product("indexed_aliquot",final.name,MaterialKind.MOLECULAR,state=final,
                           source=source)
     p5_sequence=il.P5+SPACER+rt.SMART_HANDLE+BEAD_CONSTANT["SeqB"]
     graph.react("library_pcr","Select the bead-end fragment and add P5/P7 (11 cycles)",StepKind.PCR,
-                ((tagged,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
-                 (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+                ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                 (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(indexed,),
                 source=SI+" Preparation of Drop-Seq cDNA Library: custom P5_TSO_Hybrid and "
                        "Nextera_N701 replace the kit oligos; 95 C 30 s, 11 x (95 C 10 s, 55 C "
                        "30 s, 72 C 30 s), 72 C 5 min",
@@ -257,6 +283,15 @@ def protocol_graph() -> ProtocolGraph:
                                        anneal_nt=len(rt.SMART_HANDLE)+len(BEAD_CONSTANT["SeqB"])),
                     PCRPrimer("Nextera N70X",il.P7+"N"*8+nx.S7,anneal_nt=len(nx.S7)),
                     statement="Cell 2015 Table S6 prints P5-TSO_Hybrid and Nextera_N701-N703; the hybrid's 3' AC matches the bead end, so only bead-end fragments with an s7 end amplify exponentially."))
+    indexed_partner = graph.input("indexed_partner", "Companion indexed 600 pg tagmentation reaction",
+                                  MaterialKind.MOLECULAR, state=indexed.state)
+    first_pool = clean_pair("indexed_pair", indexed, indexed_partner, state=indexed.state)
+    other_pool = graph.input("other_indexed_pair", "Second purified pair of indexed aliquots (10 µl)",
+                             MaterialKind.MOLECULAR, state=first_pool.state)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=first_pool.state)
+    graph.react("combine_library", "Combine the two separately purified 10 µl eluates",
+                StepKind.POOL, ((first_pool, InputRole.TEMPLATE), (other_pool, InputRole.TEMPLATE)),
+                (library,))
     graph.sequence(library,SequencingPlan(
         library=final,primers=seq_primers(),acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
@@ -264,6 +299,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","droplet_device","partition_capture","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease_i","exo_digest","smart_primer","preamp_polymerase",
-        "preamp","transposome","tn5","tagment","p5_primer","p7_primer",
-        "library_polymerase","library_pcr","library"),source)
+        "preamp","preamp_partner","preamp_pair_pool","preamp_pair_beads","preamp_pair_cleanup",
+        "allocate_tagment","transposome","tn5","tagment","p5_primer","p7_primer",
+        "library_polymerase","library_pcr","indexed_partner","indexed_pair_pool",
+        "indexed_pair_beads","indexed_pair_cleanup","other_indexed_pair","combine_library","library"),source)
     return graph.require_publishable()

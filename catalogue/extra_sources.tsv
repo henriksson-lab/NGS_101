@@ -248,6 +248,7 @@ telo-seq__10.1038+s41467-024-48917-7	https://nanoporetech.com/document/requireme
 telopcr-seq__10.1002+1873-3468.12444	doi:10.3389/fmolb.2025.1725112	Makarova et al. telomere-method review	comparative workflow context
 yeast-telotag__10.1101+gr.275868.121	doi:10.3389/fmolb.2025.1725112	Makarova et al. telomere-method review	comparative workflow context
 pacbio-telobait__10.1038+s41467-023-35823-7	doi:10.3389/fmolb.2025.1725112	Makarova et al. telomere-method review	comparative workflow context
+pacbio-telobait__10.1038+s41467-023-35823-7	https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf	PacBio Express 2.0 HiFi checklist PN 101-853-100 v05	Same-named kit procedural comparator for overhang removal, repair and tailing; study revision unresolved
 telo-seq__10.1038+s41467-024-48917-7	doi:10.3389/fmolb.2025.1725112	Makarova et al. telomere-method review	comparative workflow context
 digital-telomere-measurement__10.1038+s41467-024-49007-4	doi:10.3389/fmolb.2025.1725112	Makarova et al. telomere-method review	comparative workflow context
 digital-telomere-measurement__10.1038+s41467-024-49007-4	pmccloud:PMC11189511	Digital Telomere Measurement defining article and supplements	Published Supplementary Data 3 contains the capture-oligo and seqTether sequences used by the method.
@@ -1772,3 +1773,7 @@ mtag-seq__10.1038+ncomms3190	pmccloud:PMC3012606	Published Cummings et al. 2010 
 mtag-seq__10.1038+ncomms3190	https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf	Illumina 2009 DNA Sequencing Product Guide	Printed pp. 71–72 identify the historical multiplexing kit
 stamp__10.1038+s41592-021-01128-0	https://pacbio.cn/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf	PacBio Iso-Seq Express template preparation PN 101-763-800 version 02	Historical checklist for source-associated generic Iso-Seq template preparation and vendor comparator oligos
 rap-dna__10.1126+science.1237973	pdf:https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1	Deposited Engreitz et al. 2013 supplementary material	Exact deposited original for the unresolved 2013 final library preparation and source scope
+strt-c1__10.1038+nmeth.2772	https://scispace.com/pdf/quantitative-single-cell-rna-seq-with-unique-molecular-5dno20zovm.pdf	Published STRT-C1 version-of-record PDF mirror	Online Methods physical page 5 provides the direct single-stranded library recovery and sequencing primers
+scrcat-seq__10.1038+s41467-020-18976-7	doi:10.1038/nprot.2014.006	Cited Picelli 2014 Smart-seq2 protocol	Reference 21 supplies the inherited preamplification procedure and matching handle
+shape-jump__10.1021+acs.biochem.1c00270	doi:10.1038/nprot.2015.103	Smola et al. cited 2015 two-step PCR protocol	Associated Methods ref. 52 delegates the amplification approach
+shape-jump__10.1021+acs.biochem.1c00270	doi:10.1021/ja043822v	Merino et al. cited structure cassette source	Associated Methods ref. 5 delegates the structure cassette design

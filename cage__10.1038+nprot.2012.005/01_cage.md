@@ -73,3 +73,5 @@ the reagent list adds sinefungin; this wording does not change the model.
 Open: the PMC supplementary PDF (gated), the cited predecessor SSLLM and
 cap-trapper methods (refs 22, 23, 28) and the Illumina cluster/sequencing
 kit documents were not inspected in this capped pass.
+
+Procedure steps 51–54 specify separate bead-bound cDNA aliquots for cycle testing and bulk amplification. Transfer 1 µl from each test reaction for Bioanalyzer size and concentration checks. Use those measurements to choose the cycle count for the six bulk reactions, which receive 12 µl of the remaining bead-bound cDNA in total. The schematic carries only the bulk PCR products into Exonuclease I treatment and QIAquick purification. [Takahashi et al., Procedure steps 51–57](https://pmc.ncbi.nlm.nih.gov/articles/PMC4094379/)

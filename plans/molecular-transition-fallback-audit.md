@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 620 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 600, and the original first 40 entries all
+Status: 640 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 620, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -880,3 +880,9 @@ The tighter visibility check produced the same eligibility result across 1,520 l
 Fast-ATAC and Omni-ATAC now distinguish the physical qPCR aliquot from the cycle decision it supplies to the separate production reaction. Use the same distinction when auditing other cited ATAC amplification workflows.
 
 Checkpoint 600 was pushed as `87e78662`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47209903746) passed while work continued on the next batch. Prioritize unreviewed workflows that pass explicit DNA states to analytical and production branches. Check that the retained production material and resulting decision enter through separate ports and that any pre-index gap-filled reference excludes later primer tails.
+
+Checkpoint 620 was pushed as `ecc29484`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47212262618) passed while work continued on the next batch. Follow each branch through its actual extraction, pooling or loading allocation. Show which selected templates are single strands, which primer supplies the first copy, and which opposite sites exist only after that copy.
+
+The end-class checker now checks the full transferred end when a confirmed PCR footprint extends into the shared mosaic end. Keep the two-primer eligibility check separate from physical recovery of same-end classes.
+
+The [checkpoint 640 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-620.tsv) exercised precursor copies and separate routing for library aliquots and analytical decisions. In the next batch, use source delegation to distinguish primer families from the study-specific index assignments, and check first-copy geometry independently of the final read layout.

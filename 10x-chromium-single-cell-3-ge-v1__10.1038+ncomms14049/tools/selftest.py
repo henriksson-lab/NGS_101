@@ -9,8 +9,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-import chromium_v1  # noqa: F401
+import chromium_v1
 from checks import Check
 
 check = Check()
+graph = chromium_v1.protocol_graph()
+check("Switch handle appears only after template switching",
+      [state.strands["cDNA"].segs[-1].name for state in
+       (graph.materials["first_strand"].state, graph.materials["recovered"].state)],
+      ["antisense cDNA", "template-switch end"])
 check.report()

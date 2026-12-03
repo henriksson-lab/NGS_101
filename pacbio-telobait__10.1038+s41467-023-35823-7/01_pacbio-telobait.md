@@ -11,7 +11,7 @@ PacBio telobait sequencing ligates phased, barcoded and biotinylated duplex bait
 - 🟢 Supplementary Data 2 (MOESM5; same md5 as the earlier hand-added `supp_data_2.xlsx`), Set 1–12 F01 and R01-1…R01-6 (lines 1–9).
 - Supplementary Data 1 (MOESM4) is per-run ZMW/demultiplexing data, not chemistry.
 - 🟡 Makarova et al. (2025), [doi:10.3389/fmolb.2025.1725112](https://doi.org/10.3389/fmolb.2025.1725112), a review; comparison context only, not used for any base or reaction.
-- Not read: the PacBio SMRTbell Express Template Prep Kit 2.0 guide named in Methods line 224.
+- 🟢 PacBio, [SMRTbell Express Template Prep Kit 2.0 HiFi checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf), PN 101-853-100 v05 (August 2021), Figure 1 and pp. 8–10. Tham et al. names the kit and leaves the checklist revision unspecified.
 
 ## 3. Telobait oligos
 
@@ -28,16 +28,16 @@ Model correction (2026-10-17): the earlier model drew F01 and the phase arm as o
 3. 🟢 On the beads, T4 DNA polymerase with dNTP fills the gap (37 °C, 30 min); the model extends the R 3′ end to the C-rich 5′ end and leaves a nick (🟡 the article does not mention nick sealing).
 4. 🟢 EcoRI releases the fragments; 🟡 the cut (G^AATTC) leaves the biotinylated stub on the beads and a 5′-AATT overhang on the released fragment.
 5. 🟢 0.45× AMPure PB purification.
-6. 🟢 SMRTbell Express Template Prep Kit 2.0 "as per manufacturer's recommendation"; 🟡 end repair (drawn as filling the AATT overhang), dA-tailing and hairpin ligation are inferred from the kit name.
+6. 🟢 The study uses SMRTbell Express Template Prep Kit 2.0. The v05 HiFi checklist digests single-stranded overhangs before DNA damage repair, end repair and dA-tailing, then ligates overhang adapters. 🟡 The schematic applies that reference sequence to the EcoRI-released insert and depicts clipping the 5′ AATT extension. The study does not report the actual EcoRI end fate per library.
 
 Published discrepancy: Results line 128 says T4 polymerase gap filling follows ligation and fragments are "subsequently purified" on streptavidin beads; Methods line 224 adds beads to the ligation mix and gap-fills on the beads. The model follows the Methods order because it gives the volumes, buffers and washes for each on-bead step. The page shows this notice.
 
 ## 5. Final library and sequencing
 
-A PacBio primer/polymerase complex enters at the hairpin primer site and repeatedly traverses the selected telomere fragment and its reverse complement. Reads are demultiplexed by the telobait barcode within the last 150 bases (lines 230–232). The article does not print the hairpin or sequencing-primer bases.
+A PacBio primer/polymerase complex enters at the hairpin primer site and repeatedly traverses the selected telomere fragment and its reverse complement. The read analysis searches the last 150 bases of either read strand for the capture oligo, then queries the telobait barcode for demultiplexing (lines 230–232). The hairpin body and primer binding-site bases remain unresolved.
 
 ## 6. Open questions
 
-- SMRTbell kit end-repair/hairpin geometry and primer site (kit guide not read).
+- Exact checklist revision and whether the study used the documented v05 overhang digestion; hairpin body and primer binding-site bases.
 - Sequencer and chemistry version are not given in the inspected Methods passages.
 - Whether the gap-fill nick is sealed before SMRTbell preparation.

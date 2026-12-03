@@ -9,7 +9,8 @@ from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
@@ -100,7 +101,7 @@ def _cleanup(graph, substrate, step_id, label, kept_id, kept_label, waste_label,
 
 
 def protocol_graph():
-    """Local v1 route (paper Methods; CG00026 Rev B Steps 1-3).
+    """Local v1 route (paper Methods; CG00026 Rev B Steps 1–4).
 
     Physical Covaris shearing, not enzymatic fragmentation, and ligation of the
     R1 Adaptor Mix (Read 1 side), not a Read 2 adapter: the bead supplies P7/Read 2.
@@ -110,7 +111,11 @@ def protocol_graph():
                  'authority: 10x Genomics CG00026 Rev B.')
     graph = ProtocolGraph("10x Chromium Single Cell 3-prime Gene Expression v1", authority=authority)
     inferred_src = authority + " (intermediate structure inferred)"
-    first_state = first_strand()
+    switched_reference = first_strand()
+    first_state = Scene()
+    first_state.strand("cDNA", switched_reference.segments[:-1], label="first-strand cDNA")
+    switched_state = Scene()
+    switched_state.strand("cDNA", switched_reference.segments, label="switched first-strand cDNA")
     final = final_library()
     cells = graph.input("cells", "cells containing poly(A) RNA", MaterialKind.BIOLOGICAL,
                         state=molecule("cells", (role("poly(A) RNA"),)), primary=True)
@@ -138,7 +143,7 @@ def protocol_graph():
     tso = graph.input("tso", "template-switch oligo (bases unresolved)", MaterialKind.OLIGO,
                       inferred=True, source=authority + " (TSO bases not asserted)")
     switched = graph.product("switched", "template-switched cell-barcoded cDNA",
-                             MaterialKind.MOLECULAR, state=first_state, inferred=True,
+                             MaterialKind.MOLECULAR, state=switched_state, inferred=True,
                              source=inferred_src)
     graph.react("template_switch", "INFERRED — install the template-switch handle",
                 StepKind.TEMPLATE_SWITCHING,
@@ -146,7 +151,7 @@ def protocol_graph():
                  (rt, InputRole.CATALYST)), (switched,))
     recovery = graph.input("gem_recovery", "Recovery Agent (GEM break)", MaterialKind.CONDITION)
     broken = graph.product("broken_gems", "aqueous post-GEM-RT phase", MaterialKind.MOLECULAR,
-                           state=first_state, inferred=True, source=inferred_src)
+                           state=switched_state, inferred=True, source=inferred_src)
     oil = graph.product("recovery_oil", "Recovery Agent/Partitioning Oil phase", MaterialKind.WASTE)
     graph.react("recover", "Break GEMs with Recovery Agent; remove the oil phase",
                 StepKind.EXTRACTION, ((switched, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
@@ -171,16 +176,28 @@ def protocol_graph():
                 StepKind.PCR, ((recovered, InputRole.TEMPLATE), (pre_tso, InputRole.STRUCTURAL),
                                (pre_adapter, InputRole.STRUCTURAL),
                                (pre_pol, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(first_state,
+                geometry=PCRGeometry.unavailable(recovered.state,
                     reason="cDNA Primer Mix sequences are not printed in the paper or CG00026 Rev B."))
     cleaned = _cleanup(graph, amplified, "cdna_spri", "SPRIselect 0.6x cDNA cleanup",
                        "cleaned_cdna", "purified amplified cDNA",
                        "short products and PCR reagents in the 0.6x supernatant")
+    shear_input = graph.product("shear_input", "51 µl purified amplified cDNA for Covaris",
+                                MaterialKind.MOLECULAR, state=cleaned.state)
+    cdna_qc = graph.product("cdna_qc", "1 µl amplified cDNA for Bioanalyzer QC",
+                             MaterialKind.QC, state=cleaned.state)
+    unused_cdna = graph.product("unused_cdna", "purified cDNA remaining after both transfers",
+                                MaterialKind.MOLECULAR, state=cleaned.state)
+    graph.react("allocate_cdna", "Allocate the 55 µl cDNA eluate to QC and Covaris shearing",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),),
+                (cdna_qc, shear_input, unused_cdna), changes_molecule=False)
+    graph.mark_terminal(Terminal(cdna_qc.id, Disposition.QC, "CG00026 Rev B §3.5."))
+    graph.mark_terminal(Terminal(unused_cdna.id, Disposition.UNRESOLVED,
+                                 "CG00026 Rev B gives no further transfer for this remainder."))
     shearing = graph.input("covaris", "Covaris M220 acoustic shearing (~200 bp target)",
                            MaterialKind.CONDITION)
     fragments = graph.product("fragments", "sheared cDNA fragments", MaterialKind.MOLECULAR)
     graph.react("fragment", "Shear amplified cDNA to ~200 bp (Covaris)", StepKind.FRAGMENTATION,
-                ((cleaned, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)), (fragments,))
+                ((shear_input, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)), (fragments,))
     size_beads = graph.input("shear_size_selection_beads",
                              "Double-sided SPRIselect (30 µl, keep supernatant; +10 µl, keep beads)",
                              MaterialKind.SELECTION)
@@ -253,12 +270,12 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1": 98, "Index 1 (i7)": 14, "Index 2 (i5)": 8, "Read 2": 10}))
-    # Checked 2026-10-17 against paper Methods (JATS line 252) and CG00026 Rev B Steps 1-3.
+    # Checked 2026-10-17 against paper Methods (JATS line 252) and CG00026 Rev B Steps 1–4.
     graph.declare_reviewed_scope([
         "cells", "gems", "partition", "rt_primer", "rt_primer_mix", "rt", "reverse_transcribe",
         "tso", "template_switch", "gem_recovery", "recover", "silane_cleanup",
         "silane_cleanup_beads", "post_rt_spri", "post_rt_spri_beads", "preamp_forward", "preamp_reverse",
-        "preamp_polymerase", "preamp", "cdna_spri", "cdna_spri_beads", "covaris", "fragment",
+        "preamp_polymerase", "preamp", "cdna_spri", "cdna_spri_beads", "allocate_cdna", "covaris", "fragment",
         "shear_size_selection_beads", "shear_size_selection", "end_mix", "end_prep",
         "r1_adaptor", "ligase", "ligate", "ligation_cleanup_1", "ligation_cleanup_1_beads",
         "ligation_cleanup_2", "ligation_cleanup_2_beads", "index_forward", "index_reverse",

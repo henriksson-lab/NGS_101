@@ -314,6 +314,20 @@
       ],
       "scope": "Independent bounded check of the migration edits (blocker discrepancy, table inconsistencies, same-adaptor terminal, Segment conversion); no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 3 checks pass; page builds; pairing 0 problem duplexes; source guard 6 checked, 0 failed, 1 input without exact state; build_docs --check up to date; check_chemistry total established=44/conditional=37/unresolved=220/contradictory=0"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published PMC11332592 JATS lines 194–201 and Supplementary Table 5, MOESM7",
+      "oligo_scraper": "12 candidate hits in the bounded review.",
+      "findings": "Draw a single-stranded converted candidate and verify N501/N701 on a derived PCR reference with unpaired primer tails",
+      "deferred": [
+        "Exact converted B-side interval and native founding-cycle occupancy"
+      ],
+      "scope": "Bounded molecular transition review of the displayed amplification path.",
+      "verification": "3 checks, build and pairing passed; source guard 6 checked, 0 failed"
     }
   ]
 }

@@ -116,6 +116,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "module selftest 3/3 pass; page builds; pairing 0 problems; chemistry 18 established/9 conditional/7 unresolved/0 contradictory (8 steps); source guard 1 exact checked, 0 failed, 3 inputs without exact states (indexed_transposomes, p5_index_primer, p7_index_primer families); Markdown built; audit --check pass (reviewed 1)"
+    },
+    {
+      "round": "molecular-audit-640",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Capped local repair of generic wild-type fruit fly sci-ATAC-seq library PCR only. No public sequencing reads sampled.",
+      "locations": "Published Cusanovich et al. Nature Methods PMC5866720 JATS lines 117–133, fixed wild-type fly embryo route; original Supplementary Table S12, P5/P7 primer sheets, printed 10-base index families with named first example.",
+      "findings": "The former PCRGeometry exact state drew the downstream indexed library as its template. Both primer footprints now validate on the actual gap-filled T5/T7 material, with both index/flow-cell tails unpaired before extension. The endpoint is checked by adding both primer contributions. The graph also shows the same NPM and already-added primers through the opening fill and subsequent cycling.",
+      "deferred": [
+        "Exact study-specific index pairings and physical fate of excluded product classes outside this scoped handoff",
+        "Earlier method citation and current sequencing platform details outside this selected original PCR scope"
+      ],
+      "oligo_scraper": "Bundle scrape ran (51 hits across two representations; four large unrelated files skipped). Verified P5 and P7 original family rows in the source workbook independently."
     }
   ]
 }

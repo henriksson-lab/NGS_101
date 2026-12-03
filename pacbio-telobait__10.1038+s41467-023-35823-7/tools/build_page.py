@@ -5,15 +5,16 @@ HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1
 import telobait as M
 from telomere_page import render_page
 OUT=HERE.parent/"pacbio-telobait.html"
-CAVEAT=("The EcoRI overhang fill-in and the SMRTbell end-repair, dA-tailing and hairpin "
-        "geometry are inferred from the named SMRTbell Express Template Prep Kit 2.0, whose "
-        "guide was not read; hairpin and sequencing-primer bases are not printed by the "
-        "article. The article orders gap filling and capture differently in Results and "
-        "Methods; see the discrepancy notice below.")
+CAVEAT=("The Express 2.0 handoff follows PacBio guide 101-853-100 v05 as a reference. "
+        "It digests single-stranded overhangs before damage repair and dA-tailing. "
+        "Tham et al. names the kit without identifying the guide revision or specifying "
+        "the fate of the EcoRI overhang in its libraries. The hairpin body and primer "
+        "site are represented as unknown. See the discrepancy notice for capture and gap-fill order.")
 def render():
     graph=M.protocol_graph()
     return render_page(title="PacBio telobait HiFi sequencing",notes="01_pacbio-telobait.html",
-                     citation_html='Tham et al. 2023, <a href="https://doi.org/10.1038/s41467-023-35823-7">doi:10.1038/s41467-023-35823-7</a>.',
+                     citation_html='Tham et al. 2023, <a href="https://doi.org/10.1038/s41467-023-35823-7">doi:10.1038/s41467-023-35823-7</a>. '
+                                   f'<a href="{M.KIT_GUIDE}">PacBio Express 2.0 guide 101-853-100 v05</a>.',
                      panels=M.panels(),caveat=CAVEAT,
                      entry="PacBio sequencing primer + polymerase ---> hairpin primer site ---> repeated passes around the telobait SMRTbell",
                      graph=graph)

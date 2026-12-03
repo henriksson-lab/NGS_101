@@ -229,6 +229,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 6 checks passed; page builds; pairing 0 problems; chemistry 11 steps 0 established/3 conditional/11 unresolved/0 contradictory; source guard 2 exact checked, 0 failed, 2 placeholder inputs (N12 template, XXXXXX reverse) without exact states; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Schmitt et al. original Supporting Information corrected March 27, 2013, exhibit PDF text lines 1014–1033 and 1076–1091",
+      "oligo_scraper": "Bundle scrape 13 hits, with corrected original adapter and PCR declarations checked directly against the source.",
+      "findings": "Trace both adapter ethanol precipitations and allocate the 40 amol PCR template separately from any remaining ligated DNA.",
+      "deferred": [
+        "Historical vendor procedure revisions, pre-correction supplement comparison and acquired read cycles"
+      ],
+      "scope": "Bounded adapter purification and PCR template allocation review.",
+      "verification": "6 local checks, source guard 4 checked and 0 failed, page build and pairing passed"
     }
   ]
 }

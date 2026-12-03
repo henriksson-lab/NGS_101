@@ -63,10 +63,10 @@
     {
       "id": "pacbio_kit",
       "role": "linked_material",
-      "locator": "PacBio SMRTbell Express Template Prep Kit 2.0 historical guide",
-      "availability": "unavailable",
+      "locator": "PacBio PN 101-853-100 v05 (August 2021), SMRTbell Express Template Prep Kit 2.0 HiFi checklist https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Historical vendor kit guide not present in source bundle.",
+      "reason": "Same named kit and sequencing mode; Methods does not identify guide revision, so used as the reference workflow only.",
       "discovered_from": "article",
       "pass_1": null,
       "pass_2": null
@@ -91,10 +91,10 @@
     {
       "claim": "PacBio SMRTbell hairpin oligo and sequencing-primer binding-site bases",
       "disposition": "blocked",
-      "evidence": "Article names SMRTbell Express Template Prep Kit 2.0; historical guide unavailable."
+      "evidence": "PN 101-853-100 v05 describes kit operations and reagent identities; exact study revision and hairpin body/primer binding bases remain unresolved."
     }
   ],
-  "conclusion": "Telobait oligos are source-backed in Supplementary Data 2; PacBio kit internals remain blocked on absent vendor original.",
+  "conclusion": "The same-kit reference guide and published article establish a conditional EcoRI-to-SMRTbell handoff. Exact study checklist revision and undisclosed hairpin/primer bases remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-14",
@@ -112,6 +112,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 101 checks pass; page builds; pairing 0 problems; chemistry 0 contradictory (5 established/6 conditional/8 unresolved); source guard 2 exact checked (F01, R01-1), 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "molecular-audit-640",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Version-of-record PMC9845338 JATS lines 224 and 232; PacBio PN 101-853-100 v05 (August 2021), Figure 1 and pp. 8–10. Bundle oligo scraper run; no new oligo transcriptions.",
+      "findings": "Draws EcoRI-released and bead-purified ends with an explicit 5′ AATT extension; replaces assumed AATT fill-in with conditional overhang digestion from the same named kit guide, then DNA damage repair, end repair/dA-tailing and overhang adapter ligation.",
+      "deferred": [
+        "Exact study guide revision and observed cleavage-end fate; hairpin-body and run-primer site bases.",
+        "Guide-specific downstream selection parameters for the study material."
+      ],
+      "scope": "Capped conditional reference handoff for ordinary mammalian telomere libraries. No public reads sampled and no absent-information claim accepted.",
+      "verification": "Local self-test and page build, pairing lint, source oligo guard, Markdown build and review schema."
     }
   ]
 }

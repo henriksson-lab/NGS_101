@@ -8,8 +8,8 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceCoverage, SourceItem, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceCoverage, SourceItem, StepKind, Terminal)
 
 TITLE = "Duplex Sequencing — complementary-strand consensus"
 NOTES = "01_duplex-sequencing.html"
@@ -146,6 +146,18 @@ def bead_cleanup(g, ident, label, material, kept_label, *, state=None):
     return kept
 
 
+def adapter_precipitation(g, ident, material, label):
+    ethanol = g.input(ident + "_ethanol", "Ethanol precipitation conditions", MaterialKind.SELECTION)
+    kept = g.product(ident + "_kept", label, material.kind, state=material.state)
+    waste = g.product(ident + "_waste", "Removed precipitation supernatant", MaterialKind.WASTE)
+    g.react(ident, "Purify adapter by ethanol precipitation", StepKind.CLEANUP,
+            ((material, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+            (kept, waste), changes_molecule=False)
+    g.discard(waste, "Removed during ethanol precipitation. Exact contents unresolved.")
+    cleanup_ids.extend((ethanol.id, ident, kept.id, waste.id))
+    return kept
+
+
 def protocol_graph():
     cleanup_ids.clear()
     g = ProtocolGraph(TITLE, authority=SOURCE)
@@ -186,19 +198,30 @@ def protocol_graph():
                        state=adapter_scene(copied=True).rows())
     g.react("copy_adapter", "Copy the template's random tag and ACTG end", StepKind.EXTENSION,
             ((annealed, InputRole.TEMPLATE), (klenow, InputRole.CATALYST), (dntps, InputRole.CONDITION)), (copied,))
+    copied_clean = adapter_precipitation(g, "adapter_copy_cleanup", copied,
+                                         "Purified adapter mixture with blunt and dA-tailed ends")
     datp = g.input("datp", "dATP-only adapter-tail condition", MaterialKind.CONDITION)
     ready_adapter = g.product("tag_adapter", "dA-tailed Y adapter", MaterialKind.ADAPTER,
                               state=adapter_scene(copied=True, a_tailed=True).rows())
     g.react("tail_adapter", "A-tail residual blunt adapter molecules", StepKind.TAILING,
-            ((copied, InputRole.TEMPLATE), (klenow, InputRole.CATALYST), (datp, InputRole.CONDITION)), (ready_adapter,))
+            ((copied_clean, InputRole.TEMPLATE), (klenow, InputRole.CATALYST), (datp, InputRole.CONDITION)), (ready_adapter,))
+    adapter_stock = adapter_precipitation(g, "adapter_tail_cleanup", ready_adapter,
+                                          "Purified dA-tailed Y-adapter stock resuspended to 50 µM")
     ligase = g.input("ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     tagged = g.product("tagged", "Original duplex with ligated Y adapters", MaterialKind.MOLECULAR,
                        state=ligated_y_scene().rows())
     g.react("ligate_tags", "Ligate dA adapters to dT-tailed fragment ends", StepKind.LIGATION,
-            ((t_clean, InputRole.TEMPLATE), (ready_adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+            ((t_clean, InputRole.TEMPLATE), (adapter_stock, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (tagged,), geometry=ligation_geometry())
     tagged_clean = bead_cleanup(g, "ligation_cleanup", "Purify ligation with 0.8 volumes AMPure XP", tagged,
                                 "Purified adapter-ligated DNA", state=ligated_y_scene().rows())
+    pcr_template = g.product("pcr_template", "40 amol purified adapter-ligated DNA for PCR",
+                             MaterialKind.MOLECULAR, state=tagged_clean.state)
+    remainder = g.product("unallocated_library", "Any remaining adapter-ligated DNA",
+                           MaterialKind.MOLECULAR, state=tagged_clean.state)
+    g.react("select_pcr_input", "Allocate 40 amol of purified adapter-ligated DNA", StepKind.SPLIT,
+            ((tagged_clean, InputRole.TEMPLATE),), (pcr_template, remainder), changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Amount and fate of any balance unresolved."))
     forward = g.input("pcr_forward", "Source 21-base PCR forward primer", MaterialKind.OLIGO,
                        state=Construct([Segment("PCR forward", PCR_FORWARD)]))
     reverse = g.input("pcr_reverse", "Source six-index PCR reverse primer", MaterialKind.OLIGO,
@@ -207,14 +230,14 @@ def protocol_graph():
     kapa = g.input("kapa", "KAPA HiFi PCR polymerase", MaterialKind.CATALYST)
     library = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     g.react("library_pcr", "PCR-copy the Y arms and amplify strand families (40 amol template, 18–20 cycles)", StepKind.PCR,
-            ((tagged_clean, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+            ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
             (library,), geometry=PCR_GEOMETRY)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS))
     g.declare_reviewed_scope(("dna", *cleanup_ids, "size_waste_small", "end_repair_kit", "end_repair", "size_beads", "size_select",
         "klenow", "dttp", "tail_insert", "adapter_primer", "adapter_template", "anneal_adapter",
         "dntps", "copy_adapter", "datp", "tail_adapter", "ligase", "ligate_tags", "pcr_forward",
-        "pcr_reverse", "kapa", "library_pcr", "library"), SOURCE)
+        "pcr_reverse", "kapa", "select_pcr_input", "library_pcr", "library"), SOURCE)
     g.add_source_item(SourceItem("consensus", "Tag/spacer filtering, SSCS and DCS computation", SOURCE))
     g.cover_source_item(SourceCoverage("consensus", "excluded",
         reason="Computational processing removes read bases and rejects discordant observations; it does not physically remove library molecules."))

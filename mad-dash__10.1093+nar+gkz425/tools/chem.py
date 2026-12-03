@@ -55,6 +55,17 @@ def missing_scene(label):
 def ligation_geometry():
     return AdapterLigationGeometry('unavailable','unavailable',(missing_scene('Source oligo bodies known; complete RNA/substrate/end/junction geometry unassembled'),),'PublishedSI reverses the apparent adenylate/spacer end assignments; no silent repair or full ligation-ready geometry asserted.')
 
+def first_copy():
+    """One PCR1 precursor with the published RT primer at its physical 5′ end."""
+    scene = Scene()
+    scene.strand("cDNA", [
+        Segment("retained RT primer", RT_PRIMER),
+        Segment("cDNA extension", "[copied RNA and any upstream adapter tract]",
+                placeholder=True),
+    ], label="Representative primer-extended cDNA in the PCR1 reaction mixture")
+    return scene
+
+
 def operation(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete chemistry unassembled'):
     catalytic=kind in {S.DIGESTION,S.DEPROTEINIZATION}
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalytic else K.CONDITION)
@@ -71,7 +82,9 @@ def pcr(g,key,x,cycles):
     r=g.input(key+'_r','Published ForwardPCRIndex01; same sample index retained in PCR1/PCR2',K.OLIGO,state=indexed_primer())
     enzyme=g.input(key+'_phusion','Source Phusion2xHighFidelity mix',K.CATALYST)
     y=g.product(key+'_product','New PCR descendants plus original templates, cleavage remnants, primers and reagents; no physical deletion of non-amplifying fragments',K.MOLECULAR)
-    g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(missing_scene('Full RNA/RT/PCR/library primer geometry unassembled'),reason='Source primer bodies/cycle counts known; full first-copy/final duplex products unassembled.'))
+    g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(
+        x.state if x.state is not None else missing_scene('Incoming DNA mixture; full duplex geometry unresolved'),
+        reason='Source primer bodies and cycle counts are known; complete binding footprints and duplex products remain unresolved.'))
     return y
 
 def protocol_graph():
@@ -97,7 +110,12 @@ def protocol_graph():
     rest=g.product('ligation_remainder','Other ligation preparation; mainstudy later fate unassigned',K.MOLECULAR)
     g.react('allocate_rt','Source mainstudy ligation allocation; SI26.5to11ul backup recipe not merged',S.SPLIT,((y,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Mainstudy fate unassigned; alternateSI explicitly stored backup is not silently imposed.'))
     # The original RTprimer is already inside rt_input; do not add another aliquot.
-    x=operation(g,'rt',used,'Source SuperScriptII copies from retained RTprimer; originalRNA/freeprimer and unextended products remain',reagent='Source SuperScriptII/RTmix; no new RTprimer aliquot')
+    rt = g.input("rt_reagent", "Source SuperScript II and RT mix", K.CATALYST)
+    x = g.product("rt_product", "First-copy cDNA and carried-through ligation mixture",
+                  K.MOLECULAR, state=first_copy())
+    g.react("rt", "Extend the retained RT primer on ligated small RNA",
+            S.MAGIC, ((used, R.TEMPLATE), (rt, R.CATALYST)), (x,),
+            reason="The primer is carried in the existing ligation mixture; full template and primer geometry is unresolved.")
     x=pcr(g,'pcr1',x,4)
     x=separate(g,'pre_mad_clean',x,'Source1.8xAMPure cleanup; retain source10ul eluate forMAD-DASH')
     guides=g.input('guide_pool','Source separately IVT-generated four adapter-dimer sgRNAs, normalized/equimolar pooled single-use stocks; whole RNA/scaffold/terminal inventory unassembled',K.MOLECULAR)
@@ -119,7 +137,7 @@ def protocol_graph():
     pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',K.LIBRARY)
     g.react('pool','Source5nMpool:2ul adapter-dimer-depleted versus1ul undepleted library inputs where included; exact batch membership unassigned',S.POOL,((x,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,))
     g.sequence(pooled,SequencingPlan(limitation='Actualbrain/bead-cleanup studyHiSeq2500SE50; plasma/bead-cleanup studyNextSeqSE75 separate branch. Seven-base Index01 PCRsampleindex is distinct from six-base RNAadapterdiversity. Exactindex/readprimer/fullend geometry unassembled. Cleaved fragments persist physically; computational filtering is not a molecular discard.'))
-    g.add_source_item(SourceItem('pending','Direct Roberts2015/Alon2011 predecessor and historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
+    g.add_source_item(SourceItem('pending','Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
     return g
 
 def selftest():
@@ -131,6 +149,8 @@ def selftest():
     c.raises('Terminal cuts cannot masquerade as internal breaks',lambda:SelectedBreak('ACGT',0))
     c('RTprimer full binding core derived from source A3',RT_PRIMER[3:],revcomp(A3));rt_binding()
     g=protocol_graph()
+    c('PCR1 geometry uses the actual first-copy precursor',
+      g.steps['pcr1'].geometry.template is g.materials['rt_product'].state, True)
     c('PCR1 precedes nuclease treatment',g.steps['cleave'].inputs[0].material,'pre_mad_clean_kept')
     c('Guide digestion does not physically remove cleavage products',g.steps['protease'].inputs[0].material,'rnase_product')
     c('PCR2 follows PKinactivation without invented cleanup',g.steps['pcr2'].inputs[0].material,'pk_inactivate_product')

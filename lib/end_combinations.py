@@ -76,9 +76,9 @@ def validate_groups(pool: LoadedEndPool, geometry: EndCombinationGeometry,
     names = {end.name for end in pool.ends}
     sites = {}
     for end in pool.ends:
-        entry = end.sequence[:-len(pool.shared_anchor)]
+        # A primer can bind the entry site alone or extend into the shared anchor.
         hits = tuple(i for i, primer in enumerate(geometry.primers)
-                     if entry.startswith(primer.sequence[-primer.anneal_nt:]))
+                     if end.sequence.startswith(primer.sequence[-primer.anneal_nt:]))
         if len(hits) > 1:
             return f"loaded end {end.name!r} matches more than one primer footprint"
         sites[end.name] = hits[0] if hits else None

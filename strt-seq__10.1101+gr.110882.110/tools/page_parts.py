@@ -126,7 +126,9 @@ def indexed_tn5_scene() -> Scene:
 def strt_p2_scene() -> Scene:
     """The original STRT TSO-end fragment after P2-adapter ligation."""
     top = [seg("TSO end", S.H, "tso"),
-           seg("cell barcode", "B" * 6, "cbc", placeholder=True),
+           seg("TSO spacer", S.STRT_TSO_LINK, "r1"),
+           S.variable("cell barcode", S.STRT_BC_LEN, "B", "cbc"),
+           seg("GGG", "GGG", "tso"),
            seg("5′ cDNA fragment", "XXXXXXXX...XXXXXXXX", placeholder=True),
            seg("P2 adapter'", revcomp(S.P2_TOP), "p7")]
     sc = Scene.duplex(top)
@@ -314,19 +316,29 @@ def graph_for(protocol: str) -> ProtocolGraph:
     geometry = AdapterLigationGeometry.known(
         "cohesive", dA_tailed_scene(da_product), strt_p2_adapter_scene(),
         statement="The printed P2 adapter exposes a 3′-T for the cDNA 3′-dA.")
-    graph.react("ligate_p2", "Ligate the P2 adapter", StepKind.LIGATION,
+    sali = graph.input("sali", "SalI-HF in the same ligation mix", MaterialKind.CATALYST)
+    graph.react("ligate_p2", "Ligate the P2 adapter in the combined ligase/SalI mix", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
-    sali = graph.input("sali", "SalI-HF", MaterialKind.CATALYST)
+                 (ligase, InputRole.CATALYST), (sali, InputRole.CATALYST)),
+                (ligated,), geometry=geometry)
     selected = graph.product("tso_end_fragments", "bead-bound TSO-end fragments",
                              MaterialKind.MOLECULAR, state=strt_p2_scene())
     released = graph.product("released_three_prime_fragments",
-                             "released oligo-dT-end fragments", MaterialKind.WASTE)
+                             "released oligo-dT-end fragments", MaterialKind.MOLECULAR)
     graph.react("sali_select", "Release oligo-dT-end fragments with SalI-HF",
                 StepKind.DIGESTION,
                 ((ligated, InputRole.TEMPLATE),
                  (sali, InputRole.CATALYST)), (selected, released))
-    graph.discard(released, "released from the beads at the oligo-dT SalI site")
+    ebt = graph.input("ebt_wash", "EBT wash", MaterialKind.SELECTION)
+    washed = graph.product("washed_fragments", "Washed PCR-ready bead-bound TSO ends",
+                           MaterialKind.MOLECULAR, state=selected.state)
+    wash_waste = graph.product("wash_waste", "Released fragments and ligation wash fractions",
+                               MaterialKind.WASTE)
+    graph.react("wash_ligated", "Wash away the released 3′ fragments before PCR",
+                StepKind.CLEANUP,
+                ((selected, InputRole.TEMPLATE), (released, InputRole.TEMPLATE),
+                 (ebt, InputRole.SELECTION)), (washed, wash_waste))
+    graph.discard(wash_waste, "The released material leaves with the source washes.")
     final = S.strt_library()
     f_primer = PCRPrimer("library PCR 1", S.STRT_LIB_PCR1)
     r_primer = PCRPrimer("library PCR 2", S.STRT_LIB_PCR2)
@@ -340,12 +352,23 @@ def graph_for(protocol: str) -> ProtocolGraph:
                                        MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr", "Amplify selected TSO-end fragments: 12 cycles",
                 StepKind.PCR,
-                ((selected, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
                  (lib_polymerase, InputRole.CATALYST)), (unselected_library,),
                 geometry=PCRGeometry.exact(
-                    final, f_primer, r_primer,
-                    statement="The defining paper prints both library-PCR primers."))
+                    Construct(washed.state.strands["top"].segs,
+                              name="Washed TSO-end cDNA with ligated P2"),
+                    f_primer, r_primer,
+                    statement="The printed primers bind the retained SMART and ligated P2 ends. "
+                              "The P5 fragment is a primer tail on this template."))
+    ampure = graph.input("ampure", "AMPure XP", MaterialKind.SELECTION)
+    purified = graph.product("purified_library", "AMPure-purified PCR library",
+                             MaterialKind.MOLECULAR, state=unselected_library.state)
+    bead_waste = graph.product("bead_waste", "Excluded bead cleanup fractions", MaterialKind.WASTE)
+    graph.react("clean_pcr", "Purify PCR product with AMPure XP before gel selection",
+                StepKind.CLEANUP, ((unselected_library, InputRole.TEMPLATE),
+                                   (ampure, InputRole.SELECTION)), (purified, bead_waste))
+    graph.discard(bead_waste, "Separated during post-PCR cleanup.")
     size_reagent = graph.input("size_selection", "200–400 bp size-selection matrix",
                                MaterialKind.SELECTION)
     library = graph.product("library", "size-selected STRT-seq library",
@@ -354,7 +377,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
                                MaterialKind.WASTE)
     graph.react("size_select", "Select 200–400 bp library molecules",
                 StepKind.SELECTION,
-                ((unselected_library, InputRole.TEMPLATE),
+                ((purified, InputRole.TEMPLATE),
                  (size_reagent, InputRole.SELECTION)), (library, size_waste))
     graph.discard(size_waste, "outside the reported 200–400 bp library interval")
     graph.sequence(library, SequencingPlan(
@@ -364,9 +387,9 @@ def graph_for(protocol: str) -> ProtocolGraph:
         "cleanup_beads", "pool_cleanup", "preamp_primer", "preamp_polymerase",
         "preamp", "streptavidin_beads", "immobilize", "dnase_i", "fragment",
         "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
-        "p2_adapter", "dna_ligase", "ligate_p2", "sali", "sali_select",
+        "p2_adapter", "dna_ligase", "ligate_p2", "sali", "sali_select", "ebt_wash", "wash_ligated",
         "library_pcr1", "library_pcr2", "library_polymerase", "library_pcr",
-        "size_selection", "size_select", "library",
+        "ampure", "clean_pcr", "size_selection", "size_select", "library",
     ])
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

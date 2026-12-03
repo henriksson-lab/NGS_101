@@ -29,8 +29,8 @@ import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from end_combinations import EndCombinationGeometry, EndProductGroup, LoadedEnd, LoadedEndPool
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            MolecularRelation, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            MolecularRelation, StepKind, Terminal)
 
 TITLE = "ASTAR-seq — chromatin accessibility and transcriptome from one cell"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1101/gr.257840.119">Xing et al. (2020)</a>, '
@@ -155,11 +155,23 @@ T5_T7_ENDS = LoadedEndPool(
     (LoadedEnd("s5", nx.ADAPTOR_S5), LoadedEnd("s7", nx.ADAPTOR_S7)), nx.ME)
 
 
-def end_combination_geometry(retained: str, s5_waste: str, s7_waste: str,
-                             pcr_step: str) -> EndCombinationGeometry:
+def atac_primer_states():
+    """The published v2 Ad1/Ad2 families extend into the mosaic ends."""
+    return (
+        Construct([Segment("P5", P5), Segment("i5", "N" * INDEX_LEN, placeholder=True,
+                                               feature=feature("sample_index_i5", "sample_index", "unknown")),
+                   Segment("ATAC forward binding arm", nx.S5 + nx.ME[:10])],
+                  name="v2 Ad1"),
+        Construct([Segment("P7", P7), Segment("i7", "N" * INDEX_LEN, placeholder=True,
+                                               feature=feature("sample_index_i7", "sample_index", "unknown")),
+                   Segment("ATAC reverse binding arm", nx.S7 + nx.ME[:7])],
+                  name="v2 Ad2"),
+    )
+
+
+def end_combination_geometry(retained, s5_waste, s7_waste, pcr_step, primers):
     return EndCombinationGeometry(
-        (PCRPrimer("N5xx", nx.n5xx_primer("N" * INDEX_LEN), anneal_nt=len(nx.S5)),
-         PCRPrimer("N7xx", nx.n7xx_primer("N" * INDEX_LEN), anneal_nt=len(nx.S7))),
+        primers,
         (EndProductGroup(retained, (("s5", "s7"),)),
          EndProductGroup(s5_waste, (("s5", "s5"),)),
          EndProductGroup(s7_waste, (("s7", "s7"),))), pcr_step)
@@ -170,6 +182,12 @@ SEQ_PRIMERS = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2", "R2"))
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
+    atac_forward, atac_reverse = atac_primer_states()
+    atac_primers = (PCRPrimer(atac_forward.name, atac_forward.top(), len(nx.S5) + 10),
+                    PCRPrimer(atac_reverse.name, atac_reverse.top(), len(nx.S7) + 7))
+    rna_primers = (PCRPrimer("N5xx", nx.n5xx_primer("N" * INDEX_LEN), len(nx.S5)),
+                   PCRPrimer("N7xx", nx.n7xx_primer("N" * INDEX_LEN), len(nx.S7)))
+
     cell=graph.input("single_cell","one cell in a Fluidigm C1 chamber",
                      MaterialKind.BIOLOGICAL,primary=True)
     transposome=graph.input("atac_transposome","s5/s7-loaded ATAC transposomes",
@@ -192,10 +210,12 @@ def protocol_graph():
                  (tn5,InputRole.CATALYST)),
                 (tagged_dna,cellular_rna,atac_s5_waste,atac_s7_waste),
                 geometry=end_combination_geometry("tagged_dna","atac_s5_waste",
-                                                  "atac_s7_waste","atac_index_pcr"),
+                                                  "atac_s7_waste","atac_index_pcr", atac_primers),
                 relations=(MolecularRelation.END_COMBINATIONS,))
-    graph.discard(atac_s5_waste,"lacks the distinct s7 PCR entry site")
-    graph.discard(atac_s7_waste,"lacks the distinct s5 PCR entry site")
+    graph.mark_terminal(Terminal(atac_s5_waste.id, Disposition.UNRESOLVED,
+                                 "Physical recovery of this same-end fragment class is unassigned."))
+    graph.mark_terminal(Terminal(atac_s7_waste.id, Disposition.UNRESOLVED,
+                                 "Physical recovery of this same-end fragment class is unassigned."))
     dt=graph.input("biotin_dt","biotinylated C1 oligo-dT primer",MaterialKind.OLIGO,
                    state=tuple(c1_dt_oligo()))
     rt=graph.input("reverse_transcriptase","SuperScript IV reverse transcriptase",
@@ -243,8 +263,8 @@ def protocol_graph():
                          state=tagmented_pair("s5","s7","accessible genomic DNA"))
     graph.react("atac_gap_fill","Fill the nine-base transposition gaps",StepKind.EXTENSION,
                 ((atac_fraction,InputRole.TEMPLATE),(gap_pol,InputRole.CATALYST)),(filled,))
-    atac_i5=graph.input("atac_i5","per-cell v2_Ad1.N i5 primer",MaterialKind.OLIGO)
-    atac_i7=graph.input("atac_i7","per-cell v2_Ad2.N i7 primer",MaterialKind.OLIGO)
+    atac_i5=graph.input("atac_i5","per-cell v2_Ad1.N i5 primer",MaterialKind.OLIGO,state=atac_forward)
+    atac_i7=graph.input("atac_i7","per-cell v2_Ad2.N i7 primer",MaterialKind.OLIGO,state=atac_reverse)
     index_pol=graph.input("index_polymerase","Nextera index PCR polymerase",MaterialKind.CATALYST)
     atac_final=atac_library()
     atac_lib=graph.product("atac_library",atac_final.name,MaterialKind.LIBRARY,state=atac_final)
@@ -252,10 +272,9 @@ def protocol_graph():
                 ((filled,InputRole.TEMPLATE),(atac_i5,InputRole.STRUCTURAL),
                  (atac_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(atac_lib,),
                 geometry=PCRGeometry.exact(
-                    tagmented_pair("s5","s7","accessible genomic DNA"),
-                    *end_combination_geometry("tagged_dna","atac_s5_waste",
-                                               "atac_s7_waste","atac_index_pcr").primers,
-                    statement="Canonical Nextera s5 and s7 entry sites establish the primer footprints; genomic insert bases vary."))
+                    filled.state, *atac_primers,
+                    statement="Published Supplemental Table 5 places the v2 Ad1 and Ad2 "
+                              "3′ contacts across the entry sites and adjoining mosaic-end bases."))
     graph.sequence(atac_lib,SequencingPlan(library=atac_final,primers=SEQ_PRIMERS,
         read_lengths={"Read 1":50,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":50}))
     heat=graph.input("heat_release","nuclease-free water, 90 °C for 10 min (preprint)",
@@ -304,10 +323,12 @@ def protocol_graph():
                 ((clean_cdna,InputRole.TEMPLATE),(rna_transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(rna_tagged,rna_s5_waste,rna_s7_waste),
                 geometry=end_combination_geometry("rna_tagged","rna_s5_waste",
-                                                  "rna_s7_waste","rna_index_pcr"),
+                                                  "rna_s7_waste","rna_index_pcr", rna_primers),
                 relations=(MolecularRelation.END_COMBINATIONS,))
-    graph.discard(rna_s5_waste,"lacks the distinct s7 PCR entry site")
-    graph.discard(rna_s7_waste,"lacks the distinct s5 PCR entry site")
+    graph.mark_terminal(Terminal(rna_s5_waste.id, Disposition.UNRESOLVED,
+                                 "Physical recovery of this same-end fragment class is unassigned."))
+    graph.mark_terminal(Terminal(rna_s7_waste.id, Disposition.UNRESOLVED,
+                                 "Physical recovery of this same-end fragment class is unassigned."))
     rna_i5=graph.input("rna_i5","RNA-library Nextera i5 primer",MaterialKind.OLIGO)
     rna_i7=graph.input("rna_i7","RNA-library Nextera i7 primer",MaterialKind.OLIGO)
     rna_final=rna_library()
@@ -317,8 +338,7 @@ def protocol_graph():
                  (rna_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(rna_lib,),
                 geometry=PCRGeometry.exact(
                     tagmented_pair("s5","s7","cDNA"),
-                    *end_combination_geometry("rna_tagged","rna_s5_waste",
-                                               "rna_s7_waste","rna_index_pcr").primers,
+                    *rna_primers,
                     statement="Canonical Nextera s5 and s7 entry sites establish the primer footprints; cDNA insert bases vary."))
     graph.sequence(rna_lib,SequencingPlan(library=rna_final,primers=SEQ_PRIMERS,
         read_lengths={"Read 1":101,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":101}))

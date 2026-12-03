@@ -11,8 +11,8 @@ from chemdraw import Construct, Scene, Segment, feature, oligo
 from illumina import INDEX2_PRIMER_RC, P5, P7, P7_RC, TRUSEQ_READ1
 from nextera import ME, ME_RC, S7, S7_RC
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import chain, molecule, role
 from extended_protocols import Definition
 
@@ -251,27 +251,65 @@ def protocol_graph() -> ProtocolGraph:
                               state=molecule("tagmented cDNA", tuple(tagmented_template().segments)))
     losses = graph.product("tn5_losses",
                            "candidate internal fragments with Tn5-ME-B at both ends (no P5 end)",
-                           MaterialKind.WASTE)
+                           MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment with ME-B-only Tn5, 55 °C 5 min", StepKind.TAGMENTATION,
                 ((cleaned, InputRole.TEMPLATE), (me_b, InputRole.STRUCTURAL),
                  (me_rev, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagmented, losses))
-    graph.discard(losses, "candidate only: lacks the P5 end, so it cannot form a P5/P7 "
-                          "cluster; no physical separation is described")
     p5 = graph.input("library_forward", "Universal P5 primer (added with SDS/BSA)", MaterialKind.OLIGO,
                      state=Construct([Segment("P5", P5)], name="Universal P5 primer"))
     p7 = graph.input("library_reverse", "indexed P7 primer (Table 19)", MaterialKind.OLIGO)
     pol = graph.input("library_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix",
                       MaterialKind.CATALYST)
-    library = graph.product("library_library", "EasySci-RNA PCR-well-indexed library",
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "SDS 55 °C 15 min, Tween-20; 72 °C 5 min, 12–15 cycles",
-                StepKind.PCR,
-                ((tagmented, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
+    sds = graph.input("sds_bsa", "SDS and BSA added with Universal P5", MaterialKind.CONDITION)
+    released = graph.product("released_cdna", "SDS-treated tagmentation mixture",
+                             MaterialKind.MOLECULAR, state=tagmented.state)
+    graph.react("sds_release", "Add the SDS/BSA/P5 mixture before the 55 °C hold",
+                StepKind.DEPROTEINIZATION,
+                ((tagmented, InputRole.TEMPLATE), (losses, InputRole.TEMPLATE),
+                 (p5, InputRole.STRUCTURAL), (sds, InputRole.CONDITION)), (released,))
+    tween = graph.input("tween20", "Tween-20", MaterialKind.CONDITION)
+    quenched = graph.product("quenched_cdna", "Neutralized tagmentation mixture",
+                             MaterialKind.MOLECULAR, state=released.state)
+    graph.react("quench_sds", "Neutralize SDS before adding the indexed P7 primer",
+                StepKind.QUENCHING, ((released, InputRole.TEMPLATE), (tween, InputRole.CONDITION)),
+                (quenched,))
+    filled = graph.product("filled_cdna", "Representative filled P5/ME-B substrate",
+                           MaterialKind.MOLECULAR, state=tagmented_template(), inferred=True)
+    graph.react("initial_fill", "Fill the tagged end in the assembled PCR mixture",
+                StepKind.EXTENSION,
+                ((quenched, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (filled,))
+    indexed = graph.product("indexed_well", "One PCR-well-indexed library reaction",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("library_pcr", "Index and amplify in the same PCR for 12–15 cycles", StepKind.PCR,
+                ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (indexed,),
                 geometry=PCRGeometry.exact(
-                    tagmented_template(), P5_PRIMER, P7_PRIMER,
-                    statement="Universal P5 and indexed P7 primers (Supplementary Protocol 1 "
-                              "materials); the initial 72 °C 5 min is taken as Tn5 gap fill (derived)."))
+                    filled.state, P5_PRIMER, P7_PRIMER,
+                    statement="The source Universal P5 and indexed P7 primers bind the "
+                              "representative filled P5/ME-B substrate."))
+    peers = graph.input("other_indexed_wells", "Other indexed wells from the same preparation",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_wells", "Combined PCR-well stock", MaterialKind.MOLECULAR,
+                           state=indexed.state)
+    graph.react("pool_wells", "Pool indexed product from all wells", StepKind.POOL,
+                ((indexed, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,))
+    aliquot = graph.product("cleanup_aliquot", "200 µl selected for library cleanup",
+                            MaterialKind.MOLECULAR, state=pooled.state)
+    rest = graph.product("pool_remainder", "Combined stock outside the cleanup aliquot",
+                         MaterialKind.MOLECULAR, state=pooled.state)
+    graph.react("allocate_cleanup", "Withdraw the library cleanup aliquot", StepKind.SPLIT,
+                ((pooled, InputRole.TEMPLATE),), (aliquot, rest))
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
+    final_beads = graph.input("library_ampure", "0.8× AMPure beads", MaterialKind.SELECTION)
+    library = graph.product("library_library", "Retained EasySci-RNA library eluate",
+                            MaterialKind.LIBRARY, state=aliquot.state)
+    excluded = graph.product("library_waste", "Removed cleanup supernatant and washes",
+                             MaterialKind.WASTE)
+    graph.react("library_cleanup", "Recover the final library by AMPure cleanup",
+                StepKind.CLEANUP, ((aliquot, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
+                (library, excluded))
+    graph.discard(excluded, "Separated during the source-reported cleanup.")
     graph.sequence(library, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
                                            acquired_roles=ACQUIRED_ROLES,
                                            read_lengths=READ_LENGTHS))
@@ -298,8 +336,9 @@ def protocol_graph() -> ProtocolGraph:
         "ligation_barcode", "ligation_splint", "barcode_ligase", "barcode_ligation",
         "second_strand_polymerase", "second_strand", "ampure_08x", "cdna_cleanup",
         "tn5_me_b", "tn5_me_rev", "tn5", "tagment",
-        "library_forward", "library_reverse", "library_polymerase", "library_pcr",
-        "library_library",
+        "library_forward", "library_reverse", "library_polymerase", "sds_bsa", "sds_release",
+        "tween20", "quench_sds", "initial_fill", "library_pcr", "other_indexed_wells",
+        "pool_wells", "allocate_cleanup", "library_ampure", "library_cleanup", "library_library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

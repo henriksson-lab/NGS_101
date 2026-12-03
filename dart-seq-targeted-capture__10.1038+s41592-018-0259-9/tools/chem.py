@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
 import illumina as il
 from page import head, info
@@ -15,7 +15,7 @@ def unknown_template(label):
 
 def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     sel=g.input(key+'_selection',selection,K.SELECTION)
-    kept=g.product(key+'_kept',label,kind,chemical_state=material.chemical_state)
+    kept=g.product(key+'_kept',label,kind,state=material.state,chemical_state=material.chemical_state)
     waste=g.product(key+'_waste','Separated material from '+key,K.WASTE)
     g.react(key,label,S.CLEANUP,((material,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste))
     g.discard(waste,'Removed only at this source-described physical separation; recovery is not predicted')
@@ -67,6 +67,16 @@ def sealed_window_scene():
     sc.junction('joined','terminal dT window','custom5prime arm','sealed bead3′–primer5′ phosphodiester junction')
     sc.note('splint','Noncovalent splint remains in reaction until source bead washes; shown interface is not a complete bead oligo')
     return sc
+
+def poly_a_cdna_reference():
+    """Only the generic poly(A)-derived cDNA class in the human B-cell workflow."""
+    return Construct([
+        *source_bead().segments,
+        role('human poly(A) RNA-derived cDNA and template-switch junction'),
+        Segment('copied TSO DNA handle', revcomp(TSO_DNA), inferred=True),
+    ], name='INFERRED human poly(A)-derived first-strand cDNA')
+
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -120,11 +130,16 @@ def protocol_graph():
     nt=g.product('rt_nucleotides','Copresent source20µl10mMdNTP component',K.MOLECULAR)
     rtbuf=g.product('rt_buffer','Copresent sourceMaxima/Ficoll/buffer conditions',K.CONDITION)
     g.react('rt_mix_components','Inventory of one actual source freshly prepared200µlRTmix',S.MAGIC,((mix,R.TEMPLATE),),(tso,rt,nt,rtbuf),changes_molecule=False,reason='Explicit sourcepreparedRTmix; same-stock components, not added fresh separately.')
-    cdna=g.product('cdna','Target-enriched and ordinarypolyA cDNA from actualpost-break bulkRT/template-switch preparation; full occupied products unassembled',K.MOLECULAR)
+    first_strand=poly_a_cdna_reference()
+    first_strand_scene=Scene()
+    first_strand_scene.strand('poly(A) cDNA',list(first_strand),label=first_strand.name)
+    cdna=g.product('cdna','Human B-cell cDNA mixture with a representative poly(A)-derived strand',
+                   K.MOLECULAR,state=first_strand_scene,chemical_state=first_strand)
     g.react('rt','Source bulkRT after emulsionbreak/washes:30minroomtemperature then45C2h',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(bead_primers,R.STRUCTURAL),(tso,R.STRUCTURAL),(nt,R.STRUCTURAL),(rt,R.CATALYST),(rtbuf,R.CONDITION)),(cdna,))
     washed_cdna=clean(g,'post_rt_washes',cdna,'Washed cDNA-bearing beads','TE-SDS,twiceTE-TW,Tris washes')
     exo=g.input('exo','ExonucleaseI;37°C45min',K.CATALYST)
-    digested=g.product('digested','Exonuclease-treated beads plus digestion products',K.MOLECULAR)
+    digested=g.product('digested','Exonuclease-treated beads plus digestion products',K.MOLECULAR,
+                       state=washed_cdna.state,chemical_state=washed_cdna.chemical_state)
     g.react('exonuclease','Digest unextended primers afterRT',S.DIGESTION,((washed_cdna,R.TEMPLATE),(exo,R.CATALYST)),(digested,))
     clean_cdna=clean(g,'post_exo_washes',digested,'Washed cDNA-bearing beads afterExoI','TE-SDS/TE-TW/water bead washes')
     clean_cdna=aliquot(g,'pcr_beads',clean_cdna,'Selected actual2000bead PCRcontribution; other sourcePCRtubes/stock unexpanded')
@@ -134,11 +149,19 @@ def protocol_graph():
     pcr_nt=g.product('pcr_nucleotides','Copresent sourceReadyMix nucleotide class; no separatefreshdose',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Copresent sourceReadyMix buffer class',K.CONDITION)
     g.react('pcr_mix_components','Components of one actual source25µlReadyMix addition',S.MAGIC,((pcr_mix,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False,reason='Source explicitly names2xKAPAHiFiHotstartReadyMix; one actual stock addition decomposed into functional classes.')
-    amplicons=g.product('cdna_amplicons','Amplified source DART-seq cDNA',K.MOLECULAR)
-    g.react('cdna_pcr','Single-species SMART-handle cDNA amplification',S.PCR,
-        ((clean_cdna,R.TEMPLATE),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplicons,),
-        geometry=PCRGeometry.unavailable(unknown_template('full cDNA handle architecture'),symmetric_species=True,
-            reason='Published protocol specifies one SMART primer species; full source cDNA inward-site architecture is deferred, not assumed from matching platform.'))
+    smart_primer=PCRPrimer('SMART PCR primer',smart.state.top(),len(smart.state))
+    first_copy=PrimerExtension(first_strand,smart.state,len(smart.state),
+        'INFERRED first copy of the human poly(A)-derived cDNA class in the same SMART PCR.')
+    copied_reference=first_copy.product('INFERRED copied human poly(A)-derived duplex')
+    copied=g.product('smart_first_copy','Mixture containing a representative human poly(A) copy',K.MOLECULAR,
+                     state=copied_reference,chemical_state=copied_reference,inferred=True)
+    g.react('copy_poly_a_cdna','INFERRED — make the first copy of the human poly(A) class',S.EXTENSION,
+        ((clean_cdna,R.TEMPLATE),(smart,R.STRUCTURAL),(polymerase,R.CATALYST)),(copied,),geometry=first_copy)
+    amplicons=g.product('cdna_amplicons','Amplified human B-cell cDNA mixture',K.MOLECULAR)
+    g.react('cdna_pcr','Continue with one SMART primer species in the same PCR',S.PCR,
+        ((copied,R.TEMPLATE),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplicons,),
+        geometry=PCRGeometry.symmetric(copied_reference,smart_primer,
+            statement='The printed bead and template-switch handles support both sites on the inferred human poly(A)-derived copy. Other cDNA classes remain outside this reference.'))
     amplicons=clean(g,'cdna_cleanup',amplicons,'Purified amplified cDNA','0.6×SPRI AMPureXP')
     amplicons=qc(g,'cdna_qubit',amplicons,'SourceQubitDNAHS cDNA measurement; actualaliquot amount unassigned')
     amplicons=qc(g,'cdna_bioanalyzer',amplicons,'SourceBioAnalyzer cDNA QC; actualaliquot amount unassigned')
@@ -207,6 +230,10 @@ def selftest():
     c('RT uses inventory from actual postbreak wash',ports('rt_bead_components'),('pre_rt_washes_kept',))
     c('TSO and enzyme derive from one actual200ulmix',ports('rt_mix_components'),('rt_mix',))
     c('no fresh loaded adapter supplied as independent dose',ports('tagmentation_components'),('tagmentation_inventory',))
+    c('Single SMART primer species supplies both inward sites on the human poly(A) copy',
+      g.steps['cdna_pcr'].geometry.symmetric_species,True)
+    c('Continued SMART amplification uses the copied cDNA reference',
+      g.steps['cdna_pcr'].inputs[0].material,'smart_first_copy')
     c('known custom P5 hybrid actually used',g.materials['index_pcr_forward'].state.top(),P5_HYBRID)
     c('known RTprimers preserve cell identity',source_bead().get('sourceJ12 cellbarcode').feature.role,'cell_barcode')
     c('full source cell feature survives bead ligation',g.materials['joined'].chemical_state['selected_full_source_bead'].get('sourceJ12 cellbarcode').feature,source_bead().get('sourceJ12 cellbarcode').feature)
@@ -238,4 +265,4 @@ def qc(g,key,stock,label):
     g.react(key,label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actualsource QC contribution, not sequencing material.'))
     return remaining
-ADDITIONAL_REVIEWED=('bead_array_allocation','other_toeholds','toehold_pooling','probe_array_allocation','ligation_conditions','other_ligation_supplies','other_ligations','bead_product_pool','droplet_conditions','droplet_capture','emulsion_break_conditions','break_emulsion','pre_rt_washes_selection','pre_rt_washes','rt_bead_components','rt_mix','rt_mix_components','pcr_beads','pcr_nucleotides','pcr_mix','pcr_mix_components','cdna_qubit','cdna_bioanalyzer','nextera_input','tagmentation_inventory','tagmentation_components','index_pcr_nucleotides','final_qubit','final_bioanalyzer','loading','loading_selected')
+ADDITIONAL_REVIEWED=('bead_array_allocation','other_toeholds','toehold_pooling','probe_array_allocation','ligation_conditions','other_ligation_supplies','other_ligations','bead_product_pool','droplet_conditions','droplet_capture','emulsion_break_conditions','break_emulsion','pre_rt_washes_selection','pre_rt_washes','rt_bead_components','rt_mix','rt_mix_components','pcr_beads','copy_poly_a_cdna','pcr_nucleotides','pcr_mix','pcr_mix_components','cdna_qubit','cdna_bioanalyzer','nextera_input','tagmentation_inventory','tagmentation_components','index_pcr_nucleotides','final_qubit','final_bioanalyzer','loading','loading_selected')

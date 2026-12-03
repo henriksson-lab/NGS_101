@@ -17,9 +17,12 @@ if __name__ == "__main__":
     check("STRT-C1 source-owned graph is publishable", graph.publishable, True)
     check("STRT-C1 names its own defining source",
           graph.authority, "https://doi.org/10.1038/nmeth.2772")
-    check("Unverified C1 recovery is an explicit warning boundary",
-          (graph.steps["recover_library"].kind.value, bool(graph.steps["recover_library"].reason)),
-          ("magic happens", True))
+    check("C1 recovery preserves the published operation order",
+          [step.id for step in graph.steps.values()][-6:],
+          ["pooled_capture_step", "remove_internal", "digest_three_prime",
+           "wash_digest", "release_strand", "neutralize_eluate"])
+    check("Neutralized sample carries one modeled DNA strand",
+          len(graph.materials["library"].state.strands), 1)
     check.report()
     run(strt.C1)
 

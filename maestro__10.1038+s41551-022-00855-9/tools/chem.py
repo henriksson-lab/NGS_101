@@ -42,7 +42,13 @@ def protocol_graph():
  retained=g.product('quantified','Retained shearedDNA after Picogreen assay allocation; actual assay fraction unassigned',K.MOLECULAR);qc=g.product('picogreen','Independent Picogreen dsDNA assay aliquot',K.QC);g.react('quantify','Source shearedDNA Quant-iTPicogreen assay; exact fraction unassigned',S.SPLIT,((x,R.TEMPLATE),),(retained,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical DNA does not rejoin library preparation.'))
  used=g.product('library_input','Source20ng DNA library-construction allocation',K.MOLECULAR);rest=g.product('dna_remainder','Unused genomic DNA; mass and fate unassigned',K.MOLECULAR);g.react('allocate','Actual20ng library input allocation',S.SPLIT,((retained,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No silently consumed whole input.'))
  x=operation(g,'library',used,'KAPA HyperPrep with custom IDT dual-index duplexUMI adapters; full kit/adapter geometry unassembled')
- x=operation(g,'mass_boundary',x,'Source capture input1ug library; extra PCR or reindexing only when needed, selected choice unassigned')
+ # The direct route assumes sufficient library stock. Optional stock preparation
+ # is a separate source route and has no assigned instance in this graph.
+ capture_input=g.product('capture_input','1 µg of prepared library for the first capture',K.MOLECULAR)
+ library_remainder=g.product('library_remainder','Any remaining prepared library stock; amount unassigned',K.MOLECULAR)
+ g.react('allocate_capture','Allocate 1 µg from sufficient prepared library stock',S.SPLIT,((x,R.TEMPLATE),),(capture_input,library_remainder))
+ g.mark_terminal(Terminal(library_remainder.id,Disposition.UNRESOLVED,'Any remaining stock is outside the selected capture.'))
+ x=capture_input
  x=capture(g,'capture1',x,1);x=pcr(g,'pcr1',x,16);x=capture(g,'capture2',x,2);x=pcr(g,'pcr2',x,16)
  lib=g.product('final','Source final captured library; complete molecular geometry unassembled',K.LIBRARY);qc=g.product('final_qc','Source final quantification assay aliquot; fraction unassigned',K.QC);g.react('final_quantification','Final captured product quantified',S.SPLIT,((x,R.TEMPLATE),),(lib,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Quantification measurement separate from retained library.'))
  other=g.input('other_libraries','Independent source sequencing-pool libraries; identities/amounts unassigned',K.LIBRARY,primary=True);pool=g.product('pool','Source pooled final libraries',K.LIBRARY);g.react('pooling','Source final libraries pooled for sequencing',S.POOL,((lib,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))

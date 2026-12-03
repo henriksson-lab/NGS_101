@@ -36,7 +36,7 @@
       "pass_1": {
         "reviewer": "rna_round13_reader",
         "date": "2026-10-29",
-        "locations": "Identity/header; overview54\u201374, Fig1; Methods126\u2013142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
+        "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
         "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
       },
       "pass_2": null,
@@ -48,7 +48,7 @@
     "pass_1": {
       "reviewer": "rna_round13_reader",
       "date": "2026-10-29",
-      "locations": "Identity/header; overview54\u201374, Fig1; Methods126\u2013142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
+      "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
       "finding": "Capped source pass; directly linked pending originals and actual access barriers in note. No recursive chase or second absence reader."
     },
     "pass_2": null
@@ -79,7 +79,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Max10min/3originals source investigation. Mod-seq formalcorrection counts within cap; figure-only ZIP inventory not chemistrySI. No recursive chase.",
-      "locations": "Identity/header; overview54\u201374, Fig1; Methods126\u2013142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
+      "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
       "findings": "Source-known operations through library/acquisition; physical RNA/crosslink identity distinct from conditional copiedDNA/readout; debris/control fractions preserved. Independent implementation review fixed probe product declarations by condition: only TBIA is crosslink-capable; IA declares monoadduct/unreactedRNA and DMSO no installed probe adduct. Background cDNA deletions stay separate.",
       "deferred": [
         "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
@@ -88,6 +88,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper and main original modification pointers inspected. SHARC2large source-data skips remain unreviewed. Empty SHAPE-JuMP hits do not imply absent SI sequences.",
       "verification": "29 local checks pass (Mod9,SHAPE-JuMP7,SHARC13); sourceguard6checked0failed0bundlesskipped1explicit formal-corrected-primer exemption7unassembledinputs3graphs; chemistry65unresolved0contradictory. Canonical source-review schema passes (2in_progress,1blocked). Notes build and git diff --check pass; no preview/finished schematic."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Associated manuscript PMC8256721 Methods line 136; Smola et al. 2015 PMC4900152 Reagent Setup and two-step PCR procedure",
+      "oligo_scraper": "No hits in the cached defining source bundle. No sequence transcription in this pass.",
+      "findings": "Keep TruSeq barcoding at PCR2 reaction level. Remove the assignment to the reverse primer because the local Methods do not specify an orientation and the cited design indexes its universal forward primer.",
+      "deferred": [
+        "Study oligo orders and index orientation, gated supplement, cited cassette original and final-version comparison"
+      ],
+      "scope": "Bounded delegated-method applicability review of PCR barcoding.",
+      "verification": "12 protocol checks and diff check passed"
     }
   ],
   "unlinked_page_adjudication": {
@@ -98,11 +112,11 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/acs.biochem.1c00270_PMC8256721.xml.txt",
         "version": "Associated accepted manuscript NIHMS1716012; final-VOR procedural applicability unverified",
-        "sections": "Identity1\u20135; mainMethods126\u2013142",
+        "sections": "Identity1–5; mainMethods126–142",
         "scope": "ActualT7transcription/folding/5pmolTBIA-IA-DMSO/RT-C8/2stagePCR/kitacquisition; separatesMarathonhydrolysis andenzyme-screen routes. No SIoriginal opened."
       }
     ],
-    "scope": "Actual T7NTP/buffer,5pmolprobe/molecularcontrols,10pmolprimeranneal\u2192RTNT/buffer andQ5PCRfunctionalclasses. NoMarathonNaOH/Mn variant or kitcycles/readcycles inherited; originalpending sourceitem retained.",
+    "scope": "Actual T7NTP/buffer,5pmolprobe/molecularcontrols,10pmolprimeranneal→RTNT/buffer andQ5PCRfunctionalclasses. NoMarathonNaOH/Mn variant or kitcycles/readcycles inherited; originalpending sourceitem retained.",
     "missing_claims": [],
     "normal_gate": [
       "authoritative source item 'pending' is not accounted for",

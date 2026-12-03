@@ -195,6 +195,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest comment-only (0 explicit checks, exit 0); page builds; pairing 0 problems; chemistry 0 established/1 conditional/5 unresolved/0 contradictory; source guard 3 exact checked (GoT-P5-i5, P5-generic, GoT-P7-i7), 0 failed, 1 input without exact state (mt primer pool); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "PMC9288977 author-manuscript Methods lines 158–171 and MOESM5 Supplementary Table 3",
+      "oligo_scraper": "10 candidate hits in the bounded review.",
+      "findings": "Pool the 12 PCR1 reactions, clean the pool and branch the 18 µl PCR2 aliquot from the remaining 2 µl",
+      "deferred": [
+        "Exact founding template occupancy, underlying 10x v3 origin and deferments from prior source review"
+      ],
+      "scope": "Bounded molecular transition review of the displayed amplification path.",
+      "verification": "Local suite, build and pairing passed; source guard 3 checked, 0 failed"
     }
   ]
 }

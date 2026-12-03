@@ -848,6 +848,16 @@ check("unavailable PCR geometry adds no annealed state",
       [reaction.action for reaction in pcr_workflow.reactions],
       ["Attach ends", "Index PCR"])
 end_graph.steps["index_pcr"] = pcr_step
+from end_combinations import validate_groups
+
+extended_end_primers = tuple(
+    replace(primer, sequence=primer.sequence + nx.ME[:extra],
+            anneal_nt=primer.anneal_nt + extra)
+    for primer, extra in zip(end_primers, (10, 7), strict=True))
+check("end-pair check permits footprints that extend into the mosaic end",
+      validate_groups(end_pool.chemical_state,
+                      replace(end_geometry, primers=extended_end_primers),
+                      {"kept": False, "waste": True}), None)
 check("all three Tn5 end classes follow from two loaded ends and primer sites",
       [c.status for c in check_chemistry(end_graph) if c.target == "attach"],
       [Status.ESTABLISHED])

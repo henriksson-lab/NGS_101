@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9089460.1/PMC9089460.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Author manuscript Methods163\u2013205; title/version identity verified; full final main not compared"
+      "inspection_scope": "Author manuscript Methods163–205; title/version identity verified; full final main not compared"
     },
     {
       "id": "source2",
@@ -34,7 +34,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Capped selected-original chemistry pass; ordinary unread scope remains; not absence audit",
-      "locations": "Author manuscript Methods163\u2013205; title/version identity verified; full final main not compared; First438SNVpanel header/first rows and exact first probe/coordinates; Selected probe-extension explanation around extractedline297; remaining figures not audited",
+      "locations": "Author manuscript Methods163–205; title/version identity verified; full final main not compared; First438SNVpanel header/first rows and exact first probe/coordinates; Selected probe-extension explanation around extractedline297; remaining figures not audited",
       "findings": "Actual source-qualified wet preparation positive; private incomplete local graph retains physical fractions, analytical aliquots, source alternatives and unassembled geometry.",
       "deferred": [
         "Full final-version molecular/end/read geometry and remaining source scopes",
@@ -42,6 +42,20 @@
       ],
       "verification": "25focusedchecks (9MAESTRO/9TAm/7CAPP) pass;sourceguard0exact/0fail/0exempt/26unassembledinputs across3graphs;chemistry58unresolved/0contradictory. Exact separate inventories have source fixtures; no fullreactionvalidation.",
       "oligo_scraper": "Mandatory final bundle scrapers:MAESTRO208candidates/3files,TAm18/1,CAPP20/2. Selectedoriginalpointers andmodifiedprobeverified;notabsenceevidence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-620",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Associated author manuscript PMC9089460 JATS Methods lines 169–185, sheared-gDNA dilution and MAESTRO capture",
+      "oligo_scraper": "Mandatory scraper returned 18 hits in the bounded review. Diagnostic and panel hits do not identify operational postcapture primers.",
+      "findings": "Replace the generic mass handoff with an explicit 1 µg capture aliquot from sufficient prepared library stock. Keep any balance outside the capture and preserve optional stock amplification or reindexing as separate source routes.",
+      "deferred": [
+        "Final published main comparison, directly cited capture originals, historical adapter and operational PCR primer identities"
+      ],
+      "scope": "Bounded molecular material allocation review. The private schematic remains incomplete.",
+      "verification": "9 local checks and explicit graph allocation and terminal assertions passed"
     }
   ],
   "linked_information": {
@@ -58,6 +72,6 @@
     "reviewer": "coordinator_round21",
     "date": "2026-10-30",
     "scope": "Independent selected original Methods and private model critical review only; not complete source review or two-reader absence audit",
-    "finding": "MAESTRO AM163\u2013205 selectedcapture/versionboundaries;TAm main420\u2013439/SI2590\u20132663 andoriginal renderedTableS2/FigS1,sourcePE/index/cycleconflicts preserved;CAPPAM125\u2013150 andassociatedSI A3/A4sourcebranch/optimization consistent. TAmharvest1ulthen99ulwater once corrected. MAESTROconditionalextraPCRKAPAprimersnotimplicitlyassignedtopostcapturePCR. Fullgeometryunassembled."
+    "finding": "MAESTRO AM163–205 selectedcapture/versionboundaries;TAm main420–439/SI2590–2663 andoriginal renderedTableS2/FigS1,sourcePE/index/cycleconflicts preserved;CAPPAM125–150 andassociatedSI A3/A4sourcebranch/optimization consistent. TAmharvest1ulthen99ulwater once corrected. MAESTROconditionalextraPCRKAPAprimersnotimplicitlyassignedtopostcapturePCR. Fullgeometryunassembled."
   }
 }

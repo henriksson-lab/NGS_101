@@ -5,7 +5,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -107,6 +107,35 @@ def final_scene() -> Scene:
     return Scene.duplex(list(final_library()), label="library")
 
 
+def single_strand_scene(strand: Construct) -> Scene:
+    scene = Scene()
+    scene.strand("strand", list(strand), label=strand.name)
+    return scene
+
+
+def recover_barcoded_dna(graph, material, reviewed):
+    stages = (
+        ("recover_gems", "Break the GEMs and retain the aqueous fraction",
+         "Recovery Agent", "Separated partitioning-oil phase"),
+        ("silane_cleanup", "Recover barcoded DNA from the aqueous material on SILANE beads",
+         "Dynabeads MyOne SILANE cleanup mix", "SILANE supernatant and washes"),
+        ("spri_cleanup", "Recover barcoded DNA by SPRIselect cleanup",
+         "SPRIselect cleanup with Buffer EB elution", "SPRIselect supernatant and washes"),
+    )
+    for key, title, reagent, excluded in stages:
+        supply = graph.input(key+"_reagent", reagent, MaterialKind.SELECTION)
+        kept = graph.product(key+"_retained", title, MaterialKind.MOLECULAR,
+                             state=material.state, chemical_state=material.chemical_state)
+        waste = graph.product(key+"_waste", excluded, MaterialKind.WASTE)
+        graph.react(key, title, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (supply, InputRole.SELECTION)), (kept, waste))
+        graph.discard(waste, "Removed from the physical sequencing-library path in the vendor guide.")
+        reviewed.extend((key, supply.id))
+        material = kept
+    return material
+
+
+
 def protocol_graph():
     authority=('Authoritative source: 10x Genomics <a href="https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry">'
                'CG000168 Rev A user guide</a>.')
@@ -145,23 +174,25 @@ def protocol_graph():
             "incubation the GEMs are broken and pooled; no physical removal of empty or "
             "multiplet GEM products is described. Cell Ranger ATAC assigns barcodes "
             "computationally (Sequencing section); the products' fate is not modelled further."))
-    fill_pol=g.input("fill_polymerase","Barcoding Enzyme (gap-fill activity inferred)",
+    fill_pol=g.input("fill_polymerase","Shared GEM Barcoding Enzyme (gap-fill activity inferred)",
                      MaterialKind.CATALYST)
     filled=g.product("filled","gap-filled accessible-chromatin fragments",
                      MaterialKind.MOLECULAR,state=gap_filled_template(),inferred=True,
                      source=authority+" (GEM incubation starts 72 C 5 min; its gap-fill purpose is inferred, not stated)")
     g.react("gap_fill","INFERRED: fill both nine-nucleotide Tn5 gaps at 72 C before denaturation",StepKind.EXTENSION,
             ((occupied,InputRole.TEMPLATE),(fill_pol,InputRole.CATALYST)),(filled,))
-    bead=g.input("bead_primer","P5/cell-barcode/s5 gel-bead primer",MaterialKind.OLIGO)
-    extension_pol=g.input("extension_polymerase","Barcoding Enzyme (12-cycle linear amplification)",
-                          MaterialKind.CATALYST)
-    barcoded=g.product("barcoded","cell-barcoded accessible-DNA fragments",
-                       MaterialKind.MOLECULAR,state=capture_scene())
+    bead_state=Construct(bead_oligo(),name="Released 10x gel-bead oligo")
+    bead=g.input("bead_primer","P5/cell-barcode/s5 gel-bead primer",MaterialKind.OLIGO,state=bead_state)
+    barcoding = PrimerExtension(filled.state, bead_state, len(nx.S5),
+                                "CG000168 Rev A Appendix Step 2.5 gives the linear single-stranded product.")
+    single_strand = barcoding.product("Cell-barcoded linear DNA fragment")
+    barcoded=g.product("barcoded","Cell-barcoded DNA in the GEM reaction",
+                       MaterialKind.MOLECULAR,state=single_strand_scene(single_strand),chemical_state=single_strand)
     g.react("barcode","Extend the gel-bead primer through each s5 fragment",
             StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
-            (extension_pol,InputRole.CATALYST)),(barcoded,))
-    reviewed.extend(("fill_polymerase","gap_fill","bead_primer",
-                     "extension_polymerase","barcode"))
+            (fill_pol,InputRole.CATALYST)),(barcoded,),geometry=barcoding)
+    reviewed.extend(("fill_polymerase","gap_fill","bead_primer","barcode"))
+    recovered = recover_barcoded_dna(g, barcoded, reviewed)
     lib_state=final_library()
     primer_b=g.input("index_pcr_forward","SI-PCR Primer B PN-2000128 (partial P5)",
                      MaterialKind.OLIGO,state=Construct([seg("partial P5",SI_PCR_PRIMER_B,"p5")]))
@@ -170,15 +201,30 @@ def protocol_graph():
     amp=g.input("index_pcr_polymerase","Amp Mix",MaterialKind.CATALYST)
     library=g.product("index_pcr_product","Sample Index PCR product",MaterialKind.LIBRARY,
                       state=lib_state)
-    geometry=PCRGeometry.exact(lib_state,PCRPrimer("SI-PCR Primer B",SI_PCR_PRIMER_B),
-        PCRPrimer("i7 Sample Index N primer",il.P7+"N"*SAMPLE_INDEX_NT+nx.S7,anneal_nt=len(nx.S7)),
-        statement="CG000168 Rev A Appendix Step 4.1 prints both Sample Index PCR primers; "
-                  "the i7 primer anneals over partial Read 2N and Primer B over partial P5.")
-    g.react("index_pcr","Complete the s7 end and add the i7 sample index",StepKind.PCR,
-            ((barcoded,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
-             (i7_primer,InputRole.STRUCTURAL),(amp,InputRole.CATALYST)),(library,),
-            geometry=geometry)
-    reviewed.extend(("index_pcr_forward","index_pcr_reverse","index_pcr_polymerase","index_pcr"))
+    index_copy = PrimerExtension(
+        recovered.chemical_state, i7_primer.state, len(nx.S7),
+        "The indexed reverse primer makes the first copy on the recovered single barcoded strand.")
+    copied_reference = index_copy.product("First i7 copy with P7 and sample index")
+    first_pair = Scene()
+    first_pair.strand("barcoded input", list(recovered.chemical_state))
+    first_pair.anneal("i7 copy", list(copied_reference), to="barcoded input",
+                      pair=("partial Read 2N", recovered.chemical_state.segments[-1].name),
+                      unpaired=("P7", "i7 sample index"), label="First i7 copy")
+    copied = g.product("index_first_copy","First copy made within the index PCR",
+                       MaterialKind.MOLECULAR,state=first_pair,chemical_state=copied_reference)
+    g.react("index_copy","Make the first i7 copy within the Sample Index PCR",StepKind.EXTENSION,
+            ((recovered,InputRole.TEMPLATE),(i7_primer,InputRole.STRUCTURAL),
+             (amp,InputRole.CATALYST)),(copied,),geometry=index_copy)
+    geometry=PCRGeometry.exact(
+        copied_reference,
+        PCRPrimer("i7 Sample Index N primer",i7_primer.state.top(),anneal_nt=len(nx.S7)),
+        PCRPrimer("SI-PCR Primer B",SI_PCR_PRIMER_B,anneal_nt=len(SI_PCR_PRIMER_B)),
+        statement="The first i7 copy supplies the previously absent complement of the bead P5 end. "
+                  "SI-PCR Primer B uses that new site during continued amplification.")
+    g.react("index_pcr","Complete the indexed library in the same PCR",StepKind.PCR,
+            ((copied,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
+             (i7_primer,InputRole.STRUCTURAL),(amp,InputRole.CATALYST)),(library,),geometry=geometry)
+    reviewed.extend(("index_pcr_forward","index_pcr_reverse","index_pcr_polymerase","index_copy","index_pcr"))
     g.sequence(library,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     reviewed.append(library.id)
