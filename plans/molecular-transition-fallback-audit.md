@@ -1,12 +1,12 @@
 # Molecular transition fallback audit
 
-Status: 759 distinct catalogue protocols have a recorded pass. The last CI-verified
-checkpoint was 720, and the original first 40 entries all
+Status: 779 distinct catalogue protocols have a recorded pass. The last CI-verified
+checkpoint was 740, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 80 still need a recorded pass.
-These include 39 notes, 21 documented protocols, 20 constructs.
+TSV header once. Of 839 catalogue entries, 60 still need a recorded pass.
+These include 33 notes, 7 documented protocols, 20 constructs.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -954,3 +954,7 @@ The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-po
  Reranking unreviewed modules found repeated PCR and ligation fallbacks. Verify both per-reaction scope and aggregate reporting, since one constructor call can generate many reaction instances. A rendered warning leaves the source and molecular disposition open.
 
 Checkpoint 760 includes the publication repair for the Zhang et al. SLiCE example. The intended toy reference order is visible in the reaction, with terminus labels omitted and the topology and covalent closure explicitly unresolved. This recovered the visible-sequence gate after removing the idealized closed-circle endpoint at checkpoint 740.
+
+The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-760.tsv) counts geometry limitations per reaction. Reusing the same geometry object in multiple reactions must not collapse their count. When comparing page warnings, build each protocol in its own process and verify the resulting page title, since some legacy wrappers import a local module named `chem`.
+
+Checkpoint 780 records the CATCH Nanopore workflow warning, the reaction-level geometry count fix, and local publication dispositions. Partial presentation passes retain their source and molecular follow-up in the ledger.

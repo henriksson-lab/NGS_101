@@ -53,7 +53,7 @@ def build_graph(g):
 def finish_graph(g,native):
     kit=g.input('kit','source low input expansion pack plus SQK-MAP007 R9',K.ADAPTER)
     unknown=AdapterLigationGeometry.unavailable('The article identifies SQK-MAP007 R9 plus a low input expansion pack. The applicable historical kit protocol and adapter-end geometry have not been reviewed; modern ONT chemistry is not substituted.')
-    library=g.product('library','historical-kit library boundary',K.LIBRARY,state=limitation('Final adapter polymers, end geometry and molecule classes remain unassigned. The neutral DNA above is a substrate reference, not a resolved final-library drawing.'),inferred=True,source=SOURCE)
+    library=g.product('library','historical-kit library boundary',K.LIBRARY,state=limitation(unknown.statement + ' Final molecule classes remain unassigned. The neutral DNA above is a substrate reference.'),inferred=True,source=SOURCE)
     other=g.product('kit_other','unresolved kit products and residual substrates',K.MOLECULAR,state=limitation('Adapter excess, losses and alternative products are unexpanded.'))
     g.react('prepare','Historical kit preparation boundary; source branch is unamplified',S.MAGIC,[(native,R.TEMPLATE),(kit,R.STRUCTURAL)],[library,other],geometry=unknown,reason='Kit identity and sequencing endpoint are source-established. Historical kit chemistry remains unresolved; no end-prep, ligase, motor or hairpin geometry is inferred.')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Historical-kit byproducts and complete conversion remain unassigned.'))

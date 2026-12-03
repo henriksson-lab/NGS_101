@@ -47,6 +47,9 @@ def run(check):
     g = fixture()
     g.steps["recover"] = replace(g.steps["recover"], geometry=SimpleNamespace(availability="unavailable"))
     check("unavailable geometry is an explicit model limit", level(assess(g)), "limited")
+    g.steps["recover_again"] = replace(g.steps["recover"], id="recover_again")
+    check("two reactions sharing one limited geometry count as two limited reactions",
+          assess(g)["signals"]["limited_geometry"], 2)
     g = fixture()
     # A limitation can explain primer-free acquisition as well as an unresolved end.
     # Conservatively classify it as a declared limit without calling it a primer gap.

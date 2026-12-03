@@ -63,8 +63,9 @@ def assess(graph) -> dict:
         "unmodelled_steps": sum(s.kind is StepKind.MAGIC for s in graph.steps.values()),
         "unresolved_outputs": sum(t.disposition is Disposition.UNRESOLVED
                                   for t in graph.terminals.values()),
-        "limited_geometry": sum(getattr(o, "availability", None) in {"unavailable", "regional"}
-                                for o in objects),
+        "limited_geometry": sum(
+            getattr(step.geometry, "availability", None) in {"unavailable", "regional"}
+            for step in graph.steps.values()),
         "limited_readouts": sum(bool(p.limitation.strip()) for p in graph.sequencing.values()),
         "unrepresented_molecules": sum(
             not any(isinstance(o, Segment) for o in _objects(
