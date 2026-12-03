@@ -320,7 +320,9 @@ distinction does not waive source checks or establish that information is absent
   satisfy this check. Use reviewed source evidence for the displayed sequence.
   Set catalogue status `disabled` to skip a known-broken protocol in the normal
   site build and omit it from the public list and search. Keep the directory
-  and source notes available for local repair.
+  and source notes available for local repair. Synchronize the matching `our_status` rows in
+  `catalogue/scg_lib_structs.tsv` after a status change and run
+  `python3 catalogue/tools/selftest.py`.
 - **Never hand-type sequence columns.** Any multi-strand panel is a `chemdraw.Scene`:
   give strands 5'→3' and place them with `sc.anneal(..., pair=(segA, segB))`; the Scene
   computes columns and raises if bases don't pair. Anchor marks/arrows to segments.
