@@ -68,6 +68,21 @@
       ],
       "oligo_scraper": "DLO15candidates/1SIfile;others0hits/0files. OriginalimageinspectionforDLOFigS2/Table1;noemptyextractionabsenceclaim.",
       "verification": "8localcheckspass;sourceguard4checked0failed0exempt,3unassembledinputs,1graph. No publicpromotion/acceptedabsence. Chemistry2established14unresolved0contradictory;3reviewrecordsvalidateblockedagainstactualbarriers;6note/refpagesbuilt;pairing0problems(noteonly,noschematic);scopeddiffwhitespaceclean. All3sourcefetchsessionsterminalexit0."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Local productive opposite-adapter primer pairing projection for selected K562/HindIII procedure, not full covalent first-copy geometry.",
+      "locations": "Publisher defining HTML identity and preview; Published MOESM1 Supplementary Figure S2 panels a\u2013c, rendered p. 3, Table 1 selected K562 linker and Table 2 timing/workflow.",
+      "oligo_scraper": "Source bundle re-scanned; image-based adapter/primer rows verified on the rendered Fig. S2 rather than inferred from no text hits.",
+      "findings": "PE adapters 1 and 2 in the inferred productive orientation support complementary 33-base PCR footprints. Primer 2 terminal GATC remains source-literal. Geometry is a paired regional projection on the adapter ligation product, with whole strand occupancy, sealing and first-copy mechanism open.",
+      "deferred": [
+        "Defining full main Methods and any preparative sequencing delegates named there",
+        "Actual first-copy geometry, primer 2 sample family member/width, PCR conditions and run layout"
+      ],
+      "verification": "16 tests, 4 source oligos and direct primer footprint/template verification, chemistry, notes, schema, diff."
     }
   ],
   "unlinked_page_adjudication": {

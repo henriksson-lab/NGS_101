@@ -34,6 +34,20 @@
       ],
       "verification": "25focusedchecks (9MAESTRO/9TAm/7CAPP) pass;sourceguard0exact/0fail/0exempt/26unassembledinputs across3graphs;chemistry58unresolved/0contradictory. Exact separate inventories have source fixtures; no fullreactionvalidation.",
       "oligo_scraper": "Mandatory final bundle scrapers:MAESTRO208candidates/3files,TAm18/1,CAPP20/2. Selectedoriginalpointers andmodifiedprobeverified;notabsenceevidence."
+    },
+    {
+      "round": "molecular-audit-560",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Capped local repair of generic human plasma-DNA barcoding geometry. No public sequencing reads sampled.",
+      "locations": "Final article, original PTAB exhibit, main library strategy extraction lines 421\u2013439. Published SI Primer Design, Barcoding for sequencing, Fig. S1 and Table S2 including FLD0001 row, extraction lines 2587\u20132607, 2649\u20132661, 2718\u20132728, 3120\u20133135.",
+      "findings": "Published SI places CS1/CS2 on the target primers and defines opposite PE1/PE2-indexed primer orderings. Both actual barcoding inputs inherit the same representative harvested CS1/CS2 duplex; exact model validates each full primer\u2019s two inward CS-arm footprints, and sample-specific genomic interval remains variable. Existing source discrepancies retained with Table S2 chosen for placement and SI for cycle count.",
+      "deferred": [
+        "Exact per-target precursor and product sequences for preamplification, singleplex and final library",
+        "Separate vendor and run originals remain open outside the scoped Table S2 binding sites"
+      ],
+      "oligo_scraper": "Bundle scrape ran and returned 18 hits in the final-article/SI exhibit. Verified full PE and tag bodies and FLD0001 against the printed SI."
     }
   ],
   "linked_information": {

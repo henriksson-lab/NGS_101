@@ -35,3 +35,7 @@ RNA,1pmol barcoded primer and1ul10mM dNTPs enter the source65C5min/ice preparati
 Actual source rApp/physical terminal ddC, chemical-bridge-versus-RNA-junction distinction and P4P6 paired fractions remain intact. In-vivo0/5/12.5/25mM concentrations are distinct source experiments; the generic trace does not assign one actual dose or represent them as a mixture. Full concentration/control producers and quantitative stock/QA allocations remain unresolved scope. MiSeq remains qualified to P4P6; no cycles or in-vivo platform are invented.
 
 The original pending predecessor/barcoded-RT/circle/PCR-source item remains required and uncovered. No graph-generated source coverage, complete library geometry, absence claim or endpoint-only promotion is used. No PAGE_FILE/page builder exists, and none is introduced for this incomplete model.
+
+## Circular PCR substrate
+
+The defining Methods put circularized cDNA directly into PCR. The model now carries that closed topology into PCR, with primer-derived and variable regions shown symbolically. The inspected PCR procedures in cited reference 3 describe targeted cDNA amplicons and do not resolve the circular substrate’s primer orders or binding sites.

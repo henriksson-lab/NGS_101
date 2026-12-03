@@ -48,6 +48,20 @@
         "Whole oligo/end/PCR/readcyclegeometry and sample-specific values"
       ],
       "verification": "8focusedpass;0exactsourceinputs/0failed/3unassembledinputs;12unresolved/0contradictory. Independentcriticalreviewpending."
+    },
+    {
+      "round": "molecular-audit-560",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic adapter topology on a non-pathogenic DNA library; no organism-directed analysis or public sequencing reads sampled.",
+      "locations": "Published main PMC8565308 Methods 114\u2013120, separate comparator 122\u2013128; NEB E7645/E7103 instruction manual 6.1_5/20 Fig. 1 and \u00a72; NEB Index Primers Sets 1\u20134 (E7335/E7500/E7710/E7730) official manual printed p9 component table.",
+      "findings": "The historical vendor E7645 manual shows USER opening adapter hairpins at both DNA ends. The article inserts deamination and cleanup after USER, so the actual selected PCR input now shows the two opened terminal arms on an original genomic strand. The vendor component table identifies E7337A as the adapter rather than an index set and separately lists universal/indexed primers; no exact set or primer sequence assigned. The article calls the kit E7645 before ligation and ER7645 for PCR; NEB manual uses E7645.",
+      "deferred": [
+        "Exact historical multiplex product and sample index selections, exact adapter chemistry, strand pairing/occupancy and PCR products",
+        "Relevant SI and other downstream read architecture outside this pass"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported three hits across three files. The added geometry is based on the relevant published Methods and historical vendor Figure 1."
     }
   ],
   "linked_information": {

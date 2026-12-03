@@ -64,10 +64,21 @@ authority; the bioRxiv v1 preprint is superseded. Corrections: the schematic now
 uses the Table S3 transposon arms and Table S4 custom primers instead of a generic
 Nextera shell; the earlier note's i7-1 transcription had dropped one C (repository
 error, not a published one); lysis/strip/purification/size-selection steps added.
-Deferred: Nextera XT Index Kit original; Amini et al. 2014 (ref. 28) and Picelli
+Deferred: complete historical Nextera XT primer orderings; Amini et al. 2014 (ref. 28) and Picelli
 et al. 2014 (ref. 27) transposome predecessors; TAPS/CAPS+ conversion predecessors
 (refs. 15, 17); index-read cycle counts.
 
 ## Protocol boundary
 
 scTAPS and scCAPS+ share one paper and front-end barcoding, but they are separate protocols: scTAPS uses enzymatic TET oxidation and reports 5mC+5hmC, whereas scCAPS+ uses selective chemical oxidations and reports 5hmC alone.
+
+## Converted template and Nextera XT PCR footprints
+
+The compatible indexing geometry uses the converted, gap-filled fragment.
+The 14-base s5 and 15-base s7 handles come from the Table S3 transposome
+oligos. The index and flow-cell arms are 5′ primer tails. Illumina's
+FC-131-1001 documentation identifies the P5/i5 and P7/i7 product families
+and their eight-base indices. The family-specific landing is inferred from
+the source template and the published use of that kit. Complete commercial
+oligo ordering and the members used for these libraries remain open.
+[Illumina Guide 15044223 Rev. B](https://support.illumina.com/documents/documentation/chemistry_documentation/16s/16s-metagenomic-library-prep-guide-15044223-b.pdf.)

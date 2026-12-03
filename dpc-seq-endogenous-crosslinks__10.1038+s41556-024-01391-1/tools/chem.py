@@ -7,18 +7,29 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from pcr import PCRGeometry
 TITLE='DPC-seq endogenous crosslinks, technical-preparation component'
 AUTHORITY='PublishedOA PMC11098753 main181–187/319;publishedTable6MOESM8originalwholeapplications/orderingsread. Twooriginals; citedProtocolExchange10.21203/rs.3.pex-2562/v1actuallyblocked, no version substitution.'
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('unassembled','[historicalwholemoleculegeometryunassembled]',placeholder=True)]);return s
+def adapted_dpc_template():
+    """Regional E7645-compatible adapter-bearing library insert."""
+    scene = Scene()
+    scene.strand('parent', [
+        Segment('left adapter arm', '[adapter arm]', placeholder=True, inferred=True),
+        Segment('selected DPC fraction DNA', 'N' * 24, placeholder=True),
+        Segment('right adapter arm', '[adapter arm]', placeholder=True, inferred=True),
+    ], label='INFERRED adapter-bearing DPC library precursor')
+    scene.anneal('insert complement', [
+        Segment('insert duplex portion', 'n' * 24, placeholder=True),
+    ], to='parent', pair=('insert duplex portion', 'selected DPC fraction DNA'))
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','SourceRPE1technicalreplicate,seeded160000cells/welland24h1percentFBSsynchronization; actualharvestcountunassigned',K.BIOLOGICAL,primary=True)
     def stock(key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(key,label,kind,**kw),role)
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
-    def op(key,label,kind,inputs=(),product='Sourcephysicalmixturewithresidualsubstrates/reagents; exactgeometryandcompletionunassigned',**kw):
+    def op(key,label,kind,inputs=(),product='Sourcephysicalmixturewithresidualsubstrates/reagents; exactgeometryandcompletionunassigned',*,state=None,**kw):
         nonlocal x
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Sourcehistoricalkitcomponent/internalworkupandwholeproductgeometryunassembled.'
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physicallyretainedsourcefraction;recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Sourcephysicallyremovedworkupfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Sourcephysicalworkup,noperfectmolecularselectivity.');x=a
@@ -53,10 +64,10 @@ def protocol_graph():
     fc=g.input('spinx_condition','SourceSpin-X14000g10min4C',K.CONDITION);flow=g.product('spinx_eluate','SourcecollectedDNA-containingcolumneluate',K.MOLECULAR);gel=g.product('spinx_residual','Sourcecolumn/gelresidualmaterial',K.MOLECULAR);g.react('spinx','PhysicalSpin-Xeluateseparation',S.CLEANUP,((x,R.TEMPLATE),(fc,R.CONDITION)),(flow,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Residualgel/columnfractionnotassumedfullyDNA-free.'));x=flow
     op('precipitate_dna2','Sourceethanolprecipitateasbefore;300mMNaAc/1ulglycogen/2.5xethanol',S.GENERIC,(stock('glycogen2','Sourcefreshsecond1ulglycogencarrier',K.MOLECULAR,R.STRUCTURAL),cond('ethanol2','SourceNaAc/ethanolconditions')))
     clean('ethanol2_clean','SourcephysicalDNAprecipitation/resuspend50ulwater')
-    op('kit_pre_pcr','SourceNEBNextUltraIIDNAE7645Lpre-PCRpreparation;adapterdilution1/10;wholehistoricalkitstages/endsunassembled',S.MAGIC,(stock('kit_adapter','SourceactuallyselectedhistoricalNEBNextadapteraliquotat1/10stockdilution;ordering/volumeunassigned',K.ADAPTER,R.STRUCTURAL),stock('kit_preparation','SourceactualopaqueOTHERpre-PCRmolecularpreparationexcludingseparatelytrackedadapteraliquot; exactenzymes/amountsunassembled',K.MOLECULAR,R.STRUCTURAL)))
+    op('kit_pre_pcr','SourceNEBNextUltraIIDNAE7645Lpre-PCRpreparation;adapterdilution1/10;wholehistoricalkitstages/endsunassembled',S.MAGIC,(stock('kit_adapter','SourceactuallyselectedhistoricalNEBNextadapteraliquotat1/10stockdilution;ordering/volumeunassigned',K.ADAPTER,R.STRUCTURAL),stock('kit_preparation','SourceactualopaqueOTHERpre-PCRmolecularpreparationexcludingseparatelytrackedadapteraliquot; exactenzymes/amountsunassembled',K.MOLECULAR,R.STRUCTURAL)),state=adapted_dpc_template())
     prep=g.input('kit_pcr_preparation','SourceONEhistoricalkitPCRpreparation;internalstocks/quantitiesunassembled',K.MOLECULAR);poly=g.product('kit_polymerase','PolymerasecomponentofsamepreparedPCRmixture',K.CATALYST);nts=g.product('kit_nucleotides','MolecularnucleotidecomponentofsamepreparedPCRmixture;exactpoolunassigned',K.MOLECULAR);f=g.product('kit_forward','ForwardprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO);r=g.product('kit_reverse','ReverseprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO)
     g.react('pcr_components','RepresentcopresentcomponentsofONEsourcePCRpreparation,nophysicalfractionation/extrastockaddition',S.GENERIC,((prep,R.TEMPLATE),),(poly,nts,f,r),changes_molecule=False)
-    op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Actualsource7cyclesknown;historicalprimers/wholeproductsunassembled,notconfirmedmissing.'))
+    op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(x.state, reason='The inferred adapter-bearing interval represents the named E7645 workflow. Exact historical adapter and primer choices remain open.'))
     op('kit_complete','Completehistoricalkitpost-PCRprocessing;internalworkupandfractionsunassembled',S.MAGIC,(cond('kit_postprocessing','Sourcehistoricalkitcompletion'),))
     qc('final_qc','SourceQubit/TapeStationanalyticalaliquots;separatefromproduction')
     aliquot('normalized_aliquot','Sourcenormalizedaliquotforequimolarlibrarypool;volumeunassigned','Untransferredownlibrarypreparation;amount/laterfateunassigned')

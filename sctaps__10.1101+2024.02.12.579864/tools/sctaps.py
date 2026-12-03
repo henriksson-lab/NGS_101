@@ -16,7 +16,7 @@ from batch_ngs import seg
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "taps__10.1038+s41587-019-0041-2" / "tools"))
 from taps import taps_path
 from chemdraw import Construct, Scene, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from tagmentation import loaded_tn5_adapter
@@ -25,10 +25,12 @@ TITLE = "scTAPS — single-cell 5mC + 5hmC sequencing"
 NOTES = "01_sctaps.html"
 SOURCE = 'Defining preprint: <a href="https://doi.org/10.1101/2024.02.12.579864">Chen et al. (2024)</a>; authoritative version: <a href="https://doi.org/10.1186/s13059-025-03708-1">Genome Biology (2025)</a>.'
 TABLES = SOURCE + " Additional file 5 Tables S3–S4"
+XT_GUIDE = "Illumina 16S Metagenomic Sequencing Library Preparation Guide 15044223 Rev. B, pp. 10–11 and 23"
+
 SUMMARY = "Each cell is fragmented with one of 96 i5/i7-barcoded Tn5 transposome combinations. Ninety-six gap-filled reactions are pooled, then TET oxidation and pyridine–borane reduction make both 5mC and 5hmC read as T."
 CAVEAT = ("Transposome oligos and the four custom sequencing primers are drawn from Additional file 5 Tables S3–S4. "
-          "The outer P5/P7 ends and the 8-nt Nextera XT sample indices come from the Nextera XT Index Kit (FC-131-1001), whose primer sequences and chosen indices the paper does not print; "
-          "they are shown as INFERRED. The 8-cycle index-read lengths are inferred from the 8-nt Tn5 barcodes; the paper states only 120-bp paired-end reads.")
+          "The outer P5/P7 ends and the 8-nt Nextera XT sample indices come from the Nextera XT Index Kit (FC-131-1001), whose documented index family is separate from the Tn5 barcodes; "
+          "the compatible primer landing is inferred from the source Tn5 handles. Study index members remain unassigned. The 8-cycle index-read lengths are inferred from the 8-nt Tn5 barcodes; the paper states only 120-bp paired-end reads.")
 CONVERTS = ("5mC", "5hmC")
 TAPS_PATHS = {base: taps_path(base) for base in ("5mC", "5hmC", "C")}
 
@@ -219,19 +221,37 @@ def front_end(g: ProtocolGraph, controls_label: str):
 
 def library_back_end(g: ProtocolGraph, template, library: Construct, reviewed: list):
     """Shared published back end: XT-indexed Uracil+ PCR, bead selection, custom run."""
-    i5p = g.input("xt_i5_primer", "Nextera XT Index Kit (FC-131-1001) i5 primer", MaterialKind.OLIGO,
-                  state=[seg("P5", il.P5, "p5", inferred=True),
-                         seg("XT i5", "J" * 8, "cbc", placeholder=True, inferred=True), seg("S5", nx.S5, "s5", inferred=True)])
-    i7p = g.input("xt_i7_primer", "Nextera XT Index Kit (FC-131-1001) i7 primer", MaterialKind.OLIGO,
-                  state=[seg("P7", il.P7, "p7", inferred=True),
-                         seg("XT i7", "I" * 8, "cbc", placeholder=True, inferred=True), seg("S7", nx.S7, "s7", inferred=True)])
+    i5_family = Construct([
+        seg("P5", il.P5, "p5", inferred=True),
+        seg("XT i5", "N" * 8, "cbc", placeholder=True, inferred=True, feature=XT_I5),
+        seg("S5", nx.S5, "s5", inferred=True),
+    ], name="Nextera XT i5 primer family")
+    i7_family = Construct([
+        seg("P7", il.P7, "p7", inferred=True),
+        seg("XT i7", "N" * 8, "cbc", placeholder=True, inferred=True, feature=XT_I7),
+        seg("S7", nx.S7, "s7", inferred=True),
+    ], name="Nextera XT i7 primer family")
+    i5p = g.input("xt_i5_primer", i5_family.name, MaterialKind.OLIGO,
+                  state=i5_family, inferred=True, source=XT_GUIDE)
+    i7p = g.input("xt_i7_primer", i7_family.name, MaterialKind.OLIGO,
+                  state=i7_family, inferred=True, source=XT_GUIDE)
     pol = g.input("pcr_polymerase", "KAPA HiFi HotStart Uracil+ ReadyMix; 98 °C 45 s, 13 × (98 °C 10 s, 60 °C 15 s, 72 °C 1 min), 72 °C 3 min",
                   MaterialKind.CATALYST)
+    # The conversion scene includes separate base-chemistry specimens. Select
+    # only the actual paired tagged-fragment strand for the PCR calculation.
+    duplex = Construct(template.state.strands["top"].segs,
+                       name="PCR reference from the converted Tn5-tagged duplex")
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer("XT i5 compatible primer", i5_family.top(), len(nx.S5), inferred=True),
+        PCRPrimer("XT i7 compatible primer", i7_family.top(), len(nx.S7), inferred=True),
+        statement="The source gap-filled Tn5 handles support the inferred local PCR landings. "
+                  "Illumina assigns each FC-131-1001 sample index to its 5′ flow-cell tail. "
+                  "Exact study members remain unassigned.")
     amplified = g.product("amplified", library.name + " (unselected PCR product)", MaterialKind.MOLECULAR, state=library)
-    g.react("library_pcr", "INFERRED — Nextera XT P5/P7 ends and sample indices: amplify 13 cycles with Uracil+ polymerase; DHU is copied as T", StepKind.PCR,
+    g.react("library_pcr", "INFERRED — Nextera XT primer footprints in the 13-cycle PCR; DHU is copied as T",
+            StepKind.PCR,
             ((template, InputRole.TEMPLATE), (i5p, InputRole.STRUCTURAL), (i7p, InputRole.STRUCTURAL),
-             (pol, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(library, reason="The paper names the Nextera XT Index Kit but prints neither its primer sequences nor the indices used; the kit original was not read in this pass."))
+             (pol, InputRole.CATALYST)), (amplified,), geometry=geometry)
     beads = g.input("size_selection", "0.5×–0.25× AMPure XP double-sided selection", MaterialKind.SELECTION)
     final = g.product("library", library.name, MaterialKind.LIBRARY, state=library)
     rejected = g.product("rejected_sizes", "PCR components and fragments outside 500–700 bp", MaterialKind.WASTE)

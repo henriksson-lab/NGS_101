@@ -78,6 +78,21 @@
       ],
       "verification": "28 protocol checks pass; page builds; pairing zero invalid duplexes; source guard8 exact,0fail,1 documented adapter-row extraction exemption. Local Chrome rendering inspected.",
       "documents": 2
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local conditional PCR references connected to the selected fresh-frozen tissue preparation. No additional biological mark, sample assignment or sequencing data analyzed.",
+      "locations": "Published PMC12401048 Fig. 2 and Methods69,195\u2013201; published Supplemental Figures and Tables Fig. 2B pp. 2\u20133 and Table 2 p. 10; Smart-seq2 2013 version of record Online Methods lines 636\u2013665.",
+      "oligo_scraper": "Published bundle rescanned. Checked source ISPCR, TSO, Tn5A oligos and P7xx/S5xx order against Supplemental Table 2.",
+      "findings": "Typed first ISPCR copying leads to the conditional paired template for the symmetric whole-transcriptome PCR; the later 72 C gap-fill reference from the same indexing program carries both published P7xx/S5xx binding regions. Both previously detached references become graph-linked. Supplemental Figure 2B cites HiSeq 1500 while route-specific Methods names NovaSeq at Novogene; both appear on the page with the model's Methods selection. Smart-seq2 justifies component ancestry without recipe inheritance.",
+      "deferred": [
+        "Precise template-switch junction; initial Tn5 integration geometry and actual index members",
+        "Exact sequencing run and acquisition masks"
+      ],
+      "verification": "28 local tests with publication gate, page build, pairing, direct graph checks, source guard, chemistry, notes, schema, diff."
     }
   ],
   "linked_information": {

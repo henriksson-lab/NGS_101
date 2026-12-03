@@ -108,7 +108,7 @@
       "pass_1": {
         "reviewer": "rna_round13_reader",
         "date": "2026-10-29",
-        "locations": "Identity/header, overview49\u201379/Fig2; full source preparation Methods175\u2013223 including DD2D/RNaseR/proximityligation/decrosslink/adapter/RT/circle/PCR/acquisition branches",
+        "locations": "Identity/header, overview49–79/Fig2; full source preparation Methods175–223 including DD2D/RNaseR/proximityligation/decrosslink/adapter/RT/circle/PCR/acquisition branches",
         "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
       },
       "pass_2": null,
@@ -124,7 +124,7 @@
       "pass_1": {
         "reviewer": "rna_round13_reader",
         "date": "2026-10-29",
-        "locations": "Title and chemical characterization of activated dicarboxylic acids opening16\u201344; SupplementaryFig1 caption/synthesis statement. Remaining image plots/tables not independently chemistry-read.",
+        "locations": "Title and chemical characterization of activated dicarboxylic acids opening16–44; SupplementaryFig1 caption/synthesis statement. Remaining image plots/tables not independently chemistry-read.",
         "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
       },
       "pass_2": null,
@@ -404,7 +404,7 @@
     "pass_1": {
       "reviewer": "rna_round13_reader",
       "date": "2026-10-29",
-      "locations": "Identity/header, overview49\u201379/Fig2; full source preparation Methods175\u2013223 including DD2D/RNaseR/proximityligation/decrosslink/adapter/RT/circle/PCR/acquisition branches; Title and chemical characterization of activated dicarboxylic acids opening16\u201344; SupplementaryFig1 caption/synthesis statement. Remaining image plots/tables not independently chemistry-read.; Opening identity/date only, updated2021-12-09; no molecular facts assigned from unchecked OCR",
+      "locations": "Identity/header, overview49–79/Fig2; full source preparation Methods175–223 including DD2D/RNaseR/proximityligation/decrosslink/adapter/RT/circle/PCR/acquisition branches; Title and chemical characterization of activated dicarboxylic acids opening16–44; SupplementaryFig1 caption/synthesis statement. Remaining image plots/tables not independently chemistry-read.; Opening identity/date only, updated2021-12-09; no molecular facts assigned from unchecked OCR",
       "finding": "Capped source pass; directly linked pending originals and actual access barriers in note. No recursive chase or second absence reader."
     },
     "pass_2": null
@@ -431,7 +431,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Max10min/3originals source investigation. Mod-seq formalcorrection counts within cap; figure-only ZIP inventory not chemistrySI. No recursive chase.",
-      "locations": "Identity/header, overview49\u201379/Fig2; full source preparation Methods175\u2013223 including DD2D/RNaseR/proximityligation/decrosslink/adapter/RT/circle/PCR/acquisition branches; Title and chemical characterization of activated dicarboxylic acids opening16\u201344; SupplementaryFig1 caption/synthesis statement. Remaining image plots/tables not independently chemistry-read.; Opening identity/date only, updated2021-12-09; no molecular facts assigned from unchecked OCR",
+      "locations": "Identity/header, overview49–79/Fig2; full source preparation Methods175–223 including DD2D/RNaseR/proximityligation/decrosslink/adapter/RT/circle/PCR/acquisition branches; Title and chemical characterization of activated dicarboxylic acids opening16–44; SupplementaryFig1 caption/synthesis statement. Remaining image plots/tables not independently chemistry-read.; Opening identity/date only, updated2021-12-09; no molecular facts assigned from unchecked OCR",
       "findings": "Source-known operations through library/acquisition; physical RNA/crosslink identity distinct from conditional copiedDNA/readout; debris/control fractions preserved.",
       "deferred": [
         "PublishedMethods181/201/217 refs1/2/3",
@@ -439,6 +439,21 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper and main original modification pointers inspected. SHARC2large source-data skips remain unreviewed. Empty SHAPE-JuMP hits do not imply absent SI sequences.",
       "verification": "29 local checks pass (Mod9,SHAPE-JuMP7,SHARC13); sourceguard6checked0failed0bundlesskipped1explicit formal-corrected-primer exemption7unassembledinputs3graphs; chemistry65unresolved0contradictory. Canonical source-review schema passes (2in_progress,1blocked). Notes build and git diff --check pass; no preview/finished schematic."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-540",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods, circularization and library PCR (JATS line 217); cited Byeon et al. 2021 PMC8825242 targeted PCR Methods",
+      "oligo_scraper": "Defining supplement bundle searched; no relevant circular PCR order identified in the inspected sections.",
+      "findings": "Carried the native circular topology into library PCR and recorded the scope difference with the cited targeted PCR Methods.",
+      "deferred": [
+        "Exact circular PCR source recipe and primer orders",
+        "Backbone, RT primer and possible spacer geometry"
+      ],
+      "scope": "Private topology of the native direct PCR substrate",
+      "verification": "18 checks, 1 source oligo, scene rows and source schema passed"
     }
   ],
   "unlinked_page_adjudication": {
@@ -449,17 +464,17 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/sharc-exo__10.1038+s41467-022-28602-3/s41467-022-28602-3_PMC8854666.xml.txt",
         "version": "Published non-manuscript definingarticle",
-        "sections": "Identity1\u20135; fullselectedprepMethods175\u2013223",
+        "sections": "Identity1–5; fullselectedprepMethods175–223",
         "scope": "DPIpreparedreactant, in-vivoRNAisolation/DD2D/RNaseR/proximityligation/reversal, actualrApp/ddCadapter/SSIV/circle/PCR-source boundary, separateP4P6twophysicalfractions/MiSeq."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/sharc-exo__10.1038+s41467-022-28602-3/s41467-022-28602-3_supp_41467_2022_28602_MOESM1_ESM.pdf.txt",
         "version": "Published SI",
-        "sections": "Identity1\u201314; chemicalcharacterization17\u201342",
+        "sections": "Identity1–14; chemicalcharacterization17–42",
         "scope": "Activateddicarboxylicacid/DPI reagentidentity text only; no completeNMR/syntheticatommap/graphic audit. Priorreportingsummarynotreopened."
       }
     ],
-    "scope": "ActualDPI/molecularATP/Mn/ligation/RT/circle supplies, primer+dNTPpreparation\u2192SSIV, generic positivePCRfunctionalclasses. rApp/ddC/P4fraction/physicalRNAjunction preserved; predecessor/barcodedRT/fullgeometry pending item retained.",
+    "scope": "ActualDPI/molecularATP/Mn/ligation/RT/circle supplies, primer+dNTPpreparation→SSIV, generic positivePCRfunctionalclasses. rApp/ddC/P4fraction/physicalRNAjunction preserved; predecessor/barcodedRT/fullgeometry pending item retained.",
     "missing_claims": [],
     "normal_gate": [
       "authoritative source item 'pending' is not accounted for",

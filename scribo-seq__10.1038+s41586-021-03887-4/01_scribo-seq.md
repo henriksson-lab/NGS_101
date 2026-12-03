@@ -50,3 +50,14 @@ scRibo-seq couples ribosome-footprint generation to one-pot small-RNA library co
 
 - Sequencing primers: neither Table 1 nor the Methods print them; the i7 read primer remains inferred from the RPI 3′ region.
 - The Methods cite existing protocols (refs 5–7) and a code repository (`github.com/mvanins/scRiboSeq_manuscript`); these were not followed in the 2026-10-17 capped pass.
+
+## First copies during indexing PCR
+
+The indexed forward primer initially pairs over 18 bases on the cDNA copy
+of the 5′ RNA adapter. Its extension produces a representative pair and
+exposes the 21-base RPI footprint in the copied RT-primer interval.
+The final RPI-derived sequence and the initial RT primer share that
+21-base suffix. The 10-base well index and six-base plate index are 5′
+primer tails, with individual members left symbolic. The two depicted
+events belong to the same published 10-cycle Q5 PCR.
+[Defining article and Supplementary Table 1](https://doi.org/10.1038/s41586-021-03887-4)

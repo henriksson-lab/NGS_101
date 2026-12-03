@@ -30,7 +30,7 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-019-0041-2">
 SUMMARY = "TET oxidation and pyridine–borane reduction make 5mC and 5hmC read as T, while unmodified C remains C."
 CAVEAT = ("INFERRED regions: Supplementary Note 7 prints only the two ligation-adapter oligos. The P5 end, the "
           "i7-side extension and P7 come from NEBNext Multiplex Oligos for Illumina index primers (E7335S named "
-          "as an example) whose sequences and chosen index are not printed in the inspected sources; those bases "
+          "as an example) whose exact study ordering and chosen index remain unresolved; those bases "
           "are drawn from the standard TruSeq layout and marked inferred. The six-base Index 6 sequence printed in "
           "Supplementary Note 2 belongs to a synthetic validation molecule, not the genomic library.")
 INDEX6 = "GCCAAT"  # Synthetic validation molecule only, not the genomic library index.
@@ -41,8 +41,8 @@ ADAPTER_TOP = "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 ADAPTER_BOTTOM = "GATCGGAAGAGCACACGTCT"   # 5'-/5Phos/
 SUPP_NOTE_7 = "Liu et al. 2019 Supplementary Note 7 (published MOESM1)"
 METHODS = "Liu et al. 2019 accepted manuscript (Oxford ORA), Methods 'Whole-genome TAPS'"
-NEB_LIMIT = ("Supplementary Note 7 names NEBNext Multiplex Oligos for Illumina (e.g. Index Set 1, E7335S) "
-             "but prints neither primer sequence nor the index used; the vendor original was not read.")
+NEB_LIMIT = ("Supplementary Note 7 names E7335S as an example. The vendor common indexed-primer arm "
+             "is compatible with the printed Y adapter. Historical lot and selected index remain open.")
 
 
 def _stem_split() -> tuple[str, str]:
@@ -73,7 +73,7 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def ligated_scene() -> Scene:
+def ligated_scene(*, converted=False) -> Scene:
     """One insert carrying the forked adapter at both ends (before PCR adds P5/P7)."""
     top = [Segment("Read 1 fork arm", R1_FORK, "r1"), Segment("adapter stem", R1_STEM, "r1"),
            Segment("adapter 3-prime T", "T", "r1"), INSERT, Segment("insert 3-prime dA", "A"),
@@ -88,6 +88,13 @@ def ligated_scene() -> Scene:
               unpaired=("bottom Read 1 fork arm", "bottom Index/Read 2 fork arm"))
     sc.junction("top", "adapter 3-prime T", INSERT.name, "ligation")
     sc.junction("top", "insert 3-prime dA", "adapter stem complement", "ligation")
+    if converted:
+        sc.note("top", "Converted parent: DHU at susceptible modified cytosines. Insert sequence remains variable.")
+        compatible = revcomp("A" + ADAPTER_BOTTOM)
+        if not il.TRUSEQ_READ2.endswith(compatible):
+            raise ValueError("The vendor indexed-primer 3′ arm must match the printed adapter and dA junction")
+        sc.mark("top", "insert 3-prime dA", "INFERRED compatible indexed-primer footprint",
+                through="Index/Read 2 fork arm")
     return sc
 
 
@@ -186,12 +193,12 @@ def protocol_graph() -> ProtocolGraph:
     borane = g.input("pyridine_borane", "1 M pyridine borane, 600 mM sodium acetate pH 4.3; 37 °C 16 h, 850 rpm",
                      MaterialKind.CONDITION)
     reduced = g.product("converted_library", "DHU-containing adapter-ligated DNA", MaterialKind.MOLECULAR,
-                        state=_conversion_rows(2))
+                        state=ligated_scene(converted=True))
     g.react("pyridine_borane_reduction", "Reduce 5caC to DHU with pyridine borane", StepKind.CHEMICAL_CONVERSION,
             ((oxidized_clean, InputRole.TEMPLATE), (borane, InputRole.CONDITION)), (reduced,))
     zymo = g.input("zymo_cleanup", "Zymo-Spin IC column with PB buffer", MaterialKind.SELECTION)
     reduced_clean = g.product("converted_clean", "purified TAPS-converted DNA", MaterialKind.MOLECULAR,
-                              state=_conversion_rows(2))
+                              state=ligated_scene(converted=True))
     red_waste = g.product("reduction_waste", "pyridine borane and acetate buffer", MaterialKind.WASTE)
     g.react("reduction_cleanup", "Purify converted DNA", StepKind.CLEANUP,
             ((reduced, InputRole.TEMPLATE), (zymo, InputRole.SELECTION)), (reduced_clean, red_waste))
@@ -207,7 +214,7 @@ def protocol_graph() -> ProtocolGraph:
     g.react("library_pcr", "INFERRED — NEBNext P5/i7/P7 ends: amplify 5 cycles; DHU is copied as T", StepKind.PCR,
             ((reduced_clean, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(FINAL_LIBRARY, reason=NEB_LIMIT))
+            geometry=PCRGeometry.unavailable(reduced_clean.state, reason=NEB_LIMIT))
     final_beads = g.input("final_cleanup", "1X AMPure XP", MaterialKind.SELECTION)
     final = g.product("taps_library", "amplified TAPS sequencing library", MaterialKind.LIBRARY,
                       state=FINAL_LIBRARY)

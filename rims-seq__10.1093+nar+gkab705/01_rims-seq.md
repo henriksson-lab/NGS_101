@@ -22,3 +22,9 @@ Selected source route:
 No source-supported developmental parent is established by this bounded pass. Manufacturer delegation is an unresolved historical component, not permission to inherit the current site's NEB constructor. Read mapping, motif enrichment, downsampling and genome assembly are computational operations. The molecular model has no inferred native-variant repair or perfect unwanted-template removal.
 
 This is a private incomplete graph with an explicit unassembled library/readout boundary. Next review should inspect the exact source-era vendor kit and oligo identities, remaining source sections and relevant linked originals before constructing end geometry. No full source/absence audit or public schematic is claimed. Published main and SI are available; ordinary unfinished review is not a document-access blocker.
+
+## PCR precursor and reagent identity
+
+The RIMS-seq PCR input shows one strand of the cleaned treated DNA with opened adapter arms at both ends. The pre-publication E7645 version 6.1 (May 2020) manual shows USER opening the ligated hairpins before amplification (Figure 1, §2). The paper puts alkaline treatment and cleanup between USER and PCR. The model leaves strand occupancy, exact adapter bases and genomic conversion state unresolved.
+
+The paper calls E7337A its multiplex-oligo product. NEB’s component tables identify E7337A as the adapter and list the universal and index PCR primers separately. The discrepancy leaves the study’s exact multiplex set and index assignment unresolved. The article labels its primary preparation kit E7645 and prints ER7645 in the PCR paragraph, while the NEB manual names E7645. The model uses E7645 for the documented adapter-opening topology.

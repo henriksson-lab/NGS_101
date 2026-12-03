@@ -44,3 +44,7 @@ Sources read (round 2026-10-17-breadth-first-20):
 - Kit name: accepted-manuscript Methods say KAPA HyperPlus; published Supplementary Note 7 lists and uses the KAPA Hyper Prep Kit KK8504, after Covaris sonication. The model uses Supplementary Note 7 and shows the discrepancy on the page. Whether the typeset published Methods also say HyperPlus has not been checked.
 - NEBNext Multiplex Oligos (E7335S) vendor original not read: primer sequences and index identity remain open.
 - Acquired index-read cycles are not stated.
+
+## PCR substrate after TAPS reduction
+
+The graph now uses the converted forked-adapter precursor entering PCR. The 3′ end of the compatible E7335 family indexed primer matches a 21-base interval formed by the printed adapter bottom oligo and adjacent dA. The original DHU-containing DNA remains separate from the inferred amplified product. The exact study oligos and index member remain open.

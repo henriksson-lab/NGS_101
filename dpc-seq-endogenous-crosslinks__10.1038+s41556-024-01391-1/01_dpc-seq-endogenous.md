@@ -17,3 +17,7 @@ The published OA article PMC11098753 main181–187/319 supplies the selected mol
 🟢 NEBNextUltraII E7645L preparation uses a1/10adapter dilution and seven PCR cycles. Historical full kit/adaptor/primer/end geometry remains unassembled rather than inherited from a current kit page. Qubit/TapeStation QC, equimolar pooling and NovaSeqPE50 follow. Source biological replicates each pool three technical replicates; exact replicate-pool allocation and indexes remain unassigned in the partial graph. Read filters and coverage normalization do not physically remove DNA.
 
 The cited detailed protocol is DOI10.21203/rs.3.pex-2562/v1. The existing standard handler returned a Cloudflare barrier without an original; revision identity remains unchecked. A current export cannot stand for v1. Source-specific library oligos and linked historical components remain ordinary deferred curation, not confirmed missing disclosures.
+
+## PCR substrate after library-adapter preparation
+
+The Methods name the NEBNext E7645L workflow. The private model carries a representative adapter-bearing duplex region into the seven-cycle PCR, with symbolic arms and insert sequence. The exact study adapter choice, indexing primers and cited step-by-step protocol details remain open.

@@ -25,3 +25,17 @@ This is a private incomplete source-owned graph, not a finished schematic or acc
 ## Bounded unlinked-page adjudication (2026-10-30, batch25)
 
 The bounded pass adds source-positive EGS/formaldehyde molecular contributions without assigning unread main doses or packaging. Published SI FigS2 (actual p3) adapter1 and adapter2 are computed duplexes using their source-matching canonical fixed arms, two-base 3′ NN cohesive ends and 5′/3′ OH annotations. The NN is a degenerate cohesive-end ordering, not a sample barcode. Adapter components are produced from the actual aggregate source inventory, with no premix factory or fresh duplicate dose asserted. Their local known geometry does not assemble an occupied genomic contact library. FigS2 primer1 is the whole 58-nt source ordering; primer2 has P7, an unassigned-width/member sample index and the source literal tail ending GATC. That tail is represented as canonical TRUSEQ_READ2 minus its final T strictly to match the printed source, without claiming a publication error or silently completing it. PCR catalyst/nucleotide/buffer and actual primer classes derive from the aggregate source supplies; kit identity/doses and packaging remain unresolved. Original input half-linkers still preserve whole source orders and phosphorylation. A/B allocation, whole first-copy/contact assembly, full main Methods and experimental read geometry remain required in the unchanged uncovered `pending` item. No public page or source-absence conclusion.
+
+## Local Figure S2 PCR footprints
+
+The source Figure S2 shows an A/A contact linker between two genomic tags,
+two cohesive-end adapter bodies and both PCR primer families. An inferred
+productive opposite-adapter orientation supports a 33-base footprint for
+each primer. Primer 1 carries a P5 tail. The primer 2 reagent includes P7
+and its symbolic index. Its drawn footprint ends at the published GATC.
+
+This view shows local base pairing. The figures leave the first-copy
+strand continuity and any additional end processing open. The 5′ OH ends
+and two-base adapter overhangs remain in the adapter inventory drawing.
+The full defining Methods remain unavailable through the publisher preview.
+[Defining article and Supplementary Figure S2](https://doi.org/10.1038/s41588-018-0111-2)

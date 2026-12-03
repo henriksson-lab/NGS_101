@@ -190,6 +190,21 @@
       ],
       "oligo_scraper": "Mandatoryfullcache scraper; RiboITP21MBMOESM7datatable skippedbymandatorysizelimit, actualadoptedoligosverifiedinoriginalworkbook.",
       "verification": "8 local checks pass; combined source guard2checked/0failed/0exemptions/5unassembled inputs across2graphs; chemistry30unresolved/0contradictory; schema3pass, notes build and whitespace check pass. This is not full molecular/source review or a second absence audit."
+    },
+    {
+      "round": "molecular-audit-560",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of the mouse long-probe production PCR precursor. No public sequencing reads sampled.",
+      "locations": "Version-of-record Cell PDF on authors\u2019 group site, printed p196 Probe Design and Generation; authors\u2019 RAPDNARNA.pdf 141018 protocol \u00a7\u00a73.1\u20133.2 printed pp7\u20139; associated manuscript PMC4177037 lines 139 and 145\u2013147 for original protocol link and agreeing probe dimensions.",
+      "findings": "Published final scope confirms selected amplification of oligos with 120-nt target complementarity. The contemporaneous author protocol defines 20-base tags at both ends of an ordered ssDNA oligo and separates enrichment PCR from T7-promoter addition. The actual probe-pool PCR input now shows the three regions of one antisense-oriented member. Source guide design tags are not assigned to a study-specific sequence or exact primer landing.",
+      "deferred": [
+        "Original published Table S5 amplification primer sequences and Table S4 probe inventory; publisher supplemental path still inaccessible from this pass",
+        "Exact enrichment products and later T7-promoter PCR assembly",
+        "RAP-RNA library stages, sample-specific reads and cited Engreitz 2013 probe precedent"
+      ],
+      "oligo_scraper": "Local bundle scraper ran and returned zero hits. The guide and version of record were read directly for the precursor arrangement."
     }
   ],
   "unlinked_page_adjudication": {

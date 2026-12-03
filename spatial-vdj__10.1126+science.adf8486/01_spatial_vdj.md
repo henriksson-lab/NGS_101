@@ -178,3 +178,19 @@ These are **three** oligos, not a guessed two-primer kit. The model imports cano
 🟢 Precursor supplement p8 specifies a10µl qPCR containing1×KAPA HiFi HotStart ReadyMix **KK2601**,1×EVA green, InPE1.0 **0.5µM**, InPE2.0 **0.01µM**, PCR Index **0.5µM** and2µl purified cDNA. Its programme is98°C3min, then98°C20s/60°C30s/72°C30s; qPCR selects cycling, followed by25µl amplification. These are **2016 precursor conditions**, not independently verified 2023 reagent doses. Engblom provides its own8-cycle programme with72°C90s extension and72°C5min final; that local programme remains authoritative. The 2023 graph retains unassigned index-PCR stock identities, doses and formulation rather than silently assigning the2016 ReadyMix/EVA green recipe.
 
 Only the explicitly delegated indexing design is reused. Ståhl’s older surface-capture/IVT/RNA-ligation preparation does not replace the source-owned **Visium CG000239 RevA pre-fragmentation cDNA** input. Existing preamplification-cycle and DataS1 worksheet-heading discrepancies remain visible. Historical read-sampling results above are retained as limited negative results; reads are no longer needed to recover these three source-published primer patterns. Historical retrieval request171 in `geturl.txt` is resolved. Remaining local work concerns selected sample indexes, receptor occupancy/full amplicons, terminal chemistry and the exact historical xGen capture original; no missing-information conclusion follows.
+
+
+## Seminested PCR geometry
+
+The final Science Methods name a shared PartRead1 primer and distinguish the
+outer V pool 5′ of CDR3 from the inner V pool adjacent to CDR3. Data S1 prints
+PartRead1 and the complete outer and inner pools. The historical Visium
+CG000239 Rev A Appendix shows the same 22-base partial Read 1 handle on the
+capture oligo and full-length cDNA.
+
+The PCR model now verifies PartRead1 on the captured cDNA entering each outer
+reaction and on the corresponding outer product entering that replicate's
+inner reaction. The V-side primers remain regional annotations. The sources
+define target regions and pool members, while individual occupied alleles and
+their exact sites remain open. The four outer and four inner reactions remain
+separate through their individual cleanup and aliquot steps.

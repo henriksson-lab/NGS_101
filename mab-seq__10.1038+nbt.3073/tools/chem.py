@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, oligo, feature
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Disposition, Terminal
 from protocol_model import molecule, role
 PAGE_FILE='mab-seq.html'
@@ -36,8 +36,52 @@ class CpGState:
    sc.strand(str(i),[role('genomic flank'),base,Segment('CpG neighboring G','G'),role('genomic flank')],label=original+' starting CpG case')
    sc.note(str(i),'Physical state: '+current+('; sequencing reports '+REPORTED[i] if self.stage=='bisulfite' else '')+('; source methylated adapters retained; exact strand assembly unassigned' if self.adapters else ''))
   return sc.rows()
-FINAL_LIBRARY=Construct((role('unassembled NEBNext primer-derived end'),role('genome-derived PCR product; CpG physical-to-readout mapping shown above'),Segment('sample index; member and length unassigned','[i7 index]',placeholder=True,feature=feature('mab_i7','sample_index','unknown')),role('opposite unassembled primer-derived end')),name='MAB library roles; exact indexed PCR polymers unresolved')
-FINAL_CAPTION='Source-established library roles; exact historical indexed/universal primer members and full endpoint assembly remain unassigned.'
+SET1_MANUAL = "NEB E7335 vendor manual v8.0_6/24, p. 5, Set 1 primer table"
+SET1_INDEX = "CGTGAT"  # Index 1 word on the physical primer; sequenced as ATCACG
+SET1_FEATURE = feature("mab_i7", "sample_index", "fixed",
+                       note="vendor Index 1 example; study member unassigned")
+
+
+def pcr_references():
+ forward = Construct((Segment("E7335 universal primer", il.NEBNEXT_UNIVERSAL_PRIMER,
+                              inferred=True),), name="candidate universal primer")
+ reverse = Construct((
+    Segment("P7", il.P7, "p7", inferred=True),
+    Segment("Index 1 example", SET1_INDEX, "cbc", feature=SET1_FEATURE, inferred=True),
+    Segment("E7335 reverse priming arm", il.TRUSEQ_READ2, "r2", inferred=True),
+ ), name="candidate Set 1 Index 1 primer")
+ template = Construct((
+    Segment("printed methylated Y forward arm", ADAPTER_F, "r1"),
+    role("bisulfite-treated genomic insert; chemical U positions unspecified"),
+    Segment("junction dA inferred from 3′ dT adapter", "A", inferred=True),
+    Segment("printed methylated Y reverse arm", ADAPTER_R, "r2"),
+ ), name="representative adapter-bearing bisulfite strand")
+ first = PrimerExtension(template, reverse, len(ADAPTER_R) + 1,
+                         "The vendor reverse primer binds the methylated Y arm and inferred junction dA.")
+ second = PrimerExtension(first.product("indexed first daughter"), forward, len(ADAPTER_F),
+                          "The vendor universal primer binds the copied Y forward arm.")
+ return first, second
+
+
+FIRST_COPY, SECOND_COPY = pcr_references()
+FINAL_LIBRARY = SECOND_COPY.product("representative Set 1 indexed MAB-seq library")
+FINAL_CAPTION = "INFERRED — the vendor Set 1 primer example yields this compatible indexed molecule."
+
+
+def candidate_geometry(amplicon_id):
+ return PCRGeometry.exact(
+    FINAL_LIBRARY,
+    PCRPrimer("candidate universal primer", SECOND_COPY.primer.top(), len(ADAPTER_F), inferred=True),
+    PCRPrimer("candidate Index 1 primer", FIRST_COPY.primer.top(), len(ADAPTER_R) + 1, inferred=True),
+    statement="INFERRED — compatible vendor Set 1 example. The exact study-era primer versions "
+              "and index member remain unassigned.", amplicon_id=amplicon_id)
+
+
+def indexed_duplex():
+ return Scene.duplex(tuple(FINAL_LIBRARY),
+                     unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()))
+
+
 SEQ_PRIMERS=()
 SEQUENCING_ENDING='Genome-scale libraries: HiSeq2500 single-end60or76bp. Final PCR cycles are qPCR-determined, not the five-cycle pre-amplification count.'
 SEQUENCING_UNAVAILABLE='HiSeq2500 single-end60or76bp is source reported; exact run-primer molecules, acquired index mask and selected index member remain unassigned.'
@@ -79,33 +123,57 @@ def protocol_graph():
   g.react('methylate'+str(number),'Round'+str(number)+' compound M.SssI/SAM protection',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(enzyme,R.CATALYST),(sam,R.STRUCTURAL),(cond,R.CONDITION)),(product,),reason='One compound source round: initial25µL for4h then fresh25µL same-concentration M.SssI/SAM for8h. Aggregate reagent inventory, not a single simultaneous50µL incubation. Source concentrations do not establish complete protection or yield.')
   current=cleanup('round'+str(number)+'_purify',product,'PCI extraction and ethanol precipitation after this round')
  bs=g.input('bisulfite_condition','EpiTect59104; kit thermal cycle repeated twice',K.CONDITION)
- converted=g.product('converted','bisulfite-treated DNA; physical products retained',K.MOLECULAR,state=CpGState('bisulfite',True))
+ native = FIRST_COPY.template
+ native_scene = molecule(native.name, tuple(native))
+ converted=g.product('converted','bisulfite-treated DNA with representative methylated adapters',
+                     K.MOLECULAR,state=native_scene,chemical_state=native)
  g.react('bisulfite','Convert source-qualified CpG substrate classes',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(bs,R.CONDITION)),(converted,))
- forward=g.input('universal_primer','NEBNext Multiplex Oligos Set1 universal primer; exact historical polymer unassigned',K.OLIGO,state=molecule('universal PCR oligo',(role('exact universal primer unassigned'),)))
- reverse=g.input('index_primer','NEBNext Index Primers Set1 indexed primer; member unassigned',K.OLIGO,state=molecule('indexed PCR oligo',(Segment('index-bearing primer, exact polymer unassigned','[indexed primer]',placeholder=True,feature=feature('mab_i7','sample_index','unknown')),)))
+ forward=g.input('universal_primer','NEBNext Set 1 universal primer (vendor reference)',
+                 K.OLIGO,state=SECOND_COPY.primer,inferred=True,source=SET1_MANUAL)
+ reverse=g.input('index_primer','NEBNext Set 1 Index 1 primer (representative vendor member)',
+                 K.OLIGO,state=FIRST_COPY.primer,inferred=True,source=SET1_MANUAL)
  kapa_stock=g.input('kapa','Actual KAPA HiFi Uracil+ HotStart ReadyMix; aggregate preamp/final-PCR allocations unassigned',K.MOLECULAR)
  kapa=g.product('kapa_enzyme','Polymerase component of the same actual ReadyMix',K.CATALYST)
  kapa_nt=g.product('kapa_nt','Nucleotide component of the same actual ReadyMix',K.MOLECULAR)
  kapa_buffer=g.product('kapa_buffer','Buffer component of the same actual ReadyMix',K.CONDITION)
  g.react('kapa_components','Expose inventory of the source ReadyMix',S.MAGIC,((kapa_stock,R.TEMPLATE),),(kapa,kapa_nt,kapa_buffer),changes_molecule=False,reason='Same actual named ReadyMix supply, not three fresh stocks. Exact formulation and allocations among source preamplification and final-PCR reactions remain unassigned.')
- pre=g.product('preamplified','five-cycle preamplified DNA',K.MOLECULAR,state=FINAL_LIBRARY)
- geom=PCRGeometry.unavailable(molecule('bisulfite-treated template',(role('source adapter-bearing bisulfite DNA; exact binding polymers unresolved'),)),reason='Exact historical universal/index primer members and complete strand assembly unassigned; no binding geometry invented.')
- g.react('preamp','Pre-amplify five cycles with KAPA Uracil+',S.PCR,((converted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION)),(pre,),geometry=geom)
+ first = FIRST_COPY.product("indexed first daughter")
+ first_copy=g.product("first_pcr_copy",first.name,K.MOLECULAR,
+                      state=molecule(first.name,tuple(first)),chemical_state=first,
+                      inferred=True,source=SET1_MANUAL)
+ original=g.product("retained_native","original bisulfite template retained in the preamplification tube",
+                    K.MOLECULAR,state=native_scene)
+ g.react("first_index_extension","INFERRED — first indexed-primer copy within preamplification",
+         S.EXTENSION,((converted,R.TEMPLATE),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),
+                      (kapa_nt,R.STRUCTURAL)),(first_copy,original),geometry=FIRST_COPY,source=SET1_MANUAL)
+ second=g.product("second_pcr_copy","first doubly extended reference strand",
+                  K.MOLECULAR,state=molecule(FINAL_LIBRARY.name,tuple(FINAL_LIBRARY)),
+                  chemical_state=FINAL_LIBRARY,inferred=True,source=SET1_MANUAL)
+ first_retained=g.product("first_copy_retained","first copy retained after universal-primer extension",
+                          K.MOLECULAR,state=first_copy.state)
+ g.react("first_universal_extension","INFERRED — universal-primer extension within the same preamplification",
+         S.EXTENSION,((first_copy,R.TEMPLATE),(forward,R.STRUCTURAL),(kapa,R.CATALYST),
+                      (kapa_nt,R.STRUCTURAL)),(second,first_retained),geometry=SECOND_COPY,source=SET1_MANUAL)
+ pre=g.product('preamplified','five-cycle preamplified DNA',K.MOLECULAR,state=indexed_duplex())
+ g.react('preamp','Continue the same KAPA Uracil+ preamplification (five cycles total)',S.PCR,
+         ((second,R.TEMPLATE),(original,R.TEMPLATE),(first_retained,R.TEMPLATE),
+          (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),
+          (kapa_buffer,R.CONDITION)),(pre,),geometry=candidate_geometry("preamplified"))
  split=g.input('split_condition','reserve analytical aliquot for qPCR cycle determination',K.CONDITION)
  qc=g.product('qpcr_aliquot','aliquot for qPCR',K.QC,state=pre.state)
  retained=g.product('retained_preamp','retained material for scaled-up final PCR',K.MOLECULAR,state=pre.state)
  g.react('split_qpcr','Reserve qPCR aliquot; retain library material',S.SPLIT,((pre,R.TEMPLATE),(split,R.CONDITION)),(qc,retained))
  g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source determines optimal cycles by qPCR; exact analytical reaction setup not reconstructed here. This aliquot is not pooled into the final library.'))
  cycles=g.input('final_cycle_choice','final cycles determined by qPCR; numeric assignment unassigned',K.CONDITION)
- amp=g.product('amplified','scaled-up PCR products',K.MOLECULAR,state=FINAL_LIBRARY)
- g.react('final_pcr','Scaled-up PCR at qPCR-determined cycle count',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION),(cycles,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(FINAL_LIBRARY,reason='Selected historical primer polymers remain unassigned.'))
+ amp=g.product('amplified','scaled-up PCR products',K.MOLECULAR,state=indexed_duplex())
+ g.react('final_pcr','INFERRED geometry — scaled-up PCR at qPCR-determined cycle count',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION),(cycles,R.CONDITION)),(amp,),geometry=candidate_geometry('amplified'))
  library=cleanup('final_cleanup',amp,'1.2xAMPure final cleanup',kind=K.LIBRARY)
  loading=g.product('loading_aliquot','Selected sequencing loading aliquot; volume unassigned',K.LIBRARY,state=library.state)
  remaining=g.product('library_remainder','Untransferred purified library stock; amount unassigned',K.LIBRARY,state=library.state)
  g.react('select_loading','Select sequencing loading aliquot',S.SPLIT,((library,R.TEMPLATE),),(loading,remaining),changes_molecule=False)
  g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Loading does not imply consumption of the whole physical stock. Amounts remain unassigned; no multi-sample pooling arrangement is inferred.'))
  g.sequence(loading,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
- g.declare_reviewed_scope(('round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
+ g.declare_reviewed_scope(('first_index_extension','first_universal_extension','round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
 def render_page():
@@ -117,6 +185,10 @@ def render_page():
   '<h2>Protect ordinary CpG cytosines before conversion</h2>',
   '<p>Genome-scale MAB-seq ligates methylated adapters, then uses two rounds of M.SssI with SAM to protect unmodified CpG cytosines. Bisulfite treatment leaves a combined5fC/5caC signal reported as T. Five-cycle preamplification precedes qPCR-guided final amplification.</p>',
   info(CAVEAT),
+  info("INFERRED — the documented NEB Set 1 example uses a modern E7335 primer table. The "
+       "two first-copy panels derive compatible binding from the printed methylated adapters "
+       "and inferred junction dA. The vendor reference reports a terminal phosphorothioate bond "
+       "in each primer. The historical primer version and sample assignment remain open."),
   '<h2>Physical products and sequencing calls</h2>',
   '<p>The panels show alternative source-defined CpG classes, not particular genomic sequences.5fC gives U and5caC gives5caU; both are reported as T after amplification. A T call alone cannot distinguish those starting modifications. Incomplete protection or conversion contributes background; the diagrams establish neither perfect conversion nor a quantitative assay result. Non-CpG cytosines are outside this protection table.</p>',
   '<h2>Known methylated adapter orders</h2>','<seq>'+''.join(oligos())+'</seq>',
@@ -124,7 +196,7 @@ def render_page():
   '<h2>Source and reaction boundaries</h2>',
   '<p>This view uses the explicitly identified associated2014 author manuscript and published supplementary controls, without asserting full final-version equivalence. It starts with unenriched genomic DNA; optional ChIP enrichment, locus-specific four-round MAB and caMAB are separate routes. Each protection round is a compound schedule:25µL for4h, then25µL fresh same-concentration enzyme/SAM and8h; purification follows each round. ReadyMix catalyst, nucleotide and buffer classes come from the same named physical supply.</p>',
   '<h2>Read setup and aliquots</h2>',
-  '<p>The source reports HiSeq2500 single-end60or76bp. Historical indexed/universal primer members, complete amplification products, exact sequencing-primer molecules and acquired index mask remain unassembled. The qPCR aliquot stays separate from retained DNA; final library loading has an explicit untransferred stock remainder. No pool membership, read landing or index sequence is inferred from the kit name.</p>',
+  '<p>The source reports HiSeq2500 single-end60or76bp. The candidate Set 1 primer architecture is shown in the workflow. Exact study-era primer version, selected index, sequencing-primer molecules and acquired index mask remain unassigned. The qPCR aliquot stays separate from retained DNA; final library loading has an explicit untransferred stock remainder. No pool membership, read landing or index sequence is inferred from the kit name.</p>',
   WorkflowSection('Full preparation and molecular validation'),'</div>'))
 
 def selftest():

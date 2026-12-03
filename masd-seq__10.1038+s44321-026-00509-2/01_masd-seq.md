@@ -50,3 +50,20 @@ The Appendix protocol supplies the selected operational values because it is the
 🟢210µlAMPure yields23.5µl;22.5µl enters50µlPCR with25µlKAPAHiFiHotStartUracilPlusKK2802 and2.5µlUDI primer mix. Source forward/reverse complete fixed arms and two8nt sample-index windows are modeled, with actual index values unassigned. PCR98°C1min;14cycles98°C20s/65°C30s/72°C30s;72°C1min. Final60µlAMPure yields25µl. Qubit/fragment-analyzer QC is separate from production. NovaSeqXPlus uses150bp paired-end reads. Chemical U versus the reported DNA T base is explicitly distinguished; the graph does not predict a duplex error rate or correction of all transition classes.
 
 Main90 explicitly describes modification from five-letter sequencing(10.1038/s41587-022-01652-0), and main98 scopes inheritance to its UvrD-assisted EM-seq component while changing original-strand linkage and adapters. That method is currently only a queued candidate, so no imported constructor or registered-parent link is manufactured. CODEC is a comparison, not an asserted ancestor. Historical kits and remaining geometry are unreviewed, not confirmed absent.
+
+
+## Indexed PCR on the converted Y–hairpin molecule
+
+The published Appendix, pp. 15–16 and 19–20, prints both methylated Y-adapter
+strands and both UDI primers (SEQ ID NOs. 5–6). A representative substrate is
+one covalent strand through the two original genomic arms and the intervening
+hairpin. The native biotin-bearing molecule stays in the PCR tube. Its daughter
+copies the loop bases and both original arms without transferring the biotin
+modification. Genomic sequence and chemical uracil positions remain unassigned.
+
+The first reverse UDI extension has a 31-base footprint at the Y-bottom
+3′ end. The reverse primer also contributes its P7 and i7 sequences and the two
+additional bases outside this footprint. The forward UDI then pairs across
+33 bases on the copy of the Y-top arm. The two early copies are shown within
+the same physical 14-cycle reaction. The mature duplex has both inward-facing
+sites. No sample-specific UDI words, conversion efficiency or yield are assigned.

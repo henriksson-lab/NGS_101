@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(label):
@@ -12,7 +12,7 @@ def scene(label):
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; exact chemical inventory/geometry unassembled'):
  role=R.CATALYST if kind==S.DIGESTION else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; retained native/copied DNA, companion species and reaction remnants unassembled',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; retained native/copied DNA, companion species and reaction remnants unassembled',K.MOLECULAR,state=x.state)
  kw={'reason':'Source operation established, complete molecular inventory/geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
@@ -20,13 +20,26 @@ def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def qc(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after assay allocation; exact fraction unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate source diagnostic material; not returned to preparation.'));return y
 
-def pcr(g,key,x,label,pair_labels):
- ps=[g.input(key+'_p'+str(i),p,K.OLIGO) for i,p in enumerate(pair_labels)];e=g.input(key+'_catalyst','Source PCR enzyme/conditions; full molecular geometry unassembled',K.CATALYST);y=g.product(key+'_product','New PCR DNA plus original DNA/free primers/reagents; no silent purification',K.MOLECULAR);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Whole source-specific template and inward primer sites unassembled'),reason='Exact individual oligo inventories do not establish complete operational PCR geometry.'));return y
+def pcr(g,key,x,label,pair_labels,*,state=None,primers=None,primer_states=(None,None)):
+ if primers is None:
+  geometry=PCRGeometry.unavailable(
+      x.state or scene('Source-specific initial template'),
+      reason='Individual target-primer sites and their reaction products remain unresolved.')
+ else:
+  geometry=PCRGeometry.exact(
+      x.state,*primers,statement='Table S2/Fig. S1 primer tails dock on the CS-tagged singleplex product. '
+      'Exact here covers the two tag footprints on a selected product with a variable genomic interval.')
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=primer_state)
+     for i,(lab,primer_state) in enumerate(zip(pair_labels,primer_states))]
+ enzyme=g.input(key+'_catalyst','Source PCR enzyme/conditions; full molecular geometry unassembled',K.CATALYST)
+ product=g.product(key+'_product','New PCR DNA plus original DNA/free primers/reagents; no silent purification',K.MOLECULAR,state=state)
+ g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(enzyme,R.CATALYST)),(product,),geometry=geometry)
+ return product
 
 def library(g,x,label,limitation):
  y=g.product('library',label,K.LIBRARY);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
@@ -38,12 +51,40 @@ PE1=P5[:25]
 PE2=P7[:24]
 INDEX='GTATCGTCGT'
 SOURCE='Final2012paper+SI in original PTABexhibit;SIpp2–3/TableS2/FigS1 controls selected case, published discrepancies retained in note.'
+_BARCODE_COMPONENT_EVIDENCE = (
+    'Published SI Table S2 prints PE1 and PE2 bodies, the separate FLD0001 value, and '
+    'the two PE1-CS/PE2-index-CS equations. Primer Design and Table S1 print CS1 and CS2. '
+    'These 5′→3′ oligos are computed from the listed components and therefore have no '
+    'continuous full-string match in the article. The local fixture verifies every printed component.'
+)
+SOURCE_OLIGO_EXCEPTIONS = {
+    key: _BARCODE_COMPONENT_EVIDENCE
+    for key in ('barcode_forward_p0','barcode_forward_p1','barcode_reverse_p0','barcode_reverse_p1')
+}
+
 def barcode_primer(orientation='forward',indexed=False):
  if orientation not in {'forward','reverse'}:raise ValueError('Two source read orientations only')
  cs=(CS2 if orientation=='forward' else CS1) if indexed else (CS1 if orientation=='forward' else CS2)
  s=Scene();segs=[Segment('PE2' if indexed else 'PE1',PE2 if indexed else PE1)]
  if indexed:segs.append(Segment('FLD0001 sample index',INDEX,feature=feature('tam_fld0001','sample_index','fixed')))
  segs.append(Segment('source CS handle',cs));s.strand('source TableS2 primer',[*segs]);return s
+
+def tagged_amplicon():
+ return Construct([
+     Segment('CS1 tag',CS1),
+     Segment('variable genomic target','[variable genomic target]',placeholder=True),
+     Segment('opposite CS2 tag',revcomp(CS2)),
+ ],name='Selected CS1/CS2-tagged duplex')
+
+def barcode_pair(orientation):
+ # Geometry is oriented with CS1 on the top strand's 5′ end in both physical reactions.
+ return tuple(barcode_primer(orientation,indexed)
+              for indexed in ((False,True) if orientation=='forward' else (True,False)))
+
+def barcode_geometry_primer(primer_state):
+ parts=primer_state.strands['source TableS2 primer'].segs
+ name='PE2 index primer' if parts[0].name=='PE2' else 'PE1 primer'
+ return PCRPrimer(name,''.join(seg.top for seg in parts),anneal_nt=len(parts[-1].top))
 
 def protocol_graph():
  g=ProtocolGraph('TAm-Seq — source SI bidirectional sample-indexed libraries',authority=SOURCE,representation='published_instance')
@@ -54,14 +95,17 @@ def protocol_graph():
  used,rest=split(g,'access_input',x,('Source1ul diluted preparation plus4ul pre-sample mastermix','Unused preamplified preparation; exact amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unused source stock not silently consumed.'))
  st=g.input('ifc_conditions','Source IFCAXcontroller/individual targetprimerpairs; exact chamberoccupancy/unusedvolume unassigned',K.CONDITION)
  x=g.product('access_array_product','Source target-specific AccessArray33nlchambers;source0.7percentinputvolume each;full48chambergeometryunassembled',K.MOLECULAR);rem=g.product('access_array_remainder','Unallocated IFCDNA/reagents; exact amount/fate unassigned',K.MOLECULAR);g.react('access_array','SourceAccessArrayIFC spatialpartitioning',S.PARTITION,((used,R.TEMPLATE),(st,R.CONDITION)),(x,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'WholeloadedIFCvolume notsilentlyassignedtoonechamber.'))
- x=pcr(g,'singleplex',x,'Source35cycleBiomark programme;FastStartHiFi/CS-taggedtargetprimers',('Source single target CS1-forward primer per chamber','Source single target CS2-reverse primer per chamber'))
+ x=pcr(g,'singleplex',x,'Source35cycleBiomark programme;FastStartHiFi/CS-taggedtargetprimers',('Source single target CS1-forward primer per chamber','Source single target CS2-reverse primer per chamber'),state=tagged_amplicon())
  x=op(g,'harvest',x,'Source0.05percentTween20 harvest withIFCAXcontroller; recovered source sample product',S.EXTRACTION,'Source harvesting solution')
  used,rest=split(g,'harvest_input',x,('Source1ul harvested product only; water added in following dilution','Remaining harvested stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No invented full-stock consumption.'))
  x=op(g,'dilute100',used,'Source100fold dilution',S.GENERIC,'99ulPCR-freewater')
  forward,reverse,rest=split(g,'two_plate_inputs',x,('Source1ul to first orientation20ulPCR','Source1ul to second orientation20ulPCR','Remaining100fold diluted stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Two actual1ul transfers do not consume entire dilution.'))
  ys=[]
  for name,t in [('forward',forward),('reverse',reverse)]:
-  ys.append(pcr(g,'barcode_'+name,t,'SourceSI15barcodePCRcycles95C15s/60C30s/72C4min;main10cycles remains disputed',('SourceTableS2 PE1-'+('CS1' if name=='forward' else 'CS2'),'SourceTableS2 PE2-FLD0001-'+('CS2' if name=='forward' else 'CS1'))))
+  primer_states=barcode_pair(name)
+  primers=tuple(barcode_geometry_primer(primer) for primer in primer_states)
+  ys.append(pcr(g,'barcode_'+name,t,'SourceSI15barcodePCRcycles95C15s/60C30s/72C4min;main10cycles remains disputed',
+                tuple('Source Table S2 '+primer.name for primer in primers),primers=primers,primer_states=primer_states))
   ys[-1]=qc(g,'bioanalyzer_'+name,ys[-1],'Source prepool Agilent2100 Bioanalyzer assay aliquot; expectedinsert~180bp')
  pooled=g.product('orientation_pool','Both source read orientations physically pooled',K.MOLECULAR);g.react('pool_orientations','Source all barcoded products pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,))
  x=cleanup(g,'ampure',pooled,'SourceAMPureXP bead:amplicon1.8:1cleanup');x=qc(g,'pool_quantification',x,'Source pooled library Bioanalyzer quantification assay')

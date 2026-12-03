@@ -17,3 +17,7 @@
 ## Limits
 
 🟡 Whole adapter/orderings, historical kit formulation, full molecular products/read landing and cited predecessor protocols remain unassembled. This capped pass is not publicationabsence or full molecular validation.
+
+## Adaptase PCR substrate
+
+The Methods put bisulfite-treated single-stranded DNA into the xGen Methyl-Seq workflow. The private model follows the representative R2-adapted original and the complementary DNA copy with its R1 arm into indexing PCR. The vendor workflow supplies this regional orientation. Historical adapter and primer orders remain open. [IDT xGen Figure 1](https://ensemble.idtdna.com/pages/products/next-generation-sequencing/workflow/xgen-ngs-library-preparation/methyl-seq-dna-library-kit)

@@ -17,3 +17,7 @@ Known whole A ordering from original FigureS1a: `/5PHOS/GGCTTCTTCTTGCTCTTAGGTAGT
 🟡 B as the copresent RT primer is a local inference from the named RTA and computed terminal pairing, marked `inferred=True` on the produced retained-primer material; there is no second external B addition. Full vendor RT priming details remain unreviewed.
 
 The first-ligation and SSIII reagent groups are inventory bookkeeping. Actual packaging and addition schedules remain unassembled; their component outputs do not establish one source-prepared master mix.
+
+## PCR audit
+
+The modeled direct RNA production route includes protective cDNA synthesis and nanopore RNA sequencing. PCR described for IVT control generation is a separate route. The production graph now checks that it remains PCR-free.

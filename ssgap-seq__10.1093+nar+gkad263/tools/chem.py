@@ -10,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned'):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned', *, state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -27,8 +27,20 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
 
 from pcr import PCRGeometry
-def unknown_scene():
-    s=Scene();s.strand('unknown',[Segment('unassembled','[historical source kit product unassembled]',placeholder=True)]);return s
+def adapted_precursor():
+    """Regional library precursor based on the vendor's xGen Methyl-Seq workflow."""
+    s = Scene()
+    s.strand('parent', [
+        Segment('bisulfite-treated original', '[converted DNA; U positions unassigned]', placeholder=True),
+        Segment('3′ stubby R2 adapter', '[R2 adapter]', placeholder=True, inferred=True),
+    ], label='INFERRED adapted parent strand')
+    s.strand('copy', [
+        Segment('copied R2 region', '[R2 primer region]', placeholder=True, inferred=True),
+        Segment('converted-DNA copy', '[uracil-free DNA copy]', placeholder=True, inferred=True),
+        Segment('3′ stubby R1 adapter', '[R1 adapter]', placeholder=True, inferred=True),
+    ], label='INFERRED complementary library strand')
+    return s
+
 def protocol_graph():
     b=B('ssGap-seq selectedchickenantiRecAcomponent','PublishedPMC10287960Methods59–85; publishedSI FigS1. Main200–300bp/actualRNase dose selected; SI300–500bp/.2mgml differencesretained. No wholehistoricalkitconstructorinheritance.','Source40mlOD~.5MG1655Ecoli cellcomponent, non-UV selectedbranch; genotype/proteinvariantsnotextrapolated');g=b.g
     b.op('crosslink','Source1percentformaldehyde10minRT',S.CROSS_LINKING,(b.cond('formaldehyde','Source1percentformaldehyde'),))
@@ -55,9 +67,9 @@ def protocol_graph():
     b.op('reverse_crosslink','Source200ultotal/PK.25mgml/1percentSDS65C4h',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),b.cond('reverse_conditions','SourceSDS65C4hthermalreversecrosslink+proteinasecompoundboundary')),product='Sourceproteolyzed/reversecrosslinkedconvertedDNAwithresidualproteins; completecrosslinkreversalnotassumed')
     b.clean('dna_cleanup','SourceMonarchPCR/DNAcleanup/elute20ulEB8.5/store−20C')
     b.split('library_input','Source10ulof20ulIPDNAselectedforlibrary',[('selected','Source10ullibraryinput',None),('rest','SourceuntransferredIPDNAstock',Disposition.UNRESOLVED)])
-    b.op('adaptase','SourcehistoricalxGenMethylSeqAdaptaseenzymaticadapterattachment; NOsecondbisulfiteinferredfromkitname',S.MAGIC,(b.stock('adaptase_preparation','SourceactualhistoricalAdaptaseadapter/reactionmolecularpreparation; fullends/oligos/enzymesunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceadapter-bearingDNAplusunadapted/offclasses; fullmolecularendgeometryunassembled')
+    b.op('adaptase','SourcehistoricalxGenMethylSeqAdaptaseenzymaticadapterattachment; NOsecondbisulfiteinferredfromkitname',S.MAGIC,(b.stock('adaptase_preparation','SourceactualhistoricalAdaptaseadapter/reactionmolecularpreparation; fullends/oligos/enzymesunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Adapter-bearing DNA with incomplete and unadapted classes',state=adapted_precursor())
     st=g.input('pcr_preparation','SourcehistoricalxGen16cyclepreparedPCRreaction',K.MOLECULAR);cat=g.product('pcr_catalyst','PCRcatalystcomponentofsamehistoricalreaction',K.CATALYST);nt=g.product('pcr_nt','PCRnucleotidesofsamepreparedreaction',K.MOLECULAR);f=g.product('pcr_f','SourcePCRforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_r','SourcePCRreverseprimercomponent, wholeorderingunassembled',K.OLIGO);g.react('pcr_components','RepresentonesourcepreparedPCRstock; no freshspecificenzyme/NTdoseinferred',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,f,r),changes_molecule=False)
-    b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Historicalwholeprimer/productstatesunassembled, notunreported.'))
+    b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'))
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')
     b.split('library_qc','ActualQubitandqPCRQCaliquotsfromqualifiedlibrary',[('production','Remainingproductionlibrary',None),('qubit','SourceQubitQCaliquot; quantityunassigned',Disposition.QC),('qpcr','SourceqPCRQCaliquot; quantityunassigned',Disposition.QC)])
     b.split('loading','Selectedsequencingaliquot/remainder; amountunassigned',[('selected','Sourceproductionloadingaliquot',None),('rest','Untransferredfinishedlibrarystock',Disposition.UNRESOLVED)])

@@ -1,10 +1,10 @@
 """Source-owned private partial LABS preparation; no historical kit inheritance."""
 TITLE='LABS selected extracted-cfDNA route'
-AUTHORITY='Published PMC11177480 main129/211–237,SI FigS1caption and TableS1cfDNAcomparison rows;3originals. Historicalkit details unreviewed.'
+AUTHORITY='Published PMC11177480 main129/211–237,SI FigS1caption and TableS1cfDNAcomparison rows;published source and follow-up June 2023 Roche KK8541 guide.'
 INITIAL='Source extracted cfDNA; plasma extraction/cfDNA nativefragment lengths not equated with150–400bp fragmentedgDNA comparison'
 CELL_INPUT=False
 READOUT='PublishedTableS1cfDNAcomparison rows specify SE75. No NextSeq500 SR80 assumption inherited from separately described MethylC/EpiGnome comparators. DNA uracil chemistry afterbisulfite is distinct from RNA U and sequencedDNA T; complete kit/index/primer landing geometry remains unassembled.'
-DEFERRED='KAPA HyperPrepKK8504/MethylCodeMECOV50/EpiMarkM0490S/HiScribeE2040S/KAPARNAHyperPrepKK8541 historical guide originals and exact source-specific extension/kitfinish geometry unassembled; PCRcycles/indexoligos not assigned by this selected pass. No claimed absence.'
+DEFERRED='Historical guides for KAPA HyperPrep KK8504, MethylCode MECOV50, EpiMark M0490S and HiScribe E2040S remain to review. Exact LABS RNA-library adapter/index, PCR primers and cycle count remain open.'
 T7_RAW='/5Phos/iMe-dC/iMe-dC/iMe-dC/TATAGTGAGT/iMe-dC/GTATTAATTT/iMe-dC/G/iMe-dC/GGGG/iMe-dC/T'
 T7='CCCTATAGTGAGTCGTATTAATTTCGCGGGGCT'
 HELPER='CGACTCACTATAGGGT'
@@ -18,9 +18,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene,Segment
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import molecule, role
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -31,13 +32,44 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+
+RNA_KIT = "Roche KAPA RNA HyperPrep Technical Data Sheet, June 2023, KK8541, steps 2–9"
+
+
+def rna_library_duplex(*, tailed=False, adapters=False):
+    """Draw the two cDNA chemical classes without assigning adapter sequences."""
+    first = Segment("representative first-strand cDNA", "X" * 36, placeholder=True)
+    marked = Segment("representative dUTP-marked second strand", "x" * 36, placeholder=True)
+    top = [first]
+    bottom = [marked]
+    if tailed:
+        top.append(Segment("first-strand 3′ dA", "A", inferred=True))
+        bottom.append(Segment("second-strand 3′ dA", "A", inferred=True))
+    if adapters:
+        top = [role("adapter arm A", inferred=True), first, role("adapter arm B", inferred=True)]
+        bottom = [role("opposite adapter arm B", inferred=True), marked,
+                  role("opposite adapter arm A", inferred=True)]
+    scene = Scene()
+    scene.strand("first strand", top, label="first-strand cDNA")
+    scene.anneal("second strand", bottom, to="first strand", pair=(marked.name, first.name),
+                 label="dUTP-marked second strand",
+                 unpaired=tuple(part.name for part in bottom if part.is_role_token()))
+    if tailed:
+        for strand in ("first", "second"):
+            scene.ligation_end(f"{strand} strand", f"{strand}-strand 3′ dA",
+                               polarity="3-prime", kind="cohesive", owner="substrate")
+    if adapters:
+        scene.note("first strand", "PCR copies the first-strand cDNA. Adapter footprints and index sequences are unassigned.")
+        scene.note("second strand", "The dUTP-marked strand is suppressed by the kit amplification polymerase.")
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),symmetric=False):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None,source=""):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
+        enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         ins=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,o in enumerate(oligos):ins.append((stock(key+'_oligo_'+str(i),o),R.STRUCTURAL))
@@ -45,11 +77,10 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state,source=source);g.react(key,label,kind,ins,(y,),source=source,**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
         nonlocal x
@@ -79,7 +110,61 @@ def protocol_graph():
     clean('rna_clean','SourceRNACleanandConcentratorR1013')
     qc('rna_quant','Separate source QubitRNAHS analytical aliquot')
     split('rna_aliquot','Source maximum100ngRNA allocated to librarykit','Remaining RNA mass/fate unassigned; no allRNA assumption')
-    op('rna_library','SourceKAPARNAHyperPrepKK8541 RT/secondstrand/adaptorligation/amplification compound boundary',S.MAGIC,'Source historicalKAPA kit internals/oligos unreviewed; no extra enzyme stocks invented','Source amplified DNA library derived from IVTRNA; exact adapter/index/PCRgeometry unassembled')
+    op('rna_fragmentation','Prepare RNA fragments for random priming',S.FRAGMENTATION,
+       'KAPA fragmentation, priming and elution buffer','IVT RNA fragments',
+       state=molecule("IVT RNA", (role("transcribed bisulfite-derived RNA fragment"),)),source=RNA_KIT)
+    random=g.product('rna_random_primers','random primers carried in the vendor priming mix',
+                     K.OLIGO,source=RNA_KIT)
+    primed=g.product('rna_primed_template','fragmented RNA and co-present priming mixture',
+                     K.MOLECULAR,state=x.state,source=RNA_KIT)
+    g.react('rna_priming_inventory','Track RNA and random-primer components of the same preparation',
+            S.GENERIC,((x,R.TEMPLATE),),(primed,random),changes_molecule=False,source=RNA_KIT)
+    script=g.input('rna_library_stock','KAPA Script first-strand master mix',K.CATALYST,source=RNA_KIT)
+    cDNA=g.product('rna_library_product','First-strand cDNA/RNA hybrid',K.MOLECULAR,
+                   state=molecule("first-strand cDNA", (role("antisense cDNA copying IVT RNA"),)),
+                   source=RNA_KIT)
+    g.react('rna_library','Random-prime first-strand cDNA from the IVT RNA',S.REVERSE_TRANSCRIPTION,
+            ((primed,R.TEMPLATE),(random,R.STRUCTURAL),(script,R.CATALYST)),(cDNA,),source=RNA_KIT)
+    x=cDNA
+    op('rna_second_and_atail','Synthesize a dUTP-marked second strand and dA-tail the duplex',
+       S.EXTENSION,'KAPA second-strand marking and A-tailing mix',
+       'dA-tailed duplex with a dUTP-marked second strand',
+       state=rna_library_duplex(tailed=True),source=RNA_KIT)
+    adapter_end = molecule("compatible adapter end class", (role("unassigned adapter"), Segment("3′ dT", "T", inferred=True)))
+    adapter_end.ligation_end("molecule", "3′ dT", polarity="3-prime", kind="cohesive", owner="adapter")
+    adapter=g.input('rna_adapter','Separately supplied RNA-library adapter family',K.ADAPTER,
+                    state=adapter_end,source=RNA_KIT)
+    ligase=g.input('rna_adapter_ligase','KAPA DNA Ligase mix',K.CATALYST,source=RNA_KIT)
+    adapted=g.product('rna_adapter_product','Adapter-ligated duplex with marked second strand',
+                      K.MOLECULAR,state=rna_library_duplex(adapters=True),source=RNA_KIT)
+    g.react('rna_adapter_ligation','Ligate compatible 3′ dT adapters to the dA-tailed cDNA',
+            S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+            geometry=AdapterLigationGeometry.known(
+                'cohesive', adapter_end, x.state,
+                statement="The delegated KAPA guide defines dA/dT ligation; LABS does not assign an adapter order."),
+            source=RNA_KIT)
+    x=adapted
+    clean('rna_adapter_clean1','First post-ligation bead cleanup (0.63× in vendor guide)')
+    clean('rna_adapter_clean2','Second post-ligation bead cleanup (0.7× in vendor guide)')
+    primers=g.input('rna_pcr_mix','Library Amplification Primer Mix or compatible custom pair',
+                    K.MOLECULAR,source=RNA_KIT)
+    forward=g.product('rna_pcr_forward','forward functional component of the primer pair',K.OLIGO)
+    reverse=g.product('rna_pcr_reverse','reverse functional component of the primer pair',K.OLIGO)
+    g.react('rna_pcr_primer_inventory','Track the pair of primer components',S.GENERIC,
+            ((primers,R.TEMPLATE),),(forward,reverse),changes_molecule=False,source=RNA_KIT)
+    polymerase=g.input('rna_pcr_polymerase','KAPA HiFi HotStart ReadyMix',K.CATALYST,source=RNA_KIT)
+    amplified=g.product('rna_pcr_product','DNA copies derived from the first cDNA strand',
+                        K.MOLECULAR,state=molecule("amplified library", (
+                            role("unassigned adapter arm A"), role("DNA copied from first-strand cDNA"),
+                            role("unassigned adapter arm B"))),source=RNA_KIT)
+    g.react('rna_pcr','Amplify adapter-ligated cDNA; suppress the dUTP-marked strand',
+            S.PCR,((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
+            geometry=PCRGeometry.unavailable(
+                x.state,reason="KK8541 accepts separately chosen adapters and custom primers. "
+                               "The adapter selection, PCR primer footprints and cycles for LABS remain open."),
+            source=RNA_KIT)
+    x=amplified
+    clean('rna_pcr_cleanup','Post-amplification bead cleanup (1× in vendor guide)')
     library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))
@@ -99,7 +184,9 @@ def selftest():
     c('Extension before protease',g.steps['protease'].inputs[0].material,'extend_product')
     c('Protease before T7 IVT',g.steps['ivt'].inputs[0].material,'protease_product')
     c('RNAphysicalcleanup after DNase',g.steps['rna_clean'].inputs[0].material,'dnase_product')
-    c('Kit receives allocated RNA',g.steps['rna_library'].inputs[0].material,'rna_aliquot_used')
+    c('Kit receives allocated RNA',g.steps['rna_fragmentation'].inputs[0].material,'rna_aliquot_used')
+    c("Library PCR uses the cleaned adapter-ligated duplex",
+      g.steps["rna_pcr"].geometry.template is g.materials["rna_adapter_clean2_kept"].state, True)
     c('Untransferred RNA explicit',g.terminals['rna_aliquot_rest'].disposition,Disposition.UNRESOLVED)
     src=Source(sources_root()/Path(__file__).resolve().parents[1].name/'s13059-024-03262-2_PMC11177480.xml.txt','Publishedmain219 originalT7ordering doi10.1186/s13059-024-03262-2')
     if have(c,src,label='source whole modified T7 ordering'):

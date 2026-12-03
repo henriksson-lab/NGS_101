@@ -10,7 +10,7 @@ from chemdraw import (Scene,Segment,Construct,MolecularState,Workflow,workflow_p
                       feature,complement_segments,revcomp)
 from protocol_model import role
 from protocol_handoff import import_material
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 import oligos_spatial_vdj as oligos
 import stahl_indexing as indexing
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,AnnotationSlot,SourceClaim,SourceDiscrepancy
@@ -54,17 +54,17 @@ class B:
         self.x=source_factory(self.g)if source_factory else self.g.input('source',start,kind,primary=True,chemical_state={})
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 AUTHORITY='Final published Science full article, DOI10.1126/science.adf8486, authorized browser HTML science_adf8486_final_browser.html.txt: Results1580/Methods1623–1669; supplementary index1767–1782. Final published LR processing1685 additionally verifies16/12 analysis metadata; this does not establish full SR primer geometry. Published SM PDF title/Methods1–72 and source DataS1 spatial worksheets inspected after user supply; full kit/template geometry unresolved. Earlier accepted-only review is historical, not whole-version equivalence.'
@@ -101,15 +101,23 @@ def primer(b,key,label,identifier=None):
 def amp(b,key,label,primers,programme,kapa=True):
     supplies=pcr_supplies(b,key,'for '+label,primers,kapa=kapa)+(b.cond(key+'_programme',programme),)
     if key.endswith(('_outer','_inner')):
-        b.op(key,label,S.PCR,supplies,geometry=PCRGeometry.unavailable(
-            unknown_oligo('Actual captured transcript template sequence unassembled'), reason='Published Data S1 gives both primer pools; actual captured transcripts, occupied sites and complete amplicons remain unassembled.'))
+        stage = "outer" if key.endswith("_outer") else "inner"
+        target = OUTER_REGION if stage == "outer" else INNER_REGION
+        geometry = PCRGeometry.regional(
+            b.x.state, PCRPrimer("PartRead1", oligos.PARTREAD1, len(oligos.PARTREAD1)),
+            reverse_pool=f"{stage.title()} TRBV pool", reverse_region=target,
+            statement="Data S1 PartRead1 pairs exactly to the retained tag-side cDNA handle. "
+                      "The V-primer pool is placed regionally from the final Methods; "
+                      "an occupied allele, coordinates and full product boundaries are unassigned.")
+        b.op(key,label,S.PCR,supplies,geometry=geometry,state=receptor_class(stage))
     else:
         reason=('The Rev A cDNA primer pair is now declared, but actual source reaction collections, first-cycle occupancy and products remain unassembled; knowing the primer orders does not validate the PCR.'if key in ('preamp','postcapture')else'Published indexing order and cited Ståhl primer patterns; actual sample index, occupied products and 2023 formulation remain unassembled. Precursor reagent concentrations are not assigned to the 2023 reaction.')
-        b.op(key,label,S.MAGIC,supplies,reason=reason)
+        b.op(key,label,S.MAGIC,supplies,reason=reason,
+             state=receptor_class('captured') if key=='postcapture' else None)
 
 def cleanup(b,key,label):b.clean(key,label,extra=(b.stock(key+'_beads','Actualsource '+label+' bead allocation',K.SELECTION,R.SELECTION),))
 def qc(b,key,label):
-    g=b.g;y=g.product(key+'_analytical',label,K.QC);r=g.product(key+'_stock','Actual preparation remaining after analytical allocation; amountunassigned',K.MOLECULAR)
+    g=b.g;y=g.product(key+'_analytical',label,K.QC);r=g.product(key+'_stock','Actual preparation remaining after analytical allocation; amountunassigned',K.MOLECULAR,state=b.x.state)
     g.react(key,label,S.SPLIT,((b.x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id,Disposition.QC,'Actualanalyticalfraction excludedfromproduction'));b.x=r
 
 def visium_input(graph):
@@ -134,20 +142,20 @@ def protocol_graph():
     amp(b,'postcapture','Selectedsecondexperiment:one14cyclepostcapturePCR',(primer(b,'postcapture_cdna_primers','Actual7.5ulVisiumRevAPN2000089cDNAprimerpreparationperPCR; wholeordersdeclared'),),'Source14cyclesbranch; firstexperiment7+5cyclebranchnotmerged; source25ulKAPAReadyMix/17.5ulsampleandwater, programmeotherwiseasreported.')
     cleanup(b,'postcapture_clean','SourceAMPurepostcapturePCRpurification; exactratio/volumesunassembled')
     qc(b,'outer_calibration','ActualqPCRcyclecalibrationanalyticalallocation, amountandcompleteprogrammeunassigned')
-    starts=tuple(g.product('outer_template_'+str(i),'Actual2.5–5ngcapturedcDNAallocation forTRBreplicate'+str(i+1),K.MOLECULAR)for i in range(4));rest=g.product('outer_template_rest','UntransferredcapturedcDNAstock',K.MOLECULAR)
+    starts=tuple(g.product('outer_template_'+str(i),'Actual2.5–5ngcapturedcDNAallocation forTRBreplicate'+str(i+1),K.MOLECULAR,state=b.x.state)for i in range(4));rest=g.product('outer_template_rest','UntransferredcapturedcDNAstock',K.MOLECULAR)
     g.react('outer_allocate','ActualfourSRTRBreplicatesfromcapturedstock',S.SPLIT,((b.x,R.TEMPLATE),),starts+(rest,));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferredcapturedstock; yieldunassigned'));indexed=[]
     for i,start in enumerate(starts):
         k='rep'+str(i+1);b.x=start
-        amp(b,k+'_outer','TRBouterPCR12cyclesreplicate'+str(i+1),(primer(b,k+'_outer_v','ActualOuterTRBVprimerpool5primeofCDR3; DataS1 whole pool now declared; occupied transcript sites unassembled'),primer(b,k+'_outer_partread1','Published whole PartRead1; occupied transcript site unassembled')),'Sourceprintedprimerdilution100uMstocks→40xdilution→2.5uM; finalPCRconcentrationconventionunassigned;98C5min;12x98C20s/65C30s/72C90s;72C7min; TRA14cyclesoutsidechosenTRBscope.')
+        amp(b,k+'_outer','TRBouterPCR12cyclesreplicate'+str(i+1),(primer(b,k+'_outer_v','ActualOuterTRBVprimerpool5primeofCDR3; DataS1 whole pool now declared; occupied transcript sites unassembled'),primer(b,k+'_outer_partread1','Published whole PartRead1 on the retained tag-side handle')),'Sourceprintedprimerdilution100uMstocks→40xdilution→2.5uM; finalPCRconcentrationconventionunassigned;98C5min;12x98C20s/65C30s/72C90s;72C7min; TRA14cyclesoutsidechosenTRBscope.')
         cleanup(b,k+'_outer_clean','0.6xAMPure/two80percentEtOH/EB15min37C')
         qc(b,k+'_outer_qc','SourceQubit/Bioanalyzeranalyticalallocation; amountunassigned')
         qc(b,k+'_inner_calibration','SourceinnerPCRqPCRcalibrationanalyticalallocation; amountunassigned')
         b.split(k+'_select5ng','Actual5ngouterproductforinnerPCR','Actual5nginnertemplate','UntransferredouterPCRstock')
-        amp(b,k+'_inner','SourceinnerTRBPCReightcycles',(primer(b,k+'_inner_v','ActualInnerTRBVprimerpooladjacenttoCDR3withTruSeq-compatiblehandle; DataS1 whole pool now declared; occupied transcript sites unassembled'),primer(b,k+'_inner_partread1','Published same whole PartRead1; occupied transcript site unassembled')),'Sourceconcentration/reagentsasouter;98C5min;8x98C20s/72C30s/72C90s;72C7min.')
+        amp(b,k+'_inner','SourceinnerTRBPCReightcycles',(primer(b,k+'_inner_v','ActualInnerTRBVprimerpooladjacenttoCDR3withTruSeq-compatiblehandle; DataS1 whole pool now declared; occupied transcript sites unassembled'),primer(b,k+'_inner_partread1','Published same whole PartRead1 on the retained tag-side handle')),'Sourceconcentration/reagentsasouter;98C5min;8x98C20s/72C30s/72C90s;72C7min.')
         cleanup(b,k+'_inner_clean','SourceAMPureandEtOHwashasdescribedforouter; exactrecoveryunassigned')
         qc(b,k+'_inner_qc','SourceQubit/Bioanalyzeranalyticalallocation; amountunassigned')
         b.split(k+'_select10ng','Actual10ngfromreplicateforindexingpool','Actual10ngselectedinnerPCRproduct','UntransferredinnerPCRstock');indexed.append(b.x)
-    pool=g.product('index_pool','Actualfour10ngreplicateallocationspooledforonesample/sameindex',K.MOLECULAR);g.react('pool_replicates','Sourcepoolbeforeindexing, notfourindependentlyindexedlibraries',S.POOL,tuple((x,R.TEMPLATE)for x in indexed),(pool,));b.x=pool
+    pool=g.product('index_pool','Actualfour10ngreplicateallocationspooledforonesample/sameindex',K.MOLECULAR,state=receptor_class('inner'));g.react('pool_replicates','Sourcepoolbeforeindexing, notfourindependentlyindexedlibraries',S.POOL,tuple((x,R.TEMPLATE)for x in indexed),(pool,));b.x=pool
     amp(b,'index','SourceTruSeqindexPCR8cycles',(primer(b,'index_primers','Ståhl ref6 InPE1.0, InPE2.0 and PCR Index patterns'),),'Source98C3min;8x98C20s/60C30s/72C90s;72C5min; source-linked primer patterns known, 2023 supply amounts/formulation unassembled.',kapa=False)
     cleanup(b,'index_clean','SourceAMPureandEtOHwashafterindexPCR')
     qc(b,'final_qc','SourceQubit/Bioanalyzerfinalanalyticalallocation; amountunassigned')
@@ -254,24 +262,28 @@ def oligo_tables():
     return ''.join(groups)
 
 
+OUTER_REGION = "TRBV region 5′ of CDR3 in transcript orientation"
+INNER_REGION = "TRBV region close to CDR3 in transcript orientation"
+
+
 def receptor_class(stage):
     """Expected region order for a selected TRB product, never a literal locus.
 
     Primer-contributed ends are computed from actual source oligos. The variable
     transcript stays a role token: no allele, V-site spacing or full amplicon is
-    manufactured. These inferred classes do not replace the graph's unresolved
-    molecular transitions or establish source-specific PCR occupancy.
+    manufactured. The regional PCR model places the known PartRead1 site on these
+    representative templates without assigning V-primer occupancy.
     """
     if stage not in {'captured','outer','inner','indexed'}:
         raise ValueError('unknown Spatial VDJ product class')
     prefix=list(visium_rev_a.full_cdna())[:6]
     # This variable region is explicitly not assigned a physical nucleotide
     # length. Its source-oriented class order follows 3′ capture of receptor RNA.
-    body=[role('TRB: constant / J / CDR3 / retained V',inferred=True)]
+    body=[role('TRB: constant / J / CDR3',inferred=True)]
     if stage=='captured':
-        parts=prefix+body+list(visium_rev_a.full_cdna())[-2:]
+        parts=prefix+body+[role(INNER_REGION,inferred=True),role(OUTER_REGION,inferred=True)]+list(visium_rev_a.full_cdna())[-2:]
     elif stage=='outer':
-        parts=prefix+body+[Segment('outer-primer-derived V end',
+        parts=prefix+body+[role(INNER_REGION,inferred=True),Segment('outer-primer-derived V end',
             revcomp(oligos.OUTER_SOURCE['TRBV10-1_outer'].upper()),'r2',inferred=True)]
     else:
         target=oligos.INNER_SOURCE['TRBV10-1_inner'][1].upper()
@@ -503,7 +515,13 @@ def selftest():
     c('All four actual outer allocations contain the source pool',all(len(g.materials['rep'+str(i)+'_outer_v'].state.strands)==len(oligos.OUTER_SOURCE)for i in range(1,5)),True)
     c('All four actual inner allocations contain the source pool',all(len(g.materials['rep'+str(i)+'_inner_v'].state.strands)==len(oligos.INNER_SOURCE)for i in range(1,5)),True)
     c('Both blockers retained with degenerate pattern',len(g.materials['capture_blockers'].state.strands),2)
-    c('Known primer pools retain unavailable transcript geometry',all(g.steps['rep'+str(i)+'_'+stage].geometry.availability=='unavailable'for i in range(1,5)for stage in ('outer','inner')),True)
+    for stage, region in (("outer", OUTER_REGION), ("inner", INNER_REGION)):
+        steps = [g.steps[f"rep{i}_{stage}"] for i in SOURCE_REPLICATES]
+        c(f"Each {stage} PCR uses its own precursor and resolves the PartRead1 landing",
+          all(step.geometry.template is g.materials[step.inputs[0].material].state
+              and step.geometry.forward_hit.end - step.geometry.forward_hit.start == len(oligos.PARTREAD1)
+              and step.geometry.reverse_region == region
+              and step.geometry.availability == "regional" for step in steps), True)
     c('Wholesourceconstructisnotfabricated',g.materials['library'].state,None)
     c('Readlengthsaresource35and259',g.sequencing['library'].read_lengths,{'R1':35,'I1':6,'R2':259})
     p=sources_root()/Path(__file__).resolve().parents[1].name/'science_adf8486_final_browser.html.txt'

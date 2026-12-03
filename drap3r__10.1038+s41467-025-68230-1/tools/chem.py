@@ -4,7 +4,6 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -25,21 +24,8 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def pcr(self,key,label,forward,reverse,**kw):
-        # Source one bulk preparation: produced components are copresent, not physical fractions.
-        chemicals=kw.pop('primer_chemicals',{})
-        stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
-        specs=[('f',K.OLIGO,forward,R.STRUCTURAL),('r',K.OLIGO,reverse,R.STRUCTURAL),('enzyme',K.CATALYST,None,R.CATALYST),('nt',K.MOLECULAR,None,R.STRUCTURAL),('buffer',K.CONDITION,None,R.CONDITION)]
-        out=[];ins=[]
-        for suffix,kind,state,role in specs:
-            z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
-        self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
     def finish(self,key,label,plan):
         y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
-
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
 
 def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
     import re
@@ -111,6 +97,7 @@ def selftest():
     c('No freshBprimeratRT',g.steps['rt'].inputs[1].material,'retained_b_primer')
     c('Bprimerassignmentmarkedderived',g.materials['retained_b_primer'].inferred,True)
     c('RNaseafteractualRTmixture',g.steps['rnase_a'].inputs[0].material,'rt_product')
+    c('Direct RNA route is PCR-free', [step.id for step in g.steps.values() if step.kind == S.PCR], [])
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-025-68230-1_PMC12775064.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41467-025-68230-1')):
         t=''.join(p.read_text().split()).replace('µ','μ');c('Literalfirstsupernatant','retainedthesupernatantafterthefirstpulldown'in t,True);c('SourceRNaseproteinandsalt','43μg/mlfinalconcentration'in t and'0.4MNaCl'in t,True)

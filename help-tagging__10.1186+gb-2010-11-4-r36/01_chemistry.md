@@ -37,3 +37,7 @@ Actual terminalT remains part of AS1; the phosphorothioate is the bond before it
 🟢 Source GenomeAnalyzer36bp single-end acquisition;27nt flanking tags and CG/EcoP15I motif filtering are source readout expectations and downstream computation, not fixed enzyme-coordinate or perfect-yield predictions. HpaII/MspI normalization does not chemically rewrite native genomic cytosines.
 
 Explicit conceptual/component predecessor: existing MSCC (Ball2009), cited in main35–37 and Fig1/Results47–51, motivates restriction-generated ends/adapter-installed distal cutter and tag counting. The HELP library changes the cutter and adds T7IVT/RT; no MSCC constructor or whole recipe is imported, and no adapter or chemistry equality is asserted. Earlier microarrayHELP and the actual historical MEGAshortscript/SuperScriptIII/end-repair component originals remain deferred after this two-original capped pass. This is ordinary unreviewed scope, not proof information is absent.
+
+## First-strand PCR template
+
+Table S9 places the PE sequence downstream of the T7 promoter in AE_1. A representative cDNA copied from the AE–insert–AS transcript therefore contains a complementary PE interval. The diagram shows that local contact in the first-strand preparation while leaving RT initiation, the opposite PCR contact, and complete amplicon open.

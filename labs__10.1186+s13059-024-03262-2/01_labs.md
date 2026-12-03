@@ -30,3 +30,19 @@ No extension thermal programme is assigned by this selected source pass. Qiagenp
 🟢 Published TableS1 marks the cfDNA comparison librariesSE75. This is kept separate from the main227/231 NextSeq500 SR80 descriptions of the MethylC/EpiGnome comparators. Instrument, index geometry and complete primer/read landing are not filled from those comparators. Computational methylation calls and tissue classification do not physically select or remove molecules.
 
 No documented parent is asserted merely from shared T7/linear-amplification concepts. Cited prior methods and historical vendor guides remain unreviewed targets, not confirmed absent information.
+
+
+## RNA HyperPrep finishing and PCR input
+
+The published LABS Methods delegate cDNA library construction to KAPA RNA
+HyperPrep KK8541. The [Roche technical data sheet, June 2023](https://elabdoc-prod.roche.com/eLD/api/downloads/2a2eea83-3e52-ee11-1f91-005056a772fd?countryIsoCode=us)
+supports random-primed first-strand synthesis, a combined dUTP-marking and
+A-tailing step, and ligation of adapters with a 3′ dT. The graph shows the two
+post-ligation cleanups and carries that adapter-ligated duplex into PCR. The
+vendor polymerase suppresses copying of the dUTP-marked second strand.
+
+KK8541 supplies the amplification mix and supports different adapter and
+primer choices. The LABS paper does not identify which adapters and indexes
+were ordered, their binding footprints, or the PCR cycle count for the selected
+preparation. The model leaves those values open and separates the kit's final
+bead cleanup from amplification.

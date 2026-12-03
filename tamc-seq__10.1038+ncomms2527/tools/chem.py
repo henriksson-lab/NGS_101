@@ -19,7 +19,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -31,9 +31,27 @@ def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
+def chip_library_fragment(*, ligated=False):
+    sc = Scene()
+    top = [Segment('genomic duplex', 'N' * 30, placeholder=True)]
+    bottom = [Segment('genomic complement', 'n' * 30, placeholder=True)]
+    if ligated:
+        top = [Segment('left adapter region', '[adapter]', placeholder=True), *top,
+               Segment('right adapter region', '[adapter]', placeholder=True)]
+    else:
+        top.append(Segment('top 3′ dA', 'A'))
+        bottom.append(Segment('bottom 3′ dA', 'A'))
+    sc.strand('fragment', top, label='Representative adapter-bearing fragment' if ligated else 'dA-tailed duplex')
+    sc.anneal('complement', bottom, to='fragment',
+              pair=('genomic complement', 'genomic duplex'))
+    if not ligated:
+        sc.overhang('fragment', 'top 3′ dA', polarity='3-prime')
+        sc.overhang('complement', 'bottom 3′ dA', polarity='3-prime')
+    return sc
+
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The gel-purified preparation contains adapter-bearing duplexes. Exact historical adapter strands and PCR primer contacts remain open.'));return y
 
 SOURCE='AssociatedPMC3679896 Methods136–156/Fig1 andpublishedSI MOESM327S14lines481–493; DOI10.1038/ncomms2527. SourcegenomicTAmCcaptureandHiScanSE51route.'
 @dataclass(frozen=True)
@@ -78,8 +96,8 @@ def protocol_graph():
     g.react('library_allocate','Allocate actual25ng to library, not whole captured stock',S.SPLIT,((x,R.TEMPLATE),),(selected,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred captured stock; recovery not normalized.'));x=selected
     x=op(g,'library_endrepair',x,'Source25ngenrichedDNAhistoricalIlluminagenomicChIPlibraryendprep',S.END_REPAIR,reagent='SourcehistoricalIlluminaendprepenzymesunreviewed',catalyst=True)
-    x=op(g,'atail',x,'Sourceadenylation',S.TAILING,reagent='SourcehistoricalIlluminaadenylationenzymesunreviewed',catalyst=True)
-    adapter=g.input('adapter','SourceIlluminaGenomicDNAadapteroligomix; fullbody/endgeometryunreviewed',K.ADAPTER);cat=g.input('ligase','SourcehistoricalIlluminaligase',K.CATALYST);y=g.product('ligated','Sourceadapter-ligatedenrichedDNAplusunligatedDNA/adaptersandreagents',K.MOLECULAR);g.react('ligate','Sourcegenomicadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    x=op(g,'atail',x,'Sourceadenylation',S.TAILING,reagent='SourcehistoricalIlluminaadenylationenzymesunreviewed',catalyst=True,state=chip_library_fragment())
+    adapter=g.input('adapter','SourceIlluminaGenomicDNAadapteroligomix; fullbody/endgeometryunreviewed',K.ADAPTER);cat=g.input('ligase','SourcehistoricalIlluminaligase',K.CATALYST);y=g.product('ligated','Adapter-ligated enriched DNA with remaining ligation components',K.MOLECULAR,state=chip_library_fragment(ligated=True));g.react('ligate','Sourcegenomicadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
     x=cleanup(g,'size',y,'Source2%agarose~200–350bpfragmentgelpurification')
     x=unknown_pcr(g,'pcr',x,'Source18PCRcycles','SourcehistoricalIlluminagenomicChIP-libraryPCRenzymesunreviewed')
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzerDNA1000quality/quantificationaliquot')

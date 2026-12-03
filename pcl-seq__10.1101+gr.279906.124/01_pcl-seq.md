@@ -76,8 +76,22 @@ canonical Nextera arm. Source primer/template contributions are enforced in the
 constructors, and all four identifier identities survive into the indexed reference.
 PCR copies DNA sequence, not the original adapter's biotin modification.
 
-These expected references are explicitly inferred and do not replace the actual
-preparation graph's unassembled occupied cDNA, background-blocking, first Tn5
-integration or gap-fill states. Actual index members, RNA sequences and run masks
+These conditional references are connected to the preparation graph. The
+first ISPCR extension copies the switched source-ended strand within the
+whole-transcriptome PCR. Supplemental Figure 2B identifies gap filling after
+Tn5A treatment. The indexing graph uses an inferred later copied-end reference
+during the same source PCR program. Occupied cDNA, background blocking and
+initial Tn5 integration geometry remain open. Actual index members, RNA sequences and run masks
 are unassigned. No complete absence claim or complete molecular validation follows
 from this pass. FFPE pretreatment remains a distinct branch.
+
+Published platform wording differs. Fresh-frozen Library preparation Methods
+names NovaSeq at Novogene. Supplemental Figure 2B names HiSeq 1500 for the
+library-preparation schematic. The selected graph follows the route-specific
+Methods and leaves actual run and index masks unassigned.
+[Published PCL-seq article and supplement](https://doi.org/10.1101/gr.279906.124)
+
+The cited Smart-seq2 original describes template switching and preamplification
+with the same ISPCR sequence. PCL-seq's own Supplemental Table 2 controls the
+TSO and indexing oligos for this route.
+[Smart-seq2 original](https://doi.org/10.1038/nmeth.2639)

@@ -8,10 +8,10 @@ from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ2
 from nextera import ME,ME_RC
 from rt import SMART_HANDLE
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 TITLE='PCL-seq selected fresh-frozen tissue route'
-AUTHORITY='PublishedPMC12401048 mainFig2/Methods159–201; publishedSITable2originalp10 verified. Twooriginalscappedpass; RNA/cDNA/RT/S5P7geometryunassembled. FFPEpretreatmentnotmixedintoFFroute.'
+AUTHORITY='PublishedPMC12401048 mainFig2/Methods159–201; publishedSITable2originalp10 verified. Twooriginalscappedpass; Conditional local ISPCR/P7/S5 geometry; whole occupied products remain open. FFPEpretreatmentnotmixedintoFFroute.'
 READOUT='SourceNovaSeqatNovogene; actualread/indexmasksunassigned. RT7NsourceUMI retaineddistinctfromadjacentV/terminalVN anchor and7ntadapterROI/samplecodes. Sequencefilters/cellbarcodecorrectionnotphysicalDNAremoval.'
 RT_PREFIX='AGGCCAGAGCATTCG'
 LINKER='CGAAUGCUCUGGCCUCTCAAGCACGTGGAT'
@@ -98,8 +98,8 @@ def cdna_class(*,uncaged=False,adapter=False,switched=False):
 def primer_reference(stage='wta'):
     """Check source PCR footprints on explicit conditional end references.
 
-    These references do not supply occupied products to the actual preparation
-    graph. The RNA/switch interval and Tn5 integration/gap-fill remain unassembled.
+    These references are conditional states in the preparation graph. The
+    RNA/switch interval and the initial Tn5 integration remain unassembled.
     """
     prefix=list(cdna_class(adapter=True).strands['cdna'].segs)[:-1]
     if stage=='wta':
@@ -169,22 +169,22 @@ def walkthrough():
         'Maxima H Minus2 U/µl,1 mM dNTPs,1 µM TSO and1%RNase inhibitor,42°C90 min. The source TSO ends rGrGrG and supplies the opposite ISPCR arm. The reference includes its copied DNA handle andGAAT; the terminal transfer/switch junction and complete RNA/cDNA occupancy are not reconstructed.')
     add('9 · Amplify both ends using one ISPCR primer species',reference_scene('wta'),
         'INFERRED — both inward ISPCR footprints checked',
-        'KAPA HiFi HotStart KB2500,0.4 µM ISPCR.98°C3 min;23 cycles98°C20 s/67°C10 s/72°C6 min;72°C5 min. The one physical primer species has two opposite-facing binding sites on this conditional reference. PCR copies DNA sequence, not the starting adapter biotin modification. Purify0.6×AMPure, elute10 µl10 mM Tris pH8 and quantify a separate Qubit aliquot. Source concentration wording is retained above.')
+        'KAPA HiFi HotStart KB2500,0.4 µM ISPCR.98°C3 min;23 cycles98°C20 s/67°C10 s/72°C6 min;72°C5 min. The first extension copies the switched strand. The resulting local pair provides two opposite-facing sites for the same ISPCR primer family. PCR copies DNA sequence, not the starting adapter biotin modification. Purify0.6×AMPure, elute10 µl10 mM Tris pH8 and quantify a separate Qubit aliquot. Source concentration wording is retained above.')
     add('10 · Tagment with the source single adapter type',tn5_inventory(),
         'Source loaded-stock DNA inventory; actual cut/gap products unassembled',
         'Dilute cDNA to1 ng/µl; Tn5A55°C10 min, quench0.2%SDS, clean1×AMPure. The source long mosaic-end oligo has the literal TCGTCGGCAGCGTCAG prefix, including AG beyond the14nt S5 binding foot. The short mosaic end is5′phosphorylated. This inventory is not a full transposome, genomic landing site or gap-filled product.')
     add('11 · Index-amplify adapter-bearing fragments; clean and sequence',reference_scene('indexed'),
         'INFERRED — one later copied-end indexed-fragment reference',
-        'P7xx binds the source Read2 arm on the retained ROI/UMI-bearing side; S5xx binds14nt of the opposite copied Tn5 arm. Their5′tails add P7/six-base index and P5/eight-base index. KAPA HiFi KK2602,0.2 µM each primer:72°C5 min, then15 cycles95°C20 s/55°C30 s/72°C30 s,72°C5 min; AMPure cleanup. The initial Tn5 integration/gap fill and other fragment classes remain unassembled. The conditional duplex preserves the inline code, UMI and both distinct sample indexes. Source NovaSeq/Novogene sequencing has no assigned run/index mask here.')
+        'P7xx binds the source Read2 arm on the retained ROI/UMI-bearing side; S5xx binds14nt of the opposite copied Tn5 arm. Their5′tails add P7/six-base index and P5/eight-base index. KAPA HiFi KK2602,0.2 µM each primer:72°C5 min, then15 cycles95°C20 s/55°C30 s/72°C30 s,72°C5 min; AMPure cleanup. Supplemental Figure 2B identifies gap filling and the program starts at 72 °C. Exact native gaps and other fragment classes remain unassembled. The conditional duplex preserves the inline code, UMI and both distinct sample indexes. Source NovaSeq/Novogene sequencing has no assigned run/index mask here.')
     return w
 
 # Literal curator-reviewed selected published preparation, not graph enumeration.
 REVIEWED_INPUTS = '''input fix_stock quench_stock permeabilize_stock acid_stock neutralize_stock rt_primer rt_hyb_buffer rt_wash_buffer rt_stock block_stock block_oligo_0 block_oligo_1 block_wash_buffer uncage_stock pc_wash_buffer adapter_ligate_stock adapter_ligate_oligo_0 adapter_ligate_oligo_1 formamide_buffer initial_release_stock slide_rinse_buffer rinse_collection overnight_stock first_ampure_buffer beads capture_buffer capture_wash_buffer second_rt_ts_stock second_rt_ts_oligo_0 wta_stock wta_oligo_0 wta_clean_buffer dilute_stock loaded_tn5a_stock stop_stock tag_clean_buffer index_pcr_stock index_pcr_oligo_0 index_pcr_oligo_1 index_clean_buffer'''.split()
-REVIEWED_OPERATIONS = '''fix quench permeabilize acid neutralize rt_hybridize rt_primer_wash rt_components rt block block_wash uncage pc_wash adapter_ligate formamide initial_release recover_slide_washes collect_washes overnight first_ampure capture capture_wash second_rt_ts_components second_rt_ts wta_components wta wta_clean qubit dilute tn5a_components tag stop tag_clean index_pcr_components index_pcr index_clean interface library'''.split()
+REVIEWED_OPERATIONS = '''fix quench permeabilize acid neutralize rt_hybridize rt_primer_wash rt_components rt block block_wash uncage pc_wash adapter_ligate formamide initial_release recover_slide_washes collect_washes overnight first_ampure capture capture_wash second_rt_ts_components second_rt_ts wta_components wta_first_copy wta wta_clean qubit dilute tn5a_components tag stop tag_clean index_pcr_components index_pcr_initial_extension index_pcr index_clean interface library'''.split()
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('input','Sourcefreshfrozentissuecryosection10um; selectedFFroute, actualRNAsequencesunassigned',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,stock,product,oligos=(),retained_inputs=()):
+    def op(key,label,kind,stock,product,oligos=(),retained_inputs=(),*,state=None):
         nonlocal x
         enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.TEMPLATE_SWITCHING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION}
         supplied_components=key in {'rt','second_rt_ts','wta','index_pcr'}
@@ -200,13 +200,46 @@ def protocol_graph():
             g.react(key+'_components','Same source reaction supplies; no extra doses, stock-count or aggregate-packaging assumption',S.GENERIC,((c,R.TEMPLATE),),parts,changes_molecule=False)
         else:ins.append((c,R.CATALYST if enzyme else R.CONDITION))
         ins.extend(retained_inputs)
-        for i,name in enumerate(oligos):ins.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),chemical_state=chemistry(name)),R.STRUCTURAL))
+        primers=[]
+        for i,name in enumerate(oligos):
+            primer=g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),
+                           chemical_state=chemistry(name) if name!='ispcr' else
+                           Construct(list(inventory(name).strands[name].segs)))
+            primers.append(primer)
+            ins.append((primer,R.STRUCTURAL))
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown(),reason='Sourceprimerinventoryknown; wholebiotin-cDNA/TSO/tagmentation-productandprimerlandingunassembled.',symmetric_species=oligos==('ispcr',))
+        if key=='wta':
+            state,geometry=primer_reference('wta')
+            first=PrimerExtension(
+                geometry.template,primers[0].chemical_state,len(SMART_HANDLE),
+                'Conditional ISPCR extension on the switched, adapter-bearing source strand.')
+            copy=first.product('Representative first ISPCR copy')
+            pair=g.product('wta_pair','Inferred pair after first copying of switched cDNA',K.MOLECULAR,
+                           state=state,chemical_state=copy,inferred=True)
+            g.react('wta_first_copy','INFERRED — first ISPCR extension within WTA',S.EXTENSION,
+                    tuple(ins),(pair,),geometry=first)
+            ins[0]=(pair,R.TEMPLATE)
+            kw['geometry']=geometry
+        if key=='index_pcr':
+            state,geometry=primer_reference('indexed')
+            copied=g.product('index_copied_reference',
+                             'Inferred later copied end on the retained adapter-bearing fragment',
+                             K.MOLECULAR,state=geometry.template,inferred=True)
+            g.react('index_pcr_initial_extension','INFERRED — establish the copied-end reference within indexing PCR',
+                    S.EXTENSION,tuple(ins),(copied,),
+                    reason='Supplemental Figure 2B identifies gap filling, and Methods starts indexing at 72 °C. The illustrated fragment is conditional on '
+                           'copying through the Tn5-derived end during the same PCR. Initial integration, '
+                           'gap structure and the precise order of strand completion remain open.')
+            ins[0]=(copied,R.TEMPLATE)
+            kw['geometry']=geometry
         if kind==S.LIGATION:
             kw['geometry']=(AdapterLigationGeometry.known('splinted',local_adapter_interface(),statement='Publishedmain69/Fig2 andoriginalTable2p10:literal30ntU/TLinkerjoins15ntRT_PREFIX-complementand15ntBLOCK-complementarms;whole5primeBiotinadapter1andprimer-derivedcDNA5primephosphateterminialignatanadjacentnick. FullcDNA,sealedproduct,linkersugarpartitionandbiochemicalyieldunassigned.') if key=='adapter_ligate' else AdapterLigationGeometry('unavailable','unavailable',(unknown(),),'Backgroundblockingoperationknown;fullbackgroundspecies/junctiongeometryunassembled.'))
         if kind==S.GENERIC:kw['changes_molecule']=False
-        out=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(out,),**kw);x=out
+        reference=Construct(list(state.strands['cdna'].segs)) if key=='second_rt_ts' else None
+        out=g.product(key+'_product',product,K.MOLECULAR,state=state,chemical_state=reference,
+                      inferred=state is not None)
+        g.react(key,label,kind,ins,(out,),**kw)
+        x=out
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyretainedpreparation; recovery/carryoverunquantified',K.MOLECULAR);w=g.product(key+'_waste','Actualsourcewash/supernatantfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Actualphysicalworkupnotperfectmolecularselectivity.');x=y
@@ -244,8 +277,8 @@ def protocol_graph():
     clean('first_ampure','Source.6xAMPure')
     beads=g.input('beads','SourcewashedMyOneStreptavidinC1',K.SELECTION);buf=g.input('capture_buffer','Source10mMTris7.5/1mMEDTA/1MNaCl;1600rpm30minRT',K.CONDITION);bound=g.product('bound','SourcebeadassociatedbiotincDNA/RNApreparation; purityunquantified',K.MOLECULAR);unbound=g.product('unbound','Actualunretainedphysicalcapturefraction',K.WASTE);g.react('capture','Sourcebiotincapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION),(buf,R.CONDITION)),(bound,unbound));g.discard(unbound,'Physicalunretainedcapturefraction; notperfectspecificity.');x=bound
     clean('capture_wash','1xSSC/.1percentSDS15minRTonce; .1xSSC/.1percentSDS10min65Cthreetimes')
-    op('second_rt_ts','SourcebeadboundcontinuedcDNAextension/templateswitching42C90min;fulljunctionunassembled',S.TEMPLATE_SWITCHING,'Source1xRTbuffer/1mMdNTP/1percentRNaseinh/MaximaHMinus2Uul','SourceTSO-extendedcDNAplusRNA/hybrid/primer/reagentcompanions;combinedRT/TSgeometryunassembled',('tso',))
-    op('wta','Source23cycles98C20s67C10s72C6minafter98C3min;72C5minfinal',S.PCR,'KAPAHIFIHotStartKB2500/1xbuffer/printed.3MdNTP/.2mMMgCl2/.4uMISPCR/1UulHotStartHiFi','SourcewholecDNAampliconpreparation',('ispcr',))
+    op('second_rt_ts','SourcebeadboundcontinuedcDNAextension/templateswitching42C90min;fulljunctionunassembled',S.TEMPLATE_SWITCHING,'Source1xRTbuffer/1mMdNTP/1percentRNaseinh/MaximaHMinus2Uul','SourceTSO-extendedcDNAplusRNA/hybrid/primer/reagentcompanions;combinedRT/TSgeometryunassembled',('tso',),state=cdna_class(adapter=True,switched=True))
+    op('wta','INFERRED — amplify the paired ISPCR reference in the published 23-cycle program',S.PCR,'KAPAHIFIHotStartKB2500/1xbuffer/printed.3MdNTP/.2mMMgCl2/.4uMISPCR/1UulHotStartHiFi','SourcewholecDNAampliconpreparation',('ispcr',))
     clean('wta_clean','Source.6xAMPure/elute10ulTris10mMpH8')
     q=g.product('qubit_aliquot','SourceQubitanalyticalaliquot',K.QC);ret=g.product('after_qubit','SourceproductioncDNAstockafteranalyticalallocation',K.MOLECULAR);g.react('qubit','ActualsourceQubitallocation',S.SPLIT,((x,R.TEMPLATE),),(ret,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analyticalmaterialnotreturnedtoproduction.'));x=ret
     op('dilute','SourcecDNAdiluted1ngul',S.GENERIC,'Sourcediluent/volumeunassigned','Source1ngulcDNAstock')
@@ -256,7 +289,7 @@ def protocol_graph():
     op('tag','SourceTn5A55C10min',S.TAGMENTATION,'SourceTn5A;exactactiveloadinggeometryunassembled','SourcefragmentedNexteraRead1-bearingcDNAmix;endo-gapsealedproductsunassembled',retained_inputs=((tag_adapter,R.STRUCTURAL),))
     op('stop','Source.2percentSDSquenchesTn5',S.QUENCHING,'SourceSDS','Sourcequenchedtagmentationmixture')
     clean('tag_clean','Source1xAMPure')
-    op('index_pcr','Source72C5minthen15cycles95C20s55C30s72C30s;72C5minfinal',S.PCR,'KAPAHIFIKK2602/1xbuffer/printed.3MdNTP/.2mMMgCl2/.2uMP7/.2uMS5/1UulHiFi','Sourceindexedfragmentlibrary',('p7','s5'))
+    op('index_pcr','INFERRED — amplify the paired P7xx/S5xx reference in the published 15-cycle program',S.PCR,'KAPAHIFIKK2602/1xbuffer/printed.3MdNTP/.2mMMgCl2/.2uMP7/.2uMS5/1UulHiFi','Sourceindexedfragmentlibrary',('p7','s5'))
     clean('index_clean','SourceAMPure,ratio/elutionunassigned')
     lib=g.product('library','SourcePCL-seqNGSlibrary;wholeprimer/readgeometryunassembled',K.LIBRARY);g.react('interface','PhysicalNGSlibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT));g.add_source_item(SourceItem('scope',AUTHORITY,'Wholeoligosverified;reactiongeometryandlinked-sourceauditincomplete.Noabsenceclaim.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
@@ -323,7 +356,8 @@ def render_page():
       panel(tn5_inventory().rows(),caption='Source Tn5A DNA inventory with 5′-phosphorylated short mosaic end; enzyme and DNA are components of one loaded source stock.'),
       '<h2>Preparation and reads</h2><p>Hybridize the RT primer before adding enzyme, reverse transcribe and block uncaged background handles. Illuminate the ROI, remove cleaved caps and ligate the source adapter through the linker. Collect the initial lysate and three washes from the same slide, reverse crosslinks overnight, and capture biotin-bearing cDNA. Continue extension/template switching on beads, amplify, quantify, tagment and index-amplify before cleanup and sequencing.</p>',
       info('The TSO is a template-switch acceptor, not a new RNA-priming oligo. The same preloaded Tn5 stock supplies enzyme and adapter DNA. Complete occupied RNA/cDNA products, background-blocking and initial Tn5 geometry, actual index values and read masks remain unresolved. The conditional references check primer landing only on their explicitly inferred end structures. Literal U/T linker bases are preserved without assigning their full sugar partition.'),
-      '<p>The publication names NovaSeq sequencing at Novogene without a complete run mask for this selected trace. Computational RNA/UMI and sample-code processing does not physically purify the library.</p>',PlanLimitationSection('library'),
+      info('Published sequencing platform wording differs. Fresh-frozen Library preparation Methods names NovaSeq at Novogene. Supplemental Figure 2B describes preparation for HiSeq 1500. The model follows the route-specific Methods for its sequencing label. The precise run and index masks remain open.'),
+      '<p>Computational RNA/UMI and sample-code processing does not physically purify the library.</p>',PlanLimitationSection('library'),
       '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published fresh-frozen tissue preparation'),'</details>',
       '<p><a href="01_pcl-seq.html">Source notes and model limits</a></p></div>']
     return assemble_page(g,parts)

@@ -10,9 +10,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_model import molecule, role
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -73,11 +74,45 @@ def local_ligation_geometry():
     sc.overhang('mspi_top','MspI5CG',polarity='5-prime',owner='substrate',text='Source C|CGG MspI interface; actual cfDNA fragment sequence unassigned')
     return AdapterLigationGeometry.known('cohesive',hp,yy,sc,statement='Computed source hairpin9bpstem/5primeCG and Y14bpterminalstem/5primeCG interfaces can pair with the source MspI5primeCG end. Complete sealed cfDNA products, ligation choices and yields remain unassembled.')
 
+
+PCR_SOURCE = "Published MASD-seq Appendix Part I, pp. 15–16 and 19–20, SEQ ID NOs. 5–6"
+
+
+def udi_primer(direction):
+    label = f"Source Appendix UDI {direction}"
+    return Construct(OLIGOS[label]["segments"](), name=label)
+
+
+def converted_strand():
+    """Trace one Y–insert–hairpin–insert–Y covalent path after deamination."""
+    loop = OLIGOS["Source Appendix biotin hairpin"]["segments"]()[1:4]
+    return Construct((
+        Segment("methylation-protected Y top", Y_TOP, "r1"),
+        role("converted Watson arm; protected C and chemical U positions unassigned"),
+        role("converted hairpin left arm", inferred=True),
+        *loop,
+        role("converted hairpin right arm", inferred=True),
+        role("converted Crick arm; protected C and chemical U positions unassigned"),
+        Segment("methylation-protected Y bottom", Y_BOTTOM, "r2"),
+    ), name="representative converted Y–hairpin template")
+
+
+def initiating_copies():
+    """Compute each of the two early copies of one physical indexing PCR."""
+    p7_copy = PrimerExtension(
+        converted_strand(), udi_primer("reverse"), len(NEBNEXT_ARM_READ2),
+        "The reverse UDI primer pairs with 31 bases of the methylation-protected Y bottom. "
+        "Its 5′ P7/index tail and the two leading GT bases of its read-side arm are beyond that footprint.")
+    p5_copy = PrimerExtension(
+        p7_copy.product("first P7-indexed daughter"), udi_primer("forward"), len(TRUSEQ_READ1),
+        "The forward UDI primer pairs with the reverse complement of the Y top on the first daughter.")
+    return p7_copy, p5_copy
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),symmetric=False):
+    def op(key,label,kind,reagent,product,oligos=()):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -87,15 +122,14 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
-    def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
+    def split(key,label,rest_label,disposition=Disposition.UNRESOLVED,*,state=None,chemical_state=None):
         nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
+        y=g.product(key+'_used',label,K.MOLECULAR,state=state,chemical_state=chemical_state);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
     def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC)
     m=g.input('msss','Source1ulM.SssI20Uul',K.CATALYST);d=g.input('mspi','Source1ulMspI100Uul',K.CATALYST);sam=g.input('sam','Source1ul8mMSAM methyl donor',K.MOLECULAR);buf=g.input('digest_buffer','Source42ulcfDNA/5ul10xrCutSmart/50ultotal37C1h',K.CONDITION)
     cut=g.product('methyl_digest_product','Source MspI-cut CpG-methylated cfDNA classes with incompletely processed molecules; no quantitative protection/completion assumed',K.MOLECULAR)
@@ -128,11 +162,51 @@ def protocol_graph():
     clean('protect_clean','Source150ulAMPure/elute54ul')
     split('deam_aliquot','Source53.55ulof54uleluate to70uldeaminationmix','Untransferred0.45ul eluate; fate unassigned')
     ap=g.input('apobec','Source1ulDEAenzymemixAPOBEC3A',K.CATALYST);uv=g.input('uvrd','Source2.5ulUvrD20ugml (50ng)',K.CATALYST);dc=g.input('deam_condition','Source Appendix70ul:7ulDEAReactionBuffer(labeled1x),0.7ulBSA,1.75ul100mMATP,3.5ul100mMMgCl2;37C90min; no separate initialdenaturation',K.CONDITION)
-    deam=g.product('deam_product','Source helicase-separated C-to-chemicalU strands still covalently hairpinlinked where ligated; protected/residualCs and incompleteproducts remain',K.MOLECULAR)
-    g.react('deam','Concurrent UvrD strandseparation/APOBECdeamination;AppendixMg5mM vsmain5uM explicit',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(ap,R.CATALYST),(uv,R.CATALYST),(dc,R.CONDITION)),(deam,));x=deam
-    clean('deam_clean','Source210ulAMPure/elute23.5ul')
-    split('pcr_aliquot','Source22.5ulof23.5uleluate into50ulPCR','Untransferred1ul eluate; fate unassigned')
-    op('pcr','Source25ulKAPAUracilPlus/2.5ulUDIprimermix;98C1min14cycles98C20s65C30s72C30s;72C1min4Chold',S.PCR,'Source KAPAHiFiHotStartUracilPlusKK2802','Source amplified original-duplex derivatives; U readoutT distinguished from chemistry; no predictedperfect duplexconsensus',('Source Appendix UDI forward','Source Appendix UDI reverse'))
+    p7_copy, p5_copy = initiating_copies()
+    native = p7_copy.template
+    native_scene = molecule(native.name, tuple(native))
+    deam=g.product('deam_product','Helicase-separated arms remain hairpin-linked; completed example shown',
+                   K.MOLECULAR,state=native_scene,source=PCR_SOURCE)
+    g.react('deam','Concurrent UvrD strand separation and APOBEC deamination; Appendix 5 mM MgCl₂ model',
+            S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(ap,R.CATALYST),(uv,R.CATALYST),(dc,R.CONDITION)),(deam,));x=deam
+    clean('deam_clean','Source210ulAMPure/elute23.5ul',state=native_scene)
+    split('pcr_aliquot','Source22.5ulof23.5uleluate into50ulPCR','Untransferred1ul eluate; fate unassigned',
+          state=native_scene,chemical_state=native)
+    forward=g.input('pcr_oligo_0','Source Appendix UDI forward',K.OLIGO,
+                    state=p5_copy.primer,source=PCR_SOURCE)
+    reverse=g.input('pcr_oligo_1','Source Appendix UDI reverse',K.OLIGO,
+                    state=p7_copy.primer,source=PCR_SOURCE)
+    enzyme=g.input('pcr_stock','KAPA HiFi HotStart Uracil+ ReadyMix, KK2802',K.CATALYST,source=PCR_SOURCE)
+    first=p7_copy.product("P7-indexed first daughter")
+    first_copy=g.product('pcr_first_copy',first.name,K.MOLECULAR,
+                         state=molecule(first.name,tuple(first)),chemical_state=first,source=PCR_SOURCE)
+    retained_native=g.product('pcr_native_template','native biotin-bearing template retained in PCR',
+                              K.MOLECULAR,state=native_scene,source=PCR_SOURCE)
+    g.react('first_p7_extension','INFERRED — initial reverse UDI extension within indexing PCR',S.EXTENSION,
+            ((x,R.TEMPLATE),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST)),(first_copy,retained_native),
+            geometry=p7_copy,source=PCR_SOURCE)
+    second=p5_copy.product("P5/P7-indexed daughter")
+    indexed=g.product('pcr_second_copy',second.name,K.MOLECULAR,
+                      state=molecule(second.name,tuple(second)),chemical_state=second,source=PCR_SOURCE)
+    retained_first=g.product('pcr_first_copy_retained','P7-indexed first daughter retained in PCR',
+                             K.MOLECULAR,state=first_copy.state,source=PCR_SOURCE)
+    g.react('first_p5_extension','INFERRED — forward UDI extension within the same indexing PCR',S.EXTENSION,
+            ((first_copy,R.TEMPLATE),(forward,R.STRUCTURAL),(enzyme,R.CATALYST)),(indexed,retained_first),
+            geometry=p5_copy,source=PCR_SOURCE)
+    mature=g.product('pcr_product','Amplified DNA copies of both original arms joined through the hairpin',
+                     K.MOLECULAR,state=Scene.duplex(tuple(second),
+                         unpaired=tuple(part.name + "'" for part in second if part.is_role_token())),
+                     source=PCR_SOURCE)
+    g.react('pcr','Continue the same indexing PCR (14 cycles total)',S.PCR,
+            ((indexed,R.TEMPLATE),(retained_native,R.TEMPLATE),(retained_first,R.TEMPLATE),
+             (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST)),(mature,),
+            geometry=PCRGeometry.exact(
+                second,
+                PCRPrimer("UDI forward",p5_copy.primer.top(),len(TRUSEQ_READ1)),
+                PCRPrimer("UDI reverse",p7_copy.primer.top(),len(NEBNEXT_ARM_READ2)),
+                statement="Both complete primer cores now face inward on the representative indexed copies.",
+                amplicon_id="pcr_product"),source=PCR_SOURCE)
+    x=mature
     clean('pcr_clean','Source60ulAMPure1.2x/elute25ul')
     qc('final_qc','Source Qubit4dsDNAHS and fragmentanalyzer aliquots;~300–700bpnominalprofile')
     library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
@@ -160,6 +234,14 @@ def selftest():
     c('No standalone thermaldenaturation step',any(st.kind==S.THERMAL_TREATMENT for st in g.steps.values()),False)
     c('Deamination is simultaneous enzymeaddition',[i.material for i in g.steps['deam'].inputs if i.role==R.CATALYST],['apobec','uvrd'])
     c('Actual PCR aliquot remainder retained',g.terminals['pcr_aliquot_rest'].disposition,Disposition.UNRESOLVED)
+    reverse_copy = g.steps['first_p7_extension'].geometry
+    start, end = reverse_copy.site()
+    c("Initial reverse UDI retains exactly the printed Y-bottom overlap",
+      reverse_copy.template.top()[start:end], NEBNEXT_ARM_READ2)
+    forward_copy = g.steps['first_p5_extension'].geometry
+    start, end = forward_copy.site()
+    c("Initial forward UDI binds the copied Y-top arm",
+      forward_copy.template.top()[start:end], revcomp(TRUSEQ_READ1))
     c('Source full UDIforward pattern',''.join(x.top for x in scene('Source Appendix UDI forward').strands['oligo'].segs),'AATGATACGGCGACCACCGAGATCTACAC'+'N'*8+'ACACTCTTTCCCTACACGACGCTCTTCCGATCT')
     c('Source full UDIreverse pattern',''.join(x.top for x in scene('Source Appendix UDI reverse').strands['oligo'].segs),'CAAGCAGAAGACGGCATACGAGAT'+'N'*8+'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC')
     c('D windows retain source baseclasses',[s.top for s in scene('Source Appendix biotin hairpin').strands['oligo'].segs if s.placeholder],['DDDD','DDDD'])

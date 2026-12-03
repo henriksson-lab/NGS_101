@@ -3,11 +3,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 import illumina
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -55,7 +55,7 @@ def source_pcr_primer(which=1):
     else:sc.strand('primer',[Segment('source P7',illumina.P7),Segment('unassigned sample index','[index]',placeholder=True,feature=feature('dlo.sample','sample_index','unknown',note='FigureS2 index window; width and selected member unassigned')),Segment('FigureS2 exact tail',illumina.TRUSEQ_READ2[:-1],note='Source printed primer2 ends GATC; no extra terminal T imported from canonical arm')])
     return sc
 
-def unknown_pcr(g,key,x,label,reagent):
+def index_pcr(g,key,x,label,reagent):
     stock=g.input(key+'_supplies','Actual source PCR inventory; packaging/count/recipe unassembled',K.MOLECULAR)
     f=g.product(key+'_f','Published FigS2 primer1 whole ordering',K.OLIGO,state=source_pcr_primer(1))
     r=g.product(key+'_r','Published FigS2 primer2 fixed flanks and unassigned index window',K.OLIGO,state=source_pcr_primer(2))
@@ -64,7 +64,19 @@ def unknown_pcr(g,key,x,label,reagent):
     buffer=g.product(key+'_buffer','Source PCR buffer components; actual composition unreviewed',K.CONDITION)
     g.react(key+'_inventory','Bookkeeping of actual PCR supplies; no prepared master mix asserted',S.GENERIC,((stock,R.STRUCTURAL),),(f,r,cat,nts,buffer),changes_molecule=False)
     y=g.product(key+'_product','Source PCR copies and original templates/unextended primers/remnants; whole library geometry unassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(scene('Source full template/primer/end junction geometry unassembled'),reason='Known primer bodies do not establish full occupied library or all first-copy strands.'))
+    left_arm=source_adapter(1).strands['top'].segs[0].top
+    primer2_tail=r.state.strands['primer'].segs[-1].top
+    geometry=PCRGeometry.exact(
+        x.state,
+        PCRPrimer('Figure S2 primer 1',f.state.strands['primer'].segs[0].top,len(left_arm)),
+        PCRPrimer('Figure S2 primer 2 annealing arm',primer2_tail,len(primer2_tail)),
+        statement='Local pairing projection for a productive opposite-adapter contact molecule. '
+                  'The primer 2 P7 and unknown-width index tail are outside this geometry. '
+                  'The duplex view does not specify which strands are sealed across the '
+                  'cohesive junctions or how the first copies are made.')
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
+                           (cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
+            (y,),geometry=geometry)
     return y
 
 SOURCE='Published DLOHiC2018 DOI10.1038/s41588-018-0111-2;MOESM1 FigS1–5/Table1–2(originalp3,p11rendered). Mainpublisherpageispreview,notMethods.'
@@ -89,6 +101,21 @@ class ContactTagClass:
     def heterotypic(self):return self.left!=self.right
     @property
     def genomic_tag_lengths(self):return (20,20)
+
+def pcr_footprint_reference():
+    """Figure S2 productive orientation, projected onto paired intervals."""
+    contact=ContactTagClass('A','A')
+    left,right=contact.genomic_tag_lengths
+    return Construct([
+        Segment('PE adapter 1 footprint',source_adapter(1).strands['top'].segs[0].top,
+                inferred=True),
+        Segment('left genomic tag','N'*left,placeholder=True),
+        Segment('Figure S2 A/A linker',contact.linker_top),
+        Segment('right genomic tag','N'*right,placeholder=True),
+        Segment('PE adapter 2 footprint',source_adapter(2).strands['top'].segs[0].top,
+                inferred=True),
+    ],name='Inferred local pairing reference for an adapter-ligated Figure S2 contact')
+
 
 def protocol_graph():
     g=ProtocolGraph('DLOHiC — selectedK562HindIII publishedSIroute',authority=SOURCE,representation='published_instance')
@@ -120,9 +147,10 @@ def protocol_graph():
     adapter_stock=g.input('sequencing_adapter_inventory','Actual published FigureS2 PE-adapter inventory; packaging/amounts unassigned',K.MOLECULAR)
     adapters=[g.product('sequencing_adapter_'+str(i),'Published FigureS2 PE-adapter '+str(i)+' with 3prime NN cohesive end and 5prime OH',K.ADAPTER,state=source_adapter(i)) for i in (1,2)]
     g.react('sequencing_adapter_components','Bookkeeping of source adapter inventory; not a new annealing recipe or fresh dose',S.GENERIC,((adapter_stock,R.STRUCTURAL),),adapters,changes_molecule=False)
-    cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Sourceadapter-ligatedcontactDNAplusunligatedcontactDNA/adapters/remnants;noA-tailorUSERopeninginvented',K.MOLECULAR)
+    cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
+               K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(source_adapter(1),source_adapter(2)),'Known source adapter local 3prime NN ends only; whole genomic tag/junction geometry and allocation unassembled.'))
-    x=unknown_pcr(g,'pcr',y,'SourceTable2libraryamplification;FigS2primer2sample-indexmember/lengthunassigned','SourcePCRreagents/cyclecountunreviewed')
+    x=index_pcr(g,'pcr',y,'INFERRED — local Figure S2 PCR footprints on opposite adapter arms','SourcePCRreagents/cyclecountunreviewed')
     x=qc(g,'early_qc',x,'Sourceearlyrestriction-basednoiseQCindependentlyallocated;mainassaytimingunassembled')
     g.sequence(x,SequencingPlan(limitation='SourceactualNGScontactreadoutestablished;exactexperimentalrun/readprimerlandingunreviewed. SIcost-tableSE100/150arenotassignedasanactualrun. Linkerclassificationandgenomicmappingtailadjustmentsarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','DefiningfullmainMethodsandhistoricalsequencingadapter/PCR/readgeometry','ExactNaturepublisherHTMLisabstract/figurepreview,notMethods;publishedchemistrySIreadincludingrenderedoligos. Nofamilyinheritanceoracceptedabsence.'))

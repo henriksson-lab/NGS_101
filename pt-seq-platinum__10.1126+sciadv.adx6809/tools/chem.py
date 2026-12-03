@@ -39,21 +39,42 @@ def first_adapter_scene():
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('geometry','[source full substrate/adapter/end geometry unassembled]',placeholder=True)]);return sc
 
+def primer_regions(*, preamplified=False):
+    """Regional Pt-seq library template classes for the two PCRs."""
+    forward = ordering_oligo('universal').sequence
+    reverse = ordering_oligo('index').sequence
+    second = ordering_oligo('second_b').sequence
+    extension = ordering_oligo('extension').sequence
+    fwd_footprint = next(forward[i:] for i in range(len(forward)) if revcomp(forward[i:]) in second)
+    rev_footprint = next(reverse[i:] for i in range(len(reverse)) if reverse[i:] in extension)
+    sc = Scene()
+    sc.strand('parent', [
+        Segment('extension primer region', extension),
+        Segment('variable extension', '[genomic copy]', placeholder=True),
+        Segment('second adapter region', second, inferred=True),
+    ], label='INFERRED second-adapter ligated copy' if not preamplified else 'INFERRED retained preamplified strand interval')
+    sc.mark('parent', 'second adapter region', f'{len(fwd_footprint)}-base universal primer 3′ match')
+    sc.strand('opposite local region', [Segment('copied extension-primer footprint', revcomp(rev_footprint), inferred=True)],
+              label='INFERRED complementary-copy interval')
+    sc.anneal('indexed primer footprint', [Segment('terminal match', rev_footprint)],
+              to='opposite local region', pair=('terminal match', 'copied extension-primer footprint'))
+    return sc
+
 def protocol_graph():
     g=ProtocolGraph('Pt-seq — platinum-DNA adduct mapping',authority='Published2025 PMC12571083 Results111–113/Methods193–205;publishedSI FigS1 originalp2;TableS1 originalxlsx rows5–11. DistinctfromphosphorothioatePT-seq.',representation='published_instance')
     x=g.input('genomic','Source extracted500–1000ng genomic DNA from drug/control cells; selected drug/cell/run mapping unassigned',K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,structural=()):
+    def op(key,label,kind,reagent,product,structural=(),*,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.THERMAL_TREATMENT,S.PCR,S.LIGATION,S.DEPROTEINIZATION} and kind!=S.THERMAL_TREATMENT
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION);inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]+[(a,R.STRUCTURAL) for a in structural]
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual source operation/component; complete molecular products and geometry unassembled.'
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source exact oligo/end chemistry inventory known; full ligation-ready substrate and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Whole sourcetemplate/primer endpoint geometry unassembled; no predicted universal amplicon.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Regional matches use the published oligo bodies. Exact second-adapter junctions and the heterogeneous amplification products remain open.')
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source retained physical preparation; recovery/carryover unquantified',K.MOLECULAR);w=g.product(key+'_removed','Actual physical source separated fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical cleanup; no perfect product classification.');x=y
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source retained physical preparation; recovery/carryover unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Actual physical source separated fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical cleanup; no perfect product classification.');x=y
     def reagent(name):
         a=ordering_oligo(name);return g.input('oligo_'+name,'PublishedTableS1 '+name+' DNA ordering inventory',K.OLIGO,state=a.scene(name),chemical_state=a)
     def assemble(name,a,b):
@@ -76,10 +97,10 @@ def protocol_graph():
     primer=reagent('extension');op('primer_extension','SourceQ5primerextension',S.EXTENSION,'SourceQ5M0544/dNTPconditionsunassigned','SelectedPt-stallednewDNAandnonstalledcopies plusoriginalDNA/unextendedprimer/reagents; no predictedstopposition',(primer,))
     op('primer_exo','Source exonucleaseI excessprimerdigestion',S.DIGESTION,'SourceexonucleaseIM0293','ExtendedandoriginalDNAplusprimer-digestproducts/reagents; no interveningcleanup invented')
     op('denature_second','Source second denaturation/ice',S.THERMAL_TREATMENT,'Sourcetemperatures/durationunassigned','Source separatedDNAclasses andreactionremnants')
-    second=assemble('second',reagent('second_u'),reagent('second_b'));op('second_ligation','Source secondadapterligation16Covernight',S.LIGATION,'SourceT4DNAligaseM0202/PEG8000','Second-adapterligatedDNAplusunligatedDNA/freeadapters/3amineblockedoligos/reactionremnants; exactNN6annealinggeometryunassembled',(second,))
-    f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r))
+    second=assemble('second',reagent('second_u'),reagent('second_b'));op('second_ligation','Source secondadapterligation16Covernight',S.LIGATION,'SourceT4DNAligaseM0202/PEG8000','Second-adapterligatedDNAplusunligatedDNA/freeadapters/3amineblockedoligos/reactionremnants; exactNN6annealinggeometryunassembled',(second,),state=primer_regions())
+    f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r),state=primer_regions(preamplified=True))
     clean('pcr1_cleanup','Source1.2xAMPureXPcleanup')
-    op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss')
+    op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=x.state)
     clean('sbf1_cleanup','Source1.2xAMPureXPcleanup')
     op('pcr2','SourceQ5 second6–8PCRcycles',S.PCR,'SourceQ5M0544','SourceamplifiedDNAplusoriginalsubstrates/unamplifiedDNA/primers/remnants',(f,r))
     op('sbf2','Source SECONDSbfIdigest',S.DIGESTION,'SourceSbfI;secondincubationconditionsnotrepeatedinMethods','Sourcecut/uncutDNAanddigestfragments; no postdigestPCRinvented')

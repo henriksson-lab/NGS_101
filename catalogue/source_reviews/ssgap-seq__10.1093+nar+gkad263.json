@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10287960.1/PMC10287960.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published2023OA main59\u201385: actualcrosslink/IP/non-denaturingbisulfite BEFOREreversecrosslink/Adaptase16PCR/PE150.",
+      "source_version": "Published2023OA main59–85: actualcrosslink/IP/non-denaturingbisulfite BEFOREreversecrosslink/Adaptase16PCR/PE150.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10287960.1/gkad263_supplemental_file.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI sourceinventory1\u201345 andFigS1workflow47\u201397: actualoperationorder, fragment-size/RNaseamount differencesretained; othermutantgenomicresultfiguresnotabsenceauthority.",
+      "source_version": "PublishedSI sourceinventory1–45 andFigS1workflow47–97: actualoperationorder, fragment-size/RNaseamount differencesretained; othermutantgenomicresultfiguresnotabsenceauthority.",
       "pass_1": null,
       "pass_2": null
     }
@@ -44,7 +44,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Selectedsource-specificpreparation; notes preservephysicalstocks/sourcevariants andunassembledboundaries.",
-      "locations": "Published2023OA main59\u201385: actualcrosslink/IP/non-denaturingbisulfite BEFOREreversecrosslink/Adaptase16PCR/PE150.; PublishedSI sourceinventory1\u201345 andFigS1workflow47\u201397: actualoperationorder, fragment-size/RNaseamount differencesretained; othermutantgenomicresultfiguresnotabsenceauthority.",
+      "locations": "Published2023OA main59–85: actualcrosslink/IP/non-denaturingbisulfite BEFOREreversecrosslink/Adaptase16PCR/PE150.; PublishedSI sourceinventory1–45 andFigS1workflow47–97: actualoperationorder, fragment-size/RNaseamount differencesretained; othermutantgenomicresultfiguresnotabsenceauthority.",
       "deferred": [
         "Wholehistoricalkitformulations/products/readprimerlanding andcitedchemistrypredecessorsunassembled; no publicationabsence conclusion.",
         "Unopenedfetchedtable/resultoriginalsremaindeferred, notnegativeevidence.",
@@ -61,14 +61,28 @@
       },
       "oligo_scraper": "Mandatoryscraper1/2/8hits respectively; relevantpointersverifiedonlyinselectedoriginals; imageTableS1PADSEinspected.",
       "verification": "46focusedchecks(SMAdd13/ssGap12/PADSE21)PASS;sourceguard8exact0fail0exempt0unassembledinputs/3graphs. Chemistry0established0conditional127unresolved0contradictory. Same-selected-originalindependentcriticalreviewsclosedfor3, nofullchemistry/absenceaudit/publicpromotion."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-540",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods JATS line 85 and IDT xGen Methyl-Seq product workflow Figure 1",
+      "oligo_scraper": "Defining bundle searched and named method inspected; current IDT used as orientation comparator.",
+      "findings": "Preserved regional adapted original and copied strand into indexing PCR.",
+      "deferred": [
+        "Exact historical adapter and primer chemistry, and complete sequencing geometry"
+      ],
+      "scope": "Private regional PCR substrate topology",
+      "verification": "12 protocol checks, direct scene rows and source schema passed"
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round32",
     "date": "2026-10-30",
     "documents": 2,
-    "scope": "Same two selected originals: published nar_gkad263_PMC10287960.xml Methods59\u201385 and nar_gkad263_supp_gkad263_supplemental_file.pdf FigS1workflow47\u201397. Narrow implementation recheck only; combined two-original count unchanged, no new original/linked-source/absence audit.",
-    "finding": "Selected chickenantiRecA branch matches crosslink\u2192clarifiedlysate250ulaliquot\u2192antibody/PrecipHen\u2192two sequential250uleluates+pool\u2192crosslinkedchromatin bufferexchange\u2192NONdenaturingbisulfite/desulphonation/workup BEFORE RNaseA/PK/reversecrosslink. Published main200\u2013300bp versus SI300\u2013500bp and main10ugRNaseAaddition versus SI.2mg/ml remain qualified, not silently reconciled. Actual10of20ul libraryinput/remainder, historicalAdaptase no extra bisulfite, samePCRstock catalyst/NT/primercomponents, analytical QC/loading remainders preserved. No blocking critical issue in selected scope.",
+    "scope": "Same two selected originals: published nar_gkad263_PMC10287960.xml Methods59–85 and nar_gkad263_supp_gkad263_supplemental_file.pdf FigS1workflow47–97. Narrow implementation recheck only; combined two-original count unchanged, no new original/linked-source/absence audit.",
+    "finding": "Selected chickenantiRecA branch matches crosslink→clarifiedlysate250ulaliquot→antibody/PrecipHen→two sequential250uleluates+pool→crosslinkedchromatin bufferexchange→NONdenaturingbisulfite/desulphonation/workup BEFORE RNaseA/PK/reversecrosslink. Published main200–300bp versus SI300–500bp and main10ugRNaseAaddition versus SI.2mg/ml remain qualified, not silently reconciled. Actual10of20ul libraryinput/remainder, historicalAdaptase no extra bisulfite, samePCRstock catalyst/NT/primercomponents, analytical QC/loading remainders preserved. No blocking critical issue in selected scope.",
     "verification": "12 focused checks pass."
   }
 }

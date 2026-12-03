@@ -27,3 +27,7 @@ The model-sequence stock is an explicit input boundary: species, Pt-adduct compo
 🟢 Separate Qubit4/Equalbit and Agilent4150TapeStation measurements precede NovaSeq6000/MGISEQ2000/MGISEQT7 acquisition, PE150. Specimen-to-run assignments and historical sequencing/ligation/amplicon geometry remain unassembled. Source post-acquisition SbfI terminal-read filtering does not physically remove DNA during preparation.
 
 🟡 Private graph and ordering inventory only. No perfect cleavage/protection, exact adduct-specific stop position, whole library sequence, final read/index landing or accepted absence claim is asserted. Historical E7546/E7595 documents and cited IP/library-dedication predecessor sources remain to inspect. Source Results113 credits Paired-seq2019 (reference17, DOI10.1038/s41594-019-0323-x) and PairedTag2021 (reference18, DOI10.1038/s41592-021-01060-3) for the restriction-site library-dedication inspiration. These exact reference identities were verified in the main JATS bibliography. This supports component design-inspiration links, without establishing equal molecular inputs, ligation geometry or whole-library inheritance; those predecessor originals remain unreviewed in this pass.
+
+## PCR audit
+
+The representative second-adapter ligation product contains a compatible universal-primer region and an extension-primer-derived interval. The indexed primer can bind a complementary copy of the latter. The later PCR takes the selected preamplified material after restriction digestion and cleanup. Exact ligation junctions and off-products remain open.

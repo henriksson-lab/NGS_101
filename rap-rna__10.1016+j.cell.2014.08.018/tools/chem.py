@@ -11,6 +11,16 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
+def probe_pool_member():
+    """Probe-bearing strand of one input pool member, from the authors’ RAP guide §3.1."""
+    sc = Scene()
+    sc.strand('antisense_probe', [
+        Segment('left PCR tag', 'N' * 20, placeholder=True),
+        Segment('target-complementary interval', 'N' * 120, placeholder=True),
+        Segment('right PCR tag', 'N' * 20, placeholder=True),
+    ], label='One tagged ssDNA member of the probe pool')
+    return sc
+
 def clean(g,key,x,label,*,library=False):
     condition=g.input(key+'_condition',label,K.CONDITION)
     kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if library else K.MOLECULAR)
@@ -22,7 +32,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
+    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(
+        x.state, reason='The terminal tag regions select the probe subset. Study-specific tag sequences and exact primer pairing await Table S5.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular else R.CONDITION))]
     if molecular:
@@ -89,7 +100,9 @@ def graph_for_branch(branch='amt',short_target=True):
     if short_target:
         probe=g.input('antisense_probe','Source 15 pmol capture input from 3–4 purchased 50 nt 5prime-biotin DNA probes to short RNA; exacttargets/sequencesunreviewedTableS4',K.OLIGO,state=scene('biotin_probe','[5primebiotin antisenseDNAprobe; exactstudysequenceunassembled]'))
     else:
-        precursor=g.input('probe_templates','Sourcebarcodedtiled120ntcomplementarityprobeDNAtemplates; exactTableS4/S5unreviewed',K.MOLECULAR)
+        precursor=g.input('probe_templates','Source tiled probe pool with 120-nt targets and terminal PCR tags',
+                          K.MOLECULAR,state=probe_pool_member(),
+                          source='Published Experimental Procedures, Probe Design and Generation; authors’ 141018 RAP Protocol §3.1')
         p=op(g,'probe_amplify',precursor,'SourcePCRamplifiedprobesubsets',S.PCR,reagent='SourceprobePCRcomponentsunassembled')
         p=op(g,'probe_transcribe',p,'Sourceprobeproduction IVT',reagent='SourceIVTreagents/polymeraseunreviewed')
         p=op(g,'probe_reverse',p,'Source5primebiotinDNAprimerRT generatesantisensessDNAprobes',reagent='SourceprobeRTreagents/biotinprimerunreviewed')
@@ -119,7 +132,7 @@ def graph_for_branch(branch='amt',short_target=True):
         x=clean(g,'recover_rna',x,'Sourceisolationofnucleicacids afterRNaseH/ProteinaseK')
     x=op(g,'library_finish',x,'SourceRNAsequencinglibrary completion; detailedSIandpublishedfinalgeometryunreviewed',reagent='ActualsourceRNAadapter/RT/PCR/workup detailsunreviewed, not inferredfromRAP-DNA')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='AssociatedMSMethods163 reports10–50millionreadpairs; sourceinstrument/cycles/primers unreviewed. AMTstoppedcDNA identifiesRNAinteractionproximity, notphysicalRNAdeletion. Finalpublishedapplicability unverified.'))
-    g.add_source_item(SourceItem('pending','Publishedfinalarticle; actualSupplementalExperimentalProceduresDOCX, TablesS4/S5; authorsRAPprotocol andEngreitz2013 predecessor','ActualSIlinksPMC-gated; finalsource/version andfullprobe/end/library/acquisitiongeometry unresolved.'))
+    g.add_source_item(SourceItem('pending','Published Supplemental Experimental Procedures, Tables S4/S5, authors’ RAP guide sections beyond the reviewed probe-PCR scope, and Engreitz 2013 predecessor','Final article and guide corroborate the long-probe precursor. Exact study tag sequences and complete library and acquisition geometry remain unresolved.'))
     return g
 
 def protocol_graph():return graph_for_branch()

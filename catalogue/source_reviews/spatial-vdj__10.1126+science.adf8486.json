@@ -8,7 +8,7 @@
       "locator": "https://doi.org/10.1126/science.adf8486",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Same ONE final published full article, browser-saved HTML; Methods1623\u20131669 and supplementary index1767\u20131782. Duplicate DOI/canonical URL identities, not separate originals."
+      "inspection_scope": "Same ONE final published full article, browser-saved HTML; Methods1623–1669 and supplementary index1767–1782. Duplicate DOI/canonical URL identities, not separate originals."
     },
     {
       "id": "published_user_url",
@@ -16,7 +16,7 @@
       "locator": "https://www.science.org/doi/full/10.1126/science.adf8486",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Same ONE final published full article, browser-saved HTML; Methods1623\u20131669 and supplementary index1767\u20131782. Duplicate DOI/canonical URL identities, not separate originals."
+      "inspection_scope": "Same ONE final published full article, browser-saved HTML; Methods1623–1669 and supplementary index1767–1782. Duplicate DOI/canonical URL identities, not separate originals."
     },
     {
       "id": "publication_metadata",
@@ -32,7 +32,7 @@
       "locator": "https://zenodo.org/api/records/13148082/files/adf8486_Accepted%20Version_Reduced.pdf/content",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Authoracceptedversionidentity; introduction107\u2013123; spatialGEX/capture/LR/SRMethods485\u2013714;LRanalysis843\u2013865;actualFig1graphicPDFp33/captionp30 andS1p46;DataS1separatecaption4214. NOTverifiedfinalpublishedversionequivalent.",
+      "inspection_scope": "Authoracceptedversionidentity; introduction107–123; spatialGEX/capture/LR/SRMethods485–714;LRanalysis843–865;actualFig1graphicPDFp33/captionp30 andS1p46;DataS1separatecaption4214. NOTverifiedfinalpublishedversionequivalent.",
       "pass_1": null,
       "pass_2": null
     },
@@ -42,7 +42,7 @@
       "locator": "https://www.science.org/doi/suppl/10.1126/science.adf8486/suppl_file/science.adf8486_sm.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "User supplied final published PDF; title/DOI and Methods1\u201372 inspected. Distinct nonspatial V/C validation and enrichment-test28+150 library branches not substituted for selected SR-TRB."
+      "inspection_scope": "User supplied final published PDF; title/DOI and Methods1–72 inspected. Distinct nonspatial V/C validation and enrichment-test28+150 library branches not substituted for selected SR-TRB."
     },
     {
       "id": "published_data_s1_s5",
@@ -50,7 +50,7 @@
       "locator": "https://www.science.org/doi/suppl/10.1126/science.adf8486/suppl_file/science.adf8486_data_s1_to_s5.zip",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "User supplied intact published ZIP; actual five XLSX member identities verified/extracted. Packaging index only: only Data S1 content inspected separately, Data S2\u2013S5 available but unread."
+      "inspection_scope": "User supplied intact published ZIP; actual five XLSX member identities verified/extracted. Packaging index only: only Data S1 content inspected separately, Data S2–S5 available but unread."
     },
     {
       "id": "published_data_s1",
@@ -66,7 +66,7 @@
       "locator": "https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/a1ba41c77cbf60366202805ead8f64d7/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Exact cited CG000239 Rev A original cover, Steps4.2\u20134.3 printedpp49\u201350, Appendixp75 original figure and text4995\u20135078. Recovered source-owned full-length pre-fragmentation duplex pattern and PN2000089 primers; earlier slide release and native first-cycle geometry remain unresolved."
+      "inspection_scope": "Exact cited CG000239 Rev A original cover, Steps4.2–4.3 printedpp49–50, Appendixp75 original figure and text4995–5078. Recovered source-owned full-length pre-fragmentation duplex pattern and PN2000089 primers; earlier slide release and native first-cycle geometry remain unresolved."
     },
     {
       "id": "stahl2016_indexing_predecessor",
@@ -82,7 +82,7 @@
       "locator": "http://www.sciencemag.org/content/353/6294/78/suppl/DC1",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "User-supplied aaf2403_stahl_sm.pdf, printed DOI/cover; PDF pp7\u20139 library preparation, precursor qPCR composition and three whole PCR oligo patterns. Garbled font mapping: labelled OCR aid followed by direct original rendered pp8\u20139 verification, including six Xs. No linked sources recursively inspected."
+      "inspection_scope": "User-supplied aaf2403_stahl_sm.pdf, printed DOI/cover; PDF pp7–9 library preparation, precursor qPCR composition and three whole PCR oligo patterns. Garbled font mapping: labelled OCR aid followed by direct original rendered pp8–9 verification, including six Xs. No linked sources recursively inspected."
     }
   ],
   "bounded_checks": [
@@ -108,8 +108,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Oneacceptedconsolidatedchemistryoriginal; priorPubMedadministrativeidentityalreadyread,separatehistoricalrecord. SelectedSRTRBfour-replicatepreparationonly. Sourceinvestigationclosedwithin10minutes; ensuingimplementation/testingseparate.",
-      "locations": "Acceptedintro107\u2013123;spatialMethods485\u2013714;LRanalysis843\u2013865;Fig1actualp33/captionp30;S1actualp46;DataS1caption4214.",
-      "findings": "Positivecommoncapture\u2192selected14cyclepostcapture\u2192fourTRBouter12/inner8\u219210ngeachpoolatindex\u2192index8/35+6+259readout. Actualvariablepreampreactionarray/ReadyMixcomponents/QCstockfates/IGTRtripledorder-equalvolumeratio preserved. Sourcepreamprepeat6/total5ambiguity unassigned, nofinalequivalenceclaim.",
+      "locations": "Acceptedintro107–123;spatialMethods485–714;LRanalysis843–865;Fig1actualp33/captionp30;S1actualp46;DataS1caption4214.",
+      "findings": "Positivecommoncapture→selected14cyclepostcapture→fourTRBouter12/inner8→10ngeachpoolatindex→index8/35+6+259readout. Actualvariablepreampreactionarray/ReadyMixcomponents/QCstockfates/IGTRtripledorder-equalvolumeratio preserved. Sourcepreamprepeat6/total5ambiguity unassigned, nofinalequivalenceclaim.",
       "deferred": [
         "FinalpublishedSciencearticle/fullMethods andpublishedSM remainunavailable; acceptedversionnotdeclared equivalent.",
         "SeparatepublishedDataS1primer/probesequences remainsunavailable; captionnotcontents, noabsencefinding.",
@@ -123,11 +123,11 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "One final published full article; same DOI/canonical URL count once. Two actual linked supplements attempted but unavailable. Bounded source investigation closed; no new vendor/predecessor originals or preprint.",
-      "locations": "Final HTML Results1580 (constant-region probes), Methods1623\u20131669 and supplementary source index1767\u20131782.",
+      "locations": "Final HTML Results1580 (constant-region probes), Methods1623–1669 and supplementary source index1767–1782.",
       "findings": "Final Methods support selected variable10ng preamp reaction array, equal-volume triplicate-TR-order capture ratio,14-cycle postcapture branch, four TRB outer12/inner8 replicates,10ng each pooled at indexing8 and NovaSeq6000SP35/6/259. Final preamp repeat-six/total-five ambiguity retained. Whole oligos not disclosed in inspected main text; separate DataS1 unavailable, not confirmed absent.",
       "deferred": [
         "Published supplementary PDF",
-        "Actual Data S1\u2013S5 archive and its primer/probe table",
+        "Actual Data S1–S5 archive and its primer/probe table",
         "Previously delegated historical vendor originals remain ordinary unread"
       ],
       "oligo_scraper": "Mandatory full source bundle scraper rerun after final article validation; sequence-like computational barcodes and distinct bulk-validation primers not adopted as spatial oligos.",
@@ -139,7 +139,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Two chemistry originals selected before reading: final SM PDF and Data S1 workbook inside actual supplied ZIP. Archive directory inspected only for identity, other four workbooks not read as chemistry. No new vendor/predecessor originals.",
-      "locations": "SM title/DOI/Methods1\u201372; DataS1 spatial worksheets with raw workbook sheet identities and extracted lines1\u20134/55\u2013119/171\u2013435.",
+      "locations": "SM title/DOI/Methods1–72; DataS1 spatial worksheets with raw workbook sheet identities and extracted lines1–4/55–119/171–435.",
       "findings": "321 selected source rows now declared: wholePartRead1/62outer/62inner/194probe/2blocker patterns. Whole inner order equals explicitly supplied handle+target columns; canonical components reused only under that relation. Source duplicates and OuterTRAV interior caption in outerTRBV worksheet retained. Degenerate blocker82nt pattern known but not concrete sequence; end chemistry unassigned. Source-defined four-replicate order unchanged, outer/inner PCR typed with unavailable transcript geometry.",
       "deferred": [
         "Historical cDNA primer preparations and selected index-primer orders",
@@ -155,7 +155,7 @@
       "date": "2026-11-16",
       "documents": 1,
       "scope": "Step-by-step presentation of source-supported preparation and explicitly inferred molecular classes; no complete chemistry or absence review.",
-      "locations": "Final published Science article target enrichment and SR Spatial VDJ Methods, cached HTML text1625\u20131668; existing DataS1 source-owned oligo declarations used without importing new biology.",
+      "locations": "Final published Science article target enrichment and SR Spatial VDJ Methods, cached HTML text1625–1668; existing DataS1 source-owned oligo declarations used without importing new biology.",
       "findings": "Replaced stage-summary table with a visible connected molecular Workflow. Exact upstream identifier features retained; primer-derived ends and copied Read2 handle computed from source orders. Unknown receptor interval and whole index arms remain explicit, and graph validation status is unchanged.",
       "oligo_scraper": "Rerun on external source bundle; no new sequence transcription in this pass.",
       "deferred": [
@@ -170,7 +170,7 @@
       "reviewer": "primary-curator-parallel-data-review",
       "date": "2026-11-16",
       "scope": "Bounded read-data feasibility only; no full reaction/source or accepted absence review.",
-      "locations": "Same final published article Methods1645\u20131668/SRanalysis1693\u20131698/dataavailability1764; direct EGA EGAD00001011062 metadata; direct Zenodo7961605 ZIP64 central directory and four CRC-validated small README/analysis/report text members.",
+      "locations": "Same final published article Methods1645–1668/SRanalysis1693–1698/dataavailability1764; direct EGA EGAD00001011062 metadata; direct Zenodo7961605 ZIP64 central directory and four CRC-validated small README/analysis/report text members.",
       "findings": "Raw FASTQs require controlled EGA access. Public SR TRA/TRB .vdjca and exported matrix.tsv are concrete read-derived candidates. Actual public TRB report verifies MiXCR3.0.13 saveOriginalReads=true on already preprocessed/merged input,43,999 reads. Trimming/consensus provenance remains unresolved; no biological read-bearing member fetched.",
       "access": "Public ZIP metadata read with HTTP206 ranges; inspected archive-size25609313924 / central-directory587380bytes /2965entries. Small TRB report CRC32fe9b1c96 verified. No full ZIP, FASTQ, BAM or .vdjca downloaded.",
       "deferred": [
@@ -188,18 +188,32 @@
       "locations": "Zenodo7961605/SpatialVDJ_forZenodo_resubmission.zip member SpatialVDJ_forZenodo/data/tonsil/2_SR-SpatialVDJ/TRB/Tonsil_merged.matrix.tsv; exact source ZIP headers and bounded131072-byte compressed member prefix.",
       "findings": "Inspected only TSV targetSequences fields in the first 100 exported TRB rows /200 target strings,100x35nt and100x259nt. Saved-input VDJCA contents and raw EGA reads were not inspected; cloneId alone does not establish clone consensus. No exact full or12/16/20nt window of canonical P5/P7/TruSeqRead1/Read2 or source PartRead1 on either orientation. No informative technical read-through in this first 100-row sample; no whole-study absence or primer-order inference.",
       "provenance": "Sample SHA2564dab7e97e6e6e17dea09d44ad66931c0d456b969e4ab46d37034c5e9c003dc62. External CHEM_DATA/read_samples/spatial-vdj__10.1126+science.adf8486/index-tail-probe-2026-11-16/ sample, manifest and derived summary. Whole-member CRC retained from exact central directory, not verified from partial prefix.",
-      "verification": "Protocol-local standard-library sampler enforces max-reads1\u2013100, compressed-prefix cap, exact HTTP206 intervals (including suffix total), member name/CRC/sizes/layout, existing and incoming sample hashes, external storage and byte-line trimming before UTF8. Offline24-check sampler suite passed; no further downloads. No complete .vdjca or ZIP downloaded.",
+      "verification": "Protocol-local standard-library sampler enforces max-reads1–100, compressed-prefix cap, exact HTTP206 intervals (including suffix total), member name/CRC/sizes/layout, existing and incoming sample hashes, external storage and byte-line trimming before UTF8. Offline24-check sampler suite passed; no further downloads. No complete .vdjca or ZIP downloaded.",
       "deferred": [
         "Informative shorter-insert pre-trim paired reads, qualities and sample/index data or original indexing-oligo records.",
         "Complete original primer synthesis order/modifications cannot be uniquely inferred from a chemically equivalent copied endpoint alone."
       ]
+    },
+    {
+      "round": "2026-12-03-spatial-vdj-regional-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Final Science article Methods 1645–1668; published Data S1 PartRead1 line 4, representative TRBV10-1 inner line 58 and outer line 174; Visium CG000239 Rev A guide Appendix lines 5001–5070.",
+      "oligo_scraper": "Reran the defining bundle scraper; checked PartRead1 and the representative V primer orders in Data S1, and the historical capture handle in the cited vendor guide.",
+      "findings": "The four outer and four inner PCR steps now use their actual retained precursor classes and compute a 22-nt PartRead1 landing. V pool landings are drawn regionally upstream of or adjacent to CDR3, with no exact alleles or coordinates assigned. The outer product is carried through each separate cleanup, QC and inner aliquot.",
+      "scope": "Published SR-TRB seminested PCR. Site validation is exact on the constant tag-side handle and regional on the V side.",
+      "deferred": [
+        "Occupied V alleles and individual binding sites; complete capture, common cDNA PCR and three-primer indexing product models."
+      ],
+      "verification": "Protocol suite, page, pairing lint, source guard, review schema and diff whitespace."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Exact Visium RevA and source-linked St\u00e5hl2016 main/supplement now obtained and read in the stated scopes. St\u00e5hl supplement supplies three index-primer patterns; selected sample indexes, complete occupied amplicons and 2023 index-PCR doses remain open model questions. IDT xGen v4 remains deferred. DataS2\u2013S5 not read as chemistry. No absence conclusion."
+    "notes": "Exact Visium RevA and source-linked Ståhl2016 main/supplement now obtained and read in the stated scopes. Ståhl supplement supplies three index-primer patterns; selected sample indexes, complete occupied amplicons and 2023 index-PCR doses remain open model questions. IDT xGen v4 remains deferred. DataS2–S5 not read as chemistry. No absence conclusion."
   },
   "missing_claims": [],
   "pending_sources": [
@@ -214,16 +228,16 @@
       "disposition": "Historicaldefermentresumed2026-10-30afterlegitimateauthoracceptedPDFwasretrieved; notactiveuserblock."
     }
   ],
-  "conclusion": "Source-qualified SR-TRB page imports exact Visium RevA pre-fragmentation cDNA and exposes PN2000089, outer/inner/PartRead1 and explicitly cited St\u00e5hl three-primer indexing patterns. Conditional expected indexed duplex and computed primer-handle binding views now have known constant arms and an unassigned six-base sample-index feature. Actual sample-index assignments, receptor occupancy/full amplicons, end chemistry and 2023 indexing/capture formulation remain incomplete. No complete reaction validation or missing-information claim.",
+  "conclusion": "Source-qualified SR-TRB page imports exact Visium RevA pre-fragmentation cDNA and exposes PN2000089, outer/inner/PartRead1 and explicitly cited Ståhl three-primer indexing patterns. Conditional expected indexed duplex and computed primer-handle binding views now have known constant arms and an unassigned six-base sample-index feature. Actual sample-index assignments, receptor occupancy/full amplicons, end chemistry and 2023 indexing/capture formulation remain incomplete. No complete reaction validation or missing-information claim.",
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_spatialvdj_resumed",
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 1,
-    "scope": "Same ONE author-deposited accepted consolidated original zenodo13148082_adf8486_accepted_reduced.pdf(.txt), counted before read in /tmp/spatialvdj-original-counts.tsv. Independently inspected spatial Methods435\u2013714, relevant introduction107\u2013123, actualFigure1PDFp33 andFigureS1PDFp46, LRanalysis843\u2013865 and separateDataS1caption4214. No new originals, final Science body/SI/DataS1, vendor guides or predecessor recipes opened. Historical PubMed identity was not reread as chemistry authority.",
+    "scope": "Same ONE author-deposited accepted consolidated original zenodo13148082_adf8486_accepted_reduced.pdf(.txt), counted before read in /tmp/spatialvdj-original-counts.tsv. Independently inspected spatial Methods435–714, relevant introduction107–123, actualFigure1PDFp33 andFigureS1PDFp46, LRanalysis843–865 and separateDataS1caption4214. No new originals, final Science body/SI/DataS1, vendor guides or predecessor recipes opened. Historical PubMed identity was not reread as chemistry authority.",
     "findings": [
       "Selected SR-TRB preparation is source-positive: full-length prefragmentation spatial cDNA,10ul selection/variable10ng preamp reactions, IG/TR cohybridization, selected14-cycle postcapture branch, four distinctTRB outer12/inner8 replicates,5ng inner inputs,10ng each pooled at same-index PCR8, and NovaSeq6000SP35/6/259 read lengths. TRAouter14/LRSMRTbell/bulkSS3validation/FigS1F barcode-losing V/Cscreen are separate scopes, not borrowed chemistry.",
-      "IG:TR1:3 probe content is achieved through triplicate TR sequence ordering with equal IG/TR pool volumes, not threefold TR pool volume. The accepted preamp repeat-six/total-five wording and inner72C30s programme are retained without silent correction or assumed final-version publication error. Source100uM\u219240x\u21922.5uM dilution wording does not establish final PCR reaction concentration convention.",
+      "IG:TR1:3 probe content is achieved through triplicate TR sequence ordering with equal IG/TR pool volumes, not threefold TR pool volume. The accepted preamp repeat-six/total-five wording and inner72C30s programme are retained without silent correction or assumed final-version publication error. Source100uM→40x→2.5uM dilution wording does not establish final PCR reaction concentration convention.",
       "Owner fixed variable preamplification inventory to aggregate actual per-reaction25ul ReadyMix/7.5ul primer allocations across an unassigned reaction count; no one-PCR product cloning or premature physical template pooling. NamedReadyMix enzyme/NT/buffer are same-source components, while indexPCR aggregate supplies, component labels and reason leave packaging/identities/stockcount unassigned.",
       "Four source replicate templates/products remain distinct through outer/inner workups and analytical fractions; only the selected10ng inner-product contributions enter the indexing pool. Sample contribution and final pooled-library loading allocation both retain separate untransferred stocks. QC fractions do not re-enter production.",
       "All22 spatial primer/probe/blocker inputs remain whole-ordering-unassembled; no Visium/TruSeq constructor, inherited whole oligo, bait modification, source-vendor capture ligand or guessed full amplicon geometry introduced. LRanalysis anchor patterns and16/12 barcode/UMI metadata remain analysis-scoped, not complete primer/read-landing proof. Final published/accepted manuscript and separate DataS1 equivalence remain unverified."
@@ -246,21 +260,21 @@
       "file": "/husky/henriksson/NGS101_papers/sources/spatial-vdj__10.1126+science.adf8486/science_adf8486_final_browser.html.txt",
       "locator": "https://www.science.org/doi/full/10.1126/science.adf8486",
       "version": "Final published full article, authorized validated browser HTML supplied by coordinator; no global final/accepted/SI equivalence inferred.",
-      "locations": "Methods1623\u20131669 and supplementary index1767\u20131782; same-original Results1580 paragraph added explicitly by coordinator for constant-region capture scope."
+      "locations": "Methods1623–1669 and supplementary index1767–1782; same-original Results1580 paragraph added explicitly by coordinator for constant-region capture scope."
     },
     "result": "closed_no_remaining_critical_defect_in_selected_scope",
     "findings": [
       {
-        "location": "FinalResults1580; Methods1625\u20131642",
-        "finding": "Final explicitly establishes TR/IG constant-region capture with spatial barcode/UMI retention; co-capture IG/TR pools, adapter blockers, IDTxGen kit1080584/v4 AppendixA thenPlate13/16h, selected1:3 ratio from triplicated TR bait order/equal pool volumes match model. Initial10ul\u2192variable10ng PCR collection with per-reaction25ulReadyMix/7.5ulprimers/17.5ulsample-water, physical post-PCR pool/0.6x/40ulEB and selected14cyclepostcapture branch consistent."
+        "location": "FinalResults1580; Methods1625–1642",
+        "finding": "Final explicitly establishes TR/IG constant-region capture with spatial barcode/UMI retention; co-capture IG/TR pools, adapter blockers, IDTxGen kit1080584/v4 AppendixA thenPlate13/16h, selected1:3 ratio from triplicated TR bait order/equal pool volumes match model. Initial10ul→variable10ng PCR collection with per-reaction25ulReadyMix/7.5ulprimers/17.5ulsample-water, physical post-PCR pool/0.6x/40ulEB and selected14cyclepostcapture branch consistent."
       },
       {
-        "location": "FinalMethods1627\u20131633",
+        "location": "FinalMethods1627–1633",
         "finding": "Published final retains literal six repeats versus total five cycles in preamplification wording. Model keeps executed count unresolved; no silent correction. The comparison found no substantive final-versus-selected-accepted workflow change at these inspected boundaries; this is not complete revision-equivalence evidence."
       },
       {
-        "location": "FinalMethods1645\u20131669",
-        "finding": "Selected SR TRB is source-positive, distinct from TRA14cycle and LR/PacBio branches: four actual outer2.5\u20135ngTRB12cycle replicates, qPCR calibration/0.6x/80percentEtOH/EB37C15min/QubitBioanalyzer, each5nginner8cycle, each10ng pooled before same-index8cycle, cleanup/QC/other-indexed-sample pool/loading aliquot. Index enzyme/NT/buffer packaging remains aggregate/unassigned because final index paragraph does not name freshKAPA. No invented canonical Visium/TruSeq oligo body or full primer landing. SourceNovaSeq6000SP35/6/259 read plan is correctly separate from construct validation."
+        "location": "FinalMethods1645–1669",
+        "finding": "Selected SR TRB is source-positive, distinct from TRA14cycle and LR/PacBio branches: four actual outer2.5–5ngTRB12cycle replicates, qPCR calibration/0.6x/80percentEtOH/EB37C15min/QubitBioanalyzer, each5nginner8cycle, each10ng pooled before same-index8cycle, cleanup/QC/other-indexed-sample pool/loading aliquot. Index enzyme/NT/buffer packaging remains aggregate/unassigned because final index paragraph does not name freshKAPA. No invented canonical Visium/TruSeq oligo body or full primer landing. SourceNovaSeq6000SP35/6/259 read plan is correctly separate from construct validation."
       },
       {
         "location": "FinalMethods1642; localselftest",
@@ -268,11 +282,11 @@
       },
       {
         "location": "Local source chemical_state/historical_analysis_metadata SourceItem",
-        "finding": "16ntspatialbarcode/12ntUMI came from earlier accepted-manuscript LRanalysis843\u2013865, outside selected final Methods scope. Coordinator now explicitly labels those metadata accepted-analysis-only/not finalverified, retaining historical evidence rather than globally upgrading authority. Constant-region probe class separately confirmed by actual finalResults1580."
+        "finding": "16ntspatialbarcode/12ntUMI came from earlier accepted-manuscript LRanalysis843–865, outside selected final Methods scope. Coordinator now explicitly labels those metadata accepted-analysis-only/not finalverified, retaining historical evidence rather than globally upgrading authority. Constant-region probe class separately confirmed by actual finalResults1580."
       },
       {
-        "location": "Finalsupplementindex1767\u20131782",
-        "finding": "Final index identifies one SM PDF containing MaterialsMethods/FigsS1\u2013S28/Refs59\u201366, separate MDAR PDF, and DataS1\u2013S5 ZIP archive. Index identity does not establish their content, successful retrieval, whole DataS1primer/bait/blocker orders or absence; these contents remain uninspected here."
+        "location": "Finalsupplementindex1767–1782",
+        "finding": "Final index identifies one SM PDF containing MaterialsMethods/FigsS1–S28/Refs59–66, separate MDAR PDF, and DataS1–S5 ZIP archive. Index identity does not establish their content, successful retrieval, whole DataS1primer/bait/blocker orders or absence; these contents remain uninspected here."
       }
     ],
     "verification": {
@@ -281,7 +295,7 @@
       "scope_limit": "Narrow same-final-original implementation review only. No full occupied molecules/sealed products/whole chemistry/source completeness or absence gate validated."
     },
     "deferred": [
-      "PublishedSM/DataS1\u2013S5 archive actual contents remain access/uninspected boundary; do not treat index as inspected chemistry.",
+      "PublishedSM/DataS1–S5 archive actual contents remain access/uninspected boundary; do not treat index as inspected chemistry.",
       "Whole primer/bait/blocker sequences, full Visium capture construct/end geometry and complete reaction products remain unassembled.",
       "Historical accepted-only review preserved; no replacement of pass_2/sourceabsence records."
     ]
@@ -306,11 +320,11 @@
     "new_acquisition": false,
     "source_investigation_closed": true,
     "source_closed": "2026-10-30T13:42:43.709216+00:00",
-    "source_scope": "PublishedSMidentity/selectedtarget-enrichmenttestMethods57\u201367/FigS2caption315\u2013329/actualPDFp10; sourcepreparationandsequencingnonspatialV-CampliconMethods18\u201354readforbranchcontrastonly. DataS1rawZIPXMLwholePartRead1/62innerTRBV/62outerTRBV/174Ig+20TCRprobes/twoblockers andheaders. OtherTRAV/bulkSS3/validationnotadopted.",
+    "source_scope": "PublishedSMidentity/selectedtarget-enrichmenttestMethods57–67/FigS2caption315–329/actualPDFp10; sourcepreparationandsequencingnonspatialV-CampliconMethods18–54readforbranchcontrastonly. DataS1rawZIPXMLwholePartRead1/62innerTRBV/62outerTRBV/174Ig+20TCRprobes/twoblockers andheaders. OtherTRAV/bulkSS3/validationnotadopted.",
     "findings": {
       "part_read1": "22ntwholeCTACACGACGCTCTTCCGATCT",
-      "inner_trbv": "62rows/62unique59\u201366nt; allwholecolumnB=34nthandleD3+targetcolumnC exactly",
-      "outer_trbv": "62rows/58uniquebodies26\u201331nt; worksheetTRBV+individualIDsversusinteriorA1OuterTRAVpreserved",
+      "inner_trbv": "62rows/62unique59–66nt; allwholecolumnB=34nthandleD3+targetcolumnC exactly",
+      "outer_trbv": "62rows/58uniquebodies26–31nt; worksheetTRBV+individualIDsversusinteriorA1OuterTRAVpreserved",
       "probes": "174Igrows169uniquebodies+20TCRrows20unique;all120ntDNAletters;duplicateoriginalrowsretainedasrowprovenance,notadditionaluniquespecies",
       "blockers": "Read1+polyT82nt=PartRead122+N28+T30+VN;28Ndegenerateblockerwindownotsyntheticreagentbarcode/UMI. TSOwhole30nt. Plaincelltextdoesnotestablishterminalmodifications.",
       "source_roles": "SMnonspatialV-Camplicon2x150/spatialbarcodelossnotmergedintoSRTRB;capturetestGEX28+150istestbranch,notautomaticallySRVDJwholegeometry."
@@ -336,7 +350,7 @@
   },
   "reader_design_followup": {
     "date": "2026-11-01",
-    "source_scope": "Published final Spatial VDJ Methods1623\u20131668, original DataS1 spatial primer columns, SM branch checks; separate depth-one follow-up exact citedCG000239RevA Appendixp75/Steps4.2\u20134.3. St\u00e5hlreference6 identity only, original unavailable.",
+    "source_scope": "Published final Spatial VDJ Methods1623–1668, original DataS1 spatial primer columns, SM branch checks; separate depth-one follow-up exact citedCG000239RevA Appendixp75/Steps4.2–4.3. Ståhlreference6 identity only, original unavailable.",
     "changes": [
       "Versioned source-owned full-length cDNA export/import instead of empty input state",
       "PN2000089 forward/reverse sequences and common PartRead1 identity",
@@ -349,7 +363,7 @@
   "stahl_indexing_followup": {
     "date": "2026-11-16",
     "documents": 2,
-    "source_scope": "Final published St\u00e5hl2016 main identity/array-capture-to-IVT paragraph/supplement index; supplement PDF pp7\u20139 and rendered original pp8\u20139. Final Engblom ref6 indexing delegation retained. Source investigation closed after this depth-one follow-up; implementation/testing separate.",
+    "source_scope": "Final published Ståhl2016 main identity/array-capture-to-IVT paragraph/supplement index; supplement PDF pp7–9 and rendered original pp8–9. Final Engblom ref6 indexing delegation retained. Source investigation closed after this depth-one follow-up; implementation/testing separate.",
     "findings": [
       "Three source PCR oligos: InPE1.0 58nt, InPE2.0 34nt, PCR Index 43nt with six Xs and 13nt Read2 foot",
       "2016 qPCR three-primer dosing read but not silently imposed on 2023 reaction",

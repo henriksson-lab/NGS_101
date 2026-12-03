@@ -72,6 +72,20 @@
       },
       "oligo_scraper": "MandatoryTg0hits/emptyreadablesequencebundle;endo34hits/4representations. Selectedoriginalscope/applicationcolumnschecked;zerosnotabsence.",
       "verification": "Own2DPCmodels32focusedchecks(16Tg/16endogenous)pass;sourceguard0exact0fail0exempt2unassembledinputstates/2graphs;chemistry0established0conditional60unresolved0contradictory. CLAPSseparatelyowned/peer-reviewedbytargeted;mergetotalswhenready."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-540",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods JATS line 319 and NEB E7645 workflow Figure 1 and ligation section",
+      "oligo_scraper": "Defining bundle searched; no applicable exact kit oligo orders identified in reviewed methods.",
+      "findings": "Preserved an inferred representative adapter-bearing region as the input to the seven-cycle PCR.",
+      "deferred": [
+        "Exact historical adapter/index chemistry and blocked Protocol Exchange v1 original"
+      ],
+      "scope": "Private regional PCR-input geometry",
+      "verification": "16 protocol checks, source guard and source schema passed"
     }
   ],
   "independent_implementation_recheck": {

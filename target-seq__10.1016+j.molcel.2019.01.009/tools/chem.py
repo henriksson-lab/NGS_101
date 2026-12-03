@@ -84,7 +84,16 @@ def genotype_state(indexed=False):
  parts=[role('native AccessArrayPE1 end; geometry unassigned')] if indexed else []
  parts.extend((Segment('CS1tag',CS1),role('native genomic-or-cDNA target; distinct populations not joined'),Segment('CS2tag reversecomplement',revcomp(CS2))))
  if indexed:parts.append(role('native PE2/index-bearingprimer inventory;10base barcode side unassigned',molecular_feature=CELL))
- return population(('amplicon',parts,'expected native CS1/CS2-target daughter; physical ends unassigned'),('residual',(role('possible original DNA/RNA/ss cDNA and prior amplicons; recovery unresolved'),),'independent original/copy populations'))
+ sc=population(('amplicon',parts,'expected native CS1/CS2-target daughter; physical ends unassigned'),('residual',(role('possible original DNA/RNA/ss cDNA and prior amplicons; recovery unresolved'),),'independent original/copy populations'))
+ if not indexed:
+  complement=complement_segments(parts)
+  sc.anneal('amplicon_complement',complement,to='amplicon',
+            pair=("CS1tag'",'CS1tag'),
+            unpaired=tuple(seg.name for seg in complement if seg.is_role_token()),
+            label='Complementary strand of one PCR1 amplicon')
+  sc.mark('amplicon_complement',"CS1tag'",'CS1-facing PCR2 binding region')
+  sc.mark('amplicon','CS2tag reversecomplement','CS2-facing PCR2 binding region')
+ return sc
 SEQUENCING_ENDING='Separate source libraries: transcriptomeNextSeq75ntsingle-end; genotypeMiSeq151ntR1/10ntindex/151ntR2 with customLNA-sequencingprimers. Physicalbarcode side/complete native sequencing geometry remains unassigned.'
 READ_SPECS=(sp.read_spec('Read 1','75 transcriptome;151 genotype','Separate libraries: full-length transcriptome single-end75; customCS1/CS2 target read151','include'),sp.read_spec('Read 2','151 genotype','Target library only; transcriptomeRead2 not acquired','include'),sp.read_spec('Index 1 (i7)','10 genotype; transcriptome unassigned','Native cell barcode read; physical barcode side and primer geometry unassigned','demultiplex'))
 def oligos():

@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 
@@ -23,7 +23,7 @@ def oligo_scene(name,sequence,*,mod5='',mod3=''):
 
 
 from adapter_ligation import AdapterLigationGeometry
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, ClosedCircle
 from protocol_graph import Terminal,Disposition
 SOURCE='VanDamme etal.2022 DOI10.1038/s41467-022-28602-3 publishedPMC8854666 Methods175–223/Fig2; publishedSI chemicalcharacterizationandSupplementaryFig1; reporting-summaryidentityonly.'
 ADAPTER_BODY='AGATCGGAAGAGCGGTTCAG'
@@ -123,7 +123,7 @@ def graph_for_branch(branch='vivo',trim=True):
     g.react('rt','SourceSSIVreverse transcription AFTERchemicalreversal',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(rt,R.CATALYST),(buffer,R.CONDITION),(dtt,R.STRUCTURAL),(inhibitor,R.STRUCTURAL)),(y,))
     x=op(g,'rna_digest',y,'SourceRNaseHplusRNaseA/T1mix37°C30min',S.DIGESTION,catalyst=True,reagent='sourceRNaseH/RNaseA/T1mix',product='cDNAplusRNAdigestionproducts,reagentsandremainingtemplatesuntilcleanup')
     x=clean(g,'dna_cleanup',x,'SourceZymoDNAcleanConcentrator5')
-    cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST);y=g.product('circles','SourcecircularcDNApopulationplusunclosed/reagentmaterial; originalprimerend/spacergeometryunassembled',K.MOLECULAR)
+    cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST);y=g.product('circles','Circular cDNA population with unclosed material and reaction companions', K.MOLECULAR, state=circular_cdna_reference())
     circle_mn=g.input('circle_mn','Actual1ul50mMMnCl2 contribution',K.MOLECULAR)
     circle_buffer=g.input('circle_buffer','Actual10xCircLigaseIIbuffer contribution; volume unassigned',K.CONDITION)
     g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_mn,R.STRUCTURAL),(circle_buffer,R.CONDITION)),(y,),geometry=CircularizationGeometry.unavailable('Sourceexplicitcircularization; barcodedprimer/end/backbonegeometryunreviewed, noordinaryspacer-freecircleinvented.'))
@@ -135,12 +135,20 @@ def graph_for_branch(branch='vivo',trim=True):
     pb=g.product('pcr_buffer','Actual PCR buffer class; composition/dose unreviewed',K.CONDITION)
     g.react('pcr_components','Expose actual functional PCR supplies; not a documented master stock',S.GENERIC,((supplies,R.STRUCTURAL),),(pf,pr,pe,pn,pb),changes_molecule=False)
     library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',K.LIBRARY)
-    g.react('pcr_boundary','Source libraryPCR explicitly delegated toreference3; no exact recipe inherited',S.PCR,((y,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(Scene(),reason='Actual source PCR operation known; directly cited precursor and exact primers/landing/cycles unreviewed.'))
+    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((y,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(y.state, reason='The defining Methods put circularized cDNA directly into PCR. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
     x=library
     x=clean(g,'size',x,'Source6%nativeTBEgel175bpandaboveclass/crushextraction')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=('Publishedmain221P4P6MiSeqexplicitlyreported; sourcekit/cycles/readprimersunassembled.' if branch=='p4p6' else 'Publishedmainin-vivoNGSexplicit; MiSeqreportedforseparateP4P6branch,notassignedtothisbranch. Exactcycles/platform/readlayoutunassembled.')))
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','PublishedMethods181/201/217references1/2/3notfollowedinthree-originalcap; nosourceabsenceclaim.'))
     return g
+
+def circular_cdna_reference():
+    """Represent the reported closed topology without reconstructing the RT oligo."""
+    precursor = Construct([
+        Segment('RT primer region', '[RT primer-derived region]', placeholder=True),
+        Segment('copied RNA and junctions', '[variable cDNA]', placeholder=True),
+    ], name='Representative circular cDNA (backbone details open)')
+    return ClosedCircle(precursor, 'copied RNA and junctions', 'RT primer region')
 
 def protocol_graph():return graph_for_branch()
 def selftest():

@@ -68,3 +68,7 @@ TARGET-seq combines targeted, biallelic mutation detection from genomic DNA and 
 ## Boundary
 
 TARGET-seq+ is a later named optimization incorporating Smart-seq3 features. It should not be silently represented as original TARGET-seq.
+
+## Genotyping PCR2 precursor
+
+The PCR1 product supplied to PCR2 includes a duplex with a CS1 tag from the forward primer and a CS2 tag from the reverse primer. The model derives the opposite strand and marks the complementary binding region for each corresponding PCR2 primer. The target segment remains unresolved for an unselected cell or amplicon. The exact ordered Access Array barcoding primer molecules and index placement remain open. [Published paper and supplement](https://doi.org/10.1016/j.molcel.2019.01.009)

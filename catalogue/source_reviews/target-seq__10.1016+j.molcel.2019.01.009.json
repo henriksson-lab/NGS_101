@@ -499,6 +499,20 @@
       ],
       "scope": "Independent critical implementation review, documents0; does not satisfy a second original-source reading or upgrade absence status.",
       "verification": "Focused suites/pages/chemistry/sourceguard/review schema pass; parent whole-site integration pending."
+    },
+    {
+      "round": "molecular-audit-560",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human genotyping PCR2 precursor. No public sequencing reads sampled.",
+      "locations": "Published STAR Methods PMC6436961 lines 599–603; published mmc1 full-length protocol Steps 38–43; published mmc3 Table S2B PCR1 oligo ordering rows.",
+      "findings": "Published source specifies CS1 and CS2 as 5′ PCR1 tags and matching PCR2 regions. Supplement confirms literal CS1 and CS2 tag prefixes on target-pair oligos and the 2.5 µl PCR1 → PCR2 transfer. PCR1 product and actual PCR2 input now show one duplex with computed opposite strand and mark each tag-derived docking region. Full target sequence and ordered barcoding primers remain unresolved.",
+      "deferred": [
+        "Fluidigm Access Array 100-4876 exact full historical primer orders, barcode placement and sample tags",
+        "Separate native Nextera branches and unresolved original publication kit/volume discrepancies remain outside this repair"
+      ],
+      "oligo_scraper": "Bundle scrape ran (160 collapsed hits over 11 representations). Verified source CS1 and CS2 orderings against published Methods and Table S2B only."
     }
   ]
 }

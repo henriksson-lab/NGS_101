@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12571083.1/PMC12571083.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedmainResults111\u2013113/Methods193\u2013205",
+      "source_version": "PublishedmainResults111–113/Methods193–205",
       "pass_1": null,
       "pass_2": null
     },
@@ -50,19 +50,33 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Atmost10minutesandthreeoriginalsincludingadministrativeidentities;sourceinvestigationclosed;consistencyworkcontinued.",
-      "locations": "PublishedmainResults111\u2013113/Methods193\u2013205;PublishedSI FigS1originalpage2 rendered;nootherSIchemistryadopted;PublishedTableS1 originalA5:C11 read;otherTableS1/model/qPCR/targetsheetsunreviewed",
+      "locations": "PublishedmainResults111–113/Methods193–205;PublishedSI FigS1originalpage2 rendered;nootherSIchemistryadopted;PublishedTableS1 originalA5:C11 read;otherTableS1/model/qPCR/targetsheetsunreviewed",
       "findings": "Actualprotected/restriction-siteadapterinventory andtwophysicalSbfIdigestions/orderedPCR;modelspike/inputcontrol/QC separate;no inferredUMI.",
       "deferred": [
         "Historical source-specific kit/adapter/primer/read geometry and source-cited precursor originals identified in note;ordinaryunread,notacceptedabsence."
       ],
       "oligo_scraper": "38candidates/2sequencepositivefiles;actual7libraryoligorowsTableS1A5:C11checkedinoriginalandFigS1p2rendered.",
       "verification": "15localchecks pass;independentcriticalimplementationreviewclosed. Two-DNAcombinedsourceguard7exact0failed0exempt0unassembled;chemistry1narrowcorepairrelation/60unresolved0contradictory;notcompletechemicalvalidation."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-540",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published library Methods 205, rendered Supplementary Figure S1A and Table S1 oligos",
+      "oligo_scraper": "Defining bundle searched and source Methods checked directly.",
+      "findings": "Showed regional PCR primer contacts and preserved representative material through preamplification, restriction and cleanup.",
+      "deferred": [
+        "Exact second-adapter junctions, all amplified end classes and complete acquisition"
+      ],
+      "scope": "Selected production route only",
+      "verification": "15 checks, 7 exact source oligos and source schema passed"
     }
   ],
   "independent_implementation_review": {
     "reviewer": "independent_rna22_reader",
     "date": "2026-10-30",
     "scope": "Selected original sources and critical implementation;notfullsource/absenceaudit.",
-    "finding": "Publishedmain193\u2013205/SIoriginalFigS1p2viewed/TableS1sevenrows vsgraph:PSbondpositions/3NH2C7/5P/sampleindexdistinctfromNN6nonassignedUMI;inputcontrolstored/RecJfexoI/Q5/exoI/ssligation/2PCR/SbfI/6\u20138PCR/SbfI/cleanup/QC/PE150match. No consequential defect found within selected scope."
+    "finding": "Publishedmain193–205/SIoriginalFigS1p2viewed/TableS1sevenrows vsgraph:PSbondpositions/3NH2C7/5P/sampleindexdistinctfromNN6nonassignedUMI;inputcontrolstored/RecJfexoI/Q5/exoI/ssligation/2PCR/SbfI/6–8PCR/SbfI/cleanup/QC/PE150match. No consequential defect found within selected scope."
   }
 }

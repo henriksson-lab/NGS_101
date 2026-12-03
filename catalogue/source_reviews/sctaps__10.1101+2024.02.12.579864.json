@@ -163,13 +163,18 @@
     {
       "id": "nextera_xt_kit",
       "role": "linked_material",
-      "locator": "Illumina Nextera XT Index Kit FC-131-1001",
-      "availability": "unavailable",
+      "locator": "Illumina 16S Metagenomic Sequencing Library Preparation Guide 15044223 Rev. B, https://support.illumina.com/documents/documentation/chemistry_documentation/16s/16s-metagenomic-library-prep-guide-15044223-b.pdf.",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "Index PCR pp. 10\u201311 and Dual Indexing Principle p. 23",
+        "finding": "Specifies FC-131-1001 PCR primers, six N7xx and four S5xx members with eight-base P7- and P5-adjacent indices. The guide does not establish exact study member selections or all commercial ordering bases."
+      },
       "pass_2": null,
-      "reason": "Version-specific PCR/index kit documentation named in Methods not yet checked.",
       "discovered_from": "published"
+
     },
     {
       "id": "tn5_predecessor",
@@ -224,6 +229,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3 checks pass (TAPS paths + Table S3 20 transfer strands/pMENTS and Table S4 4 primers exact against MOESM5); page builds; pairing 0 problems; chemistry 2 established/8 conditional/11 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 2 inputs excepted (i5/i7 transposons; verified by local selftest because guard's preprint-DOI locator filter excludes MOESM5), 2 XT-primer inputs without exact states; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local positive shared PCR back end for published scTAPS chemistry. Verified scCAPS+ consumer separately. No public sequencing reads sampled.",
+      "locations": "Published PMC12359873 Methods158, published Additional File 5 Table S3/S4 workbook, and vendor Illumina 15044223 Rev. B pp. 10\u201311 and 23.",
+      "oligo_scraper": "Published bundle scanned; verified source transposome arms in Table S3 and sequencing primers in Table S4.",
+      "findings": "The shared back end uses template Scene top to compute inferred 14-base s5/15-base s7 primer footprints on the actual converted gap-filled lineage. Vendor confirms FC-131-1001 kit family, 8-base index width and flow-cell placement. Individual members, historical primer stock and complete commercial ordering records remain unassigned.",
+      "deferred": [
+        "Historical commercial primer orderings/actual study members and independent linked-source second review"
+      ],
+      "verification": "scTAPS and scCAPS+ suites and builds, pairing and chemistry, direct template/geometry checks, source guard, Markdown, schema and diff."
     }
   ]
 }

@@ -131,6 +131,20 @@
       ],
       "scope": "Capped deferred-followup pass; defining original obtained and Methods read; no missing-information claim accepted.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/9 unresolved/0 contradictory; source guard 2 exact checked, 0 failed, 3 inputs without exact states; Markdown built (note + ref/MANIFEST); review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published human one-pot RNA library chemistry, local indexing geometry. No public sequencing reads sampled.",
+      "locations": "Published Nature version via Utrecht University repository, Methods lines 1100\u20131136 and the method overview lines 29\u201341; Published MOESM3 Supplementary Table 1 ordered 5-prime adapter, RT oligo and forward/RPI families.",
+      "oligo_scraper": "Published bundle rescanned and reported oligos checked in Methods and the original Supplementary Table 1 workbook.",
+      "findings": "The first indexed forward primer extends on the actual representative RT cDNA via an 18-base site. A paired region of its product exposes the 21-base RPI footprint. Both actions belong to the same 10-cycle source PCR. The 10-base well and six-base plate indices remain symbolic, with their original identifier roles. The one-pot Small-RNA methods gives this PCR and orderings directly; introductory bulk protocol comparisons do not supply the depicted primer sequences or reactions.",
+      "deferred": [
+        "Actual well/plate index assignments and sequencing primer evidence beyond source run recipe"
+      ],
+      "verification": "Local suite, graph 18/21-nt direct placement checks, page builds and pairing, 5 exact source orderings, chemistry, notes, schema, diff."
     }
   ]
 }

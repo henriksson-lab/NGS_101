@@ -76,6 +76,20 @@
         "Actualcohortarray/librarypooling/loading/readgeometry, finalVORapplicability and gatedNIHMS-SIalias identity not established."
       ],
       "oligo_scraper": "Wholebundle0hits; nosequenceabsenceclaim, actualS14originalviewed"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-540",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods, TAmC-Seq library generation, JATS line 152; Illumina ChIP Sample Prep 11257047, dA tailing, adapter ligation and PCR sections",
+      "oligo_scraper": "Defining bundle searched; no exact library orders in inspected sections.",
+      "findings": "Showed opposed 3′ dA overhangs and carried a representative gel-selected adapter-bearing duplex into PCR.",
+      "deferred": [
+        "Exact study kit revision, adapter strands and PCR primer contacts"
+      ],
+      "scope": "Private regional ChIP-library substrate",
+      "verification": "12 protocol checks, direct scene topology and source schema passed"
     }
   ]
 }

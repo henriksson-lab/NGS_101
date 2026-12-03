@@ -8,7 +8,8 @@ import seqprimers as sp
 from batch_ngs import seg
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import dna_window
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -17,7 +18,7 @@ NOTES = "01_scribo-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/s41586-021-03887-4">VanInsberghe et al. (2021)</a>.'
 SUMMARY = "MNase generates ribosome-protected fragments in individual wells. One-pot end repair, 3′ and 5′ RNA-adapter ligation, reverse transcription and indexed PCR preserve a 10-nt UMI and a 10-nt cell index."
 CAVEAT = ("Supplementary Table 1 (MOESM3 XLSX) prints the RNA/DNA adapters, RT primer and the indexed PCR primer families; "
-          "the final construct below is assembled from those strings. Model correction (2026-10-17): earlier versions drew a "
+          "the final construct below is assembled from those strings. The inferred first PCR copy exposes the reverse primer site. Model correction (2026-10-17): earlier versions drew a "
           "TruSeq small-RNA RA5 Read 1 site, but the published 5′ RNA adapter and well-indexed forward primers carry the TruSeq "
           "Read 1 sequence. The sequencing primers themselves are not printed in Table 1: Read 1 and i5 are inferred to be the "
           "standard TruSeq primers, and the i7 read primer is inferred from the RPI 3′ region (the standard TruSeq index primer "
@@ -71,6 +72,53 @@ FINAL_LIBRARY = Construct([
         feature=feature("plate_i7", "sample_index", "whitelist", whitelist="published RPI primer set")),
     seg("P7 reverse complement", il.P7_RC, "p7"),
 ], name="scRibo-seq library")
+RNA_5P_DNA = OMV632_5P_FIXED.replace("U", "T")
+FORWARD_FOOTPRINT = max(n for n in range(1, len(RNA_5P_DNA) + 1)
+                        if FWD_CBC_001.endswith(RNA_5P_DNA[:n]))
+REVERSE_FOOTPRINT = max(n for n in range(1, len(OMV572_RT) + 1)
+                        if RPI01.endswith(OMV572_RT[-n:]))
+FORWARD_FAMILY = Construct([
+    seg("P5", il.P5, "p5"),
+    seg("well index", "N" * 10, "cbc", placeholder=True, feature=FINAL_LIBRARY.segments[1].feature),
+    seg("forward primer 5′ extension", FWD_CBC_001[len(il.P5) + 10:-FORWARD_FOOTPRINT], "r1"),
+    seg("forward primer footprint", FWD_CBC_001[-FORWARD_FOOTPRINT:], "r1"),
+], name="Table 1 well forward primer family")
+REVERSE_FAMILY = Construct([
+    seg("P7", il.P7, "p7"),
+    seg("plate index", "N" * 6, "cbc", placeholder=True, feature=FINAL_LIBRARY.segments[-2].feature),
+    seg("RPI 3′ arm", RPI01[len(il.P7) + 6:], "r2"),
+], name="Table 1 RPI reverse primer family")
+
+
+def rt_reference():
+    return Construct([
+        seg("RT primer-derived DNA", OMV572_RT, "r2"),
+        FINAL_LIBRARY.segments[4],
+        FINAL_LIBRARY.segments[3],
+        seg("adapter DNA outside initial footprint", revcomp(RNA_5P_DNA[FORWARD_FOOTPRINT:]), "r1"),
+        seg("adapter-derived forward binding site", revcomp(RNA_5P_DNA[:FORWARD_FOOTPRINT]), "r1"),
+    ], name="Representative single cDNA after copying the ligated footprint")
+
+
+def indexing_reference(native):
+    extension = PrimerExtension(
+        native, FORWARD_FAMILY, FORWARD_FOOTPRINT,
+        "The first indexing primer extends from the copied 5′ RNA adapter during the source PCR.")
+    copy = extension.product("Representative first well-primer copy")
+    duplex = Scene()
+    duplex.strand("native cDNA", list(native))
+    duplex.anneal("first well-primer copy", list(copy), to="native cDNA",
+                  pair=("forward primer footprint", "adapter-derived forward binding site"),
+                  unpaired=("P5", "forward primer 5′ extension",
+                            *(part.name for part in copy if part.placeholder)))
+    # Project onto the region paired to the native cDNA. Upstream forward
+    # primer additions are still overhanging at this point.
+    start = copy.span("forward primer footprint")[0]
+    core = Construct(dna_window(copy, start, len(copy), prefix="", whole_placeholders=True),
+                     name="Representative paired cDNA region within indexing PCR")
+    return extension, copy, duplex, core
+
+
 SEQ_PRIMERS = (
     sp.TRUSEQ["R1"],
     sp.custom("Index 1 (i7)", "small-RNA index primer (inferred from RPI 3′ region)", SMALL_RNA_I1,
@@ -198,23 +246,43 @@ def protocol_graph():
                 geometry=_five_prime_geometry())
     rt = graph.input("reverse_transcriptase", "Maxima H-minus reverse transcriptase",
                      MaterialKind.CATALYST)
-    cdna = graph.product("cdna", "footprint cDNA", MaterialKind.MOLECULAR)
+    native = rt_reference()
+    native_scene = Scene()
+    native_scene.strand("cDNA", list(native))
+    cdna = graph.product("cdna", "footprint cDNA", MaterialKind.MOLECULAR,
+                         state=native_scene, chemical_state=native, inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe from the pre-annealed RT primer",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((doubly, InputRole.TEMPLATE), (doubly, InputRole.SELF_PRIMER),
                  (rt, InputRole.CATALYST)), (cdna,))
     fwd = graph.input("well_forward_primer", "miRv6-PCR_F-cbc well-indexed forward primer family (P5–10-nt cell index–TruSeq Read 1 tail)",
-                      MaterialKind.OLIGO, source=SOURCE + " Supplementary Table 1")
+                      MaterialKind.OLIGO, state=FORWARD_FAMILY, source=SOURCE + " Supplementary Table 1")
     rev = graph.input("rpi_reverse_primer", "RPI plate-indexed reverse primer family (P7–6-nt index–3′-adapter complement)",
-                      MaterialKind.OLIGO, source=SOURCE + " Supplementary Table 1")
+                      MaterialKind.OLIGO, state=REVERSE_FAMILY, source=SOURCE + " Supplementary Table 1")
     pol = graph.input("pcr_polymerase", "Q5 Hot Start High-Fidelity 2× Master Mix (10 cycles)", MaterialKind.CATALYST)
+    first = graph.product("first_forward", "Well primer contribution to representative first copy",
+                          MaterialKind.OLIGO, state=FORWARD_FAMILY)
+    remaining = graph.product("remaining_forward", "Well primer remaining in the same PCR",
+                              MaterialKind.OLIGO, state=FORWARD_FAMILY)
+    graph.react("allocate_forward", "Account for forward primer contributions in the same PCR",
+                StepKind.SPLIT, ((fwd, InputRole.TEMPLATE),), (first, remaining))
+    extension, copy, duplex, core = indexing_reference(native)
+    paired = graph.product("indexed_copied_region", "Inferred paired region after the first well-primer copy",
+                           MaterialKind.MOLECULAR, state=duplex, chemical_state=copy, inferred=True)
+    graph.react("first_index_copy", "INFERRED — extend the well primer on footprint cDNA",
+                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), (first, InputRole.STRUCTURAL),
+                                     (pol, InputRole.CATALYST)), (paired,), geometry=extension)
     indexed = graph.product("indexed_library", "indexed scRibo-seq library",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("index_pcr", "PCR with well and plate indexing primers", StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+    graph.react("index_pcr", "INFERRED — amplify the paired region within the same indexing PCR", StepKind.PCR,
+                ((paired, InputRole.TEMPLATE), (remaining, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (indexed,),
-                geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="Each well and plate uses a different member of the published forward and RPI primer families; no single member is drawn."))
+                geometry=PCRGeometry.exact(
+                    core,
+                    PCRPrimer("well forward family", FORWARD_FAMILY.top(), FORWARD_FOOTPRINT),
+                    PCRPrimer("RPI reverse family", REVERSE_FAMILY.top(), REVERSE_FOOTPRINT),
+                    statement="The first well-primer copy exposes the RPI binding interval. "
+                              "The shown paired region excludes the previously installed forward overhang."))
     page = graph.input("page_selection", "175–185-bp PAGE selection", MaterialKind.SELECTION)
     selected = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                              state=FINAL_LIBRARY)
@@ -230,6 +298,7 @@ def protocol_graph():
         "translated_mrna", "mnase", "mnase_digest", "pnk", "end_repair", "adapter_3p",
         "rnl2", "ligate_3p", "rt_primer", "anneal_rt_primer", "adapter_5p", "rnl1", "ligate_5p",
         "reverse_transcriptase", "reverse_transcribe", "well_forward_primer",
-        "rpi_reverse_primer", "pcr_polymerase", "index_pcr", "page_selection",
+        "rpi_reverse_primer", "pcr_polymerase", "allocate_forward", "first_forward",
+        "remaining_forward", "first_index_copy", "indexed_copied_region", "index_pcr", "page_selection",
         "size_select", "library"), SOURCE)
     return graph.require_publishable()

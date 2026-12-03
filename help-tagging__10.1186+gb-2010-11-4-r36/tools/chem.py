@@ -69,6 +69,21 @@ def adapter(g,name):
         inv=source_oligo(n);xs.append(g.input(n,'PublishedTableS9 '+n+' actualDNA/end/modification inventory',K.OLIGO,state=inv.scene(n),chemical_state=inv))
     a=g.product(name+'_adapter','Sourcecustom'+name.upper()+'two-oligoadapterinventory;annealingprogramme/fullmoleculargeometryunassembled',K.ADAPTER);cond=g.input(name+'_assembly','Sourceadapterduplexpreparation; exacttemperatureprogrammeunreviewed',K.CONDITION);g.react(name+'_assemble','Sourcecustomtwo-oligoadapterpreparation',S.HYBRIDIZATION,((xs[0],R.TEMPLATE),(xs[1],R.STRUCTURAL),(cond,R.CONDITION)),(a,));return a
 
+def first_cdna_reference(*, show_pe=False):
+    """Regional cDNA expected from the transcribed AE–insert–AS class."""
+    if not AE1.endswith(PE):
+        raise ValueError('The PE site must lie downstream of the AE promoter')
+    sc = Scene()
+    sc.strand('cDNA', [
+        Segment('AS-side RT region', '[AS-side RT region]', placeholder=True, inferred=True),
+        Segment('copied genomic tag', '[genomic tag copy]', placeholder=True),
+        Segment('PE template interval', revcomp(PE), inferred=True),
+    ], label='INFERRED AE–insert–AS first-strand cDNA')
+    if show_pe:
+        sc.anneal('PE', [Segment('PE', PE)], to='cDNA',
+                  pair=('PE', 'PE template interval'), label='Table S9 PE primer')
+    return sc
+
 def graph_for_channel(channel='hpaii'):
     if channel not in {'hpaii','mspi'}:raise ValueError('SourceindependentHpaIIorMspIchannelrequired')
     g=ProtocolGraph('HELP-tagging — '+channel+'sourcechannel',authority=SOURCE,representation='published_instance')
@@ -85,8 +100,8 @@ def graph_for_channel(channel='hpaii'):
     x=cleanup(g,'minelute',y,'SourceMinElutePCRpurification')
     x=op(g,'ivt',x,'SourceAmbionMEGAshortscriptT7IVT',S.TRANSCRIPTION,reagent='SourceMEGAshortscriptT7RNApolymerase/NTPmixture;start/terminationgeometryunassembled',catalyst=True,product='SelectedAE-promoter-derivedNEWRNAplusoriginalnative/copiedDNA,untranscribedAS-ASclasses/reagents;selectionnotphysicalinstantdiscard')
     x=cleanup(g,'rneasy',x,'SourceRNeasyRNAcleanup;exactDNA/RNA/remnantpartitionunassembled')
-    primer=g.input('rt_primer','SourceSuperScriptIIIRTprimer;exactassignmentunreviewed,TableS9doesnotbyitselfestablishlanding',K.OLIGO);cat=g.input('ssiii','SourceSuperScriptIIIkit',K.CATALYST);y=g.product('cdna','SourcefirststrandDNAcopiesplusoriginalIVTRNA/nativeDNAcarryover/unextendedprimer/reagents;noinventedRNAhydrolysis',K.MOLECULAR);g.react('rt','SourceSuperScriptIIIfirststrandRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST)),(y,))
-    ps=g.input('primer_ps','SourceTableS9PSPCRprimer',K.OLIGO,state=source_oligo('ps').scene('ps'));pe=g.input('primer_pe','SourceTableS9PEPCRprimer',K.OLIGO,state=source_oligo('pe').scene('pe'));cat=g.input('pcr_enzyme','SourcePCRcatalyticcomponentidentityunreviewed',K.CATALYST);z=g.product('pcr_product','NewDNAcopiesplusoriginalcDNA/RNA/DNAcarryover/freeprimers and reactionremnants',K.MOLECULAR);g.react('pcr','Source96C2min,18cycles96C15s/72C15s,72C5min',S.PCR,((y,R.TEMPLATE),(ps,R.STRUCTURAL),(pe,R.STRUCTURAL),(cat,R.CATALYST)),(z,),geometry=PCRGeometry.unavailable(scene('SourcefullAE/insert/AS/RNA/RT/PCRbackbonegeometryunassembled'),reason='ExactoligoinventorydoesnotassignwholeoperationalRT/PCRgeometry.'))
+    primer=g.input('rt_primer','SourceSuperScriptIIIRTprimer;exactassignmentunreviewed,TableS9doesnotbyitselfestablishlanding',K.OLIGO);cat=g.input('ssiii','SourceSuperScriptIIIkit',K.CATALYST);y=g.product('cdna','First-strand cDNA plus original IVT RNA and reaction companions',K.MOLECULAR,state=first_cdna_reference());g.react('rt','SourceSuperScriptIIIfirststrandRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST)),(y,))
+    ps=g.input('primer_ps','SourceTableS9PSPCRprimer',K.OLIGO,state=source_oligo('ps').scene('ps'));pe=g.input('primer_pe','SourceTableS9PEPCRprimer',K.OLIGO,state=source_oligo('pe').scene('pe'));cat=g.input('pcr_enzyme','SourcePCRcatalyticcomponentidentityunreviewed',K.CATALYST);z=g.product('pcr_product','NewDNAcopiesplusoriginalcDNA/RNA/DNAcarryover/freeprimers and reactionremnants',K.MOLECULAR);g.react('pcr','Source96C2min,18cycles96C15s/72C15s,72C5min',S.PCR,((y,R.TEMPLATE),(ps,R.STRUCTURAL),(pe,R.STRUCTURAL),(cat,R.CATALYST)),(z,),geometry=PCRGeometry.unavailable(first_cdna_reference(show_pe=True), reason='The printed PE primer matches the copied AE interval of the representative cDNA. AS-side RT initiation, the opposite PCR contact, and complete amplicon remain open.'))
     x=cleanup(g,'qiaquick',z,'SourceQIAquickPCRcleanup')
     lib=g.product('library','SourceHELP-taggingDNAsequencinglibrary;wholegeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinallibrary',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedResultsGenomeAnalyzer36bpSE. TableS9PSeqexactinventoryknown,butbinding/readgeometryunassembled. EcoP15Iflankingtags27ntsourceexpectation,notinferredfixedgenomiccoordinates;HpaII/MspIcountnormalizationandtagfilteringcomputational. NoUMI/indexassignmentorperfectIVTselectionassumed.'))

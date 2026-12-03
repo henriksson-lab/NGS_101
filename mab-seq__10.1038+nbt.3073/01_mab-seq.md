@@ -62,3 +62,22 @@ Mandatory bundle scrapers ran in the read-only preflight. The explicit source in
 was updated with literal curator-selected targets, not graph enumeration. Source and
 material-fate checks were added. This is not a full linked-source audit or acceptance
 of any missing-information claim. Earlier capped-review statements remain historical.
+
+
+## Candidate primer geometry for genome-scale MAB-seq
+
+The accepted manuscript's “Library generation for genome-scale MAB-seq/BS-seq”
+section names NEBNext Multiplex Oligos Index Primers Set 1 and prints the two custom
+methylated adapter orders. The [NEB E7335 manual v8.0_6/24](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5),
+p. 5, prints the universal primer and candidate Index 1 member, each with a
+terminal phosphorothioate bond. The candidate physical index is CGTGAT,
+read as ATCACG. Wu et al. do not identify their sample's index word or kit revision.
+
+A representative native adapter-bearing strand supports a 32-base reverse
+primer footprint across the printed 31-base reverse adapter and an inferred
+junction dA. The universal primer binds a 33-base footprint on the first daughter
+copy of the forward adapter. The modeled preamplification uses these two early
+copies within the same five-cycle operation. The later scaled-up PCR uses the
+candidate indexed duplex after the separately tracked qPCR allocation. Genomic
+bases, bisulfite states at specific positions and actual library proportions remain
+unassigned.

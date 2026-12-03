@@ -46,6 +46,20 @@
         "Directlylinkedunreadsourceoriginals/vendorprotocols andunassembledmolecularproducts"
       ],
       "oligo_scraper": "Mandatorywholebundlescraper51hits/3representations. ActualSI1FigS1a wholeA5P/body and partialBstem/3end visuallyread; no completeTable4/bodyverificationclaimed."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-540",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published Methods 204 and 208, direct RNA production versus IVT template preparation",
+      "oligo_scraper": "Defining bundle searched and source Methods checked directly.",
+      "findings": "Removed the unused generic PCR fallback and verified the modeled direct RNA production graph has no PCR.",
+      "deferred": [
+        "Historical RNA004 motor adapter and full physical end states"
+      ],
+      "scope": "Selected production route only",
+      "verification": "13 checks and source schema passed"
     }
   ],
   "linked_information": {
