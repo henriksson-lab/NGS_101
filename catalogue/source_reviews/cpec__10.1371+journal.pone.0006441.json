@@ -15,7 +15,7 @@
       "locator": "https://doi.org/10.1371/journal.pone.0006441.s001; external journal.pone.0006441_supp_pone.0006441.s001.doc",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Available original, sequence maps and fragment preparation deferred in this topology-only pass."
+      "reason": "Inspected reporter fragment/primer assignments and both bold overlap intervals in the pSOS-LacZhis6 reference; full preparation and other branches are deferred."
     }
   ],
   "bounded_checks": [
@@ -24,7 +24,7 @@
       "reviewer": "primary-curator",
       "date": "2026-10-22",
       "scope": "Generic topology only; not full source or absence review",
-      "locations": "published Results Single gene cloning using CPEC and Figure1A caption text36\u201349",
+      "locations": "published Results Single gene cloning using CPEC and Figure1A caption text36–49",
       "findings": "Generic single-insert CPEC extension, unsealed circular duplex and host-recovery boundary. Prepared fragments and unknown maps; extended branches deferred.",
       "documents": 2,
       "oligo_scraper": "Run on external source bundle; sequences not adopted in this generic model.",
@@ -32,11 +32,24 @@
         "Full original methods/figures and exact sequence maps",
         "Complete linked-source inventory and independent review"
       ]
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published PLOS JATS Figure 1A caption, Results “Single gene cloning using CPEC,” and Methods “Single gene cloning,” lines 36–49 and around 118; Methods S1 preparation and fragment/primer lists, reporter construct record lines 53–56.",
+      "findings": "Verified both source-marked reporter overlap intervals. The second interval excludes three flanking bases from the reverse primer. The pUC19stop and LacZhis6 reaction inputs display the two exact intervals in the corresponding orientations with symbolic interiors, and the recovered reference stores each once.",
+      "deferred": [
+        "Full fragment-preparation details and complete construct map; intracellular repair and selection are outside this molecular display."
+      ],
+      "scope": "Prepared-fragment lacZα reporter example only.",
+      "verification": "Mandatory primer scraper, local suite, visible sequence gate, pairing lint and source-review schema check."
     }
   ],
   "missing_claims": [],
   "linked_information": {
     "result": "enumerated",
-    "reason": "Methods S1 is named and available but deferred; remaining linked predecessors unreviewed."
+    "reason": "Methods S1 reporter intervals and fragment assignments are reviewed. Full upstream preparation and other branches are deferred."
   }
 }

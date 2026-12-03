@@ -1,12 +1,4 @@
-"""Source-owned REPLI-g Single Cell graph: 2012 handbook MDA plus an unresolved library boundary.
-
-Only the October 2012 QIAGEN REPLI-g Single Cell Handbook is on disk and identified.
-The cited named-kit library protocol (QIAGEN RG35, August 2014) and the Illumina
-Nextera DNA Sample Preparation Guide 15027987 Rev B (October 2012) it cites are not
-available; the November 2018 RG35 names the REPLI-g Advanced DNA Single Cell kit and
-is not substituted. No canonical Nextera arms, index widths, dual indexing, read
-lengths or adapter ends are supplied: the downstream library is a role-only boundary.
-"""
+"""REPLI-g Single Cell MDA and the historical RG35 Nextera library route."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,54 +6,42 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
+import illumina as il
+import nextera as nx
 import seqprimers as sp
-from chemdraw import Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K, Terminal)
 
 HANDBOOK = ("QIAGEN REPLI-g Single Cell Handbook, October 2012 (supplier mirror, md5 6411c5e2): "
             "Introduction/Principle pp. 6–7 (text lines 224–315); Protocol: Amplification of "
             "Genomic DNA from Single Cells pp. 12–14 (lines 477–655)")
-AUTHORITY = HANDBOOK
-UNAVAILABLE_LIBRARY = (
-    "The 2012 handbook (step 13, p. 14) states only that amplified DNA can be used for "
-    "next-generation sequencing. The cited named-kit library route, QIAGEN RG35 Nextera "
-    "protocol (August 2014), and its cited Illumina Nextera DNA Sample Preparation Guide "
-    "15027987 Rev B (October 2012) are unavailable; the November 2018 RG35 (recorded in the "
-    "source manifest, not inspected, as naming the REPLI-g Advanced DNA Single Cell kit) "
-    "is not a revision substitute. Tagmentation "
-    "adapters, PCR primers, index scheme/widths, adapter ends, cleanup and input amount "
-    "are therefore unassigned.")
-SEQUENCING_ENDING = ("Sequencing of a library prepared from the amplified DNA; platform, "
-                     "primer sites, index scheme and read lengths unassigned because the "
-                     "cited library-preparation originals are unavailable.")
-
-TITLE = "REPLI-g Single Cell — phi29 MDA; downstream library route unresolved"
+RG35 = ('QIAGEN <a href="https://www.qiagen.com/en-US/resources/download/Protocols/rg35-nextera-ngs-library-preparation-from-dna-cdna-amplified-with-repli-g-kits">'
+        'RG35, August 2014</a>, pp. 1–4 (REPLI-g Single Cell cats. 150343/150345).')
+NEXTERA_GUIDE = ('Illumina <a href="https://www.readkong.com/page/sample-preparation-guide-7498924">'
+                 'Nextera DNA Sample Preparation Guide</a>, 15027987 Rev B, October 2012.')
+NEXTERA_SEQUENCES = ('Illumina <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
+                     'Nextera transposase-adapter and PCR-primer sequences</a>.')
+TITLE = "REPLI-g Single Cell — phi29 MDA and Nextera library preparation"
 NOTES = "01_repli-g-single-cell.html"
 SOURCE = ('QIAGEN <a href="https://www.ys-bio.cn/app/wp-content/uploads/2021/12/'
           'EN-REPLI-g-Single-Cell-Handbook.pdf">REPLI-g Single Cell Handbook '
-          '(October 2012; supplier mirror)</a>, pp. 6–7 and 12–14. The cited downstream '
-          'QIAGEN RG35 Nextera protocol (August 2014) and Illumina Nextera DNA Sample '
-          'Preparation Guide 15027987 Rev B (October 2012) were not available.')
-SUMMARY = ("A single cell in 4 µl PBS is lysed and its DNA denatured with 3 µl Buffer D2 "
-           "(Buffer DLB + DTT) for 10 min at 65 °C, then 3 µl Stop Solution neutralizes the "
-           "denaturation. A 40 µl master mix (H2O sc, REPLI-g sc Reaction Buffer, REPLI-g sc "
-           "DNA Polymerase) drives phi29 multiple-displacement amplification with "
-           "exonuclease-resistant primers for 8 h at 30 °C, stopped at 65 °C for 3 min. An "
-           "aliquot of the amplified DNA enters a sequencing-library preparation whose "
-           "cited original is unavailable, so that stage is shown as an unresolved boundary.")
-CAVEAT = ("The 2012 handbook does not print primer bases, length, protection positions or "
-          "which kit component carries the primers, and does not call Buffer D2 alkaline. "
-          "It reports primer-dimer DNA in no-template controls, shown as a discarded "
-          "parallel control. The downstream library stage is an explicit unresolved "
-          "boundary: " + UNAVAILABLE_LIBRARY + " No canonical Nextera sequence, adapter "
-          "geometry or read plan is substituted. MDA yields a branched population; it is "
-          "not drawn as one linear molecule.")
-FINAL_LIBRARY = None
+          '(October 2012; supplier mirror)</a>, pp. 6–7 and 12–14. ' +
+          RG35 + " " + NEXTERA_GUIDE + " " + NEXTERA_SEQUENCES)
+AUTHORITY = HANDBOOK + "; " + RG35 + " " + NEXTERA_GUIDE + " " + NEXTERA_SEQUENCES
+SUMMARY = ("Phi29 multiple-displacement amplification makes branched copies of the single-cell genome. "
+           "An aliquot of 50 ng of the amplified DNA enters the historical RG35 Nextera workflow, "
+           "which installs tagmentation handles, then adds i5/i7 indexes and the flow-cell ends by PCR.")
+CAVEAT = ("The MDA primer bases, length, protection positions and carrying component remain unassigned. "
+          "The Nextera workflow draws one fragment with unlike adapter ends. "
+          "The initial PCR-program extension is shown as gap fill by inference. "
+          "The sample's index choices and read lengths are unassigned.")
+SEQUENCING_ENDING = ("RG35 directs the completed library to MiSeq. The original does not choose "
+                     "a read length, run mode or specific N5XX/N7XX index pair.")
+FINAL_CAPTION = "Representative P5-to-P7 Nextera library with two 8-base index regions."
 SEQ_PRIMERS = ()
-READ_SPECS = (sp.read_spec("Sequencing output", None,
-                           "Genomic DNA from the MDA product; read/index acquisition "
-                           "unassigned (cited library originals unavailable)", "include"),)
+READ_SPECS = (sp.read_spec("Sequencing output", None, "Genomic DNA from the MDA product", "include"),)
 
 
 def role(name: str) -> Segment:
@@ -92,14 +72,55 @@ def state(stage: str) -> Scene:
     elif stage == "dimer_seed":
         sc.strand("dimer", [role("intermolecular primer pairing; bases unassigned")],
                   label="primer-dimer seed in no-template control")
-    elif stage == "library":
-        sc.strand("library", [role("sequencing library from MDA DNA; adapters, ends, indexes unassigned")],
-                  label="native library population; cited library originals unavailable")
-        sc.strand("carried", [role("possible carried MDA DNA, primers and library reagents; recovery unassigned")],
-                  label="independent possible carried populations")
     else:
         raise ValueError(stage)
     return sc
+
+
+INSERT = Segment("representative MDA-derived insert", "X" * 48, placeholder=True)
+LEFT_TAG = Segment("Nextera S5 and mosaic end", nx.ADAPTOR_S5, "s5")
+RIGHT_TAG = Segment("Nextera S7 and mosaic end", nx.ADAPTOR_S7, "s7")
+GAP_FILLED = Construct((LEFT_TAG, INSERT,
+                        Segment("copied S7 and mosaic end", nx.ME_RC + nx.S7_RC, "s7")),
+                       name="gap-filled S5/S7 fragment")
+INDEX_NT = 8  # Nextera DNA 15027987 Rev B, p. 39.
+I5 = Segment("selected i5 index", "N" * INDEX_NT, "cbc", placeholder=True,
+             feature=feature("replig_i5", "sample_index", "unknown"))
+I7 = Segment("selected i7 index", "N" * INDEX_NT, "cbc", placeholder=True,
+             feature=feature("replig_i7", "sample_index", "unknown"))
+FINAL_LIBRARY = Construct((Segment("P5", il.P5, "p5"), I5, *GAP_FILLED,
+                           I7, Segment("P7 complement", il.P7_RC, "p7")),
+                          name="RG35 Nextera indexed library")
+PCR_FORWARD = PCRPrimer("N5XX index primer", nx.n5xx_primer(I5.top), anneal_nt=len(nx.S5))
+PCR_REVERSE = PCRPrimer("N7XX index primer", nx.n7xx_primer(I7.top), anneal_nt=len(nx.S7))
+
+
+def _gapped_fragment():
+    # Draw the covalent product. The staggered target segment on either
+    # strand is across from a gap on the opposite strand.
+    left_stagger = Segment("left staggered target", "X" * nx.TAGMENTATION_GAP, placeholder=True)
+    right_stagger = Segment("right staggered target", "X" * nx.TAGMENTATION_GAP, placeholder=True)
+    core = Segment("shared genomic duplex", "X" * (len(INSERT) - 2 * nx.TAGMENTATION_GAP),
+                   placeholder=True)
+    bottom_core = complement_segments((core,))[0]
+    scene = Scene()
+    scene.strand("S5 side", (LEFT_TAG, left_stagger, core))
+    scene.anneal("S7 side", (RIGHT_TAG, right_stagger, bottom_core), to="S5 side",
+                 pair=(bottom_core.name, core.name))
+    scene.note("S5 side", "Covalently tagged ends before filling the staggered target gaps.")
+    return scene
+
+
+def _cleanup(graph, key, template, selection_label, title, *, kind=M.MOLECULAR):
+    selection = graph.input(key + "_reagent", selection_label, M.SELECTION)
+    kept = graph.product("library" if kind is M.LIBRARY else key + "_eluate",
+                         title, kind, state=template.state)
+    waste = graph.product(key + "_waste", "nonretained fractions", M.WASTE)
+    graph.react(key, title, K.CLEANUP,
+                ((template, I.TEMPLATE), (selection, I.SELECTION)), (kept, waste),
+                source=RG35, changes_molecule=False)
+    graph.discard(waste, "Removed with cleanup flow-through, supernatant and washes.")
+    return kept
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -140,13 +161,12 @@ def protocol_graph() -> ProtocolGraph:
     g.react("inactivate", "Inactivate REPLI-g sc DNA Polymerase (65 °C, 3 min)",
             K.THERMAL_TREATMENT, ((amplified, I.TEMPLATE), (heat, I.CONDITION)), (inactivated,),
             changes_molecule=False)
-    aliquot = g.product("library_input", "aliquot of amplified DNA diluted in water or TE; "
-                        "amount per unavailable library protocol", M.MOLECULAR,
+    aliquot = g.product("library_input", "50 ng amplified dsDNA in 20 µl water (RG35 step 3)",
+                        M.MOLECULAR,
                         state=state("aliquot"))
     stored = g.product("stored_dna", "amplified DNA not used directly, stored at 4 °C "
                        "short-term or –20 °C long-term (step 11)", M.MOLECULAR, state=state("stored"))
-    g.react("allocate", "Store amplified DNA not used directly; dilute the amount required "
-            "downstream in water or TE (steps 11–12)", K.SPLIT, ((inactivated, I.TEMPLATE),), (aliquot, stored),
+    g.react("allocate", "Store amplified DNA not used directly; dilute the RG35 aliquot in water", K.SPLIT, ((inactivated, I.TEMPLATE),), (aliquot, stored),
             changes_molecule=False)
     g.mark_terminal(Terminal(stored.id, Disposition.STORED,
                              "Physically separate portion not used directly (step 11); later use unassigned."))
@@ -165,26 +185,52 @@ def protocol_graph() -> ProtocolGraph:
              (phi29, I.CATALYST)), (dimer,))
     g.discard(dimer, "Parallel negative-control artifact; not sampled for the sample library.")
 
-    library_prep = g.input("library_preparation", "sequencing-library preparation; cited "
-                           "route QIAGEN RG35 (August 2014) unavailable, reagents unassigned",
-                           M.CONDITION)
-    library = g.product("library", "sequencing library from MDA DNA; native ends unassigned",
-                        M.LIBRARY, state=state("library"))
-    g.react("library_preparation_boundary", "UNRESOLVED — prepare a sequencing library from "
-            "the amplified-DNA aliquot", K.MAGIC,
-            ((aliquot, I.TEMPLATE), (library_prep, I.CONDITION)), (library,),
-            reason=UNAVAILABLE_LIBRARY)
-    g.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING))
-    g.declare_reviewed_scope((
-        "cell", "buffer_d2", "lyse_denature", "denatured_dna", "stop_solution", "neutralize",
-        "neutralized_dna", "mda_primers", "reaction_buffer", "phi29", "mda", "mda_product",
-        "heat_inactivation", "inactivate", "mda_inactivated", "allocate", "library_input",
-        "stored_dna", "no_template_control", "control_primer_pair", "primer_dimer_seed",
-        "control_primer_dimer", "primer_dimer_dna", "library_preparation",
-        "library_preparation_boundary", "library"), AUTHORITY)
+    adapters = g.input("loaded_adapters", "Nextera transposase adapters S5/ME and S7/ME",
+                       M.ADAPTER, source=NEXTERA_SEQUENCES)
+    tn5 = g.input("tde1", "5 µl TDE1 tagmentation enzyme", M.CATALYST)
+    td = g.input("td", "25 µl TD tagmentation buffer", M.CONDITION)
+    tagged = g.product("tagged", "tagmented MDA fragments with Nextera handles",
+                       M.MOLECULAR, state=_gapped_fragment())
+    g.react("tagment", "Tagment 50 ng amplified dsDNA at 55 °C for 5 min",
+            K.TAGMENTATION, ((aliquot, I.TEMPLATE), (adapters, I.STRUCTURAL),
+                             (tn5, I.CATALYST), (td, I.CONDITION)),
+            (tagged,), source=RG35 + " " + NEXTERA_GUIDE)
+    purified = _cleanup(g, "minelute", tagged, "MinElute PCR Purification Kit",
+                        "Purify tagmented fragments with MinElute; elute in 25 µl")
+    pcr_mix = g.input("npm", "Nextera PCR Master Mix (NPM)", M.CATALYST)
+    cocktail = g.input("ppc", "Nextera PCR Primer Cocktail (PPC); exact composition unassigned",
+                       M.OLIGO)
+    forward = g.input("n5xx", "N5XX i5 index-primer family", M.OLIGO, source=NEXTERA_SEQUENCES)
+    reverse = g.input("n7xx", "N7XX i7 index-primer family", M.OLIGO, source=NEXTERA_SEQUENCES)
+    filled = g.product("filled", "gap-filled tagmented fragments", M.MOLECULAR,
+                       state=GAP_FILLED, inferred=True)
+    g.react("gap_fill", "INFERRED — fill the staggered gaps during the initial 72 °C, 3 min extension",
+            K.EXTENSION, ((purified, I.TEMPLATE), (pcr_mix, I.CATALYST)), (filled,),
+            source=NEXTERA_GUIDE)
+    indexed = g.product("indexed", "dual-indexed Nextera library molecules", M.MOLECULAR,
+                        state=FINAL_LIBRARY)
+    g.react("index_pcr", "Amplify for five cycles with N5XX and N7XX primers",
+            K.PCR, ((filled, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL),
+                    (cocktail, I.STRUCTURAL), (pcr_mix, I.CATALYST)),
+            (indexed,), source=RG35 + " " + NEXTERA_GUIDE,
+            geometry=PCRGeometry.exact(
+                GAP_FILLED, PCR_FORWARD, PCR_REVERSE,
+                statement="Both known 3′ primer arms bind inward on the gap-filled fragment. "
+                          "The index members are unspecified."))
+    library = _cleanup(g, "ampure", indexed, "AMPure XP beads",
+                       "Purify indexed library with AMPure XP", kind=M.LIBRARY)
+    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
+                                       limitation=SEQUENCING_ENDING))
+    g.declare_reviewed_scope(tuple(g.materials) + tuple(g.steps), AUTHORITY)
     return g.require_publishable()
 
 
 def oligos():
-    """No kit oligo sequence is printed in the identified on-disk original."""
-    return ()
+    return (
+        oligo("Transferred Nextera arm, S5/ME", (LEFT_TAG,)),
+        oligo("Transferred Nextera arm, S7/ME", (RIGHT_TAG,)),
+        oligo("N5XX primer family", (Segment("P5", il.P5, "p5"), I5,
+                                     Segment("S5 arm", nx.S5, "s5"))),
+        oligo("N7XX primer family", (Segment("P7", il.P7, "p7"), I7,
+                                     Segment("S7 arm", nx.S7, "s7"))),
+    )

@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from chemdraw import Construct, Workflow
 from protocol_model import molecule, role
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from accuracy_protocols import _workflow
 
 # Picher 2016: principal primase products and purified-DNA WGA Methods.
@@ -79,7 +79,7 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     heat = graph.input("inactivation_condition", "65 °C for 10 min", MaterialKind.CONDITION)
     product = graph.product(
         "inactivated_wga", "TruePrime-amplified genomic DNA after phi29 inactivation",
-        MaterialKind.MOLECULAR, state=amplified.state)
+        MaterialKind.QC, state=amplified.state)
     graph.react("inactivate", "Inactivate phi29 at 65 °C for 10 min",
                 StepKind.THERMAL_TREATMENT,
                 ((amplified, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
@@ -100,12 +100,11 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 source=supp)
     graph.sequence(library, SequencingPlan(
         limitation=("Ion Torrent reads used to show >95% human-assigned reads; read layout and length are not "
-                    "reported. The 6 h amplification differs from the 3 h Fig. 4 Methods reaction drawn above.")))
+                    "reported.")))
     return library
 
 
 def protocol_graph() -> ProtocolGraph:
-    final = FINAL_LIBRARY
     authority = SOURCE
     graph = ProtocolGraph("TruePrime — primase-driven whole-genome amplification",
                           authority=authority)
@@ -121,9 +120,26 @@ def protocol_graph() -> ProtocolGraph:
                 ((dna, InputRole.TEMPLATE), (denaturation, InputRole.CONDITION)), (single,),
                 source=authority + " Methods, Whole genome amplification")
     amplified = add_amplification(graph, single, authority=authority, duration="3 h")
-    add_reported_sequencing(graph, amplified, authority=authority)
+    graph.mark_terminal(Terminal(
+        amplified.id, Disposition.QC,
+        "The Figure 4 WGA products were assessed by PicoGreen or gel analysis. Their remaining physical fate is unassigned."))
+    supp = authority + " Supplementary Fig. 2 legend"
+    ion_input = graph.input(
+        "ion_input_dna", "1 ng, 1 pg or 1 fg purified Promega genomic DNA",
+        MaterialKind.BIOLOGICAL, source=supp,
+        state=molecule("Supplementary Figure 2 input DNA", (role("purified human genomic DNA"),)),
+        primary=True)
+    ion_wga = graph.product("ion_wga", "6 h TruePrime purified-DNA product",
+                            MaterialKind.MOLECULAR, state=amplified.state, source=supp)
+    graph.react("ion_amplify", "Amplify purified genomic DNA with TruePrime for 6 h",
+                StepKind.EXTENSION,
+                ((ion_input, InputRole.TEMPLATE),
+                 (graph.materials["tth_primpol"], InputRole.CATALYST),
+                 (graph.materials["phi29"], InputRole.CATALYST)),
+                (ion_wga,), source=supp)
+    add_reported_sequencing(graph, ion_wga, authority=authority)
     graph.declare_reviewed_scope([
         "genomic_dna", "denaturation_condition", "denature", "tth_primpol", "prime",
         "phi29", "amplify", "inactivation_condition", "inactivate",
-        "library_prep", "sequencing_library"], authority)
+        "ion_input_dna", "ion_amplify", "library_prep", "sequencing_library"], authority)
     return graph.require_publishable()

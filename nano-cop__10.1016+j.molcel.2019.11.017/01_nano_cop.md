@@ -73,3 +73,6 @@ provides oligo orders for its SQK-RNA002 C10 preparation in Materials and
 Box 4. The selected 2020 poly(I) example still needs Table S4 to establish
 which exact custom adapter was used. The later orders are a separate
 source-qualified follow-up.
+
+
+The poly(I) reaction workflow now shows the source-described C10 recognition tract in the adapter preparation and retained complex. The tract is drawn independently from the attached RNA region. The complete oligo, its flanks and the exact occupied junction still depend on Table S4.

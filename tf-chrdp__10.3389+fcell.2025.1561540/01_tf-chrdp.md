@@ -50,3 +50,8 @@ unassembled and visibly qualified; page publication does not establish those cla
 🟡 The drawings are explicit molecule classes, not fabricated sequence-bearing substrates or simulations. Crosslinked DNA/RNA are associated through the captured protein complex, not covalently ligated into a sequencing chimera. Random hexamers are primers, not UMIs. RNA first-strand and second-strand synthesis precede DNA tagmentation. Chromatin DNA and RNA-derived cDNA remain separate labelled branches; no physical library pooling is invented. Exact Tn5 transfer/gap geometry, whole index/adapter orders, crosslink atoms, primer occupancy and residual species remain unresolved. The process graph's completeness and source-review status are unchanged.
 
 The historical source test Tn5 amount is not assigned as an optimized production dose. Two-stage bead selection retains the first supernatant then the second bead-bound fraction. Figure1's molecular order is explained in the page rather than replaced by the graph of inventory components and controls, which stays available in details.
+
+
+## Representative TD202 indexing product
+
+The defining equipment list names Vazyme TD202, and Methods 3.13 and 3.18 use Index one and Index two for the DNA and RNA-derived routes. The [manufacturer’s TD202 v5.1 guide](https://cellagentech.com/content/product_files/Vazyme/TD202_TruePrep_Index_Kit_V2.pdf#page=1) gives N501 as `TAGATCGC`. The two PCR views show that interval as an inferred representative i5 member, with its complementary strand computed. The exact study revision, selected index pairs, full primer bodies and their footprints remain open.

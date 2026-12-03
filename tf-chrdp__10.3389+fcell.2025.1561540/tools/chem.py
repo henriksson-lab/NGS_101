@@ -7,9 +7,15 @@ from chemdraw import (Scene,Segment,feature,complement_segments,MolecularState,
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SequencingPlan
 from pcr import PCRGeometry
-AUTHORITY='Published2025PMC11925928 main/reagents/Methods265–479/Results497–503 andactualFigure1PDFp9. ONEoriginal; no vendor/predecessor/wholekitoligo authority imported. HCT116/5FU/p53 selectedreference route.'
+AUTHORITY='Published2025PMC11925928 main/reagents/Methods265–479/Results497–503 andactualFigure1PDFp9. Vazyme TD202 v5.1 supplies the representative N501 sequence only. HCT116/5FU/p53 selectedreference route.'
 
 PAGE_FILE = 'tf-chrdp.html'
+TD202_N501 = 'TAGATCGC'
+TD202_N501_FEATURE = feature(
+    'tfchrdp.n501_example', 'sample_index', 'fixed',
+    note='Example N501 i5 region from Vazyme TD202 v5.1; no sample assignment',
+)
+
 
 # Curator-reviewed inventory of this source's actual inputs and operations.
 # These fixed source groups do not enumerate graph nodes at runtime. Repetition
@@ -83,8 +89,8 @@ class T:
     def __init__(self,g,x):self.g=g;self.x=x
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return self.g.input(key,label,kind,**kw),role
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,ports=(),kind=S.MAGIC,geometry=None):
-        y=self.g.product(key+'_product','Actual '+label+' mixture; wholeoccupiedmolecules/recoveryunassembled',K.MOLECULAR);kw={}
+    def op(self,key,label,ports=(),kind=S.MAGIC,geometry=None,state=None):
+        y=self.g.product(key+'_product','Actual '+label+' mixture; wholeoccupiedmolecules/recoveryunassembled',K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Source-localpositiveoperation; completeoccupiedsubstrates/products/formulations/individualmolecularfatesunassembled, notabsence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -144,7 +150,7 @@ def tagment(t,key,testing=False):
     ps=[]
     for number,role in [('one','i7'),('two','i5')]:
         sc=Scene();sc.strand('primer',[Segment('SourceIndex'+number,'[whole indexed primer unassembled]',placeholder=True,feature=feature('tfchrdp.sample.'+role,'sample_index','unknown',note='Source TruePrepV2Index'+number+' '+role+'; selectedvalue/width/wholeorderunassembled'))]);ps.append(t.stock(key+'_index_'+number,'Actual1ulIndex'+number+' '+role+' referenceprimerstock; wholeordersunassembled',K.OLIGO,R.STRUCTURAL,state=sc))
-    t.op(key+'_pcr','72C3min/98C30s/eightx98C15s60C30s72C3min/72C5min',ports=tuple(ps)+master,kind=S.PCR,geometry=PCRGeometry.unavailable(unknown_scene('Whole taggedDNA/cDNAunassembled'),reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
+    t.op(key+'_pcr','72C3min/98C30s/eightx98C15s60C30s72C3min/72C5min',ports=tuple(ps)+master,kind=S.PCR,state=molecular_class('indexed', substrate='RNA-derived cDNA interval' if key.startswith('rna') else 'chromatin DNA interval'),geometry=PCRGeometry.unavailable(unknown_scene('Whole taggedDNA/cDNAunassembled'),reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
     if testing:
         t.clean(key+'_test_clean','Source1xAMPureaftertestingPCR')
         t.take(key+'_test_analysis','ActualQubit/QseptestingQC; source250–600bp/>30ngsuitabilitycriteria, not imposed yield','UntransferredTn5teststockafteranalysis',qc=True);t.g.mark_terminal(Terminal(t.x.id,Disposition.UNRESOLVED,'Remaininganalyticalteststock, notsequenced'));return
@@ -201,13 +207,19 @@ def molecular_class(kind,*,substrate='chromatin DNA interval'):
             parts=[role('Tn5-derived end; exact transferred body unassembled',inferred=True),body,
                    role('opposite adapter end; gap and strand geometry unassembled',inferred=True)]
         if kind=='indexed':
-            parts=[role('index-PCR extension; whole primer unassembled',inferred=True)]+parts+[
+            parts=[role('outer i5 flank; unassigned',inferred=True),
+                   Segment('example N501 i5 region',TD202_N501,inferred=True,feature=TD202_N501_FEATURE)]+parts+[
                 role('opposite indexed extension; whole primer unassembled',inferred=True)]
         bottom=complement_segments(parts)
         sc.strand('top',parts,label='INFERRED DNA class')
         if kind!='tagged':
-            sc.anneal('bottom',bottom,to='top',pair=(bottom[-1].name,parts[0].name),
-                      unpaired=tuple(p.name for p in bottom),label='DNA complement class')
+            if kind=='indexed':
+                sc.anneal('bottom',bottom,to='top',pair=(parts[1].name+"'",parts[1].name),
+                          unpaired=tuple(p.name for p in bottom if p.is_role_token()),
+                          label='Complementary example index interval')
+            else:
+                sc.anneal('bottom',bottom,to='top',pair=(bottom[-1].name,parts[0].name),
+                          unpaired=tuple(p.name for p in bottom),label='DNA complement class')
     if kind in {'precomplex','complex','captured','rna','hybrid'}:
         sc.strand('rna',[role('associated RNA' if kind in {'precomplex','complex','captured'} else 'purified RNA template',inferred=True)],
                   label='Separate RNA class')
@@ -272,12 +284,12 @@ def render_page():
         '<main class="wrap" data-protocol-complete="true"><h1>TF-chRDP</h1>',
         info('<a href="https://doi.org/10.3389/fcell.2025.1561540">Ning et al., Frontiers in Cell and Developmental Biology (2025)</a> · <a href="01_tf-chrdp.html">Research notes</a>'),
         '<p>Capture transcription-factor-associated chromatin complexes once, then divide them into DNA, RNA and protein fractions. This page follows the published HCT116/5-FU/p53 preparation.</p>',
-        caveat('The source-supported preparation and physical fractions are represented. Complete substrates, crosslinks, loaded adapters, index-primer sequences and occupied read sites remain unassembled. The optimized production Tn5 amount is unassigned; the DNA-control test dose is kept as a reference.'),
+        caveat('The source-supported preparation and physical fractions are represented. The PCR view shows an inferred N501 index example from the named Vazyme TD202 kit. Complete substrates, crosslinks, loaded adapters, full index primers and occupied read sites remain unassembled. The optimized production Tn5 amount is unassigned; the DNA-control test dose is kept as a reference.'),
         '<h2>Step by step: shared capture, then two independent DNA-library routes</h2>',
         '<p>The visible molecular classes below follow published Figure1 and Methods3.1–3.18. All bracketed bodies are inferred class geometry, not invented sequences or occupied binding sites. Exact RNA/DNA contacts, adapter transfer and finishing chemistry remain limited as recorded in the process graph.</p>',
         *(workflow_panel(w,caption=caption)for w,caption in zip(presentation_workflows(),('Shared anti-p53 capture: DNA/RNA associations, not a covalent sequencing chimera','DNA branch: decrosslink, purify, tagment and index','RNA branch: recover RNA, make both DNA strands, then tagment and index'))),
         '<h2>Separate downstream preparations</h2>',branches,
-        '<h2>Library construction</h2><p>The source explicitly reuses its DNA tagmentation/PCR procedure for RNA-derived double-stranded cDNA. The same actual transposome inventory supplies catalyst and adapter classes; the actual PCR master mix supplies enzyme, nucleotide and buffer classes. Whole adapter/index orders are not filled from a current kit or platform name.</p>',
+        '<h2>Library construction</h2><p>The source explicitly reuses its DNA tagmentation/PCR procedure for RNA-derived double-stranded cDNA. The same actual transposome inventory supplies catalyst and adapter classes; the actual PCR master mix supplies enzyme, nucleotide and buffer classes. Full adapter and index-primer orders remain unresolved.</p>',
         '<p>Production libraries retain the first 0.61× bead-selection supernatant, then add 19 µl more beads relative to the original 100 µl preparation and retain the bead-bound fraction. Input-derived test reactions and analytical aliquots stay separate from the sequencing endpoints.</p>',
         '<h2>Read setup</h2><p>Illumina NovaSeq 6000, paired-end 150 bases, for each of the independent DNA and RNA-derived libraries. The model does not assert a physical pool between them.</p>',reads,
         PlanLimitationSection('dna_library'),PlanLimitationSection('rna_library'),

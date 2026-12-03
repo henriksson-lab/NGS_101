@@ -55,24 +55,19 @@ claimed to be free of incompletely ligated molecules.
 hairpin → reverse complement of the insert → left hairpin → origin. The second insert
 strand and repeated polymerase circuit are derived rather than transcribed twice.
 
-🔴 The inspected sources do not disclose the complete Overhang Adapter v3 body or
-sequencing-primer bases. The schematic shows the source-reported terminal T and known
-hairpin topology without inventing the proprietary body sequence or borrowing
-current-kit oligos.
+The complete Overhang Adapter v3 body remains unassigned. The ligation view shows the source-reported terminal T and the closed hairpin topology.
 
 ## 5. Sequencing
 
-🟢 The procedure (p. 18) routes primer annealing and polymerase binding to SMRT Link
-Sample Setup, using Sequencing Primer v4 from the kit (diffusion loading only, not
-MagBead loading). A PacBio sequencing primer and polymerase bind within a hairpin adapter. The
-polymerase traverses the forward insert, opposite hairpin, reverse-complement insert and
-first hairpin repeatedly, enabling circular consensus sequencing.
+🟢 The procedure (p. 19) uses Sequencing Primer v4 for diffusion loading and directs primer annealing and polymerase binding to [SMRT Link v6 Sample Setup](https://www.pacb.com/wp-content/uploads/SMRT_Link_User_Guide_v600.pdf#page=9). Sample Setup calculates reagent volumes and conditions for the selected primer, binding kit, insert size and loading mode, with an optional complex cleanup.
+
+🟡 PacBio’s [Express Template Prep 2.0 multiplexed microbial training](https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14) identifies Sequencing Primer v4 as the primer supplied with Barcoded Overhang Adapter Kits 8A and 8B on slide 12 and depicts the primer sequence on slide 14. The January 2019 large-insert guide names the same primer for the unbarcoded Overhang Adapter v3 route. The model shows this primer in the annealing step and infers a local complementary segment on one loop. Its location in the complete unbarcoded hairpin remains unassigned.
+
+The polymerase traverses the forward insert, opposite hairpin, reverse-complement insert and first hairpin repeatedly to support circular consensus sequencing.
 
 ## 6. Open questions
 
-- Complete Overhang Adapter v3 hairpin body and Sequencing Primer v4 bases (not printed in
-  the procedure, training slides pp. 7, 9, 22 or product note).
-- Contemporaneous SMRT Link v6 Sample Setup instructions (named by procedure p. 18) remain
-  uninspected.
+- Complete Overhang Adapter v3 body and exact primer landing coordinates.
+- Library-specific primer/polymerase concentrations from the Sample Setup calculation.
 - The optional BluePippin size selection and 1X AMPure PB branch is described here but not
   drawn as a graph branch.

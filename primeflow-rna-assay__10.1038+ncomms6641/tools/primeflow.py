@@ -3,8 +3,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from branched_dna import BranchModel, SequenceExample, adjacent_target_example_scene
-from chemdraw import Segment
+from branched_dna import BranchModel
+from chemdraw import MolecularState, Scene, Segment, Workflow, revcomp
 
 TITLE = "PrimeFlow RNA Assay"
 NOTES = "01_primeflow-rna.html"
@@ -16,7 +16,6 @@ MODEL = BranchModel(20, 40, labels_per_tree=400)
 TREE_MULTIPLICITY_SOURCE = ("The 2022 user guide (p.5) states only that a complete tree has "
                             "400 label-probe binding sites; it gives no amplifier-per-"
                             "preamplifier or label-per-amplifier split, so none is modelled.")
-PREPARATION = "suspension cells ± surface antibodies → Fixation Buffer 1 → permeabilize → intracellular antibodies (optional) → Fixation Buffer 2"
 PREPARATION_CAPTION = ("The 2022 guide (Day 1 steps 4–19) fixes surface-stained cells in Fixation Buffer 1 "
                        "(30 min, 2–8 °C), permeabilizes them with RNase inhibitors, allows "
                        "intracellular antibody staining, then fixes again in Fixation Buffer 2 "
@@ -32,8 +31,8 @@ SEQUENCE_BOUNDARY = ("Porichis et al. Supplementary Table 1 publishes the target
                      "intervals and sequences used to design its IL-2, IL-21, IFN-γ, IDO, "
                      "HMBS and miRNA probe sets. The article's Methods says probe "
                      "sequences are detailed there, but the table columns contain target "
-                     "regions and coordinates, not complete manufactured probes. These "
-                     "determine the complementary "
+                     "regions and coordinates. These "
+                     "support inferred complementary "
                      "target-binding arms. The manufactured probes' universal tails, "
                      "including their lengths and docking bases, and the preamplifier, "
                      "amplifier and label-probe sequences are not given in the reviewed "
@@ -52,7 +51,6 @@ SEQUENCE_BOUNDARY = ("Porichis et al. Supplementary Table 1 publishes the target
                      "sites per complete tree but not how they divide between amplifiers and "
                      "label probes; step 3 therefore models only the total and draws "
                      "representative arms without per-level counts.")
-DETECTION = "fluorophore-conjugated label probes → fluorescence intensity per intact cell"
 DETECTION_CAPTION = ("PreAmp Mix and Amp Mix are each hybridized for 1.5 h at 40 °C with washes "
                      "between, then label probes (1:100) for 1 h at 40 °C (guide Day 2; Porichis "
                      "et al. Methods). Type 1 (Alexa Fluor 647), Type 4 (488), Type 6 (750) and "
@@ -66,20 +64,35 @@ IL2_TARGET_2_24 = "CCTTGGTCTCGTTTTCACTTCAG"
 IL2_TARGET_25_52 = "TCTCATAAGTACCAACAGTAGAGCTAGA"
 
 
-def sequence_example() -> SequenceExample:
-    return SequenceExample(
-        "Paper-disclosed adjacent target regions",
-        "The first adjacent IL-2 pair is shown as a concrete example. The two target "
-        "sequences are transcribed from Supplementary Table 1; the paired probe arms "
-        "are their computed reverse complements. They are not complete orderable "
-        "PrimeFlow probes because neither the bases nor lengths of the universal tails "
-        "were published.",
-        (("IL-2 target region, NM_021803 bases 2–24",
-          (Segment("published target region", IL2_TARGET_2_24, "me"),)),
-         ("IL-2 target region, NM_021803 bases 25–52",
-          (Segment("published target region", IL2_TARGET_25_52, "me"),))),
-        adjacent_target_example_scene(IL2_TARGET_2_24, IL2_TARGET_25_52),
-        "The target regions are contiguous. Complementarity and probe orientation are "
-        "derived by the shared model; the non-nucleotide tail placeholders mark the "
-        "unpublished commercial part without inventing a length. The downstream tree "
-        "is therefore a topological view, not a claimed oligo sequence.")
+def target_hybridization() -> Workflow:
+    target_parts = (
+        Segment("IL-2 bases 2–24", IL2_TARGET_2_24.replace("T", "U"), "me"),
+        Segment("IL-2 bases 25–52", IL2_TARGET_25_52.replace("T", "U"), "me"),
+    )
+    left_arm = Segment("derived left binding arm", revcomp(IL2_TARGET_2_24),
+                       "r1", inferred=True)
+    right_arm = Segment("derived right binding arm", revcomp(IL2_TARGET_25_52),
+                        "r2", inferred=True)
+    left_tail = Segment("left probe tail", "[unresolved tail]", placeholder=True)
+    right_tail = Segment("right probe tail", "[unresolved tail]", placeholder=True)
+    left_parts = (left_tail, left_arm)
+    right_parts = (right_arm, right_tail)
+    free = Scene()
+    free.strand("target", target_parts, label="Target IL-2 RNA")
+    free.strand("left", left_parts, label="Left probe region")
+    free.strand("right", right_parts, label="Right probe region")
+    bound = Scene()
+    bound.strand("target", target_parts, label="Target IL-2 RNA")
+    bound.anneal("left", left_parts, to="target",
+                 pair=(left_arm.name, target_parts[0].name), above=True,
+                 unpaired=(left_tail.name,), label="Left probe region")
+    bound.anneal("right", right_parts, to="target",
+                 pair=(right_arm.name, target_parts[1].name), above=True,
+                 unpaired=(right_tail.name,), label="Right probe region")
+    workflow = Workflow(MolecularState("IL-2 and targeting probes", tuple(free.rows())),
+                        track_graph=False)
+    workflow.react("INFERRED probe arms — hybridize adjacent probes to human IL-2 RNA",
+                   bound.rows(), name="Adjacent IL-2 probe pair",
+                   note="The 2014 Table 1 bases are shown with U in the target RNA. "
+                        "Arm sequences are computed complements. Tail bases and lengths stay unresolved.")
+    return workflow

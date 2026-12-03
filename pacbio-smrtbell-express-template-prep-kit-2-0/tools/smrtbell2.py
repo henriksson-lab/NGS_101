@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Segment, annotation_rows, revcomp, strand_row
+from chemdraw import Construct, Row, Scene, Segment, annotation_rows, oligo, revcomp, strand_row
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
@@ -19,10 +19,17 @@ SOURCE = ('Commercial defining source: PacBio procedure <b>101-693-800 Version 0
 SUMMARY = ("Remove overhangs and repair sheared long DNA, dA-tail it, then ligate a "
            "hairpin adapter to both ends to make a closed template for repeated "
            "polymerase passes.")
-CAVEAT = ("PacBio's February 2019 training document identifies a T overhang on Overhang "
-          "Adapter v3 and A/T ligation. The hairpin body, complete adapter sequence and "
-          "sequencing-primer bases remain unverified in the inspected sources; the "
-          "hairpin segments encode closed topology with placeholder bases and length.")
+PRIMER_EVIDENCE = (
+    '<a href="https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14">'
+    'PacBio Express 2.0 multiplexed microbial training</a>, pp. 12–14.')
+SAMPLE_SETUP = (
+    '<a href="https://www.pacb.com/wp-content/uploads/SMRT_Link_User_Guide_v600.pdf#page=9">'
+    'PacBio SMRT Link v6 User Guide</a>, Sample Setup.')
+CAVEAT = ("PacBio's February 2019 training document identifies the Overhang Adapter v3 T overhang and A/T ligation. "
+          "INFERRED — the primer-annealing view uses the primer sequence PacBio prints in the Express 2.0 "
+          "barcoded-adapter training, where the named supplied primer is Sequencing Primer v4. "
+          "The large-insert guide names the same primer. Only its local complementary segment is projected "
+          "onto the unbarcoded adapter; the rest of the Overhang Adapter v3 hairpin remains schematic. " + PRIMER_EVIDENCE)
 
 INSERT = Construct([Segment("long genomic insert", "X" * 48, placeholder=True)],
                    name="10 kb to >30 kb insert")
@@ -43,8 +50,8 @@ SEQ_PRIMERS = ()
 SEQUENCING_ENDING = ("A proprietary PacBio sequencing primer anneals within either "
                      "hairpin adapter; polymerase follows the derived closed circuit "
                      "through both insert strands for repeated consensus passes.")
-SEQUENCING_UNAVAILABLE = ("The kit guide names its sequencing primer but does not print "
-                          "the primer or Overhang Adapter v3 nucleotide sequence.")
+SEQUENCING_UNAVAILABLE = ("The local primer-binding region is inferred from the shared v4 primer. "
+                          "The complete Overhang Adapter v3 sequence and binding-site coordinates are unassigned.")
 FINAL_CAPTION = ("The ds insert plus two hairpins is one covalently closed path. ** marks "
                  "the four sealed insert–adapter junctions; hairpin bases and drawn "
                  "length are schematic placeholders, while the ligating T is source-reported.")
@@ -60,6 +67,26 @@ HAIRPIN_END = smrtbell_hairpin_geometry(
     "Adapter v3 has a T overhang; p. 9 specifies A/T ligation. Procedure 101-693-800 "
     "v01 specifies dA-tailed insert ends. The 3-prime pairing follows from these ends; "
     "the proprietary hairpin body remains unspecified.")
+
+
+# PacBio's training identifies the included primer on slide 12 and depicts it
+# on slide 14. The 2019 unbarcoded procedure calls for the same named primer.
+PRIMER_V4 = Segment("Sequencing Primer v4", "AACGGAGGAGGAGGA", "r1", inferred=True)
+PRIMER_SITE = Segment("complementary region of one adapter loop", revcomp(PRIMER_V4.top),
+                      "r1", inferred=True)
+
+
+def oligos():
+    return (oligo("INFERRED — Sequencing Primer v4 assignment", (PRIMER_V4,)),)
+
+
+def _annealed_rows():
+    region = Scene()
+    region.strand("local site", (PRIMER_SITE,), label="hairpin-loop region")
+    region.anneal("primer", (PRIMER_V4,), to="local site",
+                  pair=(PRIMER_V4.name, PRIMER_SITE.name), label="Sequencing Primer v4")
+    region.note("local site", "Local binding region on one loop of the closed template above.")
+    return (*dumbbell_rows(SMRTBELL), *region.rows())
 
 
 def final_rows():
@@ -127,8 +154,26 @@ def protocol_graph():
                    "TPK 1.0, no ExoIII/ExoVII step removes molecules with free ends "
                    "(training PN 101-742-500 v01 workflow comparison).")
     g.discard(unbound, "not retained by the 0.45X AMPure PB bead cleanup")
-    g.sequence(library, smrtbell_sequencing_plan(
+    primer = g.input("primer_v4", "Sequencing Primer v4", MaterialKind.OLIGO,
+                     state=PRIMER_V4, inferred=True, source=PRIMER_EVIDENCE)
+    annealed = g.product("annealed", "primer-annealed SMRTbell template", MaterialKind.LIBRARY,
+                         state=_annealed_rows(), inferred=True, source=PRIMER_EVIDENCE)
+    g.react("anneal_primer", "INFERRED — local Sequencing Primer v4 binding region",
+            StepKind.HYBRIDIZATION,
+            ((library, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL)),
+            (annealed,), source=SOURCE + " " + SAMPLE_SETUP)
+    polymerase = g.input("sequencing_polymerase", "Sequel sequencing polymerase chosen in Sample Setup",
+                         MaterialKind.MOLECULAR, source=SAMPLE_SETUP)
+    bound = g.product("bound", "primer-annealed polymerase–SMRTbell complex",
+                      MaterialKind.LIBRARY, state=annealed.state, inferred=True)
+    g.react("bind_polymerase", "Bind sequencing polymerase for diffusion loading",
+            StepKind.BINDING,
+            ((annealed, InputRole.TEMPLATE), (polymerase, InputRole.STRUCTURAL)),
+            (bound,), source=SOURCE + " " + SAMPLE_SETUP)
+    g.sequence(bound, smrtbell_sequencing_plan(
         SMRTBELL, FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "hairpins", "ligase",
-                              "ligate", "ampure", "purify", "library"), SOURCE)
+                              "ligate", "ampure", "purify", "library", "primer_v4",
+                              "anneal_primer", "sequencing_polymerase", "bind_polymerase", "bound"),
+                             SOURCE + " " + SAMPLE_SETUP + " " + PRIMER_EVIDENCE)
     return g.require_publishable()

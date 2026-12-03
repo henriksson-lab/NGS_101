@@ -4,24 +4,10 @@ Tsaftaris, Pasentzis and Argiriou. Rolling circle amplification of genomic templ
 
 ## Review scope
 
-Abstract-scoped illustrative method example. The original author abstract was independently rechecked in the indexed primary [PubMed record](https://pubmed.ncbi.nlm.nih.gov/19760115/) during the publication pass. It explicitly identifies circular genomic fragments, phi29 amplification into linear concatemers, inverse PCR and downstream cloning/sequencing options. Direct browser extraction of the same PubMed page returned only a footer; that response was not treated as article text. The full paper and cached primary-abstract text remain unavailable, so local source-transcription tests still skip their source-dependent group. No broader source retrieval or alternate protocol was followed.
+The published original was read through the [rendered article mirror](https://www.academia.edu/62994070/Rolling_circle_amplification_of_genomic_templates_for_inverse_PCR_RCA_GIP_A_method_for_5_and_3_genome_walking_without_anchoring), pages 158–160, Fig. 1, Methods, Table 1 and the CsatAP1/FUL result. The offline source bundle still contains only its manifest, so the local abstract transcription check skips.
 
-The primer scraper was rerun on the existing manifest-only bundle and returned no eligible files/hits. This does not establish missing published primers.
+## Selected Crocus route
 
-## Declared molecular classes
+The paper digests saffron leaf genomic DNA in separate EcoRI and XbaI reactions. The workflow follows the EcoRI branch. T4 ligation circularizes restriction fragments. The selected circle shows an inferred restored EcoRI seam while its full genomic sequence remains open.
 
-The rechecked defining abstract supports circular genomic fragments, phi29-mediated rolling-circle amplification to linear concatemers and use of the amplified material for inverse PCR. The module deliberately separates this scope from unreviewed details.
-
-🟡 Generic locus, circle and amplicon layouts are inferred role placeholders. Circle generation is an explicit unresolved operation: its enzymes, end geometry and fragment selection are not borrowed from classical inverse PCR or a later application. RCA priming identity, strand composition, repeat copy number, selected inverse primers and their template coordinates remain unassigned. No exact oligo sequence or modification is transcribed.
-
-## Endpoint and validation
-
-The graph ends at a genome-walking amplicon class, with a constructed-DNA terminal. Downstream sequencing or cloning options are not an NGS library definition. No sequencing adapter, sample index or read-cycle layout is assigned. The molecular checks establish internal declarations, not experimental success or complete source verification. Local source transcription checks skip when the primary text is unavailable.
-
-## Deferred work
-
-Obtain and inspect the defining published article and associated chemistry material before assigning the circle-generation recipe, primers or repeat-traversal geometry. Enumerate linked material from that original once accessible. No absence conclusion or independent two-reader audit is claimed.
-
-## Public example classification
-
-The page and graph explicitly use `illustrative_example`, with a normal constructed-DNA endpoint. Generic region ordering and amplicon classes are schematic, not a reconstruction of any of the four Crocus promoter experiments. No literal DNA bases, primer sequence or copy count is invented. Functional nucleotide contributors are exposed for the amplification classes with their formulations, doses and packaging unassigned. Publication checks do not establish a complete reaction recipe or recovery efficiency.
+Phi29 and 3′-protected random hexamers generate genomic concatemers. Phusion inverse PCR uses the Table 1 Inv2 forward and Inv1 reverse primers. The diagram shows the primer-derived regions on the CsatAP1/FUL product without assigning the complete promoter or exact original footprints. The original describes purification and direct sequencing with gene-specific nested primers. The model ends at the amplicon and leaves the exact nested oligos open.

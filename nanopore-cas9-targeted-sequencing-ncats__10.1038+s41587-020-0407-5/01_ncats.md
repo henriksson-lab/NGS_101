@@ -23,3 +23,8 @@ Sources read (bounded re-read 2026-10-17: JATS Results line 58, Online Methods G
 ## Selectivity principle
 
 The guide does not capture DNA by hybridization. Selectivity is encoded chemically: old breaks are 5′-OH after CIP, whereas Cas9 creates new 5′-phosphorylated, subsequently dA-tailed ends. Adapter ligation is therefore concentrated at chosen cut sites.
+
+
+## Representative guide contact
+
+Supplementary Table 1 lists the human GPX1 guide gpx1_fwd1. The target-engagement step renders that published spacer as RNA and computes a complementary regional DNA view. It leaves the occupied complex, opposite flank, and exact adapter body open. The cited protocols.io revision identifies the SQK-LSK109 Adapter Mix as AMX. Oxford Nanopore documents AMX-F as a later LSK110 upgrade, so the model keeps the historical AMX body symbolic.

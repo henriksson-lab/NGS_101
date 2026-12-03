@@ -35,10 +35,14 @@
       "id": "qiagen_rg35_2014",
       "role": "detailed_protocol",
       "locator": "https://www.qiagen.com/en-US/resources/download/Protocols/rg35-nextera-ngs-library-preparation-from-dna-cdna-amplified-with-repli-g-kits",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "QIAGEN full PDF route redirects to a search SPA. Search-indexed original excerpts identify Aug 2014 RG35, named REPLI-g Single Cell cat. 150343/150345, 50-ng input and October 2012 Nextera DNA guide, but full original is uninspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Complete publisher-origin four-page PDF, including named product list p. 1, procedure pp. 2–3, and revision/QC/MiSeq p. 4",
+        "finding": "Names Single Cell cats. 150343/150345, Nextera DNA and Index kits, 50 ng input, MinElute with 25 µL elution or delegated Zymo alternative, five cycles with N5XX/N7XX and AMPure XP. The initial MDA product enters tagmentation without a separate purification."
+      },
       "pass_2": null
     },
     {
@@ -56,12 +60,17 @@
       "id": "illumina_nextera_2012",
       "role": "linked_material",
       "discovered_from": "qiagen_rg35_2014",
-      "locator": "Nextera DNA Sample Preparation Guide, Illumina part 15027987 Rev B, October 2012; historical vendor PDF URL https://support.illumina.com/content/dam/illumina-support/documents/myillumina/2a3297c5-8a34-4fc5-a148-3e16666fd65e/nextera_dna_sample_prep_guide_15027987_b.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.readkong.com/page/sample-preparation-guide-7498924 (reproduction of the printed Nextera guide, part 15027987 Rev B, October 2012)",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "QIAGEN RG35 2014 indexed original cites this exact guide/version; historical vendor URL now returns 404 and original guide was not read.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Original reproduced Rev B title, printed pages 21–22, 25–30, 31–35 and 39",
+        "finding": "Guide pages align with the delegated RG35 references. Verified 55 °C for 5 min tagmentation, 72 °C 3 min initial PCR-program step, 5 cycles and supplier PCR components, AMPure cleanup, and two 8-base index regions. RG35 locally uses MinElute for pre-PCR cleanup."
+      },
+      "pass_2": null,
+      "previous_locator": "Nextera DNA Sample Preparation Guide, Illumina part 15027987 Rev B, October 2012; historical vendor PDF URL https://support.illumina.com/content/dam/illumina-support/documents/myillumina/2a3297c5-8a34-4fc5-a148-3e16666fd65e/nextera_dna_sample_prep_guide_15027987_b.pdf"
     },
     {
       "id": "dean_2002",
@@ -82,6 +91,21 @@
         "locations": "Independently ran oligo scraper on predecessor bundle, then read Dean et al. 2002 original PMC article pnas.082089499_PMC122757.html.txt Materials and Methods lines 1310–1358 plus genotyping-primer context lines 1438–1450",
         "finding": "Original MDA study prints a generic thiophosphate-modified random hexamer pattern 5′-NpNpNpNpsNpsN-3′ and uses exonuclease-resistant hexamer with phi29 polymerase. Its distinct 18 h/30°C research reaction is not the QIAGEN 2012 kit protocol (8 h/30°C), and it does not prove the protected positions or concentration in the commercial kit. The named-kit primer remains unavailable from the handbook."
       }
+    },
+    {
+      "id": "illumina_nextera_sequence_table",
+      "role": "linked_material",
+      "discovered_from": "illumina_nextera_2012",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Official Illumina Nextera Transposase Adapters and PCR Primers sections, text twin lines 181–205 in the local illumina-dna-prep source bundle",
+        "finding": "Both transferred S5/ME and S7/ME strands and both N5XX/N7XX fixed primer arms match the canonical repository sequences. Rev B supplies index widths; the sample-selected pair is unassigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -107,11 +131,11 @@
     },
     {
       "claim": "Exact adapter/index architecture for the 2014 RG35 Nextera DNA branch",
-      "disposition": "blocked",
-      "evidence": "Full 2014 QIAGEN and cited October 2012 Illumina originals not yet available for two reads."
+      "disposition": "resolved",
+      "evidence": "Recovered August 2014 RG35 and original Rev B text. The vendor adapter sequence table supplies the Nextera arms and index-primer architecture. The original does not choose sample-specific index members."
     }
   ],
-  "conclusion": "The 2012 named-kit handbook and Dean 2002 predecessor establish phi29 MDA and a historical protected N6 primer pattern, but not the commercial kit primer bases/modifications. The historical 2014 QIAGEN Nextera link is only partially indexed. Current handbook, full RG35 and linked Nextera originals remain blocked; no absence accepted.",
+  "conclusion": "The original August 2014 RG35 and delegated Nextera Rev B sections establish the library preparation for the named kit; the official Illumina oligo table supplies fixed library bases. Exact REPLI-g MDA primer composition and additional linked source review remain open; no missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-16",
@@ -177,6 +201,22 @@
       ],
       "scope": "Independent implementation review of the native-graph migration against the one on-disk original; not an absence-gate pass; blocked status unchanged.",
       "verification": "local suite 7/7 pass; page builds; pairing 0 problems; chemistry 8 steps, 0 established/0 conditional/8 unresolved/0 contradictory; source guard 0 checked, 0 failed, 0 inputs without exact states; audit check blocked 1; build_docs --check up to date"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "QIAGEN August 2014 RG35 original vendor PDF pp. 1–4; Illumina Nextera 15027987 Rev B October 2012 reproduced original pp. 21–22, 25–30, 31–35, 39; Illumina Nextera official adapter and index primer sequence table, cached original text twin lines 181–205.",
+      "oligo_scraper": "Ran the REPLI-g bundle scraper. Manually matched all fixed modeled Nextera arms to the original Illumina sequence table; no complete selected index primer exists in the graph because neither index member is specified.",
+      "findings": "Sourced library replaces placeholder preparation: 50 ng quantified dsDNA to tagmentation, MinElute before PCR, innate stagger repair inferred from the initial 72 °C phase, five-cycle PCR with checked inward primer binding, AMPure XP cleanup, and MiSeq endpoint. Source shows two 8-base index regions, but no assigned pair or run lengths. Preserves stored DNA and discarded no-template controls.",
+      "deferred": [
+        "Full original MinElute PCR Purification Kit protocol, cat. 28004/28006, steps delegated by RG35 (microcentrifuge protocol); any local exceptions beyond reported 25 µL elution.",
+        "Complete April 2024 handbook comparison and exact QIAGEN MDA primer composition.",
+        "Run mode, read lengths and particular sample index pair are unspecified in RG35."
+      ],
+      "scope": "Historical named-kit Nextera path with the MinElute option. No substitute 2018 Advanced DNA route, no claim of sample-specific index or read cycles.",
+      "verification": "7 local checks passed; page and Markdown build passed; 5 visible sequence-bearing reactions; pairing no issues; source review schema passes."
     }
   ]
 }

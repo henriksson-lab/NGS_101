@@ -65,6 +65,19 @@
       ],
       "verification": "Ten local checks and preview build pass. Source-oligo guard current pair checks8 strands with0 failures; pairing lint0. Chemistry remains source-limited (pair total23 unresolved,0 contradictory); exact tail complement is a local sequence relation, not amplification/pairing fidelity validation.",
       "oligo_scraper": "Ran source-bundle scraper; relevant oligo hits verified against article/supplement text. Logs under /tmp; not an absence determination."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-240",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original PMC3910347 Online Methods 103–107 and published supplement MOESM35 Supplementary Figure 1 and Table 5. Bundle scraper run.",
+      "findings": "The already-modelled primer-tail annealing and extension steps are visible by default. Published primer tail regions are complementary and occupy one shared interval in the linked product.",
+      "deferred": [
+        "Exact gene-specific sites, complete occupied receptors and sequencing-library finishing."
+      ],
+      "scope": "Presentation repair for the existing regional reaction model only. No public sequencing reads sampled.",
+      "verification": "Wrapper-free build, 19 protocol checks, pairing lint and visible-sequence gate."
     }
   ],
   "linked_information": {

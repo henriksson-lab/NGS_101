@@ -9,19 +9,29 @@ from pcr import PCRGeometry
 TITLE = 'SHAPE-MaP — RNA structure by mutational profiling'
 NOTES = '01_shape-map.html'
 SOURCE = '<a href="https://doi.org/10.1038/nmeth.3029">Siegfried et al. (2014)</a>, published author manuscript PMC4259394, Online Methods pp. 8–10.'
-SUMMARY = 'SHAPE RNA 2′-O-adducts cause mutations during MaP reverse transcription. This graph selects the fragmented ribosome/group II intron/HCV IRES branch with random nonamer DNA primers.'
-CAVEAT = 'Native component states show independent RNA, DNA and residual reagent populations. Ordered TruSeq forked-adapter strands, library PCR primer sites, index identities and acquisition cycles remain unassigned in this bounded review. No canonical Illumina endpoint supplies those values. Untreated/denatured controls, HIV LNA priming and targeted PCR branches are outside this selected preparation.'
+SUMMARY = 'SHAPE RNA 2′-O-adducts cause mutations during MaP reverse transcription. This graph selects the fragmented E. coli 16S rRNA branch with random nonamer DNA primers.'
+CAVEAT = 'The 16S rRNA sequence window shows reference positions 20–39 from the model-RNA supplement; fragment boundaries and individual adduct sites are unassigned. Native component states show independent RNA, DNA and residual reagent populations. Ordered TruSeq forked-adapter strands, library PCR primer sites, index identities and acquisition cycles remain unassigned in this bounded review. No canonical Illumina endpoint supplies those values. Untreated/denatured controls and other RNA preparation routes are outside this selected preparation.'
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SHOW_READ_CONTENT = False
 SEQUENCING_ENDING = 'The source names MiSeq or HiSeq. Exact run lengths and primer sites remain unassigned. Demultiplexing, quality trimming (retain reads ≥25 nt after Q10 trimming), alignment and mutation counting are computational operations; they do not physically purify the library.'
 
 
+# Model-RNA supplement, model_RNAs_DATA/16S.1m7.map, rows 20–39, sequence column.
+RIBOSOMAL_WINDOW = 'UGGCUCAGAUUGAACGCUGG'
+
+
 def native(stage):
     sc = Scene()
     if stage in ('rna', 'modified', 'fragmented'):
-        sc.strand('RNA', [role('original RNA; physical ribonucleotides; '+stage)],
-                  label='RNA; 2′-O-adducts are substituents, not added bases' if stage != 'rna' else 'folded input RNA')
+        sc.strand('RNA', [role('upstream 16S rRNA context'),
+                          Segment('16S rRNA positions 20–39', RIBOSOMAL_WINDOW),
+                          role('downstream 16S rRNA context')],
+                  label={
+                      'rna': 'Folded 16S rRNA; sequence window',
+                      'modified': 'Modified 16S rRNA; 2′-O-adduct positions vary',
+                      'fragmented': 'Representative fragment covering the sequence window; ends unassigned',
+                  }[stage])
     else:
         sc.strand('original_RNA', [role('possible carried original SHAPE-modified RNA/fragments; recovery unresolved')], label='original RNA lineage; adducts not copied into DNA')
         if stage == 'rt':
@@ -57,7 +67,7 @@ def protocol_graph():
         g.react(i, label, K.CLEANUP, ((x,I.TEMPLATE),(selection,I.SELECTION)), (y,waste))
         g.discard(waste, 'Physical cleanup fraction; exact RNA/DNA/oligo recoveries are unresolved, not assumed class-pure.')
         return y
-    raw = g.input('rna', 'folded RNA aliquot; selected model-RNA branch', M.MOLECULAR, state=native('rna'), primary=True)
+    raw = g.input('rna', 'folded E. coli DH5α 16S rRNA aliquot', M.MOLECULAR, state=native('rna'), primary=True)
     reagent = inp('shape', 'SHAPE reagent condition; untreated/denatured controls independently prepared')
     x = op('modify', 'Acylate flexible RNA 2′ hydroxyls', K.CHEMICAL_CONVERSION, raw, ((reagent,I.CONDITION),), 'modified')
     x = cleanup('modification_cleanup', 'RNeasy MinElute or G-50 purification named by source; selection unresolved', x)
@@ -65,7 +75,7 @@ def protocol_graph():
     x = op('fragment', 'Fragment original modified RNA', K.FRAGMENTATION, x, ((frag,I.CONDITION),), 'fragmented')
     x = cleanup('fragment_desalt', 'G-50 spin-column desalting', x)
     primer_scene = Scene(); primer_scene.strand('primer', [Segment('random nonamer DNA','N'*9)], label='source random nonamer DNA pool')
-    primer = inp('rt_primer', 'random nonamer DNA primers; selected non-HIV fragmented branch', M.OLIGO, primer_scene)
+    primer = inp('rt_primer', 'random nonamer DNA primers for fragmented 16S rRNA', M.OLIGO, primer_scene)
     rt = inp('map_rt', 'SuperScript II under source Mn-containing MaP conditions', M.CATALYST)
     x = op('reverse_transcribe', 'Copy RNA into mutationally encoded DNA', K.REVERSE_TRANSCRIPTION, x, ((primer,I.STRUCTURAL),(rt,I.CATALYST)), 'rt')
     x = cleanup('rt_desalt', 'G-50 spin-column desalting after RT', x)

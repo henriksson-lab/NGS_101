@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "pnas.2107900118_PMC8594491.xml.txt lines 132–136 and 190–197",
-        "finding": "Original JATS gives BoMoC ddATP ±ddGTP tailing, phosphatase, primer duplex/terminating adapter template; explicitly distinguishes Universal R1/R2 plus 4–8 PCR indexing from Full-length P5-i5-R1/P7-i7-R2 without library PCR. It references SI Table S1 for bases/modifications."
+        "locations": "pnas.2107900118_PMC8594491.xml.txt lines 132\u2013136 and 190\u2013197",
+        "finding": "Original JATS gives BoMoC ddATP \u00b1ddGTP tailing, phosphatase, primer duplex/terminating adapter template; explicitly distinguishes Universal R1/R2 plus 4\u20138 PCR indexing from Full-length P5-i5-R1/P7-i7-R2 without library PCR. It references SI Table S1 for bases/modifications."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original PMC8594491 JATS lines 132–136, 192–194; original PDF and local bundle scraper",
-        "finding": "Original distinguishes Universal R1/R2 adapter addition followed by 4–8-cycle indexing PCR from Full-length P5-i5-R1/P7-i7-R2 built into RT. BoMoC ddATP ±ddGTP tailing and shrimp phosphatase precede primer duplex/AT; full oligo table is referenced as SI Table S1."
+        "locations": "Original PMC8594491 JATS lines 132\u2013136, 192\u2013194; original PDF and local bundle scraper",
+        "finding": "Original distinguishes Universal R1/R2 adapter addition followed by 4\u20138-cycle indexing PCR from Full-length P5-i5-R1/P7-i7-R2 built into RT. BoMoC ddATP \u00b1ddGTP tailing and shrimp phosphatase precede primer duplex/AT; full oligo table is referenced as SI Table S1."
       }
     },
     {
@@ -40,13 +40,13 @@
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "2021.04.30.442027_v1.full.pdf.txt Table S1 lines 768–~1150, specifically lines 789–809 and 1010–1045; scraper verified against listed lines",
+        "locations": "2021.04.30.442027_v1.full.pdf.txt Table S1 lines 768\u2013~1150, specifically lines 789\u2013809 and 1010\u20131045; scraper verified against listed lines",
         "finding": "Author preprint appended Table S1 with modified DNA primer duplex variants (/5Cy5/, /5AmMC6/), RNA complements, blocked template oligos, Universal and Full-length adapter constructs and indexing families. Preprint version is not proof of final PNAS SI identity."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original author bioRxiv v1 PDF Table S1 lines 768–1200; local bundle oligo scraper finds modified /5Cy5/ and /5AmMC6/ variants at lines 789 onward",
+        "locations": "Original author bioRxiv v1 PDF Table S1 lines 768\u20131200; local bundle oligo scraper finds modified /5Cy5/ and /5AmMC6/ variants at lines 789 onward",
         "finding": "Preprint Table S1 prints universal and full-length primer/adapter template variants, blocked RNA complements, modified bases and P7-i7/P5-i5 eight-N indexing PCR primers. This resolves preprint-version sequence identity; whether the final PNAS SI revised any oligos is unknown."
       },
       "discovered_from": "paper"
@@ -60,16 +60,30 @@
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "qt6cw9z461.pdf.txt lines 180–187 and 415–426; PDF source inventory",
+        "locations": "qt6cw9z461.pdf.txt lines 180\u2013187 and 415\u2013426; PDF source inventory",
         "finding": "Author UC eScholarship PDF cites SI Table S1 and distinguishes Universal versus Full-length adapters, but the author mirror does not append the table; preprint does."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Author-hosted UC eScholarship qt6cw9z461.pdf.txt lines 183, 224, 415–464; compared original JATS and bioRxiv v1 PDF; scraper",
+        "locations": "Author-hosted UC eScholarship qt6cw9z461.pdf.txt lines 183, 224, 415\u2013464; compared original JATS and bioRxiv v1 PDF; scraper",
         "finding": "Author-hosted final article references official SI Table S1 but does not append it. The separate bioRxiv v1 full PDF does append its own Table S1; see dedicated row. Exact concordance with PNAS final SI remains unverified."
       },
       "discovered_from": "paper"
+    },
+    {
+      "id": "ferguson_2025_original_at",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11789487/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "RNA 2025 primary article, published PMC11789487 Table 5 c3t_NoUMI_6RNA row and caption.",
+        "finding": "The table explicitly attributes the candidate terminating template to Upton 2021. Its DNA arm supports a regional inference for the original universal R1 branch only. Exact original terminal chemistry and full SI orders remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -77,14 +91,14 @@
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
-      "locations": "Original JATS lines 132–136 and 190–197; author UC PDF lines 180–187; preprint Table S1 lines 768–~1150; MANIFEST official SI route",
+      "locations": "Original JATS lines 132\u2013136 and 190\u2013197; author UC PDF lines 180\u2013187; preprint Table S1 lines 768\u2013~1150; MANIFEST official SI route",
       "finding": "Original points to SI Appendix Table S1. Followed author mirror and preprint appendix, finding extensive modified oligos. Official final SI remains HTTP 403, so final-version comparison is blocked."
     },
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Original JATS lines 132–136, 192–194; UC PDF lines 183/224/415–464; official PNAS SI URL in extra_sources.tsv returned HTTP 403",
-      "finding": "Author mirror, original JATS and author bioRxiv v1 supplement read. Preprint Table S1 prints extensive oligos (lines 768–1200). Official PNAS SI Table S1 remains HTTP 403, so final-version concordance remains blocked."
+      "locations": "Original JATS lines 132\u2013136, 192\u2013194; UC PDF lines 183/224/415\u2013464; official PNAS SI URL in extra_sources.tsv returned HTTP 403",
+      "finding": "Author mirror, original JATS and author bioRxiv v1 supplement read. Preprint Table S1 prints extensive oligos (lines 768\u20131200). Official PNAS SI Table S1 remains HTTP 403, so final-version concordance remains blocked."
     }
   },
   "missing_claims": [],
@@ -95,9 +109,9 @@
       "reviewer": "root",
       "date": "2026-10-16",
       "documents": 2,
-      "locations": "Published PMC8594491 JATS192–196; local PMC supplementary ZIP member inventory (article image files, no SI Appendix)",
+      "locations": "Published PMC8594491 JATS192\u2013196; local PMC supplementary ZIP member inventory (article image files, no SI Appendix)",
       "oligo_scraper": "Focused original-text scraper run and hits reviewed; source-line pointers verified for facts used. No-hit results do not establish absence. Linked supplements remain deferred unless expressly named.",
-      "findings": "Withdrew active oligos transcribed solely from superseded bioRxiv; published SI TableS1 remains unverified. Added shrimp alkaline phosphatase treatment between ddNTP tailing and relay; specified Q5 4–8 cycles for universal adapters and kept PCR-free full-length branch separate.",
+      "findings": "Withdrew active oligos transcribed solely from superseded bioRxiv; published SI TableS1 remains unverified. Added shrimp alkaline phosphatase treatment between ddNTP tailing and relay; specified Q5 4\u20138 cycles for universal adapters and kept PCR-free full-length branch separate.",
       "deferred": [
         "Published SI TableS1 retrieval/verification, exact template/primer modifications, RNA hydrolysis/recovery and acquired read mask; no absence claim accepted"
       ],
@@ -109,8 +123,8 @@
       "reviewer": "rna_finisher_migration",
       "date": "2026-10-18",
       "documents": 1,
-      "locations": "Published PMC8594491 JATS Results/Fig3 around128–140 and Methods186–196 (RT assays and OTTR Library Generation/Sequencing). Whole-bundle scraper completed; its highest oligo hits identify superseded preprint, which was excluded. Existing manifest records published SI Appendix retrieval HTTP403; no new download/source hunting.",
-      "findings": "Native universal-adapter graph explicitly represents single-ddA/ddG capped RNA populations, free-ddNTP dephosphorylation without physical discard, blocked starter RNA/DNA and terminating adapter roles, and the two relay phases within one RT incubation. The cDNA retains its primer terminalY and relay dG without copying the matched ddR/AT terminalC twice. Methods194 processed-as-previously-discussed recovery is scoped through Methods186 RNA nuclease treatment and PCI/ethanol recovery. Original RNA/starterRNA persist until digestion; AT recovery remains unresolved. Half of the recovered10µL ss cDNA enters Q5 PCR4–8cycles, followed by source column/7.5%ureaPAGE/diffusion/PCI/ethanol recovery. The expected endpoint is never reused as PCR substrate. MiniSeq75-cycle kit does not assign read or index acquisition.",
+      "locations": "Published PMC8594491 JATS Results/Fig3 around128\u2013140 and Methods186\u2013196 (RT assays and OTTR Library Generation/Sequencing). Whole-bundle scraper completed; its highest oligo hits identify superseded preprint, which was excluded. Existing manifest records published SI Appendix retrieval HTTP403; no new download/source hunting.",
+      "findings": "Native universal-adapter graph explicitly represents single-ddA/ddG capped RNA populations, free-ddNTP dephosphorylation without physical discard, blocked starter RNA/DNA and terminating adapter roles, and the two relay phases within one RT incubation. The cDNA retains its primer terminalY and relay dG without copying the matched ddR/AT terminalC twice. Methods194 processed-as-previously-discussed recovery is scoped through Methods186 RNA nuclease treatment and PCI/ethanol recovery. Original RNA/starterRNA persist until digestion; AT recovery remains unresolved. Half of the recovered10\u00b5L ss cDNA enters Q5 PCR4\u20138cycles, followed by source column/7.5%ureaPAGE/diffusion/PCI/ethanol recovery. The expected endpoint is never reused as PCR substrate. MiniSeq75-cycle kit does not assign read or index acquisition.",
       "deferred": [
         "Published SI TableS1 exact primer/template bases and blocking groups; full starter/first-copy/PCR geometry, AT nucleic-acid identity/recovery and actual index/read acquisition remain unassigned. Full-length PCR-free branch is not merged into selected universal branch."
       ],
@@ -130,6 +144,20 @@
       ],
       "scope": "Independent critical implementation/current-note review only; no new source reading, source scraping or accepted publication-absence claim. Existing review status preserved.",
       "verification": "Read-only inspection of actual graph states, input/output references, molecular modifications, fates and read declarations. No code edits or independent test reruns; parent reports focused checks passing."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Upton 2021 PNAS Fig. 3B, Results and Methods for the universal library route, and Supporting Information/2023 change history; Ferguson 2025 Table 5 c3t_NoUMI_6RNA. Defining source bundle scraper run.",
+      "findings": "The canonical platform core intervals are now visible in the selected universal-branch PCR product. The adapter arm explicitly attributed to Upton 2021 is inferred in the terminating template and its copied product, without complete original orders or later adapter substitutions.",
+      "deferred": [
+        "Updated publisher appendix pnas.2107900118.sapp.pdf (publisher attachment route could not be opened)",
+        "Original Table S1, whole historical adapter/primer orders, and acquired reads/indexes"
+      ],
+      "scope": "Positive non-pathogen sequencing-library sequences. No change to reverse transcriptase or assay conditions, no absence finding or public-read analysis.",
+      "verification": "The standard build, two protocol checks, direct visible-sequence gate, pairing lint and source-review schema passed."
     }
   ]
 }

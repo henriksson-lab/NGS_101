@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct, Scene, Segment, feature, revcomp, panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature,
+                      panel, revcomp, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from page import head, info
@@ -118,6 +119,39 @@ def protocol_graph():
         'bcr_loading','bcr_stock','bcr_load_allocate','antigen_loading','antigen_stock','antigen_load_allocate'),SOURCE)
     return g.require_publishable()
 
+def amplification_handle_panel(graph):
+    step = graph.steps['cdna_pcr']
+    primer = graph.materials['additive']
+    if not any(port.material == primer.id and port.role is R.STRUCTURAL
+               for port in step.inputs):
+        raise ValueError('The source additive primer is absent from cDNA amplification')
+    shared_handle = PREFIX[:len(primer.state.top())]
+    if shared_handle != primer.state.top():
+        raise ValueError('The additive primer diverges from the documented sequencing handle')
+    before = Scene()
+    before.strand('handle', [Segment('Generic small-RNA-derived sequencing handle',
+                                    shared_handle)],
+                  label='Additive primer base sequence')
+    after = Scene()
+    after.strand('products', [Segment('Unmapped PCR products', '…', placeholder=True)],
+                 label='Amplified library material')
+    template = Scene()
+    template.strand('template', [Segment('Source cDNA', '…', placeholder=True)],
+                    label='cDNA input')
+    workflow = Workflow(MolecularState('cDNA before PCR setup', tuple(template.rows())),
+                        track_graph=False)
+    workflow.react('Supply the additive primer to cDNA PCR',
+                   tuple(template.rows()) + tuple(before.rows()),
+                   name='Free primer in the PCR inputs',
+                   note='The sequence shown is a reagent in the PCR setup. The template and '
+                        'primer landing are unresolved.')
+    workflow.react('Amplify cDNA', after.rows(),
+                   name=graph.materials[step.outputs[0]].label,
+                   note='The printed primer has phosphorothioate bonds near its 3′ end. '
+                        'The historical primers and full PCR product geometry remain open.')
+    return workflow_panel(workflow, caption='Generic sequencing handle in the cDNA PCR input')
+
+
 def render_page():
     g=protocol_graph()
     sc=Scene();sc.strand('tag',list(antigen_tag()),mod5='amino',label='13-base antigen-tag pattern; PS bonds are source-written in the tail')
@@ -126,6 +160,7 @@ def render_page():
         info('Source-qualified 13-base antigen branch from the final-version author manuscript, Methods 198–220. Complete version-of-record equivalence is not established. Historical Chromium/CITE finishing, whole occupied cellular molecules and read-primer geometry remain unassembled; no modern kit recipe is substituted.'),
         '<h2>Known antigen reporter</h2>',panel(sc.rows(),caption='Source 5′ amino tag: small-RNA-derived handle, variable 13-base antigen identity and TSO-annealing tail. Source tail is CCCATATAAGA*A*A; stars retain phosphorothioate bond notation. This is a free tag pattern, not a reconstructed complete sequencing library.'),
         '<h2>Preparation and read setup</h2><p>4FB/HyNic conjugation and FPLC precede streptavidin-PE labeling, staining, washing and antigen-positive sorting. Chromium co-indexing and cDNA amplification with a source additive primer feed SPRI separation. The antigen fraction receives 10–12 additional PCR cycles and 1.6× purification; BCR finishing follows the cited historical solution.</p><p>Both branches were sequenced on NovaSeq6000. Paired-end FASTQ analysis reverse-complements antigen R2, identifies a cell barcode, then a ten-base UMI and antigen identity. This processing convention does not establish exact acquired cycles or physical primer landing. N90 uses a different 15-base antigen panel and is outside this 13-base model.</p>',
+        amplification_handle_panel(g),
         '<details><summary>Full source workflow, analytical allocations and unresolved chemistry</summary>',WorkflowSection('Source-qualified preparation and separate library outputs'),'</details></main>'))
 
 def selftest():

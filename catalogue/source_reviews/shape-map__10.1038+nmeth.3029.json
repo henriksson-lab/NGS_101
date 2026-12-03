@@ -157,6 +157,20 @@
       ],
       "scope": "Independent critical implementation review only; documents0; not a source-reading pass or acceptance of missing information. Existing source-absence status and checklists unchanged.",
       "verification": "Construction/page suite pass; chemistry0contradictions14unresolved; sourceguard0checked0failed4unrepresented; source-review schema pass."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Defining paper PMC4259394 JATS Online Methods lines 94, 106 and 108, including reference 44 at lines 531–536; Springer MOESM235 ZIP model_RNAs_DATA/README.txt and 16S.1m7.map rows 20–39; Williams et al. 10.1038/nmeth896 pp. 545–547, steps 1–8 and Fig. 1.",
+      "findings": "Verified the 16S rRNA reference sequence directly in the model-RNA archive, restricted the graph to the nonviral E. coli DH5α sample, and showed the reference window in actual modification and fragmentation states. Williams et al. supports emulsion partitioning; its illustrated same-linker template cannot establish the SHAPE-MaP forked adapter sequence. SHAPE-MaP uses Q5 and 30 PCR cycles as local specifications.",
+      "deferred": [
+        "Deigan et al. 10.1073/pnas.0806929106, non-denaturing isolation reference 38 for 16S/23S RNA.",
+        "Historical fragmented workflow TruSeq forked adapter and amplification primer identity, adapter junctions and read/index acquisition."
+      ],
+      "scope": "Scope is the 16S RNA conversion example and cited emulsion method. No complete source review or absence claim.",
+      "verification": "Mandatory bundle scraper run. Local self-test, page build, visible sequence gate, pairing lint and source-review schema check pass."
     }
   ]
 }

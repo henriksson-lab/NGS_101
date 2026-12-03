@@ -79,23 +79,6 @@
       }
     },
     {
-      "id": "nebnext_library_guide",
-      "role": "vendor",
-      "locator": "Picher 2016 Sequencing Methods: “library preparation using NebNext (NEB)”; no catalogue number or guide linked",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The source does not name a kit generation or selected index member, so a version-matched vendor document cannot yet be identified.",
-      "pass_1": null,
-      "pass_2": null,
-      "scope_transfer": {
-        "reviewer": "agent-P4-source-reviews",
-        "date": "2026-10-17",
-        "from": "catalogue/source_reviews/trueprime__10.1038+ncomms13296.json row nebnext_unidentified and its resolved (mis-scoped) NEBNext claim",
-        "locations": "/husky/henriksson/NGS101_papers/sources/trueprime__10.1038+ncomms13296/ncomms13296_PMC5141293.xml.txt Results line 78 and Methods Sequencing line 156",
-        "finding": "This review now owns the NEBNext kit-identity question. Line 78: four single HEK293 cells (3 or 6 h TruePrime) were sequenced in comparison with non-amplified bulk DNA; line 156: after ethanol precipitation, Covaris fragmentation, 'library preparation using NebNext (NEB)' and HiSeq 2500 v4 paired-end sequencing were done at GATC Biotech. No kit generation, catalogue number, index member or adapter sequence is printed. The purified-DNA review (trueprime) re-scoped this to the single-cell branch with two located scope readers (root; agent-K-second-reader). Until a specific kit is identified this row remains an open kit-identity question, not an identified inaccessible document; it supplies no reading pass and no evidence of absence."
-      }
-    },
-    {
       "id": "sygnis_v2_launch",
       "role": "vendor",
       "locator": "/husky/henriksson/NGS101_papers/sources/trueprime-single-cell__10.1038+ncomms13296/b6944fd3-d5aa-471d-a00c-5203ce0835df_en.html.txt (SYGNIS 11 July 2016 press release)",
@@ -227,6 +210,35 @@
       "deferred": [
         "Identification of the NEBNext kit generation/catalogue number used by GATC Biotech (no identified disclosure document)"
       ]
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Picher 2016 PMC5141293 JATS Results line 68, Methods line 132 (GTCC assay), lines 152 and 156 (Single-cell WGA, Sequencing), Figure 3a legend line 662 and Figure 9 legend lines 694–699; original ENA SRX2134246 experiment XML (DESIGN, LIBRARY_DESCRIPTOR, SPOT_DESCRIPTOR and platform); MANIFEST and ENA filereport associating TruePrime library TP with SRR4159313.",
+      "oligo_scraper": "Ran the source bundle scraper. Its published-paper hit is the Figure 3a synthetic assay substrate; the other is Dean 2001’s M13-specific predecessor primer. Confirmed each scope at the original text pointers.",
+      "findings": "The depicted single-cell WGA creates short genomic-template-dependent primers de novo. The concrete sequence in Figure 3a is an assay reagent outside that route. Original ENA experiment metadata confirms a paired HiSeq 2500 TruePrime sample without identifying the NEBNext kit or adapters. Searches combining DOI, GATC Biotech, NEBNext, Covaris and HiSeq 2500 yielded no contemporaneous source that tied an exact library preparation to this sample.",
+      "deferred": [
+        "Study-linked GATC library-preparation worksheet or original documentation identifying the NEBNext kit and adapter/index oligos.",
+        "Exact 2016 single-cell kit revision; separately recorded SYGNIS v2 procedure does not determine it."
+      ],
+      "scope": "Bounded original and primary metadata review. No exact native WGA primer or library anchor verified, and no new publication-wide absence claim.",
+      "verification": "Native test and build, pairing lint and source-review schema run. Visible-sequence gate still fails."
+    }
+  ],
+  "open_model_questions": [
+    {
+      "question": "Identity, revision and oligos of the NEBNext workflow GATC Biotech used on TruePrime single-cell DNA.",
+      "status": "unassigned",
+      "reason": "The article names the NEBNext product family only. The original ENA experiment identifies the sequencing platform and paired arrangement, but neither an exact library kit nor a matching procedural document is named.",
+      "scope_transfer": {
+        "reviewer": "agent-P4-source-reviews",
+        "date": "2026-10-17",
+        "from": "catalogue/source_reviews/trueprime__10.1038+ncomms13296.json row nebnext_unidentified and its resolved (mis-scoped) NEBNext claim",
+        "locations": "/husky/henriksson/NGS101_papers/sources/trueprime__10.1038+ncomms13296/ncomms13296_PMC5141293.xml.txt Results line 78 and Methods Sequencing line 156",
+        "finding": "This review now owns the NEBNext kit-identity question. Line 78: four single HEK293 cells (3 or 6 h TruePrime) were sequenced in comparison with non-amplified bulk DNA; line 156: after ethanol precipitation, Covaris fragmentation, 'library preparation using NebNext (NEB)' and HiSeq 2500 v4 paired-end sequencing were done at GATC Biotech. No kit generation, catalogue number, index member or adapter sequence is printed. The purified-DNA review (trueprime) re-scoped this to the single-cell branch with two located scope readers (root; agent-K-second-reader). Until a specific kit is identified this row remains an open kit-identity question, not an identified inaccessible document; it supplies no reading pass and no evidence of absence."
+      }
     }
   ]
 }

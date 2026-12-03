@@ -14,7 +14,7 @@
 
 🔴 Which kit steps were used before the custom-adapter ligation (end repair, A-tailing, cleanups) and the kit PCR primers are not printed in the article. The graph therefore uses a warned boundary for the kit processing step and role tokens for the final library ends. The PCR polymerase is not named.
 
-The model selects the bacterial (HpaII, MM76/MM77) route. The yeast and river branches are named on the page but not drawn.
+The model selects the bacterial (HpaII, MM76/MM77) route. The yeast and river branches are named on the page. The library setup panel shows the already modeled MM76/MM77 ordering strands entering the custom adapter ligation. The annealed adapters, kit-prepared DNA ends and sealed junction remain unresolved.
 
 ## Sequencing-library oligos
 

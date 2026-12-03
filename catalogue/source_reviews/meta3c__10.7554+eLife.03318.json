@@ -102,6 +102,20 @@
       ],
       "scope": "Bounded migration check of the defining Methods only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local construction suite passes; page builds; pairing checked; source guard 2 exact checked (MM76, MM77), 0 failed; review schema checked"
+    },
+    {
+      "round": "visible-sequence-repair",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Generic sequencing-library display only; no new preparation or construct claims.",
+      "locations": "Published eLife PMC4381813 JATS Methods, Illumina sequencing line 370 and Table 1 lines 381–387.",
+      "findings": "The source describes adding the custom paired-end adapters in the ligation. The page now shows the two existing order strands in the setup. The product junction is unresolved.",
+      "deferred": [
+        "Historical Illumina PE-930-1001 kit and applicable 3C predecessor sources remain follow-up targets. Public reads were not analyzed."
+      ],
+      "oligo_scraper": "Ran the bundle scraper and checked hits against published Table 1.",
+      "verification": "Protocol construction suite, local page build, pairing lint, visible reaction sequence gate and source-review checker."
     }
   ]
 }

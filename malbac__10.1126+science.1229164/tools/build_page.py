@@ -57,7 +57,7 @@ def render() -> str:
         '<h1>MALBAC &mdash; quasi-linear single-cell whole-genome amplification</h1>',
         info('Defining source: <a href="https://doi.org/10.1126/science.1229164">'
              'Zong et al., Science 2012</a>.'),
-        '<div class="caveat"><b>Bounded source scope.</b> Original main-article text40 establishes a 27-nt common handle plus eight variable bases, the four temperatures and five preamplification cycles. Exact handle bases, downstream preparation and run layout remain unassigned. The identified Supplementary Online Material is not checked in this capped pass; unassigned regions are not confirmed unpublished. H denotes the handle, N the random foot and X a schematic genomic interval.</div>',
+        '<div class="caveat"><b>Bounded source scope.</b> Original main-article text40 establishes a 27-nt common handle plus eight variable bases, the four temperatures and five preamplification cycles. The candidate handle is inferred; downstream preparation and run layout remain unassigned. The identified Supplementary Online Material is not checked in this capped pass; unassigned regions are not confirmed unpublished. N denotes the random foot and X a schematic genomic interval.</div>',
         info('<b>Published-source difference.</b> The <a href="https://pmc.ncbi.nlm.nih.gov/'
              'articles/PMC3600412/">Science author manuscript</a> describes a common '
              '27-nt handle followed by <b>8 variable bases</b>, but does not print the '
@@ -66,8 +66,9 @@ def render() -> str:
              'in Example II; its worked preamplification primers use <b>5 random bases '
              'followed by GGG or TTT</b>. These may describe different embodiments, so '
              'the patent sequence does not establish the Science experiment\'s primer. '
-             'This page follows the Science paper\'s 27 + 8 architecture and leaves '
-             'the handle bases unknown.'),
+             'The later <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/">Daphnia study</a> '
+             'explicitly follows Zong and prints the same common PCR handle. This page uses '
+             'that corroborated sequence as an inferred candidate within the Science paper’s 27 + 8 architecture.'),
         '<h2>Primers</h2><seq>', oligos, '</seq>',
         '<h2>Step-by-step amplification</h2>',
         protocol_graph_panels(M.protocol_graph(),cls="long"),

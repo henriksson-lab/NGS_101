@@ -1,5 +1,6 @@
 """meta3C restriction-ligation library from mixed microbial populations."""
-from chemdraw import Scene, Segment, Construct, feature
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature,
+                      workflow_panel)
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -55,6 +56,30 @@ def bacterial_adapters():
                        Segment("MM77 3' T", MM77[42:])],
               label="MM77 (ordering strand)")
     return sc
+def adapter_input_panel():
+    """Show existing ordering strands at the generic library ligation boundary."""
+    prepared = Scene()
+    prepared.strand("prepared DNA", [role("kit-prepared fragments")])
+    ligated = Scene()
+    ligated.strand("ligated DNA", [role("adapter-ligated fragments")])
+    adapters = bacterial_adapters()
+    workflow = Workflow(MolecularState("After historical PE kit processing",
+                                       tuple(prepared.rows())),
+                        track_graph=False)
+    workflow.react("Supply the custom paired-end adapters",
+                   tuple(prepared.rows()) + tuple(adapters.rows()),
+                   name="Custom adapter ligation inputs",
+                   note="The ordering strands are shown free. The available source does "
+                        "not establish their assembled geometry at the ligation site.")
+    workflow.react("Ligate the adapters", ligated.rows(),
+                   name="Adapter-ligated fragments",
+                   note="The exact DNA–adapter junction and kit-prepared ends remain open.")
+    return workflow_panel(workflow, caption="Source-printed adapter strands in library setup")
+
+
+TOPOLOGY_PANELS = (("Custom adapter ligation setup", adapter_input_panel()),)
+
+
 FINAL_CAPTION="Paired-end reads include ordinary genomic fragments and restriction-junction contact products."
 
 

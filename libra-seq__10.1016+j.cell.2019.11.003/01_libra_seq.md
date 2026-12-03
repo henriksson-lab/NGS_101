@@ -83,3 +83,7 @@ does not assert commercial premix packaging, new duplicate doses, exact
 formulations or primer bodies. Final library loading allocations and unresolved
 stock remainders stay separate for BCR and antigen outputs; no cross-branch
 physical pool is inferred. The full workflow remains visible on the page.
+
+## Generic cDNA amplification input
+
+The defining Methods section “10X Genomics single cell processing and next generation sequencing” directly gives the additive oligo in the cDNA PCR. The public reaction shows the existing small-RNA-derived primer bases in the PCR inputs. Its full printed stock notation appears in the source oligo notes above. The cDNA template sequence, occupied primer sites, and finished amplicon remain open. The historical CITE-seq and Chromium library finishing references remain follow-up targets.

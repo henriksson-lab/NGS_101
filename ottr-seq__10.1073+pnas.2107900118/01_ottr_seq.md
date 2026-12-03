@@ -14,9 +14,17 @@ not a claim that the published oligos are absent.
   library branches.
 - 🟢 Universal adapters use Q5 PCR (4–8 cycles); full-length adapters use
   RNase A/H treatment and omit PCR.
-- 🟡 The graph selects the universal-adapter branch. Exact adapter and index
-  sequences remain unassigned; the published MiniSeq 75-cycle kit does not by
+- 🟡 The graph selects the universal-adapter branch. Complete adapter and index
+  orders remain unassigned; the published MiniSeq 75-cycle kit does not by
   itself establish the split of acquired reads and indexes.
+
+## Positive sequence evidence
+
+🟢 Published Figure 3B and the original Results identify R1/R2 universal adapter roles and P5-i5/P7-i7 indexing primers. The amplified library diagram shows the canonical P7 interval and the reverse complement of the canonical P5 interval in the primer-oriented strand. The complete historical primers and sample indexes remain open.
+
+🟡 [Ferguson et al., RNA (2025), Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC11789487/) attributes `c3t_NoUMI_6RNA` to Upton et al. (2021). The terminating template and the second-relay product show the shared fixed DNA arm from that entry, in the template and its reverse-complement orientation respectively. The 2021 Results corroborate the R1 terminating-template role. The historical terminal chemistry and complete reagent order remain open. Later recommended adapters and conditions are outside this model.
+
+The publisher identifies the Appendix download as `pnas.2107900118.sapp.pdf` and records replacement of a damaged file in March 2023. The current attachment still could not be opened here. No public sequencing reads were analyzed.
 
 ## Construct logic
 

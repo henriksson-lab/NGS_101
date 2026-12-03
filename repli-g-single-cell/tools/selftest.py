@@ -10,11 +10,10 @@ c=Check()
 c.section("REPLI-g Single Cell native graph")
 g=model.protocol_graph()
 c("finished graph is publishable", g.publishable, True)
-c("library stage is an unresolved boundary, not a canonical Nextera reconstruction",
-  g.steps["library_preparation_boundary"].kind, StepKind.MAGIC)
-c("boundary reason names the unavailable cited revisions",
-  all(k in g.steps["library_preparation_boundary"].reason
-      for k in ("August 2014", "15027987 Rev B", "Advanced DNA Single Cell")), True)
+c("RG35 uses MinElute for the tagmented fragments",
+  g.steps["minelute"].kind, StepKind.CLEANUP)
+c("both known Nextera primer arms land inward",
+  g.steps["index_pcr"].geometry.availability, "exact")
 c("no borrowed sequencing primers or read lengths",
   (g.sequencing["library"].primers, g.sequencing["library"].read_lengths or {}), ((), {}))
 def upstream(material):

@@ -21,10 +21,11 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>',
         '<p class="research-notes"><a href="01_superrca.html">Research notes</a></p>',
         info(M.SOURCE),
-        info("This is a role-level assay schematic. The inspected main Methods "
-             "establish the reaction order; exact oligo assignment and original supplements remain deferred. "
-             "The peer-review response mentions a missing Supplementary Table S2. "
-             "Bracketed regions have no asserted sequence or length."),
+        info(f'INFERRED — the PCR product shows a representative local human IDH2 R140Q interval '
+             f'from <a href="{M.IDH2_REFERENCE}">the published IDH2 chromatograms</a>. '
+             'The original superRCA report tested this allele. Full amplicon boundaries, circularized '
+             'strand orientation and ordered assay oligos remain unresolved. The peer-review response '
+             'points to Supplementary Table S2, which remains an open source.'),
         '<h2>Molecular workflow</h2>', workflow_panel(M.workflow(), cls="long"),
         '<h2>Detection output</h2>',
         info("Fluorescent probes distinguish mutant and wild-type superRCA objects. "

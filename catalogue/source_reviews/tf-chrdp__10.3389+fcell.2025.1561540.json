@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11925928.1/PMC11925928.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainPMC11925928 header/reagents149\u2013181/Methods265\u2013479/Results497\u2013503, actualFigure1originalPDFp9. SameONEoriginalselectedandclosedbycoordinator; no vendor/SI/predecessor originals read.",
+      "inspection_scope": "PublishedmainPMC11925928 header/reagents149–181/Methods265–479/Results497–503, actualFigure1originalPDFp9. SameONEoriginalselectedandclosedbycoordinator; no vendor/SI/predecessor originals read.",
       "pass_1": null,
       "pass_2": null
     }
@@ -20,8 +20,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Sourceinvestigationclosedcoordinatoroneoriginal, implementationfromsameoriginalonly; selectedHCT116/5FU/p53route.",
-      "locations": "PublishedmainPMC11925928 header/reagents149\u2013181/Methods265\u2013479/Results497\u2013503, actualFigure1originalPDFp9. SameONEoriginalselectedandclosedbycoordinator; no vendor/SI/predecessor originals read.",
-      "findings": "PositiveFAthenEGS/p53sharedIP withtwo10ulpreIPcontrols andthreepostwashDNA/RNA/proteinallocations; actualthree1mlsonications/recombination; distinct65CovernightDNA versus50C45min+95C10minRNA extraction. RNA randomhexSSIII\u2192PolI/RNaseH/ligase\u2192T4pol12C/294ulAMPure\u2192localTn5/PCR source3.18reuse. SamephysicalloadedTn5 andPCRmastercomponents exposed; allTn5/indexwholebodiesunassembled. Source .61supernatant then19ul/.8original100ul beadcapture,6of8uleluate andfinalloadingremainders. Protein nonNGScontinuation notQC; optimizedproductionTn5dosesunassigned, DNA-test8ul4ng/.33ul reference notfabricatedasoptimizeddose.",
+      "locations": "PublishedmainPMC11925928 header/reagents149–181/Methods265–479/Results497–503, actualFigure1originalPDFp9. SameONEoriginalselectedandclosedbycoordinator; no vendor/SI/predecessor originals read.",
+      "findings": "PositiveFAthenEGS/p53sharedIP withtwo10ulpreIPcontrols andthreepostwashDNA/RNA/proteinallocations; actualthree1mlsonications/recombination; distinct65CovernightDNA versus50C45min+95C10minRNA extraction. RNA randomhexSSIII→PolI/RNaseH/ligase→T4pol12C/294ulAMPure→localTn5/PCR source3.18reuse. SamephysicalloadedTn5 andPCRmastercomponents exposed; allTn5/indexwholebodiesunassembled. Source .61supernatant then19ul/.8original100ul beadcapture,6of8uleluate andfinalloadingremainders. Protein nonNGScontinuation notQC; optimizedproductionTn5dosesunassigned, DNA-test8ul4ng/.33ul reference notfabricatedasoptimizeddose.",
       "deferred": [
         "Source-loadedTn5/indexkitwholeorders/historicalmanuals, MasterMixformulation andspecificsampleindexassignment ordinaryunread; no canonicalsequenceinheritance.",
         "Actualdishnumbers/recovered1mlchromatinarray/beadstockmultiplicity andsource-selectedoptimizedtagmenttemplate/.33ulreferencedose differences remainunassigned modelquestions, notinventedmissingdocuments.",
@@ -43,6 +43,19 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-240",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original PMC11925928 material list line 181 and Methods 3.13/3.18; original Vazyme TD202 v5.1 p. 1 N501 row and library orientation section. Bundle scraper run.",
+      "findings": "Named TD202 kit supports an inferred regional N501 example in the DNA and RNA-derived PCR products.",
+      "deferred": [
+        "Exact study lot and index pairs, complete oligos, primer footprints and adapter geometry."
+      ],
+      "scope": "Regional example in existing end products. No public sequencing reads sampled.",
+      "verification": "Wrapper-free build, 49 checks, pairing lint and visible-sequence gate."
     }
   ],
   "linked_information": {
@@ -58,7 +71,7 @@
     "date": "2026-10-30",
     "type": "same_published_source_implementation_recheck_not_absence_pass_2",
     "documents": 1,
-    "scope": "Same published main already inspected before owner implementation: source header/reagents/Methods265\u2013479/Results497\u2013503 and actualFigure1PDFp9. No additional originals or vendor/predecessor defaults.",
+    "scope": "Same published main already inspected before owner implementation: source header/reagents/Methods265–479/Results497–503 and actualFigure1PDFp9. No additional originals or vendor/predecessor defaults.",
     "findings": [
       "FA precedes EGS with actual quench/wash boundaries; actual three sonication aliquots are recombined afterward, without cloning a whole stock. Two10ulpreIP QC aliquots are separated before production immunocapture; postwash DNA/RNA/protein allocations remain distinct.",
       "RNA50C45min then95C10min/Trizol/chloroform and column/DNase/RWTflowthrough reapplication differ from DNA65Covernight/workup. Actual source randomhexamer firststrand, PolI/RNaseH/ligase secondstrand and T4pol processing are retained with occupied product geometry unresolved.",
@@ -70,7 +83,7 @@
   "page_publication_review": {
     "date": "2026-10-30",
     "originals": 1,
-    "scope": "Reread same published PMC11925928 Methods3.1\u20133.18, with no new acquisition or supplementary/vendor originals. Mandatory bundle scraper rerun. Fixed curator-written source inventories follow shared capture, DNA/RNA control/production recovery, tagmentation/PCR testing and final library selection.",
+    "scope": "Reread same published PMC11925928 Methods3.1–3.18, with no new acquisition or supplementary/vendor originals. Mandatory bundle scraper rerun. Fixed curator-written source inventories follow shared capture, DNA/RNA control/production recovery, tagmentation/PCR testing and final library selection.",
     "result": "Public source-qualified capture and separate DNA/RNA workflows; normal source/terminal publication gate passes. Eight terminal analytical fractions correctly typed as QC; non-NGS protein continuation remains unresolved. No invented doses, index sequences, full products or read landing sites.",
     "verification": "49source/behavior checks pass; source/chemistry/rendering checks pending final batch verification."
   }

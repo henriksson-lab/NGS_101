@@ -1,7 +1,7 @@
 """Source-scoped, role-level molecular path of Chen et al. 2022 superRCA."""
 from __future__ import annotations
 
-from chemdraw import Construct, MolecularState, Scene, Workflow
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from protocol_model import closed_circle, molecule, role
@@ -15,7 +15,10 @@ SOURCE = ('<a href="https://doi.org/10.1038/s41467-022-31397-y">'
 # The article establishes roles and order, while exact oligos remain unassigned in this bounded pass.
 # The original supplementary material remains deferred. Role tokens carry no invented bases or lengths. These constructors are
 # intentionally distinct from the exact-sequence circular.rolling_circle() path.
-TARGET = role("target region containing the candidate allele")
+IDH2_REFERENCE = "https://www.nature.com/articles/s41598-022-23659-y.pdf#page=3"
+IDH2_R140Q = Segment("representative IDH2 R140Q coding-strand interval",
+                     "CCAATGGAACTATCCAGAACATCCTGG", inferred=True)
+TARGET = role("IDH2 region; circularized strand orientation unassigned")
 GENOMIC = Construct((role("genomic flank upstream"), TARGET,
                      role("genomic flank downstream")), "patient genomic DNA")
 AMPLICON = (role("forward-primer-defined amplicon end"), TARGET,
@@ -49,9 +52,10 @@ def workflow() -> Workflow:
     w = Workflow(MolecularState("patient genomic DNA",
                                 tuple(molecule("patient genomic DNA", tuple(GENOMIC)).rows())),
                  track_graph=False)
-    w.pcr("High-fidelity target PCR: 15 cycles", PCR,
-          molecule("target amplicon", AMPLICON).rows(), name="target amplicon",
-          note="SuperFi PCR enriches the patient-specific target before circle formation.")
+    amplicon_duplex = Scene.duplex((IDH2_R140Q,), label="Local IDH2 R140Q amplicon interval")
+    w.pcr("INFERRED local IDH2 R140Q interval — high-fidelity target PCR, 15 cycles", PCR,
+          amplicon_duplex.rows(), name="target amplicon",
+          note="The published assay targets R140Q. The reference interval is shown in its coding orientation; whole amplicon boundaries remain unassigned.")
     w.react("Anneal ligation template across the amplicon ends",
             molecule("ligation-ready amplicon strand", (
                 role("amplicon 5-prime end"), TARGET,

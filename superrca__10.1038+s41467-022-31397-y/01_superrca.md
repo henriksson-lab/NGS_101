@@ -7,7 +7,7 @@
 - 🟢 The authors call the method **superRCA**. It is a DNA mutation-detection assay, with fluorescent flow-cytometry or microscopy readout. The targeted NGS and ddPCR procedures in the paper are comparisons, not superRCA outputs (Introduction; Fig. 1; Methods).
 - 🟢 The paper provides the reaction order and reagent roles below (Fig. 1 and Methods, “High fidelity PCR pre-amplification” through “Digital recording”).
 - 🟢 The original Supplementary Information was retrieved via PMC Cloud and read alongside the article. It contains Supplementary Table 1 (method comparison), figures and supporting notes, but no oligo table or exact assay oligo sequences. The accompanying source-data workbook contains figure data. In the published peer-review file, a reviewer requested all PCR, ligation-template, padlock, RCA-primer and fluorescent-probe sequences, and the authors replied that they added Supplementary Table S2; that table is absent from the available supplementary file. This is a specific unresolved discrepancy between the reply and the published attachment.
-- 🔴 No exact PCR primer, ligation-template, padlock, secondary-RCA primer or fluorescent-detection probe sequence is established by the checked defining article and supplement. The public diagram uses named role tokens without claiming nucleotide lengths or bases. A later source may disclose them, but its reagents must not silently replace the 2022 assay.
+- 🔴 No exact PCR primer, ligation-template, padlock, secondary-RCA primer or fluorescent-detection probe sequence is established by the checked defining article and supplement. The public diagram shows a local human target interval and leaves ordered oligos unresolved. A later source may disclose them, but its reagents must not silently replace the 2022 assay.
 
 ## Molecular path
 
@@ -20,7 +20,13 @@
 
 ## Construct and readout boundary
 
-The first circle contains one strand of the target amplicon. Primary RCA copies that circle repeatedly. Each allele-specific padlock circle supplies a second, allele-labelled repeating template. A superRCA object is the associated primary concatemer plus many secondary RCA products; it is **not** an Illumina library. No sequencing primer, index read, UMI or nucleotide read layout applies to this assay. The main-text schematic is a role-level molecular path until the exact oligos can be checked in the supplement.
+The first circle contains one strand of the target amplicon. Primary RCA copies that circle repeatedly. Each allele-specific padlock circle supplies a second, allele-labelled repeating template. A superRCA object is the associated primary concatemer plus many secondary RCA products; it is **not** an Illumina library. No sequencing primer, index read, UMI or nucleotide read layout applies to this assay. The schematic resolves the local target interval in the PCR product. Whole amplicon and RCA-associated oligos remain unresolved.
+
+## Representative target interval
+
+Chen et al. explicitly tested human **IDH2 p.R140Q** in the 12-plex superRCA panel and in the comparison in Figure 4C. The [independent IDH2 paper’s Sanger chromatogram](https://www.nature.com/articles/s41598-022-23659-y.pdf#page=3), Figure 1, shows the coding-strand mutant interval `CCAATGGAACTATCCAGAACATCCTGG`, including the `CAG` codon. The PCR product draws this representative interval, with the opposite strand derived by base-pairing. Its use in an individual patient molecule, exact amplicon ends, and which strand was circularized remain unassigned.
+
+The [international publication of the disclosed GB 2019074.0 patent family](https://patents.google.com/patent/WO2022117769A1/en), Examples 3 and 6–7, describes first-circle gap-fill padlock chemistry. The 2022 paper instead closes a targeted PCR strand around a splint. The patent examples therefore supply no oligo assignment for the selected 2022 IDH2 route. The reported Table S2 remains an open original. No public sequencing reads were analyzed.
 
 ## Open source questions
 

@@ -85,6 +85,19 @@
         "Full sequence/end topology and source-specific downstream preparation; existing separate patent comparison not rechecked."
       ],
       "scope": "Primary-layer capped check only; no source absence accepted."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-240",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Original PMC3600412 main text common handle and random-foot architecture; inventor patent US20140200146A1 Example II; published PMC4566271 Methods Whole-Genome Amplification.",
+      "findings": "Two primary implementations corroborate the candidate 27-base common handle. Regional sequence is inferred for the Science workflow; patent-specific random-foot variants were not inherited.",
+      "deferred": [
+        "Science Supporting Online Material, exact study order and downstream sequencing library."
+      ],
+      "scope": "Regional inferred handle and derived stem in the selected human WGA route. No read analysis or absence claim.",
+      "verification": "Normal build, graph construction, pairing lint and sequence gate."
     }
   ]
 }

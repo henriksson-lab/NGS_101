@@ -64,6 +64,15 @@
       "relevance": "relevant",
       "reason": "Referenced bisulfite sequencing library-preparation predecessor/version not yet checked.",
       "discovered_from": "original"
+    },
+    {
+      "id": "companion_wgbs_15021861_a",
+      "role": "linked_material",
+      "locator": "https://shell.cgrb.oregonstate.edu/sites/default/files/Files/Docs/Illumina/prep/WGBS_for_Methylation_Analysis_Guide_15021861_A.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Companion Step 25B(i) specifies this Rev A URL. The current Illumina listing supplies only Rev B. Equivalence of the revisions has not been established.",
+      "discovered_from": "detailed_protocol"
     }
   ],
   "linked_information": {
@@ -129,6 +138,20 @@
       ],
       "scope": "Independent critical implementation-only peer review. Automated source checks do not constitute an independent original-source absence pass; no status upgrade.",
       "verification": "Suites4/1/3pass; pagesbuild; sourceguard7checked0failed9unassigned0exemptions; pairing0problems; chemistry5established57unresolved0contradictory; schema checked."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Cell PMC3589129 JATS lines 70–78, 144–148 and Figure 1 caption; companion PMC3641661 JATS lines 71–89, Step 8 lines 420–424, Step 25B(i) lines 680–686 and Table 1 lines 1130–1138; inventors’ patent US9611510B2, Generation of Spiked-in Conversion Controls for H1 Cells, Library Generation and TAB-Seq Library Sequencing.",
+      "findings": "Cell’s sequenced control uses PCR-amplified lambda domains. The companion pUC19 hydroxymethylated control was sequenced genome-wide in that recipe, and the 290-bp control was used for cloning-based verification. Their exact primer pairs cannot be assigned to the original lambda control. The inventors’ patent provides candidate original-study library and paired-end sequencing details for comparison with the gated Cell procedures, with methylated TruSeq adapters described by family only.",
+      "deferred": [
+        "Cell supplemental PDFs including Extended Experimental Procedures; ascertain original lambda primers and exact adapter and library PCR primer sequences.",
+        "Historical Illumina guide 15021861 Rev A from companion Step 25B; current Rev B cannot establish what the cited revision specifies."
+      ],
+      "scope": "Source and variant triage only. The same-inventor patent helps locate study-specific chemistry and does not resolve source inheritance or establish missing information.",
+      "verification": "Mandatory bundle scraper run. Source-review schema and local protocol suite checked."
     }
   ]
 }

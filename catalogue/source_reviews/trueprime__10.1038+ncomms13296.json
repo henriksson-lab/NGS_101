@@ -234,6 +234,21 @@
       "locations": "row nebnext_unidentified (question_moved_to); trueprime-single-cell review row nebnext_library_guide",
       "findings": "Deferred item 'Carry the NEBNext kit-identity question into the trueprime-single-cell review' is done; this review keeps its mis-scoped resolution as history.",
       "deferred": []
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Picher et al. PMC5141293 JATS lines 68, 124–146 and Figure 9 lines 694–699; ncomms13296-s1 publisher supplement Figure 2 PDF text lines 211–216; paper-linked ENA study SRP085855 and its original run inventory.",
+      "oligo_scraper": "Ran the purified-DNA source bundle scraper. Manually confirmed the synthetic GTCC template is from Figure 3a and the Dean 2001 M13-specific primer is from the cited predecessor experiment. Neither is used in the purified-DNA TruePrime WGA reaction.",
+      "findings": "The 3 h Figure 4 WGA output is now a separate analytical endpoint. For Ion Torrent, the graph uses independent purified reference DNA input and a 6 h TruePrime amplification supported by Supplementary Figure 2. SRP085855 lists HiSeq 2500 experiments and does not identify a corresponding Ion Torrent run. Bounded DOI/platform/input search found no experiment-specific Ion Torrent adapter or library recipe. The graph has no sequence-bearing reaction verified for this branch.",
+      "deferred": [
+        "Independent study-linked Ion Torrent library and run record for Supplementary Figure 2, including ligation and adapter sequences.",
+        "Reagents and preparation conditions not specified for the 6 h run beyond its TruePrime amplification identity and reported duration."
+      ],
+      "scope": "Purified-DNA WGA and separately reported Ion Torrent experiment. No exact missing-information or broad archive absence claim.",
+      "verification": "Native test and page build, pairing lint, Markdown build and source-review schema pass. Checked graph provenance explicitly: Ion Torrent library consumes ion_wga, never the 3 h Figure 4 product. Visible-sequence gate still fails."
     }
   ]
 }

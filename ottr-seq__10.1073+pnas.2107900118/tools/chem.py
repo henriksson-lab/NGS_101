@@ -1,5 +1,6 @@
 """Published OTTR universal-adapter branch; native ordered relay and ss precursor."""
-from chemdraw import Construct,Scene,Segment,feature
+from chemdraw import Construct,Scene,Segment,feature,revcomp
+import illumina as il
 from protocol_model import molecule,role
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
@@ -8,7 +9,12 @@ TITLE='OTTR-seq — Ordered Two-Template Relay'
 NOTES='01_ottr_seq.html'
 SOURCE='Upton et al., PNAS(2021), <a href="https://doi.org/10.1073/pnas.2107900118">doi:10.1073/pnas.2107900118</a>; published PMC8594491 Fig3/Methods186,194.'
 SUMMARY='BoMoC adds one nonextendable ddR to RNA, then orders two template jumps: a +1Y DNA primer copies RNA, and its added dG recruits the terminating3′C adapter template.'
-CAVEAT='Selected universal-adapter/Q5 branch. Full-length PCR-free adapters are a separate source alternative. Published SI TableS1 is still unverified; superseded preprint oligos are excluded. Source-known overhangs/blocks are retained, while complete primer/AT sequence and block identities remain unassigned. The relay phases below occur within one RT incubation; no intervening separation is implied.'
+AT_REFERENCE = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11789487/#T5'
+AT_DNA_ARM = il.TRUSEQ_READ1.removesuffix('GATCT')
+CAVEAT=(f'Selected universal-adapter/Q5 branch. INFERRED — the terminating template DNA arm comes from the '
+        f'<a href="{AT_REFERENCE}">original-attributed oligo in Ferguson et al., Table 5</a>. '
+        'Complete original reagent orders and blocking chemistries await published Table S1. '
+        'Both relay phases occur within one reverse-transcription incubation.')
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='MiniSeq75-cycle high-output kit; read/index allocation is unassigned, not inferred from the kit name.'
@@ -18,7 +24,10 @@ READ_SPECS=tuple(sp.read_spec(name,None,'Acquisition allocation unassigned; sour
 
 def copy_parts(*,relay=False):
  p=[role('universal DNA primer; complement of R2'),Segment('primer terminalY','Y',placeholder=True,length_bp=1,note='source +1T/+1C mixture; not identifier'),role('input-RNA-derived cDNA excluding matched added ddR')]
- if relay:p += [Segment('single non-templated dG relay base','G'),role('copy of terminating adapter beyond matched3′C; complement of R1')]
+ if relay:
+  p += [Segment('single non-templated dG relay base','G'),
+        role('copied terminating-template region adjacent to the relay base'),
+        Segment('copied terminating-template DNA arm',revcomp(AT_DNA_ARM),inferred=True)]
  return p
 
 def copy_scene(*,relay=False):
@@ -36,7 +45,7 @@ def starter_scene():
  sc.note('DNA','Source describes RNA/DNA duplex with1nt DNA3′Y overhang. Exact paired core and blocking chemistry await published TableS1; no fictitious pairing columns are assigned.')
  return sc
 
-FINAL_LIBRARY=Construct([role('primer-side P7-derived end; sequence/orientation unassigned'),role('i7; member/width unassigned',molecular_feature=feature('ottr_i7','sample_index','unknown')),*copy_parts(relay=True),role('i5 complement; member/width unassigned',molecular_feature=feature('ottr_i5','sample_index','unknown')),role('AT-side P5-derived end; sequence/orientation unassigned')],name='OTTR universal-adapter source-limited PCR endpoint')
+FINAL_LIBRARY=Construct([Segment('primer-side P7 end',il.P7),role('i7; member/width unassigned',molecular_feature=feature('ottr_i7','sample_index','unknown')),*copy_parts(relay=True),role('i5 complement; member/width unassigned',molecular_feature=feature('ottr_i5','sample_index','unknown')),Segment('AT-side P5 reverse complement',il.P5_RC)],name='OTTR universal-adapter source-limited PCR endpoint')
 FINAL_CAPTION='Primer-oriented endpoint; actual PCR input is ss relay cDNA, not this expected amplified product.'
 def oligos():return ()
 
@@ -56,11 +65,15 @@ def protocol_graph():
  residual=Scene();residual.strand('inputRNA',[role('ddR-capped input RNA templates')],label='original RNA remains',mod3='ddR');residual.strand('starterRNA',[role('blocked RNA starter partner')],label='independent starterRNA',mod3='blocked')
  rnas=g.product('rt_rnas','RNA templates/primer partner after copying',MaterialKind.MOLECULAR,state=residual)
  g.react('first_jump','RT phase1: +1Y engages ddR and copies inputRNA end to end',StepKind.TEMPLATE_SWITCHING,((toggled,InputRole.TEMPLATE),(starter,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,rnas))
- ats=Scene();ats.strand('AT',[role('universal R1 adapter template'),Segment('AT terminalC','C')],label='terminating adapter template',mod5='jump-blocking group; identity unassigned',mod3='blocked; identity unassigned')
+ ats=Scene()
+ ats.strand('AT',[Segment('terminating-template DNA arm',AT_DNA_ARM,inferred=True),
+                  role('terminating-template tract adjacent to terminal C'),
+                  Segment('AT terminal C','C',note='Source terminal base; exact original 3′ chemistry unresolved')],
+            label='terminating adapter template',mod5='jump-blocking group; identity unassigned')
  at=g.input('terminating_at','180nM terminating3′C adapter template',MaterialKind.OLIGO,state=ats)
  dual=g.product('dual_adapter_cdna','ssDNA after ordered second template jump',MaterialKind.MOLECULAR,state=copy_scene(relay=True))
  at_residual=g.product('at_residual','adapter templates after copying',MaterialKind.MOLECULAR,state=ats)
- g.react('second_jump','RT phase2: add dG, engage AT3′C and copy to its5′block',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(at,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(dual,at_residual));g.mark_terminal(Terminal(at_residual.id,Disposition.UNRESOLVED,'Template copying does not consume AT; nucleic-acid type/block-specific recovery is not reconstructed.'))
+ g.react('second_jump','INFERRED DNA arm — second relay copies the terminating template',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(at,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(dual,at_residual));g.mark_terminal(Terminal(at_residual.id,Disposition.UNRESOLVED,'Template copying does not consume AT; nucleic-acid type/block-specific recovery is not reconstructed.'))
  rnase=g.input('rnase','Methods186/194 processed-as-above RNaseA0.5µg/µL and thermostableRNaseH0.5U',MaterialKind.CATALYST)
  digested=g.product('digested_cdna','ss relay cDNA target after RNA digestion',MaterialKind.MOLECULAR,state=dual.state)
  debris=g.product('rna_debris','RNA hydrolysis products',MaterialKind.MOLECULAR)

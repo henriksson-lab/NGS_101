@@ -85,15 +85,20 @@
       "id": "smrt_link_sample_setup_v6",
       "role": "linked_material",
       "discovered_from": "pacbio_2019",
-      "locator": "PacBio 101-693-800 v01, Prepare for Sequencing, text lines 1342–1354; named SMRT Link v6 Sample Setup instructions (no stable original URL located)",
-      "availability": "unavailable",
+      "locator": "https://www.pacb.com/wp-content/uploads/SMRT_Link_User_Guide_v600.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The defining guide directs primer annealing and polymerase binding to Sample Setup; its contemporaneous original application instructions were not recovered, so primer-related absence is not confirmable.",
       "pass_1": {
         "reviewer": "independent_vendor_audit",
         "date": "2026-10-16",
         "locations": "PacBio procedure 101-693-800 v01 text lines 1342–1354; customer training PN 101-742-500 v01 PDF p. 22",
         "finding": "Both originals direct primer annealing and polymerase binding to SMRT Link Sample Setup; the training slide supplies conditions but no base sequence. Application-specific original remains uninspected."
+      },
+      "pass_2": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "PacBio SMRT Link v6 user guide, Sample Setup printed pp. 7–8 (PDF pp. 9–10).",
+        "finding": "Sample Setup calculates the customized anneal/bind protocol. Inputs include insert size, Sequencing Primer name or part number, binding kit, loading mode and optional cleanup. No library-specific inputs are assumed."
       }
     },
     {
@@ -110,6 +115,21 @@
         "locations": "Original PacBio training PN 101-742-500 v01 PDF p. 23; procedure 101-693-800 v01 text lines 1342–1354",
         "finding": "Both sources route downstream diffusion loading to the quick reference card. No unique historical QRC URL recovered; no claim about unprinted adapter bases rests on this guide."
       }
+    },
+    {
+      "id": "multiplexed_microbial_training",
+      "role": "linked_material",
+      "discovered_from": "pacbio_2019",
+      "locator": "https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Vendor original slides 12 and 14, PacBio Barcoded Adapter Kits and Comparison of Barcoded Adapter Structures in BOA Kit 8A/8B vs. SMRTbell Barcoded Adapter Plate 3.0.",
+        "finding": "Slide 12 names Sequencing Primer v4 as supplied with BOA kits 8A/8B. Slide 14 displays the oligo used on the 8A/8B hairpin as 5′ AACGGAGGAGGAGGA 3′. The inference transfers only to the same named primer in the unbarcoded January 2019 route. Neither barcoded hairpin body is imported."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -128,7 +148,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Two independent reads of PacBio 2019 customer training PN 101-742-500 v01 pp. 7 and 9 establish Overhang Adapter v3's T overhang and A/T ligation; the model and page reflect this paired end. The complete hairpin body and sequencing-primer bases remain unverified. Contemporaneous SMRT Link Sample Setup is named by both vendor originals but remains unavailable, so no absence claim is accepted.",
+  "conclusion": "The unbarcoded kit’s 3′ T overhang and A/T ligation are established by the contemporary large-insert training. PacBio’s Express 2.0 multiplexed training supports the Sequencing Primer v4 sequence and a conditional local binding view. The complete unbarcoded hairpin and exact landing coordinates remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-14",
@@ -146,6 +166,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/3 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 0 inputs without exact states (proprietary hairpin placeholders only); Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Defining PacBio 101-693-800 Version 01, printed p. 19 (Anneal and Bind); vendor Express 2.0 multiplexed microbial training original slides 12 and 14; vendor SMRT Link v6 user guide Sample Setup printed pp. 7–8.",
+      "oligo_scraper": "Ran the cached source bundle scraper. Historical Travers hits are from research constructs. Inspected PacBio’s primer-sequence diagram directly via the original indexed PDF page; the text scraper has no such hit.",
+      "findings": "The defining unbarcoded workflow and the Express 2.0 microbial training both name Sequencing Primer v4. The latter shows the primer sequence used with the 8A/8B hairpin. The native graph now draws a checked local annealing duplex with the v4 sequence and inferred complementary site, then explicitly binds polymerase. The full unbarcoded adapter remains symbolic.",
+      "deferred": [
+        "Direct base-level sequencing of, or manufacturer sequence for, the full original unbarcoded Overhang Adapter v3 including exact primer-site coordinates.",
+        "Study/library-specific reagent concentrations and care of the optional complex cleanup in Sample Setup."
+      ],
+      "scope": "Jan 2019 unbarcoded gDNA route and compatible named primer. No claim of full hairpin equivalence, library-size-specific loading dose, or confirmed absence.",
+      "verification": "Local suite 4/4 passed; page and Markdown build passed; pairing clean; 2 visible sequence-bearing reactions; source review schema passes."
     }
   ]
 }

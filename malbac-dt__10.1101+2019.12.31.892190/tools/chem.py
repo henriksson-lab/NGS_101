@@ -1,5 +1,5 @@
 """Published2022 MALBAC-DT: source-owned original and automated plate routes."""
-from chemdraw import Construct,Scene,feature
+from chemdraw import Construct,Scene,Segment,feature
 from protocol_model import role
 from protocol_graph import (ProtocolGraph,StepKind,MaterialKind,InputRole,SequencingPlan,
                             Terminal,Disposition,Highlight)
@@ -10,7 +10,7 @@ TITLE='MALBAC-DT — high-detectability single-cell transcriptomics'
 NOTES='01_malbac_dt.html'
 SOURCE='<a href="https://doi.org/10.1073/pnas.2206938119">Chapman, Lee et al., PNAS2022, PMC9907105</a>, published Methods original/automated MALBAC-DT and Sequence Processing. The directory names the superseded preprint; it is not active recipe authority.'
 SUMMARY='Barcoded poly(T) reverse transcription, excess-primer digestion and MALBAC-style amplification precede Tru2-primer completion and source-specific library preparation. Original Nextera and automated TruePrep routes remain distinct.'
-CAVEAT='INFERRED region order — inspected published passages name primer species and barcode/UMI roles but their native strands, internal order, junctions and selected kit/index geometry remain unassigned. No full canonical Nextera shell,8nt index, P7 end or exact customRead2 primer is inferred from names. Published Sequence Processing gives a20nt consensus UMI pattern; this does not establish the physical primer region order. Relevant linked protocol identity remains unresolved; no missing-information claim is accepted.'
+CAVEAT='The original-plate RT panel shows a local poly(A)/oligo(dT) window, with complete tract and primer lengths unassigned. INFERRED region order — inspected published passages name primer species and barcode/UMI roles but their native strands, internal order, junctions and selected kit/index geometry remain unassigned. No full canonical Nextera shell,8nt index, P7 end or exact customRead2 primer is inferred from names. Published Sequence Processing gives a20nt consensus UMI pattern; this does not establish the physical primer region order. Relevant linked protocol identity remains unresolved; no missing-information claim is accepted.'
 
 WELL='malbac_dt_well'
 INNER=feature('malbac_inner','cell_barcode','unknown',group=WELL,part='inner RT3-An row/well barcode')
@@ -37,6 +37,24 @@ def state(label,*,outer=False,rna=False,other=False,tagged=False):
     return sc
 
 
+RT_DT_WINDOW = Segment("window into RT-An oligo(dT)", "TTTTTT")
+RNA_A_WINDOW = Segment("window into RNA poly(A)", "AAAAAA")
+ORIGINAL_RT_PARTS = (*identity_regions(), RT_DT_WINDOW)
+
+
+def original_rt_hybrid():
+    scene = Scene()
+    rna_body = Segment("RNA transcript body", "XXX", placeholder=True)
+    cdna_body = Segment("new first-strand cDNA", "xxx", placeholder=True)
+    scene.strand("RNA", (rna_body, RNA_A_WINDOW), label="Polyadenylated RNA template")
+    scene.anneal("cDNA", (*ORIGINAL_RT_PARTS, cdna_body),
+                 to="RNA", pair=(RT_DT_WINDOW.name, RNA_A_WINDOW.name),
+                 label="INFERRED display of first-strand hybrid")
+    scene.strand("excess primers", (role("excess RT-An primers and other reaction components"),),
+                 label="Separate reaction components")
+    return scene
+
+
 def final(name,auto=False):
     return Construct([role(('native TruePrep end region' if auto else 'native S5XX-associated Nextera end region')+'; full strand/index geometry unassigned',inferred=True,molecular_feature=I5),role('transcript-derived cDNA'),*identity_regions(True),role(('native automated Tru2-associated opposite end' if auto else 'native Ix-Tru2-associated opposite end')+'; selected primer/end geometry unassigned',inferred=True,molecular_feature=IX)],name=name)
 
@@ -49,7 +67,8 @@ SEQUENCING_UNAVAILABLE='Native kit/read/index primer geometry remains unassigned
 READ_SPECS={name:tuple(sp.read_spec(read,150 if name=='Automated plate library' and read in ('Read 1','Read 2') else 'unassigned','Transcript signal' if read=='Read 1' else 'Tru2-side cell barcode/UMI signal; exact entry unassigned' if read=='Read 2' else 'Index acquisition/cycles unassigned','include' if read=='Read 1' and name=='Automated plate library' else 'extract' if read=='Read 2' and name=='Automated plate library' else 'undetermined') for read in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)')) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS_NOTE='Only automated plate2×150 is assigned. Kit/index presence does not assign acquired index cycles or original-plate read configuration.'
 
-def oligos():return ()
+def oligos():
+    return ("RT-An for the original plate: source-specified poly(dT) priming region; complete sequence and tract length unassigned.",)
 
 
 def protocol_graph():
@@ -59,13 +78,23 @@ def protocol_graph():
     automated=g.product('automated_cells','automated K562 experiment cells',MaterialKind.MOLECULAR)
     g.react('source_routes','Represent separately configured published experiments',StepKind.SPLIT,((cells,InputRole.TEMPLATE),),(original,automated),changes_molecule=False)
     for key,sample,endpoint,heading in (('original',original,ORIGINAL,'Original plate library'),('automated',automated,AUTOMATED,'Automated plate library')):
-        rt_primer=g.input(key+'_rt_primer','RT-An/RT3-An;8row members original,96well members automated; native species unassigned',MaterialKind.OLIGO)
+        rt_primer=g.input(key+'_rt_primer','RT-An/RT3-An;8row members original,96well members automated; native species unassigned',MaterialKind.OLIGO,
+                          state=Construct(ORIGINAL_RT_PARTS,
+                                          name="RT-An local sequence") if key=='original' else None)
         rt=g.input(key+'_rt','SuperScriptIV;72°C3min beforeenzymeaddition,55°C10minRT' if key=='original' else 'source automatedRTmix; enzymeidentityunassigned,55°C10min',MaterialKind.CATALYST)
-        cdna=g.product(key+'_cdna','actual first-strand cDNA/RNA reaction mixture',MaterialKind.MOLECULAR,state=state('first-strand',rna=True,other=True))
-        g.react(key+'_reverse_transcribe','Reverse-transcribe source sorted-cell RNA',StepKind.REVERSE_TRANSCRIPTION,((sample,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
+        rt_state = original_rt_hybrid() if key=='original' else state('first-strand',rna=True,other=True)
+        cdna=g.product(key+'_cdna','actual first-strand cDNA/RNA reaction mixture',MaterialKind.MOLECULAR,state=rt_state)
+        g.react(key+'_reverse_transcribe','INFERRED primer layout — reverse-transcribe original-plate RNA' if key=='original' else 'Reverse-transcribe source sorted-cell RNA',StepKind.REVERSE_TRANSCRIPTION,((sample,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
         exo=g.input(key+'_exo','ExonucleaseI;37°C30min,80°C20min' if key=='original' else 'source automatedExomix; enzymeidentityunassigned,37°C30min/80°C20min',MaterialKind.CATALYST)
         bn=g.input(key+'_rt_bn','RT-Bn added in exonuclease mix; precise molecular role unassigned' if key=='original' else 'automatedExomix other components unassigned; original RT-Bn inheritance unproven',MaterialKind.OLIGO if key=='original' else MaterialKind.CONDITION)
-        digested=g.product(key+'_digested','cDNA plus carried RNA/primer hydrolysis products',MaterialKind.MOLECULAR,state=cdna.state)
+        processed = state('first-strand',rna=True,other=True)
+        if key=='original':
+            processed = Scene()
+            processed.strand("cDNA", (*ORIGINAL_RT_PARTS, role("first-strand cDNA")),
+                             label="INFERRED display of retained first-strand cDNA")
+            processed.strand("other", (role("RNA and primer digestion mixture; physical fates unassigned"),),
+                             label="Separate reaction components")
+        digested=g.product(key+'_digested','cDNA plus carried RNA/primer hydrolysis products',MaterialKind.MOLECULAR,state=processed)
         g.react(key+'_exo_digest','Digest excess RT primers without a physical separation',StepKind.DIGESTION,((cdna,InputRole.TEMPLATE),(exo,InputRole.CATALYST),(bn,InputRole.STRUCTURAL if key=='original' else InputRole.CONDITION)),(digested,))
         random=g.input(key+'_gat7n','GAT-7N random/common primer role; native species unassigned' if key=='original' else 'automatedPCRmix first primer role; speciesunassigned',MaterialKind.OLIGO)
         common=g.input(key+'_gatcom','GAT-COM common primer role; native species unassigned' if key=='original' else 'automatedPCRmix opposite primer role; speciesunassigned',MaterialKind.OLIGO)

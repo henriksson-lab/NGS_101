@@ -104,11 +104,19 @@ def selftest():
 PAGE_FILE='nano_cop.html'
 SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','column_dnase','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
-def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
-    from chemdraw import Scene
-    from protocol_model import role
+def c10_recognition_scene():
+    from chemdraw import Scene, Segment
 
     scene = Scene()
+    scene.strand('C10 splint', [Segment('C10 recognition tract', 'C' * 10)],
+                 label='Local tract of ONT_oligoB_C10; flanks and pairing extent open')
+    return scene
+
+
+def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
+    from protocol_model import role
+
+    scene = c10_recognition_scene()
     scene.strand('native RNA', [role('native transcript'), role('3′ poly(I) tail'),
                                role('ligated C10 recognition adapter')],
                  label='Native RNA with its first adapter')
@@ -176,9 +184,9 @@ def selected_graph():
     oligos=inp('custom_adapter_stock','Actual source ONT_oligoA/ONT_oligoB_C10 supplies; wholeorderings in unreadTableS4; stockcount/packaging unassigned',K.ADAPTER)
     ab=inp('adapter_buffer','Source adapter1.4uM,10mMTris7.5/50mMNaCl;95Cthen slowcool toroomtemperature',K.CONDITION)
     oa=g.product('oligo_a_component','Source ONT_oligoA component ofaggregate actualsupplies; wholeordering unassembled',K.OLIGO)
-    ob=g.product('oligo_b_component','Source ONT_oligoB_C10 component ofaggregate actualsupplies; wholeordering unassembled',K.OLIGO)
+    ob=g.product('oligo_b_component','Source ONT_oligoB_C10 component ofaggregate actualsupplies; wholeordering unassembled',K.OLIGO,state=c10_recognition_scene())
     g.react('adapter_inventory','Named oligo components; stockcount and packagingunassigned, notextra freshaddition',S.GENERIC,((oligos,R.TEMPLATE),),(oa,ob),changes_molecule=False)
-    adapter=g.product('custom_adapter','Source annealed customC10splinted adapter preparation; full duplex/end chemistry unassembled',K.ADAPTER)
+    adapter=g.product('custom_adapter','Source annealed customC10splinted adapter preparation; full duplex/end chemistry unassembled',K.ADAPTER,state=c10_recognition_scene())
     g.react('adapter_prepare','Source custom adapter annealing',S.HYBRIDIZATION,((oa,R.TEMPLATE),(ob,R.STRUCTURAL),(ab,R.CONDITION)),(adapter,))
     ligase=inp('ligase','Actual source T4DNA ligaseM0202M; exactligationstockvolume unassigned',K.CATALYST)
     ligsup=inp('ligation_supplies','Actual source ligation molecular supplies; internal recipe and stockpackaging unassigned')
@@ -246,7 +254,7 @@ def render_page():
         'Drexler et al. (2020)</a> · <a href="01_nano_cop.html">Research notes</a></p>',
         info('The accepted manuscript and published STAR Methods agree on the selected poly(I) '
              'library-preparation steps. Table S1 kit assignments and Table S4 adapter orders '
-             'remain unverified. The strand views show reported roles with symbolic sequence regions.'),
+             'remain unverified. The C10 tract is shown independently of the unassigned flanks and occupied junction.'),
         '<h2>Native RNA preparation</h2>',
         state_panel('adapter_rna', 'The custom C10 adapter is ligated to the poly(I)-tailed RNA.'),
         state_panel('supported_rna', 'SuperScript III copies RNA into a supportive cDNA strand. '
@@ -255,8 +263,7 @@ def render_page():
                     'cleaned preparation. The reactive ends remain unassigned.'),
         '<h2>Read setup</h2><p>FLO-MIN106; 48 hours using MinKNOW direct RNA defaults. The pore '
         'reads the native RNA. The cDNA provides support.</p>',
-        '<details><summary>Source preparation, retained stocks and physical fractions</summary>',
-        WorkflowSection('Selected poly(I) native-RNA preparation'), '</details></main>'))
+        WorkflowSection('Selected poly(I) native-RNA reaction workflow'), '</main>'))
 
 _prefix_selftest=selftest
 def selftest():

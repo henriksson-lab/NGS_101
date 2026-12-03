@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "JATS44\u201368,160,176,180,192,269,688,764; referenceR27",
+        "locations": "JATS44–68,160,176,180,192,269,688,764; referenceR27",
         "finding": "Native RNA plus artificial A/I tails and supportive cDNA retained as typed states. CustomC10 sequences and per-sample RNA001/002 assignments remain blocked by real source supplements."
       },
       "pass_2": null
@@ -64,7 +64,7 @@
     "pass_1": {
       "reviewer": "rna_round04_reader",
       "date": "2026-10-28",
-      "locations": "JATS44\u201368,160,176,180,192,269,688,764; referenceR27; Defining supplements all gated; no original supplement content inspected",
+      "locations": "JATS44–68,160,176,180,192,269,688,764; referenceR27; Defining supplements all gated; no original supplement content inspected",
       "finding": "Native RNA plus artificial A/I tails and supportive cDNA retained as typed states. CustomC10 sequences and per-sample RNA001/002 assignments remain blocked by real source supplements."
     },
     "pass_2": null
@@ -93,7 +93,7 @@
       "date": "2026-10-28",
       "documents": 1,
       "scope": "Defining original and available chemistry supplement first; no linked-source chasing; source versions distinct.",
-      "locations": "JATS44\u201368,160,176,180,192,269,688,764; referenceR27; Defining supplements all gated; no original supplement content inspected",
+      "locations": "JATS44–68,160,176,180,192,269,688,764; referenceR27; Defining supplements all gated; no original supplement content inspected",
       "findings": "Native RNA plus artificial A/I tails and supportive cDNA retained as typed states. CustomC10 sequences and per-sample RNA001/002 assignments remain blocked by real source supplements.",
       "deferred": [
         "Final VOR comparison; exact C10/T10 ligation/RT/motor inputs and tail lengths.",
@@ -115,6 +115,19 @@
       ],
       "oligo_scraper": "Mandatory closedpass existing-bundle scan; no new source acquisition or absent-information inference. Apt actualTD05tableimage inspected; nano fullTableS4 notread.",
       "verification": "13focusedchecksPASS; private/publicbuildsPASS; combinedguard4exact0failed0exempt3externalunknown andproducedunassembledoligocomponentsoutsidedefaultguard; chemistry32unresolved0contradictory/pairing0. Molecularcompleteness notasserted. Coordinator strengthened physical-transfer metadata: library/loaded/flowcell endpoint retain structured RNA carrier and supportingcDNA; existing endpoint test now checks actual sequencing target. Prefix3+selected10checks and privatebuild pass; nano chemistry0established/20unresolved/0contradictory unchanged."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-240-follow-up",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Original accepted PMC7060811 Methods line 176, checked against published STAR Methods p. e4 in the prior native-handoffs pass.",
+      "findings": "The source describes ONT_oligoB_C10. Its known cytidine tract is shown in adapter preparation and in the retained complex when the reaction workflow is visible.",
+      "deferred": [
+        "Exact oligo order and occupied junction from Table S4; historical motor and RT primers."
+      ],
+      "scope": "Presentation follow-up to the already-audited poly(I) preparation. No public sequencing reads sampled.",
+      "verification": "Wrapper-free build, ten checks, pairing lint and visible-sequence gate."
     }
   ],
   "local_validation": {

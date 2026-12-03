@@ -33,3 +33,6 @@ Two target probes bind adjacent RNA regions. Their separate 14-base tails become
 The patent's double-Z GAPD probes use the tails `GAAGTTACCGTTTT` and `CTGAGTCAAAGCAT`. Their concatenation is complementary to the example preamplifier's terminal 28-nt docking site. This makes the cooperative junction reconstructable base by base even though the current commercial reagent sequences are not established.
 
 The patent Table 2 rows were re-read on 2026-10-17 (extracted en.html.txt lines 5497–5545): GAPD217 `ccagtggactccacgacgtacTTT`+`TTgaagttaccgtttt` and GAPD218 `ttctccatggtggtgaagacgTTT`+`TTctgagtcaaagcat`, i.e. 21-nt target arm, T5 spacer, 14-nt tail; SEQ ID NO:1 preamplifier at line 4667 ends in the 28-nt complement of both tails.
+
+
+The historical example now shows preamplifier docking as a reaction. The known docking segment is separate from the two probe tails before hybridization and spans both tails afterward. The tails remain parts of adjacent, separate GAPD probes.

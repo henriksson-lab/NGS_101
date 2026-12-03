@@ -167,7 +167,7 @@ def render_page():
         '<h2>Known primer relation</h2>',panel(g.materials['chain_pair'].state.rows(),caption='INFERRED — occupied heavy/light contexts with the source-known complementary 17-base tails; symbolic chain bodies have no assigned gene length'),
         panel((strand_row(g.materials['linked'].state),),caption='INFERRED — linked heavy/light reference with one copy of the overlap'),panel(primer_pool().rows(),caption='Four exact source Table 5 representatives; remaining degenerate pool members and transcript coverage are not reconstructed'),
         '<h2>Read setup and source limits</h2><p>The source approximately 850 bp product places CDR-H3 and CDR-L3 near opposite outer portions for paired-end 250-base reads. Actual per-cycle coordinates, sequencing adapters/indexing and complete receptor molecules remain unassigned. Supplementary Fig1c’s coproduct remains copresent through recovery; the gel is not claimed to remove it quantitatively. Optional separate-chain amplification and antibody-expression validation are different branches and are not substituted here.</p>',
-        '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('INFERRED occupied chain views — source-qualified linked-repertoire preparation'),'</details></main>'))
+        WorkflowSection('Reaction workflow'),'</main>'))
 
 def selftest():
     from checks import Check

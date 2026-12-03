@@ -82,3 +82,19 @@ index widths/P7 shell and physicalRead1/Read2 sites remain unassigned. Automated
 is positive; originalreadmask and both index acquisitions are unassigned. Original
 0.8×pooling is not silently assigned to the automatedsummary; its recovery is bounded.
 No prior broad missing-oligo statement is promoted to confirmedabsence.
+
+
+## Original plate RT window
+
+The original U2OS/HEK293T route now shows the poly-T RT-An primer paired to a local
+poly(A) window on the transcript and preserves the primer-derived dT region on
+first-strand cDNA after excess-primer digestion. Figure 1D and the published
+original-plate Methods establish the priming region and identifier roles. The
+diagram leaves the actual tract length and the native order of the identifier
+regions open. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC9907105/)
+
+Chapman's dissertation, Fig. 5.7 and section 5.3.1, describes a historical
+MALBAC-DT implementation with six-base cell identifiers and an RT-Bn
+mispriming control. Its reported three final cycles differ from the
+published original-plate five cycles. The model uses the published procedure
+and leaves study-specific oligo assignments open. [Author dissertation](http://nrs.harvard.edu/urn-3:HUL.InstRepos:42015177)

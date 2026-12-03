@@ -29,4 +29,6 @@ After optional antibody staining, suspension cells are fixed and permeabilized. 
 
 ## 4. Public sequence example
 
-For human IL-2 (NM_021803), the first adjacent target regions are bases 2–24, `CCTTGGTCTCGTTTTCACTTCAG`, and bases 25–52, `TCTCATAAGTACCAACAGTAGAGCTAGA`. The schematic derives the two complementary probe arms from these published target sequences and leaves each proprietary universal tail visibly unresolved.
+For human IL-2 (NM_021803), the first adjacent target regions are bases 2–24, `CCTTGGTCTCGTTTTCACTTCAG`, and bases 25–52, `TCTCATAAGTACCAACAGTAGAGCTAGA`. The visible hybridization reaction shows the source human target with U for RNA and the two inferred complementary DNA probe arms. It keeps both free probes distinct from the target RNA before binding and leaves the universal tail bases and lengths open. The downstream fluorescence tree uses current kit terminology, with the older sequence example attributed only to the 2014 study.
+
+The 2026-12-03 recheck compared the original study’s Flow-FISH methods, the rendered Supplementary Table 1 (PDF p. 7, table p. 1), and the 2022 commercial guide. It resolves the human IL-2 target-probe interaction using the published target intervals. Commercial tail and amplification oligo sequences remain open. No public reads were analyzed.

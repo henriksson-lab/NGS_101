@@ -101,6 +101,20 @@
       ],
       "verification": "Seven local source/branch checks and preview build pass. Round04 modeled trio sourceguard9 checked0failed,no exemptions,nine inputs lack exact states;pairing0. Full gene/primer products remain unassigned.",
       "oligo_scraper": "Ran standard bundle scrape: /tmp/libra-seq-primer-hits.log. Relevant published hits verified. A zero-hit blocked bundle does not establish absence."
+    },
+    {
+      "round": "visible-sequence-repair",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Generic sequencing-library display only; no changes to biological targeting, sorting, or assay design.",
+      "locations": "Defining published-paper author manuscript, STAR Methods: 10X Genomics single cell processing and next generation sequencing, paragraph beginning Single-cell suspensions.",
+      "findings": "The defining source directly prints the already-modeled cDNA PCR additive primer. Its bases match a prefix of the declared small-RNA-derived sequencing handle and are shown in the cDNA PCR setup. The product and primer landing are unresolved.",
+      "deferred": [
+        "Historical CITE-seq and Chromium library finishing originals and supplements remain open. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran scraper on the source bundle and checked the reagent directly in the defining Methods.",
+      "verification": "Protocol suite and build, duplex lint, visible reaction sequence gate and source-review checker."
     }
   ],
   "linked_information": {

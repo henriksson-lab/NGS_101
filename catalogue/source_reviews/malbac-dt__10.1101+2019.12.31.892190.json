@@ -64,6 +64,20 @@
         "finding": "MALBAC predecessor reports a common 27-mer plus 8 random bases and directs to an unavailable supplement; this does not establish MALBAC-DT details."
       },
       "discovered_from": "preprint"
+    },
+    {
+      "id": "chapman_dissertation",
+      "role": "predecessor",
+      "locator": "https://dash.harvard.edu/bitstreams/16733cb8-0c61-43fe-a9b2-d3bacacb1b26/download",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Title and repository metadata, chapter 5 Fig. 5.7 pp. 78–79, section 5.3.1 pp. 79–84.",
+        "finding": "Historical author route describes 6-base cell identifiers, poly-T priming and RT-Bn monitoring of erroneous incorporation. Three final cycles differ from five in published Methods; no historical oligo or recipe version imported."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -153,6 +167,19 @@
       ],
       "scope": "Implementation-only review; no secondoriginal-source read or absenceacceptance.",
       "verification": "Peer re-inspected corrected implementation; 0 additional originals. Parent focused suite/page/chemistry/sourceguard/schema pass; pagepairing0problems."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "reviewer": "bounded-curator-2026-12-03",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Original human cell-line route and historical source applicability only.",
+      "locations": "Published PMC9907105 Figure 1D legend, original-plate Methods and Sequence Processing; author dissertation Fig. 5.7 and section 5.3.1.",
+      "findings": "Published original-plate RT-An poly(dT) paired to a local RNA poly(A) window in the reference hybrid; retained on the cDNA after the excess-primer digest. Explicitly separates unknown full primer and exact native identifier positions from local paired evidence.",
+      "oligo_scraper": "Reran source-bundle primer scraper and reviewed Methods directly.",
+      "deferred": [
+        "Exact oligo strands, originally cited automated-method identity and final kit/read geometry. No public sequencing reads sampled or new absence claim accepted."
+      ]
     }
   ]
 }

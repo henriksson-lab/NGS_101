@@ -33,6 +33,16 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "ActualassociatedTablesXLSX notread: standardhostcooldown/downloadgate preserved; no challenge/retry bypass. Publishedtable-equivalenceunverified."
+    },
+    {
+      "id": "published_supplement_methods",
+      "role": "supplement",
+      "locator": "https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Combined published article and SI, Figure 1; SI Passivation, Library preparation for in situ sequencing, Automated in situ sequencing, and Ex situ sequencing. Mouse 50 \u00b5m hippocampal slice, Fig. 2E, distinguished from the 15 \u00b5m preparation.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -66,16 +76,30 @@
       ],
       "oligo_scraper": "Mandatorywholeexistingbundlescraper0hits/0representations; no absenceconclusion, finalmainactualpreparationpositive.",
       "verification": "19focusedPASS; buildPASS; publication_problems=[]; wrappercomplete-marker/H1/H2/details/captionsparsed; duplexlint0; combinedsourceguard35exact0failed0exemptions/3unassembledexternalinventories; 18steps/18unresolved/0contradictory. Newunreviewedgraphinputregressionstillrejectspublication."
+    },
+    {
+      "round": "visible-sequence-repair",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published article and supplementary Methods for endogenous mouse 50 \u00b5m hippocampal slice ExSeq.",
+      "locations": "Figure 1, Supplementary Methods Library preparation for in situ sequencing, Automated in situ sequencing, and Ex situ sequencing.",
+      "findings": "Published phosphorylated random octamer RT oligo and its retained fixed cDNA arm. Selected specimen uses second-strand synthesis/Nextera XT and NextSeq 500 Mid Output v2 paired-end 2 \u00d7 150.",
+      "deferred": [
+        "Separate Table S1 workbook; relevant FISSEQ and SOLiD source methods; historical Nextera XT and NEBNext second-strand manuals. Public reads were not analyzed."
+      ],
+      "oligo_scraper": "Local source bundle scan yielded zero representations; read the actual published supplemental Methods and verified the explicit stock sequence.",
+      "verification": "Protocol suite, generated page, duplex lint, visible reaction sequence gate, and source-review checker."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Cappedselectedsourcepassonly. ActualassociatedMethodsDOCX/tablesXLSXgatedunread; fullpublishedSM/tableversionidentityandcontentsremainunverified. PublishedSMlandinghttps://science.sciencemag.org/content/371/6528/eaax2656/suppl/DC1printed, ordinaryunread; no inventedexactfileURL. AssociatedAMandpreprintnotread/substituted; fullLabelX/gel/passivation/recovery/FISSEQ/wholeoligo/circle/RCArecipeunassembled."
+    "notes": "Published supplementary Methods now inspected in the author-affiliated mirror. Separate workbook, applicable FISSEQ and SOLiD original methods, and NEBNext second-strand and Nextera XT vendor revisions remain open for follow-up before public-read analysis. Associated manuscript supplements were not substituted."
   },
   "missing_claims": [],
-  "conclusion": "Source-qualifiedpublicschematicreadywithallsourceversion/molecularlimitsretained; completechemistry/sourceabsenceauditnotclaimed.",
+  "conclusion": "Positive visible RT-primer and linear cDNA sequence for the selected non-pathogenic mouse specimen. Full method ancestry, finished library and absent-information review remain open.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round43",
     "date": "2026-10-30",

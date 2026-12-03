@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 240 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 220 protocols, and the original first 40 entries all
+Status: 260 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 240 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -226,10 +226,22 @@ individual reviews. The checkpoint was pushed as `19677b3d`.
 [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47161506278)
 completed successfully.
 
-The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-220.tsv)
-starts with independent review of TIRTL-seq, m6A-SAC-seq, and Ribo-seq.
-Check whether the source-supported sequence belongs in an actual
-incoming or produced molecular state before considering a display-only change.
+The [240-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-220.tsv)
+records 19 local sequence-gate passes and one disabled protocol, TSA-seq.
+It was pushed as `09b38512`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47163679939)
+failed its catalogue check because the TSA-seq snapshot row still said
+`documented`. The snapshot correction was pushed as `a18441a5` after
+all 85 catalogue checks passed locally. The
+[corrected Pages run](https://github.com/henriksson-lab/NGS_101/actions/runs/47163957078)
+completed successfully.
+
+The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-240.tsv)
+starts with independent review of PacBio SMRTbell Express Template Prep 2.0,
+mALBAC-dt, and superRCA. Check whether the source-supported sequence belongs
+in an actual incoming or produced molecular state before considering a
+display-only change. nano-COP also passed a follow-up check after the
+source-described C10 tract became visible in adapter assembly. That repeat
+review stays outside the distinct-protocol count.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

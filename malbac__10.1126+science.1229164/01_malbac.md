@@ -14,13 +14,10 @@
 > embodiment, but the original paper's SOM remains unavailable and the other details
 > remain unverified. None of those details is used as established model input.
 >
-> **What is left, and it is enough for the schematic.** The accessible PMC author
-> manuscript states the architecture and the whole temperature programme in words, and
-> `tools/malbac.py` draws exactly that and nothing more: the handle is a 27-character
-> `inferred=True` placeholder (`H` × 27), the random foot an 8-character `N` placeholder,
-> the insert an `X` placeholder, and the downstream platform arms the literal
-> `[PLATFORM ARM]` token. **The model contains no MALBAC base at all** — there is nothing
-> for a secondary source to have contaminated.
+> The Science main text defines the 27-base common handle and eight variable
+> positions. The current model shows a candidate 27-base handle as inferred from
+> inventor-patent evidence corroborated by a later implementation that explicitly
+> follows the Science paper. The original Science supplement remains open.
 
 **MALBAC** (Multiple Annealing and Looping Based Amplification Cycles) — Zong C, Lu S,
 Chapman AR, Xie XS. "Genome-Wide Detection of Single Nucleotide and Copy Number
@@ -64,8 +61,7 @@ primer (paragraph around lines 1279–1286 in the linked text). Its worked pream
 primers, however, have **5 random bases followed by GGG or TTT**, whereas the accessible
 Science main text describes an **8-variable-base** foot. The patent therefore supports
 this sequence for an inventor MALBAC embodiment, but does not establish that the Science
-experiment used the same exact handle. The paper's SOM is still needed; the model keeps
-the handle inferred and its bases unknown.
+experiment used the same exact handle. The Science supplement is still needed to verify the exact study primer.
 
 ---
 
@@ -251,3 +247,8 @@ honest state of this protocol, and it will change the moment the SOM arrives.
 ## Bounded primary-source checkpoint, 2026-10-16
 
 The original main article (PMC3600412 text36–42) confirms the27-nt common handle, eight variable bases, 0/65/94/58°C operations and five preamplification cycles before handle PCR. Exact-handle scraper hits in the upstream drawing were not used as evidence. The named original SOM remains uninspected in this pass. The page now distinguishes unassigned handle/library/run choices from published absence and shows an explicit downstream warning without assuming a preparation chemistry. The separate patent comparison and complete molecular topology are deferred.
+
+
+## Inferred common handle
+
+The inventor patent Example II and the Methods of the [Daphnia single-sperm study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/) independently print the same 27-base common PCR handle. The later study explicitly follows Zong. The workflow infers that fixed region while retaining the original Science main text’s eight variable positions. The patent’s specific random-foot variants, complete reagent orders, and the original sequencing-library preparation remain unassigned.

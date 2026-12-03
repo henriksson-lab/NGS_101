@@ -50,6 +50,19 @@
       ],
       "oligo_scraper": "Mandatoryexistingbundlescraper0hits/0representations; notsourceabsenceevidence.",
       "verification": "6focusedPASS /1source-dependentgroupskipped(localprimarycachemissing); wrapperpagebuild/normalconstructgate/HTMLcomplete-construct-examplemarkers/inferredmarkup PASS; duplexlint0; combinedsourceguard0exact0failed5whole-unassembledpriminginputs; 3steps/6unresolved/0contradictory."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-240",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Original DOI 10.1007/s10529-009-0128-9 pp. 158–160, Fig. 1, Methods and Table 1, rendered Academia article mirror.",
+      "findings": "Selects source Crocus EcoRI branch through T4 circularization, random-primed phi29 RCA and Inv2/Inv1 inverse PCR. Table 1 defines retained primer-derived product ends.",
+      "deferred": [
+        "Exact full promoter and concatemer geometry, site coordinates, nested sequencing oligo orders and delegated extraction original."
+      ],
+      "scope": "Regional source Crocus product; no NGS endpoint asserted.",
+      "verification": "Wrapper-free build, six protocol checks, pairing lint and visible-sequence gate. Local abstract transcription group skipped because cached source is absent."
     }
   ],
   "missing_claims": [],

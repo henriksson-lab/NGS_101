@@ -12,7 +12,8 @@ from pcr import PCRGeometry
 from protocol_graph import (InputRole,MaterialKind,MolecularRelation,ProtocolGraph,SequencingPlan,StepKind)
 from topology import HairpinTopology
 
-HANDLE_NT = 27
+HANDLE_BASES = "GTGAGTGATGGTTGAGGTAGTGTGGAG"
+HANDLE_NT = len(HANDLE_BASES)
 RANDOM_NT = 8
 PREAMPLIFICATION_CYCLES = 5
 MELT_C = 94
@@ -26,8 +27,8 @@ def seg(name: str, seq: str, **kw) -> Segment:
 
 
 def handle(name: str = "common handle") -> Segment:
-    return seg(name, "H" * HANDLE_NT, tag="tso", placeholder=True, inferred=True,
-               note="27-nt handle length is published; exact bases remain unassigned")
+    return seg(name, HANDLE_BASES, tag="tso", inferred=True,
+               note="Candidate 27-nt handle; assignment to the Science experiment is inferred")
 
 
 def random_foot(name: str = "N8") -> Segment:
@@ -56,11 +57,11 @@ def full_amplicon(insert_nt: int = 28) -> Construct:
 
 
 def loop_topology(insert_nt: int = 28) -> HairpinTopology:
-    """The end-paired full amplicon, without inventing unpublished handle bases."""
+    """The end-paired full amplicon with the inferred handle and symbolic insert."""
     loop_nt = RANDOM_NT + insert_nt
     return HairpinTopology(
         "looped MALBAC full amplicon",
-        "N" * (HANDLE_NT + loop_nt + HANDLE_NT),
+        full_amplicon(insert_nt).top().replace("X", "N"),
         first_stem_start=0, second_stem_start=HANDLE_NT + loop_nt,
         stem_length=HANDLE_NT, colour="var(--c-tso)")
 
@@ -82,19 +83,19 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.BIOLOGICAL,primary=True)
     primer=graph.input("random_primer","27-nt-handle plus N8 random primer",
                        MaterialKind.OLIGO,state=random_primer(),inferred=True,
-                       source=source+" (handle bases unassigned; length and N8 architecture published)")
+                       source=source+" (handle sequence inferred; length and N8 architecture published)")
     polymerase=graph.input("strand_displacing_polymerase","strand-displacing DNA polymerase",
                            MaterialKind.CATALYST)
     semi=graph.product("semi_amplicon",semi_amplicon().name,MaterialKind.MOLECULAR,
                        state=semi_amplicon(),inferred=True,
-                       source=source+" (handle bases unassigned)")
-    graph.react("first_extension","Random-prime and displace a first-generation semi-amplicon",
+                       source=source+" (handle sequence inferred)")
+    graph.react("first_extension","INFERRED handle — random-prime a semi-amplicon",
                 StepKind.EXTENSION,
                 ((genome,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(semi,))
     full=graph.product("full_amplicon",full_amplicon().name,MaterialKind.MOLECULAR,
                        state=full_amplicon(),inferred=True,
-                       source=source+" (handle bases unassigned)")
+                       source=source+" (handle sequence inferred)")
     graph.react("second_extension","Copy a semi-amplicon to install complementary handles",
                 StepKind.EXTENSION,
                 ((semi,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
@@ -104,7 +105,7 @@ def protocol_graph() -> ProtocolGraph:
     looped=graph.product("looped_amplicon","looped full amplicon withdrawn from random priming",
                          MaterialKind.MOLECULAR,state=full_amplicon(),
                          chemical_state=loop_topology(),inferred=True,
-                         source=source+" (handle bases unassigned)")
+                         source=source+" (handle sequence inferred)")
     graph.react("loop","Anneal complementary handles intramolecularly after each cycle",
                 StepKind.FOLDING,
                 ((full,InputRole.TEMPLATE),(loop_temp,InputRole.CONDITION)),(looped,),
@@ -115,7 +116,7 @@ def protocol_graph() -> ProtocolGraph:
     pcr_pol=graph.input("pcr_polymerase","PCR polymerase",MaterialKind.CATALYST)
     amplified=graph.product("amplified_genome","PCR-amplified MALBAC genomic DNA",
                             MaterialKind.MOLECULAR,state=full_amplicon(),inferred=True,
-                            source=source+" (handle bases unassigned)")
+                            source=source+" (handle sequence inferred)")
     graph.react("pcr","Amplify full amplicons with the common handle primer",StepKind.PCR,
                 ((looped,InputRole.TEMPLATE),(pcr_primer_input,InputRole.STRUCTURAL),
                  (pcr_pol,InputRole.CATALYST)),(amplified,),

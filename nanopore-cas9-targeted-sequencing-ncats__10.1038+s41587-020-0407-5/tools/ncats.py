@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
-                      annotation_rows, complement_segments)
+                      annotation_rows, complement_segments, revcomp)
 from endprep import LigationJunction, dA_tailed_scene, repair_and_dA_tail
 from selective_ligation import dephosphorylate_then_cut
 from adapter_ligation import reported_adapter_end
@@ -12,6 +12,21 @@ from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGra
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
 def seg(name, top, tag=None, **kw): return Segment(name, top, tag, **kw)
+
+
+# Supplementary Table 1, gpx1_fwd1. Keep only the published human spacer.
+GPX1_SPACER = "GCAAGGAGGGGTCAATCACC".replace("T", "U")
+
+
+def guide_target_region():
+    sc = Scene()
+    sc.strand("target", [seg("local GPX1 DNA complement", revcomp(GPX1_SPACER),
+                             inferred=True)], label="Representative human GPX1 target interval")
+    sc.anneal("guide", [seg("published gpx1_fwd1 spacer", GPX1_SPACER)],
+              to="target", pair=("published gpx1_fwd1 spacer", "local GPX1 DNA complement"),
+              label="Guide RNA spacer")
+    return sc
+
 
 GENOME = Construct([
     seg("left genomic flank", "X"*22, placeholder=True),
@@ -71,6 +86,9 @@ def workflow():
     wf=Workflow(MolecularState(INITIAL_NAME,INITIAL_ROWS))
     wf.react("Quick CIP dephosphorylation",end_state_rows(DEPHOSPHORYLATED,"old ends","OH"),
              note="Pre-existing DNA ends lose the 5-prime phosphate required for ligation.")
+    wf.react("INFERRED — published guide spacer pairs at the human target",
+             guide_target_region().rows(),
+             note="Local GPX1 spacer contact from Supplementary Table 1. The opposite flank and complete occupied complex remain open.")
     wf.react("Cas9–guide RNP cleavage around the target",end_state_rows(SELECTIVE_ENDS.selected_fragment,"fresh cuts","p"),
              note="Fresh cuts retain ligatable 5-prime phosphates; the old ends remain blocked.")
     wf.react("Taq plus dATP at 72 °C",dA_tailed_scene(DA_TARGET).rows(),
