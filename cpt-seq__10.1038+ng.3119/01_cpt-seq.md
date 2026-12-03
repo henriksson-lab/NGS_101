@@ -2,7 +2,7 @@
 
 Amini et al. (2014), *Haplotype-resolved whole-genome sequencing by contiguity-preserving transposition and combinatorial indexing*, [defining article](https://doi.org/10.1038/ng.3119).
 
-This capped first pass models a representative transposition-well/physical-well route. It remains notes-only: exact historical PCR-primer polymers, source-version applicability and physical index-cycle mapping are not fully established. No complete-protocol marker is emitted.
+This model follows a representative transposition-well and physical-well route. The historical PCR primers now have source-supported binding sites on that reference. The page remains notes-only while the custom physical index-cycle mapping is open.
 
 ## Three originals inspected
 
@@ -24,7 +24,7 @@ The rendered Figure3 connectorA appears to end `TCCACCC`, whereas the corrected 
 2. 🟢 Transpose1ng HMW human DNA per20µL reaction with2.5pmol transposome,55°C10min. Add an equal volume of40mM EDTA,37°C15min. Bound transposase operationally preserves fragment association; EDTA quenching is not modelled as SDS-like protein removal.
 3. 🟢 Pool indexed transposition reactions, dilute the25pg/µL pool to1pg/µL in TE, and distribute10pg into each physical well. The source starts with96 transposition combinations and uses96 physical wells. These define possible compartment codes, not an assertion that every code contains one unique molecule or has equal yield.
 4. 🟢 Add SDS **after** physical allocation,55°C15min, to dissociate transposase-associated complexes. The source adds i7 PCR primer and BSA before this step; the i7 oligo also acts as a nonspecific surface blocker. Protein-held contiguity is not an unbroken covalent DNA backbone, and no source-specific fragment-size distribution is predicted here.
-5. 🟢 Add historical Nextera i5 primer and PCR master mix. Initial extension72°C3min;98°C30s;20cycles98°C10s/63°C30s/72°C3min. The second indexing tier identifies physical compartments. Exact historical FC-121-1012 oligo members and complete PCR geometry remain unassembled; no current kit recipe or same-end amplification prohibition is imported.
+5. 🟢 Add historical Nextera i5 primer and PCR master mix. Initial extension72°C3min;98°C30s;20cycles98°C10s/63°C30s/72°C3min. The second indexing tier identifies physical compartments. The separate December 2026 follow-up below models an exact historical FC-121-1012 primer pair on the representative extended template. Same-end amplification outcomes remain open.
 6. 🟢 Pool50µL per physical-well reaction, purify on the named Zymo500 column, wash twice and elute2mL; assess library quality. Only actual column flowthrough and washes are discarded.
 
 🟡 `ContiguityState` records association before SDS and dissociation afterward. It does not specify a covalent join between independently drawn fragments, simulate the number of cut sites, calculate collision rates or predict survival. The precursor/well populations are symbolic representatives of the source's repeated operations, not fabricated experimental well identities.
@@ -60,7 +60,7 @@ The model imports canonical shared sequence parts only where the workbook itself
 | Read2 | {{= cpt.EXTENDED_B }} |
 | Index1 | {{= cpt.revcomp(cpt.EXTENDED_B) }} |
 
-Four separate `linked_read_barcode` components share one group: transpositionT5/T7 and PCRP5/P7. They encode virtual/physical compartment provenance, not UMIs or four independent biological samples. The A1/B1 endpoint is an explicitly inferred example of the source part order; physical-well PCR index members remain unassigned.
+Four separate `linked_read_barcode` components share one group: transpositionT5/T7 and PCRP5/P7. They encode virtual/physical compartment provenance, not UMIs or four independent biological samples. The endpoint uses A1/B1 transposons and one illustrative N501/N701 physical-well primer pair. No experimental well is assigned.
 
 ## Acquisition and the unresolved physical-cycle map
 
@@ -133,3 +133,24 @@ Mandatory scrapers: `/tmp/unlinked-cpt7-scraper.log` and
 were inspected. Thirty-one preflight checks passed; chemistry9steps,
 4localpairingrelations,10unresolved,0contradictory. No code or graph gate
 changed; tests were not repeated for this documentation-only adjudication.
+
+
+## December 2026 follow-up on the PCR and readout
+
+The final published Online Methods confirm the FC-121-1012 PCR index kit,
+initial extension before indexed PCR, and the custom HiSeq 2000 recipe.
+Illumina's 7 September 2012 customer letter lists the matching historical kit
+primer strands and indexes on p. 3. The diagram uses N501/N701 as one example
+and computes their landing on the A1/B1 extended template. N701 is shown in
+primer-strand orientation. Oligonucleotide sequences © 2007-2012 Illumina, Inc.
+All rights reserved. [Final article PDF](https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf) · [Illumina September 2012 letter, p. 3](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=3)
+
+The assembled reference has 21 connector bases between the i5-side index
+parts and 27 between the i7-side parts. Supplementary Figure 4 defines the
+reported logical index order. The original source-code archive's file inventory
+and FASTQ Makefile describe downstream processing from per-partition inputs;
+they add no physical index-cycle or primer-switch specification. Publication
+remains blocked on that physical map. The gel, cluster loading and other
+inventory follow-ups listed in the October adjudication remain open.
+
+The catalogue entry is disabled pending resolution of the physical acquisition recipe and remaining required source review. The validated PCR geometry remains available in the private model.

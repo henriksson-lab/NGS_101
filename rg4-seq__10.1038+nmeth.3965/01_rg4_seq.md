@@ -2,7 +2,7 @@
 
 Kwok et al.(2016), *rG4-seq reveals widespread formation of G-quadruplex structures in the human transcriptome*. DOI https://doi.org/10.1038/nmeth.3965 .
 
-## Originals inspected
+## Originals inspected in the initial pass
 
 🟢 Published SI MOESM355 Fig1/2 workflow/copying direction and Notes2/3 limitations inspected; original published Table1 MOESM356 workbook adapter/RT/PCR rows and modification notation inspected. The full defining main Methods remain inaccessible in the standard source-tool pass (manual defining DOI row), not source-read. Mandatory scraper run; selected hits verified against original table cells. Other data/analysis supplements were fetched automatically but unreviewed. One capped pass, no absence audit.
 
@@ -31,3 +31,28 @@ The model computes RTprimer/3′adapter complementarity. Both terminal C3 moieti
 The K++PDS folding branch now includes pyridostatin as a molecular contributor. Its concentration, occupancy and detailed binding state remain unreviewed; it is not a covalent RNA adduct or guaranteed G4-folding reaction. Li+, K+ and K++PDS stay separate conditions.
 
 The original blocked_main SourceItem remains uncovered. The inspected SI Fig3 specifies four independent biological replicates for each condition; the current representative graph does not establish those producer arrays, input/fragment/end preparation, workups, QA, enzyme recipes or full run layout. Known oligo states and a library endpoint cannot substitute for the actual required Methods scope. No source coverage is generated from graph nodes, no newer rG4-seq2.0 recipe is imported, and no finished page is claimed. The source pass remains closed on the published SI and Table1 only.
+
+
+## December 2026 final Methods and original protocol
+
+The final typeset article's Online Methods and its cited original Protocol
+Exchange steps 5–32 establish the HeLa RNA route. The private page now follows
+poly(A) enrichment, RNA fragmentation, 3′ dephosphorylation, preadenylated
+adapter ligation, condition-specific folding and SuperScript III copying.
+It then shows alkaline RNA removal, 35–500 nt cDNA gel recovery, DNA adapter
+ligation and the 75–500 nt gel interval before PCR. The final library undergoes
+150–500 bp gel recovery, qPCR quantification and pooling.
+[Final article mirror](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome) · [Cited Protocol Exchange](https://doi.org/10.1038/protex.2016.060)
+
+The 5′-phosphorylated DNA5′ adapter joins the cDNA's 3′ hydroxyl. Its terminal
+C3 remains a non-nucleotide blocker. The forward PCR primer's 22-base 3′ region
+pairs to the adapter's insert-proximal bases. The resulting complement supplies
+the second site, where the 22-base RT-primer-derived region binds the reverse
+primer. The distal random N6 and C3 lie outside the intended product. The
+schematic uses the paper's I2 example without assigning it to a condition.
+NextSeq 500 single-end 150-base acquisition is source-stated.
+
+The representative K⁺ preview remains unpublished pending the original
+delegated kit procedures, the complete condition/replicate inventory, and
+physical index acquisition and assignments. The Li⁺ and K⁺/PDS comparisons
+remain separate. No public sequencing reads were examined.

@@ -23,6 +23,34 @@
       "local_file": "/husky/henriksson/NGS101_papers/sources/multi-seq__10.1038+s41592-019-0433-8/s41592-019-0433-8_PMC6837808.xml",
       "md5": "5f09296d53d06c0856847c3782fc3862",
       "source_identity": "full-text JATS XML (PMC Cloud)"
+    },
+    {
+      "id": "published_main",
+      "role": "defining",
+      "locator": "https://gartnerlab.ucsf.edu/sites/pharm.ucsf.edu/files/2019-mcginnis-multiseq.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Final article title/DOI, pp. 9–10, barcode library preparation, oligo design and barcode preprocessing.",
+        "finding": "Published Methods confirm the alternative anchor domain order and twenty-base additive, making the difference with the published SI a source discrepancy. Reports sample/cell read positions and a UMI R2 clause whose placement remains open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "tenx_cg000108",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000108_AssayConfiguration_SC3v2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "CG000108 Rev A (2017), bead-oligo parts and Fig. 4 GEM-RT/PCR sequence rows, original local PDF text checked.",
+        "finding": "Selected same-chemistry reference supplies bead handle, 16-base cell barcode, 10-base UMI and poly(dT)VN. No exact study manual revision or occupied sample junction asserted."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -55,6 +83,22 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scan completed. MULTI actual publishedSIp33 source orderings/stock panel viewed; no generic zero-hit absence inference.",
       "verification": "No model changes, acquisitions or builds. Documentation-only hold; required unassembled_source remains uncovered."
+    },
+    {
+      "round": "2026-12-03-variant-and-capture-follow-up",
+      "reviewer": "bounded-curator-2026-12-03",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Final main/SI oligo comparison and local human cell tag-capture architecture.",
+      "locations": "Final article pp. 9–10; publisher SI pp. 33–35 and barcode sequencing Table S2; 10x CG000108 Rev. A Fig. 4.",
+      "findings": "Final publication resolves the main oligo variant and confirms a substantive main-versus-SI discrepancy. A same-chemistry bead primer and inferred tag-copy product are now visible within the selected SI workflow; the complete published-library hold remains.",
+      "oligo_scraper": "Reran source-bundle primer scrape; verified published SI oligo rows and vendor bead oligo in its independent original.",
+      "deferred": [
+        "Resolve study-specific assignment of the two published variants and the apparent UMI read-placement issue.",
+        "Historical 10x CG00052 guide revision, detailed capture/recovery reagents and separate endogenous library route.",
+        "Complete barcode library strand/read geometry and barcode whitelist/member assignments.",
+        "No public sequencing reads sampled and no absence claim accepted."
+      ]
     }
   ],
   "linked_information": {
@@ -63,9 +107,9 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Published mainVOR and study-specific source-variant reconciliation.",
-    "Historical10xv2 guide/input cDNA, complete barcode/cell/UMI and final strand/primer geometry.",
-    "Barcode whitelist/data and exact sequencing schedule tables remain available but unreviewed; not asserted inaccessible."
+    "Resolve study-specific assignment of the two published variants and the apparent UMI read-placement issue.",
+    "Historical 10x CG00052 guide revision, detailed capture/recovery reagents and separate endogenous library route.",
+    "Complete barcode library strand/read geometry and barcode whitelist/member assignments."
   ],
   "integration_verification": {
     "date": "2026-10-29",

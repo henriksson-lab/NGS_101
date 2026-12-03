@@ -3,13 +3,32 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 import illumina as il
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
-RNA_ADAPTER='/5rApp/'+il.INDEX2_PRIMER_RC[:19]+'/3Bio/'
+RNA_ADAPTER_BASES = il.INDEX2_PRIMER_RC[:19]
+RNA_ADAPTER = '/5rApp/' + RNA_ADAPTER_BASES + '/3Bio/'
 RT_PRIMER=il.TRUSEQ_READ1[-20:]
-CDNA_ADAPTER='/5Phos/'+'N'*6+il.TRIM_SEEN_IN_READ1[:22]+'/3SpC3/'
+CDNA_ADAPTER_BASES = il.TRIM_SEEN_IN_READ1[:22]
+CDNA_ADAPTER = '/5Phos/' + 'N' * 6 + CDNA_ADAPTER_BASES + '/3SpC3/'
+
+PAGE_FILE = 'etam-seq.html'
+TITLE = 'eTAM-seq — reverse transcription and cDNA preparation'
+RNA_BODY = role('target RNA fragment')
+RNA_ADAPTER_SITE = Segment('ligated RNA-adapter binding region', RNA_ADAPTER_BASES)
+PRIMER_OVERHANG = Segment('primer 5′ overhang', RT_PRIMER[:1])
+PRIMER_SITE = Segment('RT primer pairing region', RT_PRIMER[1:])
+CDNA_BODY = role('complementary cDNA extension')
+CDNA_FIRST_STRAND = (PRIMER_OVERHANG, PRIMER_SITE, CDNA_BODY)
+CDNA_ADAPTER_SEGMENTS = (
+    Segment('random adapter identifier', 'NNNNNN', placeholder=True, inferred=True,
+            feature=feature('etam_random_identifier', 'umi', 'random',
+                            note='identifier role inferred pending complete read-processing review')),
+    Segment('fixed cDNA adapter DNA', CDNA_ADAPTER_BASES),
+)
 
 @dataclass(frozen=True)
 class SitePath:
@@ -45,12 +64,40 @@ class SampleState:
 
 
 def cdna_adapter_inventory():
-    sc=Scene();sc.strand('cDNA adapter',[
-        Segment('random identifier','NNNNNN',placeholder=True,inferred=True,
-          feature=feature('etam_random_identifier','umi','random',note='identifier role inferred pending complete read-processing review')),
-        Segment('adapter DNA',il.TRIM_SEEN_IN_READ1[:22]),
-        Segment('C3 linker','[C3 linker]',placeholder=True)],mod5='phosphate',mod3='C3 block')
-    return sc
+    scene = Scene()
+    scene.strand('adapter', CDNA_ADAPTER_SEGMENTS, label='5′-phosphorylated cDNA adapter',
+                 mod5='phosphate', mod3='C3 block')
+    return scene
+
+
+def rt_duplex(extended=False):
+    scene = Scene()
+    scene.strand('template', (RNA_BODY, RNA_ADAPTER_SITE), label='RNA and ligated DNA adapter',
+                 mod3='biotin')
+    primer_parts = CDNA_FIRST_STRAND if extended else CDNA_FIRST_STRAND[:-1]
+    scene.anneal('primer', primer_parts, to='template', pair=(PRIMER_SITE.name, RNA_ADAPTER_SITE.name),
+                 label='first-strand cDNA' if extended else 'annealed RT primer',
+                 unpaired=(PRIMER_OVERHANG.name, CDNA_BODY.name))
+    return scene
+
+
+def released_cdna():
+    scene = Scene()
+    scene.strand('cDNA', CDNA_FIRST_STRAND, label='Recovered first-strand cDNA', mod3='OH')
+    return scene
+
+
+def render_page():
+    from page import head, info
+    graph = protocol_graph()
+    preview = workflow_panel(workflow_from_protocol_graph(graph, 'clean_adapted_cdna'))
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Partial workflow from prepared bead-bound RNA through first-strand cDNA adapter ligation. '
+             'The cDNA adapter’s random identifier is shown with an inferred UMI role.'),
+        info('Source: ' + SOURCE + '.'), preview,
+        '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
+    ))
 
 
 def graph_for_control(control):
@@ -78,12 +125,75 @@ def graph_for_control(control):
     g.react('wash','Actual source bead washing; soluble material not automatically waste before separation',StepKind.CLEANUP,
             ((changed,InputRole.TEMPLATE),),(washed,reject));g.discard(reject,'Physical wash fractions');scope+=['wash']
     primer=g.input('rt_primer','source RT primer',MaterialKind.OLIGO,state=Construct([Segment('RT primer',RT_PRIMER)]))
-    rt=g.input('rt','Maxima H− RT50°C1h',MaterialKind.CATALYST)
-    copied=replace(state,selected_site_paths=tuple(x.copy() for x in state.selected_site_paths),stage='RNA–cDNA hybrid; source variable RNA sequence and mutation/background fractions unassigned')
-    cdna=g.product('hybrid','conditional complementary first-strand path: RNA I pairs DNA C; reference-oriented report G',MaterialKind.MOLECULAR,chemical_state=copied,inferred=True)
-    g.react('reverse_transcribe','Source Maxima RT; local selected-site complement relation only',StepKind.REVERSE_TRANSCRIPTION,
-            ((washed,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,));scope+=['rt_primer','rt','reverse_transcribe']
-    g.mark_terminal(Terminal(cdna.id,Disposition.UNRESOLVED,'Source cDNA release/cleanup, C3-blocked adapter ligation, E6440S unique-dual-index PCR and acquired read plan remain unmodelled. Full RNA sequence/background conversion and VOR applicability unresolved.'))
+    anneal_heat = g.input('rt_anneal_heat', 'Source primer annealing condition', MaterialKind.CONDITION)
+    primed = g.product('primed_rna', 'RNA with annealed RT primer', MaterialKind.MOLECULAR,
+                       state=rt_duplex(), chemical_state=state)
+    g.react('anneal_rt_primer', 'Anneal primer to the RNA-linked DNA adapter',
+            StepKind.HYBRIDIZATION,
+            ((washed, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+             (anneal_heat, InputRole.CONDITION)), (primed,))
+    rt = g.input('rt', 'Maxima H− RT50°C1h', MaterialKind.CATALYST)
+    dntp = g.input('rt_dntp', 'Reverse transcription dNTP substrate; source dose unassigned',
+                   MaterialKind.MOLECULAR)
+    copied = replace(state, selected_site_paths=tuple(site.copy() for site in state.selected_site_paths),
+                     stage='RNA–cDNA hybrid; sequence and background fractions unassigned')
+    hybrid = g.product('hybrid', 'RNA–cDNA hybrid after primed reverse transcription',
+                       MaterialKind.MOLECULAR, state=rt_duplex(extended=True),
+                       chemical_state=copied, inferred=True)
+    g.react('reverse_transcribe', 'Extend the primer into complementary first-strand cDNA',
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((primed, InputRole.TEMPLATE), (rt, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL)),
+            (hybrid,))
+    sds = g.input('sds_elution', 'Source boiling/SDS elution', MaterialKind.CONDITION)
+    eluate = g.product('cdna_eluate', 'Released cDNA in SDS eluate',
+                       MaterialKind.MOLECULAR, state=released_cdna())
+    beads = g.product('retained_beads', 'Residual beads and bead-associated materials',
+                      MaterialKind.MOLECULAR)
+    g.react('release_cdna', 'Release first-strand cDNA from the bead-bound preparation',
+            StepKind.STRAND_SEPARATION, ((hybrid, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+            (eluate, beads))
+    g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
+                             'Residual bead fraction; RNA recovery and chemical fate unassigned.'))
+
+    cleanup = g.input('dna_cleanup', 'DNA Clean & Concentrator', MaterialKind.SELECTION)
+    purified = g.product('purified_cdna', 'Purified released first-strand cDNA',
+                         MaterialKind.MOLECULAR, state=eluate.state)
+    wash_waste = g.product('preligation_waste', 'DNA cleanup fractions', MaterialKind.WASTE)
+    g.react('clean_cdna', 'Purify released cDNA', StepKind.CLEANUP,
+            ((eluate, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (purified, wash_waste))
+    g.discard(wash_waste, 'Source physical column cleanup before adapter ligation.')
+
+    adapter_scene = cdna_adapter_inventory()
+    adapter_scene.ligation_end('adapter', CDNA_ADAPTER_SEGMENTS[0].name, kind='single-strand',
+                              polarity='5-prime', text='5′ phosphate donor')
+    adapter = g.input('cdna_adapter', '5′-phosphorylated, 3′-C3-blocked cDNA adapter',
+                      MaterialKind.ADAPTER, state=adapter_scene)
+    ligase = g.input('cdna_ligase', 'Source T4 RNA ligase', MaterialKind.CATALYST)
+    ligated_scene = Scene()
+    ligated_scene.strand('cDNA', (*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS),
+                         label='Adapter-ligated first-strand cDNA', mod3='C3 block')
+    ligated_scene.junction('cDNA', CDNA_BODY.name, CDNA_ADAPTER_SEGMENTS[0].name,
+                           'cDNA 3′ end to adapter 5′ end')
+    ligated = g.product('adapted_cdna', 'First-strand cDNA ligated to the C3-blocked adapter',
+                        MaterialKind.MOLECULAR, state=ligated_scene)
+    geometry = AdapterLigationGeometry.known(
+        'single-strand', adapter_scene, purified.state,
+        statement='First-strand cDNA supplies the 3′ hydroxyl. The adapter supplies the 5′ phosphate.')
+    g.react('ligate_cdna_adapter', 'Ligate the cDNA 3′ end to the phosphorylated adapter',
+            StepKind.LIGATION,
+            ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
+    cleaned = g.product('clean_adapted_cdna', 'Purified adapter-ligated cDNA',
+                        MaterialKind.MOLECULAR, state=ligated.state)
+    post_waste = g.product('postligation_waste', 'Post-ligation cleanup fractions', MaterialKind.WASTE)
+    g.react('clean_adapted_cdna_step', 'Purify adapter-ligated cDNA', StepKind.CLEANUP,
+            ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, post_waste))
+    g.discard(post_waste, 'Source physical column cleanup after adapter ligation.')
+    g.mark_terminal(Terminal(cleaned.id, Disposition.UNRESOLVED,
+                             'Historical E6440S index primer inventory, PCR assembly and acquired reads remain open.'))
+    scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
+              'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
+              'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step']
     g.declare_reviewed_scope(scope,SOURCE)
     return g
 

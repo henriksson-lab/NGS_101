@@ -27,3 +27,12 @@ The private graph represents the64-well factory as a batch of separate compartme
 The model keeps Sp18 as a non-nucleotide part between DNA components and retains the additional terminal ddC. Whole OBO ordering1: {{= chem.OpticalOligo(chem.CODES[0]).ordering }}; nucleotide count excludingSp18: {{= chem.OpticalOligo(chem.CODES[0]).nucleotide_count }}. This inventory does not claim the complete backbone/ligated-product structure.
 
 Selected source primers: universalP5 {{= chem.UNIVERSAL_RAW }}; NexterapolyA {{= chem.NEXTERAPOLYA }}; lookupP7primer1 {{= chem.LOOKUP_P7 }}; SMRTpcr {{= chem.SMRT }}; customRead1 {{= chem.READ1 }}. Exact read landing remains unassembled.
+
+## Split-pool review
+
+The Supplementary Methods describe collecting bead-free DNA before each round
+of optical tagging and pooling the bead fractions after each round. The graph
+now uses a physical pool for those bead fractions, separate from the lookup
+DNA that stays in individual wells through indexed PCR. This change leaves
+the bead-bound junction, the cDNA primer sites and the historical tagmentation
+and index primer geometry open.

@@ -73,3 +73,6 @@ spatial SBS readout.
 
 The intermediate diagrams identify the captured roles. Specific arm placements,
 copied endpoints, and the ligated junction remain unassigned in this bounded pass.
+
+
+The direct-capture workflow now shows the common oRW1223-derived sequence on the dial-out PCR product. The defining v2 Methods name the primer and the supplementary workbook supplies its order. This view leaves the original primer footprint and the variable guide and barcode sequences unresolved.

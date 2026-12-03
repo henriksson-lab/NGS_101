@@ -27,6 +27,51 @@
       "reason": "Standard declared fetch returned403. Actual attachment identities unresolved; EuropePMC archive lists JPG/GIF figure files, no chemistry supplement was inspected from that archive.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "lister_2009",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nature08514",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Nature article",
+      "pass_1": {
+        "reviewer": "publication_audit",
+        "date": "2026-12-03",
+        "locations": "Methods Summary, Library generation",
+        "finding": "Methylated adapter ligation, gel selection, bisulfite and PCR. Published Supplementary Methods remain open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ecker_lister_single_end",
+      "role": "predecessor",
+      "locator": "https://commonfund.nih.gov/sites/commonfund/files/MethylC-seq_library_preps_v1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Ecker lab single-end guide explicitly cites Nature 2009",
+      "pass_1": {
+        "reviewer": "publication_audit",
+        "date": "2026-12-03",
+        "locations": "End Repair through Low Amplification",
+        "finding": "Epicentre End-It and subsequent dA tailing support a candidate junction. The guide uses the HGS kit while NOMe-seq names Zymo; no complete recipe inheritance."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "kelly_2010",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2947862/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated accepted manuscript, DOI 10.1016/j.molcel.2010.08.026",
+      "pass_1": {
+        "reviewer": "publication_audit",
+        "date": "2026-12-03",
+        "locations": "Methods, ChIP & ChIP-Seq and M-SPA/GM-SPA",
+        "finding": "ChIP-seq and single-promoter assays are distinct; neither section assigns the NOMe-seq library adapter. Supplement remains open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -47,11 +92,11 @@
     },
     {
       "locator": "https://doi.org/10.1038/nature08514",
-      "scope": "Lister2009 directly cited library predecessor; source applicability/exact component scope unreviewed."
+      "scope": "Published Supplementary Methods for the Lister 2009 main article inspected in this round."
     },
     {
-      "locator": "https://doi.org/10.1016/j.molcel.2010.08.026",
-      "scope": "Kelly2010 directly cited library/footprinting predecessor; unreviewed."
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2947862/#SD1",
+      "scope": "Kelly 2010 original supplementary material; main methods checked."
     },
     {
       "locator": "https://doi.org/10.1038/ng.969",

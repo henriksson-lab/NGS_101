@@ -8,18 +8,18 @@ Defining DOI: https://doi.org/10.1038/s41592-019-0433-8
 
 The sources give distinct oligo versions:
 
-| Component | Published SI protocol,p33 | Associated accepted manuscript |
+| Component | Published SI protocol,p33 | Final main article, Methods |
 | --- | --- | --- |
 | Anchor5′→3′ | `{Lipid}-TGGAATTCTCGGGTGCCAAGGgtaacgatccagctgtcact` | `{LA/Chol-TEG}-GTAACGATCCAGCTGTCACTTGGAATTCTCGGGTGCCAAGG` |
 | Additive primer5′→3′ | `CTTGGCACCCGAGAATTCC` | `CCTTGGCACCCGAGAATTCC` |
 
-These differences reverse anchor domain order and add/remove one5′C from the additive primer. They are SOURCE-VERSION differences, not an established conflict between two final published originals or a publication-error finding. The graph consistently uses the published SI sequence/procedure. A separately named accepted-manuscript interface is shown only for comparison; final-VOR equivalence and which variant was used in a specific dataset remain unresolved. No recipe is merged across versions. SI uses generic lipid labels; the selected model does not fill their exact chemical identity from the manuscript's LA/PA description.
+The final published main article confirms the alternate anchor order and the additional 5′ C in the additive primer. This is a discrepancy between the final main article and the published SI protocol. The graph uses the SI oligos to represent that documented variant and separately shows the final main-text interface. The actual choice in individual experiments remains open. No recipe is merged across versions. SI uses generic lipid labels; the selected model does not fill their exact chemical identity from the manuscript's LA/PA description.
 
 ## Physical oligo complex and identifiers
 
 🟢 Co-anchor: `AGTGACAGCTGGATCGTTAC` with a source3′lipid. Barcode: `CCTTGGCACCCGAGAATTCCANNNNNNNNA30`. Scene computes pairing of separate anchor,co-anchor and barcode strands for each source version; these do not become one covalent DNA strand. Barcode polyA and sample-tag regions are unpaired overhangs in the partial view, not extra complementarity to an overlapping domain.
 
-The8base membrane barcode identifies the biological sample. It is separate from the later6base TruSeqRPIX sequencer library index. Cell barcode and UMI derive from the source capture workflow and remain unassigned-width in this partial model; no arbitrary current10x architecture is inserted.
+The8base membrane barcode identifies the biological sample. It is separate from the later6base TruSeqRPIX sequencer library index. The source-named Chromium v2 architecture supplies a 16-base cell barcode and 10-base UMI in the representative tag-copy panel. Exact study bead and tag register remain open.
 
 ## Published SI route
 
@@ -31,7 +31,7 @@ The8base membrane barcode identifies the biological sample. It is separate from 
 
 ## Deferrals and lineage
 
-Full historical10xv2 capture/RT/cDNA architecture, source barcode whitelist/run formats and final read-primer landing remain unassembled. Published main VOR and study-specific reconciliation of source variants remain unresolved; no absence claim is made. Main Methods explicitly bases its capture/library workflow on10xV2 and CITE-seq; SI provides its own workflow. The sample-tag architecture and Weber membrane-anchor strategy are component ancestry suggestions, not authority to reuse an antibody-conjugation or entire10x recipe. CMO and nuclei variants are separate unmodeled routes.
+Full historical10xv2 capture/RT/cDNA architecture, source barcode whitelist/run formats and final read-primer landing remain unassembled. Study-specific assignment of the two published variants remains unresolved; no absence claim is made. Main Methods explicitly bases its capture/library workflow on10xV2 and CITE-seq; SI provides its own workflow. The sample-tag architecture and Weber membrane-anchor strategy are component ancestry suggestions, not authority to reuse an antibody-conjugation or entire10x recipe. CMO and nuclei variants are separate unmodeled routes.
 
 ## Completion
 
@@ -55,3 +55,28 @@ links the Chromium3′v2 reference preparation with its exact historical revisio
 and full local substrate still unresolved. The `rpi` candidate is an actual PCR
 primer, not another protocol's finished library. No v3 recipe or manuscript oligo
 variant is silently imported.
+
+
+## December 2026 follow-up
+
+The final published main Methods, pp. 9–10 of the publisher-formatted PDF,
+confirm the discrepancy in the table above. The primary panel uses the
+published SI's anchor and additive primer. The final main-text panel uses
+the main Methods sequence and retains its separate source identity.
+[Final article PDF](https://gartnerlab.ucsf.edu/sites/pharm.ucsf.edu/files/2019-mcginnis-multiseq.pdf)
+
+The published article says the preparation follows Chromium 3′ v2 up to
+cDNA amplification and that the additive primer also rescues bead-primed
+barcode copies lacking template switching. 10x CG000108 Rev. A, Fig. 4,
+prints the bead oligo with a 22-base partial Read 1 handle, 16-base cell
+barcode, 10-base UMI, and 30 T plus VN. The new panel shows the local
+bead-primed barcode copy without template switching. The exact VN register
+and geometry of the complete library remain unassigned.
+[10x Chromium v2 configuration note](https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000108_AssayConfiguration_SC3v2.pdf)
+
+The final article assigns the first 16 bases of R1 to the cell barcode
+and the first eight bases of R2 to the sample barcode, then refers to
+R2 bases 17–26 for UMI extraction. The vendor geometry puts the UMI
+immediately after the cell barcode, leaving its equivalent physical read
+placement in this modified library open. Supplementary Table 2 gives instrument
+and lane allocation by dataset. The required publication hold remains active.

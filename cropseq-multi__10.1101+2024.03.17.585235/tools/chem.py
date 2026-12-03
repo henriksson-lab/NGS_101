@@ -191,11 +191,16 @@ def _direct_capture_branch(graph, template, final, reviewed, d):
                            state=_direct_primer("oRW1227"), source=DIRECT_PRIMER_SOURCE)
     polymerase = graph.input("direct_polymerase",
                              "NEBNext Ultra II Q5 master mix", MaterialKind.CATALYST)
+    amplicon_state = molecule("Regional dial-out PCR product", (
+        Segment("common oRW1223-derived sequencing region",
+                DIRECT_PRIMERS["oRW1223"].upper(), inferred=True),
+        CELL, UMI, GUIDE, role("linked guide spacer"),
+    ))
     amplicon = graph.product("direct_sgrna_amplicon",
                              "sgRNA dial-out amplicons (both sgRNAs in one reaction)",
-                             MaterialKind.MOLECULAR, state=cdna_state)
+                             MaterialKind.MOLECULAR, state=amplicon_state)
     graph.react("direct_dialout_pcr",
-                "Dial out both sgRNA species from the small fraction in one 11-cycle PCR",
+                "INFERRED — common primer-derived region after the 11-cycle dial-out PCR",
                 StepKind.PCR,
                 ((small, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse1, InputRole.STRUCTURAL), (reverse2, InputRole.STRUCTURAL),

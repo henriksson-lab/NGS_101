@@ -122,6 +122,19 @@
         "Existing unassigned source/geometry boundaries and linked-source review targets remain open."
       ],
       "verification": "5 original-source checks passes; page builds; chemistry 0 established/0 conditional/16 unresolved/0 contradictory. Combined five-protocol guard:17 exact checked,0 failed,1 existing inherited-source exemption,23 inputs without exact states. Pairing0 problems; review schema/diff check pass."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-260-follow-up",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original bioRxiv v2 Methods lines 866–868, supplemental workbook oligos row 31.",
+      "findings": "The existing dial-out PCR now retains the published common forward-primer-derived region in the product view. No new internal guide or barcode sequence was introduced.",
+      "deferred": [
+        "Exact oligo footprint, full amplicon and finishing geometry."
+      ],
+      "scope": "Presentation follow-up to an already-audited direct-capture PCR.",
+      "verification": "Normal build, five oligo checks, pairing lint and sequence gate."
     }
   ]
 }

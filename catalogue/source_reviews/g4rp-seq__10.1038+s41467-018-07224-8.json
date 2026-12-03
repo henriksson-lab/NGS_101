@@ -1,6 +1,6 @@
 {
   "dir": "g4rp-seq__10.1038+s41467-018-07224-8",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "source_1",
@@ -88,6 +88,14 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+    },
+    {
+      "id": "truseq_v2_candidate",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed 15026495 F, March 2014; revision history and sample-prep workflow, end repair and adapter ligation sections. G4RP-seq only names the kit family; exact edition and compatibility with the reported Ribo-Zero entry remain unestablished."
     }
   ],
   "linked_information": {
@@ -115,7 +123,7 @@
     "Exact kit editions, full molecular geometry and input-control aliquot exposure timing remain unassembled. Distinct from rG4 RT-stall frontend.",
     "Historical RiboZero mechanism, any separation and physical RNA/DNA/remnant fates remain unresolved; opaque kit processing does not assert affinity capture or disposal."
   ],
-  "conclusion": "Notes-only capped first source/implementation pass. No full chemical/readout/source completion, finished schematic or accepted missing-information claim.",
+  "conclusion": "Private preview repair only. Historical Ribo-Zero, TruSeq and TRIZOL procedures and library geometry remain open, with no public schematic or accepted missing-information claim.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-09",
@@ -131,6 +139,20 @@
       ],
       "oligo_scraper": "Mandatory full acquired-bundle scan; selected original contexts/modifications inspected. Zero/concatenated hits are not absence or oligo identity evidence.",
       "verification": "22localbehavior/transcriptionchecks pass across4models. Sourceguard2exactchecked0failed4unassembledinputs; chemistry27unresolved0contradictory. Not full chemical validation."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published untreated human MCF7 control/affinity libraries and separate housekeeping RT-qPCR validation only.",
+      "locations": "Published Methods G4RP, RT-qPCR, and G4RP sequencing; published SI Table 4; Illumina guide 15026495 F revision history and cDNA end preparation.",
+      "findings": "Specified separate NGS library terminals for the source input and a representative pull-down replicate. Added source-positive HPRT1 oligo display for the independent qPCR reaction. Neither the qPCR nor the candidate TruSeq guide supplies any assumed NGS oligos.",
+      "deferred": [
+        "Exact historical Ribo-Zero/TruSeq/TRIZOL documents and extent of their applicability; actual NGS library geometry; input chronology and precise source replicates. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran bundle scraper; checked qPCR primers in published Supplementary Table 4, kept separate from sequencing library.",
+      "verification": "11 protocol checks, private page build, pairing lint, visible reaction sequence in validation, and source-review checker. Historical kit source remains required."
     }
   ],
   "unlinked_page_adjudication": {

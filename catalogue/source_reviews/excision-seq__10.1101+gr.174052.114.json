@@ -18,10 +18,10 @@
     {
       "id": "supplemental_methods",
       "role": "supplement",
-      "locator": "https://doi.org/10.1101/gr.174052.114",
+      "locator": "https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Actual cited SupplementalMethods remains unavailable to this local reading because exact attachmentidentity is unresolved; articleDOI is only a definingarticle pointer, not a known failedmethodsURL. LocalEuropePMCZIP has articlefigure representations only; availability elsewhere nottested. No absent-disclosure conclusion.",
+      "reason": "Publisher printed this exact supplemental landing page in final PDF p. 10. Legacy landing route and alternate route did not yield a readable methods body in this pass. The table/attachment itself remains unidentified.",
       "inspection_scope": "PublishedmainMethodsStrainsandoligonucleotides andExcision-seqlibrarymethods explicitly cite SupplementalMethods; mainJATSlinkattributes/ZIPmembers inspected, no actualmethodsbody identified."
     }
   ],
@@ -35,7 +35,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Required supplemental_methods remains unreviewed with unresolved attachmentidentity. Main explicitly assigns strains,oligos and detailedpre/postlibraryconstruction to SupplementalMethods. Main/actualFigure1show sourcepositiveDNAlibraries, but thisparticularEuropePMCZIP containsarticlefigures only; no methodsoriginal is identified/read. This is an unresolved originaldocumentidentity/access task, not a failedknownURL or proofmethodsarenotpublished. Required source item and nonpublication state preserved. No whole-geometry blanket prerequisite, sourceabsence claim, fullreview or performance assertion.",
+  "conclusion": "The publisher supplement landing URL is identified. The methods body remains required and unread; the visible-sequence preview and two limited sequencing endpoints do not clear that hold.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-06",
@@ -69,6 +69,20 @@
         "Main namesMiSeq/HiSeq2000butnotexact acquiredmasks ininspectedsections. SourceactualNGSlibraryfinishing andselectedloading canonlybeextended afterrequiredoriginalscoopcovered; no sequencingtag onearlycomponent or excludedcoverage."
       ],
       "verification": "2preflight sourceboundary/no-marker checksPASS; actualnormalgate ['no terminal output is designated for sequencing', \"authoritative source item 'supplemental_methods' is not accounted for\"]; codeunchanged, no repeatedtests/builds/sourceacquisition."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Published uracil mapping in non-pathogenic budding yeast. E. coli experiments and other base-excision routes are outside the selected instance.",
+      "locations": "Final article, Results Application of Excision-seq to study uracil in DNA; actual Figure 1A/B; Methods Excision-seq library methods; publisher PDF p. 10 Supplemental Material link.",
+      "findings": "Exact publisher supplement landing locator established; supplement body remains unread. The Figure 1B illustrative post-digestion duplex is source-positive and locally annealed. The two preparations now use separate DNA inputs and both have limited sequencing terminals.",
+      "deferred": [
+        "Exact attachment body, enzyme identity, source-specific library polymers, workups and read layouts remain open. No reads were analyzed."
+      ],
+      "oligo_scraper": "Ran on available bundle; Figure 1B sequence checked directly in the original article figure.",
+      "verification": "Two gate checks, preview build, visible sequence check, pairing lint and source-review checker."
     }
   ],
   "integration_verification": {

@@ -50,6 +50,21 @@
       "reason": "PMC supplementary file; PMC 'Preparing to download' gate",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "crac_main",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published PNAS original, DOI 10.1073/pnas.0901997106",
+      "pass_1": {
+        "reviewer": "publication_audit",
+        "date": "2026-12-03",
+        "locations": "Figure 1C; Results sections on Rrp9 and deep sequencing",
+        "finding": "CRAC assigns the two linker ligations and uses changed linkers for Solexa sequencing. The original sequencing supplement remains necessary to assign polymers."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

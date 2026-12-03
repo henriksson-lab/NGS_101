@@ -1,6 +1,6 @@
 {
   "dir": "lm-seq__10.1038+srep09570",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "main",
@@ -23,6 +23,14 @@
       "inspection_scope": "SupplementalMethodssteps1\u20138/PDFp2\u20134, originalPDFp3/4 rendered tables/program, Table2first index orderings.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "polya_current",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/protocol-for-use-with-nebnext-poly-a-mrna-magnetic-isolation-module-neb-e7490",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Current official E7490/E7530 protocol 1.2.1\u20131.2.25; matched named kit and bead-binding operations against published SI step 1 (15 \u00b5L, one wash, modified elution). Current guide publication revision unconfirmed; its operative equivalence to the 2015 instructions was not established."
     }
   ],
   "bounded_checks": [
@@ -42,6 +50,20 @@
       ],
       "oligo_scraper": "Mandatory wholebundle scrape /tmp/ngs35-lm-scraper.log runbycoordinator;9sequences across3representations. Worker verified adopted main91/si480 source pointers and actualFigure1/SIMethods tables. No sequence inferred from scraper alone.",
       "verification": "22localchecks pass; sourceguard3wholeinputschecked/0failed/1narrowHZG885terminalddC-parserexception/0unrepresented; chemistry26steps/27unresolved/0contradictory. Exception preserves physical34ntdonor and verifies exact rawmodifiedsourceordering, not a source/chemistry waiver."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published benign human stem-cell transcriptome route and current example from delegated vendor documentation.",
+      "locations": "Published Methods and Figure 1; published supplementary Methods steps 1\u20138 and Table 2; current NEB E7490/E7530 protocol section 1.2.",
+      "findings": "Published oligos and ligation caption discrepancy rechecked; source inventory and QC types are now explicit. The private preview has visible reaction sequence. Historical exact NEB E7490S/L timing, wash, and binding instructions are still not established.",
+      "deferred": [
+        "Historical E7490S/L instructions applicable to the 2015 preparation. The 2014 dated route cited by a later printout did not yield a verified contemporaneous snapshot. No public reads were analyzed."
+      ],
+      "oligo_scraper": "Ran bundle scraper; checked published donor and comparator orderings in Methods/SI.",
+      "verification": "25 tests plus private build, sequence gate, pairing lint and source-review checker. Source gate expects exactly the historical-kit hold."
     }
   ],
   "linked_information": {
@@ -57,7 +79,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositive privatepartial selectedLMSeq preparation with published ligation-direction discrepancy visible in note and graphSourceItem. No fullsource/reaction or acceptedabsenceaudit; no public schematic promotion.",
+  "conclusion": "Local graph and visible-sequence preview repaired. Publication remains blocked by the unresolved revision of the delegated historical E7490S/L capture instructions.",
   "source_transcription_exception": {
     "input": "hzg885",
     "reason": "Shared scraper strips terminalddC physical nucleotide; model correctly retains appendedC as34th nucleotide. MainMethods91 whole modified /5phos/...ddC checked directly by localselftest; canonical33ntbody not substituted for complete physicaldonor.",

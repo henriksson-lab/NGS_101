@@ -10,11 +10,12 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SourceItem)
+                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 
 PAGE_FILE = 'mazter-seq.html'
 SOURCE = ('Garcia-Campos et al. 2019, DOI10.1016/j.cell.2019.06.013; published '
@@ -151,13 +152,22 @@ def protocol_graph():
     g.react('pcr', f'Library PCR, {PCR_CYCLES} cycles', S.PCR,
             ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(Scene(), reason='Source Table S7 primers and complete adapter-derived template are unassembled.'))
-    library = g.product('library', 'AMPure XP-purified source library for NextSeq 500 paired-end sequencing', K.LIBRARY)
-    pcr_waste = g.product('pcr_waste', 'Physical AMPure supernatant/washes', K.WASTE)
-    g.react('final_cleanup', 'AMPure cleanup, Qubit and TapeStation assessment', S.CLEANUP,
-            ((amplified, R.TEMPLATE),), (library, pcr_waste))
-    g.discard(pcr_waste, 'Physical final cleanup; no perfect removal of particular molecular classes asserted')
-    g.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
-                            'Published paired-end NextSeq500 named; Table S7 polymers, exact run-primer sites and cycle/index plan remain unresolved.'))
+    cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY)
+    pcr_waste = g.product('pcr_waste', 'Physical AMPure supernatant and washes', K.WASTE)
+    beads = g.input('final_ampure', 'AMPure XP beads', K.SELECTION)
+    g.react('final_cleanup', 'AMPure XP cleanup',
+            S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (cleaned, pcr_waste))
+    g.discard(pcr_waste, 'Physical cleanup fractions.')
+    qubit = g.product('qubit', 'Qubit concentration-measurement aliquot', K.QC)
+    tape = g.product('tapestation', 'TapeStation size-measurement aliquot', K.QC)
+    library = g.product('library', 'Library allocation for NextSeq 500', K.LIBRARY)
+    g.react('allocate_qc', 'Allocate cleaned library for QC and sequencing', S.SPLIT,
+            ((cleaned, R.TEMPLATE),), (qubit, tape, library))
+    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit quantification.'))
+    g.mark_terminal(Terminal(tape.id, Disposition.QC, 'TapeStation size QC.'))
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published route used paired-end NextSeq 500 sequencing. Exact '
+                   'primer landing, run cycles and index acquisition remain open.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
                              'mazf', 'cleave', 'clean_rna_cleanup', 'repair_enzymes', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
@@ -165,10 +175,32 @@ def protocol_graph():
                              'rt_primer', 'rt', 'reverse_transcribe', 'exosap', 'digest_primers',
                              'alkali', 'remove_rna', 'clean_cdna_cleanup', 'dna_adapter',
                              'cdna_ligase', 'cdna_ligation', 'adapted_clean_cleanup',
-                             'pcr_f', 'pcr_r', 'kapa', 'pcr', 'final_cleanup'), SOURCE)
+                             'pcr_f', 'pcr_r', 'kapa', 'pcr', 'final_cleanup', 'final_ampure',
+                             'allocate_qc', 'library'), SOURCE)
     g.add_source_item(SourceItem('table_s7', 'Table S7 exact adapter, primer and barcode polymers',
                                 'Published STAR Methods explicitly refer to Table S7; publisher supplement index is inaccessible.'))
     return g
+
+
+def bias_control_panel():
+    """Show one selected ACA event on the separate published bias-control RNA."""
+    left = [Segment('Published 5′ flank', 'CAAAAGGAAGGUGGAAAAGA'),
+            Segment('Variable upstream bases', 'NNNN', placeholder=True)]
+    right = [Segment('ACA', 'ACA'),
+             Segment('Variable downstream bases', 'NNNN', placeholder=True),
+             Segment('Published 3′ flank', 'AAAAGCAAAAUGACUUGCUAGAUCUUGGC')]
+    intact = Scene()
+    intact.strand('synthetic RNA', left + right)
+    cut = Scene()
+    cut.strand('5′ fragment', left, label='5′ fragment with unresolved new 3′ end')
+    cut.strand('3′ fragment', right, label='3′ fragment with unresolved new 5′ end')
+    workflow = Workflow(MolecularState('Published sequence-bias substrate', tuple(intact.rows())),
+                        track_graph=False)
+    workflow.react('Selected cleavage before the fixed ACA', cut.rows(),
+                   name='One possible pair of RNA fragments',
+                   note='This in vitro control is a separate experiment. Variable positions '
+                        'retain the printed N symbols. Other products and uncut RNA are possible.')
+    return workflow_panel(workflow, caption='Synthetic RNA from the published sequence-bias control')
 
 
 def render_page():
@@ -178,6 +210,7 @@ def render_page():
                  'Cleavage is sequence/structure dependent; protected or uncut molecules remain. '
                  'Source Table S7 polymers, end chemistry and run geometry are unassembled.') +
             workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')) +
+            '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
             '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a>.</p></main></html>')
 
@@ -199,7 +232,8 @@ def selftest():
         else:
             rejected = False
         c('selected-event boundary rejects ' + label, rejected, True)
-    c('unreviewed polymers and readout prevent public finished status', protocol_graph().publishable, False)
+    c('The Table S7 original remains required', protocol_graph().publication_problems(),
+      ["authoritative source item 'table_s7' is not accounted for"])
     c.report()
 
 

@@ -71,7 +71,17 @@ def protocol_graph():
         obos=g.input('obo_round'+str(rd),'Sourceper-wellselectedcombination4uMeachfromsixOBOs; actualwellcombinationunassigned, NOTall-sixonepotaddition',K.ADAPTER,chemical_state={'source_inventory':tuple(OpticalOligo(c)for c in CODES[(rd-1)*6:rd*6]),'well_assignments':'unassembled','stock_semantics':'64separatewell-specificaliquots'})
         b.op('ligate_optical'+str(rd),'Source64separatereactionsRnl1/.7Uul/ATP1mM/PEG25percent/Tween.1percent24hRT',S.MAGIC,((obos,R.STRUCTURAL),b.stock('rnl'+str(rd),'SourceT4RNAligase1per-wellpreparation'),b.cond('ligbuffer'+str(rd),'Source1xRnlbuffer/1mMATP/25percentPEG/.1percentTween')),product='64separatewellbead-boundligated/unligatedOBO/capture-siteclasses; source3ddC blocksfurtherextension, exactoccupancyunassigned')
         b.op('stop_factory'+str(rd),'Source5ul10percentSDS+1ul500mMEDTA5min',S.QUENCHING,(b.cond('stop'+str(rd),'SourceSDS/EDTA'),))
-        b.op('pool_factory'+str(rd),'Sourcepoolbeadsfrom64wells; separatewellproductionoutlinedabove, noDNAlookupstockpooling',S.MAGIC,(b.cond('pool_conditions'+str(rd),'Physicalpoolof64retainedbeadfractions'),),product='Sourceactuallypooleddual/partialopticallytaggedbeadstock')
+        selected_well, remaining_wells = b.split(
+            f'bead_pool_inputs{rd}', 'Track distinct well contents before pooling',
+            [('one', 'Bead fraction from one of 64 wells', None),
+             ('remaining', 'Bead fractions from the other 63 wells', None)],
+        )
+        pooled_beads = g.product(
+            f'pool_factory{rd}_product', 'Pool of the 64 retained bead fractions', K.MOLECULAR,
+        )
+        g.react(f'pool_factory{rd}', 'Pool the optical-tagging bead fractions', S.POOL,
+                ((selected_well, R.TEMPLATE), (remaining_wells, R.TEMPLATE)), (pooled_beads,))
+        b.x = pooled_beads
         b.clean('factory_wash'+str(rd),'SourceTE/TWpoolwash; opticalsiteoccupancy/stocklossunassigned')
     final_beads=b.x
     # One explicit lookup well; other127remainseparate until theirPCRaliquotpool.

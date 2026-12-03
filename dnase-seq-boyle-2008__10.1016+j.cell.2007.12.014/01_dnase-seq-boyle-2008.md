@@ -8,6 +8,8 @@ This entry represents the explicitly described Solexa/Illumina branch in the 200
 
 🟢 Associated accepted author manuscript, PMC2669738, identity text lines1003–1006; Results initial library paragraph; Experimental Procedures / DNase Sample Preparation (line1303) and High-Throughput Sequencing and Data Analysis (1307–1309). The full article links a 9.2 MB supplemental PDF, whose generic fetch returned the PMC “Preparing to download” gate. That relevant original is uninspected, not absent.
 
+🟢 The final Cell article, printed p. 320 (PDF p. 10), independently confirms all seven Solexa oligos, the printed terminal modifications, the linker I–MmeI–streptavidin–linker II order, PCR/PAGE, and the 20 bp Illumina tags. It points to Supplemental Experimental Procedures. The available author copy contains the main article only. [Version of record](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
+
 ## Verbatim oligos from DNase Sample Preparation
 
 All sequences are written 5′→3′ as in the original; modifications belong to the particular oligo. Their original linker names are retained.
@@ -73,3 +75,8 @@ chemistry7steps/4localpairingrelations/8unresolved/0contradictory. These results
 validate only the stated local relations and intentional publication hold, not
 a finished preparation. No code or graph gate was changed; no tests repeated
 for this documentation-only adjudication.
+
+
+## Published version recheck, 2026-12-03
+
+The final Cell Methods support the preview's current sequence and operation claims. Publisher supplemental routes and the linked NIHMS106456 PDF did not supply a readable supplement in this pass. The source item blocking publication remains active. Detailed nuclei preparation, DNase-end conditioning, complete linker junctions, and reaction workups remain source review obligations.

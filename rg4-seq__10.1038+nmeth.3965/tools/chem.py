@@ -1,23 +1,30 @@
 """Protocol-owned source-qualified partial model; no completed-publication claim."""
-from dataclasses import dataclass,replace
+from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_model import role
 import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
 
-def clean(g,key,current,procedure):
+def clean(g,key,current,procedure,*,state=None,kind=K.MOLECULAR):
     reagent=g.input(key+'_reagent',procedure,K.SELECTION)
-    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',K.MOLECULAR)
+    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',kind,state=state)
     waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
 from adapter_ligation import AdapterLigationGeometry
-SOURCE='Kwok et al.2016 DOI10.1038/nmeth.3965; published SI Fig1/2,Notes2/3 and Table1; main Methods inaccessible. In-vitro folding assay, not proof of cellular G4.'
+PAGE_FILE = "rg4-seq.html"
+TITLE = "rG4-seq — original human RNA library"
+MAIN_PDF = "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome"
+DETAILED_PROTOCOL = "https://www.researchsquare.com/article/nprot-5051/latest.pdf"
+SOURCE = "Kwok et al. (2016), final Online Methods, cited Protocol Exchange 10.1038/protex.2016.060, and published Supplementary Table 1"
+
 A3='AGATCGGAAGAGCACACGTCTG'
 RT='CAGACGTGTGCTCTTCCGATCT'
 A5='AGATCGGAAGAGCGTCGTGTAGCTCTTCCGATCT'
@@ -53,33 +60,174 @@ def pcr_primer_scene(which, member=None):
     else:raise ValueError('forward or reverse primer required')
     return sc
 
+FORWARD = PCRPrimer("Table 1 forward primer", il.NEBNEXT_UNIVERSAL_PRIMER, anneal_nt=22)
+REVERSE = PCRPrimer("Table 1 reverse primer I2", il.P7 + PCR_INDEXES["I2"] + il.TRUSEQ_READ2,
+                    anneal_nt=len(RT))
+RNA_INSERT = role("variable RNA fragment")
+CDNA_INSERT = role("variable cDNA copied up to actual RT endpoint")
+A3_PART = Segment("DNA3′ adapter", A3)
+A5_PART = Segment("DNA5′ adapter", A5)
+RT_PART = Segment("RT-primer sequence", RT)
+
+
+def ligation_ready(which):
+    adapter = adapter_scene(which)
+    fragment = Scene()
+    if which == "3":
+        fragment.strand("substrate", (RNA_INSERT,), label="Dephosphorylated RNA", mod3="OH")
+        adapter_strand, adapter_region, fragment_region = "a3", "source DNA3adapter", RNA_INSERT.name
+    else:
+        fragment.strand("substrate", (RT_PART, CDNA_INSERT), label="Gel-cleaned first strand", mod3="OH")
+        adapter_strand, adapter_region, fragment_region = "a5", "source DNA5adapter", CDNA_INSERT.name
+    adapter.ligation_end(adapter_strand, adapter_region, kind="single-strand", polarity="5-prime")
+    fragment.ligation_end("substrate", fragment_region, kind="single-strand", polarity="3-prime",
+                          owner="substrate")
+    return AdapterLigationGeometry.known(
+        "single-strand", fragment, adapter,
+        statement="Source ligation joins the substrate 3′ hydroxyl to the adapter 5′ end. "
+                  "Exact transient annealing geometry is unassigned.")
+
+
+def linked_strand(name, parts, boundary, *, mod3=""):
+    scene = Scene()
+    scene.strand("strand", parts, label=name, mod3=mod3)
+    scene.junction("strand", *boundary, text="sealed ligation junction")
+    return scene
+
+
+def pcr_duplex():
+    """PCR reference restricted to the region between the two primer sites."""
+    f_site = FORWARD.sequence[-FORWARD.anneal_nt:]
+    if not A5.startswith(revcomp(f_site)) or not REVERSE.sequence.endswith(RT):
+        raise ValueError("the Table 1 PCR primers do not land on the modelled cDNA ends")
+    return Construct((Segment("forward primer site", f_site), role("RNA-sense insert copy"),
+                      Segment("reverse primer site", revcomp(RT))),
+                     name="Duplex after the first extension from source ssDNA")
+
+
+def final_library():
+    return Construct((Segment("forward PCR primer", FORWARD.sequence),
+                      *pcr_duplex().segments[1:],
+                      Segment("copied reverse primer arm", revcomp(il.TRUSEQ_READ2[:-len(RT)])),
+                      Segment("I2 library-index example", revcomp(PCR_INDEXES["I2"]), "idx",
+                              feature=feature("rg4.sample_index","sample_index","whitelist",
+                                              whitelist="Published Table 1 primer members")),
+                      Segment("P7 complement", il.P7_RC)),
+                     name="Derived rG4-seq library, I2 example")
+
+
 def graph_for_condition(condition='K+'):
-    if condition not in {'Li+','K+','K++PDS'}:raise ValueError('source conditions kept separate')
-    g=ProtocolGraph('rG4-seq — source SI-qualified '+condition,authority=SOURCE,representation='published_instance')
-    current=g.input('rna','Source RNA library input; exact fragmentation/end preparation blocked on main Methods',K.MOLECULAR,primary=True)
-    a3=g.input('adapter3','Published Table1DNA3adapter5rApp/3C3',K.ADAPTER,state=adapter_scene('3'));lig=g.input('ligase3','Source3adapter ligation catalyst/recipe unreviewed',K.CATALYST)
-    out=g.product('linked3','RNA/DNA3adapter-ligated population plus unligated substrates; actual workup unreviewed',K.MOLECULAR)
-    g.react('ligate3','Published SI Fig1RNA3adapter ligation',S.LIGATION,((current,R.TEMPLATE),(a3,R.STRUCTURAL),(lig,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene('3'),),'Source adapter disclosed; exact substrate ends/workup/sealed junction assembly unreviewed.'))
-    fold=g.input('fold_condition','Source separate '+condition+' in-vitro folding; concentrations/heating program blocked on main',K.CONDITION)
-    folded=g.product('folded','Source condition-dependent RNA conformations; no automatic G-rich-sequence fold assignment',K.MOLECULAR)
-    fold_inputs=((out,R.TEMPLATE),(fold,R.CONDITION))
-    if condition=='K++PDS':
-        pds=g.input('pds','Actual source pyridostatin molecular ligand; concentration/occupancy and whole interactions unassembled',K.MOLECULAR)
+    if condition not in {'Li+','K+','K++PDS'}:
+        raise ValueError('source conditions kept separate')
+    g=ProtocolGraph(TITLE + " · " + condition, authority=SOURCE, representation='published_instance')
+    cells=g.input("cells", "Authenticated HeLa cells", K.BIOLOGICAL, primary=True)
+    total=clean(g, "extract", cells, "Extract total RNA using RNeasy Plus Mini and gDNA elimination")
+    mrna=clean(g, "enrich", total, "Enrich polyadenylated RNA in two Poly(A)Purist rounds")
+    salt=g.input("fragmentation_buffer", "Tris pH 8.2, LiCl and MgCl₂", K.CONDITION)
+    fragments=g.product("fragments", "Fragmented RNA", K.MOLECULAR, state=state("variable RNA fragments"))
+    g.react("fragment","Fragment RNA at 95 °C for 90 s",S.CHEMICAL_CONVERSION,
+            ((mrna,R.TEMPLATE),(salt,R.CONDITION)),(fragments,))
+    fragments=clean(g,"fragment_cleanup",fragments,"Clean and concentrate fragmented RNA",state=fragments.state)
+    pnk=g.input("pnk","T4 PNK in buffer without added ATP",K.CATALYST)
+    end_ready=g.product("end_ready","RNA with ligation-compatible 3′ OH",K.MOLECULAR,
+                        state=ligation_ready("3").scenes[0])
+    g.react("dephosphorylate","Remove RNA 3′ phosphates",S.DEPHOSPHORYLATION,
+            ((fragments,R.TEMPLATE),(pnk,R.CATALYST)),(end_ready,))
+    a3=g.input("adapter3","5′ rApp, 3′ C3-blocked DNA3′ adapter",K.ADAPTER,state=adapter_scene("3"))
+    lig=g.input("ligase3","T4 RNA ligase 2 K227Q",K.CATALYST)
+    linked3_state=linked_strand("RNA joined to DNA3′ adapter", (RNA_INSERT,A3_PART),
+                                (RNA_INSERT.name,A3_PART.name),mod3="C3 spacer")
+    linked3=g.product("linked3","RNA ligation mixture, selected linked strand shown",K.MOLECULAR,state=linked3_state)
+    g.react("ligate3","Ligate the preadenylated adapter to the RNA 3′ end",S.LIGATION,
+            ((end_ready,R.TEMPLATE),(a3,R.STRUCTURAL),(lig,R.CATALYST)),(linked3,),
+            geometry=ligation_ready("3"))
+    cleaned=clean(g,"ligate3_cleanup",linked3,"Clean and concentrate adapter-ligated RNA",state=linked3_state)
+    fold=g.input("fold_condition",("150 mM LiCl" if condition=="Li+" else "150 mM KCl") +
+               "; 95 °C 1.5 min, 4 °C 1.5 min, 37 °C 15 min",K.CONDITION)
+    folded=g.product("folded","Representative "+condition+" folding aliquot",K.MOLECULAR,state=linked3_state)
+    fold_inputs=((cleaned,R.TEMPLATE),(fold,R.CONDITION))
+    if condition=="K++PDS":
+        pds=g.input("pds","Pyridostatin, 5 µM final",K.MOLECULAR)
         fold_inputs+=((pds,R.STRUCTURAL),)
-    g.react('fold','Published SI Fig1RNA folding after3adapter',S.GENERIC,fold_inputs,(folded,),changes_molecule=False,reason='Noncovalent RNA conformation changes; neither RNA sequence mutation nor guaranteed G4 formation.')
-    primer_scene=Scene();primer_scene.strand('rt',[Segment('source RTprimer',RT)])
-    primer=g.input('rt_primer','Published Table1reverse-transcription primer',K.OLIGO,state=primer_scene);rt=g.input('rt_enzyme','Source RTase; identity/conditions unreviewed',K.CATALYST)
-    hybrid=g.product('hybrid','RNA retained alongside cDNA population with selected length/stop classes; exact purification unreviewed',K.MOLECULAR)
-    g.react('rt','Published SI Fig1G4-associated RT stalling, not physical RNA cleavage',S.REVERSE_TRANSCRIPTION,((folded,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,))
-    a5=g.input('adapter5','Published Table1DNA5adapter5phosphate/3C3/randomN6',K.ADAPTER,state=adapter_scene('5'));lig5=g.input('ligase5','Source cDNA5adapter ligation recipe unreviewed',K.CATALYST)
-    linked=g.product('linked5','Source cDNA-linked5adapter products plus RNA/unligated/background material; cleanup unassembled',K.MOLECULAR)
-    g.react('ligate5','Published SI Fig1cDNA5adapter ligation; name does not fix exact junction orientation',S.LIGATION,((hybrid,R.TEMPLATE),(a5,R.STRUCTURAL),(lig5,R.CATALYST)),(linked,),geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene('5'),),'Exact cDNA/substrate ends and source adapter junction processing unassembled.'))
-    f=g.input('forward','Published Table1PCRforward primer; complete assembled landing unreviewed',K.OLIGO,state=pcr_primer_scene('forward'));r=g.input('reverse','Published Table1 indexed PCRreverse primer; unassigned source sample index, geometry unassembled',K.OLIGO,state=pcr_primer_scene('reverse'));poly=g.input('polymerase','Source PCR enzyme/conditions unreviewed',K.CATALYST)
-    library=g.product('library','Source amplified library plus original/carryover template material; no assumed purification',K.LIBRARY)
-    g.react('pcr','Published SI Fig1PCR',S.PCR,((linked,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(Scene(),reason='Complete source primer/substrate/end/selection geometry unassembled.'))
-    g.sequence(library,SequencingPlan(acquisition='unspecified',limitation='Published SI establishes NGS; exact platform, acquired roles/cycles and index/read primer geometry blocked on uninspected main. No single/paired-end assignment made.'))
-    g.add_source_item(SourceItem('blocked_main','Original full Methods/workup/run layout','https://doi.org/10.1038/nmeth.3965'))
+    g.react("fold","Fold RNA under "+condition,S.GENERIC,fold_inputs,(folded,),changes_molecule=False,
+            reason="Comparison uses independently allocated conditions; the retained structure varies by RNA.")
+    primer=g.input("rt_primer","Table 1 library RT primer",K.OLIGO,state=Construct((RT_PART,)))
+    rt=g.input("rt_enzyme","SuperScript III",K.CATALYST)
+    hybrid_state=Scene()
+    hybrid_state.strand("RNA",(RNA_INSERT,A3_PART),label="RNA and its joined adapter",mod3="C3 spacer")
+    hybrid_state.anneal("cDNA",(RT_PART,CDNA_INSERT),to="RNA",pair=(RT_PART.name,A3_PART.name),
+                        unpaired=(CDNA_INSERT.name,),label="Selected RT endpoint; genomic pairing unassigned")
+    hybrid=g.product("hybrid","RT products with RNA still present",K.MOLECULAR,state=hybrid_state)
+    g.react("rt","Prime at the RNA adapter and reverse-transcribe",S.REVERSE_TRANSCRIPTION,
+            ((folded,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,))
+    alkali=g.input("naoh","NaOH for RNA degradation",K.MOLECULAR)
+    heat=g.input("hydrolysis_conditions","95 °C for 10 minutes",K.CONDITION)
+    ss_state=ligation_ready("5").scenes[0]
+    cDNA=g.product("ss_cdna","Single-strand cDNA and RNA hydrolysis products",K.MOLECULAR,state=ss_state)
+    g.react("hydrolyze_rna","Degrade the RNA after RT",S.CHEMICAL_CONVERSION,
+            ((hybrid,R.TEMPLATE),(alkali,R.STRUCTURAL),(heat,R.CONDITION)),(cDNA,))
+    cDNA=clean(g,"first_cdna_gel",cDNA,"Recover the 35–500 nt cDNA gel interval and concentrate",state=ss_state)
+    a5=g.input("adapter5","5′ phosphorylated, 3′ C3-blocked DNA5′ adapter",K.ADAPTER,state=adapter_scene("5"))
+    lig5=g.input("ligase5","Quick T4 DNA Ligase",K.CATALYST)
+    linked5_state=linked_strand("Adapter-ligated cDNA", (RT_PART,CDNA_INSERT,A5_PART,
+                         Segment("source six random nucleotides","NNNNNN",placeholder=True)),
+                         (CDNA_INSERT.name,A5_PART.name),mod3="C3 spacer")
+    linked5=g.product("linked5","Ligated cDNA mixture, selected linked strand shown",K.MOLECULAR,
+                      state=linked5_state)
+    g.react("ligate5","Join the 5′-phosphorylated DNA5′ adapter to the cDNA 3′ end",S.LIGATION,
+            ((cDNA,R.TEMPLATE),(a5,R.STRUCTURAL),(lig5,R.CATALYST)),(linked5,),geometry=ligation_ready("5"))
+    ready=clean(g,"second_cdna_gel",linked5,"Recover the 75–500 nt ligated cDNA gel interval",state=linked5_state)
+    forward=g.input("forward","Table 1 forward PCR primer",K.OLIGO,state=pcr_primer_scene("forward"))
+    reverse=g.input("reverse","Table 1 reverse PCR primer, I2 example",K.OLIGO,state=pcr_primer_scene("reverse","I2"))
+    polymerase=g.input("polymerase","KAPA HiFi ReadyMix; nine cycles after initial 95 °C hold",K.CATALYST)
+    library=g.product("library","Amplified double-stranded library",K.LIBRARY,state=final_library())
+    g.react("pcr","Copy and amplify adapter-bearing DNA",S.PCR,
+            ((ready,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(library,),
+            geometry=PCRGeometry.exact(pcr_duplex(),FORWARD,REVERSE,
+                statement="Forward primer first extends from the ligated ssDNA. The exact two-site view "
+                          "shows the resulting duplex. The adapter's distal N6 and blocked end are outside the amplicon."))
+    library=clean(g,"library_gel",library,"Recover the 150–500 bp agarose band with GeneJET",state=library.state,kind=K.LIBRARY)
+    assay=g.product("qpcr_aliquot","Separate KAPA Universal Quant assay aliquot",K.QC,state=library.state)
+    stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
+    g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
+            ((library,R.TEMPLATE),),(assay,stock))
+    g.mark_terminal(Terminal(assay.id,Disposition.QC,"qPCR quantification is analytical."))
+    other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
+                  K.MOLECULAR)
+    pool=g.product("sequencing_pool","Quantified sequencing pool",K.LIBRARY,state=library.state)
+    g.react("pool","Pool independently indexed libraries after quantification",S.POOL,
+            ((stock,R.TEMPLATE),(other,R.TEMPLATE)),(pool,),changes_molecule=False)
+    g.sequence(pool,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
+               limitation="NextSeq 500, single-end 150 bases. Exact acquired index layout and per-condition index assignments remain open."))
+    g.declare_reviewed_scope((
+       "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",
+       "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",
+       "adapter3", "ligase3", "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
+       "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
+       "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "adapter5", "ligase5", "ligate5",
+       "second_cdna_gel_reagent", "second_cdna_gel", "forward", "reverse", "polymerase", "pcr",
+       "library_gel_reagent", "library_gel", "sample_qpcr", "other_libraries", "pool", "sequencing_pool",
+    ), SOURCE)
+    if condition=="K++PDS":
+        g.declare_reviewed_scope(("pds",),SOURCE)
+    g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals, condition/replicate inventory and index assignments",
+                                  "Original Online Methods and cited Protocol Exchange"))
     return g
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
+        '<p><a href="01_rg4_seq.html">Research notes</a></p>',
+        info(f'<a href="{MAIN_PDF}">Final article Online Methods</a> and '
+             f'<a href="{DETAILED_PROTOCOL}">cited Protocol Exchange</a>.'),
+        info("Private representative K⁺ workflow. The Li⁺ and K⁺/PDS reactions are independent comparisons. "
+             "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
+        '<p>NextSeq 500, single-end 150 bases. The exact acquired index layout remains open.</p></main>',
+    ))
+
 
 def protocol_graph():return graph_for_condition()
 def selftest():

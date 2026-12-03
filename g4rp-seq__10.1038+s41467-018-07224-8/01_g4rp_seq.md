@@ -31,3 +31,12 @@ Open work: exact full capture/polymer/adduct topology, input-control timing, his
 The original unreviewed_kit SourceItem remains uncovered. Main148 names historical Ribo-Zero/TruSeq preparation and specifies two sequencing replicates for each condition, with an input for each condition. It does not justify manufacturing replicate libraries by relabeling one reacted product, nor does it establish two input replicates. The current five-percent input-control producer and full library arrays remain unassembled obligations. Exact input timing/exposure stays qualified; no alternate exposure is asserted from the current split location alone.
 
 Main144's SSIII/random-hexamer/SYBR qPCR route is separate analytical validation and is not substituted for the NGS kit recipe. BioTASQ remains a noncovalent probe; source heating is neither physical bead removal nor proof of complete reversal. No runtime source inventory, opaque endpoint or full-method equivalence is used to satisfy the unresolved kit/read-geometry item. The closed pass inspected published main140/148/limits116 and selected published SI contexts only; no new originals, recipe defaults or finished public page are introduced.
+
+
+## Publication readiness
+
+The private preview now follows the baseline input-control and pull-down libraries to separate sequencing endpoints. The pull-down path represents one of two sequenced replicates. The five-percent input allocation tracks the portion of the sonicate independently of its uncertain BioTASQ exposure and handling time. The exact input-control extraction and library reactions remain open.
+
+Supplementary Table 4 supplies the HPRT1 forward and reverse primers in the separate RT-qPCR validation workflow. Their source-printed bases are visible in that reaction. The NGS adapter, primer and index oligos remain unresolved.
+
+The 2014 Illumina TruSeq RNA Sample Preparation v2 guide (15026495 F) describes cDNA end repair, A-tailing and ligation. The G4RP-seq article gives the kit family and no edition or catalog number. The guide's applicability to this ribodepleted preparation has not been established. The exact historical Ribo-Zero and TruSeq editions, TRIZOL instructions and source library geometry still block publication. [Illumina TruSeq RNA Sample Preparation v2 guide](https://support.illumina.com/downloads/truseq_rna_sample_preparation_v2_guide_15026495.html)

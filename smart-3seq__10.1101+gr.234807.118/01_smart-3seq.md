@@ -13,3 +13,8 @@
 🟢 Option2 physically combines indexedPCRproducts beforeSPRI. Add15×Nµlbeads/5minRT, discard actualsupernatant; resuspendin96µlRe-SPRImix(60water+36beadsorbindingbuffer),5minRT, discardactualsupernatant,2×1ml80%ethanol,airdry2min/elute10µl. Other indexedlibrary contributions are explicit source preparations; no assertion of equimolar firstpool. Main reports subsequentTapeStation/qPCR and equimolarsequencingpooling; exact normalization relationship to already-prepooledbatches remains unassembled. Actualselectedloadingaliquot andstockremainder are retained. Addactual1%PhiXDNA controlstock; NextSeq500R1=86/I7=6 forreferenceRNA (LCMR1=76 andMiSeq169 comparator notmixed). Sourcefirst5readbasesUMI/next3G, completewholeproduct/primerlanding unassembled.
 
 🟡 Deferred: exact studysampleindex/cycleallocations, complete heterogeneouspolyA/fragmentedRNA/TSjunctions; dualindexalternative andLCM/FFPE recipes outside selectedgraph. Two originals closed with reviewer slot reserved; no missing-information claim.
+
+
+## Representative switched duplex
+
+Figure 1 and Supplemental File 2 support a 2S-derived region, the five-base UMI and representative GGG switch junction, a symbolic transcript interval and the copied 1S tract. The two published indexing primers land inward on this derived duplex. The 1S-side PCR footprint includes the first T of the 30-base 1S tract. The PCR product preserves the UMI and leaves the selected i7 value open. TapeStation and qPCR allocations are QC terminals separate from the retained sample. The NextSeq 500 reference-RNA run acquires 86 Read 1 bases and six i7 bases.

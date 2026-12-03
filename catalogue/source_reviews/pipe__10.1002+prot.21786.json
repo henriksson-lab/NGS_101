@@ -6,8 +6,9 @@
       "id": "paper",
       "role": "defining",
       "locator": "https://onlinelibrary.wiley.com/doi/10.1002/prot.21786",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Wiley article browser version; Methods sections The SpeedET vector, Observing incomplete primer extension in PCR reactions, and PIPE cloning of 448 targets."
     }
   ],
   "bounded_checks": [
@@ -26,6 +27,20 @@
         "Direct predecessor methods and independent review"
       ],
       "verification": "Protocol test1pass+1source skip; native SVG build and pairing lint pass."
+    },
+    {
+      "round": "visible-sequence-repair",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Generic vector-defined local overlap only; no target insert, primer redesign, workflow enhancement or finished construct.",
+      "locations": "Published Methods, PIPE cloning of 448 targets; vector reverse and insert-forward printed intervals.",
+      "findings": "One 15-base region is complementary between the printed vector reverse primer and insert-forward extension. The local SVG shows that possible pairing within the already-modeled mixed population.",
+      "deferred": [
+        "Original Figure 1 visual and applicable directly cited predecessors; exact sample-specific strand ends and full constructs remain open. No public reads analyzed."
+      ],
+      "oligo_scraper": "Mandatory scan of the local source bundle yielded zero representations; the original Wiley Methods text supplies positive sequence evidence.",
+      "verification": "Protocol suite, local build, pairing lint, visible reaction sequence gate and source-review checker."
     }
   ],
   "missing_claims": [],

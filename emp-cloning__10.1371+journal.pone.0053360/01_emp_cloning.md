@@ -29,3 +29,7 @@ The note follows the main Methods'25-cycle second-PCR statement while preserving
 ## Boundaries
 
 No complete recipient or insert map, exact F1/R1/R2 oligo, uniquely located site, ligation end sequence or particular clone genotype is claimed. All generic body/site roles are constructed with inferred styling. One-step EMP, multi-insert EMP, and the RF comparison are separate source branches and remain outside this original two-step schematic. TableS2–S4, supplementary result figures, all study-specific constructs and cited predecessor inverse-PCR methods are deferred, not judged irrelevant or absent. Source review remains in progress with no confirmed missing-information claims.
+
+## Parental-template digest
+
+The original Methods place DpnI digestion after ligation. The visible local diagram uses the vendor-defined methylated `GA/TC` recognition and blunt cleavage to show the two DNA ends around a representative cut. The displayed flanks have unknown lengths and sequences. This diagram does not assign a site or cleavage count to any experimental clone. [NEB DpnI recognition and methylation requirements](https://www.neb.com/en-us/products/r0176-dpni)

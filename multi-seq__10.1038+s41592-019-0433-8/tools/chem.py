@@ -6,6 +6,7 @@ from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
 from pcr import PCRGeometry
+from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -54,16 +55,18 @@ def selftest():
 import illumina as il
 TITLE='MULTI-seq — published supplemental protocol variant'
 NOTE='01_multi_seq.html'
-SOURCE='Published SI DOI10.1038/s41592-019-0433-8 MOESM1 PDFp33–35 protocol; associated accepted manuscript PMC6837808 used only as separately named comparison'
-LIMIT='Published SI protocol route only. Historical10xv2 capture/RT and full CBC/UMI cDNA/primer landing remain unassembled. Accepted-manuscript oligo variant is separate; final VOR equivalence and exact study-specific version remain unresolved. No anchor/primer recipe is merged across versions.'
+MAIN_PDF='https://gartnerlab.ucsf.edu/sites/pharm.ucsf.edu/files/2019-mcginnis-multiseq.pdf'
+TENX_V2_LAYOUT='https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000108_AssayConfiguration_SC3v2.pdf'
+SOURCE='Published SI DOI10.1038/s41592-019-0433-8, MOESM1 pp. 33–35; final published Methods shown as a separate source variant'
+LIMIT='INFERRED — the SI protocol is the selected recipe. The 10x v2 kit-family bead primer supports a local tag-capture and cDNA reference. The exact study kit revision, complete tag and endogenous library preparation, occupied strands and sequencing-primer placement remain open.'
 SOURCE_FILE='s41592-019-0433-8_41592_2019_433_MOESM1_ESM.pdf.txt'
 CO='AGTGACAGCTGGATCGTTAC'
 BARCODE_ARM=il.TRUSEQ_SMALL_RNA_RA3
 HANDLE=revcomp(BARCODE_ARM)
 ANCHOR_SI=BARCODE_ARM+revcomp(CO)
-ANCHOR_MANUSCRIPT=revcomp(CO)+BARCODE_ARM
+ANCHOR_MAIN=revcomp(CO)+BARCODE_ARM
 ADDITIVE_SI='CTTGGCACCCGAGAATTCC'
-ADDITIVE_MANUSCRIPT='CCTTGGCACCCGAGAATTCC'
+ADDITIVE_MAIN='CCTTGGCACCCGAGAATTCC'
 P5=il.NEBNEXT_UNIVERSAL_PRIMER
 RPI_TAIL='GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
 TRANSCRIBED=(ANCHOR_SI,CO,HANDLE+'N'*8+'A30',ADDITIVE_SI,il.P7+'N'*6+RPI_TAIL,P5)
@@ -72,15 +75,15 @@ ENDPOINTS=('library_cleanup_kept','assembly')
 class MembraneComplex:
     version:str='published_si'
     def __post_init__(self):
-        if self.version not in {'published_si','accepted_manuscript'}:raise ValueError('Version identity must be explicit')
+        if self.version not in {'published_si','published_main'}:raise ValueError('Version identity must be explicit')
     @property
-    def anchor(self):return ANCHOR_SI if self.version=='published_si' else ANCHOR_MANUSCRIPT
+    def anchor(self):return ANCHOR_SI if self.version=='published_si' else ANCHOR_MAIN
     @property
-    def additive(self):return ADDITIVE_SI if self.version=='published_si' else ADDITIVE_MANUSCRIPT
+    def additive(self):return ADDITIVE_SI if self.version=='published_si' else ADDITIVE_MAIN
     def scene(self):
         sc=Scene()
         arms=[Segment('barcode-binding arm',BARCODE_ARM),Segment('co-anchor-binding arm',revcomp(CO))]
-        if self.version=='accepted_manuscript':arms.reverse()
+        if self.version=='published_main':arms.reverse()
         sc.strand('anchor',arms,mod5='lipid (version-specific source)',label=self.version+' anchor; noncovalent membrane association')
         sc.anneal('co',[Segment('co-anchor',CO)],to='anchor',pair=('co-anchor','co-anchor-binding arm'),mod3='lipid (version-specific source)')
         sc.anneal('barcode',[Segment('sample-tag handle',HANDLE),Segment('sample tag','N'*8,'idx',placeholder=True,
@@ -91,6 +94,39 @@ class MembraneComplex:
 
 def rpi_primer():return Construct([Segment('P7',il.P7),Segment('sequencer library index','N'*6,'idx',placeholder=True,feature=feature('multi.library_index','sample_index','unknown')),
     Segment('RPIX constant tail',RPI_TAIL)])
+
+
+CELL = feature("multi.cell_barcode", "cell_barcode", "whitelist",
+               whitelist="10x Chromium Single Cell 3′ v2 cell barcode set")
+UMI = feature("multi.umi", "umi", "random")
+SAMPLE = feature("multi.biological_sample", "sample_index", "unknown",
+                 note="Membrane sample tag; distinct from Illumina library index")
+
+
+def bead_reference():
+    return Construct((
+        Segment("10x v2 Read 1 handle", il.TRUSEQ_READ1[-22:], inferred=True),
+        Segment("16-base cell barcode", "N" * 16, "cbc", placeholder=True, feature=CELL, inferred=True),
+        Segment("10-base UMI", "N" * 10, "umi", placeholder=True, feature=UMI, inferred=True),
+        Segment("bead oligo(dT)", "T" * 30, inferred=True),
+        Segment("VN anchor", "VN", placeholder=True, inferred=True),
+    ), name="INFERRED — Chromium 3′ v2 bead primer")
+
+
+def tag_copy_state():
+    scene = Scene()
+    bead = bead_reference()
+    # The complete occupied poly(dT)/VN register varies with the sample tag.
+    # This first-copy reference preserves the capture tract and known copied handle.
+    scene.strand("copy", (*bead.segments[:3], Segment("dT window", "TTTTTT", inferred=True),
+                          role("anchor and copy junction", inferred=True),
+                          Segment("copied sample tag", "N" * 8, "idx", placeholder=True,
+                                  feature=SAMPLE, inferred=True),
+                          Segment("copied tag handle", BARCODE_ARM, inferred=True)),
+                 label="INFERRED — bead-primed sample-tag copy without template switch")
+    scene.strand("endogenous", (role("independent endogenous RNA-derived cDNA"),),
+                 label="Endogenous lineage in the same reaction")
+    return scene
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -112,8 +148,14 @@ def protocol_graph():
     g.react('quench','Quench free lipid-oligo labeling using BSA',S.QUENCHING,((stabilized,R.TEMPLATE),(bsa,R.CONDITION)),(quenched,))
     washed=cleanup(g,'cell_washes',quenched,'Washed labeled-cell pools','Centrifuge4°C;at least two ice-cold1%BSA/PBS washes;combine/filter pools')
     tenx=g.input('tenx','Published SI referenced10xworkflow through post-RT cDNA retrieval; historical molecular recipe unassembled',K.CONDITION)
-    captured=g.product('post_rt','Source mixed endogenous cDNA and synthetic-DNA barcode-derived products; shared source cell identity/UMI',K.MOLECULAR)
-    g.react('tenx_boundary','Source10x capture/RT handoff',S.MAGIC,((washed,R.TEMPLATE),(tenx,R.CONDITION)),(captured,),reason='Source explicitly follows10x workflow through this point; complete historical bead/cDNA polymer and copy geometry unreviewed. Synthetic DNA tags are not relabeled as RNA.')
+    bead=g.input('tenx_bead_primer','Chromium 3′ v2 bead capture oligo; exact study revision open',
+                 K.OLIGO,state=bead_reference(),source=TENX_V2_LAYOUT,inferred=True)
+    captured=g.product('post_rt','Source mixed endogenous cDNA and synthetic-DNA barcode-derived products; shared source cell identity/UMI',K.MOLECULAR,state=tag_copy_state(),inferred=True)
+    g.react('tenx_boundary','INFERRED — bead-primed tag copy within the 10x capture and RT handoff',S.MAGIC,
+            ((washed,R.TEMPLATE),(bead,R.STRUCTURAL),(tenx,R.CONDITION)),(captured,),
+            reason='The published Methods support a barcode copy without template switching. The 10x v2 guide '
+                   'family establishes bead primer architecture. Exact occupied VN register, historical guide '
+                   'revision and the separate endogenous RT and recovery steps remain open.')
     mix=g.input('amplification_mix','Source10xcDNA amplification master mix',K.CATALYST)
     tenxprimers=g.input('tenx_primers','Historical10xcDNA primer mix; exact members unassembled',K.OLIGO)
     additive=g.input('additive','Published SI19nt MULTI-seq additive primer',K.OLIGO,state=Construct([Segment('additive',ADDITIVE_SI)]))
@@ -135,9 +177,26 @@ def protocol_graph():
     return limit(g,final)
 
 def detail():
-    return info('Capture and reverse transcription use the historical <a href="../10x-chromium-single-cell-3-ge-v2/10x-3prime-v2.html">Chromium 3′ v2 preparation</a> before cDNA amplification, followed by the published SI-specific additive primer and barcode-fraction recovery. This is a delegated preparation within the workflow, not an imported finished library. The exact guide revision and complete local substrate remain unassembled; v3 changes in the SI are separate options.')+info('Version boundary: published SI protocol anchor='+ANCHOR_SI+' and additive='+ADDITIVE_SI+'. Associated accepted manuscript anchor='+ANCHOR_MANUSCRIPT+' and additive='+ADDITIVE_MANUSCRIPT+'. The primary workflow follows published SI only; manuscript interface is a separately labelled comparison, not a published-error finding or proof of which reagent was used.')+panel(MembraneComplex().scene().rows(),caption='Published SI molecular-interface variant')+panel(MembraneComplex('accepted_manuscript').scene().rows(),caption='Associated accepted-manuscript interface variant; not merged into SI workflow')
+    return (
+        info(f'<a href="{MAIN_PDF}#page=10">Final published Methods</a> and '
+             f'<a href="{TENX_V2_LAYOUT}">10x assay configuration CG000108 Rev. A</a>. '
+             'The tag-copy panel uses the v2 bead oligo architecture within the delegated preparation.')
+        + info('Both publications are authoritative within their own recipe. The published SI specifies anchor '
+               + ANCHOR_SI + ' and additive ' + ADDITIVE_SI + '. The final main article Methods specify anchor '
+               + ANCHOR_MAIN + ' and additive ' + ADDITIVE_MAIN + '. The schematic uses the SI oligos '
+               'and retains the main-article interface as a comparison. The experimental assignment remains open.')
+        + info('Final barcode preprocessing assigns R1 bases 1–16 to the cell barcode and R2 bases 1–8 to '
+               'the sample tag. It lists R2 bases 17–26 for UMI extraction, while the named 10x v2 layout '
+               'puts the UMI directly after the cell barcode. The equivalent physical read placement in the '
+               'MULTI-seq tag library is still open.')
+        + panel(MembraneComplex().scene().rows(), caption='Published SI molecular-interface variant')
+        + panel(MembraneComplex('published_main').scene().rows(),
+                caption='Final main-article molecular-interface variant')
+    )
+
+
 def source_checks(c,g):
-    for variant in ('published_si','accepted_manuscript'):
+    for variant in ('published_si','published_main'):
         state=MembraneComplex(variant);sc=state.scene()
         c('Separate physical strands retained for '+variant,len(sc.strands),3)
         c('Version-specific anchor conserved through Scene for '+variant,''.join(s.top for s in sc.strands['anchor'].segs),state.anchor)
@@ -145,4 +204,4 @@ def source_checks(c,g):
     c('Endogenous cDNA retained independently',g.terminals['endogenous'].disposition,Disposition.UNRESOLVED)
     c('Biological sample tag differs from library index',rpi_primer().get('sequencer library index').feature.id,'multi.library_index')
 
-REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'tenx_boundary', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')
+REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx', 'tenx_bead_primer', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'tenx_boundary', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')

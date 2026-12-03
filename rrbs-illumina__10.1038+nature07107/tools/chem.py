@@ -7,7 +7,9 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
+import illumina as il
 from pcr import PCRGeometry
 import seqprimers as sp
 
@@ -49,8 +51,10 @@ def render_page():
     assert not g.publishable
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
-        '<h2>Source-supported preparation</h2><p>'+'MspI-selected mouse genomic fractions are A-extended, ligated to methylated adapters, bisulfite treated, PCR copied and gel recovered. The 3′A substrate class is shown without inventing a complementary adapter end. Chemical U precedes copied/read T; the diagram is a source idealization, not a conversion-efficiency model.'+'</p>',
-        '<h2>Readout and limits</h2><p>'+'Source Illumina 1G 36-base 5′end reads. Actual historical adapter/run primers, index architecture, whole occupied construct and kit recipe remain unassembled. No 2005 RRBS or later TruSeq recipe is substituted.'+'</p>',info('Required source hold: the full published VOR comparison and original cited Illumina DNA preparation/EpiTect workup originals remain relevant and unreviewed. The current authority is the associated accepted manuscript plus the stated publisher supplement, not presumed complete final-version equivalence.'),
+        '<h2>Source-supported preparation</h2><p>'+'MspI-selected mouse genomic fractions are A-extended, ligated to methylated adapters, bisulfite treated, PCR copied and gel recovered. Then-current Illumina documentation supports the inferred 3′ dA/dT adapter junction and PCR primer bodies. Chemical U precedes copied/read T; the diagram is a source idealization, not a conversion-efficiency model.'+'</p>',
+        '<h2>Readout and limits</h2><p>'+'Source Illumina 1G 36-base 5′end reads. Historical kit-family oligos resolve a representative ligation-ready adapter. Complete occupied strands, physical run-primer sites and the EpiTect workup remain open.'+'</p>',info('Required source hold: the exact study kit revision, original EpiTect workup and full native library remain open.'),        info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
+             f'<a href="{ILLUMINA_OLIGOS}">Illumina oligonucleotide letter, p. 10</a>. '
+             'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>',
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
@@ -78,9 +82,44 @@ def selftest():
 PAGE_FILE = 'rrbs-illumina.html'
 TITLE = 'RRBS — 2008 Illumina reduced representation bisulfite sequencing'
 NOTES = '01_rrbs-illumina.html'
-SOURCE = '<a href="https://doi.org/10.1038/nature07107">Meissner et al. (2008)</a>; associated accepted manuscript PMC2896277 Methods Summary; publisher Supplementary Figure S2.'
+PUBLISHED_PDF = "https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6"
+ILLUMINA_GUIDE = (
+    "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents"
+    "?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM"
+)
+ILLUMINA_OLIGOS = "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10"
+SOURCE = f'<a href="{PUBLISHED_PDF}">Meissner et al. (2008), final published Online Methods</a>; Supplementary Figure S2.'
 SUMMARY = 'MspI size selection precedes methylated Illumina adapter ligation, bisulfite conversion and PCR. Physical U is distinguished from the T subsequently copied and reported.'
-CAVEAT = 'INFERRED — contextual A-end view only; genomic sequence and whole occupied adapter junction remain unassembled. Partial model from the associated accepted manuscript and publisher supplement; complete VOR comparison, historical adapter polymers/end geometry, original kit workup, PCR and run primers remain unreviewed. Genomic base classes are schematic, not assigned genomic coordinates or quantitative conversion predictions. No other RRBS library recipe is imported.'
+CAVEAT = ('INFERRED — the methylated adapter view combines the study’s 5mC substitution with the historical '
+          'Illumina genomic-DNA kit-family sequences. Exact kit revision, full occupied library and EpiTect '
+          'cleanup remain open. The genomic base paths are schematic.')
+PCR_FORWARD = il.TRUSEQ_P5_FULL  # Exact match to the historical genomic-DNA primer in the 2012 letter.
+PCR_REVERSE = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
+ADAPTER_LONG = il.TRUSEQ_READ1  # Same sequence printed for the historic adapter in the 2012 letter.
+ADAPTER_PHOSPHORYLATED = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
+TAILED_INSERT = EndPreparedDuplex(Construct((Segment("unknown mouse insert", "XXX", placeholder=True),)),
+                                 three_prime_overhang="A")
+
+
+def methylated_adapter_reference():
+    """Conditional genomic kit adapter with the 2008 paper's 5mC substitution."""
+    core = ADAPTER_LONG[-13:-1]
+    if revcomp(core) != ADAPTER_PHOSPHORYLATED[:len(core)]:
+        raise ValueError("the historical adapter's ligating core does not pair")
+    arm_a = Segment("unpaired arm A", ADAPTER_LONG[:-len(core)-1], inferred=True)
+    arm_b = Segment("unpaired arm B", ADAPTER_PHOSPHORYLATED[len(core):], inferred=True)
+    paired_a = Segment("paired adaptor core", core, inferred=True)
+    paired_b = Segment("complementary adaptor core", revcomp(core), inferred=True)
+    d_t = Segment("terminal dT", ADAPTER_LONG[-1], inferred=True)
+    scene = Scene()
+    scene.strand("long", (arm_a, paired_a, d_t), label="INFERRED — methylated genomic adapter")
+    scene.anneal("phosphorylated", (paired_b, arm_b), to="long", pair=(paired_b.name, paired_a.name),
+                 unpaired=(arm_b.name,), mod5="p", label="5′-phosphorylated strand")
+    scene.overhang("long", d_t.name, polarity="3-prime", owner="adapter", text="3′ dT")
+    scene.note("phosphorylated", "The 2008 study substitutes 5mC at every adapter C shown.")
+    return scene
+
+
 @dataclass(frozen=True)
 class BisulfiteState:
     stage: str
@@ -109,43 +148,45 @@ SEQUENCING_UNAVAILABLE = 'Illumina 1G Genome Analyser, 36 bp end reads; complete
 SEQUENCING_ENDING = 'Alignment against a converted reduced-representation reference permits strand-aware C/T interpretation. This graph does not establish perfect conversion or discrimination of every modified cytosine.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'bisulfite-derived genomic copy', 'include'),)
 def protocol_graph():
-    g = ProtocolGraph(TITLE, representation='published_instance', authority='Meissner 2008 associated manuscript Methods Summary and publisher Supplementary Figure S2')
+    g = ProtocolGraph(TITLE, representation='published_instance', authority='Meissner 2008 final published Online Methods and Supplementary Figure S2')
     dna = g.input('dna', '1–10 µg purified mouse genomic DNA', K.MOLECULAR, state=BisulfiteState('input'), primary=True)
     enzyme = g.input('mspi', '10–100 U MspI', K.CATALYST)
     cut = g.product('cut', 'MspI digested genomic DNA; all fragments still present', K.MOLECULAR, state=BisulfiteState('input', debris=True))
     g.react('digest', 'MspI digestion', S.DIGESTION, ((dna, R.TEMPLATE), (enzyme, R.CATALYST)), (cut,))
     selected = cleanup(g, 'select', 'Size selection: 40–120 bp and 120–220 bp fractions', cut, BisulfiteState('input'))
-    selected=selected_stock(g,'fraction_selection',selected,'Selected actual source fraction contribution;40–120/120–220 interval assignment and inter-fraction pooling unassigned')
-    repair = g.input('repair', 'source fill-in and 3-prime terminal-A extension reagents; members unreviewed', K.CATALYST)
-    repair_nt=g.input('repair_nucleotides','Aggregate nucleotide-containing supplies for source fill-in/3A extension; exact identity/dose/stock packaging unassembled',K.MOLECULAR)
-    ended = g.product('ended', 'filled and 3-prime-A-extended DNA', K.MOLECULAR, state=molecule('A-extended genomic strand', (role('filled genomic DNA; opposite end also A-extended'), Segment('terminal A', 'A'))))
+    selected=selected_stock(g,'fraction_selection',selected,'Selected actual source fraction contribution;40–120/120–220 displayed interval unassigned; source keeps fractions separate')
+    repair = g.input('repair', 'Klenow exo-minus in NEB buffer 2; 15 min at 25 °C then 15 min at 37 °C', K.CATALYST)
+    repair_nt=g.input('repair_nucleotides','0.4 mM dATP, 0.04 mM dGTP, and 0.04 mM 5-methyl-dCTP',K.MOLECULAR)
+    ended = g.product('ended', 'filled and 3-prime-A-extended DNA', K.MOLECULAR, state=dA_tailed_scene(TAILED_INSERT))
     g.react('end_processing', 'Fill in and add terminal 3-prime A', S.END_REPAIR, ((selected, R.TEMPLATE), (repair, R.CATALYST),(repair_nt,R.STRUCTURAL)), (ended,))
     ready = cleanup(g, 'end_cleanup', 'Phenol extraction and ethanol precipitation', ended, ended.state)
-    adapter = g.input('adapter', 'pre-annealed Illumina adapter with 5mC instead of C; original polymer unresolved', K.OLIGO, state=molecule('source methylated adapter', (role('exact original methylated adapter; end geometry unreviewed'),)))
+    adapter = g.input('adapter', 'pre-annealed Illumina adapter with 5mC instead of C; original polymer unresolved', K.OLIGO, state=methylated_adapter_reference(), inferred=True)
     kit = g.input('ligation_kit', 'source Illumina DNA preparation kit and protocol', K.CONDITION)
-    ligase=g.input('ligation_catalysts','Aggregate source kit ligating catalyst supplies; identity/dose/packaging unassigned, no fresh named enzyme inferred',K.CATALYST)
+    ligase=g.input('ligation_catalysts','Illumina DNA ligase supplied with kit-family procedure; exact study revision remains open',K.CATALYST)
     ligated = g.product('ligated', 'methylated adapter-bearing genomic DNA', K.MOLECULAR, state=BisulfiteState('input', adapters=True, debris=True))
-    geometry_scene=Scene()
-    geometry_scene.strand('substrate',[role('genomic DNA body; occupied sequence unassembled'),Segment('source terminal A','A',inferred=True)],label='INFERRED contextual view of source3A substrate class',mod3='OH')
-    geometry_scene.ligation_end('substrate','source terminal A',kind='cohesive',polarity='3-prime',owner='substrate')
-    geometry_scene.note('substrate','Source-known terminal A class; opposite strand/end and whole historical adapter/junction remain unassembled. No adapter T is inferred.')
-    geometry = AdapterLigationGeometry('unavailable', 'unavailable', (geometry_scene,), 'Source-positive pre-annealed methylated adapter ligation; exact original adapter end and kit revision remain unreviewed, not established absent.')
-    g.react('ligate', 'Ligate methylated Illumina adapters', S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (kit, R.CONDITION),(ligase,R.CATALYST)), (ligated,), geometry=geometry)
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready.state, adapter.state,
+        statement="Historical Illumina Rev. A specifies 3′ dT overhangs. The paired DNA core "
+                  "and terminal T match the historical genomic-DNA adapter family. "
+                  "The actual 2008 reagent revision and completed junction are unassigned.")
+    g.react('ligate', 'INFERRED adapter configuration — ligate methylated Illumina adapters', S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (kit, R.CONDITION),(ligase,R.CATALYST)), (ligated,), geometry=geometry)
     clean = cleanup(g, 'ligation_cleanup', 'QIAquick cleanup', ligated, BisulfiteState('input', adapters=True))
-    bis = g.input('bisulfite', 'Qiagen EpiTect Bisulphite kit', K.CONDITION)
+    bis = g.input('bisulfite', 'Qiagen EpiTect Bisulphite kit; study extends conversion to approximately 14 h', K.CONDITION)
     reactive=g.input('bisulfite_reactive','Actual named bisulfite-containing reactive molecular supply; kit formulation/dose/stock count unassigned',K.MOLECULAR)
     converted = g.product('converted', 'chemical U-containing bisulfite products; original 5mC retained in source diagram', K.MOLECULAR, state=BisulfiteState('converted', adapters=True, debris=True))
     g.react('conversion', 'Bisulfite treatment; C to U precedes copying', S.CHEMICAL_CONVERSION, ((clean, R.TEMPLATE), (bis, R.CONDITION),(reactive,R.STRUCTURAL)), (converted,))
     kit_workup = g.input('kit_workup', 'EpiTect source kit workup; original procedural details deferred', K.CONDITION)
     pcr_ready = g.product('pcr_ready', 'source bisulfite-treated DNA supplied to PCR', K.MOLECULAR, state=BisulfiteState('converted', adapters=True, debris=True))
     g.react('workup_boundary', 'Original EpiTect workup boundary', S.MAGIC, ((converted, R.TEMPLATE), (kit_workup, R.CONDITION)), (pcr_ready,), reason='Named kit treatment is source-positive, but original kit workup not read. Carryover is not silently discarded and complete purity is not asserted.')
-    forward = g.input('forward', 'original PCR forward primer; member unresolved', K.OLIGO, state=molecule('PCR forward primer', (role('historical PCR forward primer'),)))
-    reverse = g.input('reverse', 'original PCR reverse primer; member unresolved', K.OLIGO, state=molecule('PCR reverse primer', (role('historical PCR reverse primer'),)))
-    pcr = g.input('pcr_condition', 'preparative-scale PCR in source; exact program/reagents deferred', K.CONDITION)
-    pcr_enzyme=g.input('pcr_catalysts','Aggregate source preparative-PCR catalyst supplies; identity/amount/packaging unassigned',K.CATALYST)
+    forward = g.input('forward', 'Illumina genomic PCR primer 1.1', K.OLIGO, inferred=True,
+                      state=Construct((Segment('kit-family primer 1.1',PCR_FORWARD,inferred=True),)))
+    reverse = g.input('reverse', 'Illumina genomic PCR primer 2.1', K.OLIGO, inferred=True,
+                      state=Construct((Segment('kit-family primer 2.1',PCR_REVERSE,inferred=True),)))
+    pcr = g.input('pcr_condition', 'Eight 25 µl PCRs; 18–24 cycles of 95 °C 30 s, 65 °C 20 s, 72 °C 30 s', K.CONDITION)
+    pcr_enzyme=g.input('pcr_catalysts','PfuTurbo Cx Hotstart DNA polymerase; source assay specifies 2.5 U per 25 µl',K.CATALYST)
     pcr_nt=g.input('pcr_nucleotides','Aggregate source preparative-PCR nucleotide supplies; formulation/amount/packaging unassigned',K.MOLECULAR)
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((pcr_ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(molecule('converted DNA', (role('source adapter-bearing bisulfite product'),)), reason='Original PCR primer members and full adapter/strand assembly unassigned.'))
+    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((pcr_ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(molecule('converted DNA', (role('source adapter-bearing bisulfite product'),)), reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
@@ -155,7 +196,7 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36}, acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','kit_workup','pcr_ready','workup_boundary','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Published article and original library kit/workup not fully reviewed', 'Publisher VOR DOI10.1038/nature07107 and original kit instructions cited in Methods Summary'))
+    g.add_source_item(SourceItem('unreviewed_original', 'Historical kit revision, EpiTect workup and native complete library remain open', 'Final Online Methods and original kit instructions cited in Methods'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('fraction_selection','repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel','loading','loading_selected')

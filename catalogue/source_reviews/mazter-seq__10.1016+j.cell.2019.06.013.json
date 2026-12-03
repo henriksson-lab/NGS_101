@@ -27,6 +27,14 @@
       "reason": "Standard declared extra-source request returned HTTP403; TableS7 supplement target unresolved. Same article representation/index, not counted as a second inspected chemistry original.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "imanishi_si",
+      "role": "supplement",
+      "locator": "https://www.rsc.org/suppdata/c7/cc/c7cc07699a/c7cc07699a1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cited Imanishi et al. supporting information, Chemicals and oligonucleotides and PAGE analysis of MazF cleavage. Supports methyl-sensitive assay attribution; these mechanistic control preparations do not specify the 2019 sequencing-library junctions."
     }
   ],
   "linked_information": {
@@ -93,6 +101,20 @@
       ],
       "oligo_scraper": "Repeated /tmp/unlinked10-mazter-scraper.log; library source paragraph independently read, validation/sequence-bias hits not substituted.",
       "verification": "Module unchanged; requiredtable_s7 and no sequencingterminal retained. Source-review schema and gate checked independently by coordinator."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Non-pathogenic eukaryotic RNA sequencing and separate synthetic RNA assay control.",
+      "locations": "Published STAR Methods, Library preparation and De novo reconstruction of MazF sequence biases; cited Imanishi SI Materials and methods for ACA/m6ACA PAGE substrates.",
+      "findings": "Published bias-control RNA and one possible ACA cleavage are shown outside the library path. The no-IP library now has separate QC aliquots and an explicitly limited paired-end NextSeq sequencing terminal.",
+      "deferred": [
+        "Published Table S7 remains unread and required. The search did not validate a workbook in the publisher or institutional routes. Historical delegated mRNA capture and SuperScript III are also open. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran on available external bundle; checked source-positive RNA substrate against actual published bias-control Methods. The corresponding assay primers were not used for the no-IP library.",
+      "verification": "Six tests with explicit Table S7 gate, preview build, pairing lint, visible sequence and source-review checker."
     }
   ],
   "superseded_sources": [

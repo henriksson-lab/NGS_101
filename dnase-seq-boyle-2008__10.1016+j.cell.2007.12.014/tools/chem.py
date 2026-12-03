@@ -54,9 +54,9 @@ def selftest():
 PAGE_FILE = 'dnase-seq-boyle-2008.html'
 TITLE = 'DNase-seq — Boyle 2008 Solexa MmeI tag branch'
 NOTES = '01_dnase-seq-boyle-2008.html'
-SOURCE = '<a href="https://doi.org/10.1016/j.cell.2007.12.014">Boyle et al. (2008)</a>; associated accepted manuscript PMC2669738, Experimental Procedures DNase Sample Preparation and High-Throughput Sequencing.'
+SOURCE = '<a href="https://doi.org/10.1016/j.cell.2007.12.014">Boyle et al. (2008)</a>; <a href="https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10">published Cell version, p. 320</a>, Experimental Procedures.'
 SUMMARY = 'Biotinylated linker I marks DNase ends; MmeI digestion, streptavidin enrichment, linker II ligation, linker PCR and PAGE yield the source Solexa library, read with the printed linker-I primer.'
-CAVEAT = 'Source-limited preview: associated accepted manuscript used explicitly; the linked chemistry supplement remains inaccessible in this pass. DNase-end preparation, exact MmeI tag-end geometry, intervening wash/release conditions and full strand assembly are unresolved. Computed linker pairing is a sequence relation, not proof of genomic-end ligation chemistry. The 454 and array branches are not merged. No degenerate NN window is labelled a UMI or sample index.'
+CAVEAT = 'Source-limited preview: the final article and associated manuscript agree on the printed Solexa library oligos. The linked supplemental Experimental Procedures remain unread. DNase-end preparation, exact MmeI tag-end geometry, intervening wash/release conditions and full strand assembly are unresolved. Computed linker pairing is a sequence relation, not proof of genomic-end ligation chemistry. The 454 and array branches are not merged. No degenerate NN window is labelled a UMI or sample index.'
 LINKER_I_TOP = 'ACAGGTTCAGAGTTCTACAGTCCGAC'
 LINKER_I_BOTTOM = 'GTCGGACTGTAGAACTCTGAAC'
 LINKER_II_TOP = 'TCGTATGCCGTCTTCTGCTTG'
@@ -129,7 +129,7 @@ def protocol_graph():
     library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,FINAL_LIBRARY,library=True)
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Relevant original chemistry supplement remains unreviewed', 'PMC2669738 NIHMS106456-supplement-supplemental.pdf; generic retrieval gate, no chemical review'))
+    g.add_source_item(SourceItem('unreviewed_original', 'Relevant original chemistry supplement remains unreviewed', 'Cell Supplemental Data and PMC2669738 NIHMS106456 supplemental PDF; confirmed original identity, no readable supplement body'))
     return g
 
 def selftest():

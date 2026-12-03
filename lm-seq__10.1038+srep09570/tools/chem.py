@@ -12,9 +12,28 @@ from illumina import TRUSEQ_SMALL_RNA_RA3, INDEX2_PRIMER_RC, NEBNEXT_UNIVERSAL_P
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem, DetailView)
+                            StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem,
+                            SourceCoverage, SourceClaim, SourceDiscrepancy, DetailView)
 
-AUTHORITY = 'Published PMC4381617 main55/73/83–95/Fig1p2; published SI Methods1–8/Table2; two-original closed source pass.'
+PAGE_FILE = 'lm-seq.html'
+TITLE = 'LM-Seq'
+NOTES = '01_lm-seq.html'
+AUTHORITY = 'Hou et al. 2015 published Methods, Figure 1 and Supplementary Methods steps 1–8 and Table 2.'
+POLYA_PROTOCOL = ('https://www.neb.com/en-us/protocols/'
+                  'protocol-for-use-with-nebnext-poly-a-mrna-magnetic-isolation-module-neb-e7490')
+REVIEWED_SCOPE = (
+    'total_rna', 'polya_bind', 'polya_beads', 'polya_wash', 'polya_wash_buffer',
+    'hzg883', 'fragment_elute', 'epf_buffer', 'epf_magnet', 'epf_transfer',
+    'reverse_transcribe', 'smartscribe', 'rt_nts', 'rt_additives', 'remove_rna',
+    'rnases', 'rnase_conditions', 'cdna_clean', 'cdna_clean_buffer', 'cdna_transfer',
+    'hzg885', 'ligate', 'rna_ligase1', 'ligation_atp', 'ligation_conditions',
+    'stop_ligation', 'stop_buffer', 'ligation_clean1', 'ligation_clean1_buffer',
+    'ligation_transfer1', 'ligation_clean2', 'ligation_clean2_buffer', 'ligation_transfer2',
+    'lc056', 'index_primer', 'failsafe_premix', 'premix_components', 'pcr',
+    'failsafe', 'pcr_water', 'pcr_clean', 'pcr_clean_buffer', 'pcr_transfer',
+    'single_qc', 'other_indexed_libraries', 'pool', 'pool_clean', 'pool_clean_buffer',
+    'pool_transfer', 'pool_qc', 'loading', 'library', 'load',
+)
 RT_TAIL = revcomp(TRUSEQ_SMALL_RNA_RA3)
 INDEX_EXTENSION = 'GTGACTGGAGTT'
 ADAPTER_LENGTH = len(INDEX2_PRIMER_RC) + 1
@@ -139,7 +158,7 @@ def protocol_graph():
     def qc(key, label):
         nonlocal x
         stock = g.product(key + '_stock', 'Actual retained production stock after QC aliquot; amount unassigned', K.MOLECULAR)
-        aliquot = g.product(key + '_aliquot', label, K.MOLECULAR)
+        aliquot = g.product(key + '_aliquot', label, K.QC)
         g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (stock, aliquot))
         g.mark_terminal(Terminal(aliquot.id, Disposition.QC, label + '; assay preparations/volumes unassembled')); x = stock
 
@@ -224,9 +243,41 @@ def protocol_graph():
     lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled', K.LIBRARY)
     g.react('load', 'Source HiSeq2500 SE51 plus10base index read', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(limitation='Published SE51/index10 and SmallRNA index-primer name; exact primer ordering/landing/acquired index orientation unassembled. N6 is random primer, not UMI; analysis filters are computational, not physical cleanup.'))
-    g.add_source_item(SourceItem('ligation_direction', 'Published mainFig1caption PDFp2 says donor ligates to5prime ss-cDNA; main55/91 donor5P+terminalddC/T4RNA1 support derived cDNA3OH acceptor. Both claims retained, no silent repair.', 'Model uses inferred intended cDNA3OH-to-donor5P junction; full actual product and resolution of caption discrepancy remain unassembled.'))
-    g.add_source_item(SourceItem('excluded_branches', '100ng/SmartScribe/overnight/<48pool/SE selected; proposedPE/rRNAdepletion/lowinput and short-ligation comparisons not inherited.', 'Two originals only; no vendor/predecessor/revision/correction original newly opened.'))
+    g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
+    g.add_source_item(SourceItem('ligation_direction', 'Published ligation-direction discrepancy', AUTHORITY))
+    g.cover_source_item(SourceCoverage('ligation_direction', 'modelled', 'ligate'))
+    g.annotate(SourceDiscrepancy(
+        'ligate', 'Published cDNA ligation ends disagree',
+        (SourceClaim('Published Figure 1 caption', 'Adapter ligation at the cDNA 5′ end.'),
+         SourceClaim('Results and Methods, HZG885 ordering',
+                     'Adapter has a 5′ phosphate and a blocked 3′ ddC end.')),
+        'The intended reaction pairs the cDNA 3′ hydroxyl with the adapter 5′ phosphate.',
+        'The donor chemistry and T4 RNA ligase 1 support this interpretation.',
+        'The original occupied cDNA and ligated product remain open.'))
+    g.add_source_item(SourceItem('historical_polya', 'Historical manufacturer capture instructions',
+                                 'Supplementary Methods step 1 delegates mRNA binding to the NEB protocol.'))
     return g
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import render_annotations
+    from protocol_graph import AnnotationSlot
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<div class="wrap"><h1>LM-Seq</h1>',
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+        info('Private source-qualified preview. The historical NEB poly(A) binding '
+             f'procedure remains open. The <a href="{POLYA_PROTOCOL}">current vendor guide</a> '
+             'describes the named kit family. The selected branch uses 100 ng total RNA, '
+             'overnight ligation and HiSeq 2500 single-end 51 plus 10 index cycles.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Reaction workflow</h2>', workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</div>',
+    ))
+
 
 def selftest():
     from checks import Check, Source, have
@@ -273,7 +324,8 @@ def selftest():
     c('Representative PCR geometry checks both primer sites',
       g.steps['pcr'].geometry.availability, 'exact')
     c('Whole PCR copied products unassembled', g.materials['pcr_product'].state, None)
-    c('Private incomplete graph', bool(g.publication_problems()), True)
+    c('Historical poly(A) guide remains a required source', g.publication_problems(),
+      ["authoritative source item 'historical_polya' is not accounted for"])
     c.report()
 
 if __name__ == '__main__': selftest()

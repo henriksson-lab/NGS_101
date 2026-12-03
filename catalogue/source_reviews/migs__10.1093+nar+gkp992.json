@@ -32,17 +32,26 @@
       "id": "compare_ms",
       "role": "predecessor",
       "locator": "https://doi.org/10.1093/nar/gnj022",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Ref22 explicitly named for His-MBD2 expression/purification; depth-one follow-up deferred."
+      "reason": "Published COMPARE-MS Methods section on MBD2-MBD and Figure 2 reviewed; establishes purified reagent provenance, no downstream library inheritance."
     },
     {
       "id": "mbd_expression",
       "role": "predecessor",
       "locator": "https://doi.org/10.1074/jbc.M505593200",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Ref26 expression/purification ancestry; original not read within cap."
+      "reason": "PubMed verifies original identity (PMC1989680). Full-text methods could not be inspected through publisher, PMC, or Europe PMC routes."
+    },
+    {
+      "id": "illumina_11257047_a",
+      "role": "linked_material",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer ChIP-Seq Sample Prep Kit historical guide identified as 11257047 Rev. A (May 2007). Study does not assign revision/lot; matching named vendor workflow used with explicit scope. Pages 5–13 inspected.",
+      "discovered_from": "article"
     }
   ],
   "linked_information": {
@@ -55,7 +64,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "SOURCE-SCOPE HOLD: required relevant historical original remains unreviewed and unaccounted for; consistent private-model fixes verified, no public promotion or accepted source absence.",
+  "conclusion": "Illumina Rev. A kit workflow and COMPARE-MS reagent origin documented; exact sequence evidence for a visible MiGS workflow step remains open.",
   "bounded_checks": [
     {
       "round": "2026-10-28-expansion-round05",
@@ -89,6 +98,21 @@
       ],
       "oligo_scraper": "/tmp/unlinked6-migs-scraper.log:44hits/1representation; only validation-context oligos, no source-library adoption; original source illustration/validation contexts distinguished from library polymers. No source absence claim.",
       "verification": "18focusedPASS;14steps/14unresolved0contradictory. Both normalgates retain exactly one unaccounted required sourceitem; buildprivatepreviewPASS/nocomplete marker; duplex0; guard0exact0failed0exemptions4wholeunassembledexternal acrossboth. Required sourceitem not removed/excluded."
+    },
+    {
+      "round": "2026-12-03-historical-kit",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "MiGS PMC2811030 Materials and Methods lines 44, 48, 52 and refs 22/26; Illumina 11257047 Rev. A pp. 5–13; COMPARE-MS DOI 10.1093/nar/gnj022 Methods MBD2-MBD, Results and Fig. 2. Methods of Lee et al. reference 26 not accessible via attempted routes.",
+      "findings": "Replaced the single kit boundary with guide-derived end repair, A-tailing, ligation, physical workups, gel selection and named PCR. Guide shows dT overhang and part identifiers for Adapter Oligo Mix and both PCR primers; no exact ordered oligo evidence obtained. COMPARE-MS supports the origin of purified reagent used in the DNA capture workflow.",
+      "deferred": [
+        "Exact historical adapter/primer sequence-to-part mapping, study kit revision/lot and GAII sequencing-primer site.",
+        "Ref 26 methods; historical QIAquick/MinElute documents cited by guide pp. 7–12.",
+        "Locate matching public sequencing deposit. GSE4763 refers to external expression arrays."
+      ],
+      "scope": "Capped follow-up; visible DNA sequence requirement and full source review remain open.",
+      "verification": "Mandatory bundle scraper, 18 local checks, preview build, pairing lint and source schema pass. Page remains private and has no qualifying visible sequence step."
     }
   ]
 }

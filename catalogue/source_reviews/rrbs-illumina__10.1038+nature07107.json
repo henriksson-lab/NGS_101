@@ -31,10 +31,15 @@
     {
       "id": "vor",
       "role": "other",
-      "locator": "https://doi.org/10.1038/nature07107",
-      "availability": "available",
+      "locator": "https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6 (publisher typeset final article)",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher version of record not compared; accepted manuscript identity explicit."
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Final DOI/issue and Online Methods, MspI RRBS library construction; Sequence alignments and data analysis.",
+        "finding": "Final Methods add exact fill-in reagents, separate size fractions, 14-hour conversion, named PCR primers and PfuTurbo Cx, PCR profile and 36-base alignment interval."
+      }
     },
     {
       "id": "rrbs_2005",
@@ -56,6 +61,32 @@
         "locations": "Header only, HCP states sheet lines1–5; full workbook not inspected.",
         "finding": "Header describes mean promoter methylation, expression and histone-state data. No recipe claim is derived from this sampled header; remaining workbook contents deferred."
       }
+    },
+    {
+      "id": "illumina_1003806_rev_a",
+      "role": "vendor",
+      "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Illumina 1003806 Rev. A (2007), pp. 5–6 and 11–16.",
+        "finding": "Names genomic PCR 1.1/2.1 and a 3-prime dT adapter for 3-prime-dA input. Exact study kit revision remains open."
+      }
+    },
+    {
+      "id": "illumina_genomic_oligos_2012",
+      "role": "vendor",
+      "locator": "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "7 September 2012 original letter, Oligonucleotide sequences for Genomic DNA, p. 10.",
+        "finding": "Genomic DNA adapter sequences and PCR primer bodies are positive kit-family evidence. Explicit 2008 5mC substitution applied as inferred representative geometry."
+      }
     }
   ],
   "linked_information": {
@@ -68,7 +99,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "SOURCE-SCOPE HOLD: required relevant historical original remains unreviewed and unaccounted for; consistent private-model fixes verified, no public promotion or accepted source absence.",
+  "conclusion": "Final publication and historical Illumina genomic-DNA kit-family originals support representative 3-prime dA/dT and PCR reagent geometry. EpiTect workup, exact revision and complete occupied library/physical sequencing primer geometry remain open. No absence claim accepted or publication promoted.",
   "bounded_checks": [
     {
       "round": "2026-10-28-expansion-round05",
@@ -102,6 +133,19 @@
       ],
       "oligo_scraper": "/tmp/unlinked6-rrbs-scraper.log:3hits/1representation, all genomic illustration context; original source illustration/validation contexts distinguished from library polymers. No source absence claim.",
       "verification": "12focusedPASS;14steps/15unresolved0contradictory. Both normalgates retain exactly one unaccounted required sourceitem; buildprivatepreviewPASS/nocomplete marker; duplex0; guard0exact0failed0exemptions4wholeunassembledexternal acrossboth. Required sourceitem not removed/excluded."
+    },
+    {
+      "round": "2026-12-03-final-and-kit-follow-up",
+      "reviewer": "bounded-curator-2026-12-03",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Final 2008 mouse RRBS procedure and historical Illumina family comparators only.",
+      "locations": "Final article Online Methods; original historical Illumina 1003806 Rev. A; September 2012 Illumina letter p. 10.",
+      "findings": "Final publication and historical Illumina genomic-DNA kit-family originals support representative 3-prime dA/dT and PCR reagent geometry. EpiTect workup, exact revision and complete occupied library/physical sequencing primer geometry remain open. No absence claim accepted or publication promoted.",
+      "oligo_scraper": "Reran source-bundle scraper then checked source text and kit letter sequence rows.",
+      "deferred": [
+        "Exact Illumina 2008 revision, original EpiTect workup, original RRBS 2005 precursor and full library/run geometry. No public sequencing reads sampled."
+      ]
     }
   ]
 }

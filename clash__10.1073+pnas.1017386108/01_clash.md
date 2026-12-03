@@ -29,3 +29,16 @@ The published PMC HTML original was re-read at1121–1153 and1215–1226: ration
 Required `unreviewed_chemistry` remains, together with two unreviewed ligation-input inventory gaps and no sequencing terminal. The one-step graph begins with a prepared nickel-bound complex and does not reconstruct the source's capture-to-library producer. Main Methods explicitly delegates to the real CRAC predecessor (10.1073/pnas.0901997106) and SI Methods. Existing manifest download-gate rows identify the actual SI PDF/dataXLS/index; none was retried in this pass and no universal inaccessibility or source-absence conclusion follows.
 
 The source's HTP/IgG–TEV/guanidine/Ni capture and16°C/25°C ligation summary cannot assign uninspected prepared end chemistry or library polymers. A selected compatible-end joining helper is not evidence that those ends were prepared experimentally. Protein/unjoined RNA and alternative products remain material until source-qualified separation. Direct RNA ligation is not replaced with an RT template-switching recipe or a later Argonaute/miRNA CLASH protocol. The current source/model hold remains explicit and the private graph unpromoted.
+
+## Cited CRAC method follow-up
+
+The cited [2009 CRAC original](https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/)
+was checked at Figure 1C and Results sections on the Rrp9 and deep-sequencing
+branches. Figure 1C and the Rrp9 description distinguish RNA end preparation,
+ligation of the activated 3′ linker, 5′ phosphorylation, 5′ linker ligation
+and cDNA synthesis. The deep-sequencing section explicitly changes the linkers
+to Solexa-compatible versions. The Rrp9 cloning linkers therefore cannot
+establish the exact oligos for the CLASH sequencing workflow. The CRAC
+sequencing supplement and the CLASH Supplemental Methods are still needed to
+check which library steps and linker variants the latter used. No public reads
+were sampled.

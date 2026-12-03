@@ -9,13 +9,20 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,workflow_from_protocol_graph,workflow_panel,panel
 from page import head,info
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
 from protocol_graph import (ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,
     SequencingPlan,SourceItem,Terminal,Disposition)
 
 PAGE_FILE='cpt-seq.html'
-SOURCE='Amini2014 DOI10.1038/ng.3119; associated accepted manuscript Methods116–130 and publisher corrected SupplementaryFigures3–4/Table4 (20May2015)'
+PUBLISHED_PDF = "https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf"
+INDEX_SOURCE = "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=3"
+SOURCE = "Amini et al. (2014), doi:10.1038/ng.3119, final published Online Methods and corrected Supplementary Figures 3–4/Table 4 (20 May 2015)"
+INDEX_NOTICE = "Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved."
+PCR_I5 = "TAGATCGC"  # FC-121-1012 N501, Illumina 2012 letter p. 3
+PCR_I7 = "TCGCCTTA"  # FC-121-1012 N701, primer strand (not sample-sheet orientation)
+FORWARD = PCRPrimer("N501 PCR primer", il.P5 + PCR_I5 + nx.S5, anneal_nt=len(nx.S5))
+REVERSE = PCRPrimer("N701 PCR primer", il.P7 + PCR_I7 + nx.S7, anneal_nt=len(nx.S7))
 T5=('TATAGCCT','ATAGAGGC','CCTATCCT','GGCTCTGA','AGGCGAAG','TAATCTTA','CAGGACGT','GTACTGAC')
 T7=('CGAGTAAT','TCTCCGGA','AATGAGCG','GGAATCTC','TTCTGAAT','ACGAATTC','AGCTTCAG','GCGCATTA','CATAGCCG','TTCGCGGA','GCGCGAGA','CTATCGCT')
 CONNECTOR_A=nx.S5+'TCCACGC'
@@ -89,28 +96,39 @@ class ContiguityState:
         return sc
 
 
+def adapter_template():
+    """Reference duplex after initial extension of an A1/B1 fragment."""
+    left = transposon("A", T5[0])
+    right = transposon("B", T7[0])
+    parts = [Segment(part.name, part.top, part.tag, feature=part.feature, inferred=True)
+             for part in left]
+    parts.append(role("genomic insert of unassigned sequence and length", inferred=True))
+    parts.extend(Segment(part.name + " reverse complement", revcomp(part.top),
+                         part.tag, feature=part.feature, inferred=True)
+                 for part in reversed(right.segments))
+    return Construct(parts, name="INFERRED — extended A1/B1 example before indexed PCR")
+
+
 def final_reference():
-    """Conditional Figure3 part order, with no claimed exact PCR-primer geometry."""
-    left=transposon('A',T5[0]);right=transposon('B',T7[0])
-    parts=[Segment('P5',il.P5,'p5',inferred=True),
-           Segment('PCR i5','N'*8,'cbc',placeholder=True,feature=identity('P5'),inferred=True)]
-    parts.extend(Segment(s.name,s.top,s.tag,feature=s.feature,inferred=True) for s in left)
-    parts.append(role('genomic insert of unassigned sequence and length',inferred=True))
-    parts.extend((Segment('extended mosaic end B reverse complement',revcomp(EXTENDED_B),inferred=True),
-                  Segment('transposon B index reverse complement',revcomp(T7[0]),'cbc',feature=identity('T7'),inferred=True),
-                  Segment('connector B reverse complement',revcomp(CONNECTOR_B),inferred=True),
-                  Segment('PCR i7 reverse complement','N'*8,'cbc',placeholder=True,feature=identity('P7'),inferred=True),
-                  Segment('P7 reverse complement',il.P7_RC,'p7',inferred=True)))
-    return Construct(parts,name='INFERRED — Figure3 A1/B1 assembly; physical-well index pair unassigned')
+    """Add the 5′ tails of the same historical primers whose 3′ regions land."""
+    return Construct(
+        (Segment("P5", il.P5, "p5", inferred=True),
+         Segment("PCR N501 index", PCR_I5, "cbc", feature=identity("P5"), inferred=True),
+         *adapter_template().segments,
+         Segment("PCR N701 index reverse complement", revcomp(PCR_I7), "cbc",
+                 feature=identity("P7"), inferred=True),
+         Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True)),
+        name="INFERRED — A1/B1 transposons and example N501/N701 physical-well indexes",
+    )
 
 
-def partial_pcr_primer(side):
-    if side not in {'i5','i7'}:raise ValueError('Unknown source PCR-primer side')
-    prefix,part=(il.P5,'P5') if side=='i5' else (il.P7,'P7')
-    return Construct((Segment('Figure3 flowcell arm',prefix,inferred=True),
-                      Segment('unassigned physical-well index','N'*8,placeholder=True,feature=identity(part)),
-                      role('unassembled historical three-prime annealing arm')),
-                     name='Partial Figure3 '+side+' PCR-primer pattern')
+def index_primer_state(side):
+    primer = FORWARD if side == "i5" else REVERSE
+    arm, prefix, index, part = (nx.S5, il.P5, PCR_I5, "P5") if side == "i5" else (nx.S7, il.P7, PCR_I7, "P7")
+    return Construct((Segment(part + " flow-cell arm", prefix),
+                      Segment(primer.name + " index", index, "cbc", feature=identity(part)),
+                      Segment(primer.name + " connector-binding tract", arm)),
+                     name=primer.name)
 
 
 def protocol_graph():
@@ -140,20 +158,24 @@ def protocol_graph():
     reserve=g.product('other_aliquots','Other physical-well aliquots; handled by the same source procedure',K.MOLECULAR,state=allocated_state.scene())
     g.react('allocate_wells','Dilute and allocate while transposase association remains',S.SPLIT,((pooled,R.TEMPLATE),(allocation,R.CONDITION)),(aliquot,reserve))
     g.mark_terminal(Terminal(reserve.id,Disposition.STORED,'Other wells are outside this representative molecular route; their amplified libraries enter the final pool as declared input.'))
-    blocker=g.input('i7_blocker','Nextera i7 primer already in physical wells; also serves as surface blocker',K.OLIGO,state=partial_pcr_primer('i7'))
+    blocker=g.input('i7_blocker','Nextera i7 primer already in physical wells; also serves as surface blocker',K.OLIGO,state=index_primer_state('i7'),source=INDEX_SOURCE)
     blocking=g.input('surface_blocking','Preloaded source i7 primer and BSA provide nonspecific surface blocking; no covalent incorporation at SDS step',K.CONDITION)
     sds=g.input('sds','2uL1%SDS per source well;55C15min',K.CONDITION)
     free=allocated_state.dissociate()
     released=g.product('released','Released adapter-tagged fragments within one physical well',K.MOLECULAR,state=free.scene(),chemical_state=free)
     g.react('dissociate','Remove transposase association only after compartmentalization',S.DEPROTEINIZATION,
             ((aliquot,R.TEMPLATE),(blocking,R.CONDITION),(sds,R.CONDITION)),(released,))
-    i5=g.input('pcr_i5','Historical FC-121-1012 i5 primer member; exact polymer unassembled',K.OLIGO,state=partial_pcr_primer('i5'))
+    i5=g.input('pcr_i5','Historical FC-121-1012 i5 primer, N501 example',K.OLIGO,state=index_primer_state('i5'),source=INDEX_SOURCE)
     npm=g.input('npm','Nextera PCR Master Mix FC-121-1031;72C3min initial extension;20cycles',K.CATALYST)
     amplified=g.product('amplified','INFERRED — representative A/B PCR library',K.MOLECULAR,state=final_reference(),inferred=True)
     other_products=g.product('other_products','Possible other end/amplification classes; source distribution unassigned',K.MOLECULAR)
     g.react('pcr','INFERRED — add physical-compartment PCR index pair',S.PCR,
             ((released,R.TEMPLATE),(i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST)),(amplified,other_products),
-            geometry=PCRGeometry.unavailable(free.scene(),reason='Historical FC-121-1012 primer polymers and exact annealing boundaries are unassembled. Figure3 supplies part order, not a complete validated circular/linear PCR product. Same-end class behavior is not assumed.'))
+            geometry=PCRGeometry.exact(adapter_template(), FORWARD, REVERSE,
+                statement="Figure 3 and the corrected Table 4 specify the A/B connector order. "
+                          "The 2012 Illumina FC-121-1012 letter gives both connector-binding primer "
+                          "ends. The duplex is the intended A1/B1 example after initial extension. "
+                          "N501/N701 illustrate kit members, and no experimental well is assigned."))
     g.mark_terminal(Terminal(other_products.id,Disposition.UNRESOLVED,'No absolute same-primer amplification prohibition or physical deletion is asserted.'))
     other_libs=g.input('other_libraries','Corresponding indexed PCR products from other physical wells',K.MOLECULAR)
     all_libs=g.product('all_libraries','Pooled physical-well PCR products',K.MOLECULAR,state=final_reference(),inferred=True)
@@ -163,9 +185,9 @@ def protocol_graph():
     waste=g.product('column_waste','Actual column flowthrough and washes',K.WASTE)
     g.react('cleanup','Column-purify pooled libraries and assess insert sizes',S.CLEANUP,((all_libs,R.TEMPLATE),(column,R.SELECTION)),(library,waste))
     g.discard(waste,'Physically removed purification fractions; no quantitative enrichment or genotype purity claim')
-    g.sequence(library,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,acquisition='unspecified',limitation='Associated manuscript specifies HiSeq2000 PE51; corrected publisher Figure4 reports51/16/16/51 with bipartite index parts. Full physical-cycle mapping across intervening connectors/custom recipe is unassembled; no ordinary contiguous16-cycle read is fabricated.'))
+    g.sequence(library,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,acquisition='unspecified',limitation='Final published Methods specify HiSeq 2000 PE51; corrected publisher Figure4 reports51/16/16/51 with bipartite index parts. Full physical-cycle mapping across intervening connectors/custom recipe is unassembled; no ordinary contiguous16-cycle read is fabricated.'))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','tagment_condition','complexes','transpose','edta','stopped','quench','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','amplified','other_products','pcr','other_libraries','all_libraries','pool_pcr','column','library','column_waste','cleanup'),SOURCE)
-    g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical PCR primers and custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
+    g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g
 
 
@@ -176,14 +198,18 @@ def oligos():
     return (*rows,oligo('pMENTS',[Segment('ME complement',nx.ME_RC)],mods='5Phos'),
             oligo('Read1 extended ME A',[Segment('source run primer',EXTENDED_A)]),
             oligo('Read2 extended ME B',[Segment('source run primer',EXTENDED_B)]),
-            oligo('Index1 primer',[Segment('source run primer',revcomp(EXTENDED_B))]))
+            oligo('Index1 primer',[Segment('source run primer',revcomp(EXTENDED_B))]),
+            oligo(FORWARD.name, index_primer_state('i5').segments),
+            oligo(REVERSE.name, index_primer_state('i7').segments))
 
 
 def render_page():
     g=protocol_graph();sc=Scene();sc.strand('reference',list(final_reference()),label='conditional Figure3 part order')
     return '\n'.join((head('CPT-seq — bounded source model'),'<main class="wrap"><h1>CPT-seq</h1>',
         '<p class="research-notes"><a href="01_cpt-seq.html">Research notes</a></p>',
-        info('INFERRED — A1/B1 example from corrected Table4, with unassigned physical-well PCR indexes. Protein-held contiguity is not an intact covalent DNA backbone. Historical PCR and custom bipartite-index read mapping remain unresolved; this private partial page has no complete-protocol marker.'),
+        info('INFERRED — A1/B1 example from corrected Table4, with representative FC-121-1012 N501/N701 PCR indexes. Protein-held contiguity is not an intact covalent DNA backbone. The custom bipartite-index read mapping remains unresolved; this private partial page has no complete-protocol marker.'),
+        info(f'<a href="{PUBLISHED_PDF}">Final published Online Methods</a> and '
+             f'<a href="{INDEX_SOURCE}">Illumina September 2012 letter, p. 3</a>. {INDEX_NOTICE}'),
         info('Publisher correction: the first five Table4 rows were originally missing; the corrected20May2015 workbook is used. Figure3 appears to print connectorA ending TCCACCC, whereas that workbook prints TCCACGC. The model uses the workbook; the graphic-letter difference remains unadjudicated. No source value is silently repaired.'),
         *oligos(),workflow_panel(workflow_from_protocol_graph(g,'library')),
         panel(sc.rows(),caption='INFERRED — four component codes separated by the source adapters/connectors; no contiguous index-cycle map assumed.'),

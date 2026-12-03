@@ -12,7 +12,7 @@
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
         "locations": "Manifest author-manuscript identity; chemicalrationale andphysicalCMS/readoutparagraphs44-61; GeneralredBSMethods81-89.",
-        "finding": "NaBH4 reduces5fC→5hmC;bisulfiteproducesCMS,readasC; matchedBS5fC→U/readT. Conversionnotperfect;separatechemicalproduct/readoutmaintained."
+        "finding": "NaBH4 reduces5fC\u21925hmC;bisulfiteproducesCMS,readasC; matchedBS5fC\u2192U/readT. Conversionnotperfect;separatechemicalproduct/readoutmaintained."
       }
     },
     {
@@ -24,8 +24,8 @@
       "pass_1": {
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
-        "locations": "ExperimentalMethodsPDFpp2–5 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
-        "finding": "MspI→controlspike→TruSeq1:10adapterlibrary→4red/4ox/4untreatedarms→bisulfite→KAPA12cycles→HiSeqSE100. SyntheticcontrolIlluminaprimersnotusedasgenomicprimermembers; oxidationarmoutsidegraph."
+        "locations": "ExperimentalMethodsPDFpp2\u20135 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
+        "finding": "MspI\u2192controlspike\u2192TruSeq1:10adapterlibrary\u21924red/4ox/4untreatedarms\u2192bisulfite\u2192KAPA12cycles\u2192HiSeqSE100. SyntheticcontrolIlluminaprimersnotusedasgenomicprimermembers; oxidationarmoutsidegraph."
       }
     },
     {
@@ -43,6 +43,14 @@
       "availability": "available",
       "relevance": "relevant",
       "reason": "Article explicitly selects RRBS/MspI front end and cites Meissner2008 ref24. Parent original not read within cap; no2014TruSeq/NaBH4 recipe inherited."
+    },
+    {
+      "id": "mspi_cut",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/products/r0106-mspi",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "MspI recognition and staggered cut diagram only. Current lot formulation and buffer were not applied to the historical preparation."
     }
   ],
   "linked_information": {
@@ -55,7 +63,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Cappedsource-qualifiedmodelpass,notcompleteindependentreviewormissing-informationacceptance.",
+  "conclusion": "Independent genomic redBS and comparator branches and local MspI geometry are modeled. Historical kit and complete library chemistry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-28-expansion-round04",
@@ -63,7 +71,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Atmost3originalsandboundedsourceinvestigationpermethod;sourceversionsandpartialmodelboundariesexplicit. Noabstract-onlychemicalreview.",
-      "locations": "Manifest author-manuscript identity; chemicalrationale andphysicalCMS/readoutparagraphs44-61; GeneralredBSMethods81-89.; ExperimentalMethodsPDFpp2–5 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
+      "locations": "Manifest author-manuscript identity; chemicalrationale andphysicalCMS/readoutparagraphs44-61; GeneralredBSMethods81-89.; ExperimentalMethodsPDFpp2\u20135 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
       "findings": "Source-ownedRRredBS/untreatedBSgraphpreservesMspI/kitpreparationbefore reduction; physical5hmC/CMSvsCreadoutclasses;12cycleKAPA;CMSnotsilentlytreatedasunchangedC. ExactTruSeqinternalsunvalidated.",
       "deferred": [
         "FullVOR/historicalsourcerevisionsandsecondreader; desiredkitvaluesremainquestionsratherthanunavailable-docclaims.",
@@ -72,6 +80,20 @@
       ],
       "oligo_scraper": "Mandatoryfull-bundlescraperoutputread;hitsvalidatedagainstsourcecontext. HydEnTable1rendered. Damagezero-hitsnotabsenceevidence;relevantSIunavailable.",
       "verification": "Graph/render/build/pairingpass;1explicitTruSeqMAGICboundary,2genomicprimerinputswithoutpolymers;noexactoligoassertions."
+    },
+    {
+      "round": "visible-sequence-repair",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Non-pathogenic mouse ES-cell genomic redBS/BS library only.",
+      "locations": "Published MOESM165 Experimental Methods, Preparation and Sequencing of RRBS-Seq, RRredBS-Seq and RRoxBS-Seq libraries; NEB MspI product specificity.",
+      "findings": "Two separate displayed preparations represent the independently processed redBS and untreated BS arms, repeated four times each in the original. The MspI example displays source-supported local overhangs; no TruSeq geometry was added. Explicit physical PCR allocation, stock, PCR-mix components and QC branches replace the old split/pooling description.",
+      "deferred": [
+        "The historical TruSeq/EpiTect manuals, cited predecessor and exact study adapter/primer members remain open; no public reads were analyzed."
+      ],
+      "oligo_scraper": "Ran on full bundle and kept the synthetic control oligos separate from the genomic preparation.",
+      "verification": "Independent DNA provenance regression, graph construction, page build, duplex lint, visible reaction sequence gate and source-review checker."
     }
   ],
   "publication_preparation_recheck": {
@@ -79,7 +101,7 @@
     "date": "2026-10-30",
     "type": "bounded_publication_scope_not_absence_pass_2",
     "documents": 2,
-    "scope": "Two existingoriginals only: publishedMOESM165SIexperimentalMethodsPDFpp2–5/genomiclibraryparagraph/control-rolecontext; acceptedPMC4188980chemicalrationale44–61. No newsource orgenomicprimerinheritancefromTable3controlrecipe. Sourcepassclosed.",
+    "scope": "Two existingoriginals only: publishedMOESM165SIexperimentalMethodsPDFpp2\u20135/genomiclibraryparagraph/control-rolecontext; acceptedPMC4188980chemicalrationale44\u201361. No newsource orgenomicprimerinheritancefromTable3controlrecipe. Sourcepassclosed.",
     "changes": "No modelpromotion; concreteindependent-preparationmismatchrecordedforboundedfollowup. Sourceavailabilityisnot theblocker; no missing-informationclaim.",
     "verification": "Read-onlypreflight: existingnormalgraphgatepasses/rendercontainsmarker, but source/modelarraymismatch blocks promotion. Mandatoryscraper18sequence-likehits/1file; no repository model/page edits.",
     "blocker": "Substantive source/model array mismatch: publisherSI MOESM165 experimentalMethodsPDFp5, paragraph Preparation and Sequencing of RRBS-Seq,RRredBS-Seq andRRoxBS-Seq libraries, explicitly describes twelve independentMspI/TruSeq preparations followed by4red/4ox/4untreated allocations. CurrentgraphusesoneDNApreparation/oneTruSeqproduct relabeledasindependentlibraries andSPLITintoarms. Requiresactualindependentprepared-template arrays, not renaming/cloning one product. Genomicparagraphdoesnotjustifycurrentfinalcleanup label pool; synthetic-controlpoolingmustnotbleedintogenomicroute. Prepared25ulKAPAmastermix/5ulprimermix andknownmolecularNaBH4/acetate inventories also needsource-backeddecomposition; QC/10ulPCRinputallocation mustremainphysical. Existinggreen gate/generatedmarker is not sufficient promotion evidence."

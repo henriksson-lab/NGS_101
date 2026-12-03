@@ -5,14 +5,15 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Scene,Segment
-from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan
+from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Disposition,Terminal
 from pcr import PCRGeometry
-from protocol_model import role,molecule
+from protocol_model import Drawing,role,molecule
+from restriction import Digest,MSPI
 import seqprimers as sp
 PAGE_FILE='redbs-seq.html';TITLE='redBS-seq — genomic5fC reduction with matchedBS comparator';NOTES='01_redbs-seq.html'
-SOURCE='<a href="https://doi.org/10.1038/nchem.1893">Booth et al.(2014)</a>,associated manuscriptPMC4188980;publisherSupplementaryMethodspp2–5.'
+SOURCE='<a href="https://doi.org/10.1038/nchem.1893">Booth et al. (2014)</a>, associated manuscript PMC4188980 and published supplementary Methods, pp. 2–5. MspI cleavage from the <a href="https://www.neb.com/en/products/r0106-mspi">enzyme specification</a>.'
 SUMMARY='MspI/TruSeq libraries undergo NaBH4 reduction or remain untreated, then bisulfite and KAPA Uracil+ PCR. 5fC becomes 5hmC then CMS in redBS, and U in ordinary BS; the difference in C readout estimates 5fC.'
-CAVEAT='The represented study branch is MspI genomic RRredBS plus matched untreatedBS;the study oxBS arm and synthetic-control library recipes are not merged. ChemicalCMS is not unchangedC. Base-class examples do not assign genomic coordinates or perfect conversion. Exact originalTruSeq adapters/primer members and VORMethods remain unreviewed. Table3 synthetic-control primers are not substituted for genomicTruSeq primers.'
+CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The historical TruSeq end processing and exact genomic adapters and primers remain open.'
 INITIAL=('C','5mC','5hmC','5fC')
 @dataclass(frozen=True)
 class RedState:
@@ -33,50 +34,170 @@ FINAL_CAPTION='Source-positive genomiclibraryroles;historicaladapter/indexmember
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Source: HiSeq 2000, single-end 100 bases. Exact run primers, index mask and study adapter members remain unassigned.'
 SEQUENCING_ENDING='Compare C fractions between redBS and BS at matched genomic positions. Incomplete conversion and background require source controls; a C call does not uniquely identify 5fC.'
 READ_SPECS=(sp.read_spec('Read 1',100,'bisulfite-derivedgenomicsequence;CMS/5mCreadC,UreadT','include'),)
+def digest_views():
+    """Represent a local cut through one MspI site without assigning a genomic coordinate."""
+    restriction = Digest(MSPI, 'N', 'N')
+    intact = Scene.duplex([Segment('Left flank', 'N', placeholder=True),
+                           Segment('MspI recognition site', restriction.enzyme.site),
+                           Segment('Right flank', 'N', placeholder=True)],
+                          on='MspI recognition site')
+    left = Scene()
+    left.strand('left top', [Segment('Left flank', 'N', placeholder=True),
+                             Segment('Left paired end', restriction.left_top[-1])])
+    left.anneal('left bottom',
+                [Segment('5′ overhang', MSPI.overhang), Segment('Paired base', restriction.left_bottom_drawn[1]),
+                 Segment('Left flank complement', 'N', placeholder=True)],
+                to='left top', pair=('Paired base', 'Left paired end'), mod5='P')
+    right = Scene()
+    right.strand('right top',
+                 [Segment('5′ overhang', MSPI.overhang),
+                  Segment('Right paired end', restriction.right_top[-2]),
+                  Segment('Right flank', 'N', placeholder=True)], mod5='P')
+    right.anneal('right bottom',
+                 [Segment('Right flank complement', 'N', placeholder=True),
+                  Segment('Paired base', restriction.right_bottom_drawn[0])],
+                 to='right top', pair=('Paired base', 'Right paired end'))
+    return intact, Drawing(tuple(left.rows()) + tuple(right.rows()))
+
+
 def protocol_graph():
- g=ProtocolGraph(TITLE,authority='Booth2014publisherSupplementaryMethods,genomicRRredBS/BSarms;associatedarticlechemicalrationale')
- dna=g.input('dna','purifiedmouseESgenomicDNA;representative1µgpreparations',K.MOLECULAR,state=RedState('input'),primary=True)
- mspi=g.input('mspi','MspIovernight37C',K.CATALYST)
- cut=g.product('cut','MspIdigestedDNA',K.MOLECULAR,state=RedState('input'))
- g.react('digest','Digest genomic DNA with MspI',S.DIGESTION,((dna,R.TEMPLATE),(mspi,R.CATALYST)),(cut,))
- edta=g.input('edta','EDTAquench',K.CONDITION)
- stopped=g.product('stopped','quench-reactionDNApreparation',K.MOLECULAR,state=RedState('input','EDTA/digestioncomponents'))
- g.react('stop_digest','Quench restriction digest with EDTA',S.QUENCHING,((cut,R.TEMPLATE),(edta,R.CONDITION)),(stopped,))
- def clean(i,x,label,*,outstate=None,kind=K.MOLECULAR):
-  r=g.input(i+'_condition',label,K.CONDITION);y=g.product(i+'_dna','recoveredDNA',kind,state=x.state if outstate is None else outstate);w=g.product(i+'_waste','physicallyremovedfractions',K.WASTE)
-  g.react(i,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.CONDITION)),(y,w));g.discard(w,'Actualsourceworkupseparatesremovedfractions;nocompletepurityclaim.');return y
- current=clean('digest_cleanup',stopped,'GeneJETPCRpurification;EBelution',outstate=RedState('input'))
- controls=g.input('controls','source5fC/5hmCsyntheticDNAcontrolmixture',K.MOLECULAR,state=molecule('spike-inDNA',(role('syntheticcontrolDNAclasses;notgenomicprimers'),)))
- tru=g.input('truseq','sourceTruSeqkit;1:10adapters;historicalidentityunassembled',K.CONDITION)
- prepared=g.product('prepared','independentlypreparedmatchedTruSeqlibraries',K.MOLECULAR,state=RedState('input'))
- g.react('library_prep','Source TruSeq library preparation after control spike-in',S.MAGIC,((current,R.TEMPLATE),(controls,R.SPIKE_IN),(tru,R.CONDITION)),(prepared,),reason='SourcespecifiesgenomicTruSeqpreparation,adapterdilution/finalworkup;exacthistoricalkitendprocessingandadapterpolymersnotreconstructed. Nosynthetic-controlprimerrecipeimported.')
- current=clean('truseq_cleanup',prepared,'finalAMPureworkup;dry30min;waterelution')
- allocation=g.input('allocation','allocateindependentlypreparedlibraries:study4redBS,4BS;oxBSarmoutsidegraph',K.CONDITION)
- red=g.product('red_input','preparedlibrariesallocatedredBS',K.MOLECULAR,state=RedState('input'))
- bs=g.product('bs_input','matchedpreparedlibrariesallocateduntreatedBS',K.MOLECULAR,state=RedState('input'))
- g.react('allocate','Allocate matched prepared libraries to analytical arms',S.SPLIT,((current,R.TEMPLATE),(allocation,R.CONDITION)),(red,bs))
- bh4=g.input('borohydride','5µLfresh1MNaBH4+15µLDNA;250mMfinal,1hroomtempdark',K.CONDITION)
- reduced=g.product('reduced','5fCreducedto5hmC',K.MOLECULAR,state=RedState('reduced','reductionreagentsandproducts'))
- g.react('reduce','Reduce 5fC to 5hmC with NaBH4',S.CHEMICAL_CONVERSION,((red,R.TEMPLATE),(bh4,R.CONDITION)),(reduced,))
- acetate=g.input('acetate','10µL750mMsodiumacetate,pH5;wait≥10minoruntilgasreleaseends',K.CONDITION)
- quenched=g.product('quenched','reducedDNAafterquench',K.MOLECULAR,state=RedState('reduced','aqueousquenchcomponents;sourcegasventing,separationnotyetperformed'))
- g.react('quench_reduction','Quench reduction; vent gas without implying purification',S.QUENCHING,((reduced,R.TEMPLATE),(acetate,R.CONDITION)),(quenched,))
- forward=g.input('forward_primer','genomicTruSeqprimermixforwardpolymer;memberunassigned',K.OLIGO,state=molecule('forwardprimer',(role('exactgenomicTruSeqforwardprimerunassigned'),)))
- reverse=g.input('reverse_primer','genomicTruSeqprimermixreversepolymer;memberunassigned',K.OLIGO,state=molecule('reverseprimer',(role('exactgenomicTruSeqreverseprimerunassigned'),)))
- kapa=g.input('kapa','KAPAHiFiUracil+mastermix',K.CATALYST)
- for prefix,x,chemical in [('red',quenched,'red_bisulfite'),('bs',bs,'bs_bisulfite')]:
-  reagent=g.input(prefix+'_bisulfite_condition','EpiTect:30µLDNA,80µLmix,30µLprotect;twoFFPEcycles',K.CONDITION)
-  converted=g.product(prefix+'_converted','sourcebisulfiteproducts',K.MOLECULAR,state=RedState(chemical,'bisulfitereactioncomponentsuntilkitworkup'))
-  g.react(prefix+'_bisulfite','Bisulfite conversion; physical products differ from readout',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(reagent,R.CONDITION)),(converted,))
-  purified=clean(prefix+'_workup',converted,'EpiTectFFPEkitworkup',outstate=RedState(chemical))
-  amp=g.product(prefix+'_amplified',prefix+'PCRlibrary',K.MOLECULAR,state=FINAL_LIBRARY)
-  g.react(prefix+'_pcr','KAPA Uracil+ PCR, 12 cycles at source 98/60/72°C program',S.PCR,((purified,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(molecule('bisulfiteDNA',(role('sourcekitadapter-bearingconvertedDNA'),)),reason='ExacthistoricalgenomicTruSeqprimermembersandstrandgeometryunassigned;controlTable3oligosnotborrowed.'))
-  library=clean(prefix+'_final',amp,'AMPure50µL;Qubit/TapeStationQC;pool',kind=K.LIBRARY)
-  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':100},acquired_roles=('Read 1',)))
- g.declare_reviewed_scope(('dna','mspi','cut','digest','edta','stopped','stop_digest','digest_cleanup_condition','digest_cleanup_dna','digest_cleanup_waste','digest_cleanup','controls','truseq','prepared','library_prep','truseq_cleanup_condition','truseq_cleanup_dna','truseq_cleanup_waste','truseq_cleanup','allocation','red_input','bs_input','allocate','borohydride','reduced','reduce','acetate','quenched','quench_reduction','forward_primer','reverse_primer','kapa','red_bisulfite_condition','red_converted','red_bisulfite','red_workup_condition','red_workup_dna','red_workup_waste','red_workup','red_amplified','red_pcr','red_final_condition','red_final_dna','red_final_waste','red_final','bs_bisulfite_condition','bs_converted','bs_bisulfite','bs_workup_condition','bs_workup_dna','bs_workup_waste','bs_workup','bs_amplified','bs_pcr','bs_final_condition','bs_final_dna','bs_final_waste','bs_final'),g.authority)
- return g.require_publishable()
+    g = ProtocolGraph(TITLE, authority='Booth 2014 published supplementary Methods, genomic RRBS arms')
+    intact, cut_view = digest_views()
+    enzyme = g.input('mspi', 'MspI reagent stock, sampled independently for each library', K.CATALYST)
+    independent_preparation = (
+        'dna', 'cut', 'digest', 'edta', 'stopped', 'stop_digest',
+        'digest_cleanup', 'digest_cleanup_condition', 'digest_cleanup_dna', 'digest_cleanup_waste',
+        'controls', 'truseq', 'adapter', 'library_prep', 'prepared', 'truseq_cleanup',
+        'truseq_cleanup_condition', 'truseq_cleanup_dna', 'truseq_cleanup_waste',
+        'bisulfite_mix', 'protect_buffer', 'thermal', 'converted', 'bisulfite', 'workup',
+        'workup_condition', 'workup_dna', 'workup_waste', 'pcr_template', 'workup_stock',
+        'pcr_allocate', 'kapa_mix', 'primer_mix', 'inventory', 'polymerase', 'dntps',
+        'mix_buffer', 'forward', 'reverse', 'water', 'amplified', 'pcr',
+        'final', 'final_condition', 'final_dna', 'final_waste', 'qc_allocate',
+        'qubit', 'tapestation', 'sequencing_library',
+    )
+
+    for prefix, arm in (('red', 'redBS'), ('bs', 'Untreated BS')):
+        def stock(key, label, kind=K.CONDITION, **kwargs):
+            return g.input(f'{prefix}_{key}', label, kind, **kwargs)
+
+        def product(key, label, kind=K.MOLECULAR, **kwargs):
+            return g.product(f'{prefix}_{key}', label, kind, **kwargs)
+
+        def react(key, label, kind, inputs, outputs, **kwargs):
+            return g.react(f'{prefix}_{key}', label, kind, inputs, outputs, **kwargs)
+
+        def clean(key, template, label, *, state=None, kind=K.MOLECULAR):
+            selection = stock(key + '_condition', label, K.SELECTION)
+            recovered = product(key + '_dna', f'{arm} recovered DNA', kind,
+                                state=template.state if state is None else state)
+            waste = product(key + '_waste', 'Material removed during cleanup', K.WASTE)
+            react(key, label, S.CLEANUP, ((template, R.TEMPLATE), (selection, R.SELECTION)),
+                  (recovered, waste))
+            g.discard(waste, 'Removed by the source cleanup operation.')
+            return recovered
+
+        dna = stock('dna', f'{arm} independent 1 µg mouse ES-cell DNA preparation',
+                    K.MOLECULAR, primary=True, state=intact)
+        cut = product('cut', 'Restriction fragments with 5′ CG overhangs', state=cut_view)
+        react('digest', f'{arm} MspI digest', S.DIGESTION,
+              ((dna, R.TEMPLATE), (enzyme, R.CATALYST)), (cut,))
+        edta = stock('edta', 'EDTA quench solution')
+        stopped = product('stopped', 'Quenched digest mixture', state=cut_view)
+        react('stop_digest', 'Quench the digest with EDTA', S.QUENCHING,
+              ((cut, R.TEMPLATE), (edta, R.CONDITION)), (stopped,))
+        current = clean('digest_cleanup', stopped, 'GeneJET purification and EB elution')
+        control = stock('controls', 'Synthetic control DNA spike-ins', K.MOLECULAR)
+        kit = stock('truseq', 'Historical TruSeq library preparation reagents')
+        adapter = stock('adapter', 'Study TruSeq adapter stock diluted 1:10', K.ADAPTER)
+        prepared = product('prepared', f'{arm} independently prepared adapter-bearing DNA',
+                           state=RedState('input'))
+        react('library_prep', 'Prepare one adapter-bearing library with synthetic control spike-ins',
+              S.MAGIC, ((current, R.TEMPLATE), (control, R.SPIKE_IN), (kit, R.CONDITION),
+                        (adapter, R.STRUCTURAL)), (prepared,),
+              reason='The historical TruSeq revision and exact end processing, adapter members and junctions remain unassigned.')
+        current = clean('truseq_cleanup', prepared, 'Final TruSeq AMPure purification and water elution')
+
+        chemical = 'bs_bisulfite'
+        if prefix == 'red':
+            bh4 = stock('borohydride', 'Fresh sodium borohydride', K.MOLECULAR)
+            reduction = stock('reduction_condition', 'Aqueous reduction at room temperature in the dark')
+            reduced = product('reduced', '5fC reduced to 5hmC',
+                              state=RedState('reduced', 'Reduction mixture'))
+            react('reduce', 'Reduce 5fC to 5hmC with NaBH4', S.CHEMICAL_CONVERSION,
+                  ((current, R.TEMPLATE), (bh4, R.STRUCTURAL), (reduction, R.CONDITION)), (reduced,))
+            acetate = stock('acetate', 'Sodium acetate in the quench solution', K.MOLECULAR)
+            quench = stock('quench_condition', 'Acetate quench at pH 5 with gas evolution')
+            current = product('quenched', 'Reduced DNA in the quenched aqueous mixture',
+                              state=RedState('reduced', 'Remaining aqueous components'))
+            react('quench_reduction', 'Quench the reduction', S.QUENCHING,
+                  ((reduced, R.TEMPLATE), (acetate, R.STRUCTURAL), (quench, R.CONDITION)), (current,))
+            chemical = 'red_bisulfite'
+
+        bisulfite = stock('bisulfite_mix', 'EpiTect bisulfite mix', K.MOLECULAR)
+        protect = stock('protect_buffer', 'EpiTect DNA Protect Buffer')
+        thermal = stock('thermal', 'Two FFPE thermal cycles')
+        converted = product('converted', f'{arm} bisulfite-conversion products',
+                            state=RedState(chemical, 'Bisulfite mix before FFPE workup'))
+        react('bisulfite', f'{arm} bisulfite conversion', S.CHEMICAL_CONVERSION,
+              ((current, R.TEMPLATE), (bisulfite, R.STRUCTURAL),
+               (protect, R.CONDITION), (thermal, R.CONDITION)), (converted,))
+        purified = clean('workup', converted, 'EpiTect FFPE workup', state=RedState(chemical))
+        template = product('pcr_template', '10 µL bisulfite-treated DNA allocated to PCR',
+                           state=purified.state)
+        remainder = product('workup_stock', 'Unassigned remainder of recovered DNA, if any')
+        react('pcr_allocate', 'Allocate purified DNA to library PCR', S.SPLIT,
+              ((purified, R.TEMPLATE),), (template, remainder))
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The original does not assign remaining volume or fate.'))
+
+        master_mix = stock('kapa_mix', '25 µL prepared 2× KAPA HiFi Uracil+ master mix', K.MOLECULAR)
+        primer_mix = stock('primer_mix', '5 µL Illumina primer mix, 10 µM each', K.MOLECULAR)
+        polymerase = product('polymerase', 'KAPA HiFi Uracil+ polymerase in master mix', K.CATALYST)
+        dntps = product('dntps', 'Nucleotide contribution from master mix')
+        buffer = product('mix_buffer', 'Master-mix buffer components', K.CONDITION)
+        forward = product('forward', 'TruSeq forward primer in mix; exact member unresolved', K.OLIGO)
+        reverse = product('reverse', 'TruSeq reverse primer in mix; exact member unresolved', K.OLIGO)
+        react('inventory', 'Account for prepared PCR mix components', S.GENERIC,
+              ((master_mix, R.TEMPLATE), (primer_mix, R.TEMPLATE)),
+              (polymerase, dntps, buffer, forward, reverse), changes_molecule=False)
+        water = stock('water', '10 µL PCR water')
+        amplicons = product('amplified', f'Amplified {arm} library', state=FINAL_LIBRARY)
+        react('pcr', f'Amplify {arm} library with KAPA HiFi Uracil+, 12 cycles', S.PCR,
+              ((template, R.TEMPLATE), (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
+               (buffer, R.CONDITION), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+               (water, R.CONDITION)), (amplicons,),
+              geometry=PCRGeometry.unavailable(molecule('bisulfite DNA', (role('adapter-bearing DNA'),)),
+                reason='The historical genomic TruSeq primer members and full binding geometry remain unassigned.'))
+        library = clean('final', amplicons, 'Purify library with AMPure XP', kind=K.LIBRARY)
+        qubit = product('qubit', 'Qubit concentration-measurement aliquot', K.QC)
+        tape = product('tapestation', 'TapeStation size-measurement aliquot', K.QC)
+        sequencing = product('sequencing_library', f'{arm} library for single-end sequencing',
+                             K.LIBRARY, state=FINAL_LIBRARY)
+        react('qc_allocate', 'Allocate final library to QC and sequencing', S.SPLIT,
+              ((library, R.TEMPLATE),), (qubit, tape, sequencing))
+        g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration QC.'))
+        g.mark_terminal(Terminal(tape.id, Disposition.QC, 'TapeStation size QC.'))
+        g.sequence(sequencing, SequencingPlan(library=FINAL_LIBRARY,
+            limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 100}, acquired_roles=('Read 1',)))
+        g.declare_reviewed_scope(tuple(f'{prefix}_{key}' for key in independent_preparation), g.authority)
+
+    g.declare_reviewed_scope(('mspi', 'red_borohydride', 'red_reduction_condition', 'red_reduced', 'red_reduce',
+                              'red_acetate', 'red_quench_condition', 'red_quenched', 'red_quench_reduction'),
+                             g.authority)
+    return g.require_publishable()
+
 def render_page():
  from batch_page import render
  return render(sys.modules[__name__])
 def selftest():
- protocol_graph();render_page();print('PASS source-qualifiedredBS/BSgraphandrendering;noexactgenomicoligoclaims')
+    from checks import Check
+    graph = protocol_graph()
+    check = Check()
+    for prefix in ('red', 'bs'):
+        upstream = f'{prefix}_sequencing_library'
+        while (step := graph.producer_of(upstream)) is not None:
+            upstream, = (port.material for port in step.inputs if port.role is R.TEMPLATE)
+        check(f'{prefix} endpoint traces to its own DNA', upstream, f'{prefix}_dna')
+    render_page()
+    check.report()

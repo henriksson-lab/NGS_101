@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 260 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 240 protocols, and the original first 40 entries all
+Status: 280 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 260 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -235,13 +235,21 @@ all 85 catalogue checks passed locally. The
 [corrected Pages run](https://github.com/henriksson-lab/NGS_101/actions/runs/47163957078)
 completed successfully.
 
-The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-240.tsv)
-starts with independent review of PacBio SMRTbell Express Template Prep 2.0,
-mALBAC-dt, and superRCA. Check whether the source-supported sequence belongs
-in an actual incoming or produced molecular state before considering a
-display-only change. nano-COP also passed a follow-up check after the
+The [260-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-240.tsv)
+records 17 sequence-gate passes and three disabled protocols. The checkpoint
+was pushed as `0e80aaf4`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47166559699)
+completed successfully. nano-COP also passed a follow-up check after the
 source-described C10 tract became visible in adapter assembly. That repeat
 review stays outside the distinct-protocol count.
+
+The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-260.tsv)
+records 20 more distinct audits. redBS-seq, CPD-seq and SMART-3SEQ
+passed the publication build. Incomplete schematics were disabled after
+repair and source review attempts, with follow-up sources recorded. The CROPseq-multi follow-up
+restores the common primer-derived region on the dial-out PCR product and
+remains outside the distinct-protocol count. When promoting a protocol,
+verify its finder facets in the index build and explicitly mark values the
+model leaves unassigned.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

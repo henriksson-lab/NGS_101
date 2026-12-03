@@ -45,3 +45,12 @@ The DOI-qualified institutional published PDF was re-read at STAR Methods3330–
 The actual source repeatedly refers to TableS7 for 3iLL, rTd, 5iLL-22 and PCR F/R polymers. Required `table_s7` remains, with unresolved exact attachment identity: the manifest records HTTP403 for the actual published supplement index, not a failed request to a guessed workbook URL. This does not establish that TableS7 is inaccessible everywhere or that the authors omitted it. Its complete modified library oligos remain necessary to discharge the current model's declared exact-polymer scope.
 
 The available main positively describes RNA barcoding/pooling, SSIII RT, ExoSAP-IT/EDTA, NaOH/HCl, cDNA ligation, 13-cycle KAPA PCR, AMPure cleanup, Qubit/TapeStation and NextSeq500. That preparation/readout remains distinct from exact full adapter/primer geometry, physical source pool/stock/QC/loading accounting and the optional IP/IVT controls. The graph remains private with its actual unassembled sequencing handoff. No modern kit, MAZTER-relative method or preprint supplies unreviewed TableS7 content; no source-absence claim is accepted.
+
+
+## Publication readiness
+
+The private preview now includes one possible ACA cleavage event on the separate synthetic RNA from the published sequence-bias experiment. The RNA is shown with uracil and the original four variable bases on each side of the fixed ACA. This control contributes no adapters, primers or molecular population to the no-IP library graph. The no-IP graph now shows physically separate Qubit and TapeStation aliquots and the paired-end NextSeq 500 library allocation.
+
+The cited Imanishi et al. supporting information distinguishes a fluorescent ACA substrate from its `(m6A)CA` counterpart and identifies the Takara reagent. Those experiments support assay attribution. They supply no evidence for the 2019 library oligos or the chemistry of the modeled library junctions. [Imanishi et al. supporting information](https://www.rsc.org/suppdata/c7/cc/c7cc07699a/c7cc07699a1.pdf)
+
+The published Table S7 still blocks release. This pass did not identify a readable publisher workbook in the Cell, ScienceDirect, or institutional routes. Historical delegated mRNA capture and SuperScript III procedures remain further source obligations.

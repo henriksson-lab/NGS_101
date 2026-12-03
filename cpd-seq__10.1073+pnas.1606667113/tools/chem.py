@@ -1,15 +1,16 @@
-"""Protocol-owned source-limited model; no finished-publication marker."""
+"""Source-owned CPD-seq A1 library preparation."""
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, complement_segments
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head, info
+from protocol_views import WorkflowSection, assemble_page
 
 def mixture(*species):
     sc = Scene()
@@ -19,43 +20,48 @@ def mixture(*species):
 
 def cleanup(g, ident, source, template, state):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
+    out = g.product(ident, 'recovered source preparation', template.kind, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
-
 def render_page():
     import html
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
-    return '\n'.join(parts)
+    return assemble_page(g, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
+        '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE), info(CAVEAT),
+        '<h2>Source ordering oligos</h2>', *oligos(),
+        WorkflowSection('Selected A1 library preparation'), info(READOUT), '</main>'))
 
 PAGE_FILE = 'cpd-seq.html'
 TITLE = 'CPD-seq — lesion-derived 3-prime ends with nonbiotin strand release'
 NOTES = '01_cpd-seq.html'
 SOURCE = '<a href="https://doi.org/10.1073/pnas.1606667113">Mao et al. (2016)</a>; published PMC4987812 main and inline SI Methods/Figures1,S1.'
-CAVEAT = 'A1 reagent branch represented; the source also uses A2/A3 sample codes. Source oligos are independent local declarations. Complete final-library polymer, barcode cycle boundaries, intermediate endoV chemistry and physical Ion run configuration remain unassembled. Background unblocked ends and APE1-related off-target/offset signals are not assumed absent. Lesion-bearing/template strands and debris remain until source-described separation; alkali releases the nonbiotin strand.'
-READOUT = 'IonProton source readout; exact read length/run primer and barcode spans unassembled. Infer CPD dinucleotide adjacent to mapped read5-prime end on the opposite strand. Demultiplexing and nondipyrimidine/pUC19 filtering are computational, not physical DNA loss.'
-PREVIEWS = (('Selected A1 library preparation', 'library'),)
+CAVEAT = 'A1 reagent branch represented; the source also uses A2/A3 sample codes. Source oligos are independent local declarations. The source sequencing primer and exact Ion run configuration are unassigned. The A1 sample-code interval and amplicon are derived from the printed oligos; the genomic insert and intermediate endoV chemistry remain symbolic. Background unblocked ends and APE1-related off-target/offset signals are not assumed absent. Lesion-bearing/template strands and debris remain until source-described separation; alkali releases the nonbiotin strand.'
+READOUT = 'IonProton source readout; exact read length, run primer and barcode cycles unassigned. Infer CPD dinucleotide adjacent to mapped read5-prime end on the opposite strand. Demultiplexing and nondipyrimidine/pUC19 filtering are computational, not physical DNA loss.'
 TRP1_TOP = 'CCTCTCTATGGGCAGTCGGTGATT'
 TRP1_BOTTOM = 'ATCACCGACTGCCCATAGAGAGGC'
 A1_TOP = 'ATCCTCTTCTGAGTCGGAGACACGCAGGGATGAGATGGC'
 A1_BOTTOM = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGAAGAGGATNNNNNN'
 PRIMER_A = 'CCATCTCATCCCTGCGTGTCTCCGAC'
 PRIMER_TRP1 = 'CCTCTCTATGGGCAGTCGGTGATT'
-SAMPLE = feature('cpd_a1_sample', 'sample_index', 'unknown')
+SAMPLE = feature('cpd_a1_sample', 'sample_index', 'fixed')
+A1_CODE = revcomp(A1_BOTTOM[-14:-6])
+A1_COPY_SITE = revcomp(PRIMER_A)
+A1_COPY_END = A1_TOP.index(A1_COPY_SITE) + len(A1_COPY_SITE)
+A1_FIXED = Segment('A1 sequence between code and primer-A site',
+                   A1_TOP[len(A1_CODE):A1_COPY_END - len(A1_COPY_SITE)])
+LIBRARY = Construct([
+    Segment('trP1 forward end', TRP1_TOP),
+    role('yeast genomic insert'),
+    Segment('A1 sample code', A1_CODE, feature=SAMPLE),
+    A1_FIXED,
+    Segment('A1 primer-A site', A1_COPY_SITE),
+], name='A1 library amplicon')
+RELEASED_TEMPLATE = (*LIBRARY.segments, Segment('terminal dideoxy C outside primer-A footprint',
+                                                A1_TOP[A1_COPY_END:]))
 SOURCE_OLIGO_EXCEPTIONS = {'trp1_top': 'Source inline SI1289 prints the final T after the English word phosphorothioate, which the general parser does not rejoin. Local source test checks the complete original wording and terminal T; source oligo is not changed.'}
 def oligos():
     return [oligo('trP1 top', [Segment('trP1 top',TRP1_TOP)],three='; final linkage phosphorothioate-3′'),
@@ -63,6 +69,24 @@ def oligos():
             oligo('A1 top',[Segment('A1 top',A1_TOP)],five='5′-phosphate-',three='-dideoxy-3′'),
             oligo('A1 bottom',[Segment('A1 bottom',A1_BOTTOM)],five='5′-biotin-',three='-C3 phosphoramidite-3′'),
             oligo('Primer A',[Segment('Primer A',PRIMER_A)]),oligo('Primer trP1',[Segment('Primer trP1',PRIMER_TRP1)])]
+def a1_ligation_geometry():
+    scene = Scene()
+    core = Segment('A1 pairing core', A1_TOP[:A1_COPY_END])
+    terminal = RELEASED_TEMPLATE[-1]
+    splint = Segment('random hexamer splint', A1_BOTTOM[-6:])
+    bottom_core = Segment('A1 bottom pairing core', A1_BOTTOM[:-6])
+    scene.strand('top', [core, terminal], label='A1-top', mod5='phosphate', mod3='dideoxy')
+    scene.anneal('bottom', [bottom_core, splint], to='top',
+                 pair=(bottom_core.name, core.name), label='A1-bottom',
+                 mod5='biotin', mod3='C3 spacer')
+    scene.ligation_end('bottom', splint.name, kind='splinted', polarity='3-prime',
+                       text='N6 splint for a genomic 3′ end')
+    return AdapterLigationGeometry.known(
+        'splinted', scene,
+        statement='A1-bottom supplies the 3′ N6 splint. A1-top supplies the 5′ '
+                  'phosphate ligated to the lesion-derived genomic 3′ hydroxyl.')
+
+
 def reagent(label,seq,*,mod5='',mod3=''):
     sc=Scene();sc.strand('oligo',[Segment(label,seq)],label=label,mod5=mod5,mod3=mod3);return sc
 @dataclass(frozen=True)
@@ -75,14 +99,25 @@ class LesionState:
         sc=Scene()
         if self.stage in {'released','copied','library'}:
             if self.stage=='released':
-                sc.strand('template',[role('NONbiotin genomic strand with covalently ligated A1-top; exact end assembly unassigned')],label='NaOH-released DNA template')
+                sc.strand('template', RELEASED_TEMPLATE, label='NaOH-released nonbiotin DNA template')
                 sc.strand('other_released',[role('possible other nonbiotin DNA released with the selected class; chemistry and recovery unassigned')],label='other physical released DNA, not assumed absent')
             else:
-                sc.strand('library',[role('source adapter/PCR end'),role('genomic copy'),role('A1 sample-code region; exact boundaries unassigned',molecular_feature=SAMPLE),role('opposite source end')],label='primer-derived DNA/library roles')
-                sc.strand('templates',[role('residual released DNA templates and other molecules; quantitative removal unassigned')],label='possible template carryover')
+                sc.strand('library', LIBRARY.segments,
+                          label='Primer-derived A1 amplicon reference' if self.stage == 'library'
+                          else 'A1 duplex interval copied from the released template')
+                bottom = complement_segments(LIBRARY.segments)
+                sc.anneal('daughter', bottom, to='library',
+                          pair=(bottom[-1].name, LIBRARY.segments[0].name),
+                          unpaired=tuple(segment.name for segment in bottom if segment.placeholder))
+                sc.strand('templates', RELEASED_TEMPLATE, label='Original template population; recovery unquantified')
             return sc.rows()
         descriptions={'input':'source UV-damaged genomic DNA; actual CPD coordinates/sequence unknown','a_tail':'source end-repaired 3-prime-A-tailed genomic DNA','blocked':'trP1-bearing DNA; pre-existing free3-prime ends TdT/ddA-blocked, incomplete blocking possible','endoV':'T4endoV lesion-cleavage products; intermediate terminal chemical group unassembled','ape1':'source APE1-generated free3-prime-OH immediately upstream of lesion','sap':'new source3-prime-OH with genomic5-prime phosphate removed by SAP','denatured':'separated DNA strands; source new3-prime-OH retained','ligated':'nonbiotin genomic strand covalently joined at new3-prime-OH to A1-top5-prime phosphate','captured':'A1-top/genomic strand associated with biotin-A1-bottom on streptavidin'}
-        sc.strand('genomic',[role(descriptions[self.stage])],label='source genomic DNA class')
+        if self.stage in {'ligated', 'captured'}:
+            sc.strand('genomic', RELEASED_TEMPLATE, label='Selected ligated genomic strand')
+            sc.junction('genomic', LIBRARY.segments[1].name, LIBRARY.segments[2].name,
+                        'lesion-derived 3′ end joined to A1-top')
+        else:
+            sc.strand('genomic', [role(descriptions[self.stage])], label='source genomic DNA class')
         if self.stage in {'endoV','ape1','sap','denatured','ligated','captured'}:
             sc.strand('other_dna',[role('other original DNA strands/lesion-derived products; chemical details and recovery unassigned')],label='other physical DNA classes remain')
         if self.stage in {'ligated','captured'}:
@@ -134,7 +169,7 @@ def protocol_graph():
     abottom=g.input('a1_bottom','source A1-bottom5-biotin/3-C3; N6 is not an asserted UMI',K.OLIGO,state=reagent('A1 bottom',A1_BOTTOM,mod5='biotin',mod3='C3 spacer'))
     lig2=g.input('lig2','240pmol source A duplex; NEBNext Quick Ligation,16C16h',K.CATALYST)
     aligated=g.product('a_ligated','nonbiotin covalent genomic/A1-top plus independent biotin strand',K.MOLECULAR,state=LesionState('ligated'))
-    g.react('ligate_a1','Ligate source A1 adapter at new genomic3-prime-OH',S.LIGATION,((separated,R.TEMPLATE),(atop,R.STRUCTURAL),(abottom,R.STRUCTURAL),(lig2,R.CATALYST)),(aligated,),geometry=end_boundary('Source A1 oligos and new3OH/adapter5P known; generic N6 splint and complete genomic junction not aligned to an assigned genome'))
+    g.react('ligate_a1','Ligate source A1 adapter at new genomic3-prime-OH',S.LIGATION,((separated,R.TEMPLATE),(atop,R.STRUCTURAL),(abottom,R.STRUCTURAL),(lig2,R.CATALYST)),(aligated,),geometry=a1_ligation_geometry())
     beads=g.input('beads','source streptavidin beads; detailed workup not assigned',K.SELECTION)
     retained=g.product('retained','biotin-associated DNA population on beads',K.MOLECULAR,state=LesionState('captured'))
     flow=g.product('capture_other','nonretained capture material; exact physical fate unassembled',K.MOLECULAR,state=molecule('other capture fraction',(role('other DNA/adapters and reaction products; partition unquantified'),)))
@@ -152,13 +187,19 @@ def protocol_graph():
     clean=cleanup(g,'copy_clean','AMPure purification of dsDNA; source diagnosticPCR is QC',copied,copied.state)
     primer_trp1=g.input('primer_trp1','source primertrP1',K.OLIGO,state=reagent('Primer trP1',PRIMER_TRP1))
     pcr=g.input('pcr_condition','six-cycle standard source PCR; complete formulation deferred',K.CONDITION)
-    amplified=g.product('amplified','source6-cycle library product; exact assembly unassigned',K.MOLECULAR,state=LesionState('library'))
-    g.react('pcr','Six-cycle libraryPCR',S.PCR,((clean,R.TEMPLATE),(primer_a,R.STRUCTURAL),(primer_trp1,R.STRUCTURAL),(pcr,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(molecule('source dsDNA library',(role('full adapter/strand assembly not yet validated'),)),reason='Printed primers verified locally; full source adapter/template topology and run architecture remain unassembled.'))
+    amplified=g.product('amplified','source six-cycle A1 amplicon and possible retained originals',K.LIBRARY,state=LesionState('library'))
+    g.react('pcr','Six-cycle libraryPCR',S.PCR,((clean,R.TEMPLATE),(primer_a,R.STRUCTURAL),(primer_trp1,R.STRUCTURAL),(pcr,R.CONDITION)),(amplified,),geometry=PCRGeometry.exact(
+        LIBRARY, PCRPrimer('Primer trP1', PRIMER_TRP1), PCRPrimer('Primer A', PRIMER_A),
+        statement='Both printed PCR primers land on the copied duplex interval. The original terminal ddC is beyond the primer-A site; the amplicon ends at the primer-defined boundary.'))
     library=cleanup(g,'library','Final AMPure cleanup; selected A1 library (other source sample codes outside this route)',amplified,amplified.state)
-    g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source IonProton endpoint; final assembly, source sample-code boundaries and run geometry unassembled.'))
-    g.declare_reviewed_scope(('dna','sonication','shear','fragment_clean_condition','fragment_clean_step','end_modules','end_processing','trp1_top','trp1_bottom','lig1','ligate_trp1','trp1_clean_condition','trp1_clean_step','tdt','ddatp','block_old_ends','block_clean_condition','block_clean_step','endov','endov_digest','endov_clean_condition','endov_clean_step','ape1','make_3oh','ape_clean_condition','ape_clean_step','sap','dephosphorylate','sap_heat','stop_sap','sap_clean_condition','sap_clean_step','denaturation','denature','a1_top','a1_bottom','lig2','ligate_a1','beads','capture','naoh','release','primer_a','copy_polymerase','copy','copy_clean_condition','copy_clean_step','primer_trp1','pcr_condition','pcr','library_condition','library_step'),g.authority)
-    g.add_source_item(SourceItem('companion_protocol','Direct emRiboSeq/EndoSeq protocol version and remaining assembly boundaries','Child Methods1268/ref19 explicitly cites DOI10.1038/nprot.2015.099; original not read within capped pass.'))
-    return g
+    g.sequence(library, SequencingPlan(library=LIBRARY, acquisition='unspecified', limitation=READOUT))
+    g.declare_reviewed_scope(('dna','sonication','shear','fragment_clean_condition','fragment_clean_step','end_modules','end_processing','trp1_top','trp1_bottom','lig1','ligate_trp1','trp1_clean_condition','trp1_clean_step','tdt','ddatp','block_old_ends','block_clean_condition','block_clean_step','endov','endov_digest','endov_clean_condition','endov_clean_step','ape1','make_3oh','ape_clean_condition','ape_clean_step','sap','dephosphorylate','sap_heat','stop_sap','sap_clean_condition','sap_clean_step','denaturation','denature','a1_top','a1_bottom','lig2','ligate_a1','beads','capture','naoh','release','primer_a','copy_polymerase','copy','copy_clean_condition','copy_clean_step','primer_trp1','pcr_condition','pcr','library_condition','library_step','library'),g.authority)
+    g.add_source_item(SourceItem(
+        'companion_protocol', 'EndoSeq adapter architecture and strand capture',
+        'Ding et al. doi:10.1038/nprot.2015.099, Table 1 and steps 32–72; '
+        'CPD-seq specifies its own lesion cleavage, A1 oligos and six-cycle PCR.'))
+    g.cover_source_item(SourceCoverage('companion_protocol', 'modelled', 'release'))
+    return g.require_publishable()
 
 def selftest():
     from checks import Check,Source,have
@@ -170,7 +211,7 @@ def selftest():
         for label,seq in [('trP1 bottom',TRP1_BOTTOM),('A1 top',A1_TOP),('A1 bottom',A1_BOTTOM),('primer A',PRIMER_A),('primer trP1',PRIMER_TRP1)]:
             # The final trP1 primer occurs continuously in the same source paragraph.
             c(label+' direct source transcription',seq in text)
-    g=protocol_graph();c('Private source boundary blocks publication',bool(g.publication_problems()))
-    c('No finished page marker','data-protocol-complete=' not in render_page())
+    g=protocol_graph();c('Selected graph has a source-bounded sequencing endpoint',g.publication_problems(),[])
+    c('A1 release-to-PCR workflow renders','data-protocol-complete=' in render_page())
     c('Alkali release outputs distinct nonbiotin and bead-retained strands',g.steps['release'].outputs,('released','bead_strand'))
     c.report()

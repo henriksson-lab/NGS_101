@@ -1,14 +1,17 @@
 """Protocol-owned source-qualified partial model; no completed-publication claim."""
-from dataclasses import dataclass,replace
+from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from chemdraw import (MolecularState, Scene, Segment, Workflow,
+                      workflow_from_protocol_graph, workflow_panel)
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 
-def state(label):
-    sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
+PAGE_FILE = 'g4rp-seq.html'
+TITLE = 'G4RP-seq'
+NOTES = '01_g4rp_seq.html'
+HPRT1_QPCR_PRIMERS = ('ACCAGTCAACAGGGGACATAA', 'CTTCGTGGGGTCCTTTTCACC')
+
 
 def clean(g,key,current,procedure):
     reagent=g.input(key+'_reagent','Actual TRIZOL molecular extraction reagent; quantity/partition chemistry unassembled',K.MOLECULAR)
@@ -44,17 +47,21 @@ def protocol_graph():
     g.react('buffer_components','Expose source working-buffer co-components; no extra doses or invented cocktail',S.GENERIC,((buffer,R.STRUCTURAL),),tuple(components),changes_molecule=False)
     lysate=g.product('lysate','Sonicated crosslinked cell extract with RNA, DNA/protein/debris retained',K.MOLECULAR)
     g.react('sonicate','Source Covarism22010%duty2min after scraping/resuspension',S.MAGIC,((quenched,R.TEMPLATE),)+tuple((z,R.STRUCTURAL) for z in components),(lysate,),reason='Source extraction/sonication operation known; molecular break/retention distributions unassembled.')
-    probe=g.input('biotasq','Source100µMBioTASQ overnight4°C, biotinylated G4-binding probe; noncovalent association, not RNA-biotin covalent labeling',K.MOLECULAR)
-    association=g.product('probe_associated','BioTASQ-associated crosslinked RNA complexes plus free probe and nonspecific/background material',K.MOLECULAR)
-    g.react('probe_binding','Source noncovalent BioTASQ association; source-specific folding/binding not automatically predicted',S.BINDING,((lysate,R.TEMPLATE),(probe,R.STRUCTURAL)),(association,))
-    input_control=g.product('input_control','Source5%sonicate input-control aliquot; exact molecular partition unassigned',K.MOLECULAR)
-    remaining=g.product('remaining','Remaining preparation for source affinity capture',K.MOLECULAR)
-    g.react('aliquot','Source5%sonicate collected as input control; molecular selectivity not inferred',S.SPLIT,((association,R.TEMPLATE),),(input_control,remaining))
-    g.mark_terminal(Terminal(input_control.id,Disposition.UNRESOLVED,'Independent source input-control RNA/library route not assembled; not physically pooled into pull-down.'))
+    input_control = g.product('input_control', 'Source 5% sonicate input-control aliquot; '
+                              'its exposure to BioTASQ is unassigned', K.MOLECULAR)
+    remaining = g.product('remaining', 'Remaining sonicate used for affinity capture', K.MOLECULAR)
+    g.react('aliquot', 'Track the sonicate input control and the pull-down share', S.SPLIT,
+            ((lysate, R.TEMPLATE),), (input_control, remaining),
+            reason='Allocation diagram only. Exact input-control withdrawal timing and probe exposure remain open.')
+    probe = g.input('biotasq', 'Source 100 µM BioTASQ; noncovalent G4-associated binding', K.MOLECULAR)
+    association = g.product('probe_associated',
+                           'BioTASQ-associated RNA complexes with free probe and background material', K.MOLECULAR)
+    g.react('probe_binding', 'Expose the pull-down preparation to BioTASQ', S.BINDING,
+            ((remaining, R.TEMPLATE), (probe, R.STRUCTURAL)), (association,))
     beads=g.input('beads','Source10µgstreptavidin magneticbeads2h4°C;4G4RP-buffer washes5min',K.SELECTION)
     bound=g.product('captured','Bead-associated BioTASQ complexes plus possible nonspecific/carryover material',K.MOLECULAR)
     flow=g.product('flowthrough','Actual capture flowthrough/wash fractions; no perfect G4 specificity asserted',K.WASTE)
-    g.react('capture','Source streptavidin capture and washes',S.AFFINITY_CAPTURE,((remaining,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Physical bead isolation/washes, exact bound/unbound RNA distribution unquantified.')
+    g.react('capture','Source streptavidin capture and washes',S.AFFINITY_CAPTURE,((association,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Physical bead isolation/washes, exact bound/unbound RNA distribution unquantified.')
     heat=g.input('release_heat','Source70°C1h reverse-crosslink incubation',K.CONDITION)
     released=g.product('released','Heat-treated capture material, released RNA plus beads/probe/protein/nucleic acid remnants; no complete crosslink reversal assumed',K.MOLECULAR)
     g.react('reverse_crosslink','Source heated reversal on beads; no physical removal at heat alone',S.THERMAL_TREATMENT,((bound,R.TEMPLATE),(heat,R.CONDITION)),(released,))
@@ -71,9 +78,63 @@ def protocol_graph():
     kit=g.input('truseq','Source Illumina TruSeq RNA Library Prep kit; exact edition/strand/oligos/index member unreviewed',K.CONDITION)
     library=g.product('library','Source RNA-derived DNA library; exact physical template/remnant/end geometry unassembled',K.LIBRARY)
     g.react('library_prep','Source named TruSeq library preparation handoff',S.MAGIC,((depleted,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Historical kit internal transitions/read assembly unreviewed; no modern kit substitute.')
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Source NextSeq500PE75; full adapter/strand/run-primer/index geometry unassembled.'))
+    input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)
+    g.react('input_library_prep', 'Prepare the independent input-control library',
+            S.MAGIC, ((input_control, R.TEMPLATE),), (input_library,),
+            reason='The source sequences an input for each condition. The exact input-control '
+                   'extraction, timing and library reactions are not established.')
+    for output in (library, input_library):
+        g.sequence(output, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 75, 'Read 2': 75},
+            limitation='NextSeq 500 paired-end 2 × 75. Exact adapter, read primer and index geometry remain open.'))
+    g.declare_reviewed_scope((
+        'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
+        'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'sonicate',
+        'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture', 'release_heat',
+        'reverse_crosslink', 'trizol', 'trizol_reagent', 'dnase', 'dnase_digest',
+        'fragment_condition', 'fragment', 'ribozero', 'ribodeplete', 'truseq',
+        'library_prep', 'library', 'input_library_prep', 'input_library',
+    ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_kit','Named historical RiboZero/TruSeq/TRIZOL documents and full read geometry','Published mainMethods138/148'))
     return g
+
+def qpcr_control_panel():
+    """Present the published generic HPRT1 input pair in its separate validation reaction."""
+    template = Scene()
+    template.strand('cDNA', [Segment('Source HPRT1 cDNA', '…', placeholder=True)])
+    ready = Scene()
+    ready.strand('forward primer', [Segment('HPRT1 forward', HPRT1_QPCR_PRIMERS[0])])
+    ready.strand('reverse primer', [Segment('HPRT1 reverse', HPRT1_QPCR_PRIMERS[1])])
+    product = Scene()
+    product.strand('qPCR amplicon', [Segment('Unmapped cDNA amplicon', '…', placeholder=True)])
+    workflow = Workflow(MolecularState('Validation cDNA', tuple(template.rows())),
+                        track_graph=False)
+    workflow.react('Add HPRT1 primers to the RT-qPCR reaction',
+                   tuple(template.rows()) + tuple(ready.rows()),
+                   name='Printed Supplementary Table 4 primers',
+                   note='Primer landing sites and exact amplicon geometry are unassigned.')
+    workflow.react('Amplify and quantify with SYBR Green', product.rows(),
+                   name='Separate RT-qPCR validation output')
+    return workflow_panel(workflow, caption='HPRT1 quantification in the separate validation experiment')
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+             f'<p><a href="{NOTES}">Research notes</a></p>',
+             info('Private preview of the untreated MCF7 pull-down and input control. '
+                  'The pull-down path represents one of two sequenced replicates. '
+                  'The historical library and extraction instructions remain open.')]
+    for endpoint, label in (('library', 'Baseline pull-down library'),
+                            ('input_library', 'Baseline input-control library')):
+        parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))
+    parts.extend((info('The aliquot diagram tracks each material’s destination. Exact '
+                       'input-control timing and BioTASQ exposure are unassigned.'),
+                  '<h2>Independent RT-qPCR validation</h2>', qpcr_control_panel(), '</main>'))
+    return '\n'.join(parts)
+
 
 def selftest():
     from checks import Check
@@ -90,5 +151,9 @@ def selftest():
     c('Known G4RP co-components derive from one working buffer',all(g.producer_of(x).id=='buffer_components' for x in ('g4rp_kcl','g4rp_tris','g4rp_edta','g4rp_dtt','g4rp_np40','g4rp_rnase_inhibitor','g4rp_protease_inhibitors')),True)
     c('TRIZOL extraction reagent is not a selection matrix',(g.materials['trizol_reagent'].kind,g.steps['trizol'].inputs[1].role),(K.MOLECULAR,R.STRUCTURAL))
     c('Actual historical-kit/fullread item remains uncovered',any("'unreviewed_kit'" in p for p in g.publication_problems()),True)
-    c('known downstream route remains publication-limited',bool(protocol_graph().publication_problems()),True);c.report()
+    c('Pull-down and input have separate sequencing endpoints',
+      set(g.sequencing), {'library', 'input_library'})
+    c('Historical reagent review is the graph hold', g.publication_problems(),
+      ["authoritative source item 'unreviewed_kit' is not accounted for"])
+    c.report()
 if __name__=='__main__':selftest()

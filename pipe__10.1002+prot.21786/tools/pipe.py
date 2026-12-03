@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Row
+from chemdraw import MolecularState, Row, Scene, Segment, Workflow, revcomp, workflow_panel
 from protocol_graph import ProtocolGraph, Disposition, InputRole as R, MaterialKind as K, StepKind as S
 from protocol_model import Drawing, role, closed_circle, unsealed_circular_duplex
 from protocol_views import WorkflowSection, assemble_page
@@ -11,7 +11,8 @@ from page import head, info
 PAGE_FILE='pipe.html'
 TITLE='PIPE — incomplete-extension fragment populations'
 URL='https://onlinelibrary.wiley.com/doi/10.1002/prot.21786'
-SOURCE='Klock et al., Proteins71:982–994, DOI10.1002/prot.21786; Methods PIPE overview and PIPE cloning; Results Application of PIPE; Figure1 caption. Browser-readable defining original.'
+SOURCE='Klock et al., Proteins 71:982–994, DOI 10.1002/prot.21786; Methods PIPE overview and PIPE cloning; Results Application of PIPE; Figure 1 caption.'
+SPEEDET_OVERLAP = 'CTGGAAGTACAGGTT'
 
 
 def parts():
@@ -40,13 +41,38 @@ def protocol_graph():
     return g.require_publishable()
 
 
+def example_overlap_panel(graph):
+    """Project one published, vector-defined overlap from the mixed population."""
+    vector = Segment('Vector-defined overlap', SPEEDET_OVERLAP)
+    insert = Segment('Complementary interval', revcomp(SPEEDET_OVERLAP))
+    vector_input = Scene()
+    vector_input.strand('vector fragment', [vector])
+    insert_input = Scene()
+    insert_input.strand('insert fragment', [insert])
+    joined = Scene()
+    joined.strand('vector fragment', [vector])
+    joined.anneal('insert fragment', [insert], to='vector fragment',
+                  pair=(insert.name, vector.name))
+    workflow = Workflow(MolecularState('Local complementary intervals in the PCR inputs',
+                          tuple(vector_input.rows()) + tuple(insert_input.rows())),
+                        track_graph=False)
+    workflow.react(graph.steps['anneal'].label, joined.rows(),
+                   name='One locally paired interval',
+                   note='This example shows the shared interval of the published pSpeedET '
+                        'vector reverse and insert-forward primers. The rest of each '
+                        'molecule and the extent of actual annealing remain open.')
+    return workflow_panel(workflow, caption='Published vector-defined PIPE overlap')
+
+
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap">','<h1>'+TITLE+'</h1>',
+    graph = protocol_graph()
+    return assemble_page(graph,(head(TITLE),'<div class="wrap">','<h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_pipe.html">Research notes</a></p>',
         info('<a href="'+URL+'">Klock et al., published original</a>.'),
         info('INFERRED: generic roles and candidate topology. PCR products have primer-defined 5′ sequences and variable 3′ extensions; no fixed cohesive-end geometry is assigned. Unpurified populations are mixed and transformed; gaps and nicks are repaired in the host.'),
         WorkflowSection('Population assembly boundary'),
-        info('The diagnostic nuclease/ligation experiment is excluded from this cloning branch. Exact oligos, target maps and sequencing readouts are outside this diagram’s scope.'),'</div>'))
+        example_overlap_panel(graph),
+        info('The diagnostic nuclease/ligation experiment is excluded from this cloning branch. Complete primers, target maps and sequencing readouts are outside this diagram’s scope.'),'</div>'))
 
 
 def selftest():

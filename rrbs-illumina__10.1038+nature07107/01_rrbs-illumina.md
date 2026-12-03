@@ -23,7 +23,7 @@ The catalogue entry represents the 2008 Illumina implementation of reduced repre
 
 🟡 A partial graph preserves the source order and separates chemical conversion from copying and readout. Its historical kit, exact adapter ligation geometry, PCR primer members and complete sequencing-primer landing sites remain unresolved. No adapter or index polymer is borrowed from another RRBS implementation. Unknown index/run settings are not a claim of absent indexes.
 
-The PMC supplementary attachment is currently gated, while a publisher Supplementary Information PDF is available and inspected above. Exact equivalence of those two exports was not asserted. The complete publisher article, original Illumina kit revision/protocol, EpiTect workup detail, and cited 2005 RRBS precursor remain follow-up targets. This capped first pass is not a two-reader missing-information review.
+The PMC supplementary attachment is currently gated, while a publisher Supplementary Information PDF is available and inspected above. Exact equivalence of those two exports was not asserted. The exact Illumina kit revision used in the study, EpiTect workup detail, and cited 2005 RRBS precursor remain follow-up targets. This capped first pass is not a two-reader missing-information review.
 
 ## Lineage
 
@@ -36,3 +36,12 @@ Private RRBS model now declares molecular nucleotide supplies for fill-in/3A ext
 The required SourceItem unreviewed_original remains unchanged: full publishedVOR comparison and original cited Illumina DNA preparation/EpiTectworkup instructions remain relevant and unreviewed. AssociatedAM+publishedSI are not fullVOR or original kit instruction equivalence. No excluded/not-applicable coverage was added.
 
 The normal publication gate still rejects the source obligation. The generated page is a private source-scope preview, with no protocol-complete marker; this pass does not recommend catalogue promotion. Source acquisition was not expanded.
+
+
+## December 2026 final publication and historical kit follow-up
+
+The final Online Methods identify Klenow exo-minus, dATP, dGTP and 5-methyl-dCTP for combined fill-in and A-tailing, and keep the two size fractions separate through sequencing. They name genomic PCR primers 1.1 and 2.1, specify PfuTurbo Cx Hotstart, and describe the approximately 14-hour bisulfite schedule, elution and 18–24 preparative PCR cycles. [Final article PDF, Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)
+
+Illumina's 2007 *Preparing Samples for Sequencing Genomic DNA*, part 1003806 Rev. A, specifies the same PCR primer names and a single 3′ dT overhang on its adapter. The September 2012 Illumina genomic-DNA sequence section prints the corresponding single-end adapter and two PCR primer frameworks. The private page shows dA/dT ligation-ready geometry with an inferred forked DNA adapter based on that kit-family reference and the study's explicit methylcytosine substitution. The study's own polymerase and conversion procedure take precedence over the generic manual. Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved. [Historical Illumina guide](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM) · [Illumina sequence letter, p. 10](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10)
+
+The source hold remains active. Open items include the precise historical kit revision, original EpiTect cleanup instructions, and the complete library and run-primer geometry. No public sequencing reads were examined.

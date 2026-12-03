@@ -19,9 +19,9 @@
       "id": "emriboseq_protocol",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nprot.2015.099",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Directly cited emRiboSeq/EndoSeq protocol, depth-one follow-up deferred; no full recipe identity with Nature14183 asserted."
+      "reason": "Exact cited 2015 original PMC4876909 reviewed, Table 1 and sections identified in the bounded check."
     },
     {
       "id": "t4endov_original",
@@ -42,7 +42,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Capped first source/model pass only; original versions and unresolved chemistry explicit. No accepted missing-information claim.",
+  "conclusion": "Selected A1 finished-graph checks pass with a source-bounded Ion Proton endpoint. Exact physical read layout remains open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-06",
@@ -73,6 +73,20 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scraper completed in closed preflight. No new exact oligo authority adopted and no absence conclusion.",
       "verification": "9 focused checks per protocol PASS; both private previews build; combined source guard6exact0failed/1existingformattingexemption/1unassembledinput; chemistry41unresolved0contradictory; pairing0. Source ATP (RAID) or ddATP (CPD) molecular contribution separated from enzyme catalyst; no library endpoint promotion."
+    },
+    {
+      "round": "2026-12-03-a1-schematic",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Defining paper PMC4987812 main Methods/ref 19 and inline SI Oligonucleotides, CPD-Seq Library Preparation and Sequencing and CPD-Seq Data Analysis (local HTML text 1289, 1295, 1297). Exact cited Ding et al. PMC4876909, Table 1 and steps 32–72 and 79–89.",
+      "findings": "Verified applicable two-adapter topology, splinted ligation, biotin capture/alkali release and primer-A copying from the directly cited EndoSeq original. CPD-seq-specific cleavage, barcoded A1 sequences and six-cycle PCR follow local SI. Derived primer sites and primer-bounded amplicon. The released original retains a final ddC outside the primer-A footprint. The fragment and individual lesion coordinates are variable.",
+      "deferred": [
+        "Exact Ion Proton acquisition, physical run-primer sequence and barcode cycles; GSE79977 identifies SRA study SRP072926. No raw read sampling during this capped source audit.",
+        "The cited enzyme specificity reference remains a background source for T4 endonuclease V rather than a delegated protocol. Exact intermediate end and commercial kit formulation remain unassigned."
+      ],
+      "scope": "Source-bounded selected A1 branch and Ion Proton endpoint. No absence claim.",
+      "verification": "Bundle scraper, 9 local checks, source schema, page build, pairing lint and visible-sequence gate pass."
     }
   ],
   "integration_verification": {

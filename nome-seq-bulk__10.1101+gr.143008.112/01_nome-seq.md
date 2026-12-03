@@ -48,3 +48,23 @@ Reinspected the published main PMC3514679, Methods115–133 and direct bibliogra
 The required `linked_source_boundaries` item remains unaccounted. Main Methods explicitly delegates nuclear isolation to Miranda2010 (10.1002/0471142727.mb2117s89) and library construction to Lister2009 (10.1038/nature08514), Kelly2010 (10.1016/j.molcel.2010.08.026) and Berman2012 (10.1038/ng.969); these are actual directly cited originals, not inferred shared recipes, and were not followed in this capped pass. The actual published supplemental index at `https://genome.cshlp.org/content/suppl/2012/10/04/gr.143008.112.DC1` has a previous manifest HTTP403 and was not retried. The cached EuropePMC supplementary ZIP contains ten representations of main-article figures, so it does not close that publisher-index obligation. No unavailable guide or chemistry absence is invented.
 
 The previously omitted `library` inventory leaf is now covered because main Methods123 directly describes the PCR-amplified sequenced DNA library. This bookkeeping fix does not establish whole historical adapter/end/run geometry or remove the required source item. Eight existing checks pass and the gate retains its source-boundary failure; chemistry has eleven unresolved relations and no contradiction. No public page promotion or complete review is claimed.
+
+## Delegated library-method follow-up
+
+The [Lister 2009 published article](https://www.nature.com/articles/nature08514)
+describes the MethylC-Seq method in its Methods Summary. Its methylated adapter
+ligation precedes gel purification, bisulfite conversion and PCR. The
+[Ecker lab's Lister-linked single-end protocol](https://commonfund.nih.gov/sites/commonfund/files/MethylC-seq_library_preps_v1.pdf)
+specifies Epicentre End-It repair, subsequent 3′ dA tailing and ligation of
+methylated single-end adapters. That sequence of operations makes a cohesive
+junction a concrete candidate for NOMe-seq. The Ecker protocol specifies a
+different bisulfite kit, gel selection and named PCR conditions for its own
+route. The selected NOMe-seq branch does not yet have evidence assigning all
+those operations, a specific adapter stock or its primer sites.
+
+The cited [Kelly 2010 article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2947862/)
+describes an immunoprecipitated DNA library in Methods, ChIP & ChIP-Seq, and
+a separate single-promoter assay in M-SPA/GM-SPA. Neither section establishes
+the adapter polymers for the NOMe-seq genomic library. The Kelly supplement,
+Berman 2012 methods, and Miranda 2010 isolation procedure remain follow-up
+sources. Public reads were not analyzed in this pass.

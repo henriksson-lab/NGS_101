@@ -5,13 +5,17 @@
     {
       "id": "source_1",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/nmeth.3965",
+      "locator": "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome (final typeset Nature Methods mirror)",
       "original": "https://doi.org/10.1038/nmeth.3965",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "journal article; no open full text found (publisher page only)"
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Version metadata and final Online Methods \u201crG4-seq library preparation\u201d, \u201cSequencing data mapping and alignment\u201d and reference 28.",
+        "finding": "Original final procedures and Table 1 support staged HeLa library and actual NextSeq 500 single-end 150-base acquisition."
+      },
+      "pass_2": null
     },
     {
       "id": "source_2",
@@ -198,6 +202,35 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+    },
+    {
+      "id": "protocol_exchange_2016",
+      "role": "detailed_protocol",
+      "locator": "https://www.researchsquare.com/article/nprot-5051/latest.pdf (archived author original DOI 10.1038/protex.2016.060)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_1",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Title, DOI, and experimental steps 5\u201332.",
+        "finding": "Details Qiagen/Zymo/Ambion preparation, cDNA workup, two adapters, PCR, qPCR and single-end sequencing. Some referenced manufacturer originals remain follow-up targets."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "oxford_accepted_manuscript",
+      "role": "other",
+      "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Title and human-library Methods pp. 11\u201313.",
+        "finding": "Independently accessible accepted-manuscript Methods confirm the selected final Methods trajectory; no distinct manuscript-specific claims imported."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -220,7 +253,7 @@
   "open_questions": [
     "Exact main preparation/workups, enzyme conditions/strand/end assembly and acquisition/run geometry. Later2.0oroptimization procedures not substituted."
   ],
-  "conclusion": "Notes-only capped first source/implementation pass. No full chemical/readout/source completion, finished schematic or accepted missing-information claim.",
+  "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-09",
@@ -235,6 +268,21 @@
       ],
       "oligo_scraper": "Mandatory full acquired-bundle scan; selected original contexts/modifications inspected. Zero/concatenated hits are not absence or oligo identity evidence.",
       "verification": "22localbehavior/transcriptionchecks pass across4models. Sourceguard2exactchecked0failed4unassembledinputs; chemistry27unresolved0contradictory. Not full chemical validation."
+    },
+    {
+      "round": "2026-12-03-final-and-detailed-protocol",
+      "reviewer": "bounded-curator-2026-12-03",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Original human HeLa library route, representative K+ display and source publication hold.",
+      "locations": "Final article mirror Online Methods human library and Ref. 28; Oxford accepted manuscript pp. 11\u201313; archived original Protocol Exchange steps 5\u201332.",
+      "findings": "Restored sequential human library chemistry, physical workups, both ssDNA/RNA adapter joins, computed illustrative I2 PCR and source single-end 150-base acquisition. Main Methods now reviewed. Required source hold remains on delegated kits and study-specific condition/replicate and index inventory.",
+      "oligo_scraper": "Reran source-bundle primer scrape, verified known Table 1 strings and final and detailed source orderings.",
+      "deferred": [
+        "Exact indexed run setup and I2-to-condition assignment, full producer inventory and cited RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals.",
+        "No public reads sampled and no new absence claim accepted."
+      ],
+      "verification": "Private preview builds; 13 visible sequence-bearing steps; 10 checks pass; zero duplex lint issues."
     }
   ],
   "unlinked_page_adjudication": {

@@ -33,6 +33,48 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actually linked NIHMS681868Figures/TablesWord original has a manualPreparing-to-download manifest row, no validated local body. Identity/content unreviewed; not asserted equivalent to corrected publisher supplements or to contain requested PCR/cycle details."
+    },
+    {
+      "id": "published_pdf",
+      "role": "defining",
+      "locator": "https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Title, issue metadata and final Online Methods PCR indexing, cluster generation, transposome assembly and transposition.",
+        "finding": "Final publication independently verifies identified historical PCR kit, initial extension and custom sequencing scheme."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_index_2012",
+      "role": "vendor",
+      "locator": "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=3",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Original Illumina 2012-09-07 letter and Nextera section p. 3.",
+        "finding": "FC-121-1012 full primer frameworks plus N501/N701 primer-strand indexes resolve a valid representative PCR primer pair. The example is not an assigned study well."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_source_code",
+      "role": "supplement",
+      "locator": "ng.3119_41588_2014_BFng3119_MOESM3_ESM.zip (publisher Supplementary Data Set, ncp archive)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Archive member inventory and ncp/README.md and ncp/fastq/Makefile.",
+        "finding": "Downstream partitioned FASTQ/STABQ processing. This inventory and entry point provide no instrument recipe."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -76,9 +118,24 @@
         "Historicalprimer polymers/customrecipe are openquestions; do not invent an unavailable vendor document/URL to stand in for an unassigned value. No gateitemrequirednesschange or familydefault."
       ],
       "verification": "31preflight checksPASS; actualgate [\"authoritative source item 'historical_pcr_and_cycle_map' is not accounted for\"]; codeunchanged so testsnotrepeated. No rendered/build outputs written in this pass."
+    },
+    {
+      "round": "2026-12-03-pcr-and-cycle-follow-up",
+      "reviewer": "bounded-curator-2026-12-03",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Final published human-library workflow, exact historical PCR reagent evidence and source-code archive inventory.",
+      "locations": "Final article Online Methods (PCR indexing and Cluster generation and sequencing); original Illumina sequence letter 2012-09-07 p. 3; publisher source dataset member inventory and FASTQ entry point.",
+      "findings": "Final published Online Methods and historical Illumina primer original now support representative indexed PCR geometry. Publication remains blocked by the required source item for the custom physical-cycle recipe. Supplementary Figure 4 reports logical read order; actual acquisition past the connectors remains open.",
+      "oligo_scraper": "Reran source-bundle primer scraper and checked corrected Table 4 primary rows for connector pairing.",
+      "deferred": [
+        "Exact custom HiSeq 2000 recipe, physical switches or unreported cycles, applicable Index 2 primer and original linked-method work.",
+        "Unreviewed relevant original manuscript Word attachment still blocks closing the citation review. No public reads sampled."
+      ],
+      "verification": "Private preview builds; 31 local checks pass; zero pairing lint problems. The original required publication source item remains the sole graph blocker."
     }
   ],
-  "conclusion": "Normal gate preserves required historical_pcr_and_cycle_map: historicalPCRprimer polymers and custom physical index-cycle acquisition remain unassembled/version-qualified. CorrectedFig4 gives logical51/16/16/51 readsegments, but does not alone establish how sourcecustomrecipe traverses intervening connectors. Conditional runprimer landing and restoredTable4 do not satisfy this obligation; preserve it and hold. Current public-page result is a hold; no required source item removed/excluded/covered without evidence. No accepted missing-information or complete-source/chemistry claim.",
+  "conclusion": "Final published Online Methods and historical Illumina primer original now support representative indexed PCR geometry. Publication remains blocked by the required source item for the custom physical-cycle recipe. Supplementary Figure 4 reports logical read order; actual acquisition past the connectors remains open.",
   "pass_1": null,
   "pass_2": null
 }

@@ -24,7 +24,7 @@ The constructor models selected reacted A→I and protected m6A paths. Unconvert
 4. 🟢 Perform TadA8.20 deamination at 53 °C for 1 h, then two fresh 44 °C 1-h rounds. Source supernatants are drained and beads washed. The **site-specific assay** uses a different 37 °C schedule and is not substituted here.
 5. 🟢 Maxima H− RT acts at 50 °C for 1 h. Heat/SDS elution and cleanup precede cDNA 3′ adapter ligation, another cleanup and NEBNext Ultra II Q5/E6440S unique-dual-index amplification (typically 10–11 cycles), followed by AMPure purification and sequencing.
 
-The graph begins at prepared bead-bound target RNA and stops after the selected-site RNA–cDNA hybrid. It retains the RNA template at RT and marks soluble material as waste only at documented physical washes. Upstream fragment/adapter cleanup, IVT synthesis, calibration probes and full downstream PCR geometry are not claimed complete.
+The graph begins at prepared bead-bound target RNA and continues through purified adapter-ligated first-strand cDNA. It retains the RNA template at RT and marks soluble material as waste only at documented physical washes. Upstream fragment/adapter cleanup, IVT synthesis, calibration probes and full downstream PCR geometry are not claimed complete.
 
 ## Verified immediate library oligos
 
@@ -44,7 +44,7 @@ The IVT target is modification-free RNA produced through oligo(dT), a biotin/T7 
 
 Proposed metadata: RNA; bulk poly(A)+ input; enzyme-assisted deamination; affinity-tethered treatment; RNA/cDNA adapter ligation; RT/PCR; IVT/FTO/calibration controls; dual-index Illumina library; published instance. Keep `notes`/`pending_source_review`. Deferred: final VOR comparison, remaining supplements, full IVT/spike-in states, exact cDNA adapter/PCR products/index assignments/acquisition, and statistical correction. No confirmed missing-information claim.
 
-## Unlinked-page adjudication: preparation/model hold
+## Historical unlinked-page adjudication (2026-10-30)
 
 The 30 October 2026 bounded pass revisited only the existing accepted manuscript
 (Methods 173–217) and publisher supplement Notes 1–2. No additional original,
@@ -80,3 +80,11 @@ The current component model remains unchanged. A later scoped implementation
 must preserve the actual upstream preparations, controls, supplies, aliquots
 and downstream library construction before claiming a sequencing endpoint.
 This is a model hold, not an absence claim or a completed disclosure review.
+
+## First-strand cDNA schematic (2026-12-03)
+
+The private preview follows the author manuscript from prepared bead-bound RNA through the second DNA cleanup. The 19-base DNA handle attached to RNA pairs with the suffix of the RT primer, leaving a 5′ primer A overhang. First-strand synthesis preserves the original RNA through the hybrid state. Boiling/SDS release separates the cDNA eluate from the residual bead fraction. The recovered cDNA then receives the 5′-phosphorylated, 3′-C3-blocked adapter at its 3′ hydroxyl. The C3 block is represented as terminal chemistry. The random six-base identifier has an inferred UMI role. [Defining manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/).
+
+The cited m6A-SAC-seq original was checked in the end-treatment/RNA-adapter and cDNA-adapter sections (JATS 213–215 and 221–223). It establishes the library-strategy relationship and a cDNA ligation precedent, while eTAM-seq explicitly uses boiling/SDS release. The upstream paper’s pre-elution RNase H step, cDNA ligation mixture, sequencing read lengths and study-specific conditions have no established applicability to the eTAM-seq route. The upstream paper also attributes its RNA library adaptation to m1A-MAP. [m6A-SAC-seq original](https://pmc.ncbi.nlm.nih.gov/articles/PMC9378555/).
+
+The source names NEB E6440S. The current supplier page confirms the unique dual-index family. The historical primer configurations, study-selected index members and actual read acquisition remain open. The defining study identifies GEO GSE201064. Full upstream sample, IVT and calibration preparations, and explicit fresh deamination rounds are still outside the modeled scope. [NEB E6440](https://www.neb.com/en/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs). [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE201064).

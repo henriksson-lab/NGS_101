@@ -24,6 +24,14 @@
       "availability": "available",
       "relevance": "relevant",
       "reason": "Archive inventory checked; result figures and one-step/multi-insert/RF tables deferred outside original two-step scope."
+    },
+    {
+      "id": "dpni_specificity",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/r0176-dpni",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "DpnI substrate methylation requirement; GA/TC recognition and cut also checked in NEB Alphabetized List of Recognition Specificities."
     }
   ],
   "bounded_checks": [
@@ -41,6 +49,20 @@
         "Separate source variants and downstream QC",
         "Direct predecessor checks and independent source review"
       ]
+    },
+    {
+      "round": "visible-sequence-repair",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Original EMP and generic DpnI specificity display; no constructs or insert designs added.",
+      "locations": "Published Methods, In vitro ligation and transformation of EMP cloning; NEB DpnI Product Notes and alphabetized recognition table.",
+      "findings": "The existing parental-template digest now shows the two local blunt ends at a generic DpnI site with unknown flanks. No actual plasmid site or construct was assigned.",
+      "deferred": [
+        "Exact source-specific target maps, binding and junction geometry, and predecessor checks remain open."
+      ],
+      "oligo_scraper": "Ran on defining source bundle; zero extracted candidates. This display does not rely on absence of oligos.",
+      "verification": "Protocol suite and build, duplex lint, visible reaction sequence gate and source-review checker."
     }
   ],
   "missing_claims": [],

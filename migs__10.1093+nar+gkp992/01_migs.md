@@ -29,10 +29,18 @@ The cited expression/purification sources (ref22, COMPARE-MS, DOI 10.1093/nar/gn
 
 Explicit component ancestry: the article says recombinant MBD2 domain expression/purification follows refs22/26. That does not establish inheritance of an NGS library recipe, nor identity with MIRA's MBD2b/MBD3L1 complex. The pCR4-TOPO blocker is a reagent; it is not evidence that a cloning protocol is the parent NGS chemistry.
 
-## Bounded publication assessment, 30 October 2026 — source hold
+## Historical publication assessment, 30 October 2026
 
 Private MiGS model retains original washed conjugate provenance and possible independent blockingDNA species. Actual gelQC, selected5µggenomicDNA/5mlwashedconjugate/10ngkit contributions, residualstocks, BioAnalyzerQC and selectedloadingstock are explicit. The mixed washed-conjugate STOCK is molecular material before an actual5ml aliquot is assigned selection-reagent function. Aggregate source kit oligo/nucleotide/catalyst inventory classes remain unassembled in identity/dose/packaging, not imported Illumina polymers or an inferred specific PCR recipe. Literal20mlTris is preserved after verifying actual publishedPDFp2, not repaired as an extraction artifact.
 
 The required SourceItem unreviewed_original remains unchanged: the manufacturer protocol actually cited for the Illumina ChIP-Seq Sample Prep Kit remains relevant/unreviewed. Its study-used revision and direct documentURL remain unassigned, not a fabricated unavailable disclosure document or an observed download failure. No excluded/not-applicable coverage was added.
 
 The normal publication gate still rejects the source obligation. The generated page is a private source-scope preview, with no protocol-complete marker; this pass does not recommend catalogue promotion. Source acquisition was not expanded.
+
+## Historical kit and reagent provenance (2026-12-03)
+
+Illumina’s 2007 *Preparing Samples for ChIP Sequencing of DNA*, document 11257047 Rev. A, is the manufacturer guide for the named kit. Pages 5–13 give the sequence of operations now represented in the model. The first reaction repairs and phosphorylates blunt ends, followed by 3′ dA tailing, ligation to 3′ dT-overhang adapters, gel selection of adapter-ligated material, and Phusion PCR. The guide’s gel target is 200 ± 25 bp for the entire adapter-ligated fragment, while MiGS reports an observed insert distribution near 120 bp. The study does not identify a revision or reagent lot. [Illumina historical kit guide](https://support.illumina.com/downloads/chip-seq_sampleprep_11257047.html).
+
+The guide gives Adapter Oligo Mix 1000521 and PCR Primer 1.1 and 2.1, parts 1000537 and 1000538. The inspected guide pages do not give their ordered sequences or the GAII sequencing-primer landing site. The MiGS supplementary oligo table covers a separate validation assay. The modeled single-base dA/dT ends describe real chemistry, and the page still fails the visible-sequence gate. A matching original public read accession was not established in this pass. The article’s GSE4763 citation refers to expression arrays.
+
+COMPARE-MS reference 22 was read in the section on MBD2-MBD and Figure 2 and supports the provenance of the purified human His-tagged MBD2-domain input. The modeled DNA workflow begins with that purified reagent. Full text for MiGS reference 26 was unavailable on the attempted publisher and PMC routes. The Rev. A guide also delegates column operation to the QIAquick and MinElute kit instructions, whose details remain open. [COMPARE-MS original](https://doi.org/10.1093/nar/gnj022). [Reference 26](https://pubmed.ncbi.nlm.nih.gov/16230360/).
