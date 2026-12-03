@@ -46,3 +46,24 @@ All inferred reference assemblies and source/version differences above remain vi
 🟢 Re-read the published NT and TdT Materials and Methods and Figure1 mechanism. The visible walkthrough retains three separate restriction digests before pooling, old-end SAP/ddNTP blocking before nick creation, two positive branches and separately matched negative-control PCR pooling. Source PolI/alpha-thio-dNTP copying, ExoIII/RecJf order and denaturation before TdT remain distinct.
 
 🟡 Local nick classes depict two fragments of the nicked strand against one intact complementary template; they do not invent a covalent join across a nick, actual genomic bases or complete conversion. NT-protected DNA and digestion debris remain copresent until physical purification. TdT tail length and historical kit bodies remain unassigned; no RNA/modern-kit recipe is substituted. This bounded presentation pass leaves the original supplemental-graphics and complete source/chemistry review boundaries open.
+
+
+## 2026-11-17 — original embedded supplementary graphics inspected
+
+🟢 The published Supporting Information DOCX now renders successfully with local
+LibreOffice outside the restricted runtime. Converted a temporary PDF in/tmp and
+inspected all three pages: FiguresS1/S2 show nickase-motif/overlap and AP-site
+flanking-context analyses; original TableS1 is the paired-end read mapping-statistics
+table with sample, method, reference, mapped-read and percentage columns. Page3
+identifies the separately supplied locus-result workbooks. This is positive
+identification of the inspected content, not a whole-bundle oligo-absence claim.
+The mandatory source scraper was rerun; genomic-neighborhood hits are not treated
+as ordering oligos. The prior failed-render description is historical.
+
+The public source-limit statement now reflects that actual graphic inspection.
+The already visible NT/TdT preparation remains unchanged: historical SMART ChIP-seq
+whole oligos and occupied library geometry require further source-qualified assembly.
+No preprint values, newly inferred kit primers or new absence conclusions are added.
+Reproduce the visual inspection with LibreOffice headless DOCX-to-PDF conversion
+into a temporary directory, then render pages1–3; the original DOCX remains in its
+external source location and no source material is checked into the repository.

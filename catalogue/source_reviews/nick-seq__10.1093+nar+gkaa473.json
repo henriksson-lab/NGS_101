@@ -26,7 +26,8 @@
         "date": "2026-10-28",
         "locations": "Complete extracted captions and supplement inventory; original ZIP media inventory confirmed3EMF images. InstalledLibreOffice render attempted and failed due sandbox/read-only runtime error.",
         "finding": "Captions identify nickase/AP sequence-context plots and paired-end statistics. EmbeddedFiguresS1/S2/TableS1 not visually inspected; cannot infer oligo absence. Source spreadsheet sequence hits are genomic neighborhoods, not automatically ordering oligos."
-      }
+      },
+      "inspection_scope": "2026-11-17 complete actual rendered originalDOCX: FiguresS1/S2, TableS1body and remainingworkbookpointers inspected; prior failure is history."
     },
     {
       "id": "smart_concept",
@@ -51,7 +52,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "OriginalZIP contains separately namedTable2–6 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted."
+      "reason": "OriginalZIP contains separately namedTable2\u20136 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted."
     },
     {
       "id": "preprint_v2",
@@ -96,7 +97,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Bounded publication readiness pass on existing closed sources only; no acquisition or expanded source identity. Not complete chemistry/absence review.",
-      "locations": "Published Methods123–153: common restriction/blocking/nickase preparation, NT/TdT, controls/library/readout and analysis.",
+      "locations": "Published Methods123\u2013153: common restriction/blocking/nickase preparation, NT/TdT, controls/library/readout and analysis.",
       "findings": "Distinct fresh SAP and NT PolI additions, source three-reaction restriction/cleanup/pool compound boundary, explicit T-tailing nucleotide mix and aggregate kit catalyst/nucleotide supplies, actual matched-control library contributions and loading remainders. Historical kit identities/whole polymers/control upstream recipe unassembled. Literal reviewed inventory groups extended explicitly.",
       "deferred": [
         "Published main verified, no preprint used. Historical SMART kit revision/full kit polymers unassembled.",
@@ -107,7 +108,7 @@
     },
     {
       "documents": 1,
-      "locations": "Published PMC7337925 main Materials/Methods133–159 NT/TdT procedures and source Figure1 mechanism/caption163; separate nickase, iodine and EndoIV applications read for scope.",
+      "locations": "Published PMC7337925 main Materials/Methods133\u2013159 NT/TdT procedures and source Figure1 mechanism/caption163; separate nickase, iodine and EndoIV applications read for scope.",
       "findings": "Ten visible molecular steps distinguish old dd-blocked ends, new nick3OH/5P ends, PolI PT-backbone copying and exonuclease digestion from the separate denature/TdT polyT branch. Separate nick-side fragments are placed against one intact complementary template using Scene rather than joining DNA across the nick.",
       "deferred": [
         "Historical SMART ChIP kit whole oligos, exact genomic coordinates, nick/copy occupancy, barcode member/index mask and negative-control upstream full production remain unassembled.",
@@ -119,6 +120,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-11-17-presentation-priority-10h",
+      "reviewer": "presentation-source-pass",
+      "date": "2026-11-17",
+      "documents": 1,
+      "scope": "Positive original embedded-graphic inspection; existing molecular walkthrough retained, no absence gate outcome.",
+      "locations": "PublishedSupportingInformationDOCX rendered by LibreOffice into temporary3pagePDF; all originalFiguresS1/S2/TableS1 and workbook pointers visually inspected. Mandatory scraper.",
+      "findings": "Resolved the old local-render blocker. S1/S2 are nickase/AP motif/context analyses and S1Table is mapped-read statistics. Updated public source-limit text to remove stale unread-graphics claim; no whole kit oligos inferred.",
+      "deferred": [
+        "Historical SMART ChIP-seq whole primer/adapter and occupied RT/PCR/read geometry",
+        "Further linked-source/independent review; no accepted absence claim"
+      ],
+      "verification": "Page builds; pairing0; source review schema valid; molecular graph unchanged."
     }
   ]
 }

@@ -4023,7 +4023,13 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "deferred_existing_molecular_walkthrough",
+      "originals": 0,
+      "inspected": "Maintainer note/model/render code triage only; no fresh original-source/absence review.",
+      "reason": "Existing three connected class workflows already show source capture and separate DNA/RNA branches. Whole Tn5/index polymers and optimized production values remain unassembled; no newly source-supported sequence assembly identified by model/maintainer-note triage.",
+      "deferred": [
+        "Target direct source-qualified historical kit/polymer assembly if a later capped pass identifies evidence; this is not an absence or unavailability conclusion."
+      ]
     },
     {
       "dir": "fastgro__10.1016+j.celrep.2020.108373",
@@ -4127,7 +4133,13 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "deferred_existing_molecular_walkthrough",
+      "originals": 0,
+      "inspected": "Maintainer note/model/render code triage only; no fresh original-source/absence review.",
+      "reason": "Existing nine-step source-class walkthrough already distinguishes resident-polymerase4sUTP run-on, fragmentation, HPDP/DTT and physical recovery. HistoricalUltraIIDirectional library/index polymers remain unassembled; no additional source-known oligo reconstruction identified by maintainer-note/code triage.",
+      "deferred": [
+        "Target direct source-qualified historical kit/polymer assembly if a later capped pass identifies evidence; this is not an absence or unavailability conclusion."
+      ]
     },
     {
       "dir": "pacbio-kinnex-full-length-rna",
@@ -4378,7 +4390,16 @@
         "historical_disposition": "",
         "historical_finding": ""
       },
-      "status": "queued"
+      "status": "source_graphics_inspected_further_assembly_deferred",
+      "source_review_closed": true,
+      "originals": 1,
+      "inspected": "PublishedDOCX all rendered3pages: S1/S2/TableS1/pointers; mandatory scraper.",
+      "changes": "Resolved actual embedded-graphics reading blocker; replaced stale public unread-graphics statement. Existing connected NT/TdT diagrams retained.",
+      "verification": "Page builds; pairing0; source review schema valid; actual graph unchanged.",
+      "deferred": [
+        "Historical SMART ChIP-seq fulloligos and occupied library/read geometry",
+        "Remaining original linked-source/independent review; no absence conclusion"
+      ]
     },
     {
       "dir": "clippr-seq__10.1093+nar+gkae058",
@@ -10742,6 +10763,11 @@
       "commit": "99695db3",
       "scope": "CaBagE, mNET-seq, non-DNA companion annotation refinements",
       "verification": "22 focused checks; pairing0; source schemas valid; notes1657 current; sourceguard no failures."
+    },
+    {
+      "commit": "561910b0",
+      "scope": "SNU-Seq",
+      "verification": "16 focused checks; pairing0; no sourceguard failures; all source/version annotations and both platform endpoints retained; original FWD architecture inspected."
     }
   ],
   "midpass_site_build": {
