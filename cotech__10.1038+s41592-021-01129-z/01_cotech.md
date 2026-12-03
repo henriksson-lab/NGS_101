@@ -70,3 +70,22 @@ Inspected 2 originals: Published SpringerMOESM3 SupplementaryTable1 Custom_prime
 Removed multimodal_protocols Definition/ident, chain/role_library and active supersededpreprint order. SourceTable1 exact duplex transfer/common strands, RTprimer withD8 and sourceTSOrGrG+G are local structuredinputs. Conditional nativefirstwell/commonprocessing/precursor boundaries explicitly state publishedMethods/order unread; no preprint enzyme/primer assignment promoted. Mixed DNA/RNA class Scenes, actual incoming source-bounded ss/referencePCRsubstrates and residualoriginal lineage replace false DNA/RNA chains and expected-endpoint templates. Both endpoints preserve knownT5/T7orRT/UMI features; secondarywell width/run unknown. This is a sourcecomponent migration with unverified complete execution sequence, not full published chemistry validation.
 
 Deferred: Published definingMethods including actual operationorder/reagent assignments, preamp/pooling/redistribution/recovery and RNA/DNA precursor formation; Cited CoBATCH/predecessor and native exact first-cycle strand geometry; Native secondarywell indexassignment/member/width and actual read/indexacquisition; sourceavailability unresolved, no accepted absence. This capped pass does not accept source-wide absence or establish complete experimental validation. Earlier dated/provisional interpretations above are historical; this entry describes the current source scope.
+
+
+## Published first-well order
+
+The [authors’ CoTECH protocol v1](https://www.protocols.io/view/cotech-for-single-cell-joint-detection-of-transcri-14egn9krzl5d/v1)
+lists antibody and pA–Tn5 binding, targeted tagmentation, then
+reverse transcription before cell redistribution. Published
+Extended Data Fig. 1 describes the DNA tagmentation and modified
+Smart-seq2 RNA capture routes. Supplementary Table 1 supplies the
+first-well transfer oligos, barcoded oligo(dT), and template-switch
+oligo. The model now shows tagged chromatin and still-native RNA
+before the RNA is copied. The inferred cDNA panel retains the
+printed RT barcode and D8 UMI.
+
+The readable v1 text establishes this local order. Its linked
+archival PDF and the full defining Methods remain unresolved in
+this audit. The model leaves loading combinations, exact reaction
+conditions, shared preamplification, and conditional branch inputs
+open.

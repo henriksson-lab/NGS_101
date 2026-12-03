@@ -189,6 +189,21 @@
       ],
       "scope": "Independent critical implementation-only review. No new original documents, source expansion, absence acceptance or historical reviewstatus upgrade. Owner made corrections; reviewer made no chemistrycode edits.",
       "verification": "2 optional original-transcription checks pass;14steps;0established18unresolved0contradictory. All3pages build; pairing0; combinedchemistry7established94unresolved0contradictory. Review schema/whitespace checked after recordwrite."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Chen Bio-protocol 4886 PDF, Materials item 43 and Procedure H9–H14. GEO study sample GSM6998595, extract protocol and data processing text lines 18–19. TruePrep V6.2 manual, Library Structure lines 294–310.",
+      "oligo_scraper": "Ran the repository oligo scraper on the source bundle and verified the RNA-P7 order and GAT5-RT motif in the Bio-protocol and GEO passages.",
+      "findings": "The published RNA-P7 3′ arm and the fixed GAT5-RT sequence share the 23 bases explicitly identified as the GAT5-RT RNA-read motif in the study sample record. The graph exposes an inferred regional annealing and extension view on the transcript-derived complement, with the corresponding RNA-P7 extension product and the original mixed-stage template. The standard TruePrep finished library supports the regional role of the RNA-P7 tail; the selected native tagmentation oligos and the opposite i5 site remain unassigned.",
+      "deferred": [
+        "Defining Science full text and supplementary file at DOI 10.1126/science.adg3797",
+        "TruePrep loaded adapter oligos, native i5 landing, full enrichment primer-bounded product and selected per-well UD index members"
+      ],
+      "scope": "Bounded regional library-geometry repair using the study authors' detailed protocol and accession-specific procedural record. Historical review status and missing-claim disposition retained.",
+      "verification": "Five focused source checks, graph/page build, pairing lint and source-review schema passed."
     }
   ]
 }

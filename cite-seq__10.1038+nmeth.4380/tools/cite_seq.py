@@ -6,8 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 TITLE="CITE-seq"
@@ -22,7 +22,7 @@ CAVEAT=(
     "v2_BC7 appears only in the protocol list and is not assigned to the 13-antibody panel. "
     "The construct below uses a role placeholder for whichever panel antibody is selected. "
     "CD8a FACS comparison aliquots are a separate version/assay scope. "
-    "INFERRED — the ADT library is assembled from the printed v2_BC oligo, PE 1.0 P5 and RPI1 primers; the bead poly(dT) length comes from the vendor bead, not this paper, and is drawn as an inferred 30-base placeholder. "
+    "INFERRED — the ADT library is assembled from the printed v2_BC oligo, PE 1.0 P5 and RPI1 primers. The historical 10x v2 technical note prints the bead’s 22-base Read 1 handle and T30VN anchor. The ADT precursor panel keeps the native anchor register and template-switch outcome open. "
     "This bounded model has not assigned acquired read cycles (HiSeq 2500 Rapid Run v2; ADT 10% and cDNA 90% of a lane) or the sequencing primers for the small-RNA arm, so no cycle counts are assigned and only TruSeq Read 1 is declared for the ADT library."
 )
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-3prime")
@@ -31,6 +31,13 @@ ADT_FEATURE=feature("antibody_barcode","feature_barcode","unknown")
 ADT_I7=feature("adt_sample_index","sample_index","unknown")
 
 # Author protocol (MOESM3, version 2017-07-11) p.6-7, text lines 403-442: printed oligos.
+BEAD_R1_V2 = "CTACACGACGCTCTTCCGATCT"  # 10x CG000108 Rev A Fig. 4, PN-220104.
+V2_CDNA_REVERSE = "AAGCAGTGGTATCAACGCAGAGTACAT"  # CG000108 Fig. 4, Step 2.2.
+SOURCE_OLIGO_EXCEPTIONS = {
+    key: "10x CG000108 Rev A Fig. 4 Step 2.2 prints the exact primer. "
+         "The protocol self-test verifies the original in the Chromium v2 source bundle."
+    for key in ("cdna_primers", "cdna_primers_reverse")
+}
 ADT_HANDLE="CCTTGGCACCCGAGAATTCC"   # TruSeq small-RNA Read-2 handle in every v2_BC oligo
 V2_BC1="/5AmMC12/CCTTGGCACCCGAGAATTCCAATCACGBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 PE1_P5="AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGAT*C*T"
@@ -96,14 +103,43 @@ def population(label, *groups):
 
 
 def adt_copy_parts():
-    return [role("10x v2 bead-primer handle; native species unassigned"),
+    return [Segment("10x v2 bead Read 1 partial handle", BEAD_R1_V2, "r1"),
             Segment("cell barcode","N"*16,placeholder=True,length_bp=16,feature=CELL),
             Segment("UMI","N"*10,placeholder=True,length_bp=10,feature=UMI),
-            Segment("poly(dT) placeholder","T"*30,placeholder=True,inferred=True),
+            Segment("bead poly(dT) and copied poly(A) boundary","T"*30,placeholder=True,inferred=True,
+                    note="CG000108 prints T30VN; the exact anchor placement on ADT poly(A) is unassigned."),
             Segment("complement of ordered B","V",placeholder=True),
             Segment("copied antibody identifier","N"*6,placeholder=True,length_bp=6,feature=ADT_FEATURE),
             Segment("complement of shared A","T"),
             Segment("copied small-RNA handle",revcomp(ADT_HANDLE))]
+
+
+def adt_precursor():
+    """Represent the retained capture-derived strand within the short ADT pool."""
+    return Construct([
+        *adt_copy_parts(),
+        role("possible post-RT 3′ extension; occupancy and sequence unassigned"),
+    ], name="retained ADT lineage before dedicated PCR")
+
+
+def adt_primer_landings():
+    """Trace compatible local priming from the known handles, independent of yield."""
+    rpi = Construct([
+        Segment("RPI P7 end", _RPI_P7),
+        Segment("RPI index member", "N" * len(_RPI_INDEX), placeholder=True, feature=ADT_I7),
+        Segment("RPI annealing arm", RPI_ARM),
+    ], name="TruSeq Small RNA RPI primer")
+    rpi_copy = PrimerExtension(
+        adt_precursor(), rpi, len(ADT_HANDLE) + 1,
+        statement="The published RPI primer pairs to the copied ADT handle and the adjacent "
+                  "fixed base. The other end of the post-cDNA-PCR ADT remains open.")
+    p5 = Construct([Segment("PE1.0 P5 primer", PE1_P5.replace("*", ""),
+                            note="Two terminal phosphorothioate bonds")], name="PE1.0 P5 primer")
+    p5_copy = PrimerExtension(
+        rpi_copy.product("RPI-primed ADT copy"), p5, len(BEAD_R1_V2),
+        statement="PE1.0 P5 pairs to the complement of the 22-base bead handle on "
+                  "the RPI-derived copy.")
+    return (*rpi_copy.rows(), *p5_copy.rows())
 
 
 def protocol_graph():
@@ -125,14 +161,19 @@ def protocol_graph():
     cdna=g.product("cdna","cell-barcoded, UMI-tagged transcript cDNA",MaterialKind.MOLECULAR,state=molecule("CITE-seq cDNA",(role("cell barcode",molecular_feature=CELL),role("UMI",molecular_feature=UMI),role("mRNA cDNA"))))
     copied=g.product("copied_adt","cell-barcoded, UMI-tagged antibody-tag copies",MaterialKind.MOLECULAR,state=molecule("single-stranded CITE-seq ADT copy",tuple(adt_copy_parts())))
     g.react("reverse_transcribe","Extend the bead primer on mRNA and on the DNA antibody tags in each GEM",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,copied))
-    pool=g.input("cdna_primers","10x v2 cDNA amplification primers",MaterialKind.OLIGO)
-    pool_r=g.input("cdna_primers_reverse","10x v2 cDNA amplification primers (second member)",MaterialKind.OLIGO,inferred=True)
+    pool=g.input("cdna_primers","10x v2 cDNA Primer Mix, forward member",MaterialKind.OLIGO,
+                 state=molecule("vendor cDNA forward primer",(Segment("primer", BEAD_R1_V2),)),
+                 source="10x CG000108 Rev A Fig. 4, Step 2.2; CG00052 Rev D")
+    pool_r=g.input("cdna_primers_reverse","10x v2 cDNA Primer Mix, reverse member",MaterialKind.OLIGO,
+                   state=molecule("vendor cDNA reverse primer",(Segment("primer", V2_CDNA_REVERSE),)),
+                   source="10x CG000108 Rev A Fig. 4, Step 2.2; CG00052 Rev D")
     amp_pol=g.input("cdna_polymerase","10x cDNA amplification master mix",MaterialKind.CATALYST)
-    amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),(role("ADT ~180 bp population; native strand state unassigned"),)))
-    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="The 10x v2 cDNA primers are vendor reagents not printed in the paper; how the antibody-tag copies behave in this PCR (no ADT-specific primer is added in the 2017 protocol) is not described."))
+    amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),tuple(adt_precursor().segments)))
+    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="CG000108 prints both primer sequences. The reverse primer requires a template-switch-derived end, whose occurrence on the antibody-tag copies remains unassigned."))
     spri=g.input("spri_06x","0.6X SPRI",MaterialKind.CONDITION)
     rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction",(role("amplified transcript cDNA; native ends unassigned"),)))
-    adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=molecule("post-cDNA-PCR ADT fraction",(role("ADT molecules; native strand state unassigned after vendor cDNA PCR"),)))
+    adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=population("short ADT fraction", tuple(adt_precursor().segments),
+                                                   (role("potential partner strands and carryover species"),)))
     g.react("split","Separate cDNA (beads) from ADTs (supernatant) with 0.6X SPRI",StepKind.SPLIT,((amplified,InputRole.TEMPLATE),(spri,InputRole.CONDITION)),(rna,adt),changes_molecule=False)
     clean=g.input("spri_2x","two sequential 2X SPRI purifications",MaterialKind.CONDITION)
     adt_clean=g.product("adt_clean","purified ADTs",MaterialKind.MOLECULAR,state=adt.state)
@@ -158,7 +199,12 @@ def protocol_graph():
     adt_raw=g.product("adt_pcr_product","amplified indexed ADT library",MaterialKind.MOLECULAR,state=ADT)
     g.react("adt_pcr","INFERRED library pattern — amplify ADTs with PE1.0 P5/RPIx (Methods:10cycles; protocol:8–12)",StepKind.PCR,
             ((adt_clean,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(adt_raw,),
-            geometry=PCRGeometry.unavailable(adt_clean.state,reason="Printed primers are explicit. Native strand/end geometry after the preceding vendor cDNA PCR is unassigned; the inferred final ADT duplex is not its PCR template."))
+            geometry=PCRGeometry.unavailable(adt_clean.state,reason="The RPI and PE1.0 P5 footprints on the retained capture lineage are shown separately. Native partner strands and any template-switch extension from the shared cDNA-PCR stage remain unassigned."))
+    g.annotate(DetailView("adt_pcr", "INFERRED — ADT primer landing from the retained capture strand",
+                          "RPI binds the copied antibody-tag handle. PE1.0 P5 can use the copied "
+                          "22-base Chromium v2 bead handle on the opposite strand. These "
+                          "productive footprints leave the native mixed precursor unresolved.",
+                          state=adt_primer_landings()))
     final_beads=g.input("adt_final_beads","1.6×SPRI, two80%EtOH washes,20µl water eluate",MaterialKind.SELECTION)
     adt_final=g.product("adt_library","purified ADT sequencing library",MaterialKind.LIBRARY,state=ADT)
     final_waste=g.product("adt_final_waste","1.6×SPRI supernatant and ethanol washes",MaterialKind.WASTE)

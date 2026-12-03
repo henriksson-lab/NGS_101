@@ -278,3 +278,14 @@ Inspected: Original PMC5951394 JATS156–174.
 Corrected single-nucleus second sorting to100 nuclei per second-round well. Added RNase H digestion between RT and second-strand synthesis and source9–12-cycle qPCR label. First-round candidate product fates are unresolved. Source distinguishes50/32/32 MiSeq validation from50/8/32 HiSeq data.
 
 Deferred: Original TableS12 oligos, detailed cleanup states and prior size-selection method; second-tagmentation product recovery. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## Second tagmentation and indexing PCR, 2026-12-03
+
+The published Methods distinguish the second s7-only tagmentation from the
+qPCR program’s opening hold. The retained connector-bearing fragment has a
+recessed 3′ end at the second insertion. The opening hold fills that gap so
+the retained strand now includes the complement of the transferred s7 end.
+Table S12 prints scT7_S502 and N701. Their 15-base 3′ ends pair inward at the
+connector and copied s7 end of the gap-filled precursor. The index and
+flow-cell regions enter with the PCR primers.

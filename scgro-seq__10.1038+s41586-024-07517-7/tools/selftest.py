@@ -12,4 +12,10 @@ s=Source(sources_root()/H.parent.name/'s41586-024-07517-7_supp_41586_2024_7517_M
 if have(c,s,label='Original source transcription'):
  compact=re.sub(r'\s+','',s.path.read_text())
  c('design3 physicalazideT/SpC3 withsourceN5/J10',('[azideT]ACAGG'+'N'*5+'J'*10+P.ARM+'[SpC3]') in compact,True)
+article=Source(sources_root()/H.parent.name/'s41586-024-07517-7_PMC11222150.xml.txt',
+               'Published Methods, Alignment and pre-processing')
+if have(c,article,label='Original trim motif orientation'):
+ match=re.search(r'read\s+1 sequence ([ACGT]+) and the read\s+2 sequence ([ACGT]+)',article.path.read_text())
+ c('First-strand TSO junction agrees with reported R1 trim prefix',P.revcomp(P.TSO_FOOTPRINT+'GGG').startswith(match[1]))
+ c('Sense adaptor arm agrees with reported R2 trim prefix',P.ARM.startswith(match[2]))
 c.report()

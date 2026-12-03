@@ -137,6 +137,19 @@
       ],
       "scope": "Independent critical implementation-only review and verified owner corrections; no newsource original, source-status upgrade, accepted absence or whole-chemistry certification.",
       "verification": "Owner reports focused suite/page/chemistry/sourceguard/schema/pairing passes after corrections; final parent focused/full-site validation follows."
+    },
+    {
+      "round": "2026-12-03-snmc-seq2-regional-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Luo 2018 published JATS Results/Fig 1a and Methods snmC-seq2 library preparation; MOESM1 SupplementaryMethods AD002_H and Supplementary Table 2 primer pair 1; directly cited Luo 2017 Science supplement, snmC-seq library preparation and supplementary multiplexing text, https://papers.cnl.salk.edu/PDFs/Single-cell%20methylomes%20identify%20neuronal%20subtypes%20and%20regulatory%20elements%20in%20mammalian%20cortex%202017-4505.pdf. Bundle oligo scraper rerun.",
+      "findings": "The same 33096 module installs the distinct 3′ stub after synthetic tailing in the defining source. P5 has an 18-base site on a successful first copy of the RP-H region. The inferred first copy and later P5 regional landing are linked within the indexing reaction; no P7 landing coordinate assigned.",
+      "deferred": [
+        "Original Swift 33096 component specification and native P7 first-copy footprint; no public reads sampled."
+      ],
+      "scope": "One regional PCR repair, no predecessor sequences or run layout inherited.",
+      "verification": "Local source suite 5 checks, scoped chemistry/direct assertions, page/note generation, zero pairing issues, source-review schema and whitespace."
     }
   ]
 }

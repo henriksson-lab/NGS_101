@@ -5,10 +5,15 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "doi:10.1038/s41587-021-01031-1; Nature Biotechnology article",
-      "availability": "unavailable",
+      "locator": "https://arts.units.it/bitstream/11368/3007419/2/s41587-021-01031-1.pdf#page=11",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Full journal text unavailable in MANIFEST.tsv; the bundle contains supplementary files but no full article text.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-03",
+        "locations": "Institutional copy of the published paper, Methods, scATAC-seq and scGET-seq plus Transposon assembly, PDF page 11.",
+        "finding": "Names Chromium ATAC v1 CG000168 Rev C, with local replacement of the transposition enzyme by sequential Tn5 and TnH. States the custom Read 1 order and 2 × 50 bp NovaSeq sequencing."
+      },
       "pass_2": null
     },
     {
@@ -73,10 +78,15 @@
     {
       "id": "tenx_kit",
       "role": "vendor",
-      "locator": "10x Genomics kit and bead/primer source implicated by protocol",
-      "availability": "unavailable",
+      "locator": "CG000168_ChromiumSingleCell_ATAC_ReagentKits_UserGuide_RevC.pdf, versioned 10x original",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact kit guide/revision not identified from accessible original Methods.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-03",
+        "locations": "Original Appendix p. 49, step 2.5 and step 4.1 diagrams and oligo rows.",
+        "finding": "Printed PN-2000132 gel-bead oligo, P5/S5 linear product, PN-2000128 partial P5 and PN-3000262 indexed reverse primer family establish both SI-PCR sites and the completed endpoints."
+      },
       "pass_2": null
     }
   ],
@@ -98,11 +108,11 @@
   "missing_claims": [
     {
       "claim": "Complete 10x gel-bead and SI-PCR oligos are proprietary/unavailable",
-      "disposition": "blocked",
-      "evidence": "Published assay Tn5 members occur in Table 10, while defining Methods and 10x guide remain unexamined here."
+      "disposition": "resolved",
+      "evidence": "The defining Methods identify Chromium ATAC v1 CG000168 Rev C. Its original appendix p. 49 prints the gel-bead oligo and both SI-PCR primer patterns."
     }
   ],
-  "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
+  "conclusion": "The defining Methods and cited v1 guide resolve gel-bead and SI-PCR geometry. The dedicated barcode sequencing-primer order, exact experiment-specific index-member assignments and general linked-source review remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first",
@@ -115,6 +125,21 @@
         "Defining full article methods; vendor gel-bead/SI-PCR originals and full sequencing configuration; ME reverse-strand assignment"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Nature Biotechnology paper Methods at the University of Trieste institutional repository, p. 11; Supplementary Table 10 MOESM10 representative adapter rows; delegated original CG000168 Rev C Appendix p. 49 gel-bead and PCR figures and printed oligos.",
+      "oligo_scraper": "Ran the repository oligo scraper after fetching the exact vendor document; verified all evidence against original text and the rendered vendor page.",
+      "findings": "Exact site geometry replaces both legacy and native SI-PCR fallbacks. The model displays the actual linear first strand and locates the indexed reverse primer on Read 2N and Primer B on the copied P5 complement. The custom paper Read 1 oligo is verified across S5 and the connector. Later detailed-protocol v1.1 chemistry is a separate implementation.",
+      "deferred": [
+        "Exact dedicated cell-barcode sequencing-primer oligo and experiment-specific index assignments",
+        "Assembly delegates cited for the transposome and the complete two-reader audit"
+      ],
+      "scope": "Bounded source and model follow-up for v1 SI-PCR. The previously blocked gel-bead/SI-PCR oligo claim is resolved without an absence acceptance or closed protocol audit.",
+      "verification": "Protocol and source checks, page build, pairing lint and source-review schema passed."
     }
   ]
 }

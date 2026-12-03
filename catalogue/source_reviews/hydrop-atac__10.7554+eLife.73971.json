@@ -130,6 +130,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-hydrop-atac-index-first-copy",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "eLife published v5 JATS Methods HyDrop-ATAC line 346; original published oligo workbook Protocol_primers rows HYi7_1/HYi5_1; paper-linked protocols.io.bxsbpnan v1.0 PCR 2 mix and program sections. Bundle oligo scraper rerun.",
+      "findings": "The 21-base HYi5 3′ suffix can extend directly on the single-stranded bead-primed linear product and installs the P5/i5 sequence while copying the bead-side backbone. The copied strand has the 27-base HYi7 footprint. Exact paired geometry now follows explicit HYi5 extension within the same bulk PCR.",
+      "scope": "Representative source s5/s7 class only; no assay redesign, public read analysis, or quantitative library-class assignment.",
+      "verification": "Six source tests, five direct graph and chemistry checks, notes/page build, pairing lint and source-review schema check.",
+      "deferred": [
+        "Recovery and efficiency of other fragment classes were outside this local geometry review."
+      ]
     }
   ]
 }

@@ -1,4 +1,4 @@
-"""Published CoTECH Table1 component-owned native boundaries; Methods order unverified."""
+"""Published CoTECH source components and ordered first-well labelling."""
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan
@@ -6,9 +6,9 @@ from pcr import PCRGeometry
 import seqprimers as sp
 TITLE='CoTECH — source component-qualified joint chromatin/RNA libraries'
 NOTES='01_cotech.html'
-SOURCE='<a href="https://doi.org/10.1038/s41592-021-01129-z">Xiong et al., Nature Methods2021</a>; published SupplementaryTable1 and SupplementaryNotes. Published defining Methods were not inspected in this capped pass.'
-SUMMARY='Published Table1 establishes barcoded pA–Tn5 transfer strands, barcoded oligo(dT), TSO and DNA/RNA library-primer families. Native execution order, shared preamplification and physical branch recovery remain bounded pending the published Methods.'
-CAVEAT='INFERRED molecular relationships — this graph is a bounded source-component reconstruction, not a verified execution order. The former preprint-derived pool/redistribute/preamp order is historical and is not active published authority. Verified printed oligos are distinct from unassigned enzyme conditions, loading assignments and first-cycle products. Conditional DNA/RNA branch input classes retain both modalities; their physical allocation is unassigned and primer selectivity does not physically purify modalities. No source absence or validated complete protocol is asserted.'
+SOURCE='<a href="https://doi.org/10.1038/s41592-021-01129-z">Xiong et al., Nature Methods2021</a>; published Supplementary Table 1 and Extended Data Fig. 1; <a href="https://doi.org/10.21203/rs.3.pex-1300/v1">Luo et al. CoTECH protocol v1</a>.'
+SUMMARY='Published Table1 establishes barcoded pA–Tn5 transfer strands, barcoded oligo(dT), TSO and DNA/RNA library-primer families. The authors’ protocol orders targeted tagmentation before reverse transcription. Shared preamplification details and physical branch recovery remain bounded.'
+CAVEAT='INFERRED molecular relationships — the authors’ CoTECH v1 procedure orders targeted tagmentation before reverse transcription. The full shared processing and branch recovery remain bounded. Verified printed oligos are distinct from unassigned enzyme conditions, loading assignments and first-cycle products. Conditional DNA/RNA branch input classes retain both modalities; their physical allocation is unassigned and primer selectivity does not physically purify modalities. No source absence or validated complete protocol is asserted.'
 RTBC=feature('cotech_round1_rt','cell_barcode','whitelist',whitelist='published96RTbarcodes')
 T5BC=feature('cotech_round1_t5','cell_barcode','whitelist',whitelist='publishedPA-T5family')
 T7BC=feature('cotech_round1_t7','cell_barcode','whitelist',whitelist='publishedPA-T7family')
@@ -41,7 +41,11 @@ def mixed_state(stage='initial',indexed=False):
   sc.strand('DNA',[role('chromatin DNA population')],label='DNA within cell container');sc.strand('RNA',[role('independent poly(A) RNA population; physicalU')],label='RNA within same cell container');return sc
  for key,seq,t5 in (('T5native',T5,True),('T7native',T7,False)):
   sc.strand(key,[*transfer_parts(seq,t5),role('native tagged chromatin strand; gap/other end not reconstructed')]+([role('library-primer index context',molecular_feature=WELL)] if indexed else []),label='INFERRED source-component chromatin reference; '+stage)
- sc.strand('cDNA',[*rt_parts(),role('RNA-complement cDNA; native extent unassigned'),Segment('TSO-complement reference',revcomp(TSO))]+([role('library-primer index context',molecular_feature=WELL)] if indexed else []),label='INFERRED actual ss-cDNA component relationship; native switch/first-cycle scope unverified')
+ if stage == 'after targeted tagmentation':
+  sc.strand('RNA',[role('native poly(A) RNA still available for copying')],
+            label='RNA template in the first-well mixture')
+  return sc
+ sc.strand('cDNA',[*rt_parts(),role('RNA-complement cDNA; native extent unassigned'),Segment('TSO-complement reference',revcomp(TSO))]+([role('library-primer index context',molecular_feature=WELL)] if indexed else []),label='INFERRED actual ss-cDNA component relationship; complete template-switch and first-cycle geometry unresolved')
  sc.strand('residual originals',[role('possible original RNA/DNA/nonproductive/background molecules; component recovery unassigned')],label='independent possible original population')
  return sc
 
@@ -62,9 +66,22 @@ def protocol_graph():
  t5=g.input('t5','published T5-1 transfer/common pair',M.ADAPTER,state=adapter_scene(T5));t7=g.input('t7','published T7-1 transfer/common pair',M.ADAPTER,state=adapter_scene(T7,False))
  rt=g.input('rt_primer','published RTbarcode01, D8 UMI and printed T tract',M.OLIGO,state=Scene());rt.state.strand('RTprimer',rt_parts())
  tso=g.input('tso','published TSO withrGrG+G physical tail',M.OLIGO,state=Scene());tso.state.strand('TSO',[Segment('TSO DNA prefix',TSO[:-3]),Segment('physical TSO terminal GGG',TSO[-3:],note='source rGrG+G; two RNA G and terminal modified +G')])
- native=g.input('firstwell_conditions','native Tn5/RT enzyme choices, temporalorder and conditions unassigned',M.CONDITION)
- first=g.product('firstwell','INFERRED firstwell DNA/ss-cDNA component reference',M.MOLECULAR,state=mixed_state('firstwell sourcecomponent reference'),inferred=True)
- g.react('native_firstwell','INFERRED — native dual labelling boundary; execution order unverified',K.MAGIC,((cells,I.TEMPLATE),(t5,I.STRUCTURAL),(t7,I.STRUCTURAL),(rt,I.STRUCTURAL),(tso,I.STRUCTURAL),(native,I.CONDITION)),(first,),reason='Published Table1 verifies components but defining Methods/reaction order not inspected. No supersededpreprint recipe or enzymes/settings are promoted as published facts.')
+ tagging = g.input("firstwell_pa_tn5", "Barcoded pA–Tn5 for targeted chromatin labelling",
+                   M.CATALYST)
+ tagged = g.product("firstwell_tagged", "Targeted Tn5-labelled chromatin and native RNA",
+                    M.MOLECULAR, state=mixed_state("after targeted tagmentation"), inferred=True)
+ g.react("firstwell_tag", "Targeted chromatin tagmentation in the first well",
+         K.TAGMENTATION,
+         ((cells,I.TEMPLATE),(t5,I.STRUCTURAL),(t7,I.STRUCTURAL),(tagging,I.CATALYST)),
+         (tagged,), source=SOURCE)
+ rt_enzyme = g.input("firstwell_rt_enzyme", "Reverse transcriptase for modified Smart-seq2",
+                     M.CATALYST)
+ first = g.product("firstwell", "Chromatin and first-strand cDNA in the same well",
+                   M.MOLECULAR, state=mixed_state("after reverse transcription"), inferred=True)
+ g.react("firstwell_rt", "INFERRED cDNA ends — reverse-transcribe the first-well RNA",
+         K.REVERSE_TRANSCRIPTION,
+         ((tagged,I.TEMPLATE),(rt,I.STRUCTURAL),(tso,I.STRUCTURAL),(rt_enzyme,I.CATALYST)),
+         (first,), source=SOURCE)
  shared=g.input('native_shared_processing','published pooling/redistribution/commonpreamp and recovery specification unread',M.CONDITION)
  prepared=g.product('native_prepared','INFERRED native mixed precursor before branch-specific finishing',M.MOLECULAR,state=mixed_state('native processing boundary'),inferred=True)
  g.react('native_common_boundary','INFERRED — native common processing/recovery boundary',K.MAGIC,((first,I.TEMPLATE),(shared,I.CONDITION)),(prepared,),reason='Published common processing order and actual primer/reagent assignments are unverified; sourcepositive IS/P2/connector components do not establish their execution sequence.')
@@ -79,5 +96,5 @@ def protocol_graph():
   amp=g.product(key+'_library',lib.name,M.LIBRARY,state=mixed_state('native amplified/cocarried classes',True),inferred=True)
   g.react(key+'_pcr','INFERRED — native '+key+' library amplification relation',K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(pre.state,reason='Incoming native mixed precursor is explicit and source-bounded; completed library is not substituted as PCR template. Exact sourceprimer assignment/native first-cycle geometry not established.'))
   g.sequence(amp,SequencingPlan(library=lib,acquisition='unspecified',limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_conditions','native_firstwell','native_shared_processing','native_common_boundary','aliquot_condition','branch_inputs','dna_native_conditions','dna_native_finish','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_native_conditions','rna_native_finish','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
+ g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_pa_tn5','firstwell_tag','firstwell_rt_enzyme','firstwell_rt','native_shared_processing','native_common_boundary','aliquot_condition','branch_inputs','dna_native_conditions','dna_native_finish','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_native_conditions','rna_native_finish','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
  return g.require_publishable()

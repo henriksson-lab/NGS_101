@@ -7,7 +7,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import reported_adapter_end
 from endprep import dA_tailed_scene,repair_and_dA_tail
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 
 UMI_FEATURE = feature("umi", "umi", "random")
@@ -95,17 +95,18 @@ def rt_scene(insert_nt: int = 28) -> Scene:
     return sc
 
 
-def amplified_cdna(insert_nt: int = 28) -> Construct:
-    """TSO-P amplicon; upstream acrydite/T7 prefix is excluded by the priming site."""
-    bead = bead_oligo()
-    keep = list(bead)[2:]
+def switched_first_strand(insert_nt: int = 28) -> Construct:
     return Construct([
-        *keep,
-        seg("cDNA", "X" * insert_nt, placeholder=True),
-        seg("template-switch junction", "CCC"),
+        *first_strand(insert_nt),
         seg("copied TSO suffix", revcomp("GAAT")),
-        seg("opposite SMART handle", revcomp(rt.SMART_HANDLE), "tso"),
-    ], name="HyDrop-RNA amplified cDNA")
+        seg("opposite SMART handle", revcomp(TSO_P), "tso"),
+    ], name="HyDrop-RNA switched single-strand cDNA")
+
+
+def amplified_cdna(insert_nt: int = 28) -> Construct:
+    """The paired TSO-P boundaries exclude the upstream T7 prefix."""
+    return switched_first_strand(insert_nt).slice(
+        "SMART handle", "opposite SMART handle", name="HyDrop-RNA amplified cDNA")
 
 
 def final_library(insert_nt: int = 28) -> Construct:
@@ -196,30 +197,48 @@ def protocol_graph() -> ProtocolGraph:
                  (reverse_transcriptase,InputRole.CATALYST)),(first,))
     tso=graph.input("tso","template-switching oligo",MaterialKind.OLIGO,
                     state=tuple(tso_oligo()))
-    switched=graph.product("switched_cdna","template-switched HyDrop cDNA",
-                           MaterialKind.MOLECULAR,state=amplified_cdna())
+    switched_reference = switched_first_strand()
+    switched=graph.product("switched_cdna","template-switched HyDrop single-strand cDNA",
+                           MaterialKind.MOLECULAR,state=switched_reference)
     graph.react("template_switch","Install the distal SMART handle",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
                  (reverse_transcriptase,InputRole.CATALYST)),(switched,))
     exonuclease=graph.input("exonuclease","Exonuclease I",MaterialKind.CATALYST)
     cleaned=graph.product("cleaned_cdna","template-switched cDNA after primer cleanup",
-                          MaterialKind.MOLECULAR,state=amplified_cdna())
+                          MaterialKind.MOLECULAR,state=switched_reference)
     oligo_waste=graph.product("oligo_waste","digested unused bead primers",MaterialKind.MOLECULAR)
     graph.react("cleanup","Digest unused bead primers",StepKind.DIGESTION,
                 ((switched,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),
                 (cleaned,oligo_waste))
     graph.mark_terminal(Terminal(oligo_waste.id,Disposition.UNRESOLVED,"Exonuclease digestion creates fragments; subsequent physical recovery is not separately represented."))
-    tso_p=graph.input("tso_p","TSO-P cDNA-PCR primer",MaterialKind.OLIGO)
+    tso_primer = Construct([seg("TSO-P", TSO_P, "tso")], name="TSO-P")
+    tso_p=graph.input("tso_p","TSO-P cDNA-PCR primer",MaterialKind.OLIGO,state=tso_primer)
     preamp_pol=graph.input("preamp_polymerase","cDNA PCR polymerase",MaterialKind.CATALYST)
+    opening = PrimerExtension(
+        switched_reference, tso_primer, len(TSO_P),
+        "The printed TSO-P primes at the copied distal SMART site on single-stranded cDNA. "
+        "The original capture strand still carries its upstream T7 prefix.")
+    copied_reference = opening.product("first TSO-P extension")
+    paired_scene = Scene()
+    paired_scene.strand("switched first strand", list(switched_reference),
+                        label="switched cDNA with its capture-primer prefix")
+    paired_scene.anneal("TSO-P copy", list(copied_reference), to="switched first strand",
+                        pair=("TSO-P", "opposite SMART handle"), label="first TSO-P copy")
+    paired = graph.product("paired_cdna","paired cDNA after first TSO-P extension",
+                           MaterialKind.MOLECULAR,state=paired_scene,chemical_state=copied_reference)
+    graph.react("preamp_first_copy","Extend TSO-P on the switched single strand within the cDNA PCR",
+                StepKind.EXTENSION,
+                ((cleaned,InputRole.TEMPLATE),(tso_p,InputRole.STRUCTURAL),
+                 (preamp_pol,InputRole.CATALYST)),(paired,),geometry=opening)
     amplified=graph.product("amplified_cdna",amplified_cdna().name,MaterialKind.MOLECULAR,
                             state=amplified_cdna())
-    graph.react("preamp","Amplify SMART-handle-flanked cDNA with TSO-P: 13 cycles",StepKind.PCR,
-                ((cleaned,InputRole.TEMPLATE),(tso_p,InputRole.STRUCTURAL),
+    graph.react("preamp","Amplify between SMART handles within the 13-cycle TSO-P program",StepKind.PCR,
+                ((paired,InputRole.TEMPLATE),(tso_p,InputRole.STRUCTURAL),
                  (preamp_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.symmetric(
-                    amplified_cdna(),PCRPrimer("TSO-P",TSO_P),
-                    statement="Supplementary file 3 prints TSO-P and the copied SMART handles bound at both cDNA ends."))
+                    switched_reference,PCRPrimer("TSO-P",TSO_P,len(TSO_P)),
+                    statement="The same primer binds the distal copied SMART site and the complement of the bead-derived SMART handle after the first extension. The paired sites exclude the upstream T7 prefix from the bounded amplicon."))
     fragmentase=graph.input("fragmentase","library fragmentation enzyme mix",
                             MaterialKind.CATALYST)
     fragments=graph.product("fragments","fragmented HyDrop cDNA",MaterialKind.MOLECULAR)
@@ -276,7 +295,7 @@ def protocol_graph() -> ProtocolGraph:
         "bead_precursor","barcode_plates","bead_polymerase","bead_synthesis","cells",
         "droplet_device","partition","dtt","release_bead","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease","cleanup","tso_p",
-        "preamp_polymerase","preamp","fragmentase","fragment","endprep_mix","end_prepare",
+        "preamp_polymerase","preamp_first_copy","preamp","fragmentase","fragment","endprep_mix","end_prepare",
         "nebnext_hairpin","ligase","adapter_ligation","user_enzyme","user_digest","hyi5",
         "hyi7","library_polymerase","library_pcr","library"),source)
     return graph.require_publishable()

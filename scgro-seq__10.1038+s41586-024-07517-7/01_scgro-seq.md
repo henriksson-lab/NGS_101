@@ -39,3 +39,9 @@ Local graph replaces genericclicked_nascent_rna/Illumina branch. Selecteddesign3
 Deferred scope: FullnativeRTprimer/TSO/indexprimer orderingstrands, triazole firstcycle/nativeendpoint geometry remain unassignedwithininspected scope. Design1/86nthairpindesign2 arealternativeexperiments; no selfpriming/hairpin defaults inheritedinto design3. ActualCas9cutcoordinates/partition andfinalPCRMethods two-step terminology versusTable9sixcycleprogram remain qualified.
 
 Verification: 1 modifiedoriginaladapter test;13steps/15unresolved0contradictory. Allfourpages build; sourceguard17checked/0failed/9unassigned; pairing0; review schema checked. No sourceabsence/status upgrade follows.
+
+## Pre-amplification strand follow-up
+
+The original graphic in Supplementary Fig. 3b (MOESM1 PDF, page 13) shows both internal PCR products in the sense orientation. The visible TSO-derived footprint is `CGGAGATGTGTATAAGAGACAG`, followed by the junction `GGG`. The desired branch contains a nascent-RNA-derived insert before `TACAGG`; the empty branch joins `GGG` directly to `TACAGG`. Both continue through the UMI, cell barcode and adaptor arm. The model draws the reverse-complement window on each single-stranded cDNA input and both strands on each pre-amplified product. [Published article and supplementary information](https://doi.org/10.1038/s41586-024-07517-7)
+
+The ends of both drawn products continue beyond the figure's window. The reviewed Methods, Supplementary Tables 7–9 and Fig. 3b establish the interior, the reagent class and the thermal programs. Both native primer 3′ landing spans and the complete ordered RT, template-switch and PCR oligos remain open. The reported FASTQ trim motifs provide an independent orientation check for the windows.

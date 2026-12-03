@@ -43,3 +43,9 @@ Native joint graph replaces generic two-library finishing. Genomic DNA remains o
 Remaining scope: Defining Science main and supplement not inspected this capped pass; author protocol supplies active chemistry scope. Native TruePrep loaded adapter strands, exact RNA-P7 junction/full first-cycle geometry, selected UD members/widths and index acquisition remain unassigned. TruePrep Version6.2 manual title/scope only; historical detailed shell is not promoted as new evidence.
 
 Verification: 2 source transcription checks;14graphsteps;18unresolved/0contradictory; page/pairing/schema pass. No missing-information acceptance follows from this pass.
+
+## RNA-P7 enrichment follow-up
+
+Bio-protocol Materials item 43 and Procedure H9–H14 specify the oligos and the two library PCR stages. GSM6998595 repeats RNA-P7 and identifies the GAT5-RT motif `GGTTGAGGTAGTATTGCGCAATG`. It is the shared 23-base 3′ end of the RNA-P7 order and the fixed portion of GAT5-RT. The schematic uses its reverse complement on a representative transcript-derived template and draws extension toward the UMI and transcript. It retains the original mixed-stage input and marks the selected RNA-P7 product as inferred. [Author protocol](https://doi.org/10.21769/BioProtoc.4886) · [Study sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6998595)
+
+The opposite i5 landing and complete amplicon remain open. The TruePrep V6.2 manual documents the kit’s finished library structure. Its printed i7-side arm corroborates the function of the RNA-P7 tail at the regional level. The exact loaded adapters and individual paired index members still need independent source evidence.

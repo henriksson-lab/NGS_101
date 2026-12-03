@@ -26,4 +26,12 @@ if have(c, protocol, label="HiRES Bio-protocol primer transcription"):
         printed[name] = re.sub(r"\s+", "", seq)
     c("GAT5-RT matches Bio-protocol item 43", P.GAT5_RT, printed.get("GAT5-RT"))
     c("GAT5-7N matches Bio-protocol item 43", P.GAT5_7N, printed.get("GAT5-7N"))
+    c("RNA-P7 matches Bio-protocol item 43", P.RNA_P7, printed.get("RNA-P7"))
+geo = Source(protocol.path.with_name("GEO_GSM6998595_self_brief.txt"),
+             "Study sample GSM6998595, extract protocol and data processing")
+if have(c, geo, label="HiRES study-specific RNA-P7 source corroboration"):
+    text = geo.path.read_text(encoding="utf-8")
+    c("Study sample RNA-P7 matches the published order", P.RNA_P7 in text, True)
+    motif = re.search(r"specific sequence\s+\(([ACGT]+)\) within the GAT5-RT primer", text)
+    c("Modelled site matches the study's stated GAT5-RT motif", motif[1] if motif else None, P.RNA_P7_SITE)
 c.report()

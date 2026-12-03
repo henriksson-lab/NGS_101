@@ -129,6 +129,21 @@
       ],
       "scope": "Source-specific graph/ownership migration; bounded original-reading scope only, no full reaction validation or accepted missing-information claim. Historical independent passes retained.",
       "verification": "Native suite passes (1 explicit original-source checks), page builds, source guard1 checked0 failed, pairing0; chemistry0 established/0 conditional/12 unresolved/0 contradictory. Source-review schema and note build checked."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Rouskin Nature12894 original PMC3966492 Figure 1a on PDF p. 12 and JATS Library Generation lines 53–56. Directly delegated Ingolia Nature Protocols 2012 original PMC3535016 Reagents lines 188–208 and Circularization steps 45–46.",
+      "oligo_scraper": "Ran the repository scraper on each original's cached bundle and verified the linker and precursor primer chemistry positions against the cited passages.",
+      "findings": "Rouskin Figure 1a and Methods establish now-modeled direct closure of the selected first-strand ssDNA with CircLigase. The cited Ingolia original supports 3′ hydroxyl to 5′ phosphate closure but does not establish exact DMS-seq oligo orders. Figure 1a prints gel selections of 60–70 bp and 25–45 bp. Methods instead specifies 60–80 nt and 25–50 nt above the primer; the schematic identifies both and uses the detailed Methods ranges.",
+      "deferred": [
+        "Exact Rouskin RT primer order and both native PCR primer landing spans",
+        "Study-specific sequencing and indexing acquisition"
+      ],
+      "scope": "Bounded follow-up of circle closure and its downstream physical substrate. Historical two-reader records and existing blocked missing-claim disposition retained.",
+      "verification": "Two slug checks, page build, pairing lint, one source-oligo check, 59 common assembly checks and source-review schema passed."
     }
   ]
 }

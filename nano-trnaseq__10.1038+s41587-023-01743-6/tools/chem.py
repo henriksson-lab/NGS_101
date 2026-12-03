@@ -5,7 +5,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Scene, Segment, revcomp, MolecularState, Workflow, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, revcomp, MolecularState, Workflow, workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -116,6 +116,48 @@ def rta_core_scene():
     return sc
 
 
+def native_rta_contact(*, copied=False):
+    """Show the nick-adjacent RTA register for one productive padded tRNA."""
+    rta = rta_scene()
+    rta_a = rta.strands["RTA A"].segs
+    rta_b = rta.strands["RTA B"].segs
+    paired_length = len(rta_b[-1].top)
+    padding = bases("rna3")
+    sugar_boundary = sugar_count("rna3", "RNA")
+    pairing_start = len(padding) - paired_length
+    upstream = [
+        Segment("5′ RNA padding", bases("rna5"), inferred=True,
+                note="Terminal N is a binding discriminator"),
+        role("native mature tRNA with NCCA end", inferred=True),
+        Segment("RNA3 upstream padding", padding[:pairing_start], inferred=True,
+                note="RNA sugar"),
+    ]
+    tail = [
+        Segment("paired RNA adenosines", padding[pairing_start:sugar_boundary],
+                inferred=True, note="RNA sugar"),
+        Segment("paired terminal DNA adenosines", padding[sugar_boundary:],
+                inferred=True, note="DNA sugar"),
+    ]
+    sc = Scene()
+    sc.strand("padded RNA", [*upstream, *tail, *rta_a],
+              label="inferred covalent continuation from padded tRNA into RTA A")
+    complement = complement_segments(upstream) if copied else []
+    sc.anneal("RTA B", [*rta_b, *complement], to="padded RNA",
+              pair=("RTA B core", "RTA A core"),
+              unpaired=("RTA B 5 arm", *(part.name for part in complement if part.is_role_token())),
+              label="RTA B with illustrative complete protective cDNA" if copied else
+                    "RTA B 3′ end positioned to prime RT")
+    sc.junction("padded RNA", tail[-1].name, rta_a[0].name, "inferred nick seal")
+    if copied:
+        sc.junction("RTA B", "RTA B T tail", complement[0].name,
+                    "inferred start of protective copy")
+        sc.note("RTA B", "A full-length path is illustrative. Actual cDNA can truncate, "
+                         "particularly at modified bases.")
+    else:
+        sc.arrow("RTA B", "Extend toward the tRNA 5′ end")
+    return sc
+
+
 def protocol_graph():
     g = ProtocolGraph('Nano-tRNAseq selected commercial total yeast tRNA branch',
                       authority=AUTHORITY, representation='published_instance')
@@ -126,9 +168,9 @@ def protocol_graph():
         return g.input(key, label, kind), role
 
     def op(key, label, ports=(), product='Source mixture; occupied molecules, yields and off-products unassembled',
-           kind=S.MAGIC, **kw):
+           kind=S.MAGIC, state=None, **kw):
         nonlocal x
-        y = g.product(key + '_product', product, K.MOLECULAR)
+        y = g.product(key + '_product', product, K.MOLECULAR, state=state)
         if kind == S.MAGIC:
             kw.setdefault('reason', 'Positive source operation; whole molecules and joining/product geometry unassembled.')
         if kind == S.GENERIC:
@@ -136,9 +178,9 @@ def protocol_graph():
         g.react(key, label, kind, ((x, R.TEMPLATE),) + tuple(ports), (y,), **kw)
         x = y
 
-    def clean(key, label):
+    def clean(key, label, *, recovered_state=None):
         nonlocal x
-        kept = g.product(key + '_kept', 'Actual retained production fraction', K.MOLECULAR)
+        kept = g.product(key + '_kept', 'Actual retained production fraction', K.MOLECULAR, state=recovered_state)
         waste = g.product(key + '_waste', 'Actual discarded workup/wash fractions', K.WASTE)
         g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), inp(key + '_conditions', label)), (kept, waste))
         g.discard(waste, 'Source physical workup; no perfect specificity or yield claimed')
@@ -196,23 +238,26 @@ def protocol_graph():
     g.react('rta_allocation', 'ActualRNA:RTA1:2 contribution; unused prepared stock separate', S.SPLIT,
             ((rta, R.TEMPLATE),), (ru, rr))
     g.mark_terminal(Terminal(rr.id, Disposition.UNRESOLVED, 'Unused RTA stock; amount/fate unassigned'))
-    op('rta_ligate', 'Source15ul/1xQuickbuffer/1.5ulT4DNA ligase/.5ulRNasin;RT30min',
+    op('rta_ligate', 'INFERRED nick seal — ligate RTA in 15 µl (room temperature 30 min)',
        ((ru, R.STRUCTURAL), inp('rta_ligase', 'Actual fresh1.5ulT4DNA ligase M0202M', K.CATALYST, R.CATALYST),
         inp('rta_buffer', 'Actual1x QuickLigation buffer'),
         inp('rta_ligation_rnasin','Actual fresh0.5ul RNasin protein contribution to RTA ligation',K.MOLECULAR,R.STRUCTURAL)),
-       product='RTA joined to padded nativeRNA plus copresent/unjoined species; full RNA/polyA/RTA register unassembled',
+       product='RTA joined to padded native RNA plus copresent/unjoined species',
+       kind=S.LIGATION, state=native_rta_contact(),
        geometry=AdapterLigationGeometry.known('splinted', rta_scene(),
-                  statement='Source RTA A/B whole duplex/5P donor known. PolyA13 versus T10 binding register and complete recipient/product unassembled.'))
+                  statement='The source RTA A/B 5′ phosphate and 10-base T arm permit the nick-adjacent register at the 3′ padding tail. Fig. 1b shows ligation followed by protective RT.'))
     master = g.input('rt_master', 'ONE actual25ulMaxima master:13water+2dNTP+8buffer+2enzyme', K.MOLECULAR)
     enzyme = g.product('rt_enzyme', 'Actual2ulMaximaHMinus from same25ulmaster', K.CATALYST)
     nts = g.product('rt_nts', 'Actual2ul10mMdNTP from same25ulmaster', K.MOLECULAR)
     conditions = g.product('rt_conditions', 'Actual13ulwater/8ul5xMaximabuffer from same25ulmaster', K.CONDITION)
     g.react('rt_components', 'Component inventory of one actual prepared RTmaster; no fresh duplicate additions', S.GENERIC,
             ((master, R.TEMPLATE),), (enzyme, nts, conditions), changes_molecule=False)
-    op('protective_rt', 'Add entire25ulmaster DIRECTLY to15ulRTAreaction;60C1h/85C5min/4C',
+    op('protective_rt', 'INFERRED productive copy — add entire25ulmaster DIRECTLY to15ulRTAreaction;60C1h/85C5min/4C',
        ((enzyme, R.CATALYST), (nts, R.STRUCTURAL), (conditions, R.CONDITION)),
-       product='NativeRNA with protective cDNA/RT-truncated/uncopied/off-product classes; RNA remains sequencing substrate')
-    clean('rt_cleanup', 'Source2xRNACleanXP as prior ligation cleanup; elution unassigned')
+       product='Native RNA with protective cDNA/RT-truncated/uncopied/off-product classes',
+       kind=S.REVERSE_TRANSCRIPTION, state=native_rta_contact(copied=True))
+    clean('rt_cleanup', 'Source2xRNACleanXP as prior ligation cleanup; elution unassigned',
+          recovered_state=x.state)
     rmx = g.input('rmx', 'Actual6ul historicalRNA002 RMX motor-adapter oligo class; whole strands/mods unassembled', K.ADAPTER)
     op('rmx_ligate', 'Source40ul/1xQuickbuffer/3ulT4DNA ligase/6ulRMX;RT30min',
        ((rmx, R.STRUCTURAL), inp('rmx_ligase', 'Actual fresh3ulT4DNA ligase M0202M; distinct post-cleanup addition', K.CATALYST, R.CATALYST),
@@ -274,7 +319,7 @@ SOURCE_TARGETS=(
   ('trna','deacylation_buffer','deacylate','deacylation_cleanup_conditions','deacylation_cleanup','deacylation_qc')),
  ('Publishedmain206/Fig1b and actualTableS25B4/B6: source5RNA/3RNA-DNApadding, anneal/allocation/Rnl2/cleanup/Qubit/200nginput. Whole occupied tRNA products unassembled.',
   ('rna5','rna3','padding_anneal_rnasin','padding_ligation_rnasin','padding_conditions','padding_anneal','padding_allocation','rnl2','rnl2_conditions','padding_ligate','padding_cleanup_conditions','padding_cleanup','padded_qc','padded_input')),
- ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Knownoligostocks retained, whole recipient/polyAregister unknown.',
+ ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Exact source oligos provide an inferred nick-adjacent poly(A)/T register and RTA B priming path.',
   ('rta_a','rta_b','rta_ligation_rnasin','rta_conditions','rta_anneal','rta_allocation','rta_ligase','rta_buffer','rta_ligate','rt_master','rt_components','protective_rt','rt_cleanup_conditions','rt_cleanup')),
  ('Samepublishedmain206: historicalRNA002 RMX/actual fresh3ulligase/cleanup20ulELB/water+RRB/loading. RMXwholebody/mods and readlanding unassembled; not a newer kitrecipe.',
   ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup','loading_supplies','loading_mix','loading_allocation','load')),
@@ -307,13 +352,14 @@ def tRNA_class(kind):
         seq=''.join(base.replace('U','T')for block,base in residues(RAW['rna3'])if block==sugar)
         parts.append(Segment('source RNA3 '+sugar+' block',seq,inferred=True,note=sugar+' sugar; from complete modified source ordering'))
     sc.strand('rna',parts,label='INFERRED padded tRNA')
-    if kind in {'rta','rt','motor'}:
-        sc.note('rna','RTA is ligated at the 3′ poly(A)-containing padding end. The complete Y duplex is shown separately; exact poly(A)/T-tail register and full joined complex remain unassembled.')
-    if kind in {'rt','motor'}:
-        sc.strand('cdna',[role('protective cDNA companion; extent and RT truncation unassembled',inferred=True)],
-                  label='INFERRED protective cDNA')
-    if kind=='motor':
-        sc.note('rna','Historical RNA002 RMX/motor is attached after RT cleanup. Whole RMX strands and motor occupancy remain unresolved; native RNA is the nanopore read substrate.')
+    if kind == "rta":
+        return native_rta_contact().rows()
+    if kind in {"rt", "motor"}:
+        joined = native_rta_contact(copied=True)
+        if kind == "motor":
+            joined.note("padded RNA", "Historical RMX/motor attaches after cleanup. Whole RMX "
+                                       "strands and the ligation bond remain unassigned.")
+        return joined.rows()
     return sc.rows()
 
 
@@ -332,7 +378,7 @@ def molecular_walkthroughs():
     sample.react('4 · Clean up padded RNA, quantify and select 200 ng',tRNA_class('padded'),
         note='2× RNAClean XP, 15 min at room temperature, fresh 70% ethanol wash and water elution for 10 min. RNA-HS Qubit consumes an analytical aliquot. Only 200 ng of padded tRNA enters the next reaction; unused sample and adapter stocks are not implicitly consumed.')
     sample.react('5 · INFERRED — ligate preannealed RTA to the padding tail',tRNA_class('rta'),
-        note='Approximately 4.3 pmol / 200 ng padded tRNA plus 8.6 pmol RTA (RNA:RTA 1:2). In 15 µl: 1× Quick Ligation buffer, fresh 1.5 µl T4 DNA ligase and 0.5 µl RNasin; room temperature 30 min. The source 3′ padding poly(A) segment supports RTA annealing. Complete poly(A)/T register and whole ligated Y complex remain unassembled.')
+        note='Approximately 4.3 pmol / 200 ng padded tRNA plus 8.6 pmol RTA (RNA:RTA 1:2). In 15 µl: 1× Quick Ligation buffer, fresh 1.5 µl T4 DNA ligase and 0.5 µl RNasin; room temperature 30 min. The source 3′ padding poly(A) segment supports RTA annealing. The nick-adjacent 10-base pairing and seal are inferred for the productive complex.')
     sample.react('6 · Protective RT is added directly to the ligation reaction',tRNA_class('rt'),
         note='Add the entire 25 µl master (13 µl water, 2 µl 10 mM dNTPs, 8 µl 5× Maxima buffer and 2 µl Maxima H Minus RT) directly to the 15 µl ligation reaction. Incubate 60°C 1 h, 85°C 5 min, then 4°C; clean with 2× RNAClean XP. Native RNA persists. cDNA may truncate at modified bases and is protective support, not an assertion of complete copying or an RNA-to-DNA readout switch.')
     sample.react('7 · INFERRED — add historical RNA002 RMX sequencing adapters',tRNA_class('motor'),
@@ -349,13 +395,13 @@ def render_page():
     g=protocol_graph()
     return assemble_page(g,[head('Nano-tRNAseq — padded native tRNA sequencing'),
       '<main class="wrap" data-protocol-complete="true"><h1>Nano-tRNAseq</h1><p>RNA splint adapters pad native tRNAs before RNA002 motor-adapter preparation. Reverse transcription adds protective cDNA; the RNA remains the nanopore sequencing substrate.</p><p><a href="https://doi.org/10.1038/s41587-023-01743-6">Defining published article</a> · <a href="01_nano-trnaseq.html">Research note and source scope</a></p>',
-      caveat('<strong>Selected published preparation.</strong> This page follows the commercial total yeast tRNA branch in Methods202/206 and the original TableS25 oligos. It does not assemble an occupied biological tRNA, complete ligation junctions or the historical RNA002 RMX/motor complex. Known local duplexes are reagent views, not proof of a unique product or perfect ligation.'),
+      caveat('<strong>Selected published preparation.</strong> This page follows the commercial total yeast tRNA branch in Methods202/206 and the original TableS25 oligos. The RTA landing and protective-copy panels show an inferred productive molecule class. The exact tRNA sequence, ligation yield, copy extent and historical RNA002 RMX/motor complex remain open.'),
       '<h2>Preparation</h2><ol><li>Deacylate commercial total yeast tRNA and recover RNA with the source ≥17-nt cleanup; allocate a separate TapeStation assay.</li><li>Anneal the RNA5 and mixed RNA3:DNA splint adapters, allocate prepared stock and ligate with T4 RNA ligase2. Clean up, quantify an analytical aliquot and select 200 ng padded RNA.</li><li>Ligate the preannealed RTA duplex in 15 µl. Add the entire 25 µl Maxima RT master directly to that reaction, then clean up.</li><li>Add historical RNA002 RMX with a fresh 3 µl T4 DNA ligase contribution, recover in 20 µl ELB and add water/RRB. Keep stock and loading allocations distinct.</li></ol>',
-      '<h2>Step by step</h2><p>INFERRED — reagent duplexes use the published oligos. Product-class drawings follow Figure1b and retain unknown tRNA sequence, occupied joins, RT extent and RMX/motor geometry as explicit limits. T represents U only in displayed RNA sequence blocks; the complete modified orders below retain source sugar notation.</p>',
+      '<h2>Step by step</h2><p>INFERRED — reagent duplexes use the published oligos. Product-class drawings follow Figure 1b. The inferred RTA register presents the RTA B 3′ end for protective copying. Native tRNA sequence, actual RT extent and RMX/motor geometry remain open. T represents U only in displayed RNA sequence blocks; the complete modified orders below retain source sugar notation.</p>',
       *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Prepare the padding reagent','Prepare RTA separately','Selected native yeast tRNA preparation: padding, protective RT and nanopore loading'))),
       '<h2>Published complete oligo orders</h2>',table(('Component','Modified source order, 5′ to 3′'),tuple(RAW.items())),
       '<p>r prefixes denote RNA sugars; bare bases denote DNA. /5Phos/ is a source 5′ phosphate. The RNA5 terminal N is a discriminator-binding class, not a barcode. Order notation is retained rather than replaced with a DNA-only sequence.</p>',
-      '<h2>Known molecular parts</h2>',table(('Part','Source-supported role and limit'),(('RNA5','24 RNA residues, including the terminal source N discriminator-binding class. It is not a UMI.'),('RNA3:DNA','30 RNA residues followed by three DNA A residues. Source written rA followed by AAAA includes one RNA A plus three DNA A, not four DNA residues.'),('RTA A/B','Known whole DNA oligos and paired stem with divergent arms. Poly(A)/T-tail binding register and occupied tRNA junction remain unassembled.'),('RMX','Actual historical motor-adapter inventory; whole strands, motor and chemical ends remain unresolved. No RNA004 component is substituted.'))),
+      '<h2>Known molecular parts</h2>',table(('Part','Source-supported role and limit'),(('RNA5','24 RNA residues, including the terminal source N discriminator-binding class. It is not a UMI.'),('RNA3:DNA','30 RNA residues followed by three DNA A residues. Source written rA followed by AAAA includes one RNA A plus three DNA A, not four DNA residues.'),('RTA A/B','Known whole DNA oligos and paired stem with divergent arms. A nick-adjacent register places its T tail opposite the final ten source adenosines.'),('RMX','Actual historical motor-adapter inventory; whole strands, motor and chemical ends remain unresolved. No RNA004 component is substituted.'))),
       panel(padding_scene().rows(),caption='Published padding reagent duplex; source sugar blocks retained, complete tRNA acceptor not drawn'),
       panel(rta_scene().rows(),caption='Published RTA reagent duplex with divergent Y arms; source-known local pairing only'),
       '<h2>Read setup</h2><p>Native RNA on MinION FLO-MIN106 using historical SQK-RNA002. There is no source PCR step in this branch. Protective cDNA is a companion, not the RNA read substrate. Exact motor/landing geometry and modified-base calling behavior remain unassembled; no fixed Illumina cycle layout applies.</p>',

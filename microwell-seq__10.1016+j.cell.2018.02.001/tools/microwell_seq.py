@@ -5,8 +5,9 @@ import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
@@ -196,16 +197,26 @@ def protocol_graph() -> ProtocolGraph:
     tso = graph.input("tso", "published template-switching oligo", MaterialKind.OLIGO,
                       source=krt + " (TSO LNA / 'Primer for Reverse transcription')",
                       state=Construct(tso_oligo(), name="Microwell-seq TSO"))
+    tso_body = tso_oligo()
+    switched_strand = Construct([
+        *bead_oligo(), seg("transcript cDNA", "X" * 28, placeholder=True),
+        seg("template-switch register", "X" * 4, placeholder=True, inferred=True),
+        seg("copied TSO", revcomp("".join(part.top for part in tso_body[:-1])),
+            "tso", inferred=True),
+    ], name="Bead-anchored switched cDNA")
+    switched_scene = Scene()
+    switched_scene.strand("bead cDNA", list(switched_strand),
+                          label="INFERRED — switched strand retained on the bead", mod3="OH")
     switched = graph.product("switched_cdna", "SMART-handle-flanked cDNA",
-                             MaterialKind.MOLECULAR, state=rt_scene())
-    graph.react("template_switch", "Template-switch at the cDNA 5′ end",
+                             MaterialKind.MOLECULAR, state=switched_scene, chemical_state=switched_strand, inferred=True)
+    graph.react("template_switch", "INFERRED — copy the TSO at the first-strand cDNA 3′ end",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first_strand, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (switched,))
     exonuclease = graph.input("exonuclease_i", "Exonuclease I (NEB) 1 U/µl, 37 °C 60 min",
                               MaterialKind.CATALYST, source=star)
     trimmed = graph.product("exo_treated_cdna", "bead cDNA after Exo I",
-                            MaterialKind.MOLECULAR, state=rt_scene())
+                            MaterialKind.MOLECULAR, state=switched.state, chemical_state=switched_strand)
     unused = graph.product("unused_bead_oligos", "digested bead oligos that captured no mRNA",
                            MaterialKind.WASTE, source=star)
     graph.react("exo_i", "Digest bead oligos that captured no mRNA", StepKind.DIGESTION,
@@ -219,14 +230,39 @@ def protocol_graph() -> ProtocolGraph:
                              "KAPA HiFi HotStart ReadyMix (WTA: 4 cycles at 65 °C + 10–14 cycles at 67 °C, then AMPure XP; "
                              "library PCR: 72 °C 3 min, 14 cycles at 60 °C)",
                              MaterialKind.CATALYST, source=star)
-    wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA",
-                        MaterialKind.MOLECULAR)
+    primer_body = smart_primer.state
+    initial_primer = graph.product("initial_smart_primer", "SMART first-copy contribution",
+                                  MaterialKind.OLIGO, state=primer_body)
+    remaining_primer = graph.product("remaining_smart_primer", "remaining SMART primer from the same addition",
+                                    MaterialKind.OLIGO, state=primer_body)
+    graph.react("allocate_smart_primer", "Track contributions from the single SMART primer mix",
+                StepKind.SPLIT, ((smart_primer, InputRole.TEMPLATE),),
+                (initial_primer, remaining_primer))
+    initial_copy = PrimerExtension(
+        switched_strand, primer_body, len(rt.SMART_HANDLE),
+        "The printed SMART primer first binds the TSO-derived cDNA end.", template_mod3="OH")
+    daughter = initial_copy.product()
+    complement = Construct(complement_segments(list(switched_strand)))
+    if daughter.top().upper() != complement.top().upper():
+        raise ValueError("The SMART first copy does not produce the depicted paired cDNA")
+    paired_view = Scene.duplex(list(switched_strand),
+                              label="INFERRED — representative first-copy duplex")
+    paired = graph.product("paired_wta", "paired cDNA within amplification",
+                           MaterialKind.MOLECULAR, state=paired_view,
+                           chemical_state=daughter, inferred=True)
+    graph.react("wta_first_copy", "INFERRED — first complementary copy within WTA", StepKind.EXTENSION,
+                ((trimmed, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (paired,), geometry=initial_copy)
+    geometry = PCRGeometry.symmetric(
+        switched_strand, PCRPrimer("TSO_PCR primer", rt.SMART_HANDLE, len(rt.SMART_HANDLE)),
+        statement="The copied TSO site and the copied bead SMART site face inward on the paired cDNA.")
+    wta_product = pcr_product(geometry, primer_body, primer_body,
+                             name="Microwell-seq WTA product", whole_placeholders=True)
+    wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA", MaterialKind.MOLECULAR,
+                        state=Scene.duplex(list(wta_product)), chemical_state=wta_product, inferred=True)
     graph.react("wta_pcr", "Amplify with the single SMART-handle primer", StepKind.PCR,
-                ((trimmed, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (wta,),
-                geometry=PCRGeometry.unavailable(
-                    final_library(), reason="The WTA substrate is symmetric before the final tagmentation shell.",
-                    symmetric_species=True))
+                ((paired, InputRole.TEMPLATE), (remaining_primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (wta,), geometry=geometry)
     tn5_adapter = graph.input("tn5_adapter", "identical Tn5 insertion sequence at both ends (s7-ME inferred from N7xx)",
                               MaterialKind.ADAPTER, inferred=True, source=inferred_source)
     tn5 = graph.input("tn5", "customized transposase, TruePrep DNA Library Prep Kit V2 for Illumina (Vazyme)",
@@ -273,7 +309,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "bead_seed", "barcode_oligos", "extension_polymerase", "bead_assembly",
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
-        "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "wta_pcr",
+        "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "allocate_smart_primer", "wta_first_copy", "wta_pcr",
         "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
         "library_pcr", "library", "self_looped_fragments"), source)
     return graph.require_publishable()

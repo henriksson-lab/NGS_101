@@ -49,3 +49,20 @@ PCR primer identities/index widths and modified intermediates. The graph's
 shared marking front end still summarizes handling and does not establish
 that scCOOL inherits the complete scNOMe chemistry. This is a capped pass,
 not complete experimental validation or accepted absence of information.
+
+
+## Main-article PCR precursor follow-up, 2026-12-03
+
+The main article specifies Forward PE1.0, while Data S1 uses a named NEB
+Universal primer. The [Smallwood scBS-seq predecessor](https://doi.org/10.1038/nmeth.3035)
+prints PE1.0 and uses the same biotinylated first nonamer primer. Its second
+nonamer handle and indexed reverse primer differ. The main-article scCOOL
+diagram therefore uses the predecessor’s PE1.0 sequence as an inferred reagent
+identity and keeps both nonamer handles from scCOOL’s own Methods.
+
+The local extension pairs PE1.0 to the complementary first-primer handle on
+an expected second strand that copied through that end. This is a representative
+strand class within the same 13-cycle PCR. Exact indexed primer, complete paired
+geometry and the actual commercial stock remain unresolved. The other cited
+predecessor, [Guo et al. 2015](https://doi.org/10.1016/j.cell.2015.05.015),
+remains a follow-up source.

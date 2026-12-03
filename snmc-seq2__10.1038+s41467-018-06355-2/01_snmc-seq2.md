@@ -19,3 +19,18 @@ Deferred: Native Adaptase-added extent, target-site geometry and vendor original
 The PCR output and all subsequent cleanup drawings explicitly retain possible co-carried original DNA and blocked native template lineages, with integrity/abundance/partition unassigned. The expected amplified library is a separate molecule population in that same state. Cleanup fractions therefore do not silently assert physical elimination of originals or native precursor templates.
 
 The source order is random extension → ExoI/rSAP treatment → eight-way pooling → pooled SPRI recovery → denaturation/Adaptase. The summary follows that order; original-template rows occur once in the copied-mixture state.
+
+
+## Regional indexing PCR check, 2026-12-03
+
+The published Results and Figure 1 describe simultaneous tailing and 3′ adapter
+ligation. The cited [snmC-seq predecessor supplement](https://papers.cnl.salk.edu/PDFs/Single-cell%20methylomes%20identify%20neuronal%20subtypes%20and%20regulatory%20elements%20in%20mammalian%20cortex%202017-4505.pdf)
+also places the Adaptase adapter at the copied strand’s 3′ end and uses the same
+Swift module catalog number. The Adaptase product now shows the variable
+synthetic tail and the ligated stub as separate unresolved intervals.
+
+If the initial P7-driven extension reaches the RP-H end, the complement it makes
+provides an 18-base site for the printed P5 primer. The indexing PCR shows that
+regional inference within the same 15-cycle program. The original 33096 kit
+specification and exact native P7 landing remain open. No predecessor primer
+bases, fixed tail length or read-trimming parameter is transferred to snmC-seq2.

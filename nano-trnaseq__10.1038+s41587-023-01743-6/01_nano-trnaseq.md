@@ -49,3 +49,16 @@ Analytical TapeStation/Qubit allocations are typed as QC. Used and remaining pad
 🟢 Re-read published Methods202/206 and visually inspected Figure1b in the original PDF. The figure explicitly distinguishes padding oligos, ligation to native tRNA, RTA, protective RT and sequencing-adapter addition. The complete modified source orders now appear on the public page as well as in these notes.
 
 🟡 Visible product classes use the source intended padding order, retain separate native RNA and protective cDNA, and mark exact occupied joins/register/RT extent as unassembled. Initial commercial-tRNA aminoacylation is unassigned; deacylation is an actual transition. The 25 µl RT master is added directly to the 15 µl RTA reaction; the subsequent 3 µl ligase addition is distinct from the earlier 1.5 µl. Native RNA remains the sequencing substrate; no PCR or modern RNA004 chemistry is introduced. This is a bounded presentation pass, not complete reaction/source validation.
+
+
+## RTA ligation and protective RT audit
+
+Published Methods and Fig. 1b place RTA ligation after tRNA padding
+and before protective RT. 🟡 The Table S25 oligos support a productive
+register in which the RTA B ten-base dT tail pairs with the final
+seven RNA adenosines and three DNA adenosines of RNA3. This places
+the RTA A 5′ phosphate adjacent to the RNA3 3′ DNA end and leaves
+the RTA B 3′ end pointing toward the tRNA for reverse transcription.
+The representative product marks that ligation junction and the
+start of the protective copy. The native tRNA sequence, actual copy
+length and historical RNA002 RMX junction remain open.

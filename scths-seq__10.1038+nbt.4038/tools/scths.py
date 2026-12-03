@@ -5,7 +5,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -51,6 +51,31 @@ def ivt_template(insert_nt: int = 28) -> Construct:
                       seg("s5", nx.S5, "s5"), seg("mosaic end", nx.ME, "me"),
                       seg("genomic DNA", "X" * insert_nt, placeholder=True)],
                      name="scTHS-seq re-made dsDNA")
+
+
+def second_tagmented_scene(insert_nt: int = 28) -> Scene:
+    """Retained connector-bearing fragment with the opposite transferred s7 end."""
+    retained = ivt_template(insert_nt - nx.TAGMENTATION_GAP)
+    copied = complement_segments(list(retained))
+    scene = Scene()
+    scene.strand("retained strand", list(retained), label="connector-bearing strand with recessed 3′ end")
+    scene.anneal("transferred s7 strand", [
+        *s7_transposon(),
+        seg("exposed genomic DNA across the gap", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        *copied,
+    ], to="retained strand", pair=("genomic DNA'", "genomic DNA"), label="s7-tagged opposite strand")
+    scene.anneal("non-transfer strand", [seg("short ME complement", nx.ME_RC, "me")],
+                 to="transferred s7 strand", pair=("short ME complement", "mosaic end"),
+                 above=True, mod5="p", label="short transposon strand")
+    return scene
+
+
+def index_pcr_template(insert_nt: int = 28) -> Construct:
+    return Construct([
+        *ivt_template(insert_nt),
+        seg("second mosaic end reverse complement", nx.ME_RC, "me"),
+        seg("s7 reverse complement", nx.S7_RC, "s7"),
+    ], name="scTHS-seq gap-filled connector-to-s7 template")
 
 
 INDEX2_P5 = sp.custom(
@@ -150,7 +175,7 @@ def protocol_graph() -> ProtocolGraph:
     s7_transposome = graph.input("s7_transposome", "s7-only second transposome",
                                  MaterialKind.ADAPTER)
     second_tagged = graph.product("second_tagged", "r5-to-s7 doubly tagged fragments",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=second_tagmented_scene())
     second_waste = graph.product("second_tagmentation_waste",
                                  "non-library second-round products", MaterialKind.WASTE)
     graph.react("second_tagmentation", "Tagment the re-made dsDNA with s7-only Tn5",
@@ -158,16 +183,28 @@ def protocol_graph() -> ProtocolGraph:
                 ((remade, InputRole.TEMPLATE), (s7_transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (second_tagged, second_waste))
     graph.discard(second_waste, "fragments without an r5-to-s7 configuration do not amplify")
-    p5 = graph.input("p5_primer", "scT7 S502 i5/P5 primer", MaterialKind.OLIGO)
-    p7 = graph.input("p7_primer", "N701 i7/P7 primer", MaterialKind.OLIGO)
+    pcr_polymerase = graph.input("pcr_polymerase", "KAPA SYBR Fast qPCR polymerase", MaterialKind.CATALYST)
+    template = index_pcr_template()
+    filled_second = graph.product("second_gap_filled", template.name, MaterialKind.MOLECULAR, state=template)
+    graph.react("second_gap_fill", "Fill the second transposition gap at the qPCR opening hold",
+                StepKind.EXTENSION, ((second_tagged, InputRole.TEMPLATE),
+                                     (pcr_polymerase, InputRole.CATALYST)), (filled_second,))
+    forward = PCRPrimer("scT7_S502", il.P5 + I5_OLIGO_INDEX + CONNECTOR, len(CONNECTOR))
+    reverse = PCRPrimer("N701", nx.n7xx_primer(I7_OLIGO_INDEX), len(nx.S7))
+    p5 = graph.input("p5_primer", "scT7 S502 i5/P5 primer", MaterialKind.OLIGO,
+                     state=Construct([seg(forward.name, forward.sequence)]))
+    p7 = graph.input("p7_primer", "N701 i7/P7 primer", MaterialKind.OLIGO,
+                     state=Construct([seg(reverse.name, reverse.sequence)]))
     final = final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
     graph.react("library_pcr", "Add i5/P5 and i7/P7: typically 9–12 qPCR cycles",
                 StepKind.PCR,
-                ((second_tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    final, reason="The final construct is exact, while the page does not expose separate PCR landing objects."))
+                ((filled_second, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (library,),
+                geometry=PCRGeometry.exact(
+                    template, forward, reverse,
+                    statement="Table S12 prints scT7_S502 and N701. Their 3′ ends pair at the "
+                              "15-base IVT connector and 15-base s7 site after the opening hold."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 50, "Index 1 (i7)": 8, "Index 2 (i5)": 32},
@@ -178,6 +215,7 @@ def protocol_graph() -> ProtocolGraph:
         "single_nucleus_sort", "sort", "polymerase", "gap_fill", "t7_polymerase",
         "ivt", "random_rt_primer", "reverse_transcriptase", "reverse_transcription",
         "connector_primer", "dsdna_conversion", "s7_transposome",
-        "second_tagmentation", "p5_primer", "p7_primer", "library_pcr", "library"),
+        "second_tagmentation", "pcr_polymerase", "second_gap_fill",
+        "p5_primer", "p7_primer", "library_pcr", "library"),
         source)
     return graph.require_publishable()

@@ -185,6 +185,19 @@
       ],
       "scope": "Capped bounded pass on the defining article STAR Methods/KRT plus Table S2; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 0 explicit checks (import-time construction validation) pass; page builds; pairing 0 problems; chemistry 3 established/0 conditional/9 unresolved/0 contradictory over 7 steps; source guard 7 exact checked, 0 failed, 0 inputs without exact states; Markdown built; audit --check pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-420",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published seqA bead cDNA and whole-transcriptome amplification.",
+      "locations": "Han STAR Methods PDF lines 2705–2730, published Table S2 MOESM2 rows TSO LNA and TSO-PCR, and cited Smart-seq2 (Picelli 2013) published Methods RT/template-switch and ISPCR. Bundle scraper run.",
+      "findings": "The native switched bead strand carries the TSO-derived complementary end. The printed single primer creates the first daughter and has a second inward footprint on the duplex; the computed WTA product preserves bead identifiers.",
+      "deferred": [
+        "Exact switching register and selective library PCR on native TruePrep-tagmented material."
+      ],
+      "verification": "Graph validation, page build, pairing lint, seven source oligo checks and diff check passed."
     }
   ]
 }

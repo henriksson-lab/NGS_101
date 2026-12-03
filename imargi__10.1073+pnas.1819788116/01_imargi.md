@@ -99,3 +99,19 @@ Local modified bivalent linker and source-specific graph replace interaction_cap
 Remaining scope: Detailed activation conditions not reread; positiveMthRNA ligase/activation operation has bounded conditions. Full native global fold, first-cycle PCR landing/endpoint assembly and selected E7335 six-base member/index acquisition remain unassigned. Original MARGI DocumentS1 modification comparison is retained historical evidence, not freshly read chemistry in this pass. Published citation, dATP/ATP and HC/HF notices preserved; no source-absence conclusion or status upgrade.
 
 Verification: 4 modified-original oligo transcription checks;27graphsteps;33unresolved/0contradictory; page/pairing/schema pass; linked-source locator guard pending parent integration. No missing-information acceptance follows from this pass.
+
+
+## Primer landing on the BamHI-relinearized strand
+
+Wu et al. Fig. 1d assigns the 5′ half-linker to the Universal-primer
+sequence and the 3′ half-linker to the complementary Index-primer
+site. 🟡 The source oligos give a 25-base Index-primer footprint on
+the actual single-stranded contact molecule, including the source
+genomic dA immediately before the 3′ half-linker. The Universal
+primer's 25-base footprint becomes complementary after the Index
+primer copies that strand. The model traces these products into a
+representative completed duplex, followed by inward amplification.
+These are consecutive synthesis events within the same pilot or
+production PCR. The two reactions remain separate aliquots. The
+six-base index member, acquired index cycles and off-target
+population remain unassigned.

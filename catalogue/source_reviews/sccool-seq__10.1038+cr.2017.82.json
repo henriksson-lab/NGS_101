@@ -111,6 +111,19 @@
       ],
       "scope": "Capped source pass; no complete validation or new absence acceptance. Main-article route selected; published settings discrepancy preserved.",
       "verification": "local suite1/1 and page pass; scNOMe consumer suite1/1/page pass; both pairing0 problems; scCOOL chemistry0 established/0 conditional/10 unresolved/0 contradictory; source guard0 exact checked, random_primer1/random_primer2 unrepresented; Markdown build/check and review schema pass"
+    },
+    {
+      "round": "2026-12-03-sccool-main-pe1",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published scCOOL JATS Methods lines 145 and 153, original Data S1 x22.pdf.txt pp2–3 second synthesis and PCR, and cited Smallwood 2014 scBS-seq JATS PMC4117646 Single-cell Library Preparation line 102. Bundle oligo scraper rerun.",
+      "findings": "The scCOOL main route names PE1.0 and prints its first biotinylated nonamer; cited scBS-seq prints the same first primer and PE1.0. Under explicit successful second-copy assumption that handle provides a local site for PE1.0 in the main route. The scCOOL second nonamer is locally specified and differs from the predecessor. No inherited reverse primer or index.",
+      "deferred": [
+        "Directly cited Guo et al. 2015 ref. 53 (10.1016/j.cell.2015.05.015), historical commercial primer identity and indexed reverse site."
+      ],
+      "scope": "One main-route representative precursor and initial local PCR extension, no public reads or accepted absence claim.",
+      "verification": "Local source test, direct graph checks, page/notes build, pairing lint and source-review schema check."
     }
   ]
 }

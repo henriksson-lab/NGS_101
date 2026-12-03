@@ -461,3 +461,13 @@ point into the `.txt` twin.
   transposase (vendor document not read); acquired read lengths; publisher supplements
   mmc3–mmc7 (not on disk; mmc1/mmc2 are the scg-mirrored publisher files); bead linker
   chemistry ("5′-Bead-Linker-"); i7 index orientation question in §2c.
+
+## Whole-transcriptome amplification substrate
+
+The STAR Methods and Supplementary Table S2 identify one TSO-PCR primer.
+The first copy primes on the TSO-derived end of the bead-anchored cDNA. It
+creates the complementary site at the bead-primer end for the same oligo.
+The model checks both sites and derives the primer-defined amplicon, retaining
+the three barcode blocks and UMI. The exact template-switch register and
+transcript bases are symbolic. The TruePrep adapter and selective library-PCR
+geometry remain a separate source question.

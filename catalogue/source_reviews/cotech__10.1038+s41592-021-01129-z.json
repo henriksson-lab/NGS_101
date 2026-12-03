@@ -140,6 +140,19 @@
       ],
       "scope": "Implementation-only structured-data clarification; documents0, no source-absence/status upgrade.",
       "verification": "CoTECH focused source suite/page/chemistry/guard/schema and site rebuilt after this metadata correction."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native CoTECH first-well targeted tagmentation followed by reverse transcription",
+      "documents": 3,
+      "locations": "Xiong et al. Nature Methods 2021 Extended Data Fig. 1 caption; linked Luo et al. protocols.io v1 DOI 10.21203/rs.3.pex-1300/v1 procedure headings; verified published Supplementary Table 1 MOESM3 sheet of oligos",
+      "findings": "Protocol v1 orders pA–Tn5 binding and targeted tagmentation before RT. Published Extended Data caption assigns chromatin tagmentation and modified Smart-seq2 RNA capture, and Table 1 supplies the local identifiers and oligos. Model now keeps native RNA until the separate typed reverse transcription. Bundle scraper run and exact table records checked.",
+      "deferred": [
+        "Archival Protocol Exchange PDF and complete published Methods inaccessible via attempted routes",
+        "Local conditions, full tagmented/RT geometry, preamplification, and exact downstream split"
+      ]
     }
   ]
 }

@@ -13,6 +13,7 @@ from typing import Sequence
 import seqprimers
 from chemdraw import (ArrowVisual, Construct, Row, Scene, Segment, SpanVisual, StrandVisual,
                       revcomp, strand_row)
+from circular import ClosedCircle
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,7 @@ def _primer_row(template: Construct, primer: PCRPrimer, hit: seqprimers.Landing,
 
 @dataclass(frozen=True)
 class PCRGeometry:
-    template: Construct | Scene
+    template: Construct | Scene | ClosedCircle
     forward: PCRPrimer | None
     reverse: PCRPrimer | None
     availability: str
@@ -95,6 +96,8 @@ class PCRGeometry:
             raise ValueError("PCR geometry needs a source-scoped statement")
         if isinstance(self.template, Scene) and self.availability != "unavailable":
             raise ValueError("a Scene PCR template supports unavailable geometry only")
+        if isinstance(self.template, ClosedCircle) and self.availability != "unavailable":
+            raise ValueError("a closed-circle PCR template supports unavailable geometry only")
         if self.availability == "exact":
             if (self.forward is None or self.forward_hit is None
                     or self.reverse is None or self.reverse_hit is None):
@@ -145,16 +148,15 @@ class PCRGeometry:
                    _landing(template, forward), None, reverse_region, reverse_pool)
 
     @classmethod
-    def unavailable(cls, template: Construct | Scene, *, reason: str,
+    def unavailable(cls, template: Construct | Scene | ClosedCircle, *, reason: str,
                     symmetric_species: bool = False) -> "PCRGeometry":
         """Record a PCR without declared usable primer/site information."""
         return cls(template, None, None, "unavailable", reason, None, None,
                    symmetric_species=symmetric_species)
 
     def rows(self) -> list[Row]:
-        if isinstance(self.template, Scene):
-            # An unassigned primer site must not manufacture a complementary
-            # strand on an explicitly single-stranded precursor.
+        if isinstance(self.template, (Scene, ClosedCircle)):
+            # Preserve the incoming strand count and topology while sites are unassigned.
             return [*self.template.rows(), Row(chunks=[(
                 "PCR primer sites unavailable — " + self.statement, None, False)])]
         label = "PCR template  "

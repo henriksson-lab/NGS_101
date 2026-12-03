@@ -14,6 +14,7 @@ UMI=feature('scgro.umi','umi','random')
 I5=feature('scgro.i5','sample_index','unknown',note='unique dualindex; physicalwidthunassigned, sourceacquired8cycles')
 I7=feature('scgro.i7','sample_index','unknown',note='unique dualindex; physicalwidthunassigned, sourceacquired8cycles')
 ARM='AGATCGGAAGAGCGTCGTGTAG'
+TSO_FOOTPRINT='CGGAGATGTGTATAAGAGACAG'
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
@@ -21,6 +22,38 @@ SEQUENCING_ENDING='PublishedNovaSeqSP100:Read1=64,Read2=43,i7=8,i5=8. Reads trim
 READ_SPECS=tuple(sp.read_spec(r,n,'cellbarcode/UMI+nascentRNA' if r=='Read 1' else 'nascentRNA' if r=='Read 2' else 'sampledualindex','extract_then_include' if r=='Read 1' else 'include' if r=='Read 2' else 'demultiplex') for r,n in [('Read 1',64),('Read 2',43),('Index 1 (i7)',8),('Index 2 (i5)',8)])
 def azide_parts():return [Segment('physicalazideT','T'),Segment('DASHdesignACAGG','ACAGG'),Segment('N5UMI','N'*5,feature=UMI),Segment('J10cellbarcode','N'*10,feature=CELL),Segment('sourceDNAarm',ARM),role('physical3′SpC3; nonDNAblock')]
 def copied_ids():return [role('copiedcellbarcode; nativeorientation/positionbounded',length_bp=10,molecular_feature=CELL),role('copiedUMI',length_bp=5,molecular_feature=UMI)]
+
+
+def preamp_core(empty):
+    # Published Supplementary Figure 3b, opposite to the first-strand cDNA.
+    return [Segment('TSO-derived footprint',TSO_FOOTPRINT),
+            Segment('template-switch junction triple G','GGG'),
+            *([] if empty else [role('nascent RNA-derived DNA')]),
+            Segment('copied azide-dT context','T'),Segment('DASH design context','ACAGG'),
+            Segment('copied UMI','N'*5,feature=UMI),
+            Segment('copied cell barcode','N'*10,feature=CELL),
+            Segment('copied adaptor arm',ARM)]
+
+
+def preamp_state(stage):
+    sc=Scene()
+    core=preamp_core(stage in ('emptySS','emptyamp'))
+    if stage in ('SS','emptySS'):
+        parts=[role('RT-primer-side 5′ boundary'),*complement_segments(core),
+               role('template-switch-side 3′ boundary')]
+        sc.strand('daughter',parts,label='first-strand cDNA, Figure 3b core in reverse complement')
+    else:
+        parts=[role('indexed PCR end, native extent unassigned'),*core,
+               role('other indexed PCR end, native extent unassigned')]
+        sc.strand('sense',parts,label='published sense strand, Supplementary Figure 3b')
+        complement=complement_segments(parts)
+        sc.anneal('antisense',complement,to='sense',
+                  pair=("TSO-derived footprint'",'TSO-derived footprint'),
+                  unpaired=tuple(segment.name for segment in complement if segment.is_role_token()),
+                  label='complementary pre-amplification strand')
+    return sc
+
+
 def native_state(stage):
  sc=Scene()
  if stage in ('raw','runon'):
@@ -30,10 +63,12 @@ def native_state(stage):
  if stage in ('clicked','fragmented'):
   sc.strand('RNA-DNA',[role('originalnascentRNA;physicalU'+(';Znfragmentedextentunassigned' if stage=='fragmented' else '')),role('sourceRNA3′O–triazole–DNA5′azideTlinkage'),*azide_parts()],label='originalclickedRNA–DNA, not a copiedDNA strand')
   sc.strand('unclicked',azide_parts(),label='possibleoriginalunclickedDNA carriedthroughcleanup');input_residuals(sc);return sc
- empty=stage in ('emptySS','emptyamp','cut')
- parts=[role('nativeRTprimer/firstcopyend'),role('copiedsourceDNAarm; fullnativeprimerextentunassigned'),*copied_ids(),role('copiedACAGG/azideTbasecontext; triazolechemicalbondnotcopied'),*([] if empty else [role('antisensenascentcDNA copiedthroughtriazole')]),role('sourceTSO-derivedDNA footprint; switchjunctionextentunassigned; SpC3notcopied')]
- if stage in ('amplified','emptyamp','dashed','indexed'):parts += [role('installedi5primerlineage',molecular_feature=I5),role('installedi7primerlineage',molecular_feature=I7)]
- sc.strand('daughter',parts,label=('Cas9cleavedemptyDNAfragments; breakextentunassigned' if stage=='cut' else 'actual '+stage+' DNA'))
+ if stage in ('SS','emptySS','amplified','emptyamp'):
+  sc=preamp_state(stage)
+ else:
+  parts=[role('nativeRTprimer/firstcopyend'),role('copiedsourceDNAarm; fullnativeprimerextentunassigned'),*copied_ids(),role('copiedACAGG/azideTbasecontext; triazolechemicalbondnotcopied'),*([] if stage=='cut' else [role('antisensenascentcDNA copiedthroughtriazole')]),role('sourceTSO-derivedDNA footprint; switchjunctionextentunassigned; SpC3notcopied')]
+  if stage in ('dashed','indexed'):parts += [role('installedi5primerlineage',molecular_feature=I5),role('installedi7primerlineage',molecular_feature=I7)]
+  sc.strand('daughter',parts,label=('Cas9cleavedemptyDNAfragments; breakextentunassigned' if stage=='cut' else 'actual '+stage+' DNA'))
  sc.strand('residuals',[role('independentoriginalclickedRNA/unclickedDNA/RToligos/earliercopies orprocessingproducts; recoveryunassigned')],label='copying/nonamplificationnotphysicaldisposal')
  if stage in ('dashed','indexed'):sc.strand('cleavedclasses',[role('possibleCas9cleavedDNA fragments anduncleavedemptyamplicons; nointerveningphysicalseparation')],label='independentDASHclasses')
  input_residuals(sc)
@@ -107,7 +142,7 @@ def protocol_graph():
     rev_primer = graph.input('index_pcr_reverse', '0.5 µM P7-side indexed PCR primer (unique dual index)', MaterialKind.OLIGO, inferred=True, source=source + ' (native orderingsequence unassigned in inspectedscope)')
     pre_library = graph.product('pre_library', 'pre-amplified barcoded cDNA', MaterialKind.LIBRARY, state=native_state('amplified'))
     empty_amplicon = graph.product('empty_amplicon', 'pre-amplified empty-adaptor amplicon (ACAGG target)', MaterialKind.LIBRARY, state=native_state('emptyamp'))
-    graph.react('pre_amplify', 'Pre-amplify to dsDNA: 6 cycles, 98/60/72 °C (Supplementary Table 8)', StepKind.PCR, ((selected, InputRole.TEMPLATE), (residual_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (pre_library, empty_amplicon), geometry=PCRGeometry.unavailable(pcr_input(selected.state, residual_empty.state), reason='The pre-amplified scGRO-seq amplicon and empty-adaptor junctions are not strand-resolved.'))
+    graph.react('pre_amplify', 'Pre-amplify to dsDNA: 6 cycles, 98/60/72 °C (Supplementary Table 8)', StepKind.PCR, ((selected, InputRole.TEMPLATE), (residual_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (pre_library, empty_amplicon), geometry=PCRGeometry.unavailable(pcr_input(selected.state, residual_empty.state), reason='Supplementary Figure 3b resolves both internal amplicon sequences. Its open ends and Supplementary Table 8 do not establish the ordered indexed PCR primers or either 3′ landing boundary.'))
     clean_rule=graph.input('preamp_clean_rule','NativeprePCR cleanup referenced ascleanedPCR reaction; reagent/ratio unassigned',MaterialKind.SELECTION)
     clean_pre=graph.product('cleaned_pre_library','recoveredpreampnascentcopies class; samephysicalpoolasemptyclass',MaterialKind.LIBRARY,state=pre_library.state)
     clean_empty=graph.product('cleaned_empty_amplicon','co-recoveredemptyamplicons; samephysicalpool, notpurifiedbranch',MaterialKind.LIBRARY,state=empty_amplicon.state)

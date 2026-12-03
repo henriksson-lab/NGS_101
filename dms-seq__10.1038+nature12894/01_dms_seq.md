@@ -53,3 +53,9 @@ without substituting the expected library as the substrate.
 Verification: source-exact modified-linker test, native graph/page, source guard,
 pairing and scoped chemistry pass. This migration leaves reaction relations and
 the remaining source targets open; it is not a full chemistry or absence audit.
+
+## Circle topology follow-up
+
+The original Fig. 1a (PMC PDF, page 12) and Library Generation Methods show the selected first-strand DNA closing before PCR. The delegated Ingolia Methods identify a phosphorylated RT primer in Reagents and direct first-strand CircLigase closure in steps 45–46. The graph now joins the selected strand’s 3′ hydroxyl to its 5′ phosphate and passes that same ssDNA circle to PCR. The reviewed sources leave its terminal base identities and the DMS-seq-specific PCR sites open. [Defining paper](https://doi.org/10.1038/nature12894) · [Cited procedural original](https://doi.org/10.1038/nprot.2012.086)
+
+Fig. 1a labels the two gel selections as 60–70 bp for fragments and 25–45 bp for inserts. Library Generation gives 60–80 nt for RNA fragments and 25–50 nt above the RT primer for cDNA. The graph uses the detailed Methods ranges. The effective gel-selection boundaries remain uncertain. [Defining paper](https://doi.org/10.1038/nature12894)

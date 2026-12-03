@@ -12,4 +12,12 @@ if have(c,source,label="author protocol modified oligos"):
  text="".join(source.path.read_text().split())
  for name,seq in (("v2_BC1 5′amine/C12",P.V2_BC1),("PE1.0 P5 phosphorothioates",P.PE1_P5),("RPI1 index primer",P.RPI1)):
   c("published "+name,seq in text,True)
+vendor = Source(
+    sources_root() / "10x-chromium-single-cell-3-ge-v2" /
+    "scg_CG000108_AssayConfiguration_SC3v2.pdf.txt",
+    "10x CG000108 Rev A, Figure 4 Step 2.2")
+if have(c, vendor, label="vendor v2 primer records"):
+    vendor_text = vendor.path.read_text().split("Protocol Step 2.2 – cDNA Amplification Reaction")[1]
+    c("printed common cDNA primers", all(seq in vendor_text for seq in
+       (P.BEAD_R1_V2, P.V2_CDNA_REVERSE)), True)
 c.report()

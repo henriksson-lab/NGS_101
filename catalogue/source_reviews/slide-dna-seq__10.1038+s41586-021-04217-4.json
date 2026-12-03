@@ -438,6 +438,19 @@
       ],
       "scope": "Capped pass over the published supplementary methods and oligo table; no full chemistry validation and no accepted missing-information claim.",
       "verification": "local suite 3 checks pass (2 added: custom index primers, bead oligo as printed); page builds; pairing 0 problems; chemistry 5 steps, 0 established/0 conditional/6 unresolved/0 contradictory; source guard 5 exact oligos checked, 0 failed, 0 inputs without exact states, 2 declared exceptions (PCR primers printed around a bracketed index placeholder); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native spatial bead-to-Tn5 ligation and recovered PCR precursor",
+      "documents": 3,
+      "locations": "Zhao et al. published Supplementary Methods §1.5, local MOESM1 text lines 104–119, and Supplementary Table 1, MOESM3 sheet 1 rows 2–14; cited Buenrostro et al. 2015 PMC4374986 PCR Amplification local text lines 111–167",
+      "findings": "Unique 14+12 nt bridge split spans the 5′ phosphorylated adapter 1 and 3′ bead ends. The model now depicts the noncovalent bridge and sealed native spatial strand, and carries the strand through published Proteinase K digestion and column recovery. PCR still uses bounded geometry of this real precursor; cited source establishes 72°C end extension, with slide-DNA local 65°C annealing. Scraper run and sources verified.",
+      "deferred": [
+        "Complete paired pre-PCR state after end extension of the custom transposition products",
+        "Actual sample index members and distal bridge occupancy"
+      ]
     }
   ]
 }

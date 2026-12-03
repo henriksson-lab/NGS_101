@@ -293,6 +293,19 @@
       "deferred": [],
       "scope": "Source lookup implementation correction only; no new chemistry-source reading or missing-information acceptance.",
       "verification": "Parent focused local suite, page, scoped chemistry, source guard and review schema pass. Shared synthetic tests require explicit declaration and continue excluding unrelated neighboring documents."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "iMARGI primer landing from the physical BamHI-relinearized ssDNA",
+      "documents": 3,
+      "locations": "Yan et al. 2019 Figure 1D and Methods; Wu et al. 2019 PMC7314528 linker/primer section JATS lines 275–296, Figure 1d legend line 1681, and Procedure Steps 99–107; NEB E7335 series vendor manual sequence tables",
+      "findings": "Verified source polarity and computed 25-nt placements: Index first on relinearized RNA–DNA contact ssDNA including the preceding dA; Universal next on its copy. A second Index-directed synthesis yields the representative substrate with both inward PCR sites. Independent pilot and production aliquots retained. Bundle scraper run and source sequences checked.",
+      "deferred": [
+        "Exact selected six-base index member and acquired index cycles",
+        "Native off-target species and generic MARGI preparation outside the iMARGI-specific route"
+      ]
     }
   ]
 }

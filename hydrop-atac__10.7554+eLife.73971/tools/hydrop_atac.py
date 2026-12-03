@@ -6,7 +6,7 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 
 
@@ -239,30 +239,48 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("gap_fill","Fill the two 9-nt Tn5 gaps",StepKind.EXTENSION,
                 ((released,InputRole.TEMPLATE),(dntps,InputRole.STRUCTURAL),
                  (gap_pol,InputRole.CATALYST)),(filled,))
-    product=graph.product("linear_product",bead_primed_product().name,MaterialKind.MOLECULAR,
-                          state=bead_primed_product())
+    linear_reference = bead_primed_product()
+    product=graph.product("linear_product",linear_reference.name,MaterialKind.MOLECULAR,
+                          state=linear_reference)
     graph.react("linear_extension","Prime s7-prime and linearly copy fragments for 13 cycles",
                 StepKind.EXTENSION,
                 ((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (gap_pol,InputRole.CATALYST)),(product,))
+    hyi5_reference = Construct(hyi5_primer(), name="HYi5 bulk-PCR primer")
     hyi5=graph.input("hyi5","HYi5 bulk-PCR primer",MaterialKind.OLIGO,
-                     state=tuple(hyi5_primer()))
+                     state=hyi5_reference)
     hyi7=graph.input("hyi7","HYi7 bulk-PCR primer",MaterialKind.OLIGO,
                      state=tuple(hyi7_primer()))
     pcr_pol=graph.input("pcr_polymerase","bulk-PCR polymerase",MaterialKind.CATALYST)
+    opening = PrimerExtension(
+        linear_reference, hyi5_reference, len(nx.S5) + 7,
+        "The printed HYi5 pairs through s5 and seven mosaic-end bases on the released "
+        "linear copy. The P5 and i5 regions remain a 5′ primer overhang.")
+    copy_reference = opening.product("first HYi5 extension")
+    paired_scene = Scene()
+    paired_scene.strand("bead-primed strand", list(linear_reference), label="in-droplet linear copy")
+    paired_scene.anneal("HYi5 extension", list(copy_reference), to="bead-primed strand",
+                       pair=("s5", "copied s5"), label="first HYi5 copy",
+                       unpaired=("P5", "i5", *(part.name for part in copy_reference if part.placeholder)))
+    paired = graph.product("hyi5_extended", "paired precursor for bulk index PCR",
+                           MaterialKind.MOLECULAR, state=paired_scene, chemical_state=copy_reference)
+    graph.react("index_first_copy","Extend HYi5 on the linear single strand within bulk PCR",
+                StepKind.EXTENSION,
+                ((product,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
+                 (pcr_pol,InputRole.CATALYST)),(paired,),geometry=opening)
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("library_pcr","Add flow-cell adapters and sample indexes with HYi5/HYi7",
                 StepKind.PCR,
-                ((product,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
+                ((paired,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
                  (hyi7,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.exact(
-                    bead_primed_product(),
+                    linear_reference,
                     PCRPrimer("HYi7","".join(s.top for s in hyi7_primer()),
                               anneal_nt=len(BEAD_HYI7_SITE)),
                     PCRPrimer("HYi5","".join(s.top for s in hyi5_primer()),
                               anneal_nt=len(nx.S5)+7),
-                    statement="Supplementary file 4 prints HYi5/HYi7 and their bead-backbone and s5/ME-prefix landing regions."))
+                    statement="The paired reference follows the first HYi5 extension. HYi7 binds the copied bead-backbone region; HYi5 binds the original s5/ME region. The HYi5 copy retains its indexed P5 overhang."))
     lengths={"Read 1":50,"Index 1 (i7)":52,"Index 2 (i5)":10,"Read 2":50}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
@@ -272,5 +290,5 @@ def protocol_graph() -> ProtocolGraph:
         "bead_precursor","barcode_plates","bead_polymerase","bead_synthesis","nuclei",
         "transposome","tn5","tagment","droplet_device","partition","dtt","release_bead",
         "gap_fill_polymerase","gap_fill_dntps","gap_fill","linear_extension","hyi5",
-        "hyi7","pcr_polymerase","library_pcr","library"),source)
+        "hyi7","pcr_polymerase","index_first_copy","library_pcr","library"),source)
     return graph.require_publishable()

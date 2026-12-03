@@ -65,6 +65,17 @@ def selected_fragment() -> Construct:
     ], name="SureCell final library (schematic, not to scale)")
 
 
+def tagged_fragment() -> Scene:
+    """Regional representation of a retained bead end before adapter PCR."""
+    scene = Scene()
+    scene.strand("bead-end cDNA", [
+        *bead_primer(),
+        Segment("retained transcript interval", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        inferred("tagged end", "[tagmented end before PCR]", "me"),
+    ], label="INFERRED — representative pre-PCR bead-end fragment")
+    return scene
+
+
 def schematic_duplex(con: Construct) -> Scene:
     """Pair known bases and explicitly exempt only non-sequence role placeholders."""
     unpaired = [s.name + "'" for s in con if s.placeholder]
@@ -134,14 +145,14 @@ def protocol_graph() -> ProtocolGraph:
     sse=graph.input("second_strand_enzyme","Second Strand Enzyme (SSE; enzymes not named)",
                     MaterialKind.CATALYST)
     duplex=graph.product("double_stranded_cdna","replacement-strand SureCell cDNA",
-                         MaterialKind.MOLECULAR,state=first_strand(),inferred=True,
+                         MaterialKind.MOLECULAR,state=schematic_duplex(first_strand()),inferred=True,
                          source=source+" (second-strand sequence unresolved)")
     graph.react("second_strand","Remove RNA template and synthesize the replacement strand (16 °C, 2 h)",
                 StepKind.EXTENSION,
                 ((cleaned,InputRole.TEMPLATE),(ssb,InputRole.CONDITION),(sse,InputRole.CATALYST)),
                 (duplex,),source=f"{guide}, Synthesize Second Strand cDNA")
     clean_cdna=graph.product("clean_cdna","purified double-stranded cDNA",MaterialKind.MOLECULAR,
-                             state=first_strand(),inferred=True,
+                             state=duplex.state,inferred=True,
                              source=source+" (second-strand sequence unresolved)")
     cdna_waste=graph.product("cdna_cleanup_waste","SPB supernatant with short fragments",
                              MaterialKind.WASTE)
@@ -154,13 +165,13 @@ def protocol_graph() -> ProtocolGraph:
                             inferred=True,source=source+" (adapter load unresolved)")
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagmented_cdna","tagmented SureCell cDNA",MaterialKind.MOLECULAR,
-                         inferred=True,source=source+" (adapter sequence unresolved)")
+                         state=tagged_fragment(),inferred=True,source=source+" (adapter sequence unresolved)")
     graph.react("tagment","Tagment double-stranded cDNA (55 °C, 5 min)",StepKind.TAGMENTATION,
                 ((clean_cdna,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,),source=f"{guide}, Tagment cDNA")
     tsb=graph.input("tagment_stop_buffer","Tagment Stop Buffer (TSB)",MaterialKind.CONDITION)
     stopped=graph.product("stopped_tagmentation","stopped tagmentation reaction",MaterialKind.MOLECULAR,
-                          inferred=True,source=source+" (adapter sequence unresolved)")
+                          state=tagged.state,inferred=True,source=source+" (adapter sequence unresolved)")
     graph.react("stop_tagment","Add Tagment Stop Buffer, 5 min at room temperature",StepKind.QUENCHING,
                 ((tagged,InputRole.TEMPLATE),(tsb,InputRole.CONDITION)),(stopped,),
                 changes_molecule=False,source=f"{guide}, Tagment cDNA steps 7-9")
@@ -180,7 +191,7 @@ def protocol_graph() -> ProtocolGraph:
                  (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,unselected),
                 source=f"{guide}, Amplify Tagmented cDNA (LA program)",
                 geometry=PCRGeometry.unavailable(
-                    final,reason="The vendor names TPP1 and N7xx but does not publish their sequences or binding sites."))
+                    stopped.state,reason="The guide names TPP1 and N7xx. The native stagger, complementary arm and both primer footprints remain unassigned."))
     graph.mark_terminal(Terminal(unselected.id,Disposition.UNRESOLVED,
         "Not exponentially amplified by TPP1/N7xx; the guide describes no physical removal, so their fate in the cleaned library is not assigned."))
     once=graph.product("once_cleaned_library","library after the first SPB clean-up",MaterialKind.MOLECULAR,

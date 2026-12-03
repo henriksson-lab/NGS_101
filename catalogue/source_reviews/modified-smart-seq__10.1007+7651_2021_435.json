@@ -98,6 +98,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/12 unresolved/0 contradictory; source guard 3 exact checked (cDNA PCR Fwd, Rev, Library Universal), 0 failed, 4 inputs without exact states; Markdown built; audit --check pass (blocked 1)"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-420",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Published full-length cDNA preamplification and representative indexing substrate.",
+      "locations": "Zheng et al. Table 1, lines 158–200; cDNA amplification and pooling passage lines 2360–2433. Full bundle oligo scraper run. Also §3.8 steps 1–7 and Notes 10–11.",
+      "findings": "The switched first strand carries the RT-primer handle, well barcode, UMI and copied TSO. The exact reverse primer is checked on this strand, followed by both exact inward primer sites and the derived preamplified cDNA. For the retained RT-handle class, the printed Nextera XT-type Index 3′ arm supports a compatible S7–ME reference. Both footprints validate after modeled gap fill within the PCR, and the primer-derived product reproduces the declared readout strand.",
+      "deferred": [
+        "Exact switching register, native loaded adapter mixture and off-product fates."
+      ],
+      "verification": "Three oligo checks, graph/page build, pairing lint and diff check passed."
     }
   ]
 }

@@ -21,7 +21,7 @@ SUMMARY = "Native DNA ends are blunted and trapped in agarose with a biotinylate
 PCR_CYCLES = 16
 SHOW_READ_CONTENT = False
 READ_SPECS = (sp.read_spec("Read 1", "50 (HiSeq2500) or75 (NextSeq500)", "processed break-derived genomic end; source alternative runs", "include"),)
-CAVEAT = "Source-retained USER arms are modelled directly. Actual outer PCR ends and index members/widths are unassigned; the source specifies single-end sequencing, not acquired dual-index or paired-end reads. Blunting deliberately erases the original overhang chemistry. Read 1 starts at the first base retained at the processed break end."
+CAVEAT = "The paired USER-opened paths are inferred from the source hairpins and dA junctions. Actual outer PCR ends and index members/widths are unassigned; the source specifies single-end sequencing, not acquired dual-index or paired-end reads. Blunting deliberately erases the original overhang chemistry. Read 1 starts at the first base retained at the processed break end."
 A1 = UserHairpin("ENDseq adaptor 1", "GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGUUTUTUUACACTCTTTCCCTACACGACGCTCTTCCGATCT", (33,35))
 A2 = UserHairpin("ENDseq adaptor 2", "GATCGGAAGAGCACACGTCUUUUUUUUAGACGTGTGCTCTTCCGATCT")
 A1_STEM_NT, A1_LOOP_NT = 31, 8
@@ -36,6 +36,8 @@ A2_TOPOLOGY = HairpinTopology(A2.name, A2.sequence, 0,
 # Other PCR-added ends/index architecture remain unassigned, not a generic shell.
 A1_RETAINED = A1.sequence.rsplit("U", 1)[1]
 A2_RETAINED = A2.sequence.split("U", 1)[0]
+A1_OPPOSITE = A1.sequence.split("U", 1)[0]
+A2_OPPOSITE = A2.sequence.rsplit("U", 1)[1]
 if A1_RETAINED != il.TRUSEQ_READ1:
     raise ValueError("source A1 retained arm does not match the declared Read1 reference")
 FINAL_LIBRARY = Construct([
@@ -71,12 +73,24 @@ def hairpin_state(adapter):
 
 
 def opened_template():
-    scene = molecule("actual USER-opened END-seq precursor", (
-        Segment("source retained adaptor1 arm", A1_RETAINED, "r1"),
-        role("processed-break-to-sonication genomic DNA"),
-        Segment("distal dA junction", "A"),
-        Segment("source retained adaptor2 arm", A2_RETAINED, "r2")))
-    scene.note("molecule", "Representative retained strand path; complementary ends and physical PCR primer identities unassigned.")
+    scene = Scene()
+    scene.strand("break-to-shear", [
+        Segment("retained adaptor 1", A1_RETAINED, "r1"),
+        Segment("genomic insert", "X" * 36, placeholder=True),
+        Segment("distal dA", "A", inferred=True),
+        Segment("retained adaptor 2", A2_RETAINED, "r2"),
+    ], label="INFERRED — USER-opened break-to-shear strand")
+    scene.anneal("shear-to-break", [
+        Segment("opposite adaptor 2", A2_OPPOSITE, "r2", inferred=True),
+        Segment("genomic complement", "x" * 36, placeholder=True),
+        Segment("break-side dA", "A", inferred=True),
+        Segment("opposite adaptor 1", A1_OPPOSITE, "r1", inferred=True),
+    ], to="break-to-shear", pair=("genomic complement", "genomic insert"),
+       label="INFERRED — USER-opened shear-to-break strand")
+    scene.junction("break-to-shear", "retained adaptor 1", "genomic insert")
+    scene.junction("break-to-shear", "distal dA", "retained adaptor 2")
+    scene.junction("shear-to-break", "opposite adaptor 2", "genomic complement")
+    scene.junction("shear-to-break", "break-side dA", "opposite adaptor 1")
     return scene
 
 
@@ -174,7 +188,7 @@ def protocol_graph():
     opened=graph.product("opened","USER-opened PCR-addressable library precursor",
                          MaterialKind.MOLECULAR, state=opened_template())
     loops=graph.product("loops","USER hairpin-cleavage products; recovery unassigned",MaterialKind.MOLECULAR)
-    graph.react("open_hairpins","Open both uracil-containing hairpins",
+    graph.react("open_hairpins","INFERRED — retained strand paths after opening both uracil-containing hairpins",
                 StepKind.DIGESTION,
                 ((double_hairpin,InputRole.TEMPLATE),(user,InputRole.CATALYST)),
                 (opened,loops))
@@ -187,7 +201,7 @@ def protocol_graph():
                 ((opened,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    opened.state,reason="Actual USER-opened retained-arm DNA enters PCR. The source names TruSeq index adapters but exact physical primer members/widths and full complementary precursor ends remain unassigned."))
+                    opened.state,reason="Actual USER-opened retained-arm DNA enters PCR. The source names TruSeq index adapters but exact physical primer members, footprints and cleavage termini remain unassigned."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1",), limitation="The original reports alternative50-base HiSeq2500 and75-base NextSeq500 single-end runs; exact index-cycle recipe is unassigned. Reference primer geometry does not assign actual loaded oligos."))
     graph.declare_reviewed_scope((

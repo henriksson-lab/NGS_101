@@ -1,7 +1,7 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
@@ -12,13 +12,16 @@ DMS_BLOCK = Segment("terminal dideoxyC", "C", note="/3ddC/: terminal nucleotide 
 
 TITLE = 'DMS-seq — in-vivo RNA structure probing'
 NOTES = '01_dms_seq.html'
-SOURCE = 'Rouskin et al., Nature (2014); <a href="https://doi.org/10.1038/nature12894">doi:10.1038/nature12894</a>.'
+SOURCE = ('<a href="https://doi.org/10.1038/nature12894">Rouskin et al., Nature (2014)</a>, '
+          'Figure 1a and Library Generation. Cited library method '
+          '<a href="https://doi.org/10.1038/nprot.2012.086">Ingolia et al. (2012)</a>, Reagents and steps 45–46.')
 SUMMARY = 'DMS marks solvent-accessible A and C in living cells; reverse-transcriptase termination sites report nucleotide accessibility after adapter ligation and cDNA circularization.'
 CAVEAT = ("The graph follows the source yeast in-vivo 30 °C branch: DMS probing precedes "
           "quenching, RNA extraction and poly(A) selection. Refolded/denatured controls and "
-          "mammalian preparations are separate source conditions. Exact RT/PCR primer members, "
-          "circle junction and run layout remain unassigned; the cited modified predecessor "
-          "recipe is not assumed to establish all DMS-seq oligos.")
+          "mammalian preparations are separate source conditions. Figure 1a labels the selections "
+          "60–70 bp for fragments and 25–45 bp for inserts. The graph follows the explicit Library "
+          "Generation Methods ranges of 60–80 nt and 25–50 nt above the RT primer. The effective "
+          "gel boundaries remain uncertain. Exact RT/PCR primer sequences and run layout remain unassigned.")
 FINAL_LIBRARY = Construct((role('P5'), role('DMS-stop cDNA'), role('indexing status unassigned'), role('P7')), name='DMS-seq library')
 FINAL_CAPTION = 'Role-level PCR product; linker-1 is source-published; selected PCR and sequencing-primer geometry remains unverified.'
 SEQ_PRIMERS = ()
@@ -137,21 +140,25 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO, source=DMS_METHODS)
     enzyme = graph.input("rt_enzyme", "SuperScript III, 20 µL reaction at 52 °C", MaterialKind.CATALYST,
                           source=DMS_METHODS)
-    cdna_state = molecule("stop-defined single-strand cDNA", (role("RT-primer-derived end (unassigned)"),
-                          role("antisense cDNA terminating at a DMS-dependent stop")))
+    cdna_parts = (role("RT-primer-derived end, sequence unassigned"),
+                  role("antisense cDNA terminating at a DMS-dependent stop"))
+    cdna_state = Scene()
+    cdna_state.strand("cdna", cdna_parts, label="stop-defined single-strand cDNA", mod5="P", mod3="OH")
     cdna = graph.product("rt_product", "DMS-stop cDNA population", MaterialKind.MOLECULAR, state=cdna_state)
     graph.react("rt", "Reverse-transcribe with SuperScript III at 52 °C", StepKind.REVERSE_TRANSCRIPTION,
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (cdna,))
     short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–50 nt above RT-primer size",
                   cdna_state, "cDNA outside the selected stop-product band")
     circ = graph.input("circle_enzyme", "CircLigase (Epicentre)", MaterialKind.CATALYST, source=DMS_METHODS)
-    circle = graph.product("circle_product", "circularized DMS-stop cDNA (junction unassembled)",
+    circle = graph.product("circle_product", "covalently closed DMS-stop cDNA",
                             MaterialKind.MOLECULAR,
-                            state=molecule("circular cDNA boundary", (role("circularized stop cDNA; exact closing ends unassigned"),)))
-    graph.react("circle", "Circularize the selected stop-defined cDNA", StepKind.CIRCULARIZATION,
+                            state=circularize_ssdna(Construct(cdna_parts), five_prime_phosphate=True))
+    graph.react("circle", "Join the selected first strand’s 3′ OH and 5′ phosphate", StepKind.CIRCULARIZATION,
                 ((short, InputRole.TEMPLATE), (circ, InputRole.CATALYST)), (circle,),
-                geometry=CircularizationGeometry.unavailable("DMS-seq uses a modified ribosome-profiling protocol; "
-                    "the selected RT-primer/circle geometry has not been assigned to this study."))
+                geometry=CircularizationGeometry.known("single-strand intramolecular ligation",
+                    statement="Rouskin Figure 1a and Library Generation show direct closure of the selected "
+                    "first strand with CircLigase. The cited Ingolia Reagents and Steps 45–46 identify the "
+                    "5′-phosphorylated primer and first-strand closure. The terminal bases and primer order remain unassigned."))
     forward = graph.input("library_forward", "DMS-seq library forward PCR primer (member unassigned)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "DMS-seq library reverse PCR primer (indexing unassigned)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "DMS-seq library PCR mix (identity unassigned)", MaterialKind.CATALYST)
@@ -159,8 +166,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Introduce Illumina sequencing adapters by 8–10 PCR cycles", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(circle.state,
-                    reason="The study-specific RT and PCR primer members/circle are unassigned; predecessor identity "
-                           "alone does not establish the actual DMS-seq PCR landing geometry."))
+                    reason="The study-specific RT and PCR primer sequences and landing sites remain unassigned "
+                           "on the depicted DMS-seq circle."))
     graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
                     " Read length, read type and index acquisition remain unassigned in this declaration."))
     graph.declare_reviewed_scope(("input", "probe_condition", "probe", "rna_recovery", "recover_rna", "fragment_condition", "fragment",

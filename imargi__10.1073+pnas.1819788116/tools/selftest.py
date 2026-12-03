@@ -15,4 +15,12 @@ if have(c,s,label='iMARGI modified original oligos'):
  c('BOTTOM source bases',P.BOTTOM in compact,True)
  c('cut oligo physical inverted terminaldT',P.CUT+'/3InvdT/' in compact,True)
  c('universal primer source terminalPS',P.UNIVERSAL[:-1]+'*'+P.UNIVERSAL[-1] in compact,True)
+graph = P.protocol_graph()
+for aliquot in ("pilot", "production"):
+    index_copy = graph.steps[f"{aliquot}_index_first"].geometry
+    univ_copy = graph.steps[f"{aliquot}_universal_copy"].geometry
+    c(f"{aliquot} Index primer uses the source relinearized contact strand",
+      (index_copy.template.name, index_copy.anneal_nt), ("BamHI-relinearized contact strand", 25))
+    c(f"{aliquot} Universal primer lands on the first Index copy",
+      (univ_copy.template.name, univ_copy.anneal_nt), ("first Index-primed copy", 25))
 c.report()

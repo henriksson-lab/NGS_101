@@ -307,3 +307,11 @@ page and the three `umis` files on GitHub, all fetched by hand into the source d
 SureCell bead, TPP1 or SP sequence in the kit PDF; the separate Illumina Adapter
 Sequences guide does print N7xx index bases. The scraper does not scan `.json` /
 `.fastq` files, so the umis and real-read evidence was parsed by hand.
+
+## PCR precursor
+
+The kit guide describes replacement-strand synthesis before tagmentation. The
+workflow draws that duplex and follows a representative retained bead-end
+fragment through stopping the tagmentation reaction. That is the substrate
+entering TPP1/N7xx amplification. Native tag geometry and primer footprints
+remain open.

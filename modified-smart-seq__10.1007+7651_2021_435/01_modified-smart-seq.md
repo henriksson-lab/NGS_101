@@ -33,3 +33,21 @@ The former model put Exonuclease I before pooling, kept the TSO-derived end insi
 
 - Tn5 adapter oligos are not printed; the Read 2-type end is inferred from the index primer. The fate of Tn5–Tn5 and Tn5–TSO-end fragments is not described.
 - Table 2/3 barcode members were not transcribed into the model (whitelist features only).
+
+## cDNA preamplification geometry
+
+Table 1 prints the two different preamplification primers. On the switched
+first strand, the reverse primer binds the copied TSO. The complementary copy
+exposes the RT-primer handle for the forward primer. The diagrams show both
+primer contributions within the source PCR, retaining the well barcode and
+UMI on the product. The template-switch register and transcript sequence are
+symbolic. Final library indexing is a separate reaction.
+
+## Indexing PCR substrate
+
+Section 3.8 describes the PCR mix and its initial 72 °C hold. For a fragment
+retaining the RT handle and carrying a compatible S7–ME end, gap filling
+exposes both printed primer footprints on the duplex. The diagram shows that
+conditional class. Note 10 permits several transposome sources, so the exact
+loaded adapter mixture remains open. The hold and cycling are stages of the
+same PCR, with both primers present in the starting mix.

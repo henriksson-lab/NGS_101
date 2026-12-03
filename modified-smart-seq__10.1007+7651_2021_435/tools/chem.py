@@ -3,8 +3,9 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, feature, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 
@@ -15,7 +16,7 @@ SUMMARY=("A barcoded oligo(dT) installs an 8-nt well barcode and 10-nt UMI durin
          "template switching and cDNA PCR follow. Wells of one plate are then pooled, column-purified and Exonuclease I-treated "
          "before tagmentation and a plate-indexed library PCR.")
 CAVEAT=("The Tn5 transposome is a choice of Illumina TDE1, other vendors or in-house Tn5 (Note 10); its adapter oligos are not printed in the protocol. "
-        "The model draws the Nextera Read 2-type Tn5 end that the printed Library Index PCR Primer 3′ end requires. Fates of tagmentation "
+        "The inferred cDNA has a symbolic template-switch register. The model draws the Nextera Read 2-type Tn5 end that the printed Library Index PCR Primer 3′ end requires. Fates of tagmentation "
         "fragments lacking the RT-primer handle are not described by the source and remain unresolved.")
 
 # Table 1 oligos, 5'->3' (Zheng et al. 2022, p. 237).
@@ -42,9 +43,7 @@ PRIMER_ADDED=UNIVERSAL[len(il.P5):len(UNIVERSAL)-_OV]   # tail added 5' of the R
 if revcomp(INDEX_3)!=nx.S7_RC or revcomp(INDEX_5)!=il.P7_RC:
     raise ValueError("Library Index PCR Primer arms are not the Nextera i7 adapter / P7")
 
-FINAL_LIBRARY=Construct([
-    seg("P5",il.P5,"p5"),
-    seg("universal-primer tail",PRIMER_ADDED,"r1"),
+CDNA_INSERT = (
     seg("RT-primer handle",RT,"r1"),
     seg("well barcode","B"*8,"cbc",placeholder=True,feature=feature(
         "well_barcode","cell_barcode","whitelist",
@@ -53,6 +52,12 @@ FINAL_LIBRARY=Construct([
     seg("oligo(dT)","T"*25),
     seg("VN anchor","VN",placeholder=True),
     seg("transcript 3′ cDNA","X"*36,placeholder=True),
+)
+
+FINAL_LIBRARY=Construct([
+    seg("P5",il.P5,"p5"),
+    seg("universal-primer tail",PRIMER_ADDED,"r1"),
+    *CDNA_INSERT,
     seg("mosaic end reverse complement",nx.ME_RC,"me"),
     seg("Nextera i7 adapter (from index primer 3′ arm)",revcomp(INDEX_3),"s7"),
     seg("plate index reverse complement","I"*8,"cbc",placeholder=True,feature=feature(
@@ -93,19 +98,51 @@ def protocol_graph():
  rt=graph.input("reverse_transcriptase","Maxima H-minus RT (8 U/µl) in Tris/NaCl/MgCl2/GTP/DTT/RNase inhibitor mix",MaterialKind.CATALYST)
  tso=graph.input("tso","Template Switching Oligo with 3′ rGrGrG (8 µM in RT mix)",MaterialKind.OLIGO)
  program=graph.input("rt_program","42 °C 90 min; 10 × (50 °C 2 min, 42 °C 2 min); 85 °C 5 min",MaterialKind.CONDITION)
- switched=graph.product("switched_cdna","well-barcode/UMI-tagged, template-switched first-strand cDNA",MaterialKind.MOLECULAR)
+ first_strand=Construct([*CDNA_INSERT,
+     seg("template-switch register","X"*4,placeholder=True,inferred=True),
+     seg("copied TSO",revcomp(TSO_DNA),inferred=True)],name="Switched first-strand cDNA")
+ first_view=Scene()
+ first_view.strand("switched cDNA",list(first_strand),label="INFERRED — switched first strand")
+ switched=graph.product("switched_cdna","well-barcode/UMI-tagged, template-switched first-strand cDNA",
+                        MaterialKind.MOLECULAR,state=first_view,chemical_state=first_strand,inferred=True)
  graph.react("rt_template_switch","Reverse-transcribe and template-switch in one RT program",StepKind.REVERSE_TRANSCRIPTION,
              ((primed,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(program,InputRole.CONDITION)),(switched,))
  cdna_forward=graph.input("cdna_pcr_forward","Table 1 cDNA PCR Fwd Primer",MaterialKind.OLIGO,state=_oligo("cDNA PCR Fwd Primer",RT))
  cdna_reverse=graph.input("cdna_pcr_reverse","Table 1 cDNA PCR Rev. Primer",MaterialKind.OLIGO,state=_oligo("cDNA PCR Rev. Primer",CDNA_REV))
  polymerase=graph.input("pcr_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
- amplified=graph.product("amplified_cdna","well-tagged amplified full-length cDNA (per well)",MaterialKind.MOLECULAR)
+ reverse_body=cdna_reverse.state
+ first_copy=PrimerExtension(first_strand,reverse_body,len(CDNA_REV),
+                            "The Table 1 reverse primer binds the copied TSO on the switched strand.")
+ first_daughter=first_copy.product("Reverse-primed first complementary strand")
+ paired=Construct(list(first_strand),name="Representative paired cDNA")
+ expected_daughter=Construct(complement_segments(list(paired)))
+ if first_daughter.top().upper()!=expected_daughter.top().upper():
+     raise ValueError("The first cDNA copy does not fill the paired template")
+ paired_state=Scene.duplex(list(paired),label="INFERRED — paired cDNA within amplification")
+ paired_cdna=graph.product("paired_cdna","representative paired cDNA within PCR",
+                           MaterialKind.MOLECULAR,state=paired_state,chemical_state=first_daughter,inferred=True)
+ initial=graph.product("initial_reverse","reverse primer contribution to the first copy",
+                       MaterialKind.OLIGO,state=reverse_body)
+ remaining=graph.product("remaining_reverse","reverse primer remaining from the same addition",
+                         MaterialKind.OLIGO,state=reverse_body)
+ graph.react("allocate_reverse","Track reverse primer contributions within the source PCR",
+             StepKind.SPLIT,((cdna_reverse,InputRole.TEMPLATE),),(initial,remaining))
+ graph.react("first_cdna_copy","INFERRED — first complementary copy within the source PCR",StepKind.EXTENSION,
+             ((switched,InputRole.TEMPLATE),(initial,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+             (paired_cdna,),geometry=first_copy)
+ geometry=PCRGeometry.exact(paired,
+     PCRPrimer("Table 1 cDNA forward primer",RT,anneal_nt=len(RT)),
+     PCRPrimer("Table 1 cDNA reverse primer",CDNA_REV,anneal_nt=len(CDNA_REV)),
+     statement="Both Table 1 oligos face inward around the paired cDNA with well barcode and UMI retained.")
+ amplified_body=pcr_product(geometry,cdna_forward.state,reverse_body,
+                            name="Primer-defined full-length cDNA",whole_placeholders=True)
+ amplified=graph.product("amplified_cdna","well-tagged amplified full-length cDNA (per well)",
+                         MaterialKind.MOLECULAR,state=Scene.duplex(list(amplified_body)),
+                         chemical_state=amplified_body,inferred=True)
  graph.react("cdna_pcr","Amplify cDNA in each well (98 °C 5 min; 16 × 98/65/72 °C; 72 °C 5 min)",StepKind.PCR,
-             ((switched,InputRole.TEMPLATE),(cdna_forward,InputRole.STRUCTURAL),
-              (cdna_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-             geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                 reason="The cDNA-PCR intermediate is not represented base-for-base.",
-                 symmetric_species=True))
+             ((paired_cdna,InputRole.TEMPLATE),(cdna_forward,InputRole.STRUCTURAL),
+              (remaining,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
+             geometry=geometry)
  column=graph.input("qiaquick","5 vol Buffer PB, one QIAquick column per plate, 80% ethanol wash, 50 µl elution",MaterialKind.SELECTION)
  eluted=graph.product("purified_pool","column-purified plate pool of well-tagged cDNA",MaterialKind.MOLECULAR)
  flow=graph.product("column_flowthrough","column flow-through and wash",MaterialKind.WASTE)
@@ -124,7 +161,13 @@ def protocol_graph():
  graph.discard(waste,"The 0.7× bead supernatant is removed.")
  transposome=graph.input("transposome","Tn5 transposome (TDE1, other vendor or in-house; Note 10) with 2× TD buffer; adapter oligos not printed",MaterialKind.ADAPTER)
  tn5=graph.input("tn5","Tn5 transposase, 50 ng cDNA, 55 °C 5 min, stopped with 0.2% SDS at 55 °C 5 min",MaterialKind.CATALYST)
- tagged=graph.product("tagmented_cdna","tagmented well-barcoded cDNA",MaterialKind.MOLECULAR)
+ tagged_end=seg("compatible transferred S7–ME",nx.ADAPTOR_S7,"me",inferred=True)
+ tagged_view=Scene()
+ tagged_view.strand("retained RT-side strand",list(CDNA_INSERT),
+                    label="INFERRED — retained RT-side cDNA; stagger at the Tn5 end")
+ tagged_view.strand("transferred arm",[tagged_end,seg("complementary cDNA","X"*24,placeholder=True)],
+                    label="INFERRED — S7–ME on the complementary DNA at the tagged end")
+ tagged=graph.product("tagmented_cdna","tagmented well-barcoded cDNA",MaterialKind.MOLECULAR,state=tagged_view,inferred=True)
  offtarget=graph.product("tagmentation_off_products","Tn5–Tn5 and Tn5–TSO-end fragments lacking the RT-primer handle",MaterialKind.MOLECULAR)
  graph.react("tagment","Tagment pooled cDNA",StepKind.TAGMENTATION,
              ((cleaned,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
@@ -133,19 +176,44 @@ def protocol_graph():
      "These fragments lack the RT-primer handle bound by the universal primer and so cannot form the declared P5 library end; "
      "their amplification by the index primer alone, carryover or removal is not described by the source."))
  spri2=graph.input("spri_08_tag","0.8 vol SPRI beads after tagmentation",MaterialKind.SELECTION)
- tagged_clean=graph.product("tagmented_clean","purified tagmented cDNA",MaterialKind.MOLECULAR)
+ tagged_clean=graph.product("tagmented_clean","purified tagmented cDNA",MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
  waste2=graph.product("spri2_supernatant","post-tagmentation bead supernatant",MaterialKind.WASTE)
  graph.react("spri_tagmented","Purify tagmented cDNA with 0.8× SPRI beads",StepKind.CLEANUP,
              ((tagged,InputRole.TEMPLATE),(spri2,InputRole.SELECTION)),(tagged_clean,waste2),changes_molecule=False)
  graph.discard(waste2,"The 0.8× bead supernatant is removed.")
+ filled=Construct([
+     *CDNA_INSERT,
+     seg("copied compatible S7–ME",revcomp(tagged_end.top),"me",inferred=True),
+ ],name="Representative RT-side fragment after gap fill")
+ filled_view=Scene.duplex(list(filled),label="INFERRED — compatible duplex after the 72 °C hold")
+ filled_cdna=graph.product("filled_cdna","representative gap-filled cDNA within indexing PCR",
+                            MaterialKind.MOLECULAR,state=filled_view,chemical_state=filled,inferred=True)
+ graph.react("library_gap_fill","INFERRED — fill the tagged end during the initial 72 °C hold",
+             StepKind.EXTENSION,((tagged_clean,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
+             (filled_cdna,))
  forward=graph.input("library_forward","Library PCR Universal Primer (0.5 µM)",MaterialKind.OLIGO,state=_oligo("Library PCR Universal Primer",UNIVERSAL))
- reverse=graph.input("indexed_reverse","Library PCR Index Primer (0.5 µM; Nextera XT-type, one plate index per plate)",MaterialKind.OLIGO)
- raw_library=graph.product("raw_library",FINAL_LIBRARY.name+" (unpurified PCR)",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("library_pcr","Gap-fill and amplify RT-handle/Tn5 fragments, adding the plate index (72 °C 5 min; 98 °C 2 min; 8 cycles)",StepKind.PCR,
-             ((tagged_clean,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+ reverse_body=Construct([
+     seg("P7 index primer flank",INDEX_5),
+     seg("plate index","N"*8,placeholder=True,feature=next(
+         part.feature for part in FINAL_LIBRARY if part.name=="plate index reverse complement")),
+     seg("Nextera i7 index primer arm",INDEX_3),
+ ],name="Representative Library PCR Index Primer")
+ reverse=graph.input("indexed_reverse","Library PCR Index Primer (0.5 µM; Nextera XT-type, one plate index per plate)",
+                     MaterialKind.OLIGO,state=reverse_body)
+ index_geometry=PCRGeometry.exact(filled,
+     PCRPrimer("Library PCR Universal Primer",UNIVERSAL,anneal_nt=_OV),
+     PCRPrimer("Library PCR Index Primer",INDEX_5+"N"*8+INDEX_3,anneal_nt=len(INDEX_3)),
+     statement="Conditional on the compatible S7–ME end, both printed 3′ primer arms bind inward on the gap-filled fragment.")
+ indexed_body=pcr_product(index_geometry,forward.state,reverse_body,
+                          name=FINAL_LIBRARY.name,whole_placeholders=True)
+ if indexed_body.top().upper()!=FINAL_LIBRARY.top().upper().replace("I","N"):
+     raise ValueError("The indexed cDNA product differs from the declared library")
+ raw_library=graph.product("raw_library",FINAL_LIBRARY.name+" (unpurified PCR)",
+                          MaterialKind.MOLECULAR,state=FINAL_LIBRARY,chemical_state=indexed_body)
+ graph.react("library_pcr","Amplify the gap-filled RT-handle/Tn5 fragment and add the plate index (98 °C 2 min; 8 cycles)",StepKind.PCR,
+             ((filled_cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
               (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(raw_library,),
-             geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                 reason="The tagmented pre-PCR fragment is variable; the final primer sites are canonical."))
+             geometry=index_geometry)
  spri3=graph.input("spri_08_lib","0.8 vol SPRI beads after library PCR (repeat if primer leftover persists; Fig. 7)",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste3=graph.product("spri3_supernatant","library bead supernatant with primer leftover",MaterialKind.WASTE)

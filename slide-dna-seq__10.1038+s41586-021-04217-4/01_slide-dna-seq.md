@@ -17,12 +17,12 @@ Defining paper: Zhao et al., *Nature* (2022), [doi:10.1038/s41586-021-04217-4](h
   in 4× SSC, 365 nm photocleavage for 3 min, T4 ligase 12 U/µL for 1 h at room
   temperature, overnight Proteinase K at 55 °C, NucleoSpin cleanup, Buenrostro
   2015 PCR with 65 °C annealing and a 0.9× AMPure cleanup.
-- 🟡 The bridge oligo is a **splint**, derived by pairing the printed strands:
-  `CGTTAGCAAAGCTC` is complementary to the 5′-phosphorylated Tn5 adapter 1 handle
-  and `CGCCCATGTGTC` to the bead oligo's 3′ handle `GCTCGGACACATGGGCG`, so T4
-  ligase seals the bead 3′ OH to the adapter 5′ phosphate. The ligation geometry
-  is now declared splinted instead of unavailable; the source states the
-  hybridization and ligation but does not draw the junction.
+- 🟡 The 26-base bridge spans the nick. Its 5′ CGTTAGCAAAGCTC
+  pairs with the first 14 nt of phosphorylated Tn5 adapter 1. Its
+  3′ CGCCCATGTGTC pairs with the last 12 nt of the bead handle.
+  T4 ligase seals the bead 3′ OH to the adapter 5′ phosphate.
+  The reaction panels show the aligned bridge and the inferred
+  covalent product. The bridge remains a separate strand.
 - 🟢🟡 **The index-primer binding sites are now resolved** (previously an open model
   limitation). The final strand is assembled from the printed oligos rather than
   retyped, which exposed two missing pieces in the earlier model: the Tn5 adapter 1
@@ -72,3 +72,16 @@ Defining paper: Zhao et al., *Nature* (2022), [doi:10.1038/s41586-021-04217-4](h
   Supplementary Methods §1.3 says a different oligo was coupled to
   slide-DNA-seq beads for DNA ligation; Zhao Supplementary Table 1 is
   therefore the authority for that DNA-capture bead sequence.
+
+
+## Spatial junction and PCR input audit
+
+Supplementary Methods §1.5 places Proteinase K digestion and
+column cleanup between ligation and amplification. The graph
+now passes the recovered bead–Tn5–genomic strand to PCR. The
+staged panel establishes the local splice without assigning
+distal end completion or bridge occupancy after cleanup.
+[The cited ATAC-seq protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4374986/)
+provides the end-extension step. The exact paired PCR template
+after extension of this custom, spatially tagged precursor
+remains open.

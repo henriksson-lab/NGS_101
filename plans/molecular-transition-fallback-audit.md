@@ -1,8 +1,9 @@
 # Molecular transition fallback audit
 
-Status: 420 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 400 protocols, and the original first 40 entries all
-have recorded dispositions. A notes-only model is broken as a protocol
+Status: 439 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 420, and the original first 40 entries all
+have recorded dispositions. Checkpoint numbers are retained as push labels.
+The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -352,6 +353,20 @@ primer from another kit edition can guide source review but cannot establish
 the identity of the ordered PCR stock.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
+
+The [420-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-400.tsv)
+was pushed as `2386da2e`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47186737401)
+passed while the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-420.tsv) was underway.
+
+The 420–440 batch includes a shared PCR-rendering change for DMS-seq. When
+amplification sites are unresolved, preserve a validated closed-circle substrate
+in the PCR panel. Include `lib/pcr.py` with that protocol at checkpoint 440.
+
+At the next checkpoint, prioritize the reactions where an exact cited kit
+revision and printed oligos can resolve a native landing site. For protocols
+with one primer site known on a single-stranded input, check that first copy
+and carry its actual product to later PCR. Keep the intact mixture and its
+physical recovery explicit when a checked product is representative.
 
 ## Rolling catalogue audit
 

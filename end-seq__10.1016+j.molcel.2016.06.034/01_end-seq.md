@@ -76,3 +76,11 @@ USER loop products retain an unresolved physical fate; cleavage is not a discard
 Legacy fallback workflow and source-selecting `end_capture` drawing shortcuts were
 removed; the explicit-parameter `UserHairpin` record remains a neutral container.
 This pass does not accept absence claims or constitute a full chemistry review.
+
+## Paired USER-opened DNA
+
+The two reported hairpins retain opposite arms after USER opens their
+uridine-containing loops. Pairing those arms on the end-prepared genomic
+duplex locates the four adapter–insert bonds and both dA junctions in the
+representative precursor. Exact termini and the PCR primer footprints remain
+open. [USER enzyme mechanism](https://www.neb.com/en-us/products/m5505-user-enzyme)

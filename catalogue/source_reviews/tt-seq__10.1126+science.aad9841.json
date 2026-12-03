@@ -168,6 +168,19 @@
       "deferred": [
         "Exact source-qualified molecular assignments and independent linked-source review remain unfinished; see latest note."
       ]
+    },
+    {
+      "round": "2026-12-03-tt-seq-pcr-precursor",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Schwalb published supplement pp2–3 RNA-seq and Sequencing data processing, Dölken 2008 published biotinylation methods, NuGEN US20150299767A1 Example 4 paragraphs 0214–0215 (https://patents.google.com/patent/US20150299767A1/en); historical distributor identity previously reviewed and rechecked for linkage. TT-seq bundle scraper run.",
+      "findings": "NuGEN’s named Encore Whole Blood example documents degradation of the analogue-bearing second strand after adapter attachment and subsequent PCR. Inferred TT-seq PCR input is the retained first strand with two adapter-derived regions. Removed unsupported assertion that the reverse PCR oligo supplies the barcode.",
+      "deferred": [
+        "Historical NuGEN guide and exact revision, primer sequences and positions on actual input. No public sequencing reads sampled while guide remains unresolved."
+      ],
+      "scope": "One local PCR template repair; no confirmed oligo absence or complete review.",
+      "verification": "Local source test, direct graph checks, page/notes build, pairing lint and source-review schema check."
     }
   ],
   "pending_sources": []

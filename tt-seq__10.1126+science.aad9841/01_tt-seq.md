@@ -88,3 +88,19 @@ The typed sequencing plan now carries the source50/6/50 run lengths as structure
 data, instead of leaving those values only in prose. The inferred NuGEN-compatible
 adapter shell is still explicitly inferred; the supplied documents do not establish
 its exact historical kit sequences. This is a bounded check, not an accepted absence audit.
+
+
+## NuGEN PCR substrate follow-up, 2026-12-03
+
+The supplement assigns library preparation to the Ovation Human Blood RNA-seq
+kit. [NuGEN’s Encore Whole Blood example](https://patents.google.com/patent/US20150299767A1/en)
+(Example 4, paragraphs 0214–0215) describes adaptor ligation, degradation of
+the dUTP-bearing second strand and amplification of retained adapter-bearing
+cDNA. The [Ovation product listing](https://bmlabosis.com/en/product/ovation%C2%AE-human-blood-rna-seq-library-systems-p2746)
+identifies Encore Whole Blood as the former name and describes the retained
+strand carrying both adapter regions.
+
+The commercial strand-selection step and its single-stranded PCR substrate
+are inferred for TT-seq from those kit-family sources. The specific historical
+manual, stock primer sequences, exact termini and first-cycle landing remain
+unresolved. The final Illumina-compatible panel represents inferred run geometry.

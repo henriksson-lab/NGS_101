@@ -110,6 +110,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-hydrop-rna-tso-first-copy",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published eLife v5 JATS Methods HyDrop-RNA line 350 and oligo workbook v5 Protocol_primers rows 32–35; available protocols.io v5 export only identity/fragment ligation sections checked (different date and printed DOI from the 2022 cited protocol). Bundle oligo scraper rerun.",
+      "findings": "The switched first strand keeps the T7 sequence on the bead-primer side. The sole printed TSO-P binds the copied distal handle first, and primer extension creates the paired reference for symmetric PCR. Both primer sites exclude the upstream prefix from the bounded amplicon.",
+      "deferred": [
+        "The correct linked protocols.io revision and original NEB guide for native opened-adapter indexing PCR template, including installed versus preexisting HYi7 sequence."
+      ],
+      "scope": "One transcriptome preamplification boundary; no library-ligation version inference, public reads or accepted absence claim.",
+      "verification": "Local suite (no assertions), six direct graph and chemistry checks, notes/page build, pairing lint and source-review schema check."
     }
   ]
 }

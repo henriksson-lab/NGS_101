@@ -321,6 +321,19 @@
         "Supplementary Table2/vendor documents not re-read this pass"
       ],
       "verification": "3 local original-source checks pass; page builds; chemistry0 established/0 conditional/11 unresolved/0 contradictory. Combined guard5 exact checked/0fail/1 inherited vendor-scaffold exemption/2 inputs without exact states; pairing0; targeted docs and review schema/diff checked."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Original CITE-seq Chromium v2 recovered ADT lineage and local RPI/P5 priming",
+      "documents": 3,
+      "locations": "Stoeckius original author protocol MOESM3 version 2017-07-11 pp. 4–7; 10x CG00052 Rev D Step 2 common amplification; 10x CG000108 Rev A Figures 1 and 4 (Steps 1.5 and 2.2)",
+      "findings": "CG000108 prints the two common amplification primers and the 22-base bead R1 region. Retained capture-derived ADT schematic now includes the known bead and copied ADT handles. Verified local RPI 20-nt footprint and PE1.0 P5 22-nt footprint on its copy. Vendor note covers same kit designation but establishes no ADT-specific template switching. Bundle scraper run and original source text verified.",
+      "deferred": [
+        "Actual partner strands and template-switch extension after shared PCR",
+        "Exact occupied T30VN anchor register, selected RPI index and native acquired read cycles"
+      ]
     }
   ]
 }

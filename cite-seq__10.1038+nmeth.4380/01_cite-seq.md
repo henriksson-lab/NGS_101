@@ -50,3 +50,22 @@ The graph now owns ADT amplification, 1.6X post-PCR cleanup and sequencing decla
 Independent RNA, protein and ADT populations use separate Scene rows. Empty/unresolved droplets have unresolved recovery, rather than an invented physical-discard fate; staining washes and SPRI supernatants are physical removal steps. The ADT final cleanup is explicit, including its source 1.6X ratio, ethanol washes and eluate. Both transcript and ADT readout plans remain separate. The former shared transcript endpoint had silently installed a dA junction, an eight-base sample-index window and a full transcript/poly(dT) assembly. Those unsupported defaults are removed: the v2 manufacturer library-preparation route is an explicit bounded operation with unassigned native adapter/index/primer geometry. No generic PCR finisher stands in for that multistep route.
 
 This capped migration does not establish information absence. The applicable vendor route, native pre-ADT-PCR ends and exact run/selected small-RNA primer assignments remain review/model targets.
+
+
+## ADT precursor and primer landing
+
+The [10x Chromium v2 assay scheme](https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000108_AssayConfiguration_SC3v2.pdf)
+(Fig. 4, Steps 1.5 and 2.2) prints the 22-base bead Read 1 handle,
+T30VN anchor and the two common cDNA PCR primers. The vendor
+guide CG00052 Rev D describes the shared amplification and the
+CITE-seq author protocol places length selection and 2× SPRI
+cleanup before the dedicated ADT PCR.
+
+🟡 The recovered ADT panel now shows the capture-derived lineage
+with its bead handle and copied small-RNA handle. RPI can anneal
+through its 20-base 3′ footprint on that strand. The RPI-primed
+copy presents the complementary 22-base bead handle for PE1.0
+P5. These local alignments preserve the source bead and antibody
+identifiers. The exact VN/poly(A) register, participation of
+template switching on ADTs, partner-strand occupancy and selected
+RPI index remain open.

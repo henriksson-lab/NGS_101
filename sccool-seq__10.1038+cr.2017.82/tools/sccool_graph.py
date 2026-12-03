@@ -11,7 +11,27 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import nomecool as N
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, revcomp
+from pcr import PCRGeometry, PrimerExtension
+from protocol_model import role
+
+
+SCBS_PE1 = ('Same-named PE1.0 in Smallwood et al. 2014, Single-cell Library Preparation, '
+            'https://doi.org/10.1038/nmeth.3035, cited by scCOOL-seq. Exact commercial lot unassigned.')
+
+
+def pe1_extension() -> PrimerExtension:
+    primer1, _ = N.primer1_segments()
+    target = Construct([
+        *N.primer2_segments(),
+        role("interior second-strand sequence; span unassigned"),
+        Segment("copied first-primer N9", "N" * N.RANDOM_NT, placeholder=True),
+        Segment("copied first-primer handle", revcomp(primer1.top), inferred=True),
+    ], name="INFERRED second strand copied through the first-primer handle")
+    primer = Construct([Segment("PE1.0 from cited scBS-seq", N.SOURCE_FORWARD_P5, inferred=True)])
+    return PrimerExtension(target, primer, len(primer1.top),
+        "Conditional on second-strand synthesis reaching the first-primer handle. "
+        "The same-named PE1.0 sequence is printed by the cited scBS-seq source.")
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -59,15 +79,16 @@ def protocol_graph() -> ProtocolGraph:
 
     primer2 = graph.input("random_primer2", "random primer 2", MaterialKind.OLIGO,
                           state=tuple(N.primer2_segments()))
-    template = graph.product("dual_handle_products", "dual-handle second-strand products",
-                             MaterialKind.MOLECULAR)
+    opening = pe1_extension()
+    template = graph.product("dual_handle_products", "representative second strand; reached first-primer handle",
+                             MaterialKind.MOLECULAR, state=opening.template, inferred=True)
     graph.react("second_priming", "Random-prime the captured second strand",
                 StepKind.EXTENSION,
                 ((captured, InputRole.TEMPLATE), (primer2, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (template,))
 
     forward = graph.input("forward_pe1", "Forward PE1.0 PCR primer", MaterialKind.OLIGO,
-                          inferred=True, source=source + " (sequence inferred from reagent name)")
+                          state=opening.primer, inferred=True, source=SCBS_PE1)
     reverse = graph.input("indexed_reverse", "NEB indexed reverse PCR primer",
                           MaterialKind.OLIGO, inferred=True,
                           source=source + " (exact primer sequence unavailable)")
@@ -77,15 +98,27 @@ def protocol_graph() -> ProtocolGraph:
                 "forward_pe1", "indexed_reverse")
     polymerase_pcr = graph.input("pcr_polymerase", "KAPA HiFi HotStart DNA polymerase",
                                 MaterialKind.CATALYST)
+    copied = opening.product("representative PE1.0-extended strand")
+    pcr_input = Scene()
+    pcr_input.strand("second strand", list(opening.template),
+                     label="second-strand template shown independently")
+    pcr_input.strand("PE1 copy", list(copied),
+                     label="new PE1.0-extended strand shown independently")
+    seeded = graph.product("pe1_extended", "representative PE1.0 extension in the indexing PCR",
+                           MaterialKind.MOLECULAR, state=pcr_input, chemical_state=copied, inferred=True)
+    graph.react("pe1_first_copy", "INFERRED local copy — PE1.0 extends within the indexing PCR",
+                StepKind.EXTENSION, ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                     (polymerase_pcr, InputRole.CATALYST)), (seeded,), geometry=opening)
+
     final = N.cool_library()
     amplified = graph.product("amplified", "amplified scCOOL-seq library",
                               MaterialKind.MOLECULAR, state=final, inferred=True)
-    graph.react("indexed_pcr", "Amplify on the beads: 13 PCR cycles in main-article route",
+    graph.react("indexed_pcr", "Continue the on-bead PCR within the main-article 13-cycle program",
                 StepKind.PCR,
-                ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((seeded, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase_pcr, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(final,
-                    reason="Exact indexed PCR primer identities and pre-PCR molecular states remain unresolved."))
+                (amplified,), geometry=PCRGeometry.unavailable(seeded.state,
+                    reason="The representative PE1.0 copy provides a local precursor. The exact NEB indexed primer and full paired geometry remain unresolved."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True)
     final_waste = graph.product("final_waste", "material not recovered by final AMPure purifications",
@@ -107,7 +140,7 @@ def protocol_graph() -> ProtocolGraph:
                      "13 cycles; Forward PE1.0 and Illumina reverse indexed primer"),
          SourceClaim("Supplementary Data S1, p3 PCR amplification steps1–2 (x22.pdf.txt114–120)",
                      "12 cycles; NEB Universal PCR Primer and PCR Index Primer")),
-        "The graph follows the main article's 13-cycle route with named primers; it does not assign exact primer sequences.",
+        "The graph follows the main article's 13-cycle route with named primers and infers PE1.0 from the cited scBS-seq original. The indexed primer remains unresolved.",
         "Both settings are printed in the published article/supplement.",
         "The sources do not resolve whether these are alternate implementations; no universal corrected cycle count is asserted."))
     graph.annotate(SourceDiscrepancy(
@@ -120,6 +153,6 @@ def protocol_graph() -> ProtocolGraph:
         "Both published originals specify 65 C but give different durations.",
         "No corrected duration is established by this capped pass."))
     graph.declare_reviewed_scope((*reviewed, "exonuclease_i", "primer_digestion", "ampure",
-                                 "first_cleanup", "pcr_polymerase", "indexed_pcr",
+                                 "first_cleanup", "pcr_polymerase", "pe1_first_copy", "indexed_pcr",
                                  "final_cleanup", "library"), source)
     return graph.require_publishable()

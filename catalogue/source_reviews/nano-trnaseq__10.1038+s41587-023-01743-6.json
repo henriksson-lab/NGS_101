@@ -30,7 +30,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Published selected originals only; source investigation closed before implementation, not a complete chemistry/source/absence audit.",
-      "locations": "PublishedCCBYmain87/202/206/250 andExtendedData4caption300, actualFig1PDFp3; selectedmixedRNA/DNAdualpadding/MaximaRT/RNA002 route.; ActualTableS25 fullmodifiedoligo orders and context within publishedMOESM3 originalworkbook; other analytical tables not read as chemistry. Rootsameoriginal main194\u2013211/220\u2013239 scopedcontext confirms LCMS/RTtest are separate; originalrawsheet25A4:B9 independentlyinspected. OpeningtexttwinheaderalsoexposedTableS1\u20133firstrows, notadoptedchemistryauthority; sameworkbookoriginal,notnewdocuments.",
+      "locations": "PublishedCCBYmain87/202/206/250 andExtendedData4caption300, actualFig1PDFp3; selectedmixedRNA/DNAdualpadding/MaximaRT/RNA002 route.; ActualTableS25 fullmodifiedoligo orders and context within publishedMOESM3 originalworkbook; other analytical tables not read as chemistry. Rootsameoriginal main194–211/220–239 scopedcontext confirms LCMS/RTtest are separate; originalrawsheet25A4:B9 independentlyinspected. OpeningtexttwinheaderalsoexposedTableS1–3firstrows, notadoptedchemistryauthority; sameworkbookoriginal,notnewdocuments.",
       "findings": "Actual source-defined physical preparation and modified library oligo roles read; no source absence, precursor constructor or modern kit defaults inferred. See note for selectedbranch and source discrepancies. RootimplementscommercialtotalyeasttRNAbranch, wholemixedsugarorderings andcomputed20bpRNAadapter/RTAcores, sourceknown5Pdonorswithwholejoiningproductsunassembled. Actual200ngRNA/QC/stockremainders, oneactual25ulMaximaRTmasterfromcopresentcomponents anddistinctpostcleanupRMXligaseaddition; nofailedstrategyorLCMS/nucleosidedigestionmerge.",
       "deferred": [
         "Full occupied RNA/RTA/RMX/cDNA/motor molecules and read geometry; in-houseRnl2 production and historicalRNA002 vendor originals ordinary unread.",
@@ -54,6 +54,19 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "molecular-audit-420",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native yeast tRNA RTA ligation and protective RT before historical RNA002 motor attachment",
+      "documents": 2,
+      "locations": "Published PMC10791586 Methods local PDF lines 3226–3263 and Results Fig. 1b original PDF page 3 (visually inspected); supplied workbook MOESM3 sheet Table S25, B4/B6–B8 (modified oligos)",
+      "findings": "Ten terminal dT on RTA B can pair with the seven RNA and three DNA As at the RNA3 end in a derived nick-adjacent register. The RTA A 5′ phosphate then joins the RNA3 3′ end and the RTA B 3′ end can prime protective copying toward tRNA. State shown as a productive class after RTA and RT without assigning exact occupied native sequence or conversion. Bundle scraper run and original sequences checked.",
+      "deferred": [
+        "Historical RNA002 RMX motor precursor strands and ligand attachment chemistry",
+        "Actual tRNA sequence and protective RT termination/occupancy"
+      ]
     }
   ],
   "linked_information": {

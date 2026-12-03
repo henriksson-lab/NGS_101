@@ -102,6 +102,22 @@ def input_amplicon():
     return product
 
 
+def reporter_cdna():
+    # RT extends the published primer on RNA. The nearby homologous DNA context
+    # supplies an inferred short copy interval without selecting an mhc16 splice.
+    _, reverse_site, rt_continuation = recipient_readout_tail()
+    local_copy = revcomp(reverse_site.top + rt_continuation.top)
+    if not local_copy.startswith(RT_PRIMER) or not local_copy.endswith(REPORTER_R):
+        raise ValueError("the reporter cDNA footprint must preserve both source primer motifs")
+    scene = Scene()
+    scene.strand("cdna", (
+        Segment("incorporated reporter RT primer", RT_PRIMER),
+        Segment("inferred copied reporter interval", local_copy[len(RT_PRIMER):], inferred=True),
+        role("remaining first-strand cDNA; splice and extension extent unassigned"),
+    ), label="Reporter first-strand cDNA, 5′→3′")
+    return scene
+
+
 def source_splice_candidate():
     # SOM p5 matches the author record's full cassette; the author record has two
     # competing intron annotations. This is ONLY the402..468 candidate, not a
@@ -201,10 +217,9 @@ def protocol_graph():
     rt_primer = g.input("rt_primer", "published reporter-specific RT primer", K.OLIGO,
         state=primer("reporter RT", RT_PRIMER))
     rt = g.input("rt", "SuperScript III", K.CATALYST)
-    cdna_scene = Scene()
-    cdna_scene.strand("cdna", (role("reporter first-strand cDNA; splice and RT extent unassigned"),), label="5-prime to3-prime cDNA")
+    cdna_scene = reporter_cdna()
     cdna = g.product("cdna", "reporter first-strand cDNA", K.MOLECULAR, state=Drawing(tuple([*cdna_scene.rows(), *reporter_rna().rows()])))
-    g.react("make_cdna", "Copy reporter RNA with the source-specific primer", S.REVERSE_TRANSCRIPTION,
+    g.react("make_cdna", "INFERRED local copy — extend the published reporter RT primer", S.REVERSE_TRANSCRIPTION,
         [(rna, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt, R.CATALYST)], [cdna])
     rnase = g.input("rnase_a", "RNase A", K.CATALYST)
     clean_cdna = g.product("clean_cdna", "RNase-treated reporter cDNA", K.MOLECULAR, state=cdna_scene)
@@ -223,7 +238,7 @@ def protocol_graph():
         g.react(branch + "_pcr", branch + " reporter-specific first PCR", S.PCR,
             [(template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (ngs_polymerase, R.CATALYST)], [amplified],
             geometry=(input_pcr_geometry() if branch == "input" else PCRGeometry.unavailable(cdna_scene,
-                reason="Corrected SOM p8 gives the exact primers. The reporter forward spans the mhc16 splice junction; input uses a distinct forward primer. The published forward ends in T; the author-record402..468 splice candidate gives A at that base. No candidate is silently selected or primer repaired.")))
+                reason="Corrected SOM p8 gives the exact primers. The local cDNA reverse-primer motif has the same polarity as the reverse oligo; that oligo requires a complementary strand. The reporter forward spans the mhc16 splice junction; input uses a distinct forward primer. The published forward ends in T; the author-record402..468 splice candidate gives A at that base. No candidate is silently selected or primer repaired.")))
         f2 = g.input(branch + "_f2", branch + " NEBNext E7335L second-PCR forward; exact oligo/version unassigned", K.OLIGO)
         r2 = g.input(branch + "_r2", branch + " NEBNext E7335L second-PCR reverse; exact oligo/index unassigned", K.OLIGO)
         state = unknown(branch + " source sequenced-library family; final adapters and index architecture unassigned")
@@ -270,7 +285,7 @@ def render_page():
              '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1000403">OSC transcript sample GSM1000403</a>; '
              '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1000405">input library GSM1000405</a>.'),
         info("The published article and corrected supplement define this Drosophila OSC preparation, from genomic fragments through reporter construction and separate RNA/input-DNA libraries. Complete vector/adapter, splice and primer-site assignments remain unresolved. The OSC paired-end branch is kept separate from the human single-end experiment and later STARR-seq variants."),
-        info("INFERRED — the intended reporter arrangement is conceptual; it is not a complete plasmid map. The author DSCP GenBank declares 4080 bases in LOCUS but contains 5592 bases in ORIGIN (also the annotated source span 1..5592) and is not imported wholesale: only the short downstream readout context is used after confirming the printed 2502-base cassette matches exactly. Kit names do not assign a version-specific adapter recipe. The published primer bases, RT/PCR reagents, splice-selective amplification and 36-base paired acquisition are recorded; exact reporter splice/RT geometry and sample-index structure remain unassigned. Input-DNA primer landing is checked on an inferred partial context with unknown interior intervals; no full plasmid or amplicon length is assigned."),
+        info("INFERRED — the intended reporter arrangement is conceptual; it is not a complete plasmid map. The author DSCP GenBank declares 4080 bases in LOCUS but contains 5592 bases in ORIGIN (also the annotated source span 1..5592) and is not imported wholesale: only the short downstream readout context is used after confirming the printed 2502-base cassette matches exactly. Kit names do not assign a version-specific adapter recipe. The published primer bases, RT/PCR reagents, splice-selective amplification and 36-base paired acquisition are recorded; the reporter first strand shows the incorporated RT primer and an inferred local copy from the source-matched tail; exact splice and sample-index structure remain unassigned. Input-DNA primer landing is checked on an inferred partial context with unknown interior intervals; no full plasmid or amplicon length is assigned."),
         AnnotationSlot.INTRO,
         source_oligos(),
         WorkflowSection("Reporter construction and separate RNA/input readouts", paths=(("opened_recipient", ()), ("plasmids", ()),

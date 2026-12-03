@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
 import seqprimers as sp
@@ -19,7 +19,7 @@ SUMMARY = ('Converted DNA is copied from source RP-H primers and treated with Ex
            'installs dual indexes. Three final SPRI cleanups are distinct operations.')
 CAVEAT = ('AD002 and Table2 index pair1 are source-printed representatives, not assigned to every '
           'experimental nucleus. Adaptase-derived span and native P7 priming geometry remain '
-          'unassigned; exact printed PCR oligos do not prove a completed duplex precursor. '
+          'unassigned. The regional P5 site is inferred on the RP-H complement after successful first copying. '
           'The source10bp index definitions determine the primer subregions; no generic8bp '
           'TruSeq shell or canonical P7 boundary is substituted. Acquisition cycles remain unassigned.')
 INLINE = 'CGATGT'
@@ -49,14 +49,27 @@ def _unique_start(sequence, word):
     return sequence.index(word)
 
 
+def p5_footprint_length():
+    lengths = [n for n in range(1, len(RP_HANDLE) + 1)
+               if P5_INDEX_1.endswith(RP_HANDLE[:n])]
+    if not lengths:
+        raise ValueError('Printed P5 primer must overlap source RP-H handle')
+    return max(lengths)
+
+
+def copied_p5_reference():
+    return Construct([
+        Segment('copied RP-H handle', RP_HANDLE, inferred=True),
+        *random_parts()[1:],
+        role('insert beyond the P5 region; copy extent unassigned'),
+        role('Adaptase-derived tail and P7 stub; landing unassigned'),
+    ], name='INFERRED regional paired RP-H reference after first copy')
+
+
 def library():
     i5 = _unique_start(P5_INDEX_1, P5_INDEX_1_CODE)
     i7 = _unique_start(P7_INDEX_1, revcomp(P7_INDEX_1_CODE))
-    overlaps = [n for n in range(1, len(RP_HANDLE) + 1)
-                if P5_INDEX_1.endswith(RP_HANDLE[:n])]
-    if not overlaps:
-        raise ValueError('Printed P5 primer must overlap source RP-H handle')
-    overlap = max(overlaps)
+    overlap = p5_footprint_length()
     return Construct([
         Segment('P5 primer upstream region', P5_INDEX_1[:i5]),
         Segment('source i5 code', P5_INDEX_1_CODE, feature=I5_FEATURE),
@@ -99,7 +112,8 @@ def primed_state(*, adapted=False, denatured=False):
     for identity in ('genomic DNA-derived copy', 'lambda DNA-derived copy'):
         parts = [*random_parts(), role(identity + '; copying converted U installs A')]
         if adapted:
-            parts.append(role('native Adaptase-added3′ end; sequence/extent unassigned'))
+            parts.extend((role('Adaptase-added synthetic tail; sequence and length vary'),
+                          role('3′ ligated adapter stub; P7 landing sequence unassigned')))
         label = identity + ('; single-strand Adaptase precursor' if adapted or denatured else '; original/copy duplex occupancy unassigned before denaturation')
         sc.strand(identity, parts, label=label, mod5='SpC3')
         sc.strand(identity + ' original', [role('original converted template beside ' + identity + '; physical U remains; later fate unassigned')], label='independent original DNA template population')
@@ -173,10 +187,24 @@ def protocol_graph():
     p5 = g.input('p5', 'printed Table2 P5 primer1', MaterialKind.OLIGO, state=Construct([Segment('P5 primer1', P5_INDEX_1)]))
     p7 = g.input('p7', 'printed Table2 P7 primer1', MaterialKind.OLIGO, state=Construct([Segment('P7 primer1', P7_INDEX_1)]))
     kapa = g.input('kapa', 'KAPA HiFi HotStart ReadyMix', MaterialKind.CATALYST)
+    paired_region = copied_p5_reference()
+    first_copied = g.product('first_copied', 'representative copied RP-H region within the indexing PCR',
+                             MaterialKind.MOLECULAR, state=paired_region, inferred=True)
+    g.react('first_copy', 'INFERRED — P7-mediated first copy exposes a complementary RP-H region',
+            StepKind.EXTENSION, ((adapted, InputRole.TEMPLATE), (p7, InputRole.STRUCTURAL),
+                                 (kapa, InputRole.CATALYST)), (first_copied,),
+            reason='Local view within the same PCR mix, conditional on successful extension through RP-H. '
+                   'Native P7 footprint and additional copy boundaries remain unassigned.')
     amplified = g.product('amplified', '15-cycle indexed pool; representative lineage endpoint', MaterialKind.LIBRARY, state=POST_PCR_STATE)
-    g.react('index_pcr', 'Amplify pooled libraries15cycles with printed dual-index pair', StepKind.PCR,
-            ((adapted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(adapted.state, reason='Actual blocked single-strand Adaptase product; P7 target and complete native geometry unassigned. Printed primer ends do not establish an input-site proof.'))
+    g.react('index_pcr', 'Continue amplification with printed dual-index pair within the 15-cycle PCR', StepKind.PCR,
+            ((first_copied, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+             (kapa, InputRole.CATALYST)), (amplified,),
+            geometry=PCRGeometry.regional(
+                paired_region, PCRPrimer('printed Table2 P5 primer1', P5_INDEX_1, p5_footprint_length()),
+                reverse_pool='printed Table2 P7 primer1; native site unassigned',
+                reverse_region='Adaptase-derived tail and P7 stub; landing unassigned',
+                statement='The exact P5 suffix pairs with a copied RP-H segment after first extension. '
+                          'The native P7 site, complete template and absolute pair geometry remain open.'))
     other_pools = g.input('other_pools', 'other uniquely dual-indexed amplified pools for source plate consolidation', MaterialKind.MOLECULAR)
     combined = g.product('combined', 'combined amplified libraries; representative lineage shown', MaterialKind.LIBRARY, state=POST_PCR_STATE)
     g.react('combine_libraries', 'Consolidate indexed source plates during final recovery', StepKind.POOL,
@@ -199,6 +227,6 @@ def protocol_graph():
         'binding','recover_bs','cleaned','random_primer','denature','denature_dna','annealed',
         'strand_polymerase','random_prime','primed','exo','rsap','exo_rsap','treated','other_seven',
         'pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','denatured',
-        'adaptase_end','adaptase','adaptase_complete','adapted','p5','p7','kapa','index_pcr','amplified',
+        'adaptase_end','adaptase','adaptase_complete','adapted','p5','p7','kapa','first_copy','index_pcr','amplified',
         'other_pools','combine_libraries','combined','cleanup1','clean1','cleanup2','clean2','cleanup3','library'), SOURCE)
     return g.require_publishable()

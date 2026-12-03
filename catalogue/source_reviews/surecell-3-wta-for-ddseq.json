@@ -200,6 +200,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 0 checks (1 documented skip: no vendor oligo sequences); page builds; pairing 0 problems; chemistry 0 established/0 conditional/11 unresolved/0 contradictory; source guard 0 exact checked, 0 inputs without exact states (all kit oligos inferred); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-420",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Actual molecular state entering the published PCR.",
+      "locations": "Illumina 1000000021452 v01 Synthesize Second Strand, Clean Up cDNA, Tagment cDNA and Amplify Tagmented cDNA; oligo scraper run.",
+      "findings": "Represent the actual replacement-strand duplex and the stopped tagged cDNA region entering PCR.",
+      "deferred": [
+        "TPP1 and complete N7xx strand footprints; native tagged-end complementary geometry."
+      ],
+      "verification": "4 graph assertions, page build and pairing lint passed; vendor oligo test skipped as expected."
     }
   ]
 }

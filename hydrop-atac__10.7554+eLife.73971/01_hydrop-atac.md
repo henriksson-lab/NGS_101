@@ -331,3 +331,17 @@ Inspected: Original PMC8993220 JATS230–238,404–408,422–424.
 No correction identified in inspected scope: bulk Tn5, dissolving beads, in-droplet13-cycle linear amplification, pooled indexed PCR and50/52/10/50 sequencing agree with the current model.
 
 Deferred: Original supplementary molecular file2 and oligo tables; unrepresented recovery details and source support for terminal product dispositions; detailed protocols.io revision. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## Bulk PCR first copy, 2026-12-03
+
+The in-droplet reaction makes a bead-primed single strand extending through the
+opposite s5 region. In the bulk PCR, HYi5 can already bind that strand across
+the 21 bases spanning s5 and part of the mosaic end. Its 5′ P5 and i5 regions
+begin as an overhang. HYi5 extension then makes the complementary bead
+backbone with the 27-base HYi7 site. The initial extension and the subsequent
+paired-template amplification are stages of the same bulk PCR mixture.
+
+Source scope covers the published eLife Methods, the printed primer table,
+and the paper-linked protocols.io v1.0 bulk PCR. The diagram follows the
+representative s5/s7 lineage; it assigns no efficiencies to fragment classes.

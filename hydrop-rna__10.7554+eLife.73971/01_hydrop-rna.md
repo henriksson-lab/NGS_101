@@ -362,3 +362,19 @@ Inspected: Original PMC8993220 JATS288–300,410–412,422–426.
 Exonuclease primer removal is digestion with unresolved fragment fate; named13-cycle cDNA preamplification. Source confirms50/10/10/58 run. Public page documents Figure7 ATAC heading versus RNA caption/methods and follows the latter.
 
 Deferred: Original supplementary molecular file3 and oligo tables; separate recovery steps and hairpin-cleavage product fate; detailed protocols.io revision. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## TSO-P first extension, 2026-12-03
+
+The eLife v5 Methods describe a 13-cycle TSO-P reaction after Exo I cleanup.
+The published oligo workbook prints the bead-primer T7 prefix, the TSO and
+the TSO-P sequence. The switched first strand retains the bead-primer prefix.
+TSO-P first extends from the copied distal SMART site and creates the
+complement of the bead-derived SMART site. Amplification between those two
+sites then excludes the T7 prefix from the bounded product. The first
+extension is part of the same PCR program.
+
+The opened-adapter precursor for the later indexing PCR remains a separate
+review item. The 2023 protocols.io export has a different identity from
+the DOI cited by the 2022 paper and does not establish an original-route
+USER step or an exact native junction for this pass.

@@ -1,15 +1,16 @@
 """HiRES joint Hi-C and RNA library, as described by the author protocol."""
+from dataclasses import replace
 from pcr import PCRGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement_segments
 from protocol_model import role
-from protocol_graph import Terminal, Disposition
+from protocol_graph import DetailView, Terminal, Disposition
 import seqprimers as sp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE = 'HiRES — single-cell Hi-C and RNA-seq'
 NOTES = '01_hires.html'
 SOURCE = 'Defining <a href="https://doi.org/10.1126/science.adg3797">Science paper</a>; <a href="https://doi.org/10.21769/BioProtoc.4886">author protocol</a>; authors\' <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE223917">GEO GSE223917</a> sample records.'
 SUMMARY = 'The same fixed nucleus is reverse-transcribed, MboI-digested and proximity-ligated, then sorted into its own well. A joint amplification feeds tagmentation, an RNA-P7/i5 enrichment and i7 indexing PCR.'
-CAVEAT = "The defining Science article and supplement were not inspected in this capped pass; this page follows the authors' Bio-protocol (doi:10.21769/BioProtoc.4886). The authors' GEO GSE223917 sample records repeat the tagmentation, two-stage index PCR, RNA-P7 sequence and paired 150-base NovaSeq 6000 reads, and state that RNA reads are recognized by the GAT5-RT arm at the 5′ end of Read 2 and deduplicated by UMI. The author protocol prints four HiRES primers and specifies per-well i5/i7 indexing. The TruePrep manual prints a standard finished-library shell, but its loaded adapter oligos, the HiRES RNA-P7 junction and selected index-member bases remain unresolved. The two views below are read classes from one library, not separate index-ligation rounds."
+CAVEAT = "This schematic follows the authors' Bio-protocol (doi:10.21769/BioProtoc.4886) and GEO GSE223917 sample records. The Science full text and supplement are pending source review. INFERRED — the RNA-P7 enrichment view shows the 23-base landing computed from the published RNA-P7 and GAT5-RT sequences, on a transcript-derived strand that retains this interval. Native TruePrep oligos, the opposite i5 landing, selected index-member bases and acquired index cycles remain unresolved. The two read classes come from one physical library."
 UMI_FEATURE = feature('hires_umi', 'umi', 'random', note='GAT5-RT N8; sourceGEO deduplication association, not GAT5-7N priming window')
 I5_FEATURE = feature('hires_i5', 'sample_index', 'unknown', note='well-specificUD primer; member/physicalwidth unassigned')
 I7_FEATURE = feature('hires_i7', 'sample_index', 'unknown', note='well-specificUD primer; member/physicalwidth unassigned')
@@ -25,6 +26,7 @@ GAT5_RT = 'GTAGGTGTGAGTGATGGTTGAGGTAGTATTGCGCAATGNNNNNNNNTTTTTTTTTTTTTTTVN'
 GAT5_7N = 'GTAGGTGTGAGTGATGGTTGAGGTAGTNNNNNNN'
 GAT5 = 'GTAGGTGTGAGTGATGGTTGAGGTAGT'
 RNA_P7 = 'GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGGGTTGAGGTAGTATTGCGCAATG'
+RNA_P7_SITE = 'GGTTGAGGTAGTATTGCGCAATG'
 
 def oligos():
     return [f'<b>GAT5-RT</b> — 5′-{GAT5_RT}-3′', f'<b>GAT5-7N</b> — 5′-{GAT5_7N}-3′', f'<b>GAT5</b> — 5′-{GAT5}-3′', f'<b>RNA-P7</b> — 5′-{RNA_P7}-3′']
@@ -40,6 +42,31 @@ def rt_parts():
     n = GAT5_RT.index('N')
     tail = GAT5_RT[n + 8:]
     return [Segment('GAT5RT fixedhandle', GAT5_RT[:n]), Segment('GAT5RT UMI', 'N' * 8, placeholder=True, feature=UMI_FEATURE), Segment('RT polyT tract', tail[:-2]), Segment('VN anchor', 'VN', placeholder=True)]
+
+def rna_p7_parts():
+    fixed_handle, *rt_suffix = rt_parts()
+    site_bases = len(RNA_P7_SITE)
+    if not (RNA_P7.endswith(RNA_P7_SITE) and fixed_handle.top.endswith(RNA_P7_SITE)):
+        raise ValueError('RNA-P7 must end in the GEO-reported GAT5-RT arm')
+    primer = [Segment('RNA-P7 5′ tail', RNA_P7[:-site_bases]),
+              Segment('RNA-P7 3′ arm', RNA_P7[-site_bases:])]
+    local_cdna = [Segment('upstream GAT5-RT handle', fixed_handle.top[:-site_bases], inferred=True),
+                  Segment('GAT5-RT binding region', RNA_P7_SITE, inferred=True),
+                  *rt_suffix, role('transcript-derived DNA')]
+    return primer, local_cdna
+
+
+def rna_p7_binding_scene():
+    primer, local_cdna = rna_p7_parts()
+    scene = Scene()
+    scene.strand('RNA-P7 target', complement_segments(local_cdna),
+                 label='INFERRED — local transcript-derived template')
+    scene.anneal('RNA-P7', primer, to='RNA-P7 target',
+                 pair=('RNA-P7 3′ arm', "GAT5-RT binding region'"),
+                 unpaired=('RNA-P7 5′ tail',), label='published RNA-P7')
+    scene.arrow('RNA-P7', 'Extend toward the transcript-derived sequence')
+    return scene
+
 
 def mixture(stage):
     sc = Scene()
@@ -72,6 +99,11 @@ def mixture(stage):
     if stage in ('indexed', 'pooled'):
         cdna.append(role('installed i7 primer lineage; member/extent unassigned', molecular_feature=I7_FEATURE))
     sc.strand('cDNA', cdna, label='independent RNAderivedDNA/copy population; ' + stage)
+    if stage == 'enriched':
+        primer, local_cdna = rna_p7_parts()
+        parts = [replace(part, inferred=True) for part in [*primer, *local_cdna[2:]]]
+        sc.strand('RNA-P7 product', parts,
+                  label='INFERRED — RNA-P7 extension product, one class in the mixture')
     sc.strand('originals', [role('possible original RNA, genomic/cDNAtemplates, randomprimers and nonproductive tag products; recovery unresolved')], label='independent residualorigins; copying/nonamplification not disposal')
     return sc
 
@@ -122,7 +154,11 @@ def protocol_graph():
     g.react('initial_extension', 'Native72°C3min precycleextension', StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (extended,))
     tagged = extended
     enriched = g.product('enriched', 'i5-extended products with RNA-P7-enriched cDNA reads', MaterialKind.MOLECULAR, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('enriched'))
-    g.react('enrich_pcr', '72 °C 3 min, then 5 cycles with RNA-P7 and i5 only (slight cDNA enrichment)', StepKind.PCR, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (enriched,), geometry=PCRGeometry.unavailable(tagged.state, reason='Actual native extended mixedDNA precursor; selectedTruePrep/i5 landing geometry unassigned.'))
+    g.react('enrich_pcr', 'INFERRED — RNA-P7 landing during five-cycle RNA-P7/i5 enrichment', StepKind.PCR, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (enriched,), geometry=PCRGeometry.unavailable(tagged.state, reason='The regional RNA-P7 landing is shown on the transcript-derived class. The opposite i5 landing, exact TruePrep ends and complete amplicon boundaries remain unassigned.'))
+    g.annotate(DetailView('enrich_pcr', 'INFERRED — RNA-P7 annealing in the enrichment PCR',
+                         'The published RNA-P7 and GAT5-RT orders share this 23-base 3′ arm. '
+                         'The growing strand copies toward the UMI and transcript-derived insert.',
+                         state=rna_p7_binding_scene()))
     i7 = g.input('i7', 'well-specific i7 UD index primer', MaterialKind.OLIGO, inferred=True, source=source + ' (index member bases unavailable)')
     indexed = g.product('indexed', 'per-well dual-indexed HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('indexed'))
     g.react('index_pcr', 'Add i7 to the same well (i5, RNA-P7 and KAPA HiFi carried over) and run 5 more cycles', StepKind.PCR, ((enriched, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (rna_p7, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(enriched.state, reason='Actual priorenrichment mixture, not finalduplex; nativei7landing/completeendgeometry unassigned.'))
@@ -138,5 +174,3 @@ def protocol_graph():
     g.sequence(joint, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('cells', 'formaldehyde', 'fix_permeabilize', 'gat5_rt', 'rt', 'reverse_transcribe', 'mboi', 'digest', 'ligase', 'proximity_ligate', 'facs', 'sort', 'qiagen_protease', 'lyse', 'gat5', 'gat5_7n', 'polymerase', 'preamp', 'transposome', 'tn5', 'tagment', 'sds_stop', 'stop_tagment', 'rna_p7', 'i5', 'pcr_polymerase', 'initial_extension', 'enrich_pcr', 'i7', 'index_pcr', 'other_well_libraries', 'pool_wells', 'ampure', 'pool_select', 'joint_library'), source)
     return g.require_publishable()
-
-CAVEAT += " OriginalRNA/DNA/cDNA classes remain independent; exactUDindexwidth and acquiredindexcycles are unassigned. RNA/readclass separation is computational only. Sourceauthorprotocol defines the selected native chemistry; definingScienceoriginal remains uninspected."

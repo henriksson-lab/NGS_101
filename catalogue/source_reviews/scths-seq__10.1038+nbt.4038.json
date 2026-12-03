@@ -107,6 +107,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-scths-second-gap-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Original Lake et al. JATS Methods line 170, publisher MOESM11 exact Table S12 adapter and primer rows (targeted read of large workbook text), cited Sos THS-seq JATS PCR/adapter workflow for context. Bundle oligo scraper rerun.",
+      "findings": "The retained connector-bearing lineage gains a staggered s7 end, then the opening qPCR hold fills the recessed strand before indexing. Table S12 scT7_S502/N701 have exact inward 15-base footprints on the gap-filled template.",
+      "deferred": [
+        "Historic SMART MMLV kit and earlier RT details remain outside this bounded second-tagging/PCR repair."
+      ],
+      "scope": "Representative ordinary human chromatin-library precursor, no public reads or enzyme redesign.",
+      "verification": "Direct source transcription and five graph/chemistry checks; page and notes built; pairing lint and source schema passed."
     }
   ]
 }

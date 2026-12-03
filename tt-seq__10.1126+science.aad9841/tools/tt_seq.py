@@ -7,10 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Row, feature
+from chemdraw import Construct, Row, Scene, feature
+from protocol_model import role
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            Disposition, StepKind, Terminal)
 
 TITLE = "TT-seq — transient transcriptome sequencing"
 NOTES = "01_tt-seq.html"
@@ -19,13 +20,16 @@ SOURCE = ('Defining paper: <a href="https://doi.org/10.1126/science.aad9841">'
 CAPTURE_SOURCE = ('4sU capture method cited by the defining supplement: '
                   '<a href="https://doi.org/10.1261/rna.1136108">'
                   'Dölken et al., <i>RNA</i> (2008)</a>.')
+KIT_SOURCE = ('NuGEN <a href="https://patents.google.com/patent/US20150299767A1/en">'
+              'patent application US20150299767A1, Example 4</a>, for the Encore Whole Blood kit predecessor.')
 SUMMARY = ("A five-minute 4-thiouridine pulse marks newly made RNA. Fragmenting RNA before "
            "thiol capture makes only the newly synthesized pieces recoverable for sequencing.")
 CAVEAT = ("The paper names the NuGEN Ovation Human Blood RNA-seq kit but does not print its "
           "adapter oligos. The Illumina-compatible library below is therefore an inferred "
           "run geometry. The supplement delegates 4sU purification to "
           '<a href="https://doi.org/10.1261/rna.1136108">Dölken et al. (2008)</a>, '
-          "which specifies EZ-Link Biotin-HPDP, streptavidin capture and DTT release.")
+          "which specifies EZ-Link Biotin-HPDP, streptavidin capture and DTT release. "
+          "The indicated single-stranded PCR input is inferred from the same kit family’s strand selection. " + KIT_SOURCE)
 
 FINAL_LIBRARY = Construct([
     # Single-index adapter: P5 and the Read 1 arm are one oligo, so their shared ACAC
@@ -68,6 +72,16 @@ def sections():
             Row(chunks=[("DNase treatment -> strand-specific NuGEN Ovation library preparation -> paired-end library", None, True)]),
         ], "The defining supplement delegates this construct-changing step to the commercial kit."),
     ]
+
+
+def pcr_input_scene():
+    scene = Scene()
+    scene.strand("retained cDNA", [
+        role("5′ adapter-derived region", inferred=True),
+        role("first-strand cDNA", inferred=True),
+        role("3′ adapter-derived region", inferred=True),
+    ], label="INFERRED — retained strand before library PCR")
+    return scene
 
 
 def protocol_graph():
@@ -141,19 +155,32 @@ def protocol_graph():
     graph.react("attach_adapter","Install the commercial sequencing adapters",
                 StepKind.ADAPTER_ATTACHMENT,
                 ((cdna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL)),(adapted,))
+    selector=graph.input("strand_selection_mix","Ovation strand-selection mix",
+                         MaterialKind.CATALYST,inferred=True,source=KIT_SOURCE)
+    selected=graph.product("selected_cdna","retained adapter-bearing first-strand cDNA",
+                           MaterialKind.MOLECULAR,state=pcr_input_scene(),inferred=True,
+                           source=KIT_SOURCE)
+    fragments=graph.product("second_strand_fragments",
+                            "cleaved analogue-bearing second strand and attached adapter fragments",
+                            MaterialKind.MOLECULAR,inferred=True,source=KIT_SOURCE)
+    graph.react("select_strand","INFERRED — remove analogue-bearing second strand before PCR",
+                StepKind.DIGESTION,((adapted,InputRole.TEMPLATE),(selector,InputRole.CATALYST)),
+                (selected,fragments))
+    graph.mark_terminal(Terminal(fragments.id,Disposition.UNRESOLVED,
+                                 "Chemical cleavage established for the kit family; fragment recovery unassigned."))
     fwd=graph.input("pcr_forward","NuGEN PCR forward primer",MaterialKind.OLIGO,
                     inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
-    rev=graph.input("pcr_reverse","NuGEN indexed PCR reverse primer",MaterialKind.OLIGO,
+    rev=graph.input("pcr_reverse","NuGEN PCR reverse primer",MaterialKind.OLIGO,
                     inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY,inferred=True,
                           source=SOURCE+" (inferred Illumina-compatible endpoint)")
-    graph.react("library_pcr","Amplify and index the captured cDNA library",StepKind.PCR,
-                ((adapted,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
+    graph.react("library_pcr","Amplify the retained adapter-bearing cDNA",StepKind.PCR,
+                ((selected,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The defining supplement names the NuGEN kit without printing its PCR oligos."))
+                    selected.state,reason="Original kit revision and primer sites remain unresolved."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50}))
@@ -164,4 +191,5 @@ def protocol_graph():
         "rt_primer","reverse_transcriptase","reverse_transcribe","adapter",
         "attach_adapter","pcr_forward","pcr_reverse","pcr_polymerase",
         "library_pcr","library"),SOURCE)
+    graph.declare_reviewed_scope(("strand_selection_mix","select_strand"),KIT_SOURCE)
     return graph.require_publishable()

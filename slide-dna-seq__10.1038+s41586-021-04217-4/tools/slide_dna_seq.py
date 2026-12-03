@@ -5,8 +5,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct,Row,Segment,feature,oligo,revcomp
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from chemdraw import Construct,Row,Scene,Segment,feature,oligo,revcomp
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -38,13 +38,16 @@ T7="CTTACGGATGTTGCACCAGC"+nx.ME
 # genomic flanks from the two Tn5 adapters, and the P7 end from the PCR reverse primer
 # (its 3' 32 bases prime on the Tn5 adapter 2 arm, so only the 12-base remainder is new).
 _REV_NEW=revcomp(PCR_REV_ARM[:len(PCR_REV_ARM)-len("CTTACGGATGTTGCACCAGC")])
+BEAD_BARCODE_PARTS = (
+ Segment("bead spatial barcode A","A"*7,"cbc",placeholder=True,feature=feature("slide_spatial_a","spatial_barcode","combinatorial",group="slide_bead",part="block 1",whitelist="sequenced bead array")),
+ Segment("bead linker",BEAD_LINKER),
+ Segment("bead spatial barcode B","B"*7,"cbc",placeholder=True,feature=feature("slide_spatial_b","spatial_barcode","combinatorial",group="slide_bead",part="block 2",whitelist="sequenced bead array")),
+)
 FINAL_LIBRARY=Construct([
  Segment("P5",il.P5,"p5"),
  Segment("i5","J"*8,"cbc",placeholder=True,feature=feature("slide_sample_i5","sample_index","unknown")),
  Segment("TruSeq Read 1 arm",PCR_FWD_SLIDE_ARM,"r1"),
- Segment("bead spatial barcode A","A"*7,"cbc",placeholder=True,feature=feature("slide_spatial_a","spatial_barcode","combinatorial",group="slide_bead",part="block 1",whitelist="sequenced bead array")),
- Segment("bead linker",BEAD_LINKER),
- Segment("bead spatial barcode B","B"*7,"cbc",placeholder=True,feature=feature("slide_spatial_b","spatial_barcode","combinatorial",group="slide_bead",part="block 2",whitelist="sequenced bead array")),
+ *BEAD_BARCODE_PARTS,
  Segment("bead 3′ ligation handle",BEAD_OLIGO_3),
  Segment("Tn5 adapter 1 handle + ME",T5,"me"),
  Segment("genomic fragment","X"*42,placeholder=True),
@@ -64,7 +67,10 @@ TITLE="slide-DNA-seq — spatial capture of tissue genomic DNA"
 NOTES="01_slide-dna-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/s41586-021-04217-4">Zhao et al., <i>Nature</i> (2022)</a>.'
 SUMMARY="Histone-depleted tissue DNA is tagmented with custom ends directly on a spatially indexed bead array. Photocleaved bead barcodes ligate to nearby genomic fragments before PCR."
-CAVEAT="All four custom sequencing primers, the bead-oligo architecture and both PCR primers are source-printed; the strand below is assembled from them. The genomic insert is representative, and the i5 and i7 sample-index bases are not published."
+CAVEAT=("All four custom sequencing primers, the bead-oligo architecture and both PCR primers "
+        "are source-printed. The spatial junction is inferred from exact pairing of the printed "
+        "bridge to both ligating ends. Genomic sequence, opposite-strand completion and "
+        "sample-index members remain open.")
 FINAL_CAPTION="Representative captured genomic fragment with the two-block bead barcode and custom paired-end sequencing sites."
 READ_LENGTHS={"Read 1":57,"Read 2":57,"Index 1 (i7)":8,"Index 2 (i5)":44}
 SEQUENCING_INTRO="All four primers are the custom ones printed in Supplementary Table 1. Read 1 and Read 2 enter genomic DNA from opposite custom Tn5 ends; index 1 reads the i7 sample index off the PCR reverse arm, while index 2 is not a sample-index read at all — it primes at the bead-handle/Tn5 junction and runs back across the spatial barcode. Supplementary Methods §1.5 gives the slide-DNA-seq run as Read 1: 57 cycles, Read 2: 57 cycles, Index 1: 8 cycles and Index 2: 44 cycles, and 44 cycles is exactly what is needed to clear barcode block B, the 18-base bead linker and block A. The separate bulk WGS control uses a different 40/40/8/8 recipe and the bulk PCR forward primer."
@@ -84,8 +90,67 @@ def oligos():
 def sections(): return [
  ("Place tissue on a sequenced bead array",[Row(chunks=[("10-µm tissue section over beads with known spatial barcodes",None,False)])],"Each bead's barcode has already been assigned a coordinate by sequencing-by-ligation."),
  ("Remove histones and tagment DNA",[Row(chunks=[("custom Tn5 end ** genomic fragment ** custom Tn5 end", "me",False)])],"HCl exposes DNA and custom-loaded Tn5 fragments it in situ."),
- ("Photocleave and ligate bead barcodes",[Row(chunks=[("bead barcode A — linker — barcode B ** proximal genomic fragment", "cbc",False)])],"The covalent junction preserves local spatial identity after material leaves the slide."),
+ ("Photocleave and ligate bead barcodes",spatial_splice("sealed").rows(),"The inferred seal follows the bridge-aligned ends."),
  ("PCR-complete the library",[Row(chunks=[("P5/i5 — bead barcode — genomic insert — i7/P7",None,False)])],"Custom paired-end primers read the genomic insert."),]
+
+def bridge_partition():
+    """Find the unique published bridge split consistent with a ligatable nick."""
+    split, = [
+        k for k in range(1, len(BRIDGE))
+        if T5.startswith(revcomp(BRIDGE[:k]))
+        and BEAD_OLIGO_3.endswith(revcomp(BRIDGE[k:]))
+    ]
+    return BRIDGE[:split], BRIDGE[split:]
+
+
+def bead_parts(*, sealed=False):
+    _, bead_arm = bridge_partition()
+    return [
+        Segment("photoreleased bead 5′ region", BEAD_OLIGO_5),
+        *BEAD_BARCODE_PARTS,
+        Segment("bead handle upstream of bridge", BEAD_OLIGO_3[:-len(bead_arm)]),
+        Segment("bead 3′ pairing site", revcomp(bead_arm), inferred=sealed),
+    ]
+
+
+def adapter1_parts(*, sealed=False):
+    tn5_arm, _ = bridge_partition()
+    return [
+        Segment("Tn5 adapter 1 5′ pairing site", revcomp(tn5_arm), inferred=sealed),
+        Segment("rest of Tn5 adapter 1", T5[len(tn5_arm):]),
+        Segment("unresolved genomic fragment", "X" * 24, placeholder=True),
+    ]
+
+
+def spatial_splice(stage):
+    """Show the source-qualified first strand at the spatial junction."""
+    tn5_arm, bead_arm = bridge_partition()
+    bridge = [Segment("bridge 5′ Tn5-binding arm", tn5_arm),
+              Segment("bridge 3′ bead-binding arm", bead_arm)]
+    sc = Scene()
+    if stage == "ready":
+        sc.strand("bridge", bridge, rev=True, label="one continuous noncovalent bridge")
+        sc.anneal("bead", bead_parts(), to="bridge",
+                  pair=("bead 3′ pairing site", bridge[1].name), above=True)
+        sc.anneal("genomic", adapter1_parts(), to="bridge",
+                  pair=("Tn5 adapter 1 5′ pairing site", bridge[0].name),
+                  above=True, mod5="p")
+        sc.ligation_end("bead", "bead 3′ pairing site", kind="splinted", polarity="3-prime")
+        sc.ligation_end("genomic", "Tn5 adapter 1 5′ pairing site", kind="splinted",
+                        polarity="5-prime", owner="substrate")
+        return sc
+    sc.strand("joined", [*bead_parts(sealed=True), *adapter1_parts(sealed=True)],
+              label="representative bead–Tn5–genomic strand")
+    if stage == "sealed":
+        sc.anneal("bridge", bridge, to="joined",
+                  pair=(bridge[1].name, "bead 3′ pairing site"),
+                  label="noncovalent bridge aligned across the seal")
+    sc.junction("joined", "bead 3′ pairing site", "Tn5 adapter 1 5′ pairing site",
+                "inferred bead 3′ OH–Tn5 5′ phosphate seal")
+    sc.note("joined", "Local strand shown. The distal Tn5 end, opposite strand "
+                      "and bridge occupancy after cleanup remain open.")
+    return sc
+
 
 def protocol_graph():
  source="Defining source: https://doi.org/10.1038/s41586-021-04217-4"
@@ -124,19 +189,33 @@ def protocol_graph():
                     MaterialKind.OLIGO,state=BRIDGE)
  ligase=graph.input("ligase","T4 DNA ligase, 12 U/µL, 1 h at room temperature",MaterialKind.CATALYST)
  spatial=graph.product("spatial_dna","spatial-barcode-ligated genomic fragments",
-                       MaterialKind.MOLECULAR)
- graph.react("spatial_ligation","Photocleave and ligate bead barcodes to proximal DNA",
+                       MaterialKind.MOLECULAR,state=spatial_splice("sealed"),inferred=True)
+ graph.react("spatial_ligation", "INFERRED splice — ligate the photocleaved bead barcode to Tn5 adapter 1",
              StepKind.LIGATION,
              ((tagged,InputRole.TEMPLATE),(bead_barcode,InputRole.STRUCTURAL),
               (bridge,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(spatial,),
-             geometry=reported_adapter_end(
-                 "slide-DNA-seq bead oligo",kind="splinted",polarity="3-prime",
-                 terminal_sequence=BEAD_OLIGO_3,
-                 statement=("The bridge oligo is a splint, derived by pairing the printed strands: its 3′ half "
-                            "(CGCCCATGTGTC) is complementary to the bead oligo's 3′ handle and its 5′ half "
-                            "(CGTTAGCAAAGCTC) to the 5′-phosphorylated Tn5 adapter 1 handle, so T4 ligase seals the "
-                            "bead 3′ OH to that adapter 5′ phosphate. The source states the hybridization, "
-                            "photocleavage and ligation but does not draw the junction.")))
+             geometry=AdapterLigationGeometry.known(
+                 "splinted", spatial_splice("ready"),
+                 statement="Supplementary Table 1 gives a contiguous 14-base Tn5-binding "
+                           "arm and 12-base bead-binding arm on the 26-base bridge. "
+                           "Supplementary Methods §1.5 specifies photocleavage and T4 ligation."))
+ proteinase = graph.input("post_ligation_pk", "Proteinase K with SDS (55 °C overnight)",
+                         MaterialKind.CATALYST)
+ digested = graph.product("post_ligation_digest", "deproteinized spatially tagged DNA",
+                          MaterialKind.MOLECULAR, state=spatial_splice("recovered"), inferred=True)
+ graph.react("post_ligation_deproteinize", "Digest protein after spatial ligation",
+             StepKind.DEPROTEINIZATION, ((spatial, InputRole.TEMPLATE),
+                                        (proteinase, InputRole.CATALYST)), (digested,))
+ column = graph.input("post_ligation_column", "NucleoSpin Gel and PCR Clean-up",
+                      MaterialKind.SELECTION)
+ precursor = graph.product("spatial_pcr_input", "column-recovered spatially joined DNA",
+                           MaterialKind.MOLECULAR, state=digested.state, inferred=True)
+ flowthrough = graph.product("post_ligation_waste", "column flow-through and washes",
+                             MaterialKind.WASTE)
+ graph.react("post_ligation_cleanup", "Purify ligated DNA before PCR", StepKind.CLEANUP,
+             ((digested, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+             (precursor, flowthrough))
+ graph.discard(flowthrough, "physical fractions removed during column purification")
  p5=graph.input("p5_primer","slide-DNA-seq indexed P5 PCR forward primer",MaterialKind.OLIGO,
                 state=PCR_FWD_SLIDE_TAIL+"N"*8+PCR_FWD_SLIDE_ARM)
  p7=graph.input("p7_primer","indexed P7 PCR reverse primer",MaterialKind.OLIGO,
@@ -144,10 +223,10 @@ def protocol_graph():
  polymerase=graph.input("polymerase","library PCR polymerase (Buenrostro 2015 ATAC-seq PCR, annealing changed to 65 °C)",MaterialKind.CATALYST)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  graph.react("library_pcr","PCR-complete the spatial library",StepKind.PCR,
-             ((spatial,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+             ((precursor,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
               (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
              geometry=PCRGeometry.unavailable(
-                 FINAL_LIBRARY,reason="The paper prints PCR primers but not a complete strand-resolved index-read scheme."))
+                 precursor.state,reason="Buenrostro 2015 supplies end extension before PCR, and the source changes the annealing temperature to 65 °C. Both primer sites on the partially copied custom transposition product remain unverified."))
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
@@ -157,5 +236,6 @@ def protocol_graph():
  graph.declare_reviewed_scope((
      "tissue","bead_array","array_registration","histone_removal","deproteinize",
      "custom_transposome","tn5","tagmentation","bead_barcode","bridge","ligase",
-     "spatial_ligation","p5_primer","p7_primer","polymerase","library_pcr","library"),source)
+     "spatial_ligation","post_ligation_pk","post_ligation_deproteinize","post_ligation_column",
+     "post_ligation_cleanup","p5_primer","p7_primer","polymerase","library_pcr","library"),source)
  return graph.require_publishable()
