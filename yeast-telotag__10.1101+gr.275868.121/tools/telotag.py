@@ -3,19 +3,15 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import (Construct,Row,Scene,Segment,complement_segments,feature,oligo,
-                      feature_rows)
-from telomere import TelomereEnd
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, oligo, revcomp)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
-from protocol_model import molecule, role
 
 SOURCE=('Sholes et al. 2022, <a href="https://doi.org/10.1101/gr.275868.121">'
         'doi:10.1101/gr.275868.121</a>.')
 TITLE="Yeast TeloTag nanopore sequencing"
 
-END=TelomereEnd(repeat="TGGTGT",duplex_copies=3,overhang_copies=2)
 # Supplemental Table S5 (the Methods text points to S6, which is the plasmid table).
 TELOTAG_CORE="CAGTCTACACATATTCTCTG"
 TELOTAG_PRIMERS=(
@@ -25,18 +21,47 @@ TELOTAG_PRIMERS=(
     TELOTAG_CORE+"T"*36+"CCA",
     TELOTAG_CORE+"T"*36+"ACC",
 )
-POLYA="A"*35  # representative minimum paired extent; TdT tail length varies
+POLYA = "A" * (len(TELOTAG_PRIMERS[0]) - len(TELOTAG_CORE))
 SAMPLE_INDEX=feature("ont_native_sample_index", "sample_index", "whitelist",
                      whitelist="Oxford Nanopore EXP-NBD104 native barcode set")
 
-def tail_scene():
-    top=[Segment("subtelomere","X"*16,placeholder=True),Segment("telomere",END.duplex,"r1"),Segment("native overhang",END.overhang,"r2"),Segment("poly(A) tail",POLYA,"r3")]
-    sc=Scene(); sc.strand("G-rich strand",top,label="chromosome")
-    sc.anneal("C-rich strand",complement_segments(top[:2]),to="G-rich strand",pair=("telomere'","telomere"),label="chromosome")
-    tag=[Segment("TeloTag core",TELOTAG_CORE,"r3"),Segment("oligo(dT)","T"*35,"r2")]
-    sc.anneal("TeloTag",tag,to="G-rich strand",pair=("oligo(dT)","poly(A) tail"),label="TeloTag",unpaired=("TeloTag core",))
-    sc.footer("** T4 ligase seals the filled TeloTag–chromosome nick","TeloTag","TeloTag core")
+def tagged_end_scene(stage: str) -> Scene:
+    """Fig. 1A end states for the first printed TeloTag oligo."""
+    subtelomere = Segment("subtelomere", "X" * 16, placeholder=True)
+    telomere = Segment("unassigned telomere sequence", "X" * 18, placeholder=True)
+    overhang = Segment("native 3′ telomere overhang", "X" * 12, placeholder=True)
+    tail = Segment("poly(A) pairing extent", POLYA, inferred=True)
+    core = Segment("TeloTag core", TELOTAG_CORE, "r3")
+    dt = Segment("TeloTag oligo(dT)", TELOTAG_PRIMERS[0][len(TELOTAG_CORE):], "r2")
+    filled = stage in {"filled", "sealed"}
+    top = [subtelomere, telomere, overhang]
+    if stage != "native":
+        top.append(tail)
+    if filled:
+        top.append(Segment("new copy of TeloTag core", revcomp(TELOTAG_CORE), "r3"))
+    native_bottom = complement_segments(top[:2])
+    tag_bottom = [core, dt]
+    if filled:
+        tag_bottom.extend(complement_segments([overhang]))
+    sc = Scene()
+    sc.strand("G-rich", top, label="chromosome, G-rich strand")
+    if stage == "sealed":
+        sc.anneal("sealed", [*tag_bottom, *native_bottom], to="G-rich",
+                  pair=(dt.name, tail.name), label="continuous tagged strand")
+        sc.junction("sealed", "native 3′ telomere overhang'", telomere.name + "'",
+                    "sealed TeloTag–chromosome nick")
+    else:
+        sc.anneal("C-rich", native_bottom, to="G-rich",
+                  pair=(telomere.name + "'", telomere.name), label="native recessed strand")
+        if filled:
+            sc.anneal("extended tag", tag_bottom, to="G-rich",
+                      pair=(dt.name, tail.name), label="extended TeloTag strand")
+            sc.note("extended tag", "The extended tag meets the recessed chromosome 5′ end at a nick.")
+    if stage != "native":
+        sc.note("G-rich", "The displayed A tract is the representative first-primer pairing extent; "
+                         "the full TdT tail length and chromosome-specific telomere bases are unassigned.")
     return sc
+
 
 def nanopore_library() -> Construct:
     return Construct([
@@ -48,29 +73,9 @@ def nanopore_library() -> Construct:
                 feature=SAMPLE_INDEX),
     ], name="barcoded TeloTag nanopore library")
 
-def nanopore_library_rows():
-    lib=nanopore_library(); sc=Scene(); sc.strand("library",list(lib),label="nanopore library")
-    sc.junction("library","motor-loaded ONT adapter","left ONT native barcode","adapter assembly")
-    prefix=len("nanopore library") + 1 + len("5'- ")
-    return [*sc.rows(),*feature_rows(lib,prefix_width=prefix)]
-
 def oligos():
     return tuple(oligo(f"TeloTag mix {i}", (Segment("TeloTag primer", sequence),))
                  for i, sequence in enumerate(TELOTAG_PRIMERS, 1))
-
-def panels():
-    return [
-        ("Terminal transferase adds poly(A) at the native 3′ chromosome end",
-         tail_scene(),
-         "The poly(A) tail preserves a terminal landmark; the 35-base paired footprint represents the first of five published TeloTag primers."),
-        ("Sulfolobus DNA polymerase IV fills the end and T4 ligase seals the nick",
-         [Row(chunks=[("[duplex chromosome][telomere][poly(A):oligo(dT)][TeloTag] **",None,False)])],
-         "Fill-in makes a blunt tagged end; ** identifies the sealing ligation."),
-        ("Attach native barcodes and the Oxford Nanopore sequencing adapter",
-         nanopore_library_rows(),
-         "EXP-NBD104 supplies the sample barcode used at both molecule ends; the motor-loaded sequencing adapter is assembled after barcoding."),
-    ]
-
 
 def protocol_graph() -> ProtocolGraph:
     """Protocol-owned graph from the final Methods (PMC8997346 JATS lines 185-203).
@@ -81,25 +86,30 @@ def protocol_graph() -> ProtocolGraph:
     g=ProtocolGraph(TITLE, authority=SOURCE)
     gdna=g.input("genomic_dna","2 µg high-molecular-weight yeast genomic DNA with native telomere ends",
                  MaterialKind.BIOLOGICAL,primary=True,
-                 state=molecule("chromosome ends",(role("subtelomere"),role("native telomere 3-prime overhang"))))
+                 state=tagged_end_scene("native"))
     tdt=g.input("tdt","terminal transferase (NEB M0315), 20 U",MaterialKind.CATALYST)
-    datp=g.input("datp","5 mM dATP in 1x terminal transferase buffer with 1x CoCl2",MaterialKind.CONDITION)
+    datp=g.input("datp","5 mM dATP",MaterialKind.MOLECULAR)
+    tail_buffer=g.input("tail_buffer","1× terminal transferase buffer with 1× CoCl₂",MaterialKind.CONDITION)
     tailed=g.product("polya_tailed","poly(A)-tailed DNA 3-prime ends (tail length not measured)",
-                     MaterialKind.MOLECULAR,state=gdna.state)
-    g.react("polya_tail","Terminal transferase adds poly(A) to 3-prime ends, 1 h 37 °C; 10 min 70 °C stop",
-            StepKind.TAILING,((gdna,InputRole.TEMPLATE),(tdt,InputRole.CATALYST),(datp,InputRole.CONDITION)),
+                     MaterialKind.MOLECULAR,state=tagged_end_scene("tailed"))
+    g.react("polya_tail","INFERRED pairing extent — terminal transferase adds poly(A) to 3′ ends, 1 h 37 °C; 10 min 70 °C stop",
+            StepKind.TAILING,((gdna,InputRole.TEMPLATE),(tdt,InputRole.CATALYST),(datp,InputRole.STRUCTURAL),
+                               (tail_buffer,InputRole.CONDITION)),
             (tailed,))
     tag=g.input("terminal_tag","TeloTag primer mix (five Supplemental Table S5 oligos)",
-                MaterialKind.OLIGO,state=TELOTAG_PRIMERS)
-    pol=g.input("gap_fill_polymerase","Sulfolobus DNA Polymerase IV (NEB M0327S), 4 U, with 2.5 mM dNTPs in ThermoPol buffer",
+                MaterialKind.OLIGO,state=Construct([Segment("First TeloTag pool member", TELOTAG_PRIMERS[0])]))
+    pol=g.input("gap_fill_polymerase","Sulfolobus DNA Polymerase IV (NEB M0327S), 4 U",
                 MaterialKind.CATALYST)
+    dntps=g.input("gap_fill_dntps","2.5 mM dNTP mix",MaterialKind.MOLECULAR)
+    tag_buffer=g.input("tag_buffer","1× ThermoPol buffer with 1 mM ATP",MaterialKind.CONDITION)
     filled=g.product("gap_filled","TeloTag annealed to poly(A) and extended to the recessed chromosome 5-prime end",
-                     MaterialKind.MOLECULAR,state=tailed.state)
-    g.react("anneal_fill","Anneal TeloTag mix and fill in, 1 min 56 °C then 10 min 72 °C",StepKind.EXTENSION,
-            ((tailed,InputRole.TEMPLATE),(tag,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(filled,))
+                     MaterialKind.MOLECULAR,state=tagged_end_scene("filled"))
+    g.react("anneal_fill","INFERRED pairing extent — anneal TeloTag mix and fill in, 1 min 56 °C then 10 min 72 °C",StepKind.EXTENSION,
+            ((tailed,InputRole.TEMPLATE),(tag,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),
+             (dntps,InputRole.STRUCTURAL),(tag_buffer,InputRole.CONDITION)),(filled,))
     ligase=g.input("nick_ligase","T4 DNA ligase (NEB M0202), 400 U, 1 mM ATP present",MaterialKind.CATALYST)
-    sealed=g.product("sealed","nick-sealed TeloTag-labelled chromosome end",MaterialKind.MOLECULAR,state=filled.state)
-    g.react("seal_nick","Seal the filled TeloTag–chromosome nick, 20 min 12 °C",StepKind.NICK_SEALING,
+    sealed=g.product("sealed","nick-sealed TeloTag-labelled chromosome end",MaterialKind.MOLECULAR,state=tagged_end_scene("sealed"))
+    g.react("seal_nick","INFERRED pairing extent — seal the filled TeloTag–chromosome nick, 20 min 12 °C",StepKind.NICK_SEALING,
             ((filled,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(sealed,))
     beads=g.input("ampure","AMPure XP beads",MaterialKind.SELECTION)
     cleaned=g.product("tag_cleaned","bead-purified tagged gDNA",MaterialKind.MOLECULAR,state=sealed.state)
@@ -122,7 +132,7 @@ def protocol_graph() -> ProtocolGraph:
                                        name="native-barcoded tagged gDNA"))
     g.react("native_barcode","Native barcoding per EXP-NBD104 kit workflow",StepKind.MAGIC,
             ((large,InputRole.TEMPLATE),(barcodes,InputRole.STRUCTURAL)),(barcoded,),
-            reason="The article cites EXP-NBD104/SQK-LSK109 without printing the kit's end-preparation, barcode-ligation reagents, barcode sequences or end geometry; the historical kit protocol was not inspected.")
+            reason="The matching ONT NBE_9065_v109 2019 workflow describes DNA repair/end-prep, purification and native barcode ligation. Study-specific barcode assignment and exact recorded kit revision remain open.")
     motor=g.input("motor_adapter","SQK-LSK109 motor-loaded Oxford Nanopore sequencing adapter",MaterialKind.ADAPTER,
                   inferred=True,source=SOURCE+" (the kit- and revision-specific motor-bearing assembly is unavailable)")
     motor_ligase=g.input("motor_ligase","SQK-LSK109 adapter ligation reagents",MaterialKind.CATALYST)
@@ -130,10 +140,11 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
             ((barcoded,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST)),(library,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The cited SQK-LSK109 workflow does not disclose the motor-bearing adapter assembly or its end geometry."))
+                "The matching ONT workflow identifies the AMII reagent and ligation steps; the motor-bearing junction structure remains unassigned."))
     g.sequence(library,SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION/Flongle R9.4.1 nanopore reads; motor entry is platform-driven and no sequencing primer binds. Only reads with barcodes on both ends pass, and telomere/TeloTag reads are then selected computationally (TideHunter, SeqKit), not by a physical separation."))
-    g.declare_reviewed_scope(("genomic_dna","tdt","datp","polya_tail","terminal_tag","gap_fill_polymerase",
+    g.declare_reviewed_scope(("genomic_dna","tdt","datp","tail_buffer","polya_tail","terminal_tag","gap_fill_polymerase",
+                              "gap_fill_dntps","tag_buffer",
                               "anneal_fill","nick_ligase","seal_nick","ampure","cleanup_tagged",
                               "short_read_eliminator","size_select","native_barcodes","native_barcode","motor_adapter","motor_ligase",
                               "ligate_motor","library"),SOURCE)

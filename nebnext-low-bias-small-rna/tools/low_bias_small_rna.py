@@ -11,7 +11,7 @@ ACQUIRED_ROLES=()
 SEQUENCING_INTRO=''
 SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
 SEQUENCING_ENDING='Illumina-compatible source kit endpoint; complete native primer geometry is unassigned.'
-CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs constrain read-through sequence; they do not determine complete kit strands, ends or index placement. Recommendations are distinguished from an acquired run.'
+CAVEAT='The amplified library shows the two read-through intervals specified in the kit guide. Full adapter and splint orders, primer binding sites and index placement remain open. The read-length recommendation describes a possible run.'
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
@@ -49,8 +49,13 @@ INPUT=ss('eligible small RNA',(role('native smallRNA less than120nt'),))
 INPUT.strands['molecule'].mod5='p';INPUT.strands['molecule'].mod3='OH'
 LEFT=role('native LV UDI end A; i5 member/physicalwidth/placement unassigned',molecular_feature=I5)
 RIGHT=role('native LV UDI end B; i7 member/physicalwidth/placement unassigned',molecular_feature=I7)
-FINAL_LIBRARY=endpoint('native Low-bias SmallRNA8A library',(role('copied smallRNA-derived insert; selected short-insert enrichment'),),LEFT,RIGHT)
-FINAL_CAPTION='Native short-insert library. Later June2026 LVUDI reference prints8-base indexes; this does not prove an earlier May2026 executed primer lot. Native selected widths remain unassigned.'
+FINAL_LIBRARY = endpoint("Low-bias Small RNA 8A library, Read 1 strand orientation", (
+    Segment("Read 2 read-through interval on the opposite strand",
+            revcomp(MANUAL_TRIM["Read 2"]), inferred=True),
+    role("copied small RNA insert"),
+    Segment("Read 1 read-through interval", MANUAL_TRIM["Read 1"], inferred=True),
+), LEFT, RIGHT)
+FINAL_CAPTION='INFERRED library intervals from the two manual-specified trimming sequences. The remaining adapter sequences and exact index member remain open.'
 READ_SPECS=(sp.read_spec('Sequencing output','recommendation:56','Vendor says single56-base read is typically sufficient; longer/paired-end possible. No executed read/index recipe assigned.','include'),)
 
 def rna_state(adapters=0):
@@ -102,13 +107,13 @@ def protocol_graph():
  f=g.input('forward','LVUDI forward; selectedwell/nativeMay2026width/strand unassigned',M.OLIGO)
  r=g.input('reverse','LVUDI reverse; selectedwell/nativeMay2026width/strand unassigned',M.OLIGO)
  pol=g.input('polymerase','UltraIIQ5:source9–22cycles/62Canneal',M.CATALYST)
- amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'UDI amplification §7',f,r,pol)
+ amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'INFERRED read-through intervals — UDI amplification §7',f,r,pol)
  b=g.input('post_first_beads','selected§8A 60µl1.2X beads',M.SELECTION)
  sup=g.product('post_supernatant','retained short-library supernatant',M.MOLECULAR,state=amp.state)
  large2=g.product('post_large','discarded large-fragment first beads',M.WASTE)
- g.react('post_first_bind','§8A.6 retain supernatant anddiscard large-fragment beads',K.SELECTION,((amp,I.TEMPLATE),(b,I.SELECTION)),(sup,large2),changes_molecule=False)
+ g.react('post_first_bind','INFERRED library intervals — retain supernatant and discard large-fragment beads §8A.6',K.SELECTION,((amp,I.TEMPLATE),(b,I.SELECTION)),(sup,large2),changes_molecule=False)
  g.discard(large2,'Physically discarded1.2X first-bind beads; no complete class depletion asserted.')
- final=recover(g,'post_second_bind',sup,'§8A.7–17 add40µl0.8Xbeads; discard supernatant/washes; elute15µl short-library product')
+ final=recover(g,'post_second_bind',sup,'INFERRED library intervals — add 40 µL 0.8× beads, discard supernatant and washes, then elute 15 µL short-library product §8A.7–17')
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

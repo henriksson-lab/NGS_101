@@ -92,3 +92,9 @@ Deferred: original Science SOM and RRBS construction; exact historical TruSeq st
 indices, native primer sites and acquired read layout; strand-specific control reconstruction
 and Step 23–31 digestion QC. The prior recovered control-table history is preserved,
 but that table was not re-read in this capped pass. No absence claim is accepted.
+
+## Sequence review follow-up
+
+Step 7 now shows the actual Q38 2:2 sequencing-control duplex as one example. Its 100-nt base sequence and Q3/Q8 primer orders were checked against the rendered 2013 Supplementary Table 2, MOESM16 p. 1. Both primer sites match the printed strand or its reverse complement. Each primer's `5` positions specify its 5mC sites. Step 1 supplies 5hmCTP as the only cytosine nucleotide, which assigns the copied cytosines as 5hmC on each newly synthesized strand outside its own primer. The display makes no G modification assignment. The spike-in view represents the prepared control before library adaptation, oxidation, or bisulfite conversion.
+
+The 2013 reagent list identifies TruSeq DNA kit FC-121-2001. Illumina 15026486 Rev. C, Table 8, identifies it as TruSeq DNA LT Set A. The guide's Low Sample sections on end repair, A-tailing, ligation and enrichment describe blunt repair, complementary A/T ends and PCR Primer Cocktail 15031748. The author protocol replaces the final kit bead cleanup and defines a separate PfuTurbo Cx amplification after bisulfite. The selected index member, complete genomic adapter strands, and cocktail oligo orders remain open. The 2012 Science supplementary file still could not be retrieved, so the 2013 control and kit are not assigned to the original oxRRBS experiment. [2013 protocol](https://doi.org/10.1038/nprot.2013.115) · [Illumina TruSeq guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)

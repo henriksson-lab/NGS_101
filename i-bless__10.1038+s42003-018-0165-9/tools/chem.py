@@ -1,6 +1,7 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from restriction import RestrictionEnzyme
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -14,22 +15,64 @@ BLESS_PCR_PROXIMAL = "CCCTAGCGTAACTCTCGAGGTAGTA"
 
 BLESS_PCR_DISTAL = "CTAGCGTAACTCTCGAGACGACG"
 
-BLESS_PROXIMAL_READ_TAG = "TCGAGGTAGTA"
+XHOI = RestrictionEnzyme("XhoI", "CTCGAG", 1, 5)
 
-BLESS_DISTAL_READ_TAG = "TCGAGACGACG"
+
+def retained_tag(primer):
+    site = primer.index(XHOI.site)
+    return primer[site + XHOI.top_cut:]
+
+
+BLESS_PROXIMAL_READ_TAG = retained_tag(BLESS_PCR_PROXIMAL)
+BLESS_DISTAL_READ_TAG = retained_tag(BLESS_PCR_DISTAL)
+INSERT_AMPLICON = Construct([
+    Segment("Primer 1-derived end", BLESS_PCR_PROXIMAL),
+    role("yeast genomic insert"),
+    Segment("Opposite primer 2-derived end", revcomp(BLESS_PCR_DISTAL)),
+], name="Representative proximal-to-distal insert-PCR product")
+
+
+def trimmed_insert():
+    """Show the terminal XhoI cuts on a representative PCR product."""
+    proximal_pair = BLESS_PROXIMAL_READ_TAG[len(XHOI.overhang):]
+    distal_pair = BLESS_DISTAL_READ_TAG[len(XHOI.overhang):]
+    insert = "X" * 24
+    sc = Scene()
+    sc.strand("top", [
+        Segment("proximal cohesive end", XHOI.overhang),
+        Segment("proximal duplex end", proximal_pair),
+        Segment("yeast genomic insert", insert, placeholder=True),
+        Segment("distal duplex end", revcomp(distal_pair)),
+    ], mod5="P", label="Representative XhoI-trimmed insert")
+    sc.anneal("bottom", [
+        Segment("distal cohesive end", XHOI.overhang),
+        Segment("distal complementary end", distal_pair),
+        Segment("opposite genomic insert", insert.lower(), placeholder=True),
+        Segment("proximal complementary end", revcomp(proximal_pair)),
+    ], to="top", pair=("proximal complementary end", "proximal duplex end"),
+       mod5="P", label="Opposite strand")
+    sc.overhang("top", "proximal cohesive end", polarity=XHOI.end)
+    sc.overhang("bottom", "distal cohesive end", polarity=XHOI.end)
+    return sc
 
 TITLE = 'i-BLESS — immobilized Breaks Labeling, Enrichment on Streptavidin and Sequencing'
 NOTES = '01_i_bless.html'
 SOURCE = 'Biernacka et al., Communications Biology (2018); <a href="https://doi.org/10.1038/s42003-018-0165-9">doi:10.1038/s42003-018-0165-9</a>.'
 SUMMARY = 'Agarose beads immobilize yeast cells through lysis and direct break labelling; the otherwise BLESS-like proximal/distal hairpins retain which sequenced end is the native DSB.'
 CAVEAT = "The published i-BLESS hairpins and insert-PCR primers are shown exactly. Final ThruPLEX geometry and study index assignment remain unassembled. The September 2016 guide is a conditional kit reference: it offers single- and dual-index products, so no single index configuration is assigned to every study library."
-FINAL_CAPTION = 'Role-level final library; the exact outer kit assembly and orientation of each sequenced insert remain open model assignments.'
+FINAL_CAPTION = 'Representative retained proximal and distal tags. ThruPLEX arms and read orientation relative to the tags remain open.'
 READ_LENGTHS = {'Read 1': 75, 'Read 2': 75}
 ACQUIRED_ROLES = ('Read 1', 'Read 2')
 SEQUENCING_INTRO = 'The defining study reports paired 75-base reads on HiSeq 2500/4000.'
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE = 'Exact study-specific primer-binding geometry, index configuration and technical index-cycle mask remain unassigned; computational tag removal does not establish these physical details.'
-FINAL_LIBRARY = Construct([role('unassembled ThruPLEX end', inferred=True), role('BLESS-tagged genomic insert'), role('unassembled opposite ThruPLEX end', inferred=True)], name='role-level i-BLESS library')
+FINAL_LIBRARY = Construct([
+    role("unassembled ThruPLEX end", inferred=True),
+    Segment("proximal BLESS tag", BLESS_PROXIMAL_READ_TAG),
+    role("yeast genomic insert"),
+    Segment("distal BLESS tag on opposite strand", revcomp(BLESS_DISTAL_READ_TAG)),
+    role("unassembled opposite ThruPLEX end", inferred=True),
+], name="Representative i-BLESS library")
 SEQ_PRIMERS = ()
 
 def oligos():
@@ -138,11 +181,11 @@ def protocol_graph():
     insert_rev = graph.input("insert_reverse", "published PCR primer 2", MaterialKind.OLIGO,
                              state=Construct([Segment("PCR primer 2", BLESS_PCR_DISTAL)]))
     insert_pol = graph.input("insert_polymerase", "insert-PCR polymerase (study-specific choice unassigned)", MaterialKind.CATALYST)
-    amplicon = graph.product("insert_amplicon", "amplified BLESS-tagged insert", MaterialKind.MOLECULAR, state=released.state)
+    amplicon = graph.product("insert_amplicon", "amplified BLESS-tagged insert", MaterialKind.MOLECULAR, state=INSERT_AMPLICON)
     graph.react("insert_pcr", "PCR-amplify I-SceI-linearized inserts before XhoI", StepKind.PCR,
                 ((released, InputRole.TEMPLATE), (insert_fwd, InputRole.STRUCTURAL),
                  (insert_rev, InputRole.STRUCTURAL), (insert_pol, InputRole.CATALYST)), (amplicon,),
-                geometry=PCRGeometry.unavailable(Construct([role("unassembled I-SceI-linearized template")]),
+                geometry=PCRGeometry.unavailable(released.state,
                     reason="Published whole PCR primers are positive inputs; full linearized-template assembly and exact landing sites remain unassembled locally."))
     cleanup = graph.input("insert_cleanup", "PCR-product purification (implementation unassigned)", MaterialKind.CONDITION)
     clean = graph.product("purified_insert", "purified insert-PCR product", MaterialKind.MOLECULAR, state=amplicon.state)
@@ -152,11 +195,11 @@ def protocol_graph():
     graph.mark_terminal(Terminal(cleanup_other.id, Disposition.UNRESOLVED, "Source names purified PCR product; removed fraction composition and handling remain unassigned."))
     xhoi = graph.input("xhoi", "XhoI (NEB)", MaterialKind.CATALYST)
     trimmed = graph.product("trimmed", "XhoI-treated tagged inserts", MaterialKind.MOLECULAR,
-                            state=Construct([role("XhoI-treated BLESS-tagged insert; endpoint assembly unassigned")]))
+                            state=trimmed_insert())
     graph.react("trim_tags", "XhoI-digest purified PCR products", StepKind.DIGESTION,
                 ((clean, InputRole.TEMPLATE), (xhoi, InputRole.CATALYST)), (trimmed,))
     kit_repair = graph.input("kit_repair_reagent", "ThruPLEX Template Preparation reagent reference", MaterialKind.CATALYST, inferred=True)
-    kit_ready = graph.product("kit_ready", "conditional repaired blunt DNA", MaterialKind.MOLECULAR, state=trimmed.state, inferred=True)
+    kit_ready = graph.product("kit_ready", "conditional repaired blunt DNA", MaterialKind.MOLECULAR, state=Construct(list(FINAL_LIBRARY)[1:-1]), inferred=True)
     graph.react("kit_repair", "INFERRED — dated guide reference: template repair", StepKind.END_REPAIR,
                 ((trimmed, InputRole.TEMPLATE), (kit_repair, InputRole.CATALYST)), (kit_ready,))
     kit_adapter = graph.input("kit_adapter", "dated guide 5′-blocked stem-loop adapter; exact study mapping unassigned", MaterialKind.ADAPTER,
@@ -173,7 +216,7 @@ def protocol_graph():
     library = graph.product("library", "i-BLESS sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("kit_amplify", "INFERRED — dated guide reference: extension, cleavage and indexed amplification", StepKind.PCR,
                 ((kit_ligated, InputRole.TEMPLATE), (kit_mix, InputRole.CATALYST), (kit_fwd, InputRole.STRUCTURAL), (kit_rev, InputRole.STRUCTURAL)), (library,),
-                geometry=PCRGeometry.unavailable(Construct([role("unassembled kit amplification template", inferred=True)]),
+                geometry=PCRGeometry.unavailable(kit_ligated.state,
                     reason="Conditional September 2016 guide reference; study index product/member, whole primer identities and binding geometry remain unassigned."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
                     read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE))

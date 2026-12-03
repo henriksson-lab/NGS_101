@@ -21,7 +21,7 @@ Sections read (2026-10-17, text twin plus rendered pp. 3, 7 and 17): Product Des
 - i5: {{= ", ".join(f"{k} {v}" for k, v in picoplex_dna_seq.I5_INDEXES.items()) }}
 - i7: {{= ", ".join(f"{k} {v}" for k, v in picoplex_dna_seq.I7_INDEXES.items()) }}
 
-🔴 The manual does not say whether these sequences are written as the oligo strand or as the base calls. It credits the sequences to Illumina ("Oligonucleotide sequences © 2007-2012 Illumina"), but this note does not take orientation from any Illumina document.
+🟡 The manual credits the printed indexes to Illumina. The amplification step shows the well A1 D501/D701 example with inferred strand placement using the matching TruSeq CD index convention. The full PCR oligos and their landing sites remain open.
 
 🟢 **Pooling and cleanup.** 10 µL of each library is pooled, and 100 µL of the pool is purified once with 100 µL of AMPure XP (1:1). The beads are washed twice with 300 µL of 80% ethanol, dried at 37 °C and eluted in 50 µL of TE. The manual warns against QIAquick and other silica columns because they leave primers behind. Libraries are quantified by KAPA qPCR, calculated at 300 bp, or on a Bioanalyzer high-sensitivity chip.
 
@@ -31,11 +31,16 @@ Sections read (2026-10-17, text twin plus rendered pp. 3, 7 and 17): Product Des
 
 🟢 "The first 11 cycles of each read will contain quasi-random bases … either trim the initial 14 bases from each read or begin … at base position 15." The page shows an {{= picoplex_dna_seq.QUASI_RANDOM_CYCLES }}-nt quasi-random primer-derived region at each end of the insert. The 11 versus 14 difference appears on the public page as a discrepancy within the manual. A second wording discrepancy is also shown there: purified DNA input is "less than 6 pg to 60 pg" on p. 6 but "6-60 pg" on p. 8.
 
-🔴 The quasi-random primers, their common tail, and the complete amplification/index oligos and P5/P7 ends are proprietary. The page therefore shows read roles and index lengths but cannot compute where the sequencing primers land.
+The quasi-random primers, their common tail, the complete amplification oligos and P5/P7 ends remain unassigned. The index tracts alone do not place the sequencing primers.
 
 ## Open questions
 
 - Pre-Amp Enzyme identity and mechanism, including whether it displaces strands (not stated in the manual).
 - Common-tail sequence and how it relates to the read-one and read-two handles. Figure 1 suggests the same tail at both ends.
-- Orientation of the printed i5/i7 sequences.
-- Possible follow-ups (not read in this pass): US Patent 8,206,913, cited on the back page; the Illumina TruSeq Sample Preparation Pooling Guide 15042173 Rev A, cited for index compatibility; and the Takara-era revisions of this manual.
+- Independent confirmation of index strand placement in the Rubicon kit and assignment of full primer and adapter orders.
+
+## Procedural source review
+
+- The cited Illumina *TruSeq Sample Preparation Pooling Guide* 15042173 Rev. A, May 2013, covers indexed adapter sequences and compatible dual-index wells. Its pp. 5–9 identify the matching TruSeq names and the A1 pair. [Pooling guide](https://content.protocols.io/4cfjcke.pdf#page=5)
+- Illumina *Adapter Sequences* 1000000002694 v22, TruSeq DNA and RNA CD Indexes, describes its i5 and i7 adapter strand and the platform-dependent i5 sample-sheet orientation. This is the basis for the inferred PicoPLEX index display. The source describes its own products, so its flanking adapter bases are left out of the PicoPLEX model. [Illumina Adapter Sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)
+- The kit manual back page cites US Patent 8,206,913 as patent coverage. Example 30 describes PicoPlex whole-genome amplification and Table VII lists example oligos from single-genome experiments. The complete revision-specific R300381 NGS primer orders remain open. [US8206913B1](https://patents.google.com/patent/US8206913B1/en)

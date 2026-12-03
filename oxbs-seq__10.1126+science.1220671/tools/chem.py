@@ -1,6 +1,6 @@
 """Protocol-owned oxBS declarations; historical and later implementations stay distinct."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, Segment, revcomp
 from pcr import PCRGeometry
 from base_conversion import BasePath
 from protocol_model import role, molecule
@@ -23,14 +23,53 @@ def oxbs_path(base: str) -> BasePath:
 SOURCE = ('<a href="https://doi.org/10.1126/science.1220671">Booth et al., Science (2012)</a>; '
           'separately labelled reference implementation from '
           '<a href="https://doi.org/10.1038/nprot.2013.115">Booth et al., Nature Protocols (2013)</a>.')
-DETAIL = 'Published 2013 protocol PMC3919000, Steps 6–22 and 32–36'
+DETAIL = 'Published 2013 protocol PMC3919000, Steps 1, 6–22 and 32–36, Supplementary Table 2'
 
 
-def _state(name, *, controls=False, digestion=False):
+# 2013 Supplementary Table 2, Q38 2:2 sequencing control and Q3/Q8 primers.
+# In the printed primer orders, 5 denotes 5mC. Step 1 includes dhmCTP as
+# the sole cytosine nucleotide, so non-primer cytosines in both PCR strands are 5hmC.
+Q38_CONTROL = (
+    "CTCACCCACAACCACAAACAATTTAAATACGATTAAATAATATT"
+    "AATATATTATCGATTAAATAATAATTAATTAATATTTGATGTGA"
+    "TGGGTGGTATGG"
+)
+Q3_ORDER = "CT5AC5CACAAC5ACAAACA"
+Q8_ORDER = "CCATA5CAC5CATCA5ATCA"
+
+
+def _control_strand(sequence, order, primer):
+    primer_bases = order.replace("5", "C")
+    if not sequence.startswith(primer_bases):
+        raise ValueError(f"{primer} does not match the published Q38 control strand")
+    methylated = ", ".join(str(i) for i, base in enumerate(order, 1) if base == "5")
+    return [
+        Segment(f"{primer} primer region", primer_bases,
+                note=f"5mC at positions {methylated} in this primer; other C sites are unmodified."),
+        Segment(f"{primer} extension region", sequence[len(primer_bases):],
+                note="Each C in this extension region was incorporated from dhmCTP as 5hmC."),
+    ]
+
+
+def _add_q38_control(scene):
+    forward = _control_strand(Q38_CONTROL, Q3_ORDER, "Q3")
+    reverse = _control_strand(revcomp(Q38_CONTROL), Q8_ORDER, "Q8")
+    scene.strand("q38_top", forward, label="Q38 2:2 control, Q3-primed strand")
+    scene.anneal("q38_bottom", reverse, to="q38_top",
+                 pair=(reverse[1].name, forward[0].name),
+                 label="Q38 2:2 control, Q8-primed strand")
+    scene.note("q38_top", forward[0].note + " Every C in the extension is 5hmC.")
+    scene.note("q38_bottom", reverse[0].note + " Every C in the extension is 5hmC.")
+    return scene
+
+
+def _state(name, *, controls=False, digestion=False, show_q38=False):
     sc = molecule(name, (role(name),))
     if controls:
         sc.strand('sequencing_controls', [role('separate sequencing-control DNA molecules')],
                   label='spiked sequencing controls; strand-specific chemistry unassigned')
+    if show_q38:
+        _add_q38_control(sc)
     if digestion:
         sc.strand("digestion_control", [role("separate digestion-control DNA")])
     return sc
@@ -58,17 +97,17 @@ def protocol_graph():
     g.react('fragment', 'Sonicate genomic DNA (Step 6)', StepKind.FRAGMENTATION,
             ((dna, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))
     controls = g.input('sequencing_controls', 'sequencing-control DNA spike-in, 0.5% by weight (Step 7)',
-                       MaterialKind.BIOLOGICAL, state=_state('separate sequencing-control DNA molecules'))
+                       MaterialKind.BIOLOGICAL, state=_add_q38_control(Scene()))
     mixed = g.product('control_mix', 'genomic DNA plus sequencing controls', MaterialKind.MOLECULAR,
-                      state=_state('genomic DNA', controls=True))
-    g.react('spike_controls', 'Add sequencing controls before library preparation', StepKind.GENERIC,
+                      state=_state('genomic DNA', show_q38=True))
+    g.react('spike_controls', 'Add sequencing controls before library preparation (Q38 2:2 example)', StepKind.GENERIC,
             ((fragmented, InputRole.TEMPLATE), (controls, InputRole.SPIKE_IN)), (mixed,), changes_molecule=False)
-    kit = g.input('truseq_kit', 'Illumina TruSeq library preparation (Step 8)', MaterialKind.CONDITION)
+    kit = g.input('truseq_kit', 'Illumina TruSeq DNA LT Set A FC-121-2001 library preparation (Step 8)', MaterialKind.CONDITION)
     adapted = g.product('adapted_dna', 'adapted DNA before replacement bead cleanup', MaterialKind.MOLECULAR,
                         state=_state('native TruSeq-adapted genomic DNA: strand geometry unassigned', controls=True))
     g.react('native_library_prep', 'Prepare TruSeq libraries; omit final kit bead cleanup (Step 8)', StepKind.MAGIC,
             ((mixed, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (adapted,),
-            reason='Step 8 delegates construction to a historical kit manual. Selected adapter strands, '
+            reason='Step 8 delegates to the TruSeq kit instructions. The matching FC-121-2001 guide is 15026486 Rev. C. Selected adapter strands, '
                    'end geometry and index member are unassigned; no canonical Y adapter is substituted.')
     beads = g.input('step9_beads', 'AMPure XP: 1:1 for sonicated DNA; two 80% ethanol washes, dry 30 min, 22.5 µl water', MaterialKind.SELECTION)
     ox = g.product('ox_aliquot', 'Step 9 oxBS library aliquot', MaterialKind.MOLECULAR, state=adapted.state)

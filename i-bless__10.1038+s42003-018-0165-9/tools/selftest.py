@@ -28,6 +28,8 @@ if have(c, paper, supp, label='Original i-BLESS sources'):
     c('source insert PCR and purification precede XhoI',
       'Purified PCR products were subsequently treated with XhoI' in text and
       steps.index('linearize') < steps.index('insert_pcr') < steps.index('purify_insert') < steps.index('trim_tags'))
+    c('XhoI cleavage retains both reported 11-base tags',
+      f"({chem.BLESS_PROXIMAL_READ_TAG} and {chem.BLESS_DISTAL_READ_TAG}, respectively)" in text)
     c('source paired 75-base acquisition stays distinct from index configuration',
       '2 × 75' in text.replace('\u2009', ' ') and chem.READ_LENGTHS == {'Read 1': 75, 'Read 2': 75})
 manual = Source(bundle / 'ThruPLEX-DNA-seq-Kit-Manual-QAM-108-003-updated-9_16_16.pdf.txt', 'Original September 2016 ThruPLEX guide')
@@ -35,7 +37,7 @@ if have(c, manual, label='Contemporaneous kit reference'):
     text = manual.path.read_text()
     c('guide stem-loop mechanism replaces inherited dA/Y-adapter endpoint',
       'stem-loop adaptors with blocked 5’ ends' in text and 'leaving a nick at the 3’ end' in text and
-      all(segment.is_role_token() for segment in chem.FINAL_LIBRARY))
+      all(list(chem.FINAL_LIBRARY)[i].is_role_token() for i in (0, -1)))
     c('guide reagent indexes do not silently define study index cycles',
       'only the first 6 bases of the 8nt sequence will be sequenced' in text and
       'dual indexes are 8nt long' in text and not any('Index' in key for key in chem.READ_LENGTHS))

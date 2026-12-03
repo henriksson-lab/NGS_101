@@ -62,3 +62,9 @@ bundle; its hits are the 2025 successor panel only.
 
 STARmap produces spatially anchored DNA rolonies read by microscopy and iterative
 ligation chemistry. It does not produce an Illumina R1/I1/I2/R2 library.
+
+## Original SEDAL sequence window
+
+The rendered Wang supplementary Fig. S3A (NSF bundle PDF p. 31, printed supplement p. 13) shows the cycle-4 example over the rolony window 5′-GGTTA-3′. The drawing writes the matched reading and decoding strands in the opposite direction. In 5′→3′ order their junction-adjacent windows are `ACC` and `TA`, and the joined window is `TAACC`. The two leading positions of the reading-probe pool are degenerate (Fig. S3A legend, PDF p. 32). The model shows this original junction in the visible imaging reaction. It uses the actual published thin-section workflow and leaves the distal portions of both probes outside the window. [Published methods and figures](https://par.nsf.gov/servlets/purl/10063217#page=31)
+
+The same figure also reports readout codes for the four-gene visual-cortex comparison in Fig. S3K/L. These codes are observations in that specific comparison. They do not establish the full SNAIL padlock or a dye-resolved order for any SEDAL probe. The sequence tables are cited in the “STARmap probe design” section. Publisher and PMC supplement routes did not supply the original Tables S1/S2. The authors' software repository documents image processing and does not provide verified ordering sequences in the inspected README. The contemporaneous patent family's probe-design description confirms that the complete sequences were supplied as a publisher Excel file. The published supplement remains the target for exact panel orders. [2018 author software repository](https://github.com/weallen/STARmap) · [Inventors’ probe-design description](https://patents.google.com/patent/US20210164039A1/en)

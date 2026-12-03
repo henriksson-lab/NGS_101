@@ -35,15 +35,23 @@ Additional file 1 (`S1.xlsx`, Supplemental Table 1) and, for the cited predecess
 - 🟢 Libraries were sequenced on an Illumina HiSeq2000 with the standard 50-bp single-read
   protocol. The paper says nothing about indexing or multiplexing, so the model has no sample
   index. Earlier versions of this page declared one without a source.
-- 🟢 The cited Zheng predecessor (Text S1) describes the following route: RNase One, then
-  phenol:chloroform extraction, Applied Biosystems fragmentation, T4 PNK end treatment, and
-  the Illumina Small RNA Sample Prep v1.5 kit. Whether PIP-seq applied exactly this route,
-  or the Li 2012 variant, is not stated. The model therefore marks library construction as a
-  warned "magic happens" boundary rather than reconstructing ligation, RT or PCR.
-- 🔴 The defining article and the predecessor text that was checked do not print the complete
-  library adapter, RT, PCR or sequencing-primer oligos. The oligo scraper's hits in the article
-  are the T7 and SNP probe oligos used for the UV-cross-linking validation assay; its hits in
-  the Zheng supplement are qPCR and genotyping primers. Neither set belongs to the library.
+- 🟢 Both library antecedents use Illumina Small RNA Sample Prep v1.5. Zheng 2010
+  Materials and Methods and Text S1 name the kit. Li 2012 Experimental Procedures,
+  “dsRNA-seq, ssRNA-seq, and smRNA-seq Library Preparation,” names the same kit
+  for both nuclease branches. The 2014 study delegates strand-specific preparation
+  to both and specifies adding DSN normalization. [Zheng 2010](https://doi.org/10.1371/journal.pgen.1001141) · [Li 2012](https://doi.org/10.1016/j.celrep.2011.10.002)
+- 🟡 The 2014 human route now models v1.5 3′ adapter ligation, 5′ adapter ligation,
+  reverse transcription, then PCR. Illumina guide 15002615 Rev. E describes the
+  ordered ligations and amplification. Illumina 1000000002694, “Oligonucleotide
+  Sequences for the Small RNA v1 and v1.5 Kits,” provides the actual adapters
+  and primers, including the 3′ adapter's 5′ adenylation and terminal ddC.
+  PCR geometry shows the duplex after the first cDNA-copying cycle. [Illumina v1.5 guide](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf) · [Illumina oligo sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+- Zheng's additional processing of plant RNA includes fragmentation and T4 PNK
+  treatment. Whether the human preparation used those extra steps remains open.
+  The drawn RNA represents the subset of termini eligible for kit ligation.
+  The 2014 T7/SNP oligos belong to a validation assay. The later Current Protocols
+  article, doi:10.1002/cpmb.21, lists newer TruSeq RA3 and RA5, and its RA3 is
+  distinct from the original cited v1.5 adapter.
 
 ## Published discrepancy
 
@@ -54,13 +62,11 @@ Additional file 1 (`S1.xlsx`, Supplemental Table 1) and, for the cited predecess
 
 ## Open questions
 
-- Li *et al.* 2012 (*Cell Reports*) is not in PMC. The manual URL is
-  https://doi.org/10.1016/j.celrep.2011.10.002. Its strand-specific library chemistry is the
-  most direct remaining source for the adapters.
-- The historical Illumina Small RNA Sample Prep v1.5 guide (adapter and primer sequences).
-- The detailed protocol, Current Protocols in Molecular Biology doi:10.1002/cpmb.21, which is
-  listed in `ref/MANIFEST.md`. It was not read in this pass.
-- The PMC-gated Additional files 2–9 (figure supplements).
+- Li 2012 Extended Experimental Procedures remain to be checked for local modifications
+  around RNA end handling and library size selection. The complete historical Illumina
+  DSN instructions and PMC-gated Additional files 2–9 are additional review targets.
+- Exact local size selection and enzyme variants, if any, plus library-to-run oligo assignments.
+  No public sequencing reads were examined.
 
 ## Naming
 

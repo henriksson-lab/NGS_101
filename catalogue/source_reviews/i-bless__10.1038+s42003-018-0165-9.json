@@ -285,6 +285,17 @@
   },
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible PCR, digestion, and retained sequence regions.",
+      "locations": "Defining Supplementary Table 4 and Primary i-BLESS data analysis; NEB R0146 specificity.",
+      "findings": "Shows the published primer-defined PCR ends, both derived XhoI overhangs, and the two retained 11-base tags in their actual workflow.",
+      "deferred": ["Exact ThruPLEX outer adapters, study kit revision, sample indexes, and acquired read orientation."],
+      "verification": "Normal page build, all eight local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
       "date": "2026-10-17",

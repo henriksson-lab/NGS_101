@@ -3,9 +3,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels, revcomp
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 PAGE_FILE='scid.html'
 SOURCE='https://doi.org/10.1016/j.isci.2018.11.009; published Transparent Methods antibody/library sections and TableS1'
@@ -14,6 +14,37 @@ REVERSE='TCGCTTATCTGTTGACTGAT'
 FW_LONG=il.P5+il.TRUSEQ_READ1[4:]
 ACTIN_BARCODE='GTATCGTCGT'
 UMI_NT=15
+
+# ID-seq Supplementary Data 3, Production_barcode_template, FLD0001.
+# Its Actin barcode and both PCR1 footprints match the scID-seq source.
+# The predecessor-based placement and exemplar spacer remain inferred.
+ACTIN_PCR1_TRACT = [
+    Segment("Forward primer footprint", FORWARD, inferred=True),
+    Segment("ID-seq FLD0001 spacer", "A", inferred=True),
+    Segment("UMI", "N" * UMI_NT, placeholder=True,
+            feature=feature("scid.umi", "umi", "random")),
+    Segment("Actin barcode 1", ACTIN_BARCODE, inferred=True,
+            feature=feature("scid.antibody", "feature_barcode", "fixed")),
+    Segment("Reverse primer footprint", revcomp(REVERSE), inferred=True),
+]
+ACTIN_REPORTER_VIEW = Construct([
+    Segment("Upstream region of released tag", "[upstream reporter]", placeholder=True),
+    *ACTIN_PCR1_TRACT,
+], name="Actin reporter PCR1 exemplar")
+ACTIN_PREAMP_VIEW = Construct(ACTIN_PCR1_TRACT, name="Actin PCR1 amplicon exemplar")
+PCR1 = PCRGeometry.exact(
+    ACTIN_REPORTER_VIEW, PCRPrimer("Forward", FORWARD, len(FORWARD)),
+    PCRPrimer("Reverse", REVERSE, len(REVERSE)),
+    statement="The scID-seq primers land inward on the matching inherited ID-seq "
+              "FLD0001 reporter tract. The Actin order is an inferred exemplar.")
+PCR2_FORWARD = PCRGeometry.regional(
+    ACTIN_PREAMP_VIEW, PCRPrimer("Forward", FORWARD, len(FORWARD)),
+    reverse_pool="ID-seq well-barcode reverse primer set",
+    reverse_region="Reverse primer footprint",
+    statement="The local PCR2 protocol reuses the forward primer. The cited ID-seq "
+              "well primers share the PCR1 reverse footprint and carry different 5′ tails; "
+              "the study does not identify a specific well primer in this example.")
+
 
 def identity_components():
     sc=Scene()
@@ -37,18 +68,17 @@ def well_branch(g,key,forward,reverse,enzyme,nts,buffer,release):
     # experimental well IDs, barcode bases or study-specific cells are invented.
     cell=g.input(key+'_cell','Source-fixed immunostained single cells: symbolic well class '+key,K.BIOLOGICAL,primary=True)
     release_conditions=g.input(key+'_release_conditions','Source7uLVaporlock over releasebuffer; molecular sideproducts unassembled',K.CONDITION)
-    released=g.product(key+'_released','DTT-released antibody DNA with copresent cellular/protein material unassembled in '+key,K.MOLECULAR)
+    released=g.product(key+'_released','DTT-released antibody DNA with copresent cellular/protein material unassembled in '+key,K.MOLECULAR,state=ACTIN_REPORTER_VIEW,inferred=True)
     g.react(key+'_release','Release tags in10mM DTT/15mMTris,pH8.8 under Vapor-lock',S.CHEMICAL_CONVERSION,
         ((cell,R.TEMPLATE),(release,R.STRUCTURAL),(release_conditions,R.CONDITION)),(released,))
-    pre=g.product(key+'_preamplified','Un-cell-barcoded preamplified reporters in '+key,K.MOLECULAR)
-    geom=PCRGeometry.unavailable(identity_components(),reason='Full antibody dsDNA template/anchor order is unassigned pending cited ID-seq sources; identity components are not a template reconstruction.')
-    g.react(key+'_preamp','PCR1:15cycles BEFORE well barcoding',S.PCR,
-        ((released,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(pre,),geometry=geom)
+    pre=g.product(key+'_preamplified','Un-cell-barcoded preamplified reporters in '+key,K.MOLECULAR,state=ACTIN_PREAMP_VIEW,inferred=True)
+    g.react(key+'_preamp','INFERRED reporter placement — PCR1 preamplifies before well barcoding',S.PCR,
+        ((released,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(pre,),geometry=PCR1)
     wellprimer=g.input(key+'_well_primer','Distinct reverse well-barcoding primer for '+key+'; sequence/length unassigned',K.OLIGO)
     tagged=g.product(key+'_barcoded','Well-barcoded antibody reporters in '+key,K.MOLECULAR)
     well_mix=g.input(key+'_well_mix','ActualsourcePCR2addition:1uL Herculasebuffer/forward/reversewellprimer mix; enzyme/dNTP carryover fromPCR1',K.CONDITION)
-    g.react(key+'_well_pcr','PCR2:5cycles of well-specific barcoding',S.PCR,
-        ((pre,R.TEMPLATE),(forward,R.STRUCTURAL),(wellprimer,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(well_mix,R.CONDITION)),(tagged,),geometry=geom,reason='Forward/wellprimer ports are componentviews of the actual1uLfreshPCR2buffer/primeraddition; enzyme/dNTPs refer to carriedPCR1inventory, not fresh extra reagent doses.')
+    g.react(key+'_well_pcr','INFERRED reporter placement — PCR2 adds the well barcode',S.PCR,
+        ((pre,R.TEMPLATE),(forward,R.STRUCTURAL),(wellprimer,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(well_mix,R.CONDITION)),(tagged,),geometry=PCR2_FORWARD,reason='Forward/wellprimer ports are componentviews of the actual1uLfreshPCR2buffer/primeraddition; enzyme/dNTPs refer to carriedPCR1inventory, not fresh extra reagent doses.')
     return tagged
 
 def protocol_graph():
@@ -75,7 +105,7 @@ def protocol_graph():
     final_buffer=g.input('plate_buffer','PCR3buffer supply; formulation/packaging unassigned',K.CONDITION)
     g.react('plate_pcr','PCR3:5cycles with plate-specific reverse primer',S.PCR,
         ((reclean,R.TEMPLATE),(long,R.STRUCTURAL),(plate,R.STRUCTURAL),(final_enzyme,R.CATALYST),(final_nt,R.STRUCTURAL),(final_buffer,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(identity_components(),reason='Plate-specific reverse oligos and complete intermediate DNA require cited ID-seq source/version review.'))
+        geometry=PCRGeometry.unavailable(identity_components(),reason='The cited source lists plate reverse primer choices. Exact sample-to-primer assignments and full intermediate strand geometry remain open.'))
     lib=cleanup(g,'final_cleanup',amplified,'Purified scID protein-reporting library (source expected~185bp)',K.LIBRARY)
     qc=g.product('final_qc','Analytical material for sourceagarose/BioAnalyzer; amounts unassigned',K.QC)
     retained=g.product('retained_library','Library retained after analytic selection',K.LIBRARY)
@@ -100,12 +130,12 @@ def render_page():
     return assemble_page(protocol_graph(),(head('scID-seq — single-cell protein reporters'),'<div class="wrap" data-protocol-complete="true"><h1>scID-seq</h1>',
         '<p class="research-notes"><a href="01_scid_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.isci.2018.11.009">Published scID-seq article, TransparentMethods and TableS1</a>'),
         '<h2>Three amplification stages preserve cell and protein identity</h2>',
-        '<p>The selected branch starts with fixed, immunostained cells already sorted into wells. DTT releases the antibody reporters. Fifteen amplification cycles precede five cycles that add a well barcode. Products are pooled per plate, oil and free primers are removed, then five further cycles add plate identity.</p>',
+        '<p>The selected branch starts with fixed, immunostained cells already sorted into wells. INFERRED — the Actin example uses sequence placement from the matching ID-seq FLD0001 tract. DTT releases the antibody reporters. Fifteen amplification cycles precede five cycles that add a well barcode. Products are pooled per plate, oil and free primers are removed, then five further cycles add plate identity.</p>',
         info('ILLUSTRATIVE EXAMPLE — two invented symbolic well classes show this operation. The source sorts into96-well plates; this view does not claim two experimental cells,96 occupied wells, specific well/plate sequences or an actual study plate. BulkRNA/ChIP validation libraries and upstream staining/conjugation are outside this post-sort graph.'),
         '<h2>What the known sequences establish</h2>',
         OligoSection('Source amplification primer orders',(
             OligoEntry('Forward',(Segment('Forward',FORWARD),)),OligoEntry('Reverse',(Segment('Reverse',REVERSE),)),OligoEntry('Fw_long',(Segment('Fw_long',FW_LONG),)))),
-        panel(identity_components().rows(),caption='Separate source identity components: Actinbarcode1,15-baseUMI and well/plate identity. Their relative positions, complete reporter polymers and final library are unassembled; no equal placeholder strings prove binding.'),
+        panel(identity_components().rows(),caption='Separate source identity components: Actinbarcode1,15-baseUMI and well/plate identity. The reaction illustrates inferred placement of the Actin tract using the matching ID-seq FLD0001 reporter. The complete final library remains unassigned.'),
         '<h2>Stock and read boundaries</h2>',
         '<p>Each source well has1 µL releasebuffer under7 µL Vapor-lock. PCR1 adds4 µL enzyme/dNTP/buffer/primer mix. PCR2 adds1 µL buffer/primer mix and uses carried enzyme/nucleotides; it does not receive an invented fresh fullPCR mix. All illustrated well products enter the plate pool before oil removal and QIAquick/ExoI cleanup. FreshPCR3reaction supplies remain partly unassigned in the inspected20 µL recipe.</p>',
         '<p>The source checks an expected185 bp library by agarose/BioAnalyzer and sequences on NextSeq500. Read lengths, loaded sequencing primers, exact well/plate spans and sequencing-index placement remain unassigned. Final analytical material and a selected loading aliquot have explicit retained/untransferred counterparts.</p>',

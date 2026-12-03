@@ -336,6 +336,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible library PCR for the soluble yeast preparation.",
+      "locations": "Kasinathan 2014 Supplementary Figure 1c, Henikoff 2011 main Methods, and Illumina Adapter Sequences v00 Legacy PE DNA and TruSeq Universal Adapter entries.",
+      "findings": "Shows the shared 33-base Read 1 adapter interval as inferred at the PCR product.",
+      "deferred": ["Henikoff supplementary methods, exact stock primers, first-copy landing, and selected indexes."],
+      "verification": "Normal page and notes built, all five local checks passed, and pairing lint and the visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

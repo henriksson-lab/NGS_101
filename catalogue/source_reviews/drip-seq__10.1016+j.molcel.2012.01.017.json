@@ -85,6 +85,17 @@
   "conclusion": "Publisher mmc1/mmc2 originals are available with bounded caption/workbook-header checks; historical PMC route failures do not establish supplement unavailability. Full supplementary chemistry scope, the MeDIP predecessor and unresolved RNA/library details remain open. No missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible restriction geometry for the defining human route.",
+      "locations": "Defining 2012 methods and NEB recognition specificity reference, EcoRI entry.",
+      "findings": "Shows a representative EcoRI cut within the reported restriction digest, with the R-loop kept separate. The fate of those ends through later sonication remains open.",
+      "deferred": ["Original library adapter assignment, post-capture RNA processing, and linked Weber Methods."],
+      "verification": "Normal page build, visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -30,3 +30,25 @@ The earlier Affymetrix Prep2Seq and single-end assignments were unsupported by t
 - Establish the RNA fate, DNA-end processing, selected adaptor/index identities, any amplification, physical library geometry and sequencing run mask from applicable originals.
 
 This bounded migration changes source ownership and corrects the represented chemistry. It is neither a complete protocol review nor an accepted missing-information audit.
+
+## Restriction cleavage
+
+🟡 The restriction-digestion panel shows one local sequence-defined product
+of EcoRI, a named enzyme in the 2012 cocktail. EcoRI cleaves the palindromic
+site `GAATTC` between the initial G and A on each strand, generating
+a 5′ `AATT` overhang. The drawing represents a duplex end outside the hybrid,
+with its flanking sequence and genomic locus unspecified. The panel retains
+the distinct RNA:DNA hybrid and displaced DNA. The end is not assumed to be
+the substrate for adaptor ligation after sonication.
+[NEB restriction enzyme cleavage table](https://www.neb.com/en-us/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)
+
+The Weber et al. (2005) original was located, but its full Methods were
+inaccessible through the publisher and indexed copy during this pass.
+GSE45530 describes later DRIP-seq experiments (2013, PMID 23868195);
+sample identity has not been established for the 2012 libraries.
+A subsequent MCF7 implementation names Affymetrix Prep2Seq 79800;
+its specific adapter does not establish the reagent used in the original
+Ntera2 libraries. No public sequencing reads were inspected.
+[Weber et al.](https://www.nature.com/articles/ng1598)
+[GSE45530 series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE45530)
+[MCF7 implementation](https://doi.org/10.7554/eLife.17548)

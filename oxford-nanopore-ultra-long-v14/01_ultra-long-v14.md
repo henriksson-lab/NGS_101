@@ -42,11 +42,15 @@ of why the ultra-long workflow differs from ordinary rapid preparation.
 
 🟢 The technical document says the transposase fragments and tags DNA, then the
 motor-loaded Rapid Adapter attaches to those tags without an enzyme. The tag bases,
-exact tag–adapter junction and complete motor-bearing assembly are open model
-questions, not confirmed publication absences. Those regions remain role tokens, and
-the published RA strand is a separate graph input rather than being placed across an
-unverified attachment junction (model correction 2026-10-17: the earlier endpoint
-drew the RA strand directly 5′ of the tag).
+exact tag–adapter junction and complete motor-bearing assembly remain open. The
+attachment reaction shows the known RA strand as a separate component of the
+motor-loaded reagent. The sequence comes from the kit family's RA entry in
+CHTD_500 v1 rev AV, 24 July 2026, section 15. Section 16 identifies RA as the
+motor-bearing reagent that attaches to the FRA-derived tag. The exact connection
+between the published RA strand and FRA tag is unassigned. The document prints
+the same top sequence for other adapter classes, which have their own distinct
+or unassigned second strands. [ONT Chemistry Technical Document](https://oxfordnanoporedx.com/document/chemistry-technical-document)
+
 
 ## 4. Sequencing entry
 

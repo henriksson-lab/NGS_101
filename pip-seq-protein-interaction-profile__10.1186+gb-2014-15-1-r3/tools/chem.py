@@ -3,10 +3,12 @@
 Authority: Silverman et al., Genome Biology 15:R3 (2014), PMC4053792 JATS
 (Materials and methods: Cross-linking experiments, PIP-seq library preparation;
 Results/Figure 1A overview).  Library construction itself is delegated to refs 29/30
-(Li et al. 2012 Cell Reports; Zheng et al. 2010 PLoS Genetics); it is a warned boundary
-here rather than a reconstructed adapter chemistry.
+(Li et al. 2012 Cell Reports; Zheng et al. 2010 PLoS Genetics); the v1.5 ligation and amplification are reconstructed from those sources.
 """
-from chemdraw import Construct
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, revcomp
+import illumina as il
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
@@ -20,34 +22,93 @@ SUMMARY = ('Cross-linked (formaldehyde or UV) or untreated HeLa lysate is split 
            'single- or double-strand-specific RNase, applied either with proteins present '
            '(footprint) or after SDS/proteinase K removal (digestion control). '
            'Comparing footprint with control libraries reveals protein-protected sites.')
-CAVEAT = ('This is protein-interaction-profile PIP-seq, not the unrelated particle-templated '
-          'single-cell RNA-seq protocol with the same acronym. The paper performs strand-specific '
-          'library construction "as previously described" (refs 29, 30) and does not print '
-          'adapter, RT or PCR oligos. That step is therefore shown as an unresolved boundary.')
+CAVEAT = ('The two cited library methods both name Illumina Small RNA v1.5. '
+          'INFERRED — the displayed junctions and products transfer that named kit chemistry '
+          'to purified HeLa RNA. Exact local end-conditioning and size-selection details '
+          'remain open. The later TruSeq PIP-seq procedure uses different reagents.')
 READ_LENGTH = 50
-FINAL_LIBRARY = Construct((
-    role('5-prime library adapter (predecessor method)'),
-    role('RNase-protected RNA-derived insert, strand retained'),
-    role('3-prime library adapter (predecessor method)')),
-    name='protein-interaction-profile PIP-seq library')
-FINAL_CAPTION = ('One strand-specific, DSN-normalized library is made for each of the four '
-                 'branches (ss/ds RNase × footprint/control) per replicate. The paper does not '
-                 'describe adapter identities, indexing or multiplexing.')
+V15_RA3 = "ATCTCGTATGCCGTCTTCTGCTTG"
+V15_RA5 = il.TRUSEQ_SMALL_RNA_RA5.replace("T", "U")
+V15_RT_PRIMER = il.P7[:21]
+V15_FORWARD_TAIL = il.P5[:20] + "CAG"
+V15_FORWARD = V15_FORWARD_TAIL + il.TRUSEQ_SMALL_RNA_RA5[:21]
+INSERT = Segment("unassigned RNA-derived insert", "X" * 24, placeholder=True)
+RT_TEMPLATE = Construct([
+    Segment("copied v1.5 5′ adapter", il.TRUSEQ_SMALL_RNA_RA5, inferred=True),
+    INSERT,
+    Segment("copied v1.5 3′ adapter", V15_RA3, inferred=True),
+], name="v1.5 cDNA duplex model for PCR")
+FINAL_LIBRARY = Construct([
+    Segment("v1.5 forward PCR extension", V15_FORWARD_TAIL, inferred=True),
+    *RT_TEMPLATE,
+], name="Inferred v1.5 strand-specific PIP-seq library")
+PCR = PCRGeometry.exact(
+    RT_TEMPLATE, PCRPrimer("v1.5 forward PCR primer", V15_FORWARD, len(V15_FORWARD) - len(V15_FORWARD_TAIL)),
+    PCRPrimer("v1.5 reverse PCR primer", V15_RT_PRIMER, len(V15_RT_PRIMER)),
+    statement="Both cited methods use v1.5. The forward primer adds the flow-cell "
+              "extension, while the reverse primer already matches the copied adapter end.              The geometry shows the duplex after the first cDNA-copying cycle.")
+FINAL_CAPTION = ('Each RNase footprint or control branch gives a separate DSN-normalized '
+                 'library. The v1.5 construct is reconstructed from the cited methods and vendor guide.')
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
 SEQUENCING_ENDING = ('Each library was sequenced on an Illumina HiSeq2000 using the standard '
                      f'protocol for {READ_LENGTH}-bp single-read sequencing. The paper does not state whether libraries were '
                      'indexed or how they were assigned to lanes.')
-SEQUENCING_UNAVAILABLE = ('The adapter and sequencing-primer sequences come from the cited '
-                          'predecessor library method and are not given in the defining paper.')
+SEQUENCING_UNAVAILABLE = ('The inherited v1.5 sequence model supplies an adapter context. '
+                          'The defining paper does not separately identify run-specific oligo orders.')
 READ_SPECS = (sp.read_spec('Read 1', READ_LENGTH,
                            'RNase-protected fragment (strand-specific); Additional file 1 reports raw, trimmed and mapped reads',
                            'include'),)
 
 
 def oligos():
-    return ()
+    return (f"Illumina v1.5 3′ adapter — 5′-/5rApp/{V15_RA3}/3ddC/-3′",
+            f"Illumina v1.5 5′ adapter — 5′-{V15_RA5}-3′",
+            f"Illumina v1.5 RT and reverse PCR primer — 5′-{V15_RT_PRIMER}-3′",
+            f"Illumina v1.5 forward PCR primer — 5′-{V15_FORWARD}-3′")
+
+
+def _ligate_v15(g, prefix, current, reviewed, *, at_three_prime):
+    end = "3" if at_three_prime else "5"
+    rna = INSERT
+    a3 = Segment("v1.5 3′ adapter", V15_RA3, inferred=True)
+    a5 = Segment("v1.5 5′ adapter", V15_RA5, inferred=True)
+    block = Segment("terminal ddC blocker", "C", inferred=True)
+    reagent_scene = Scene()
+    if at_three_prime:
+        reagent_scene.strand("adapter", [a3, block], mod5="/5rApp/", mod3="ddC-blocked")
+        reagent_scene.ligation_end("adapter", a3.name, kind="single-strand",
+                                   polarity="5-prime", owner="adapter")
+        output_parts = [rna, a3, block]
+        donor, acceptor = rna.name, a3.name
+        enzyme = "truncated T4 RNA ligase 2"
+    else:
+        reagent_scene.strand("adapter", [a5])
+        reagent_scene.ligation_end("adapter", a5.name, kind="single-strand",
+                                   polarity="3-prime", owner="adapter")
+        output_parts = [a5, rna, a3, block]
+        donor, acceptor = a5.name, rna.name
+        enzyme = "T4 RNA ligase with ATP"
+    oligo = g.input(f"{prefix}_adapter{end}", f"Illumina v1.5 {end}′ adapter",
+                    MaterialKind.ADAPTER, state=reagent_scene)
+    ligase = g.input(f"{prefix}_ligase{end}", enzyme, MaterialKind.CATALYST)
+    result_scene = Scene()
+    result_scene.strand("product", output_parts, mod3="ddC-blocked")
+    result_scene.junction("product", donor, acceptor, "ligation")
+    product = g.product(f"{prefix}_ligated{end}", f"v1.5 {end}′ adapter ligation product",
+                        MaterialKind.MOLECULAR, state=result_scene, inferred=True)
+    ident = f"{prefix}_ligate{end}"
+    g.react(ident, f"INFERRED v1.5 junction — ligate the {end}′ adapter", StepKind.LIGATION,
+            ((current, InputRole.TEMPLATE), (oligo, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)), (product,),
+            geometry=AdapterLigationGeometry.known(
+                "single-strand", reagent_scene,
+                statement="Both cited methods specify the Illumina v1.5 kit. The kit guide "
+                          "ligates the preadenylated 3′ adapter to eligible RNA first, then "
+                          "ligates the 5′ adapter to a 5′-phosphorylated RNA end."))
+    reviewed.extend((ident, oligo.id, ligase.id))
+    return product
 
 
 def protocol_graph():
@@ -122,15 +183,29 @@ def protocol_graph():
         kit = g.input(f"{p}_mirneasy", "Qiagen miRNeasy RNA isolation", MaterialKind.CONDITION)
         current = step(p, "isolate", "Isolate digested RNA (miRNeasy)", StepKind.EXTRACTION,
                        current, ((kit, InputRole.CONDITION),), current.state)
-        method = g.input(f"{p}_libprep", "strand-specific library preparation as previously "
-                         "described (refs 29, 30)", MaterialKind.CONDITION)
-        raw = g.product(f"{p}_raw_library", f"{branch.label}: strand-specific library before "
-                        "normalization", MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
-        g.react(f"{p}_libprep_step", "Prepare a strand-specific sequencing library", StepKind.MAGIC,
-                ((current, InputRole.TEMPLATE), (method, InputRole.CONDITION)), (raw,),
-                reason="The defining paper delegates library construction to Li et al. 2012 (unavailable "
-                       "here) and Zheng et al. 2010; the exact inherited adapters, ligation/RT/PCR "
-                       "steps and primers are not reconstructed.")
+        current = _ligate_v15(g, p, current, reviewed, at_three_prime=True)
+        current = _ligate_v15(g, p, current, reviewed, at_three_prime=False)
+        rtprimer = g.input(f"{p}_rtprimer", "v1.5 RT primer", MaterialKind.OLIGO,
+                           state=Construct([Segment("RT primer", V15_RT_PRIMER)]))
+        rt = g.input(f"{p}_rt", "SuperScript II reverse transcriptase", MaterialKind.CATALYST)
+        cdna = Scene()
+        cdna.strand("cDNA", [Segment("cDNA copy of 3′ adapter", revcomp(V15_RA3), inferred=True),
+                            INSERT, Segment("cDNA copy of 5′ adapter",
+                                            revcomp(il.TRUSEQ_SMALL_RNA_RA5), inferred=True)])
+        copied = step(p, "rt_copies", "INFERRED v1.5 first strand — reverse transcribe",
+                      StepKind.REVERSE_TRANSCRIPTION, current,
+                      ((rtprimer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), cdna)
+        forward = g.input(f"{p}_forward", "v1.5 forward PCR primer", MaterialKind.OLIGO,
+                          state=Construct([Segment("forward PCR primer", V15_FORWARD)]))
+        polymerase = g.input(f"{p}_pcr_enzyme", "Phusion DNA polymerase (v1.5 kit guide)",
+                             MaterialKind.CATALYST)
+        raw = g.product(f"{p}_raw_library", f"{branch.label}: strand-specific library before DSN",
+                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+        g.react(f"{p}_libprep_step", "INFERRED v1.5 amplification — copy and amplify the cDNA",
+                StepKind.PCR, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                               (rtprimer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (raw,), geometry=PCR)
+        reviewed.extend((forward.id, polymerase.id))
         dsn = g.input(f"{p}_dsn", "Illumina DSN normalization: 100 ng library denatured 95 °C, "
                       "re-annealed 5 h 68 °C, 2 µL DSN enzyme (1 U/µL)", MaterialKind.CATALYST)
         library = g.product(f"{p}_library", f"{branch.label}: DSN-normalized PIP-seq library",
@@ -139,10 +214,10 @@ def protocol_graph():
                 StepKind.DIGESTION, ((raw, InputRole.TEMPLATE), (dsn, InputRole.CATALYST)),
                 (library,))
         g.sequence(library, SequencingPlan(
-            limitation="Adapter and primer sequences belong to the cited predecessor method.",
+            limitation="Run-specific trimming and adapter assignments remain open for the defining study.",
             acquired_roles=("Read 1",), read_lengths={"Read 1": READ_LENGTH},
             read_uses={"Read 1": "include"}))
-        reviewed.extend((f"{p}_libprep", f"{p}_raw_library", f"{p}_libprep_step", f"{p}_dsn",
+        reviewed.extend((f"{p}_raw_library", f"{p}_libprep_step", f"{p}_dsn",
                          f"{p}_library", f"{p}_dsn_step"))
     g.annotate(SourceDiscrepancy(
         "bound_ss_library", "Raw reads per library: Results range vs Additional file 1",

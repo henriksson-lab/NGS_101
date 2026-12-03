@@ -970,6 +970,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible adapter ligation for native yeast input and IP.",
+      "locations": "Defining Supplementary Figure 1c, historical Illumina TruSeq LT and HT sequence reference, and cited Henikoff 2011 Library Preparation.",
+      "findings": "Shows the shared ligating stem and regional sealed junctions as inferred for the TruSeq route. The historical adapter member remains unassigned.",
+      "deferred": ["Complete defining Online Methods, cited Henikoff supplement, exact adapter, index, and primer assignments."],
+      "verification": "Normal page build, both local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

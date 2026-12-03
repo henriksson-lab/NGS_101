@@ -16,7 +16,20 @@
 
 🟢 Kasinathan 2014 Supplementary Fig. 1c shows end repair, A-addition, “Illumina Tru-seq adapters”, PCR and paired-end sequencing. Henikoff 2011 Methods names Illumina PE-930-1001 and modified cleanup. These are cited predecessor implementations, not a selected 2017 adapter/index/ordered-primer assignment.
 
-🟡 The declaration therefore leaves ordered library ends, adapter-ligation geometry, PCR binding geometry and index acquisition unassembled. It asserts the source's 25/25 acquired reads without a fabricated index width or member. Earlier repository claims of an established generic TruSeq shell and eight-base single index were modelling errors, not publication errors. The linked KAPA URL currently returns an unrelated Solix FAST qPCR shop page; that rejected response is quarantined, not treated as a historical kit manual.
+🟡 The amplified product includes an inferred Read 1 adapter interval. The
+cited Kasinathan source specifies TruSeq, and the cited Henikoff source
+names Illumina PE-930-1001. Illumina's October 2015 oligo reference
+(1000000002694 v00, *Oligonucleotide Sequences for Paired End (PE) DNA*
+and *TruSeq Universal Adapter*) shows the same 33-base interval in both
+families. The June 2016 KAPA Hyper Prep data sheet (KR0961 v5.16), checked
+at *Adapter Design*, *Library Amplification* and the kit workflow, supports
+the A-tailing/ligation and amplification route and permits user-selected
+adapters. The complete ordered library ends, native adapter-ligation
+geometry, PCR primer binding geometry and index acquisition remain open.
+[Illumina Adapter Sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+[KAPA Hyper Prep technical data sheet, June 2016](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+
+ It asserts the source's 25/25 acquired reads without a fabricated index width or member. Earlier repository claims of an established generic TruSeq shell and eight-base single index were modelling errors, not publication errors. The paper's KAPA URL currently returns an unrelated Solix FAST qPCR shop page. The period data sheet linked above is a matching product-family original from the vendor archive.
 
 ## Deposited protocol differences
 
@@ -26,4 +39,6 @@ The extract RTF adds its Drosophila spike after separation; Appendix 2 offers a 
 
 ## Source checklist and remaining work
 
-The located two-reader checklist is maintained in `catalogue/source_reviews/cut-run__10.7554+eLife.21856.json`. Current originals include eLife v3, its appendices, Kasinathan's original supplement, Henikoff's original main article, GEO metadata and all seven deposited RTFs. Henikoff's identified original SI remains route-blocked; the current KAPA target fails document identity. GEO's cross-link extraction filename, actual analysis-repository children and comparative dataset scope remain explicit linked obligations. No missing-information claim is accepted from these incomplete source checks.
+The located two-reader checklist is maintained in `catalogue/source_reviews/cut-run__10.7554+eLife.21856.json`. Current originals include eLife v3, its appendices, Kasinathan's original supplement, Henikoff's original main article, GEO metadata and all seven deposited RTFs. Henikoff's identified original SI remains route-blocked. The period KAPA manual was found separately from the article's migrated URL. GEO's cross-link extraction filename, actual analysis-repository children and comparative dataset scope remain explicit linked obligations. No missing-information claim is accepted from these incomplete source checks.
+
+No public sequencing reads were examined during this source review.

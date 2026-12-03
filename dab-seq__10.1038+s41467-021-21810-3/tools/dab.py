@@ -223,6 +223,9 @@ def render_page():
         '<h2>Eight technical tubes become four paired recoveries</h2>',
         '<p>The source distributes barcoded droplets into eight PCR tubes and pools them as pairs. The anonymous p1a/p1b through p4a/p4b slots below are named by that pair relation, not actual experimental IDs or eight cells. Four independent aqueous recoveries each retain DNA amplicons on0.75xbeads and short antibody products in supernatant. No all-eight pool followed by splitting is substituted.</p>',
         '<p>The capture probe enters each antibodyfraction before95 °C denaturation/snapcool, then binds the copied complementary tag strand. Streptavidin selection/washes leave30 µLbeadsuspension;15 µL goes to20cycle antibodyPCR. DNA eluate is30 µL, but its4 ng template is prepared in15 µLwater: this does not establish that15 µLofeluate was consumed. DNA-PCR uses10 cycles. Untransferred stocks remain explicit.</p>',
+        info('The detailed protocol labels its Mission Bio attachment PN 3354A1. The linked PDF '
+             'prints PN 3354 C1 on p. 2. This page uses the published article and oligo tables '
+             'for its depicted reaction settings. The A1-specific instructions remain open.'),
         '<h2>Known source interfaces and primer references</h2>',
         panel(runx_binding().rows(),caption='Source RUNX1_4 core binds tag 3′ site; whole cell-barcoded primer is unassembled. Source PS bonds remain in the recorded oligo; matching core does not establish full amplicon.'),
         panel(capture_binding().rows(),caption='Source5biotin/3C6capture probe binds the complementary tagcopy. It is not a PCR primer and its blocking modification is preserved.'),
@@ -235,7 +238,7 @@ def render_page():
         '<h2>Separate patient sequencing runs and explicit controls</h2>',
         '<p>DNA libraries use NovaSeq6000SP2x150; antibody libraries use NextSeq550Read1=38/Read2=39. Both use dualindex/custom Read1 and source20%PhiX. Cell barcode is parsed fromRead1; antibody8 bp and splitUMI10bp fromRead2. Exact index mask/primer coordinates and grouping of technical/patient libraries into runs remain unassigned. The eight terminal streams represent library contributions, not eight independent flowcells; DNA and antibody assays are never combined.</p>',
         '<p>Final BioAnalyzer/Qubit material, librarycontributions and final loading aliquots leave explicit stock remainders. Sequencing and drawn local pairing do not establish genotype fidelity, capture efficiency, purity or exact final molecules.</p>',
-        '<details><summary>Full source preparation, technical arrays and molecular validation</summary>',WorkflowSection('All eight tubes, four recoveries and library contributions'),'</details></div>'))
+        '<details open><summary>Full source preparation and reaction diagrams</summary>',WorkflowSection('All eight tubes, four recoveries and library contributions'),'</details></div>'))
 
 def selftest():
     from checks import Check

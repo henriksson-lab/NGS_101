@@ -58,6 +58,17 @@
   "conclusion": "Two readers checked the official kit manual and its printed read trim motifs. Separately selected oligo/index kit original is unavailable; member-specific details remain blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible library reactions in the vendor workflow.",
+      "locations": "NEB E7760/E7765 manual v7.0_4/25 section 4, NEB E7335 manual v8.0_6/24 pp. 5 and 9, and USER M5505 original product documentation.",
+      "findings": "Shows the regional ligation contact, opened adapter arms, and primer-derived library for E7335 Index 1 as an explicit worked example.",
+      "deferred": ["Complete ligated geometry, first-cycle pairing, and acquired sequencing layout."],
+      "verification": "Normal page build, all four local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-13",
       "reviewer": "root",
       "date": "2026-10-17",

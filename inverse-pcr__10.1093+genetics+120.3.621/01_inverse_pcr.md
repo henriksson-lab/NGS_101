@@ -1,27 +1,40 @@
 # Inverse PCR: flanking-sequence recovery
 
-Ochman, Gerber and Hartl. Genetic applications of an inverse polymerase chain reaction. Genetics 120:621–623 (1988). [Published article](https://doi.org/10.1093/genetics/120.3.621).
+Ochman, Gerber and Hartl. *Genetic applications of an inverse
+polymerase chain reaction*, Genetics 120:621–623 (1988).
+[Published article](https://doi.org/10.1093/genetics/120.3.621)
 
-## Review scope
+## Sources and scope
 
-This is an abstract-scoped draft, not a complete protocol review. The original abstract on the [PMC article page](https://pmc.ncbi.nlm.nih.gov/articles/PMC1203539/) was inspected. Its extracted text is `genetics_120.3.621_PMC1203539.html.txt`, abstract at line 1065. The full published methods and original Figure 1 remain deferred: the PMC PDF route returned a download gate and the publisher PDF returned HTTP 403. The manifest's “full text” description of the HTML does not establish that its image-based methods were read.
+The published PDF was reviewed at p. 621, *Materials and Methods*,
+and pp. 622–623, Figure 1's caption and the *Results and Discussion*.
+The article identifies EcoRI digestion, T4 DNA ligase for
+circularization and Taq polymerase for amplification. Its experiment
+follows the EcoRI junction from the circle into the PCR product and
+confirms the junction by restriction digestion. The figure's diagram
+was available as an indexed visual description. The original raster
+page was inaccessible through the screenshot route. The previous
+abstract-only review remains historical.
+[Published PDF](https://academic.oup.com/genetics/article-pdf/120/3/621/34457330/genetics0621.pdf)
 
-The primer scraper was run on the bundle and returned no eligible files/hits. This is a source-access boundary, not evidence that primers were unpublished.
+The published schematic is illustrated with generic DNA and
+source-supported EcoRI chemistry. Actual primer orders and lengths
+depend on the locus. The paper's separate clinical-isolate example
+does not supply the illustrative target sequence.
 
-## Supported molecular relation
+## Molecular relation
 
-🟢 The abstract describes a self-ligated restriction fragment as the circular PCR template and primers oriented in the reverse direction relative to ordinary PCR. This enables amplification of DNA flanking a known region.
+EcoRI cuts at `G/AATTC` on each strand. The selected linear duplex
+has opposed 5′ `AATT` overhangs. T4 DNA ligase closes the compatible
+ends and restores `GAATTC`. The two outward-facing priming sites become
+convergent around the circular flanking arc. The linear amplicon
+therefore contains the right flank, restored restriction site and
+left flank between its primer-derived ends. The central portion of
+the original known region lies outside that copied arc.
+[NEB EcoRI cleavage specificity](https://www.neb.com/en-us/products/r0101-ecori)
 
-🟡 The graph displays a generic known region with two unspecified flanks, restriction-fragment circularization and an intended linear amplicon spanning the flanking arc. Role order, exact primer sites, closure bases and distances are inferred schematic placeholders, not a reconstruction of the source experiment. No source oligo sequence or modification is transcribed in this draft. Enzyme identities and end chemistry remain unassigned pending the full original.
-
-## Endpoint and validation
-
-The endpoint is constructed amplicon DNA. There is no declared sequencing library, adapter, index or read layout. The graph checks molecular declarations and requires an explicit construct terminal; this does not validate an experimental recipe or recovery efficiency. Pairing is computed by Scene from supplied role segments rather than hand-positioned bases.
-
-## Deferred work
-
-Read the original full methods and Figure 1, then enumerate their chemistry-relevant linked methods. Select and verify any source primer pair and corresponding template before assigning exact geometry. No missing-information claim has passed the independent-reader gate. The source-review record remains in progress.
-
-## Public example classification
-
-The public schematic explicitly uses `illustrative_example`: generic locus, circle and amplicon role layouts rather than the source IS1/E. coli experiment. No literal DNA bases or measured segment lengths are invented. Functional PCR nucleotide contributors remain formulation/dose-unassigned. The normal construct gate passes for the declared amplicon endpoint without assigning a sequencing library; full experimental chemistry remains unreviewed.
+The endpoint is a constructed flanking-sequence amplicon. The cited Collins
+and Weissman (1984) abstract corroborates circularization of diluted
+restriction fragments. Its marker-fragment strategy is outside this
+illustrative PCR route. No public reads were examined.
+[Collins and Weissman](https://pmc.ncbi.nlm.nih.gov/articles/PMC392022/)

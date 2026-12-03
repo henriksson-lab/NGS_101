@@ -8,4 +8,23 @@ The native graph follows E7760/E7765 manual **v7.0_4/25**, Section4, starting fr
 
 🟡 USER processing of the native dU-bearing second strand and adapter is inferred. The inspected manual names USER and its placement but does not establish exact cuts, complete second-strand destruction, or physical depletion of every cleaved species. The graph preserves first-strand DNA, the physical dU-bearing original/possible fragments, independent RNA-derived material and unassigned cleavage products. The actual USER-treated population enters PCR; a normal daughter-library reference is a separate product. Original/co-carried populations have unresolved recovery through the later source beads.
 
-🔴 A separately selected oligo kit supplies native adapter and PCR primers. Complete strands, ligating geometry, index member, width, single/dual scheme and selected run are unassigned. Trim motifs do not prove complete adapter structures. The graph uses source-owned roles without a canonical dual-eight-base shell or invented acquisition. Selected-oligo-kit original and native USER mechanism remain deferred; this is not an accepted absence claim.
+## E7335 oligo option
+
+The kit manual delegates the adapter and primers to a separately sold
+oligo kit (§§4.6 and 4.8). This reference depicts E7335 Set 1 and
+uses its Index 1 primer as a concrete reagent example. The Index 1
+primer carries `CGTGAT`, with expected index read `ATCACG` in
+the vendor reference. The adapter has a 5′ phosphate, an internal dU,
+and a terminal 3′ dT connected by a phosphorothioate bond. The printed
+universal and index primers each have the same bond modification
+before terminal 3′ dT.
+
+The ligation diagram displays the local dA:dT contact. After USER,
+the stem-loop sequence yields two derived adapter arms. The reference
+follows the displayed first-strand region into PCR and shows the
+primer-derived amplicon with the selected example index. The model
+retains separate dU-marked strand and RNA-related product populations.
+The complete ligated molecule, first-copy pairing and acquired run
+remain open. No public sequencing reads were examined.
+[NEBNext Multiplex Oligos v8.0, pp. 5 and 9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
+[NEB USER enzyme](https://www.neb.com/en-us/products/m5505-user-enzyme)

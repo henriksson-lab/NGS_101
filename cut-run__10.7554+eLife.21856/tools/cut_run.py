@@ -5,7 +5,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct
+from chemdraw import Construct, Segment
+from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -17,11 +18,10 @@ SOURCE='Defining source: <a href="https://doi.org/10.7554/eLife.21856">Skene &am
 SUMMARY=("An antibody tethers Protein A–MNase to native chromatin. This view selects the "
          "yeast soluble-fragment branch: stop digestion, release fragments, physically separate "
          "the supernatant, then extract DNA and prepare a sequencing library. The pellet has an optional QC route.")
-CAVEAT=("The Kasinathan 2014 predecessor's Supplementary Fig. 1c names Illumina TruSeq adapters; "
-        "that is predecessor context, not a selected 2017 adapter, index width/member or ordered primer. "
+CAVEAT=("The amplified product shows an inferred Read 1 adapter interval shared by the "
+        "Illumina TruSeq and historical paired-end DNA adapter families named by the cited methods. "
         "The CUT&RUN source names a KAPA library kit, 8 or more PCR cycles and 25-base paired reads on HiSeq 2500. "
-        "The actual 2017 adapter/cap/index assembly and sequencing-primer sites remain unassigned "
-        "in this declaration. Bracketed roles do not represent inferred exact bases. "
+        "The exact 2017 kit order, adapter junctions, PCR primer sites and index configuration remain open. "
         "The mammalian, total-DNA and high-salt variants are distinguished in source annotations.")
 PAIRED_READ_CYCLES=25
 LIBRARY_MIN_PCR_CYCLES=8
@@ -43,9 +43,13 @@ def state(name: str, *parts: str) -> Construct:
 RELEASED_DNA=state("released CUT&RUN DNA","target-associated fragments, soluble background and optional spike-in DNA")
 LIGATED_LIBRARY=state("adapter-ligated CUT&RUN DNA","unassembled ligation adapter region",
                       "released CUT&RUN fragment","unassembled opposite ligation adapter region")
-FINAL_LIBRARY=state("CUT&RUN library — ordered ends unassembled","unassigned adapter/cap/index region",
-                    "released CUT&RUN fragment","unassigned opposite adapter/cap/index region")
-FINAL_CAPTION="Source-declared library roles only. No exact TruSeq shell, fixed insert length, eight-base index or physical primer sequence is asserted."
+READ1_INTERVAL = Segment("Shared Illumina Read 1 adapter interval", TRUSEQ_READ1, inferred=True)
+FINAL_LIBRARY = Construct([
+    role("unassigned outer arm"), READ1_INTERVAL,
+    role("released CUT&RUN fragment and unassigned junctions"),
+    role("unassigned opposite adapter region"),
+], name="Amplified CUT&RUN library")
+FINAL_CAPTION = "INFERRED — shared Read 1 adapter interval in the 2017 library copy. Exact insert boundaries, primer stocks and indexes remain open."
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -110,10 +114,10 @@ def protocol_graph() -> ProtocolGraph:
     reverse=graph.input("library_reverse_primer","reverse library-PCR reagent — ordered strand unassigned",MaterialKind.OLIGO)
     polymerase=graph.input("library_polymerase","KAPA DNA polymerase library preparation kit",MaterialKind.CATALYST)
     library=graph.product("cut_run_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    graph.react("library_pcr",f"Amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
+    graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
                 ((ligated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(LIGATED_LIBRARY,
-                    reason="The current declaration does not assign the 2017 ordered library-PCR strands or their binding geometry. This is a model/source-assignment gap, not a claim of unpublished oligos."))
+                    reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
                    read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE))
     graph.annotate(Highlight("fractionate","Other extraction branches are distinct",

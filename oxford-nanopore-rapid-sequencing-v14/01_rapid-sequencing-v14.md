@@ -49,17 +49,18 @@ molecular questions; the old audit row named desired component information rathe
 than an identified inaccessible document. This is not a confirmed publication-absence
 claim.
 
-The Rapid Adapter's source-printed strand is a local graph input. Its bases are not
-placed across an unverified attachment junction in the final diagram. Identical
-top-strand sequences printed for other ONT kits do not assign their bottom strands,
-end geometry or motor assembly to SQK-RAD114.
+The attachment step displays the source-printed RA strand within the
+adapted library component view. The tagged genomic fragment is drawn in
+its own row, without a bond or pairing assignment at the junction.
+The RA-specific entry of the chemistry document, rather than a sequence
+match to another kit's oligo, supplies the depicted strand.
 
 ## 5. Final library and read entry
 
-The sequenceable product is a transposase-tagged genomic fragment bearing a motor-loaded
-Rapid Adapter at the entering end. The adapter-bearing end enters the nanopore first; the
-current diagram states that relationship at component level. The exact strand layout
-and attachment junction remain unassembled; the known RA strand is shown separately.
+The sequencing adapter attaches to the FRA-derived tag and its motor
+controls DNA passage through the pore. The library view displays the
+known RA strand beside the tagged genomic DNA. The exact attachment
+junction and motor-bearing strand remain open.
 
 ## 6. Linked QC and readout sources
 
@@ -81,8 +82,8 @@ also separates raw-signal processing from sequence processing. These software
 snapshots describe processing capabilities; the graph does not choose a Dorado
 version, trimming setting or analysis model.
 
-The displayed RA strand therefore documents a reagent. Retained basecall ends
-depend on processing. The [BAM](https://software-docs.nanoporetech.com/output-specifications/latest/read_formats/bam/)
+The displayed RA strand documents the sequencing adapter. Retained
+basecall ends depend on processing. No public sequencing reads were examined. The [BAM](https://software-docs.nanoporetech.com/output-specifications/latest/read_formats/bam/)
 and [POD5](https://software-docs.nanoporetech.com/output-specifications/latest/read_formats/pod5/)
 specifications describe output records and raw-signal containers, respectively;
 they are separate from the unresolved physical adapter assembly.

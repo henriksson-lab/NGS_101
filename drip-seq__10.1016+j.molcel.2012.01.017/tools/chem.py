@@ -3,7 +3,8 @@
 The later2019 DRIP/DRIPc protocol supplies no reaction choices to this graph.
 """
 import seqprimers as sp
-from chemdraw import Scene
+from chemdraw import Scene,Segment,revcomp
+from restriction import ECORI
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (Highlight,InputRole,MaterialKind,ProtocolGraph,
                             SequencingPlan,StepKind)
@@ -32,7 +33,7 @@ READ_SPECS=(sp.read_spec("Sequencing output",None,"hybrid-associated DNA; read a
 SEQUENCING_UNAVAILABLE=""  # No fictitious final Construct is supplied to the primer diagram.
 
 
-def rloop_scene():
+def rloop_scene(*, ecori_cut=False):
     """Three source-described components; no sequence or molecular length is assigned.
 
     The paired role tokens identify the hybrid relationship rather than claiming
@@ -45,6 +46,15 @@ def rloop_scene():
         unpaired=("RNA in RNA:DNA hybrid",),label="hybrid RNA (bases unassigned)")
     sc.strand("displaced DNA",[role("displaced single-stranded DNA")],label="displaced DNA")
     sc.note("hybrid RNA","S9.6 recognizes the RNA:DNA hybrid; capture does not remove RNA")
+    if ecori_cut:
+        tip = Segment("EcoRI 5′ overhang", ECORI.overhang)
+        boundary = Segment("Paired portion of EcoRI site", ECORI.site[ECORI.bottom_cut:])
+        sc.strand("EcoRI cut top", [tip, boundary, Segment("Genomic flank", "XXXXXX", placeholder=True)],
+                  label="Representative EcoRI-cut DNA end outside the hybrid", mod5="P")
+        sc.anneal("EcoRI cut bottom",
+                  [Segment("Complementary flank", "xxxxxx", placeholder=True), Segment("Paired base", revcomp(boundary.top))],
+                  to="EcoRI cut top", pair=("Paired base", boundary.name), mod3="OH")
+        sc.overhang("EcoRI cut top", tip.name, polarity=ECORI.end)
     return sc
 
 
@@ -87,7 +97,7 @@ def protocol_graph():
         ((sample,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(extracted,))
     enzymes=g.input("restriction_cocktail","HindIII, EcoRI, BsrGI, XbaI and SspI",MaterialKind.CATALYST)
     digest=g.product("restriction_fragments","restriction-fragmented RNA:DNA-hybrid material",
-        MaterialKind.MOLECULAR,state=rloop_scene())
+        MaterialKind.MOLECULAR,state=rloop_scene(ecori_cut=True))
     g.react("restriction_digest","Restriction-fragment genomic DNA while preserving hybrid capture substrate",
         StepKind.DIGESTION,((extracted,InputRole.TEMPLATE),(enzymes,InputRole.CATALYST)),(digest,))
     antibody=g.input("s96_antibody","S9.6 antibody",MaterialKind.SELECTION)
@@ -95,7 +105,7 @@ def protocol_graph():
         MaterialKind.SELECTION,inferred=True,
         source="2012 Methods cite Weber2005 MeDIP without denaturation; that predecessor remains uninspected")
     captured=g.product("captured_rloops","S9.6-captured RNA:DNA hybrids with displaced DNA",
-        MaterialKind.MOLECULAR,state=rloop_scene())
+        MaterialKind.MOLECULAR,state=digest.state)
     rejected=g.product("uncaptured_nucleic_acid","nucleic acid not retained by S9.6 immunoprecipitation",
         MaterialKind.WASTE)
     g.react("immunoprecipitate","Immunoprecipitate RNA:DNA hybrids without denaturation",
@@ -129,6 +139,8 @@ def protocol_graph():
         (library,),geometry=AdapterLigationGeometry.unavailable(
             "The current2012 declaration has not assigned the physical adapter strands, substrate ends or ligation junction. Later2019 TruSeq/dA chemistry does not establish those values for this source."))
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_INTRO))
+    g.annotate(Highlight("restriction_digest", "Representative EcoRI end",
+        "EcoRI is one of the source's five enzymes. The rendered 5′ AATT end represents a cleavage at a GAATTC site in duplex DNA outside the RNA:DNA hybrid. Its genomic locus and survival during later sonication are unassigned."))
     g.annotate(Highlight("immunoprecipitate","Control samples are separate libraries",
         "The2012 Methods process RNaseH-pretreated material and input DNA as parallel controls. Their sequencing is not a fate of the captured experimental hybrid population. FigS5A's agaroseA/G experiment is an in-vitro validation, not an independently established genomic-IP bead recipe."))
     g.annotate(Highlight("library_substrate_boundary","RNA fate is an unresolved boundary",

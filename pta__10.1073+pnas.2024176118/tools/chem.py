@@ -5,7 +5,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, revcomp
+from illumina import P5, P7
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K)
@@ -21,8 +22,12 @@ SUMMARY = ("Random-primed phi29 synthesis incorporates exonuclease-resistant alp
 CAVEAT = ("Native random-primer chemistry, KAPA intermediate ends and IDT UDI strands remain "
           "unassigned in this bounded source scope. Terminated PTA daughters retain their no-3′-OH chemistry; "
           "ordinary PCR copies do not inherit a template phosphorothioate modification. "
-          "Component recovery and kit processing of blocked ends are unresolved. No canonical adapter "
-          "bases, index widths or read mask are substituted.")
+          "P5 and P7 terminal intervals are inferred for the amplified library. Component recovery, "
+          "kit processing of blocked ends, index widths and the read mask remain open.")
+LIBRARY_SOURCE = ("KAPA HyperPlus KR1145 v5.19, Library Amplification; Illumina Adapter "
+                  "Sequences 1000000002694 v11, IDT UDI sections")
+P5_INTERVAL = Segment("P5 outer interval", P5[:20], inferred=True)
+P7_INTERVAL = Segment("P7 outer interval", revcomp(P7[:20]), inferred=True)
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = "NovaSeq 6000 sequencing of the recovered 400–700-bp library; native primer sites and run/index mask remain unassigned."
@@ -59,7 +64,10 @@ def populations(stage):
         sc.strand("ligated", [role("native UDI-ligated PTA DNA; adapter strands, sealed junctions and index widths unassigned")], label="native ligation-product population")
         sc.strand("carried", [role("possible unligated/terminated originals and free adapters; physical recovery unassigned")], label="independent possible carried populations")
     elif stage in {"pcr", "selected"}:
-        sc.strand("copies", [role("ordinary DNA PCR daughters; native primer-derived ends and UDI member unassigned")], label="independent PCR daughter population")
+        sc.strand("copies", [
+            P5_INTERVAL, role("i5-side adapter and junction"), role("PTA insert copy"),
+            role("i7-side adapter and junction"), P7_INTERVAL,
+        ], label="Representative amplified strand with inferred outer intervals")
         sc.strand("carried", [role("possible carried original DNA, alpha-thio-ddN products, adapters and primers; recovery unassigned")], label="independent possible original populations")
         sc.note("copies", "DNA copying does not recreate a template phosphorothioate bond. Gel selection does not establish component-specific removal within the retained window.")
     else:
@@ -96,13 +104,13 @@ def protocol_graph():
     reverse = g.input("pcr_reverse", "native library PCR reverse primer; ordered strand unassigned", M.OLIGO)
     polymerase = g.input("pcr_polymerase", "native library PCR mix", M.CATALYST)
     amplified_library = g.product("library", "15-cycle library PCR population", M.MOLECULAR,state=populations("pcr"))
-    g.react("library_pcr", "Amplify native ligation reaction for 15 cycles", K.PCR,
-            ((ligated,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST)),(amplified_library,),
-            geometry=PCRGeometry.unavailable(ligated.state,reason="Actual incoming native ligation population; complete primers and first-cycle junctions unassigned. A completed canonical amplicon is not used as PCR substrate."))
+    g.react("library_pcr", "INFERRED P5/P7 intervals — amplify the native ligation reaction for 15 cycles", K.PCR,
+            ((ligated,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST)),(amplified_library,), source=LIBRARY_SOURCE,
+            geometry=PCRGeometry.unavailable(ligated.state, reason="Native ligated DNA enters PCR. The outer intervals belong to the inferred amplified product; ordered PCR primers and first-cycle junctions remain open."))
     gel = g.input("gel", "1% agarose E-Gel / ZymoClean Gel DNA Recovery", M.SELECTION)
     selected = g.product("selected", "400–700-bp recovered library fraction", M.LIBRARY,state=populations("selected"))
     rejected = g.product("gel_waste", "physically excluded gel fraction", M.WASTE)
-    g.react("size_select", "Excise and recover 400–700-bp library fraction", K.SELECTION,
+    g.react("size_select", "INFERRED P5/P7 intervals — recover the 400–700-bp gel fraction", K.SELECTION,
             ((amplified_library,I.TEMPLATE),(gel,I.SELECTION)),(selected,rejected),changes_molecule=False)
     g.discard(rejected,"Physically outside recovered gel slice; no computational read filtering is represented as molecular disposal.")
     g.sequence(selected, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING))

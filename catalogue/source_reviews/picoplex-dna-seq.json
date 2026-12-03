@@ -74,6 +74,19 @@
   "conclusion": "Source review blocked: defining manual QAM-106-002 read once (2026-10-17 bounded pass); index sequences are published, quasi-random/common-tail/adapter bases are withheld by the manual; linked patent and Illumina pooling guide unread and no independent second pass.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "PicoPLEX QAM-106-002 Figures 4 and 7; Illumina pooling guide 15042173 Rev A and adapter reference v22.",
+      "findings": "Shows the documented D501/D701 pair for well A1 at indexing PCR, with strand placement inferred from Illumina conventions.",
+      "deferred": [
+        "Complete library flanks, exact first-copy landing, and prep-primer bodies."
+      ],
+      "verification": "Normal build, three checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",

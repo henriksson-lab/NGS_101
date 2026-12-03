@@ -5,13 +5,14 @@ from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, Ste
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
+import illumina as il
 import seqprimers as sp
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
 SEQUENCING_INTRO=''
-SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
-SEQUENCING_ENDING='Illumina-compatible source kit endpoint; complete native primer geometry is unassigned.'
-CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs constrain read-through sequence; they do not determine complete kit strands, ends or index placement. Recommendations are distinguished from an acquired run.'
+SEQUENCING_UNAVAILABLE='The E7335 Index 1 example has no acquired run or native first-cycle primer landing assignment.'
+SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
+CAVEAT='This reference uses the separately sold E7335 single-index oligos. Index 1 is the illustrated vendor option. No sequencing run is assigned. The ligation view shows a local compatible end; the full loop-to-insert assembly and first-copy pairing are open.'
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
@@ -45,9 +46,27 @@ NOTES='01_nebnext-ultra-ii-directional-rna.html'
 SOURCE='<a href="https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf">NEB E7760/E7765 original manual v7.0_4/25</a>, selectedSection4 purified mRNA/rRNA-depleted RNA.'
 SUMMARY='Source random-primed RNA copies are followed by dUTP second-strand synthesis, native endprep/ligation, USER treatment and source bead recoveries. Native RNA/dU originals remain distinct from daughter DNA.'
 CAVEAT+=' The dUTP-marked second strand and USER reagents are source-known; USER cleavage/strand-selectivity and native adapter processing are inferred, not a validated complete-destruction mechanism. No second-strand primer pool is invented from a buffer name.'
-SAMPLE=feature('directional_library_index','sample_index','unknown',note='Separately selected oligo kit; single/dual count/width/member unassigned')
-FINAL_LIBRARY=Construct((role('native chosen oligo-kit end A'),role('daughter cDNA insert; first-strand lineage reference, direction-selection proof unassigned'),role('native opposite/index end; architecture unassigned',molecular_feature=SAMPLE)),name='native directional RNA endpoint')
-FINAL_CAPTION='Native separately selected oligo-kit ends; no dual-eight-base shell or acquired read recipe assigned.'
+OLIGOS = "NEB E7335 Index Primer Set 1 manual v8.0, pp. 5 and 9"
+HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
+INDEX_1_IN_PRIMER = "CGTGAT"
+SAMPLE = feature("directional_library_i7", "sample_index", "fixed",
+                 note="NEB E7335 Index Primer 1")
+INDEX = Segment("i7 as carried by Index Primer 1", INDEX_1_IN_PRIMER, feature=SAMPLE)
+UNIVERSAL = Construct([
+    Segment("Universal PCR primer", il.NEBNEXT_UNIVERSAL_PRIMER, note="3′ terminal phosphorothioate bond"),
+])
+REVERSE = Construct([
+    Segment("P7 arm", il.P7), INDEX,
+    Segment("Reverse primer annealing arm", il.TRUSEQ_READ2, note="3′ terminal phosphorothioate bond"),
+])
+FINAL_LIBRARY = Construct([
+    Segment("Universal-primer derived arm", il.NEBNEXT_UNIVERSAL_PRIMER),
+    role("daughter cDNA insert; source RNA sequence unassigned"),
+    Segment("Opposite primer-derived arm", revcomp(il.TRUSEQ_READ2)),
+    Segment("Opposite strand of i7", revcomp(INDEX_1_IN_PRIMER), feature=SAMPLE),
+    Segment("P7 complement in 5′ to 3′ orientation", revcomp(il.P7)),
+], name="Representative amplified E7335 single-index library")
+FINAL_CAPTION = "Representative E7335 single-index library. Index 1 is shown as a reagent choice. Read acquisition remains open."
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Source directional-library product; native strand-specific read orientation/primer sites and index acquisition remain unassigned','include'),)
 FRAG_MINUTES=(8,15)
 RT_PROGRAM=((25,10),(42,15),(70,15))
@@ -56,7 +75,13 @@ SECOND_STRAND=(16,60)
 def reaction_state(stage,adapted=False):
  sc=Scene()
  first=[role('first-strand DNA copied from source RNA; native sequence unassigned')]
- if adapted:first=[role('native first-strand adapter boundary A; continuity unassigned',inferred=stage=='user'),*first,role('native first-strand adapter boundary B; continuity unassigned',inferred=stage=='user')]
+ if adapted:
+  if stage == "user":
+   first = [Segment("Opened Read 1 arm", il.NEBNEXT_ARM_READ1), *first,
+            Segment("Ligation-derived dA", "A"), Segment("Opened Read 2 arm", il.NEBNEXT_ARM_READ2)]
+  else:
+   first = [Segment("Left hairpin stem and ligating dT", HAIRPIN.right_stem + HAIRPIN.overhang_3),
+            *first, Segment("Ligation-derived dA", "A"), Segment("Right hairpin stem", HAIRPIN.left_stem)]
  sc.strand('firstDNA',first,label='normal first-strand DNA; source RNA-complement lineage')
  if stage!='first':
   second=[role('physical second-strand DNA made with dUTP Mix; dU positions unassigned')]
@@ -73,6 +98,24 @@ def tailed_state():
  sc.strands['bottom'].label='opposite dUTP-marked second-strand DNA with3-primeA'
  sc.strand('RNA',[role('independent source RNA-derived population; recovery unassigned')],label='RNA is not a covalent DNA segment')
  return sc
+
+def hairpin_stock():
+ return Construct([
+     Segment("NEBNext non-indexed hairpin", HAIRPIN.sequence,
+             note="5′ phosphate; internal dU; phosphorothioate bond before 3′ dT"),
+ ], name="E7335 adapter E7337")
+
+
+def ligation_ready():
+ sc = Scene()
+ sc.strand("fragment", [role("end-prepared cDNA"), Segment("dA", "A")])
+ sc.anneal("adapter", [Segment("hairpin stem interval", HAIRPIN.right_stem),
+                      Segment("dT", HAIRPIN.overhang_3)],
+           to="fragment", pair=("dT", "dA"), label="Regional E7335 adapter end")
+ sc.ligation_end("fragment", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
+ sc.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+ return sc
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -95,18 +138,20 @@ def protocol_graph():
  g.react('end_repair','End repair in source EndPrep reaction §4.5',K.END_REPAIR,((clean1,I.TEMPLATE),(er,I.CATALYST)),(repaired,))
  tailed=g.product('tailed','source opposed3-primeA cDNA ends',M.MOLECULAR,state=tailed_state())
  g.react('tail','Add source3-prime dA in same reaction',K.TAILING,((repaired,I.TEMPLATE),(er,I.CATALYST)),(tailed,))
- adapter=g.input('adapter','nonindexed NEBNextAdaptor from separately purchased oligo kit; native strands unassigned',M.ADAPTER)
+ adapter=g.input('adapter','E7335 non-indexed dU hairpin E7337',M.ADAPTER,
+                 state=hairpin_stock(),source=OLIGOS)
  ligase=g.input('ligase','UltraII ligationmix/enhancer;20C15min',M.CATALYST)
  adapted=g.product('adapted','native adapter-ligated directional DNA/RNA mixture',M.MOLECULAR,state=reaction_state('second',True))
- g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable('Actual source3-primeA substrate is drawn. Native selected oligo-kit strands, ligating overhang and USER-sensitive structure remain unassigned.'))
+ g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known(
+         'cohesive', ligation_ready(), statement='The selected E7335 3′ dT pairs with the cDNA 3′ dA. The dsDNA junction window omits the distal hairpin loop.'))
  user=g.input('user','source3µlUSER in ligationtube;37C15min',M.CATALYST)
  treated=g.product('user_treated','USER-treated native first/second/RNA molecular classes',M.MOLECULAR,state=reaction_state('user',True),inferred=True)
  cleavage=g.product('user_products','possible USER-generated adapter/dU-strand cleavage products',M.MOLECULAR,state=ss('inferred processing products',(role('native cleavage products; exact identities and recovery unassigned',inferred=True),)))
  g.react('user_treat','INFERRED molecular cleavage scope — USER treatment §4.6.5–6',K.DIGESTION,((adapted,I.TEMPLATE),(user,I.CATALYST)),(treated,cleavage))
  g.mark_terminal(Terminal(cleavage.id,Disposition.UNRESOLVED,'Chemical cleavage/nonamplification is not physical removal. Native RNA/dU-original/adapter-product recovery remains unassigned; complete second-strand destruction is not asserted.'))
  clean2=recover(g,'ligation_cleanup',treated,'§4.7 0.9X87µl beads; washes and native product recovery')
- f=g.input('forward','selected oligo-kit UniversalPCR/i5 forward primer; native sequence/index scheme unassigned',M.OLIGO)
- r=g.input('reverse','selected oligo-kit IndexX/i7 opposite primer; native member/width unassigned',M.OLIGO)
+ f=g.input('forward','E7335 universal PCR primer',M.OLIGO,state=UNIVERSAL,source=OLIGOS)
+ r=g.input('reverse','E7335 Index 1 PCR primer',M.OLIGO,state=REVERSE,source=OLIGOS)
  pol=g.input('polymerase','UltraIIQ5; input-dependent6–13cycles',M.CATALYST)
  amplified=pcr(g,'pcr',clean2,FINAL_LIBRARY,'Copy/amplify actual USER-treated native material §4.8',f,r,pol)
  final=recover(g,'pcr_cleanup',amplified,'§4.9 0.9X beads; twoEtOH washes; recover native library')

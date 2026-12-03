@@ -317,6 +317,19 @@
   "conclusion": "Original permits several library preparation routes; exact vendor kit versions and supplements need review.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "Defining human RNA library Methods, NEB E7760/E7765 manual, and NEB E7335 Multiplex Index Sets manual p. 5.",
+      "findings": "Shows an inferred hairpin junction, USER opening, and indexing PCR for the named kit.",
+      "deferred": [
+        "Exact 2019 adapter panel, sample indexes, and first-copy binding."
+      ],
+      "verification": "Normal build, one local check, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

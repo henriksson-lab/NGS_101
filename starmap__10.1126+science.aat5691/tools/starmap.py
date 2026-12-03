@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, circle_rows, feature
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, circle_rows, feature, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from topology import PrimerTemplatedPadlockTopology
@@ -91,22 +92,38 @@ def rolony() -> Construct:
                       for i in range(1, 4)],
                      "STARmap rolony: primer-probe-initiated tandem circle complements")
 
-def sedal_scene() -> Scene:
-    sc = Scene(); sc.strand("rolony", [seg("reading-probe docking site", "N" * 11,
-                                                     placeholder=True),
-                                      seg("5-base gene code (complement)", "B" * 5, "cbc",
-                                          placeholder=True, feature=GENE_CODE_FEATURE)],
-              label="one rolony repeat")
-    sc.anneal("reading probe", [seg("11-nt partly degenerate reading probe", "N" * 11,
-                                    placeholder=True)], to="rolony",
-              pair=("11-nt partly degenerate reading probe", "reading-probe docking site"),
-              label="SEDAL reading probe (5′-phosphate, 3′ inverted dT)", mod5="p", mod3="InvT")
-    sc.strand("decoder", [seg("8-nt fluorescent decoding probe", "N" * 8,
-                              placeholder=True)],
-              label="one of sixteen 2-base fluorescent decoders (four 1-base decoders in the 28-gene large-volume variant)",
-              mod3="OH")
-    sc.arrow("reading probe", "T4 ligase joins the matched decoder 3′-OH to the reading-probe 5′-phosphate; image, strip with 60% formamide, shift one base")
+# Supplementary Fig. S3A prints a local cycle-4 example, aligned 5′→3′
+# on the rolony. All displayed probe strands here are stored 5′→3′.
+SEDAL_READING_SITE = "GGT"
+SEDAL_DECODER_SITE = "TA"
+SEDAL_READING_MATCH = revcomp(SEDAL_READING_SITE)
+SEDAL_DECODER_MATCH = revcomp(SEDAL_DECODER_SITE)
+
+
+def sedal_scene(*, ligated=False):
+    """Regional Fig. S3A readout. The distal parts of both probes are omitted."""
+    sc = Scene()
+    sc.strand("rolony", [seg("reader site", SEDAL_READING_SITE),
+                         seg("decoder site", SEDAL_DECODER_SITE)],
+              label="Fig. S3A rolony template window")
+    reading = seg("matched reader end", SEDAL_READING_MATCH)
+    decoder = seg("matched decoder end", SEDAL_DECODER_MATCH)
+    if ligated:
+        sc.anneal("product", [decoder, reading], to="rolony",
+                  pair=(reading.name, "reader site"),
+                  label="fluorescent ligation product window")
+        sc.junction("product", reading.name, decoder.name, "SEDAL ligation")
+    else:
+        sc.anneal("reader", [reading], to="rolony", pair=(reading.name, "reader site"),
+                  mod5="p", label="11-nt reading probe, matched end")
+        sc.anneal("decoder", [decoder], to="rolony", pair=(decoder.name, "decoder site"),
+                  mod3="OH", label="8-nt fluorescent decoding probe, matched end")
+        sc.ligation_end("reader", reading.name, kind="single-strand", polarity="5-prime",
+                        owner="adapter", text="5′ phosphate")
+    sc.note("rolony", "Cycle 4 example. Only the junction-adjacent bases are shown. "
+                     "The reading-probe pool has a 5′-NNC window and distal 3′ inverted dT.")
     return sc
+
 
 def protocol_graph() -> ProtocolGraph:
     g = ProtocolGraph(TITLE, authority=SOURCE)
@@ -165,12 +182,31 @@ def protocol_graph() -> ProtocolGraph:
             ((anchored, InputRole.TEMPLATE), (protease, InputRole.CATALYST)),
             (library, waste))
     g.discard(waste, "proteinase-K digestion products are washed from the hydrogel")
-    g.sequence(library, SequencingPlan(
+    reader = g.input("sedal_reader", "11-nt reading-probe pool with a 5′ phosphate "
+                     "and distal 3′ inverted dT", MaterialKind.OLIGO)
+    decoder = g.input("sedal_decoder", "8-nt fluorescent decoder with a 3′ hydroxyl",
+                      MaterialKind.OLIGO)
+    sedal_ligase = g.input("sedal_ligase", "T4 DNA ligase for SEDAL (1:25 dilution, room temperature, 3 h)",
+                           MaterialKind.CATALYST)
+    imaged = g.product("sedal_imaging_complex", "Anchored rolony with ligated fluorescent readout",
+                       MaterialKind.LIBRARY, state=sedal_scene(ligated=True))
+    g.react("sedal_cycle", "Ligate the matched SEDAL probes for imaging (cycle 4 window)",
+            StepKind.LIGATION,
+            ((library, InputRole.TEMPLATE), (reader, InputRole.STRUCTURAL),
+             (decoder, InputRole.STRUCTURAL), (sedal_ligase, InputRole.CATALYST)), (imaged,),
+            geometry=AdapterLigationGeometry.known(
+                "single-strand", sedal_scene(),
+                statement="Supplementary Fig. S3A shows the matching cycle 4 window. The "
+                          "decoder 3′ hydroxyl joins the reader 5′ phosphate while both are "
+                          "aligned on the rolony. Full oligo orders remain open."))
+    g.sequence(imaged, SequencingPlan(
         acquired_roles=("Spatial gene code",),
-        limitation="SEDAL is six cycles of ligation imaging in situ, not R1/I1/I2/R2 sequencing."))
+        limitation="Six ligation-imaging cycles read the code. Formamide strips the "
+                   "fluorescent product between cycles. The drawn window illustrates cycle 4."))
     g.declare_reviewed_scope(("fixed_rna", "snail_probes", "hybridization_buffer", "hybridize",
                               "unbound_probes", "t4_ligase", "snail_ligation",
                               "phi29", "dntps", "aminoallyl_dutp", "rca", "aa_nhs", "acrylate",
                               "hydrogel", "anchor", "proteinase_k", "clear_tissue",
-                              "cleared_rolony"), SOURCE)
+                              "sedal_reader", "sedal_decoder", "sedal_ligase", "sedal_cycle",
+                              "sedal_imaging_complex"), SOURCE)
     return g.require_publishable()

@@ -119,3 +119,25 @@ representative complementary tag strand. The capture probe overlaps
 that region, and the primer view shows the conditional landing after
 denaturation. Exact opposing primer sites, selected index members and
 complete products remain unassigned.
+
+## Library source verification and visibility
+
+The published Table 1 RUNX1_4 oligo and Table 2 antibody-tag sequences
+were already present in the joint-PCR and capture reaction diagrams.
+A collapsed workflow hid those diagrams from the visible-sequence check.
+The preparation now opens by default and remains collapsible.
+
+The defining paper's detailed protocol (printed Version 2, DOI
+10.17504/protocols.io.bn4ymgxw) was reviewed at steps 26–40. The
+document confirms physical separation of genomic and antibody material,
+the complementary capture probe, distinct P7 families and library PCR
+cycle counts, and the custom Read 1 primer. The attached Mission Bio PDF
+is named `Tapestri Single-Cell DNA AML User Guide PN_3354A1.pdf` in the
+protocol's metadata but prints **PN 3354 C1** on p. 2. C1 steps 6 and
+7 were inspected for the scope of the delegated cleanup and library
+operations. The mismatch leaves the intended A1 guide unresolved.
+The model uses the defining article, Tables 1/2/6 and explicit DAb-seq
+modifications for the reactions shown. No public sequencing reads
+were sampled.
+[Detailed protocol, Version 2](https://doi.org/10.17504/protocols.io.bn4ymgxw)
+[Linked Mission Bio guide body](https://content.protocols.io/public/42873d4a470fa94e903d34a732cf78eb92a5c469a7639700912c714a2598d1a8/cpnjbg3hp.pdf)

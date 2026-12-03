@@ -22,13 +22,10 @@ SOURCE = ('Commercial defining source: Oxford Nanopore '
 SUMMARY = ("A transposase fragments high-molecular-weight genomic DNA while installing "
            "rapid-attachment tags; the motor-loaded Rapid Adapter then attaches without "
            "ligase and presents one tagged strand to a nanopore.")
-CAVEAT = ("ONT publishes the Rapid Adapter strand. The transposase tag, complete "
-          "motor-bearing assembly, attachment chemistry and exact motor-bearing strand "
-          "are not assembled in this model. The endpoint shows component roles, without "
-          "placing the published strand across an unverified attachment junction. "
-          "The protocol has no clean-up between tagmentation, adapter attachment and "
-          "flow-cell loading, so unadapted products and free reagents are not shown as "
-          "physically removed.")
+CAVEAT = ("The attachment view shows the published Rapid Adapter strand and tagged DNA "
+          "as components of the adapted library. The FRA tag sequence, molecular junction "
+          "and exact motor-bearing strand remain open. The kit loads the reaction directly "
+          "after adapter attachment, with potential carryover from tagmentation.")
 # Explicit local assignment from the ONT Chemistry Technical Document,
 # CHTD_500 v1 rev AV (24 July 2026), section 15, Rapid Adapter top strand.
 # Sequence identity with another kit's strand does not assign that kit's assembly.
@@ -56,9 +53,8 @@ SEQUENCING_ENDING = ("No synthesis primer binds. The adapter motor docks at a na
 SEQUENCING_UNAVAILABLE = ("SQK-RAD114 uses motor-controlled nanopore translocation, not "
                           "primer extension; the RA strand is published but the complete "
                           "motor/attachment structure is not assembled in this model.")
-FINAL_CAPTION = ("Logical component relationship only. The source-printed RA strand is "
-                 "shown separately; its physical attachment to the FRA tag and the "
-                 "motor-bearing assembly are not reconstructed here.")
+FINAL_CAPTION = ("Regional view of the Rapid Adapter and tagged DNA in the adapted library. "
+                 "The molecular junction and motor-bearing strand remain open.")
 FRAGMENTATION_PROGRAM = ((30, 2), (80, 2))
 RAPID_ATTACHMENT_MIN = 5
 # RSE_9177_v114 Rev Q section 3: 1.5 ul RA + 3.5 ul ADB, then 1 ul of that dilution
@@ -87,11 +83,18 @@ def sections():
     ]
 
 
+def adapted_components() -> Scene:
+    """Show the known adapter region without drawing bonds at the unknown junction."""
+    scene = Scene()
+    scene.strand("rapid adapter", list(rapid_adapter_strand()),
+                 label="Published Rapid Adapter strand in the adapted component")
+    scene.strand("tagged genomic DNA", list(TAGGED),
+                 label="FRA-tagged genomic DNA; molecular attachment boundary open")
+    return scene
+
+
 def final_rows():
-    # This is an explicitly incomplete component assembly, not a DNA duplex.
-    sc = Scene()
-    sc.strand("logical endpoint", list(FINAL_LIBRARY), label="component roles")
-    return sc.rows()
+    return adapted_components().rows()
 
 
 def protocol_graph():
@@ -124,8 +127,8 @@ def protocol_graph():
     adb = g.input("adapter_buffer", "Adapter Buffer (ADB) for RA dilution",
                   MaterialKind.CONDITION, source=SOURCE + " (1.5 µl RA + 3.5 µl ADB; 1 µl added)")
     library = g.product("library", "motor-adapted Nanopore library",
-                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
-                        source=SOURCE + " (complete motor-bearing assembly unverified)")
+                        MaterialKind.LIBRARY, state=adapted_components(),
+                        source=CHEMISTRY_SOURCE + "; RA attachment and motor role in Kit reagents")
     g.react("attach", "Attach the motor-loaded Rapid Adapter",
             StepKind.ADAPTER_ATTACHMENT,
             ((tagged, InputRole.TEMPLATE), (rapid, InputRole.STRUCTURAL),

@@ -112,6 +112,19 @@
   "conclusion": "Defining 2020 article recovered and first-read from authorized coauthor PDF. Independent second read and original supplementary methods remain required before historical kit identity or absent sequences can be accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "Defining S2 sequencing Methods, PacBio April 2020 checklist p. 13, and PacBio v10.2 technical overview p. 95.",
+      "findings": "Shows an inferred regional SMRTbell primer-target interval. Compatibility evidence does not establish a study reagent lot.",
+      "deferred": [
+        "Exact 2020 preparation kit, primer stock, hairpin and junction geometry."
+      ],
+      "verification": "Normal build, three checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

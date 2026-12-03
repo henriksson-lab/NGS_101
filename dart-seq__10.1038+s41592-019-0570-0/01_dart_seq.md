@@ -45,11 +45,10 @@ Nat. Methods 16, 1275–1280 (2019), [10.1038/s41592-019-0570-0](https://doi.org
 The informative chemistry happens in living cells before library construction. Editing is
 not a selection step: RNA without YTH-bound m6A remains in the total RNA and is sequenced;
 background is removed computationally using the APOBEC1-alone and YTHmut controls. The page
-models transfection, in-cell deamination, extraction and DNase digestion, followed by one
-explicit NEBNext manufacturer boundary including library construction and sample barcoding.
-It supplies no separate terminal index PCR or generic TruSeq/i5/i7 shell. The native
-adapter, primer and index geometry remain unassigned; only Read 1 is acquired in the
-selected typical SR50 run.
+models transfection, in-cell deamination, extraction and DNase digestion, followed by the vendor's cDNA preparation, hairpin ligation, USER treatment and
+indexing PCR for the 1 µg RNA branch. Its illustrated adaptor regions are inferred
+from the named family. The actual primer stocks and sample indexes remain open.
+The selected typical SR50 run specifies Read 1.
 
 Not drawn: the low-input kit branch, PacBio Iso-Seq long-read DART-seq (1 µg RNA, Sequel),
 the in vitro deamination assay (TNT-expressed fusion, 4–6 h at 37 °C, then Ultra II
@@ -81,3 +80,19 @@ Model boundaries: Native kit/versioned molecular intermediates, physical adapter
 Independent reader inspected Published PMC6884681 Methods195–205. Native kit boundary/version scope and RNA C→U versus reported C→T are sound; stale Model/page prose still described removed indexPCR/generic dual-index shell.
 
 Updated Model/page paragraph to describe one explicit NEBNext library/barcoding boundary without terminalPCR or generic arms/index windows. No molecular code changed. This correction used that bounded review and the existing source scope; no additional original was read by the implementation reviewer. No publication-absence claim is accepted.
+
+## Library vendor review
+
+The E7760/E7765 manual, revision 7.0 (April 2025), was checked for the
+first- and second-strand workflow, end preparation, adaptor ligation, USER
+digestion and indexing PCR. The NEBNext Multiplex Oligos Index Primer
+Sets 1–4 manual, p. 5, prints the dU hairpin, including a 5′ phosphate
+and a phosphorothioate bond preceding terminal 3′ dT. The model uses the
+standard hairpin's inferred terminal stem and dT to show a compatible
+local ligation junction, then tracks the retained stem through loop
+opening and amplification. These vendor revisions support the family
+assignment. The exact 2019 oligo panel, read mask, sample indexes and
+first-copy primer landings remain open. No public sequencing reads were
+inspected in this pass.
+[NEB Ultra II Directional RNA manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+[NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)

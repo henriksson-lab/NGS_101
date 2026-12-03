@@ -111,6 +111,17 @@
   "conclusion": "Two independent readings of final article, published supplement and author preprint. ONT reagent oligos and per-molecule TdT tail length remain blocked; both published discrepancies displayed on page.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible tag extension and nick sealing.",
+      "locations": "Defining Figure 1A, Methods, and Table S5; ONT NBE_9065_v109 rev AP and archived rev V.",
+      "findings": "Shows the published TeloTag through reciprocal fill-in and sealed nick. The poly(A) pairing extent and variable individual telomere sequence remain representative.",
+      "deferred": ["Exact historical ONT kit revision, barcode assignment, and physical motor geometry."],
+      "verification": "Normal page build, all 101 local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-21",
       "reviewer": "root",
       "date": "2026-10-17",

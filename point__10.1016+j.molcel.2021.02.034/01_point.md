@@ -56,3 +56,25 @@ postdates the study and distinguishes multiple input and adapter options.
 The next source target is the applicable E7760S edition and adapter/index
 set used for this study. The visible handoff brackets that evidence
 boundary with the study's RNA input and DNA library output.
+
+## Period vendor manual and adapter interval
+
+The E7760S manual v1.0, printed April 2017, was located in ENCODE's
+original vendor PDF archive. Its cDNA synthesis, end preparation,
+ligation, USER and PCR sections and FAQ document the preparation that
+the POINT-seq Methods delegate, with oligos supplied separately. The
+vendor's E7335 oligo table supplies the standard hairpin sequence.
+The inferred Read 1 arm is shown in a regional opened cDNA strand and
+retained in the PCR product. The exact study oligo set, full geometry
+and sequencing cycle counts remain open. The defining Methods explicitly
+report paired-end trimming of the short reads. No public sequencing
+reads were sampled for this pass.
+[Period NEB E7760S manual](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf)
+[NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
+
+Nojima et al. (2016), Procedure steps 8–16, was checked for the
+delegated preparation of nuclei. Steps 8–12 cover nuclear fractionation.
+The POINT-seq article specifies its own downstream NUN/Empigen treatment,
+DNase solubilization and directional library. The mNET-seq adapter and
+PCR choices from steps 69–95 do not apply to POINT-seq.
+[Nojima et al. mNET-seq protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5152764/)

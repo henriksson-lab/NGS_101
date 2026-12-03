@@ -10,7 +10,9 @@ Closed source set: published-main identity/access attempt; associated manuscript
 
 Prepare T1streptavidin Dynabeads by blocking in PBS/.5%BSA. BSA is a real molecular carrier/blocker contribution; no source-unstated preblock wash is invented. Capture16–20h4°C. Wash twice in sonication buffer, once with500mMNaCl sonication buffer, once with sourceLiCl buffer and once with10mMTRIS/.1mMEDTA. Actual unbound/wash fractions are separate from the retained bead preparation.
 
-🟢 Elute protein–DNA complexes in source50mMTris8/10mMEDTA/**10%SDS**,65°C15min. Keep the eluate distinct from residual beads. Incubate the eluate overnight65°C to reverse formaldehyde crosslinks. Digest RNA and protein with sourceRNase and proteinaseK. DNA purification and sequencing are explicitly delegated to cited methods34/33 in the inspected manuscript. Those operations remain unassembled here; no adapter sequence, ligation, PCR cycle, kit master mix, pool, read length or sequencing-primer landing is borrowed from a generic ChIP-seq recipe. Actual DNA-library preparation/sequencing is positively reported, so the graph ends in an unresolved library class after an opaque, source-qualified finishing boundary. DNA aliquot versus untransferred stock/loading fates are retained without invented volumes.
+🟢 Elute protein–DNA complexes in source50mMTris8/10mMEDTA/**10%SDS**,65°C15min. Keep the eluate distinct from residual beads. Incubate the eluate overnight65°C to reverse formaldehyde crosslinks. Digest RNA and protein with sourceRNase and proteinaseK. DNA purification and sequencing are explicitly delegated to cited methods34/33 in the inspected manuscript. The model shows the source-linked Solexa library preparation and an inferred
+adapter interval in its PCR product. The exact kit lot, primer sites,
+PCR cycle count, and run setup remain open. DNA aliquot versus untransferred stock/loading fates are retained without invented volumes.
 
 🟢 In vitro route is a separate actual preparation, selectable locally: untreated MM1.S cells receive1%formaldehyde20min, and nuclei/chromatin are prepared as above. T1beads are pre-incubated in PBS/.5%BSA with200µM bio-JQ1 for6h, then washed4×PBS/.5%BSA before addition to the clarified nuclear sonicate. Capture16–20h4°C and subsequent recovery follow the source's in-vivo procedure. This does not add a second free5µM drug dose to fixed cells or manufacture an in-vitro sample by splitting one completed in-vivo experiment. Bead-bound probe/unbound probe and wash BSA are physical inventory classes.
 
@@ -22,3 +24,28 @@ affinity bead preparation, SDS elution, and subsequent crosslink
 reversal. Both JQ1 routes carry the protein–DNA eluate into reversal,
 with a separate residual bead fraction. The delegated library finishing
 remains open.
+
+## Cited DNA preparation and sequencing
+
+The main author-hosted version of Marson et al. (2008), Experimental
+Procedures, p. 530, identifies the delegated sequencing method as modified
+Solexa genomic DNA preparation with end repair and linker-mediated PCR
+using Illumina oligos. The authors' contemporaneous patent
+WO2010017518A2, paragraph 166, corroborates dA tailing and the Illumina
+Adaptor Oligo Mix for the cited method. Illumina's 2015 oligo reference
+1000000002694 v00 identifies the 33-base Read 1 adapter interval in its
+Legacy Genomic DNA family. The inferred interval is shown in the
+selected amplified DNA, with exact study-specific adapters, primer
+bodies, ligation geometry and acquisition still open. The 18 cycles
+and 26-base acquisition in Marson are predecessor settings.
+[Marson et al., published original](https://bartellab.wi.mit.edu/publication_reprints/Marson_Cell08.pdf)
+[Marson et al., contemporaneous patent](https://patents.google.com/patent/WO2010017518A2/en)
+[Illumina Adapter Sequences v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+
+The cited Lee et al. protocol is the DNA purification predecessor.
+Its *Purification of DNA* section was located in the original article,
+but full text access triggered a browser challenge. The Marson
+supplement also remains inaccessible through its PMC download route.
+No public sequencing reads were examined.
+[Lee et al. original](https://pmc.ncbi.nlm.nih.gov/articles/PMC3004291/)
+[Marson supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf)

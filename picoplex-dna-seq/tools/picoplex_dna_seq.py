@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from chemdraw import Construct, feature
+from chemdraw import Construct, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
@@ -15,8 +15,8 @@ MANUAL = "PicoPLEX DNA-seq Instruction Manual QAM-106-002"
 
 # Figure 4 (manual p. 7) and Figure 7 (Appendix 2, p. 17): rows A–H carry i5
 # D501–D508, columns 1–6 carry i7 D701–D706; wells A7–H12 are blank.  The manual
-# prints each 8-nt index as below but does not say which strand or read orientation
-# the printed text represents, so these are not placed into a library sequence.
+# prints the 8-nt index strings below. Strand assignments in the reaction drawing
+# follow the TruSeq CD convention and are marked inferred for this kit.
 I5_INDEXES = {
     "D501": "TATAGCCT", "D502": "ATAGAGGC", "D503": "CCTATCCT", "D504": "GGCTCTGA",
     "D505": "AGGCGAAG", "D506": "TAATCTTA", "D507": "CAGGACGT", "D508": "GTACTGAC",
@@ -45,6 +45,22 @@ PICOPLEX_LIBRARY = Construct([
     role("i7 sample index", tag="cbc", length_bp=8, molecular_feature=PICOPLEX_I7),
     role("Illumina-compatible P7-side end"),
 ], name="PicoPLEX DNA-seq dual-index library")
+
+
+# Manual Figures 4 and 7 identify the D501/D701 pair in well A1. The
+# cited Illumina pooling guide identifies the same pair, and Illumina 1000000002694
+# places the forward i5 and sample-sheet i7 strings on its displayed adapter strand.
+# Transfer that strand convention only. The proprietary flanking regions stay symbolic.
+A1_INDEX_SEGMENTS = {
+    PICOPLEX_I5.id: Segment("D501 i5 sample index", I5_INDEXES["D501"], "cbc",
+                           inferred=True, feature=PICOPLEX_I5),
+    PICOPLEX_I7.id: Segment("D701 i7 sample index", I7_INDEXES["D701"], "cbc",
+                           inferred=True, feature=PICOPLEX_I7),
+}
+A1_LIBRARY = Construct([
+    A1_INDEX_SEGMENTS[seg.feature.id] if seg.feature else seg
+    for seg in PICOPLEX_LIBRARY
+], name="PicoPLEX DNA-seq well A1 example")
 
 
 def _picoplex_graph(source: str) -> ProtocolGraph:
@@ -97,16 +113,17 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
                           "7 × (95 °C 20 s, 72 °C 55 s); 4 °C hold",
                           MaterialKind.CONDITION)
     library = g.product("library", "dual-index Illumina-compatible PicoPLEX library",
-                        MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True,
-                        source=source + " (complete library bases proprietary)")
-    g.react("index_pcr", "Exponentially amplify and install the unique dual indexes",
+                        MaterialKind.LIBRARY, state=A1_LIBRARY, inferred=True,
+                        source=source + " (Figure 4/7 indexes, exemplary well A1)")
+    g.react("index_pcr", "INFERRED strand placement — amplify and install the dual indexes (example well A1)",
             StepKind.PCR,
             ((preamp, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
              (i7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
              (pcr_cycling, InputRole.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
-                PICOPLEX_LIBRARY,
-                reason="The manual withholds quasi-random/common-handle and complete index-primer bases."))
+                A1_LIBRARY,
+                reason="Figure 4/7 specifies the indexes; their physical primer-binding sites and "
+                       "complete primer sequences remain unassigned."))
     pool = g.product("pooled_libraries", "equal-volume pool of uniquely dual-indexed libraries",
                      MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True)
     others = g.input("other_libraries",
@@ -164,8 +181,8 @@ def _index_rows() -> tuple[str, ...]:
     i7 = " · ".join(f"{k} {v}" for k, v in I7_INDEXES.items())
     return (f"<b>i5 indexes (plate rows A–H):</b> {i5}",
             f"<b>i7 indexes (plate columns 1–6):</b> {i7}",
-            "<i>As printed in manual Figures 4 and 7. The manual does not say which strand "
-            "these sequences are written on, and it gives no full primer sequences.</i>")
+            "<i>As printed in manual Figures 4 and 7. Complete amplification primer sequences "
+            "remain unassigned.</i>")
 
 
 source = ('Rubicon Genomics (now Takara Bio) <a href="https://takara.co.kr/file/manual/pdf/'
@@ -178,9 +195,12 @@ spec = SimpleNamespace(
              "quasi-random priming and linear amplification, then exponentially "
              "amplified in the same tube with one of 48 dual-index pairs. The "
              "indexed libraries are pooled and purified once on AMPure XP beads."),
-    CAVEAT=("The manual prints the 8-nt i5/i7 index sequences but withholds the "
-            "quasi-random primer, common-handle and complete adapter sequences. "
-            "Those regions are shown by role, without bases."),
+    CAVEAT=("Figure 4/7 gives the 8-nt indexes. The amplification view uses well A1 "
+            "(D501/D701) as an example. INFERRED — the index strand assignment follows "
+            "the matching Illumina TruSeq CD index convention. The quasi-random primers, "
+            "common handles and full adapter sequences remain unassigned. "
+            '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm">'
+            'Illumina TruSeq CD index sequences</a>.'),
     oligos=_index_rows, FINAL_LIBRARY=PICOPLEX_LIBRARY,
     FINAL_CAPTION=("Illumina-compatible dual-index library as the manual describes it. "
                    "Bracketed regions are proprietary. The manual does not give enough "

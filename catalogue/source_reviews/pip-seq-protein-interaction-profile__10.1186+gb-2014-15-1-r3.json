@@ -234,6 +234,17 @@
   "conclusion": "First-pass source audit; relevant linked material or independent source checks remain outstanding.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible library reactions in the published human PIP-seq route.",
+      "locations": "Defining Methods, cited Li 2012 Experimental Procedures and Zheng 2010 Methods and Text S1, with Illumina Small RNA v1.5 guide 15002615 Rev E and sequence catalog as vendor corroboration.",
+      "findings": "Shows inferred v1.5 3′ and 5′ adapter ligation, reverse transcription, and PCR in the delegated workflow.",
+      "deferred": ["Study-specific end conditioning, size selection, and full Li extended methods."],
+      "verification": "Normal page build, all three checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",

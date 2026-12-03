@@ -102,6 +102,19 @@
   "conclusion": "Official SQK-ULK114 Rev Q and July 2026 chemistry document have two located readings. RA top strand and enzyme-free attachment to FRA transposase tags are source-printed; exact tag bases, joining geometry and full motor-bearing complex remain unresolved. Linked upstream NEB T3060 extraction manual and downstream ONT flow-cell wash guide now each have two independent reads; neither defines those kit-14 molecular details. No missing claim is accepted; status remains blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "Defining ULK_9177_v114 rev Q, 6 November 2025, and CHTD_500 v1 rev AV, sections 15–16.",
+      "findings": "Shows the published Rapid Adapter strand as an identified component of the attachment and cleanup states.",
+      "deferred": [
+        "Exact connection, adapter partner, tag bases, and motor placement."
+      ],
+      "verification": "Normal build, eight checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

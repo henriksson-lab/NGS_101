@@ -62,6 +62,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded presentation repair and version check for the linked kit guide.",
+      "locations": "Printed protocols.io V2 steps 26–40 and attachment metadata; attached Mission Bio PN 3354 printed C1 p. 2 and sections 6–7.",
+      "findings": "The sequence-bearing reaction workflow now opens by default. Attachment metadata names A1, while the returned PDF identifies C1. The schematic records the mismatch and retains the defining DAb-seq settings.",
+      "deferred": ["Applicable original Mission Bio A1 revision."],
+      "verification": "Normal page and notes built, all 17 checks passed, and pairing lint and the visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-03",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-28",

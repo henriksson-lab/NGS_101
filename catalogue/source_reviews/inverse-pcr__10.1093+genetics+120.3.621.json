@@ -23,6 +23,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of the generic illustrative inverse-PCR workflow.",
+      "locations": "Defining published Methods and Figure 1 and 2 explanations; NEB EcoRI specificity.",
+      "findings": "Shows the generic EcoRI cohesive ends and restored ligation seam in the circle and amplicon.",
+      "deferred": ["Generic illustration leaves primer bodies and fragment length unassigned."],
+      "verification": "Normal page build, all seven local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-22-inverse-pcr-cloning",
       "reviewer": "primary-curator",
       "date": "2026-10-22",

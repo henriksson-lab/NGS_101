@@ -179,6 +179,17 @@
   "conclusion": "Main Science article and later Table2 recovered and independently read twice. Later control-DNA sequences are source-positive; exact genomic-library kit/index remains undeclared. Other recovered supplements have one located read; original Science SOM remainsHTTP403 and linked-source checks incomplete. No absence accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of the separately labelled 2013 reference workflow.",
+      "locations": "2013 reference workflow Step 7 and rendered Supplementary Table 2, MOESM16 p. 1; directly cited Illumina 15026486 Rev. C.",
+      "findings": "Shows the published Q38 sequencing-control duplex in its spike-in step and distinguishes primer-supplied 5mC from extension 5hmC. The reference workflow is separate from original oxRRBS.",
+      "deferred": ["Original Science supplementary methods, original oxRRBS library details, and 2013 genomic index selection."],
+      "verification": "Normal page build, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

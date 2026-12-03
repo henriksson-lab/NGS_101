@@ -644,6 +644,19 @@
   "conclusion": "Commercial E3420 LB adaptor/splint strand identity remains unresolved. Patent examples cannot be assigned to the kit because NEB describes later enhancements including a novel splint adaptor. Two newly opened FAQ originals still need independent first checks, and the release-linked 2012 study plus supplements require original-source review. No missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "Defining E3420 v2.0_5/26 p. 11 and separately dated LV UDI section 3.",
+      "findings": "Shows the published kit read-through intervals on the PCR daughter and carries them into the recovered library.",
+      "deferred": [
+        "Complete oligo orders, first-copy geometry, and selected library index."
+      ],
+      "verification": "Normal build, four checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-13",
       "reviewer": "root",
       "date": "2026-10-17",

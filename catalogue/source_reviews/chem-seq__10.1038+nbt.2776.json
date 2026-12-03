@@ -36,6 +36,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of the visible sequencing-library workflow for human chromatin.",
+      "locations": "Defining reference 33 and Marson published paper p. 530; WO2010017518A2 section 166; Illumina Adapter Sequences v00 Legacy Genomic DNA p. 29.",
+      "findings": "Shows the inferred legacy Read 1 adapter interval in the product of PCR on linker-ligated DNA. Native ligation geometry and first-copy binding remain open.",
+      "deferred": ["Lee 2006 detailed extraction source, Marson supplementary methods, and exact study adapter and primer assignments."],
+      "verification": "Normal page and notes built, all 21 local checks passed, and pairing lint and the visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-42",
       "reviewer": "round42_multi_owner",
       "date": "2026-10-30",

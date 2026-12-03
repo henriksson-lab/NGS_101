@@ -89,3 +89,16 @@ unassigned study value was unpublished.
 - Open: the optional in-bead restriction-enzyme branch (BamHI, NotI, SrfI, AsiSI or
   I-SceI, 1 h at 37 °C, before blunting) is not drawn; the guide's statement that free
   stem-loop adaptors are destroyed is not modelled as an off-product.
+
+## Sequence-bearing insert amplification and XhoI products
+
+The insert PCR panel now displays the published primer-derived ends on a
+representative proximal-to-distal amplicon. The subsequent XhoI drawing
+derives both opposed 5′ `TCGA` overhangs from the vendor cleavage
+specificity. The retained suffixes of PCR primers 1 and 2 give exactly
+the two 11-base tags reported in the article's Primary i-BLESS data
+analysis section. These tags are shown in the final library, while
+the exact outer ThruPLEX sequences, study index and orientation of the
+tagged insert relative to those adapters remain open. No public sequencing
+reads were sampled.
+[NEB XhoI cleavage specificity](https://www.neb.com/en-us/products/r0146-xhoi)

@@ -126,3 +126,26 @@ protocol source. Hairpin sequences are proprietary.
   SAM, SDS stop, extraction and Megaruptor values; page caveat rewritten; added the
   200 U vs 500 U Hia5 discrepancy. SMRTbell kit and Sequel binding/sequencing kit for the
   2020 libraries remain unnamed.
+
+## 2020 sequencing adapter interval
+
+The original supplementary Fiber-seq methods and deposit describe
+PCR-free Sequel II System 2.0 library construction. PacBio identifies
+System 2.0 as its October 2019 sequencing chemistry release. The vendor's
+April 2020 checklist, 101-791-800 v02 p. 13, documents primer v4 for a
+contemporary Sequel II setup. That checklist describes amplicon libraries,
+so it does not identify this study's genomic DNA preparation kit.
+
+The inferred regional SMRTbell primer target is supported by PacBio's
+SMRT Link v10.2 technical overview, p. 95. Its published comparison of
+the earlier 8A/8B adapter and the later 3.0 adapter shows the same
+15-base primer-target window in both hairpin loops. PacBio's earlier
+patent shows the same target within its C1 hairpin (SEQ ID NO:8,
+with complementary primer in SEQ ID NO:9). The diagram assigns this
+local common window only. The exact study preparation kit, sequencer
+primer stock, full hairpin and connection to the native insert remain
+open. No public sequencing reads were examined.
+[PacBio Sequel II releases](https://www.pacb.com/technology/hifi-sequencing/sequel-system/previous-system-releases/)
+[PacBio 2020 sequencing setup checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf)
+[PacBio adapter comparison](https://www.pacb.com/wp-content/uploads/HiFi-Microbial-Assembly-HiFiViral-SARS-CoV-2-Kit-SMRT-Link-v10.2-Technical-Overview-for-Sequel-II-System-and-Sequel-IIe-System-Users-01.pdf#page=95)
+[PacBio patent US9290800B2](https://patents.google.com/patent/US9290800B2/en)

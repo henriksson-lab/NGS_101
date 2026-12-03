@@ -1,6 +1,7 @@
 """Published standard plate RamDA-seq; source-owned reactions and kit boundaries."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from protocol_model import role
+from nextera import ME
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -10,12 +11,18 @@ TITLE="RamDA-seq — single-cell full-length total RNA"
 NOTES="01_ramda-seq.html"
 SOURCE='Hayashi et al., <a href="https://doi.org/10.1038/s41467-018-02866-0">Nature Communications (2018)</a>, published Methods standard plate preparation, Supplementary Note1 and Supplementary Data3.'
 SUMMARY="Not-so-random and oligo(dT) primers initiate a coupled RT/nicking/displacement reaction. Second-strand synthesis, bead recovery and scaled Nextera XT preparation produce the standard plate library."
-CAVEAT="This graph selects the original standard plate method:13 library PCR cycles. Advanced plate and C1 are separate variants. Exact historical Nextera XT loaded strands, native first-cycle assembly, selected index members and physical sequencing-primer sites remain unassigned here. INFERRED native end roles do not substitute a canonical completed library for the PCR input."
+CAVEAT="This graph selects the original standard plate method with 13 library PCR cycles. The inferred Nextera XT mosaic-end interval comes from the period Illumina reference. Full loaded strand geometry, exact first-cycle pairing, and sample index assignments remain open."
 FIRST_NSR_1="AAAGCA"
 SECOND_NSR_1=revcomp(FIRST_NSR_1)
+XT_SOURCE = "Illumina Nextera XT guide 15031942 v03, pp. 12–13, 21; Adapter Sequences 1000000002694 v01, Nextera Transposase Adapters"
+XT_MOSAIC_END = Segment("Nextera XT mosaic end", ME, inferred=True)
 I5=feature("ramda_xt_i5","sample_index","unknown",note="Native index position/width/selected member unassigned")
 I7=feature("ramda_xt_i7","sample_index","unknown",note="Native index position/width/selected member unassigned")
-FINAL_LIBRARY=Construct([role("native Nextera XT end region; arrangement unassigned",inferred=True,molecular_feature=I5),role("RamDA cDNA fragment"),role("opposite native Nextera XT end region; arrangement unassigned",inferred=True,molecular_feature=I7)],name="standard plate RamDA library")
+FINAL_LIBRARY = Construct([
+    role("outer Nextera XT end region; arrangement unassigned", inferred=True, molecular_feature=I5),
+    XT_MOSAIC_END, role("RamDA cDNA fragment and junctions"),
+    role("opposite Nextera XT end region; arrangement unassigned", inferred=True, molecular_feature=I7),
+], name="standard plate RamDA library")
 SEQ_PRIMERS=()
 FINAL_CAPTION="INFERRED native XT end roles — standard plate RamDA library; barcode/index arrangements and physical primer sites unassigned."
 SEQUENCING_ENDING="Published standard plate libraries were pooled200fmol/well and sequenced single-read76cycles on NextSeq500. Exact physical read/index sites and index acquisition/cycles remain unassigned in this source scope."
@@ -83,15 +90,22 @@ def protocol_graph():
     recovered=cleanup(g,'pre_tagment',ds,'15µl AMPureXP; washed bead-bound cDNA directly eluted in6µl1×TagmentDNA Buffer',duplex())
     loaded=g.input('xt_transposome','historical Nextera XT loaded transposomes; native strands unassigned',MaterialKind.ADAPTER)
     tn5=g.input('xt_tn5','Nextera XT Tn5;2/5volume standard plate preparation',MaterialKind.CATALYST)
-    tagged=g.product('tagged','actual pre-PCR tagmented cDNA strand classes',MaterialKind.MOLECULAR,state=population('native XT-tagged cDNA; transferred strands, gaps and complete ends unassigned'))
+    tagged_region = Scene()
+    tagged_region.strand("transferred adapter and cDNA", [
+        role("outer adapter arm"), XT_MOSAIC_END, role("tagged cDNA strand"),
+    ], label="Representative tagged strand; opposite strand and gap outside the regional view")
+    tagged=g.product('tagged','actual pre-PCR tagmented cDNA strand classes',
+                     MaterialKind.MOLECULAR, state=tagged_region)
     other=g.product('other_ends','other tagmentation end classes',MaterialKind.MOLECULAR)
-    g.react('tagment','Tagment recovered double-stranded RamDA cDNA',StepKind.TAGMENTATION,((recovered,InputRole.TEMPLATE),(loaded,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,other))
+    g.react('tagment','INFERRED adapter interval — tagment double-stranded RamDA cDNA',
+            StepKind.TAGMENTATION,((recovered,InputRole.TEMPLATE),(loaded,InputRole.STRUCTURAL),
+            (tn5,InputRole.CATALYST)),(tagged,other),source=XT_SOURCE)
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Amplification compatibility is not physical removal; individual recovery through subsequent beads unassigned.'))
     f=g.input('xt_forward','native XT indexing primer first binding role; member/strand unassigned',MaterialKind.OLIGO)
     r=g.input('xt_reverse','native XT indexing primer opposite binding role; member/strand unassigned',MaterialKind.OLIGO)
     pol=g.input('xt_pcr','kit PCR polymerase;13cycles standard plate',MaterialKind.CATALYST)
     amp=g.product('amplified_library','standard plate indexed library',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
-    g.react('index_pcr','Complete native XT library with13cycles',StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual pre-PCR tagged strands, not final duplex, enter PCR. Historical XT primers/first-cycle geometry are source-delegated and unassigned here.'))
+    g.react('index_pcr','INFERRED adapter interval — complete XT library in 13 cycles',StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual pre-PCR tagged strands, not final duplex, enter PCR. The mosaic end is assigned regionally; historical PCR oligo members and exact first-cycle geometry remain open.'))
     library=cleanup(g,'post_pcr',amp,'1.2×AMPureXP;24µlTE elution',library=True)
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1':76},limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))

@@ -49,3 +49,19 @@ Inspected two published originals: PMC8214697 JATS Results lines 83–85 and WGA
 Removed shared PTA source defaults and the canonical TruSeq/UDI endpoint. Native random-primer and kit roles are local declarations. The physical 2:1 AMPure cleanup precedes preparation of the entire PTA reaction without fragmentation, 2.5 µM IDT UDI ligation, 15 PCR cycles and 400–700-bp gel recovery. The initial graph boundary is the denatured genome after source lysis and neutralization; those preparatory operations and analytical quantification remain summarized, with no invented aliquot volumes.
 
 Deferred: applicable historical KAPA HyperPlus guide and IDT UDI ordering/strand specifications; native blocked-end processing, exact random-primer formulation, first-cycle PCR and ligation geometry, sample-specific UDI members, class-specific cleanup recoveries, sequencing run mask, and other SI figures. This bounded migration does not change the blocked missing-information audit status or count as either independent absence review.
+
+## Historical library arm review
+
+🟡 The July 2019 KAPA HyperPlus data sheet KR1145 v5.19, pp. 5–7 and
+14, documents separate adapter supply and a library amplification primer
+mix for DNA molecules flanked by P5 and P7. The defining Methods name
+IDT ligation adapters, with 15-cycle amplification after ligation, and
+explicitly omit fragmentation. Illumina's April 2019 adapter reference
+1000000002694 v11 gives the canonical outer P5 and P7 regions across the
+listed IDT UDI designs. The PCR product and recovered library therefore
+show inferred outer 20-base windows. They do not assign full ordered
+primers, exact UDI oligos or widths, or physical adapter junctions. The
+diagram's native incoming PCR template retains the unresolved ligation
+and blocked-end geometry. No public sequencing reads were examined.
+[KAPA HyperPlus technical data sheet, July 2019](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-HyperPlus-Kit_KR1145-%E2%80%93-v5.19.pdf)
+[Illumina Adapter Sequences, April 2019](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf)

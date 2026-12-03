@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 180 distinct protocols have a recorded pass. The last pushed
-checkpoint covered 160 protocols, and the original first 40 entries all
+Status: 200 distinct protocols have a recorded pass. The last pushed
+checkpoint covered 180 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -162,6 +162,49 @@ PCR primer assignment. All four passed local page and sequence checks.
 The next parallel reviews check the source-defined Duplex Repair
 reactions for human cfDNA and the cited library preparation for
 disabled ChOR-seq.
+
+The 180-protocol checkpoint was pushed as `8f7afa09` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47153109825).
+The local build completed with 415 listed protocols. ChOR-seq is
+included, and disabled Duplex Repair and DAMAGE-seq are excluded.
+The [next audit ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-180.tsv)
+starts with DRIP-seq and the original yeast CUT&RUN workflow. Both
+pass the local sequence gate while their exact library assignments
+remain open. The next parallel checks cover DART-seq's human RNA
+library preparation and the human PicoPlex DNA-seq kit workflow.
+
+Both pass the gate. DART-seq shows the inferred NEBNext junction
+and USER opening, and PicoPLEX shows the published A1 index pair
+with inferred strand placement. The next local repairs also passed:
+Fiber-seq's regional SMRTbell primer target, scID-seq's source-linked
+Actin reporter and PCR1, RAMDA-seq's Nextera XT mosaic end, and
+Ovation RNA-Seq V2's regional poly(dT) priming. The ledger records
+their remaining kit and study assignments. The active parallel reviews
+covered POINT and ORGANIC profiling. Both passed local verification
+after adding source-qualified adapter intervals. Human PTA passes
+with inferred P5/P7 windows, and the separately labelled 2013
+oxBS-seq reference passes with its published control duplex. The
+original 2012 oxRRBS library remains open. Next, check the relevant
+library-preparation sources for CHEM-seq and PIP-seq.
+
+CHEM-seq now passes with a supported inferred legacy Solexa adapter
+interval. Human PIP-seq passes after expanding the cited Illumina
+Small RNA v1.5 ligations, reverse transcription, and PCR. i-BLESS
+passes using the published primer-defined ends and retained tags.
+The next parallel reviews cover the human DAB-seq library and
+mouse STARmap readout. DAb-seq's existing sequence-bearing workflow
+now opens by default and passes the gate. The page records the
+linked Mission Bio attachment's printed C1 revision alongside its
+A1 metadata. The next independent review covers the NEBNext Ultra II
+Directional RNA vendor workflow. It now passes with an explicit
+E7335 Index 1 worked example. Yeast TeloTag also passes after moving
+the published tag into the actual fill-in and sealed-nick states.
+The next parallel kit checks cover NEBNext Low Bias Small RNA
+and Oxford Nanopore Ultra-Long V14. Both passed local verification,
+as did Oxford Nanopore Rapid Sequencing V14. Nick-seq's follow-up
+now shows the documented nick and its regional tail priming.
+The next parallel checks cover inverse PCR and the sequencing-library
+route of Digenome-seq.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 

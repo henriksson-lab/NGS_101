@@ -2,7 +2,7 @@
 
 ## Defining sources
 
-🟢 Tariq *et al.*, “Whole-transcriptome RNAseq analysis from minute amount of total RNA”, *Nucleic Acids Research* 39(18):e120 (2011), [doi:10.1093/nar/gkr547](https://doi.org/10.1093/nar/gkr547), PMC3185437, is the representative published sequencing application. It processed RNA “per manufacturer's instructions”, so the NuGEN Ovation RNA-Seq System V2 user guide (M01206) is the commercial reaction authority; it has not been obtained (the listed Tecan route returns HTTP 400).
+🟢 Tariq *et al.*, “Whole-transcriptome RNAseq analysis from minute amount of total RNA”, *Nucleic Acids Research* 39(18):e120 (2011), [doi:10.1093/nar/gkr547](https://doi.org/10.1093/nar/gkr547), PMC3185437, is the representative published sequencing application. It processed RNA “per manufacturer's instructions”. The available NuGEN Ovation RNA-Seq System V2 user guide (M01206) corroborates the mechanism. The article identifies the Ovation RNA-Seq System without specifying its historical revision.
 
 Sources read (bounded pass 2026-10-17, round breadth-first-14):
 
@@ -60,9 +60,7 @@ is not evidence that index reads were absent.
 
 🔴 Not printed in the inspected sources: chimeric first-strand primer, SPIA primer and
 random-hexamer bases or modifications; polymerase identities; the NEB kit, adapter and
-index oligos, and PCR primers. Still to inspect: the V2 user guide (M01206), Kurn et al.
-2005 (Clin Chem, doi:10.1373/clinchem.2005.053694, ref. 8) and Dafforn et al. 2004
-(Biotechniques, doi:10.2144/04375PF01, ref. 9). No absence claim is accepted.
+index oligos, and PCR primers. See the delegated-source follow-up below for the reviewed mechanism and unresolved historical reagent identities.
 
 ## Native graph migration (2026-10-18, batch03)
 
@@ -85,3 +83,9 @@ retains the published Introduction/Methods second-strand wording discrepancy. Co
 V2 guide M01206, Kurn 2005, Dafforn 2004, exact historical NEB adapters/primers, unsheared,
 mixed and SOLiD branches remain deferred. This is a bounded migration, not acceptance of
 missing-information claims or proof of native commercial chemistry.
+
+## Sequence and delegated-source follow-up
+
+- In the defining article, Introduction and Methods identify the first-strand priming classes. The reaction view now shows a short A/T pairing window within the reported poly(dT)/poly(A) substrate class. It assigns neither the total poly(dT) tract length nor the sequence of the 5′ RNA segment, and random-hexamer-primed products remain a separate class.
+- The available NuGEN M01206 V2 guide, Appendix VI.A, describes chimeric first-strand priming and partial fragmentation of template RNA to create second-strand priming sites. It then describes copying the first strand through its 5′ chimeric-primer sequence and SPIA strand displacement. The guide's post-amplification reference to optional Ovation Ultralow library construction does not identify the NEB kit used in the paper. [Ovation V2 product and resources](https://www.takara.co.kr/web01/product/productList.asp?lcode=7102-08&menu=A)
+- Kurn et al. 2005, Figure 1 and Results and Discussion (pp. 1975–1977), distinguish the chimeric 3′ DNA and 5′ RNA portions, explain RNA-dependent copying through the primer's RNA portion during second-strand synthesis, and describe combining poly(dT) and random-hexamer primers for eukaryotic whole-transcript Ribo-SPIA. Dafforn et al. 2004, Figure 1 and Results and Discussion (pp. 854–857), describe earlier 3′ poly(A)-primed Ovation implementations for array workflows. These explain the chemistry. Commercial formulation, the historical NEB library kit, and exact oligo orders remain open. [Kurn et al.](https://doi.org/10.1373/clinchem.2005.053694) · [Dafforn et al.](https://doi.org/10.2144/04375PF01)

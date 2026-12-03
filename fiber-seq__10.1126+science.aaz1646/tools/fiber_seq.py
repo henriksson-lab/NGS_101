@@ -1,5 +1,5 @@
 """Protocol-owned native molecules and source-bounded graph."""
-from chemdraw import Scene
+from chemdraw import Scene, Segment, revcomp
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 FINAL_LIBRARY=None
@@ -27,13 +27,31 @@ TITLE='Fiber-seq — original2020 native chromatin marking'
 NOTES='01_fiber-seq.html'
 SOURCE='Stergachis et al. Science2020 doi:10.1126/science.aaz1646; published coauthor-hosted article and ScienceSupplementaryMaterials with printedDOI/title, AdMTase-seq/Fiber-seq methods.'
 SUMMARY='Original Hia5 modifies accessible adenines in native chromatin. Two source extraction/precipitation rounds and AMPure cleanup precede mechanical shearing; marked original genomic strands remain distinct from any sequencing daughter.'
-CAVEAT='Selected original200U/10min/37C route, not later livingbench25C/commercialHia5/SMRTbellkit3.0. Original2020 supplementaryMethods names the sequencing system but no preparationkit; complete kit-specific repair, hairpin/end geometry and native closure remain a bounded unread-source assignment. No fixed methylation pattern, copying step,18base hairpin or A/T junction is invented.'
-LIMIT='Native2020 kit-specific hairpin/primer/closure geometry remains unassigned. PacBio reads original modified genomicDNA; methylation calls and computational read filters are distinct from physical purification. No fixed acquired readlength is assigned.'
+CAVEAT='The selected 2020 DNA workflow uses Sequel II System 2.0. The inferred local SMRTbell primer-binding interval is shared across PacBio-documented adapter designs. The preparation kit, full hairpin, junctions and exact closure geometry remain open.'
+LIMIT='PacBio reads original modified genomic DNA. The exact stock primer and length of the complete 2020 adapter remain open. No fixed acquired read length is assigned.'
 SEQUENCING_ENDING=LIMIT
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Original nativeDNA and kinetic methylation information; SequelII System2.0 selected. SourceSystem1.0/Sequel/control alternatives are separate experiments.','include'),)
 def fiber(marked=False):
  label='original native genomicDNA; Hia5-associatedm6dA positions/stochastic efficiency unassigned' if marked else 'original native genomicDNA; native marks unassigned'
  return population(('strandA',(role(label+' strandA'),),'original genomic strandA'),('strandB',(role(label+' strandB'),),'opposite original genomic strandB; independent methylation pattern'),('other',(role('chromatin proteins/RNA or their processing products; physical partition unassigned'),),'independent possible co-carried constituents'))
+# Shared portion of PacBio's documented hairpin primer target, in template orientation.
+SMRTBELL_LOOP_WINDOW = Segment(
+    "SMRTbell primer-binding interval", revcomp("AACGGAGGAGGAGGA"), inferred=True,
+)
+
+
+def library_region():
+    return population((
+        "hairpin",
+        (role("unassigned hairpin flank"), SMRTBELL_LOOP_WINDOW, role("unassigned hairpin flank")),
+        "Local inferred SMRTbell hairpin interval",
+    ), (
+        "native_insert",
+        (role("original marked genomic DNA; sequence and methylation positions unassigned"),),
+        "Native duplex insert; connection to the displayed hairpin interval remains open",
+    ))
+
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  nuclei=g.input('nuclei','source2.5millionS2 or300000K562 nuclei; selectedS2 route',M.BIOLOGICAL,state=fiber(),primary=True)
@@ -56,8 +74,8 @@ def protocol_graph():
  shear=g.input('shear_conditions','Megaruptor10–15kb target;FragmentAnalyzer is analyticalQC',M.CONDITION)
  x=op(g,'shear',x,'Mechanically shear original markedDNA to source10–15kb target',K.FRAGMENTATION,fiber(True),shear,I.CONDITION)
  kit=g.input('native_kit','original2020 PacBio preparation referenced withoutkitname',M.CONDITION)
- lib=g.product('library','native original markedDNA PacBiolibrary; exact topology/ends unassigned',M.LIBRARY,state=fiber(True),inferred=True)
- g.react('native_library_boundary','Original2020 PacBiolibrary construction; exactkit unavailable in inspectedscope',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(lib,),reason='ScienceSM names SequelII System2.0, not a preparationkit. Laterkit3.0 cannot establish original2020 repair/hairpins/nuclease order. Original modifiedDNA population retained without fabricated canonical kit steps.')
+ lib=g.product('library','native original markedDNA PacBiolibrary; exact topology/ends unassigned',M.LIBRARY,state=library_region(),inferred=True)
+ g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(lib,),reason='The Science supplement names Sequel II System 2.0 and the PacBio library endpoint. The inferred region is the documented SMRTbell primer target. The original modified DNA is retained through the vendor preparation; exact kit, end-processing and junctions remain open.')
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

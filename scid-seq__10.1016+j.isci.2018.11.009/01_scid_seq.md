@@ -39,27 +39,34 @@ sequences. Table S1 assigns Actin barcode 1 `GTATCGTCGT`; this fragment and the
 
 The local graph begins at source-prepared, sorted wells and represents two
 symbolic well classes to make plate pooling explicit. It does not invent
-experimental well IDs or barcode bases. All full PCR product geometries remain
-unassigned. Plate/well identity semantics are distinguished from antibody
+experimental well IDs or barcode bases. PCR1 shows the inferred Actin reporter tract. Later product geometries remain
+partially assigned. Plate/well identity semantics are distinguished from antibody
 identity and the UMI; the source's bulk RNA reads are not a second scID output.
 
 ## Scope and lineage
 
-The Transparent Methods explicitly inherits downstream barcode sequences from
-**ID-seq (van Buggenum et al., 2018)** and conjugation from van Buggenum et al.
-(2016). These are component-level ancestry candidates. Neither cited original
-was read within this cap; no hidden predecessor constructor supplies chemistry.
-Deferred: both originals and their exact oligo lists; complete dsDNA reporter,
-well/plate primer designs and source-specific read layout; remaining original
-sections and independent review. Status remains notes; no missing component is
-confirmed absent.
+The Transparent Methods explicitly reuses downstream barcoding sequences from
+ID-seq (van Buggenum et al., 2018) and cites van Buggenum et al. (2016) for
+antibody–DNA conjugation. The published ID-seq Methods and Supplementary Note 1
+describe the reporter design. Supplementary Data 3 gives its reagent sequences.
+The `Production_barcode_template` sheet row FLD0001 contains the same Actin
+identifier and both scID-seq PCR1 binding sites. It supports the inferred
+Actin template and product drawn in the amplification step. The predecessor
+`well_barcode` sheet confirms a shared reverse anchor with well-specific tails.
+The `plate_barcode_adapter` sheet gives plate primer choices. Exact sample-to-primer
+assignments and run settings remain open. The ID-seq two-PCR protocol is distinct
+from the scID-seq three-PCR protocol. [Published ID-seq](https://doi.org/10.1038/s41467-018-04761-0)
 
+The 2016 conjugation original describes tetrazine-functionalized antibody and
+TCO-functionalized dsDNA, disulfide release, and conjugation conditions. It is the
+upstream method for conjugation. The scID-seq Transparent Methods supplies its own
+4-hour incubation and the downstream NGS preparation. [Conjugation original](https://doi.org/10.1038/srep22675)
 
 ## Public preparation view, 2026-10-30
 
 The public representation is explicitly **illustrative_example**: two invented symbolic well classes illustrate the source per-well procedure and all-material per-plate pooling. They are not two experimental cell identities or a claim of96occupied wells. The source96wellplate capacity is stated separately. Input cells are already fixed, immunostained and sorted; manufacture/staining of the antibody reporters remains an explicit preparation boundary. Source Actinbarcode1 and UMI15 are separate identity fragments, not an assembled full reporter. DTT is a molecular contribution in the actual1uL releasebuffer under7uL Vaporlock. PCR1adds4uL enzyme/dNTP/buffer/primer mix; PCR2adds1uL buffer/forward/wellreverse mix and uses enzyme/nucleotide carryover. These component ports do not mean fresh independent additions at PCR2. PCR3after two purifications receives a fresh supply interface with enzyme identity/formulation unassigned in the inspected20uL recipe, rather than presumed PCR1enzyme carryover. Final agarose/BioAnalyzer material, retained library, loading aliquot and untransferred stock remain distinct.
 
-NextSeq500 alone does not assign a readlength, acquired indexmask, sequencing-primer landing or complete well/plate barcode position. Full ID-seq predecessor strands and exact well/plate primer sequences remain unassembled; the known local amplification primers remain source-exact. No bulk RNA/ChIP validation library is used as an extra scID output.
+NextSeq500 alone does not assign a readlength, acquired indexmask, sequencing-primer landing or complete well/plate barcode position. Exact experimental well and plate primer assignments remain unassembled; the known local amplification primers remain source-exact. No bulk RNA/ChIP validation library is used as an extra scID output.
 
 
 

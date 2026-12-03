@@ -1,13 +1,13 @@
 """ORGANIC source-owned native workflow and explicitly separate Orsi library illustration."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import Disposition, Terminal
 
 ORSI_UNIVERSAL_ADAPTER = il.P5[:-4] + il.TRUSEQ_READ1
@@ -88,10 +88,45 @@ def _recover_native_dna(graph, prefix, template, reviewed):
                      prefix + "_digest_protein", prefix + "_dna_extraction", prefix + "_purify_dna"))
     return dna
 
+# Supplementary Fig. 1c specifies TruSeq after A-tailing. TruSeq LT and
+# CD vendor references share this ligating stem and 3′ dT.
+TRUSEQ_STEM = il.CANONICAL_ARM_READ2[:12]
+NATIVE_INSERT = Segment("MNase-protected fragment", "X" * 24, placeholder=True)
+
+
+def native_truseq_stem_scene():
+    """Only the shared TruSeq ligating end is assigned."""
+    scene = Scene()
+    stem = Segment("common TruSeq stem", TRUSEQ_STEM, inferred=True)
+    paired = Segment("paired TruSeq stem", revcomp(TRUSEQ_STEM), inferred=True)
+    tail = Segment("adapter 3′ dT", "T", inferred=True)
+    scene.strand("adapter", [role("unassigned TruSeq arm"), paired, tail],
+                 label="TruSeq ligating end")
+    scene.anneal("opposite", [stem, role("opposite unassigned arm")], to="adapter",
+                 pair=(stem.name, paired.name), unpaired=("opposite unassigned arm",),
+                 label="Opposite TruSeq strand")
+    scene.overhang("adapter", tail.name, polarity="3-prime", owner="adapter")
+    return scene
+
+
+def native_truseq_junctions():
+    """Regional paired junctions at both ends, with distal Y arms omitted."""
+    product = Construct([
+        Segment("left TruSeq paired stem", revcomp(TRUSEQ_STEM), inferred=True),
+        Segment("left adapter-derived dT", "T", inferred=True),
+        NATIVE_INSERT,
+        Segment("right fragment-derived dA", "A"),
+        Segment("right TruSeq paired stem", TRUSEQ_STEM, inferred=True),
+    ])
+    return ligation_product_scene(product, NATIVE_INSERT.name, "right fragment-derived dA",
+                                  label="Paired junctions only; distal adapter arms unassigned",
+                                  adapter_group="TruSeq adapter")
+
+
 def _native_library_branch(graph, prefix, template, reviewed):
     """Defining Supplementary Figure1c workflow; historical enzymes/oligos unassigned."""
     repair=graph.input(prefix+"_repair_enzyme","native end-repair reagents; identities unassigned",MaterialKind.CATALYST)
-    repaired=graph.product(prefix+"_repaired","end-repaired native fragments",MaterialKind.MOLECULAR,state=dna_population("repaired native DNA"))
+    repaired=graph.product(prefix+"_repaired","end-repaired native fragments",MaterialKind.MOLECULAR,state=Scene.duplex([NATIVE_INSERT], label="blunt end-repaired native duplex"))
     graph.react(prefix+"_repair","End repair (defining FigS1c)",StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
     def recover(key, before, label):
         reagent=graph.input(key+"_reagent",label,MaterialKind.CONDITION)
@@ -103,15 +138,24 @@ def _native_library_branch(graph, prefix, template, reviewed):
     clean=recover(prefix+"_repair_phenol",repaired,"Phenol/chloroform after end repair")
     clean=recover(prefix+"_repair_s300",clean,"S-300 spin-column purification after end repair")
     enzyme=graph.input(prefix+"_tail_enzyme","native dA-tailing reagent; enzyme unassigned",MaterialKind.CATALYST)
-    prep=EndPreparedDuplex(Construct([role("native ORGANIC fragment")]),five_prime_phosphate=False,three_prime_overhang="A")
+    prep=EndPreparedDuplex(Construct([NATIVE_INSERT]),five_prime_phosphate=False,three_prime_overhang="A")
     tailed=graph.product(prefix+"_tailed","opposed native 3′dA ends;5′ chemistry unassigned",MaterialKind.MOLECULAR,state=dA_tailed_scene(prep))
     graph.react(prefix+"_tail","Add3′A overhangs (defining FigS1c)",StepKind.TAILING,((clean,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(tailed,))
     tailed=recover(prefix+"_tail_phenol",tailed,"Phenol/chloroform after A-tailing")
     tailed=recover(prefix+"_tail_s300",tailed,"S-300 spin-column purification after A-tailing")
     adapter=graph.input(prefix+"_adapter","native Illumina TruSeq adapters named by FigS1c; historical member/strands unassigned",MaterialKind.ADAPTER)
     ligase=graph.input(prefix+"_ligase","native adapter ligase; identity unassigned",MaterialKind.CATALYST)
-    adapted=graph.product(prefix+"_adapted","native adapter-ligated DNA",MaterialKind.MOLECULAR,state=native_library_state("actual adapter-ligated native precursor"))
-    graph.react(prefix+"_ligate","Ligate native adapters (defining FigS1c)",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable("Native3′A substrate known; the exact historical TruSeq reagent and its terminal/strand chemistry remain unassigned. Later Orsi oligos are a separate reference."))
+    adapted=graph.product(prefix+"_adapted","Native adapter-ligated DNA, regional junction view",
+                          MaterialKind.MOLECULAR,state=native_truseq_junctions(),inferred=True)
+    graph.react(prefix+"_ligate","INFERRED TruSeq stem — ligate adapters to native 3′ dA ends (Fig. S1c)",
+                StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                                   (ligase,InputRole.CATALYST)),(adapted,),
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", native_truseq_stem_scene(), tailed.state,
+                    statement="Fig. S1c specifies A-tailing and TruSeq ligation. The common "
+                    "LT/CD paired stem and terminal 3′ dT are inferred from Illumina's "
+                    "sequence and product documents. Exact historical distal arms, modification "
+                    "pattern and indexes remain unassigned."))
     adapted=recover(prefix+"_postligation_beads",adapted,"AMPureXP bead purification before PCR (FigS1c)")
     f=graph.input(prefix+"_forward","native library forward-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     r=graph.input(prefix+"_reverse","native library opposite-primer role unassigned",MaterialKind.OLIGO,inferred=True)
@@ -143,7 +187,7 @@ TITLE = 'ORGANIC profiling — native affinity-purified chromatin footprints'
 NOTES = '01_organic_profiling.html'
 SOURCE = '<a href="https://doi.org/10.1038/nmeth.2766">Kasinathan et al., Nature Methods (2014)</a>; the fixed oligo example comes from the authors’ later <a href="https://doi.org/10.1002/0471142727.mb2131s110">detailed Current Protocols procedure (2015)</a>. The 2014 article instead cites <a href="https://doi.org/10.1073/pnas.1110731108">Henikoff et al. (2011)</a> for its modified library preparation.'
 SUMMARY = 'MNase digests unfixed native chromatin before affinity purification of factor-associated DNA. The graph illustrates the yeast 80 mM salt branch; the original source also describes other salt conditions and a separate fly branch. Its paired endpoints and insert lengths report protected fragments.'
-CAVEAT = 'ORGANIC relies on stable native protein–DNA association: weak or rapidly exchanging complexes can be lost, while MNase sequence preference and digestion depth affect boundaries. A titrated MNase ladder, total-digest input and biological replicates are integral controls. The exact adapter arms drawn here are source-backed by a later same-author ORGANIC procedure; the defining Supplementary Figure1c names TruSeq adapters, while the exact 2014 adapter and sample-index assignments remain unreconciled. The cited 2011 predecessor original has been recovered, but its detailed SI remains gated; the local author manuscript also lacks its cited Online Methods. These gaps do not establish that historical details were unpublished. The physical initial Y-adapter PCR geometry remains unconstructed.'
+CAVEAT = 'ORGANIC relies on stable native protein–DNA association: weak or rapidly exchanging complexes can be lost, while MNase sequence preference and digestion depth affect boundaries. A titrated MNase ladder, total-digest input and biological replicates are integral controls. INFERRED — the native ligation view shows the common Illumina TruSeq LT/CD ligating stem and terminal dT. Supplementary Figure 1c names TruSeq adapters. Complete historical arms and sample-index assignments remain open. The later Orsi full adapter appears in its own reference panel. The cited 2011 predecessor original has been recovered, but its detailed SI remains gated; the local author manuscript also lacks its cited Online Methods. These gaps do not establish that historical details were unpublished. The physical initial Y-adapter PCR geometry remains unconstructed.'
 FINAL_CAPTION = 'The insert reports repaired MNase-derived fragment boundaries around DNA retained with the affinity-purified factor. The exact adapter arms and six-position index shown here illustrate the separate later Orsi implementation, whose full Universal Adapter is included once with its P5/Read1 overlap. Paired-end geometry is essential because short factor-associated fragments and longer co-occupied or nucleosomal fragments are distinguished by their full insert span.'
 READ_LENGTHS = {'Read 1': 25, 'Read 2': 25}
 SEQUENCING_INTRO = 'The defining study used 25-cycle paired-end HiSeq 2000 sequencing. Standard TruSeq primers read inward from the two native MNase boundaries. The six-position Index1 view belongs to the separately illustrated Orsi variant; it is not a recovered 2014 sample-index assignment or instrument mask.'

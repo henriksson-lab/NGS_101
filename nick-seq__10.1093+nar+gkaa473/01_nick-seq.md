@@ -76,3 +76,9 @@ graph routes each DNA aliquot through its own digestion and column
 cleanup, then pools the retained DNA for blocking. The individual
 genomic fragment boundaries and historical SMART ChIP kit geometry
 remain unassigned.
+
+## DH10B sequence and kit follow-up
+
+The defining Materials and Methods identifies laboratory E. coli DH10B for nickase validation. Figure 1 and the nickase-validation Methods are the scope of the drawn sequence-bearing steps. For one local target class, NEB's Nb.BsmI reference gives 5′-GAATGC-3′ with a nick on the opposite strand one base before the end of the motif. The figure now shows that recognition window and the resulting separate 5′-phosphorylated and 3′-hydroxyl strand fragments. This does not select a genomic coordinate or substitute the Nb.BsmI pattern for Nb.BsrDI. [Published Nick-seq article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7337925/) · [NEB Nb.BsmI reference](https://www.neb.com/en-us/products/r0706-nbbsmi)
+
+The directly delegated Clontech DNA SMART ChIP-Seq Kit manual, document 030316 for kits 634865–634867, sections V.C–E, specifies DNA SMART Poly(dA) pairing to the DNA SMART poly(dT) tail before DNA synthesis and template switching. The native TdT presentation now shows actual T/A pairing windows. The surviving full primer sequence, selected kit package and PCR primer orders remain open. Local 2020 denaturation, tailing and 12-cycle PCR conditions take precedence over the generic manual. The manual's Sequencing Analysis Guidelines explain three Read 1 bases from the kit's template-switch oligo and recommend a custom Read 2 primer. The article establishes trimming and read lengths. Actual use of that custom primer remains open. [Clontech DNA SMART ChIP-Seq manual](https://paperzz.com/doc/8607147/dna-smart%E2%84%A2-chip-seq-kit-user-manual)

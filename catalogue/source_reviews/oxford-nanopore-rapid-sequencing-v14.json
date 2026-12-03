@@ -681,6 +681,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible adapter attachment.",
+      "locations": "Defining RSE_9177_v114 rev Q, 12 December 2025, and CHTD_500 v1 rev AV, sections 15–16.",
+      "findings": "Shows the published Rapid Adapter strand alongside tagged genomic DNA in the attachment product. The connecting molecular geometry remains unassigned.",
+      "deferred": ["FRA tag bases, attachment junction, complementary partner, and exact motor-bearing strand."],
+      "verification": "Normal page build, all eight local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -3,13 +3,16 @@
 Authority: Meyer, Nat. Methods 16, 1275 (2019), doi:10.1038/s41592-019-0570-0
 (PMC6884681 Methods "Next-generation sequencing" and "Data analysis"), and its
 Supplementary Protocol (Springer MOESM10 = PMC NIHMS1537259-supplement-2, same md5).
-The DART-seq chemistry is in-cell APOBEC1-YTH deamination; library construction is a
-commercial NEBNext kit whose internal oligos and steps these sources do not print.
+The model uses the named NEBNext vendor workflow and identifies regional adapter
+geometry without assigning study-specific primer stocks or index sequences.
 """
 from __future__ import annotations
 
 from chemdraw import Construct, Scene, Segment
 from types import SimpleNamespace
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_ARM_READ1
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -32,16 +35,16 @@ TITLE=DEFINITION.title
 NOTES="01_dart_seq.html"
 SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>.'
 SUMMARY=DEFINITION.summary
-CAVEAT=("The selected route uses1µg totalRNA and the source-named NEBNext UltraII Directional kit. "
-        "Native fragmentation/RT/second-strand/end-prep/ligation/PCR steps and historical adapter/index species "
-        "are not reconstructed; a generic TruSeq dual-index shell is not supplied. Low-input10/100ng and "
-        "PacBio Iso-Seq are separate source variants outside this selected graph. RNA C→U chemistry is "
-        "distinct from strand-dependent cDNA A/T and reference-oriented C→T variant reporting.")
-FINAL_LIBRARY=Construct([role("NEBNext directional RNA-seq endpoint; native arms/index geometry unassigned",inferred=True),
-                         role("cDNA encoding edited and unedited RNA; strand-specific base orientation unassigned")],
-                        name="DART-seq source-limited directional library")
+CAVEAT=("The 1 µg total RNA route uses NEBNext Ultra II Directional and NEBNext Multiplex Oligos. "
+        "Inferred adapter intervals come from the vendor's hairpin family. The 2019 adapter revision, "
+        "PCR primer stocks and sample index remain open. Low-input and long-read routes are separate.")
+FINAL_LIBRARY = Construct([
+    role("outer adapter arm"),
+    Segment("Adapter-derived Read 1 arm", NEBNEXT_ARM_READ1, inferred=True),
+    role("directional cDNA and junctions"), role("opposite arm and sample index"),
+], name="DART-seq directional library")
 SEQ_PRIMERS=()
-FINAL_CAPTION="NEBNext directional library, not a source-exact adapter reconstruction. RNA U is read as a reference-oriented T substitution after strand-aware processing."
+FINAL_CAPTION="INFERRED — adapter-derived Read 1 interval. RNA U is read as a reference-oriented T substitution after strand-aware processing."
 SEQUENCING_INTRO=DEFINITION.sequencing
 SEQUENCING_ENDING="Source also permits paired-end sequencing; the graph selects typical SR50."
 SEQUENCING_UNAVAILABLE="Native sequencing primer/index geometry is unassigned; SR50 acquisition is source-declared."
@@ -102,16 +105,64 @@ def protocol_graph():
     g.react("dnase_step", "Digest contaminating DNA", StepKind.DIGESTION,
             ((extracted, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna, dna_waste))
     g.mark_terminal(Terminal(dna_waste.id,Disposition.UNRESOLVED,"DNase hydrolysis changes DNA into fragments/nucleotides, not a physical discard. Handling through source extraction/library preparation is not followed here."))
-    kit = g.input("kit", KIT+";1µg totalRNA,no rRNA removal required", MaterialKind.CONDITION)
-    indexes=g.input("multiplex_oligos","NEBNext Multiplex Oligos for sample barcoding; historical set/species unassigned",MaterialKind.OLIGO)
-    library=g.product("library","DART-seq directional indexed library",MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
-    g.react("kit_prep","Prepare directional RNA-seq library and barcode with source-named NEBNext reagents",StepKind.MAGIC,
-        ((rna,InputRole.TEMPLATE),(kit,InputRole.CONDITION),(indexes,InputRole.STRUCTURAL)),(library,),
-        reason="The article and Supplementary Protocol delegate library preparation/barcoding to named NEBNext kits. Native molecular intermediates, physical oligos and operation boundaries are not reconstructed here; no terminal PCR is invented.")
+    vendor = "NEB E7760/E7765 §§ 1A.5–1A.9; E7335 Multiplex Oligos manual, adapter table"
+    kit = g.input("kit", KIT, MaterialKind.CONDITION, source=vendor)
+    insert = Segment("cDNA interior", "X" * 24, placeholder=True)
+    ready = EndPreparedDuplex(Construct([insert]), overhang_inferred=True)
+    tailed = g.product("tailed_cdna", "Directional, dA-tailed cDNA", MaterialKind.MOLECULAR,
+                       state=dA_tailed_scene(ready), inferred=True)
+    g.react("kit_prep", "INFERRED ends — copy RNA to directional cDNA and prepare its ends",
+            StepKind.MAGIC, ((rna, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (tailed,),
+            reason="The manual establishes first-strand synthesis, directional second-strand "
+                   "synthesis and end preparation. The study's exact RNA input processing is open.")
+    hairpin = NEBNEXT_HAIRPIN_MODEL
+    ready_to_ligate = Scene()
+    ready_to_ligate.strand("fragment", [insert, Segment("dA", "A", inferred=True)])
+    ready_to_ligate.anneal("adapter", [
+        Segment("hairpin stem interval", hairpin.right_stem, inferred=True),
+        Segment("dT", hairpin.overhang_3, inferred=True),
+    ], to="fragment", pair=("dT", "dA"), label="Regional NEBNext adaptor")
+    ready_to_ligate.ligation_end("fragment", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    ready_to_ligate.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+    adapter = g.input("multiplex_oligos", "Inferred dT-ended NEBNext hairpin family",
+                      MaterialKind.ADAPTER, source=vendor, inferred=True)
+    ligase = g.input("kit_ligase", "NEBNext ligation mix", MaterialKind.CATALYST, source=vendor)
+    joined = Construct([
+        Segment("left hairpin stem", hairpin.right_stem, inferred=True),
+        Segment("left adapter dT", hairpin.overhang_3, inferred=True),
+        insert, Segment("right substrate dA", "A", inferred=True),
+        Segment("right hairpin stem", hairpin.left_stem, inferred=True),
+    ])
+    ligated = g.product("ligated_cdna", "Hairpin-ligated directional cDNA", MaterialKind.MOLECULAR,
+                        state=ligation_product_scene(joined, insert.name, "right substrate dA",
+                                                     label="Regional ligated product; distal loops omitted"))
+    g.react("kit_ligate", "INFERRED — ligate NEBNext hairpin adapters", StepKind.LIGATION,
+            ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+            (ligated,), source=vendor, geometry=AdapterLigationGeometry.known(
+                "cohesive", ready_to_ligate, statement="Local dA:dT end; full folded stock is not shown."))
+    user = g.input("user_enzyme", "NEBNext USER enzyme", MaterialKind.CATALYST, source=vendor)
+    template = g.product("opened_cdna", "USER-opened directional cDNA", MaterialKind.MOLECULAR,
+                         state=ligated.state)
+    g.react("kit_user", "INFERRED adapter regions — open the distal loops with USER",
+            StepKind.DIGESTION, ((ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
+            (template,), source=vendor)
+    polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix",
+                         MaterialKind.CATALYST, source=vendor)
+    forward = g.input("pcr_forward", "NEBNext forward primer; set open", MaterialKind.OLIGO)
+    reverse = g.input("pcr_reverse", "NEBNext indexed reverse primer; member open", MaterialKind.OLIGO)
+    library = g.product("library", "DART-seq directional indexed library", MaterialKind.LIBRARY,
+                        state=FINAL_LIBRARY, inferred=True)
+    g.react("kit_pcr", "INFERRED adapter interval — amplify and index the library", StepKind.PCR,
+            ((template, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+             (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)), (library,),
+            source=vendor, geometry=PCRGeometry.unavailable(
+                template.state, reason="The USER-opened cDNA is the template; exact first-copy "
+                                       "landings and ordered index primers remain open."))
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))
     reviewed = ["cells", "fusion_plasmid", "fugene", "transfect", "growth", "deaminate",
                 "trizol", "extract", "dnase", "dnase_step", "kit", "kit_prep",
-                "multiplex_oligos", "library"]
+                "multiplex_oligos", "kit_ligase", "kit_ligate", "user_enzyme", "kit_user",
+                "pcr_polymerase", "pcr_forward", "pcr_reverse", "kit_pcr", "library"]
     g.declare_reviewed_scope(reviewed, source)
     return g.require_publishable()

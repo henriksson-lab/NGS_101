@@ -118,6 +118,17 @@
   "conclusion": "First located pass only; linked predecessors and kit remain blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible tagmentation for the standard plate workflow.",
+      "locations": "Defining standard plate Methods and Supplementary Data 3 rows 2 and 410; Illumina Nextera XT 15031942 v03 pp. 12–13 and 21; Illumina Adapter Sequences v01 Nextera Transposon Adapters.",
+      "findings": "Shows the inferred Nextera XT mosaic end on a representative transferred strand and carries it into the amplified state.",
+      "deferred": ["Complete paired-end adapter geometry, selected sample indexes, and acquired index cycles."],
+      "verification": "Normal page build, both local checks, pairing lint, and sequence gate passed."
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

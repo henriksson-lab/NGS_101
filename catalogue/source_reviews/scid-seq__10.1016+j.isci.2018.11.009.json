@@ -47,6 +47,19 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "Defining Transparent Methods and linked ID-seq supplementary Data 3 FLD0001 and Note 1.",
+      "findings": "Shows the inferred Actin reporter and source-exact PCR1 footprints, with downstream PCR2 geometry bounded to supported sites.",
+      "deferred": [
+        "Exact study well and plate assignment, acquired read geometry, and PCR3 constructs."
+      ],
+      "verification": "Normal build, 13 checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-04",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-28",

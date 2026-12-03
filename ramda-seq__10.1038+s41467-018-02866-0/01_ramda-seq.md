@@ -59,3 +59,19 @@ manual/loadedstrands, completeNSRpools, advanced andC1 reconstruction remain def
 No originalPDF resolution of C1's printed130°C wording was attempted. Two prior
 constant-equals-itself tests were replaced by source transcription checks for the
 representative complementaryNSRs; missing external tables skip those tests.
+
+## Standard plate tagmentation
+
+The defining Methods delegate tagmentation to Nextera XT with a reduced
+reaction volume, followed by 13 PCR cycles. The period Illumina Nextera
+XT guide 15031942 v03, pp. 12–13 and 21, distinguishes tagged DNA before
+PCR from the dual-indexed PCR product. Illumina's February 2016 sequence
+reference 1000000002694 v01 lists the same 19-base mosaic end in its
+Nextera transposase adapters. The schematic uses that supported interval
+in a representative transferred strand before PCR and retains it in the
+amplified product. The exact opposite strand, gap geometry, loaded
+outer arms, index primer members and index acquisition remain open.
+The 5′ end shown does not assign a specific captured cDNA sequence.
+No public sequencing reads were examined.
+[Illumina Nextera XT guide v03](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)
+[Illumina Adapter Sequences v01](https://github.com/NCBI-Hackathons/OnlineAdapterDatabase/blob/master/datasources/illumina-adapter-sequences_1000000002694-01.txt)

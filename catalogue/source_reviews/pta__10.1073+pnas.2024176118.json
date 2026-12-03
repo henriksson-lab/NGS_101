@@ -102,6 +102,17 @@
   "conclusion": "Published reaction order resolves the fragmentation distinction; vendor adapter details and a second reader remain pending.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library PCR for human single-cell PTA.",
+      "locations": "Defining Methods line 177, KAPA KR1145 v5.19 pp. 5–7 and 14, and Illumina April 2019 adapter reference v11.",
+      "findings": "Shows inferred outer P5 and P7 windows at indexing PCR and in the gel-recovered product. The native ligation precursor remains the PCR input.",
+      "deferred": ["Exact IDT index pair, primer bodies and binding geometry, and blocked-end processing."],
+      "verification": "Normal page build, all four local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

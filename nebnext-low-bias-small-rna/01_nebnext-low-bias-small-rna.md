@@ -14,7 +14,23 @@ The selected page follows the original **E3420 manual v2.0_5/26**, with the **8A
 
 ## Evidence limits
 
-The source trim motifs are `AGATCGGAAGAGCACACGTCTGAACTCCAGTCA` and `AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT`. They constrain read-through, not the complete adapter/splint/PCR architecture. Native strands, activation chemistry, selected index widths/wells and first-copy geometry remain unassigned; prototype research oligos are not substituted.
+The E3420 v2.0_5/26 manual, p. 11, specifies standard TruSeq-style
+read-through sequences for this particular kit. The schematic now shows
+those known intervals inside the amplified and recovered library. It
+displays the 5′→3′ orientation in which Read 1 traverses the insert,
+with the Read 1 trimming motif downstream of the insert and the reverse
+complement of the Read 2 motif upstream. These are regional sequence
+assignments. The complete ligation adapters, activation and splint
+chemistry, first-copy geometry and exact index member remain open.
+
+The E3420 manual names the separately bought E3390/E3392/E3400/E3402/
+E3404/E3406/E3408 LV UDI options. The separately inspected June 2026
+LV UDI manual, §3, prints expected index reads for these product sets.
+This supplies candidate index values without establishing whole primer
+orders, the chosen plate well or a particular kit lot. No public reads
+were examined.
+[NEB E3420 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale3420.pdf)
+[NEB LV UDI manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale3390_e3392_e3400_e3402_e3404_e3406_e3408.pdf)
 
 The vendor says a single 56-base read is typically sufficient and allows longer or paired reads. This is a recommendation, not an executed run declaration. Original RNA/template and off-target carryover are explicitly unresolved.
 

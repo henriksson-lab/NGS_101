@@ -24,6 +24,21 @@ def _population(*names):
     return sc
 
 
+def _first_strand_poly_a_view():
+    """Display a window of the reported poly(dT) class on an mRNA tail."""
+    transcript = Segment("unassigned mRNA body", "X" * 24, placeholder=True)
+    tail = Segment("window into RNA poly(A) tail", "AAAAAA")
+    copied = Segment("copied cDNA body", "X" * 24, placeholder=True)
+    primer = Segment("window into primer poly(dT) tract", "TTTTTT")
+    sc = Scene()
+    sc.strand("rna", [transcript, tail], label="mRNA, poly(A)-primed class")
+    sc.anneal("cdna", [role("chimeric primer 5′ RNA region"), primer, copied],
+              to="rna", pair=(primer.name, tail.name), label="First-strand cDNA")
+    sc.note("rna", "The A/T window shows pairing only. Total tail and primer-tract lengths "
+                   "are unassigned. Random-hexamer-primed products are a separate class.")
+    return sc
+
+
 def _tailed():
     body = role("cDNA fragment")
     bottom = complement_segments([body])[0]
@@ -53,12 +68,11 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     first_primer = g.input(
         "first_primer", "random-hexamer and poly-T chimeric first-strand primer mix",
         MaterialKind.OLIGO, inferred=True,
-        source=source + " (Introduction and Methods name the primer classes; bases not printed)")
+        source=source + " (Introduction and Methods name the primer classes; full oligo orders remain open)")
     rt = g.input("reverse_transcriptase", "reverse transcriptase", MaterialKind.CATALYST)
     first = g.product("first_strand", "first-strand cDNA/RNA hybrid",
                       MaterialKind.MOLECULAR,
-                      state=_population("RNA template (hybrid geometry unassigned)",
-                                        "chimeric-primer-derived first-strand cDNA"))
+                      state=_first_strand_poly_a_view())
     g.react("first_strand_rt", "Prime RNA with random hexamers and poly-T chimeric primer; reverse transcribe",
             StepKind.REVERSE_TRANSCRIPTION,
             ((rna, InputRole.TEMPLATE), (first_primer, InputRole.STRUCTURAL),
@@ -202,10 +216,11 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                      "strand using RNA-dependant DNA polymerase")),
         "The model follows the Introduction: heat-fragmented RNA template, then an unnamed "
         "DNA polymerase copies the first-strand cDNA. No second-strand primer is drawn.",
-        "A second strand copied on a cDNA template is DNA-templated; the Methods enzyme "
-        "wording does not describe a separate reagent or step.",
-        "The commercial V2 user guide and Kurn et al. (2005), which would identify the "
-        "polymerase and any priming of the second strand, remain uninspected."))
+        "The NuGEN V2 guide Appendix VI.A says fragmented template RNA supplies priming "
+        "sites. Kurn et al. describe a polymerase that copies the first cDNA and then its "
+        "5′ RNA primer segment, explaining how RNA-dependent activity fits this step.",
+        "The historical kit enzyme identity and the exact positions of the RNA priming "
+        "fragments remain open."))
     g.annotate(Highlight(
         "gel_purify", "Manual gel/PCR order is a selected schematic order",
         "Methods list manual gel purification and 15-cycle library amplification together. "
@@ -231,8 +246,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
 
 
 source = ('<a href="https://doi.org/10.1093/nar/gkr547">'
-          'Tariq et al., <i>Nucleic Acids Research</i> (2011)</a>; the NuGEN '
-          'Ovation RNA-Seq V2 user guide it follows remains uninspected.')
+          'Tariq et al., <i>Nucleic Acids Research</i> (2011)</a>, Introduction and Methods. ')
 spec = SimpleNamespace(
     TITLE="Ovation RNA-Seq V2 — Ribo-SPIA whole-transcriptome amplification",
     NOTES="01_ovation-rna-seq-v2.html", SOURCE=source,
@@ -241,12 +255,12 @@ spec = SimpleNamespace(
              "RNase H repeatedly exposes the SPIA priming site and a strand-displacing "
              "polymerase releases linear cDNA copies; random hexamers then copy the "
              "second strand before conventional Illumina library construction."),
-    CAVEAT=("The article does not print the chimeric, SPIA or random primer bases, and "
-            "the commercial V2 user guide and the cited SPIA predecessor remain "
-            "uninspected. The library used unnamed New England Biolabs kits with "
-            "platform-specific bar-coded adapters. Their native strand architecture, barcode "
-            "position/width and PCR/sequence primers remain unassigned in this source scope. "
-            "INFERRED role ends do not assert a canonical TruSeq shell."),
+    CAVEAT=("The reverse-transcription drawing shows a short A/T pairing window for the "
+            "reported poly(dT) primer class. Its full length, the rest of the chimeric "
+            "primer and the SPIA primer order remain unassigned. The currently available "
+            "V2 guide describes the same general mechanism. The article does not identify "
+            "its exact kit revision or NEB library kit. Native adapter strands, barcode "
+            "position and PCR/sequencing primers remain open."),
     oligos=lambda: (), FINAL_LIBRARY=OVATION_LIBRARY,
     FINAL_CAPTION=("INFERRED native end roles — sequencing library made from sheared Ribo-SPIA cDNA. "
                    "The transcript-derived insert is source-established; exact commercial "

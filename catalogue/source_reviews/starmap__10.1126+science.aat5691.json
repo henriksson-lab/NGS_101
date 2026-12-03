@@ -163,6 +163,17 @@
   "conclusion": "Original-panel sequence absence cannot be accepted until original Tables S1/S2 are located and checked twice.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible in situ readout for the original thin mammalian tissue route.",
+      "locations": "Defining supplementary PDF pp. 31–32, rendered Figure S3A, and original inventor reference to the panel workbook.",
+      "findings": "Shows the published cycle-4 example as a SEDAL ligation preceding microscope acquisition. The representative local sequence does not assign the full probe orders.",
+      "deferred": ["Original Tables S1 and S2 and complete panel oligo assignments."],
+      "verification": "Normal page build, both local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -76,6 +76,17 @@
   "conclusion": "Source-qualified public partial schematic ready after bounded source-provenance and presentation fixes; exact unknown components and version limits retained. No complete chemistry or source-absence claim.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible nicking and tail priming in the published laboratory DH10B validation route.",
+      "locations": "Defining Materials and Methods and Figure 1; NEB Nb.BsmI specificity; Clontech DNA SMART manual 030316 sections V.C–E.",
+      "findings": "Shows the published recognition-site geometry and separate nick ends, followed by the supported regional poly(dT) and poly(dA) pairing.",
+      "deferred": ["Complete kit oligos, tract lengths, and the study's selected Read 2 primer."],
+      "verification": "Normal page build, all 16 local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-28-expansion-round03",
       "reviewer": "expansion_dna_round03",
       "date": "2026-10-28",

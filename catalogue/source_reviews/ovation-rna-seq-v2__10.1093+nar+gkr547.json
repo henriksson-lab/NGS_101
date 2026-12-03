@@ -117,6 +117,17 @@
   "conclusion": "Defining JATS and duplicate PDF each have two readers. Original describes SPIA and unspecified NEB downstream bar-coded adapter preparation, but the relevant supplement, V2 vendor guide, predecessors and exact NEB kit remain unavailable; no exact-oligo absence claim accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible first-strand priming for the mouse RNA route.",
+      "locations": "Defining Tariq Methods, Ovation RNA-Seq V2 manual M01206 Appendix VI.A, and cited Kurn 2005 primary method.",
+      "findings": "Shows the regional poly(dT) pairing interval on the poly(A) RNA branch and clarifies the role of the second-strand enzyme. Exact primer and tract lengths remain unassigned.",
+      "deferred": ["Historical kit revision, ordered primers, library adapters, PCR and read geometry."],
+      "verification": "Normal page build, local self-check, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

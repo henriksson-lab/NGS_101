@@ -23,14 +23,13 @@ TITLE = "Oxford Nanopore Ultra-Long DNA Sequencing V14 — SQK-ULK114"
 NOTES = "01_ultra-long-v14.html"
 SOURCE = ('Commercial defining source: Oxford Nanopore '
           '<a href="https://nanoporetech.com/document/ultra-long-dna-sequencing-kit-sqk-ulk114">'
-          'ULK_9177_v114</a>.')
+          'ULK_9177_v114 Rev Q, 6 November 2025</a>.')
 SUMMARY = ("Diluted transposase chemistry introduces very few tags into uHMW DNA, a "
            "motor-loaded Rapid Adapter attaches, and precipitation recovers sequenceable "
            "molecules while minimizing mechanical breakage.")
-CAVEAT = ("ONT publishes the Rapid Adapter strand. Fragmentation-tag bases, the complete "
-          "motor assembly, attachment chemistry and exact motor-bearing strand are not "
-          "assembled in this model. The endpoint shows component roles, without placing "
-          "the published strand across an unverified attachment junction.")
+CAVEAT = ("The attachment reaction displays the published Rapid Adapter strand as a "
+          "component of the motor-loaded reagent. Its orientation and connection to the "
+          "fragmentation-tagged DNA remain open, along with the rest of the motor assembly.")
 # Explicit local assignment from the ONT Chemistry Technical Document,
 # CHTD_500 v1 rev AV (24 July 2026), section 15, Rapid Adapter (RA) top strand.
 # The ULK114 protocol names the RA reagent; sequence identity with another kit's
@@ -52,6 +51,17 @@ FINAL_LIBRARY = Construct([
     role("motor-loaded Rapid Adapter", "[motor-loaded Rapid Adapter]", "r2"),
     role("tagged uHMW DNA", "[transposase-tagged ultra-long genomic DNA]", "me"),
 ], name="SQK-ULK114 logical sequencing endpoint")
+def adapted_library_view() -> Scene:
+    # Separate strands expose the disclosed RA component without assigning a
+    # covalent or base-paired junction to the target.
+    scene = Scene()
+    scene.strand("tagged_dna", list(TAGGED), label="Fragmentation-tagged uHMW DNA")
+    scene.strand("ra_component", list(rapid_adapter_strand()), label="Published RA top strand")
+    scene.note("ra_component", "The motor-loaded Rapid Adapter attaches to the FRA tag. "
+                               "The position of this strand at the junction is unassigned.")
+    return scene
+
+
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 MOTOR_ADAPTER_NAME = "Rapid Adapter"
@@ -119,8 +129,9 @@ def protocol_graph():
     rapid = g.input("rapid_adapter", "motor-loaded Rapid Adapter",
                     MaterialKind.ADAPTER, state=rapid_adapter_strand(),
                     source=CHEMISTRY_SOURCE + "; source-printed strand only; complete reagent assembly not modelled")
+    adapted_view = adapted_library_view()
     adapted = g.product("adapted", "motor-adapted ultra-long library",
-                        MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                        MaterialKind.MOLECULAR, state=adapted_view, inferred=True,
                         source=SOURCE + " (complete motor-bearing assembly unresolved)")
     g.react("attach", "Attach the motor-loaded Rapid Adapter",
             StepKind.ADAPTER_ATTACHMENT,
@@ -130,7 +141,7 @@ def protocol_graph():
     elution = g.input("elution_buffer", "Elution Buffer (EB), overnight elution",
                       MaterialKind.CONDITION, source=SOURCE + " (300 µl EB, ≥12 h at room temperature)")
     library = g.product("library", "recovered ultra-long Nanopore library",
-                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
+                        MaterialKind.LIBRARY, state=adapted_view, inferred=True,
                         source=SOURCE + " (complete motor-bearing assembly unresolved)")
     rejected = g.product("rejected", "removed supernatant (unprecipitated material)",
                          MaterialKind.WASTE)
