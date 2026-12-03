@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Row, Scene, Segment, revcomp
+from chemdraw import Construct, Row, Scene, Segment, revcomp, strand_row
 from cohesive_assembly import CohesiveFragment, CircularCohesiveAssembly
 from assembly_geometry import StrandRetention
 from protocol_graph import ProtocolGraph, Disposition, Terminal, InputRole as R, MaterialKind as K, StepKind as S, MolecularRelation as M
@@ -46,9 +46,10 @@ def protocol_graph():
     extract=g.input('extract','source bacterial cell extract; activities unresolved',K.CATALYST)
     joined = g.product('joined', 'INFERRED — conditional sequence reference after extract treatment',
                        K.MOLECULAR, chemical_state=con,
-                       state=Drawing((Row(chunks=[
-                           ('Intended reference order only. Strand ends and covalent closure are unresolved.', None, False),
-                       ]),)))
+                       state=Drawing((
+                           strand_row(con, prefix='', suffix=''),
+                           Row(chunks=[('Intended reference order only. Strand ends and covalent closure are unresolved.', None, False)]),
+                       )))
     g.react('extract_reaction', 'INFERRED — extract-mediated assembly boundary', S.MAGIC,
             [(ma, R.TEMPLATE), (mb, R.TEMPLATE), (extract, R.CATALYST)], [joined],
             reason='The source describes extract-mediated end-homology assembly. The illustrative '

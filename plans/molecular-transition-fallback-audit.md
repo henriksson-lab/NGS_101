@@ -1,12 +1,12 @@
 # Molecular transition fallback audit
 
-Status: 739 distinct catalogue protocols have a recorded pass. The last CI-verified
+Status: 759 distinct catalogue protocols have a recorded pass. The last CI-verified
 checkpoint was 720, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 100 still need a recorded pass.
-These include 39 notes, 40 documented protocols, 21 constructs.
+TSV header once. Of 839 catalogue entries, 80 still need a recorded pass.
+These include 39 notes, 21 documented protocols, 20 constructs.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -949,3 +949,8 @@ models. These five entries already have a recorded pass, and the full
 catalogue denominator includes disabled entries for audit coverage.
 
 The [checkpoint 740 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-720.tsv) distinguishes assembled sequence order from verified molecular closure. Keep closure as a conditional reference when the model establishes order alone.
+
+The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-740.tsv) checks publication failures using rendered workflow metrics and prior repair attempts. Restore visibility when a reviewed workflow already has sequence-bearing reactions. For protocols with no qualifying reactions after attempted repair, record the remaining source work alongside the disabled disposition.
+ Reranking unreviewed modules found repeated PCR and ligation fallbacks. Verify both per-reaction scope and aggregate reporting, since one constructor call can generate many reaction instances. A rendered warning leaves the source and molecular disposition open.
+
+Checkpoint 760 includes the publication repair for the Zhang et al. SLiCE example. The intended toy reference order is visible in the reaction, with terminus labels omitted and the topology and covalent closure explicitly unresolved. This recovered the visible-sequence gate after removing the idealized closed-circle endpoint at checkpoint 740.

@@ -191,7 +191,7 @@ def render_page():
       '<h2>Readout and source limits</h2>',
       '<p>The associated manuscript reports single-end 150-base MiSeq reads for the artificial microbial community. The custom barcode-index primer is known; exact final primer coordinates and index cycles remain unassembled. Read grouping and quality filtering occur computationally after sequencing.</p>',
       '<p>The corrected publisher supplement records a 21 June 2017 correction to the taxonomy display in Figure 11a. That display is outside this molecular model; no taxonomy result or whole-version equivalence is inferred from it.</p>',
-      '<details><summary>Full preparation workflow and unresolved chemistry</summary>',WorkflowSection('Cell microgels → genome retention → tagmentation → droplet barcoding → library'),'</details>',PlanLimitationSection('loading'),'</div>'))
+      '<details open><summary>Full preparation workflow and unresolved chemistry</summary>',WorkflowSection('Cell microgels → genome retention → tagmentation → droplet barcoding → library'),'</details>',PlanLimitationSection('loading'),'</div>'))
 
 def selftest():
     import re
