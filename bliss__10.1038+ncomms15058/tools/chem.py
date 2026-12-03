@@ -68,6 +68,10 @@ def _state(label, *names, junctions=()):
             parts.append(Segment(n, A1_BARCODE if n == "sample barcode" else revcomp(A1_BARCODE),
                                  "cbc", feature=feature("sample_barcode", "sample_index", "whitelist",
                                                       whitelist="BLISS Supplementary Data 1 A1")))
+        elif n == "RA3":
+            parts.append(Segment(n, TRUSEQ_SMALL_RNA_RA3))
+        elif n == "RA3 complement":
+            parts.append(Segment(n, revcomp(TRUSEQ_SMALL_RNA_RA3)))
         else:
             parts.append(role(n))
     return molecule(label, tuple(parts), junctions=junctions)
@@ -203,21 +207,32 @@ def _local_graph(d, final, primers):
                 ((rna_digest, InputRole.TEMPLATE), (rnaclean, InputRole.SELECTION)),
                 (rna, rna_waste), source=protex)
     graph.discard(rna_waste, "supernatant and ethanol washes discarded")
+    ra3_stock = _state("Custom RA3 body", "RA3")
+    ra3_ready = Scene()
+    ra3_ready.strand("IVT RNA", [role("break-adjacent RNA")], mod3="OH")
+    ra3_ready.strand("RA3", [Segment("RA3", TRUSEQ_SMALL_RNA_RA3)])
+    ra3_ready.ligation_end("IVT RNA", "break-adjacent RNA", kind="single-strand",
+                           polarity="3-prime", owner="substrate")
+    ra3_ready.ligation_end("RA3", "RA3", kind="single-strand", polarity="5-prime")
+    ra3_geometry = AdapterLigationGeometry.known(
+        "single-strand", ra3_ready,
+        statement="Regional IVT RNA 3′ end and custom RA3 5′ end. "
+                  "Illumina prints the RA3 bases; the custom activation and distal modifications remain open.")
     ra3 = graph.input("ra3_adapter", "custom TruSeq Small RNA RA3 3′ adapter, 1:5 diluted; denature 2 min at 70 °C",
-                      MaterialKind.ADAPTER, source=protex)
+                      MaterialKind.ADAPTER, state=ra3_stock, source=protex)
     rna_ligase = graph.input("rna_ligase", "T4 RNA ligase 2, truncated (NEB M0242L), 1 h at 28 °C",
                              MaterialKind.CATALYST, source=protex)
     ligated_rna = graph.product("ra3_ligated_rna", "RA3-ligated BLISS IVT RNA",
                                MaterialKind.MOLECULAR,
                                state=_state("RA3-ligated IVT RNA",
-                                            "RA5", "UMI", "sample barcode", "break-adjacent RNA", "RA3"))
+                                            "RA5", "UMI", "sample barcode", "break-adjacent RNA", "RA3",
+                                            junctions=(("break-adjacent RNA", "RA3", "RA3 ligation"),)))
     graph.react("ligate_ra3", "Ligate RA3 to the IVT RNA 3′ end", StepKind.LIGATION,
                 ((rna, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
                  (rna_ligase, InputRole.CATALYST)), (ligated_rna,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The custom RA3 bases are printed by Illumina, but the custom-synthesis end modifications remain unassigned within the inspected BLISS source scope."))
+                geometry=ra3_geometry, source=protex)
     rtp = graph.input("rtp", "RTP reverse-transcription primer (custom TruSeq Small RNA sequence)",
-                      MaterialKind.OLIGO, source=protex)
+                      MaterialKind.OLIGO, state=_state("RTP", "RA3 complement"), source=protex)
     rt = graph.input("rt_enzyme", "SuperScript III reverse transcriptase, 1 h at 50 °C",
                      MaterialKind.CATALYST, source=protex)
     cdna = graph.product("cdna", "first-strand cDNA of the RA3-ligated IVT RNA",

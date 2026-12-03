@@ -43,6 +43,14 @@ def ivt_state(stage="intact",dnase=False):
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
+def ligation_ready_state():
+ sc=Scene()
+ sc.strand("fragmented aRNA",rna_parts(),label="representative tag-retaining aRNA fragment")
+ sc.strand("RA3",adapter_parts(),mod3=ADAPTER_MOD3,label="native RA3 adapter")
+ sc.ligation_end("fragmented aRNA",rna_parts()[-1].name,kind="single-strand",polarity="3-prime",owner="substrate",text="RNA 3′ acceptor end")
+ sc.ligation_end("RA3",adapter_parts()[0].name,kind="single-strand",polarity="5-prime",text="RA3 5′ joining end; activation unassigned")
+ return sc
+
 def ligated_state():
  sc=Scene();sc.strand("tagged RNA",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
  sc.junction("tagged RNA","antisense RNA insert; physical U",adapter_parts()[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
@@ -62,9 +70,9 @@ def amplified_state():
 def graph_tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None): return g.input(i,label,kind,state=state)
  def out(i,label,state,kind=MaterialKind.MOLECULAR): return g.product(i,label,kind,state=state)
- def op(i,label,kind,inputs,state,reason="",geometry=None):
+ def op(i,label,kind,inputs,state,reason="",geometry=None,changes_molecule=True):
   product=out(i+"_out",label,state)
-  g.react(i,label,kind,inputs,(product,),**({"reason":reason} if reason else {}),geometry=geometry)
+  g.react(i,label,kind,inputs,(product,),**({"reason":reason} if reason else {}),geometry=geometry,changes_molecule=changes_molecule)
   return product
  def clean(i,label,x,state=None):
   selection=inp(i+"_selection",label,MaterialKind.SELECTION);product=out(i+"_out",label,state if state is not None else x.state,x.kind);waste=out(i+"_waste","physically removed cleanup flow-through/washes",None,MaterialKind.WASTE)
@@ -112,17 +120,30 @@ def protocol_graph():
  arna=op("phosphorylate","PNK treatment of fragmented RNA",StepKind.PHOSPHORYLATION,((arna,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),arna.state)
  arna=clean("rna_rneasy","RNeasyMinElute washes/elution;speedvac5µl",arna)
  adapter=inp("ra3","TruSeqSmallRNA RA3 diluted5fold; native geometry unassigned",MaterialKind.ADAPTER)
- lig=inp("rna_ligase","T4RNA ligase2truncated28°C1h;StopSolution28°C15min")
- geom=AdapterLigationGeometry("unavailable","unavailable",(ligated_state(),),"Named native RA3 strand/end chemistry and complete RNA-facing geometry remain unassigned; known reaction order is explicit.")
- ligated=op("ligate_adapter","Ligate native RA3 to treated RNA3′ends",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),ligated_state(),geometry=geom)
+ lig=inp("rna_ligase","T4 RNA ligase 2, truncated")
+ hml=inp("hml","HML buffer and RNase inhibitor",MaterialKind.CONDITION)
+ geom=AdapterLigationGeometry.known(
+  "single-strand",ligation_ready_state(),
+  statement="The 2012 protocol joins the fragmented RNA 3′ end to RA3. "
+            "The adapter bases, activation and distal modification remain unassigned.")
+ ligated=op("ligate_adapter","Ligate native RA3 to treated RNA 3′ ends at 28 °C",
+            StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+            (lig,InputRole.CATALYST),(hml,InputRole.CONDITION)),ligated_state(),geometry=geom)
+ stop=inp("stp","Illumina Stop Solution (STP)",MaterialKind.CONDITION)
+ stopped=op("stop_ligation","Add STP, incubate at 28 °C and chill",StepKind.QUENCHING,
+            ((ligated,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),ligated.state)
+ water=inp("dilution_water","Nuclease-free water",MaterialKind.CONDITION)
+ diluted=op("dilute_ligation","Dilute stopped ligation before RT",StepKind.GENERIC,
+            ((stopped,InputRole.TEMPLATE),(water,InputRole.CONDITION)),stopped.state,
+            changes_molecule=False)
  rtp=inp("rtp","TruSeq RNA RT primer RTP; full native sequence unassigned",MaterialKind.OLIGO)
  rt2=inp("ssii","SuperScriptII50°C1h after annealing70°C2min")
- copied=op("library_reverse_transcription","RT2 copies adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((ligated,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),rt2_state())
+ copied=op("library_reverse_transcription","RT2 copies adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((diluted,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),rt2_state())
  f=inp("rp1","TruSeq RP1; ordered sequence unassigned",MaterialKind.OLIGO);r=inp("rpix","selected Truseq RPIX; member/extent unassigned",MaterialKind.OLIGO);pol=inp("pml","IlluminaPML;12cycles source example11–15range;30s extension")
  library=out("library","native CEL-seq amplified library",amplified_state(),MaterialKind.LIBRARY)
  g.react("library_pcr","Amplify actual RTP-derived ssDNA with RP1/RPIX",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Native ordered RP1/RPIX/RTP sites and early-cycle ssDNA geometry unassigned; no completed duplex used as input."))
  library=clean("final_cleanup1","FirstAMPure50µlbeads/50µlPCR;30µlrecovery",library)
  library=clean("final_cleanup2","SecondAMPure39µlbeads;10µlrecovery",library)
  g.sequence(library,SequencingPlan(limitation=SEQUENCING_ENDING,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 2":50}))
- g.declare_reviewed_scope(("mrna","ercc","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","ligate_adapter","rtp","ssii","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)
+ g.declare_reviewed_scope(("mrna","ercc","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","hml","ligate_adapter","stp","stop_ligation","dilution_water","dilute_ligation","rtp","ssii","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)
  return g.require_publishable()

@@ -60,8 +60,19 @@ exists, so this is not classified as a proven ordered-oligo error.
 
 Both custom sequencing primers are source-positive. Their complete assembled landing
 geometry, exact study barcode members and instrument cycle counts remain model questions.
-The unassembled initial PCR-template geometry is explicitly separate from the amplified
-library endpoint. This limitation is not evidence that primer sequences were unpublished.
+The selected first DNA copy and both later-cycle semi-suppressive sites have checked geometry.
+The adapter-replacement PCR and sequencing endpoint remain unresolved in the model.
+
+## Representative semi-suppressive PCR (🟡)
+
+From Table 8 and Online Methods pp. 16–18, the graph checks the 23-base semi-suppressive
+forward primer on a selected template-switched first strand. The forward copy yields a duplex
+with an inward reverse-primer site whose exact 3′ footprint is 15 bases. The graph derives the
+representative later-cycle amplicon from those sites and the full two primers. That amplicon
+supplies the template view for adapter-replacement PCR, whose inward final-forward candidate
+is shorter than its alternative match of opposite orientation in the semi-reverse arm. Native
+insert and junction bases, the barcode member and the distribution of molecular classes remain
+unassigned.
 
 ## Derived primer landings (🟡, round 07)
 

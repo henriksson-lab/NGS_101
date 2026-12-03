@@ -34,13 +34,34 @@ def protocol_graph():
         nonlocal x
         y=g.product(key+'_retained','Source production material after diagnostic allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Separate source analytical aliquot; no return to production.'));x=y
     clean('cell_wash','Source three PBS washes/scrape/pellet/PBS removal')
-    op('bisulfite_lysis','Source bisulfite-containing lysis buffer1.5ml',S.MAGIC,'Source ammonium sulfite/bisulfite/hydroquinone/EDTA in degassedwater','Bisulfite-exposed cellular lysate with DNA/RNA/protein and possibleconversionintermediates; no perfecthybridprotection imposed')
+    op('bisulfite_lysis', 'Expose cells to bisulfite in the lysis buffer', S.CHEMICAL_CONVERSION,
+       'Source sulfite, bisulfite, hydroquinone and EDTA lysis buffer',
+       'Bisulfite-exposed cellular preparation; reaction starts during lysis and '
+       'the extent of disruption and conversion remains open')
     aliquot('lysis_tube','Selected one of two source475ul tube allocations','Selected475ul lysate','Other475ul parallel-source tube and550ul unassigned residual of1.5ml; no implicit disposal or source-wide pooling')
     op('initial_conversion','Source add25ul lithiumdodecylsulfate;37C30min1100rpm dark',S.CHEMICAL_CONVERSION,'Source25ulLDS;stockconcentrationunassigned','Selectedbisulfite-exposed preparation with uracil/sulfonatedintermediates and protected/unconvertedclasses; RNA/proteins/reagentsremain')
     op('concentrated_conversion','Source higherbisulfite37C2h1100rpm dark',S.CHEMICAL_CONVERSION,'Source1mlammoniumbisulfitesolution/26.8ul20mMhydroquinone','Further sourceconversionmixture; exactconversionfraction notpredicted')
     clean('dialysis','SourceAmiconUltra4 30kMW nominal200fold dialysis then5000fold intoPKbuffer;1mleluate')
     op('proteinase','Source proteinaseK overnight37C',S.DEPROTEINIZATION,'50ul20percentSDS/200ul20ugulProteinaseK','Proteolyzed DNA/RNA mixture with retainedproteinfragments/reagents')
-    clean('organic_physical','Source two-tube phenol/chloroform/chloroform workup,2h4Cethanolprecipitation,transferandcombineprecipitatedDNA/70percentethanolwash;internalallocationsopaque')
+    extraction_inputs = tuple(
+        g.product(f'organic_tube_{n}', 'Source aliquot of the proteinase-treated sample',
+                  K.MOLECULAR)
+        for n in (1, 2)
+    )
+    g.react('organic_split', 'Divide the sample into two tubes for extraction', S.SPLIT,
+            ((x, R.TEMPLATE),), extraction_inputs)
+    precipitates = []
+    for n, x in enumerate(extraction_inputs, start=1):
+        clean(f'organic_phenol_{n}', 'Phenol/chloroform extraction; transfer the aqueous phase')
+        clean(f'organic_chloroform_{n}', 'Chloroform extraction; transfer the aqueous phase')
+        clean(f'organic_precipitate_{n}', 'Ethanol precipitation; retain the precipitated DNA')
+        precipitates.append(x)
+    pooled = g.product('organic_pooled_dna', 'Combined precipitated DNA from the two extractions',
+                       K.MOLECULAR)
+    g.react('organic_pool', 'Combine the two precipitates in a new tube', S.POOL,
+            tuple((precipitate, R.TEMPLATE) for precipitate in precipitates), (pooled,))
+    x = pooled
+    clean('organic_wash', 'Wash combined DNA with 70% ethanol')
     op('restriction','Source900ul restrictiondigest37Covernight',S.DIGESTION,'SourceHindIII/EcoRI/BsrGI/XbaI/SspI inNEB3.1','Restrictiondaughters andunprocessedDNA/RNA/reagents; full genomiccutcoordinatesunknown')
     qc('digest_gel','Source0.8percentagarosecheck;IPusedonlyifmostly1–10kb;allocationunassigned')
     qc('digest_quant','SourceQuantIT/SpectraMaxconcentrationassay;allocationunassigned')

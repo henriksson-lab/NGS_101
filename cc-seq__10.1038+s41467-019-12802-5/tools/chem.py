@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -81,7 +82,19 @@ def protocol_graph():
     b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',end(5),statement='Table5P5source3Tcohesiveend; initialdA-tail, completeTDP2substratepopulation/wholejunctionunassembled.'))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     b.split('qubit2','Source17ul=15ulPCR+2ulQubit',[('production','Source15ulPCRtemplate',None),('qc','Source2ulQubit',Disposition.QC)])
-    b.op('pcr','SourceUltraII PCR/universalP5/indexedP7; exactoligos/cyclesunassembled',S.MAGIC,(b.stock('pcr_stock','ActualhistoricalPCRpreparation molecularcontributor',K.MOLECULAR,R.STRUCTURAL),))
+    precursor = Scene()
+    precursor.strand('Representative production precursor', [
+        Segment('P5 adapter region', '[P5 adapter]', placeholder=True),
+        Segment('sample DNA', '[sample DNA]', placeholder=True),
+        Segment('P7 adapter region', '[P7 adapter]', placeholder=True),
+    ])
+    b.op('pcr', 'Amplify the retained aliquot with the Ultra II PCR reagents', S.PCR, (
+        b.stock('p5_pcr_primer', 'Universal primer at the P5 end', K.OLIGO, R.STRUCTURAL),
+        b.stock('p7_pcr_primers', 'Indexed primer pool at the P7 end', K.OLIGO, R.STRUCTURAL),
+        b.stock('pcr_enzyme', 'Polymerase from the historical Ultra II PCR preparation'),
+    ), geometry=PCRGeometry.unavailable(
+        precursor, reason='The Methods identify the primer roles and the 15 μL template aliquot. '
+        'The exact primer sequences, paired positions and complete library remain unassembled.'))
     b.clean('pcr_clean','Source50ulTrisdilution/AMPure84:100/elute30ul1mMTris8.1')
     b.clean('size_select','SourceBluePippin200–600bpactualphysicalselection')
     b.split('bioanalyzer','SourceBioanalyzermolarityQC aliquot/remainingstock; volumesunassigned',[('production','Remainingproductionlibrary',None),('qc','ActualBioanalyzerQCaliquot',Disposition.QC)])

@@ -45,7 +45,7 @@ class SelectedLabel:
         return replace(self,stage='HS-label-remnant')
 STAGES={'5hmC','N3-glucosyl5hmC','biotin-S-S-label','HS-label-remnant'}
 CLICKED='biotin-S-S-label'
-SOURCE='Associated manuscriptNIHMS465877/PMC3646335 Methods68–84/94 and publishedSupplementMOESM18 Fig1/Table3; DOI10.1038/nmeth.1779. HistoricalSMRTbellpredecessor unreviewed.'
+SOURCE='Associated manuscriptNIHMS465877/PMC3646335 Methods68–84/94 and publishedSupplementMOESM18 Fig1/Table3; DOI10.1038/nmeth.1779. Travers 2010 Fig. 2A and text for the directly cited genomic A-tailing route.'
 
 def protocol_graph():
     g=ProtocolGraph('5hmC chemical-label SMRT sequencing',authority=SOURCE,representation='published_instance')
@@ -66,9 +66,48 @@ def protocol_graph():
     g.react('magnet_collect','Sourcecollect releasedDNA supernatant',S.CLEANUP,((y,R.TEMPLATE),(stock,R.CONDITION)),(x,beadrest));g.discard(beadrest,'Actual magnetic bead separation; recovery incomplete/unspecified.')
     x=cleanup(g,'desalt',x,'SourceBioRadMicroBioSpin6 removesDTT')
     x=cleanup(g,'minelute',x,'SourceQiagenMinElutePCRpurification/EBelution')
-    x=op(g,'smrtbell',x,'Sourcegenomic A-tailing SMRTbellpreparation perTravers2010ref14',reagent='Source historicalA-tailingSMRTbellmethod; originalrecipe/endgeometryunreviewed',product='Source topologically circular genomicSMRTbell population retainingmodifiedinsert; exacthairpin/junctions/remnants unassembled')
-    g.sequence(x,SequencingPlan(limitation='SourcePacBioRS smallinsert acquisition; native retained adduct modulates IPD, not a C-to-T conversion. Historical polymerase/primer geometry unreviewed. Syntheticfourbaseoverhang/exoIII/VII branch is not assigned to genomic library. Computational IPD thresholds/CCS do not alter physical DNA.'))
-    g.add_source_item(SourceItem('pending','HistoricalgenomicSMRTbellA-tailing original and PacBioRSstandardprotocol','Main84 explicitly citesTravers2010 DOI10.1093/nar/gkq543; not followed in cappedpass. No ordinary modernkit recipe imported.'))
+    polish = g.input('end_polishing_enzyme', 'Travers genomic end-polishing preparation',
+                     K.CATALYST)
+    x = op(g, 'polish', x, 'Polish fragment ends and phosphorylate the 5′ ends',
+           S.END_REPAIR, reagent='Historical end-polishing conditions',
+           product='Representative blunt fragment class with 5′ phosphates and retained label',
+           extra_inputs=((polish, R.CATALYST),))
+    catalyst = g.input('tailing_enzyme', 'Historical A-tailing polymerase', K.CATALYST)
+    dATP = g.input('tailing_datp', 'A-tailing nucleotide', K.MOLECULAR)
+    x = op(g, 'tail', x, 'Add a single 3′ dA at each fragment end', S.TAILING,
+           reagent='Historical A-tailing conditions',
+           product='Representative dA-tailed genomic fragments with retained label',
+           extra_inputs=((catalyst, R.CATALYST), (dATP, R.STRUCTURAL)))
+    end = Scene()
+    end.strand('fragment', [Segment('fragment body', '[genomic DNA]', placeholder=True),
+                            Segment('dA tail', 'A')], mod3='OH')
+    end.anneal('hairpin end', [Segment('hairpin body', '[hairpin]', placeholder=True),
+                               Segment('inferred dT', 'T', inferred=True)],
+               to='fragment', pair=('inferred dT', 'dA tail'),
+               label='INFERRED complementary hairpin end')
+    end.ligation_end('fragment', 'dA tail', kind='cohesive', polarity='3-prime',
+                     owner='substrate')
+    end.ligation_end('hairpin end', 'inferred dT', kind='cohesive', polarity='3-prime')
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', end, statement='Representative A:T pair derived from the one-base '
+        '3′ dA and complementary hairpin overhang illustrated by the cited predecessor.')
+    adapters = g.input('hairpin_adapters', 'Historical genomic SMRTbell hairpin adapters',
+                       K.ADAPTER)
+    ligase = g.input('smrtbell_ligase', 'Historical ligation enzyme preparation', K.CATALYST)
+    library = g.product('smrtbell_product', 'Covalently closed genomic SMRTbell class '
+                        'with two hairpins and the retained insert label', K.LIBRARY)
+    g.react('smrtbell', 'Ligate hairpins to both ends of a tailed fragment', S.LIGATION,
+            ((x, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (library,), geometry=geometry)
+    purified = cleanup(g, 'smrtbell_purification', library,
+                       'Purify the ligated library by the cited genomic route')
+    g.sequence(purified, SequencingPlan(
+        limitation='PacBio RS small-insert acquisition reads the retained adduct through '
+        'polymerase kinetics. Historical primer docking and full hairpin geometry remain open.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical genomic hairpin sequences and PacBio RS run preparation',
+        'The cited Travers 2010 route establishes staging and topology. Study-specific '
+        'reagents, full junction geometry and the purification method remain open.'))
     return g
 
 def selftest():

@@ -90,12 +90,12 @@ def protocol_graph():
     current=product
     reagent=g.input('endrepair_reagent','T4DNA polymerase12C30min then source bead washes',K.CATALYST)
     product=g.product('endrepair_product','T4DNA polymerase12C30min then source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('end-repaired captured DNA; exact strand architecture unassembled'),)))
-    g.react('endrepair','T4DNA polymerase12C30min then source bead washes',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
+    g.react('endrepair','T4DNA polymerase12C30min',S.END_REPAIR,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'endrepair_wash','Actual source sequential bead washes after endrepair',current,current.state)
     reagent=g.input('pnk_reagent','T4PNK37C30min then source bead washes',K.CATALYST)
     product=g.product('pnk_product','T4PNK37C30min then source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('phosphorylated captured DNA class'),)))
-    g.react('pnk','T4PNK37C30min then source bead washes',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
+    g.react('pnk','T4PNK37C30min',S.PHOSPHORYLATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'pnk_wash','Actual source sequential bead washes after pnk',current,current.state)
     adapter=Scene()
@@ -106,12 +106,12 @@ def protocol_graph():
     current=cleanup(g,'reverse_wash','Actual source sequential bead washes after reverse',current,current.state)
     reagent=g.input('fill_reagent','Phi29 fill and source bead washes',K.CATALYST)
     product=g.product('fill_product','Phi29 fill and source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('Phi29 fill products on captured DNA; no exact end product inferred'),)))
-    g.react('fill','Phi29 fill and source bead washes',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
+    g.react('fill','Phi29 fill',S.EXTENSION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'fill_wash','Actual source sequential bead washes after fill',current,current.state)
     reagent=g.input('pnk2_reagent','Second T4PNK then source bead washes',K.CATALYST)
     product=g.product('pnk2_product','Second T4PNK then source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('rephosphorylated captured DNA population'),)))
-    g.react('pnk2','Second T4PNK then source bead washes',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
+    g.react('pnk2','Second T4PNK',S.PHOSPHORYLATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'pnk2_wash','Actual source sequential bead washes after pnk2',current,current.state)
     reagent=g.input('lambda_reagent','Lambda37C30min',K.CATALYST)
@@ -124,10 +124,22 @@ def protocol_graph():
     g.react('recj','RecJf37C30min',S.DIGESTION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'recj_wash_product','Actual source bead washes after RecJf',current,molecule('recovered DNA',(role('washed protected DNA fraction; no perfect depletion assumed'),)))
-    reagent=g.input('release_reagent','SDS elution and proteinaseK overnight65C followed ethanol precipitation',K.CONDITION)
-    product=g.product('recovered','SDS elution and proteinaseK overnight65C followed ethanol precipitation',K.MOLECULAR,state=molecule('source product classes',(role('recovered protected ssDNA with possible residual peptide/adduct material; no perfect chemical reversal asserted'),)))
-    g.react('release','SDS elution and proteinaseK overnight65C followed ethanol precipitation',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
-    current=product
+    buffer = g.input('release_reagent', 'Source SDS elution buffer', K.CONDITION)
+    eluate = g.product('eluate', 'Released DNA with associated protein before proteinase K',
+                       K.MOLECULAR)
+    bead_residue = g.product('release_beads', 'Residual bead fraction', K.WASTE)
+    g.react('release', 'Elute DNA from the beads', S.EXTRACTION,
+            ((current, R.TEMPLATE), (buffer, R.CONDITION)), (eluate, bead_residue))
+    g.discard(bead_residue, 'The eluate continues to proteinase K treatment.')
+    proteinase = g.input('proteinase_k', 'Source proteinase K', K.CATALYST)
+    digested = g.product('proteinase_product', 'Proteinase-treated eluate', K.MOLECULAR)
+    g.react('proteinase', 'Treat the eluate with proteinase K', S.DEPROTEINIZATION,
+            ((eluate, R.TEMPLATE), (proteinase, R.CATALYST)), (digested,))
+    current = cleanup(
+        g, 'recovered', 'Ethanol-precipitate the eluted single-stranded DNA', digested,
+        molecule('Recovered protected ssDNA', (
+            role('Protected ssDNA with possible residual peptide or adduct material'),)),
+    )
     primer_scene=Scene();primer_scene.strand('pg162',[Segment('PG162',SOURCE_OLIGOS['PG162'][0])],label='source PG162')
     primer=g.input('pg162','PG162 annealed to reverse adapter',K.OLIGO,state=primer_scene)
     phi=g.input('phi29','Phi29 DNApolymerase30C30min',K.CATALYST)
@@ -143,7 +155,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.'))
     # Independently reviewed published preparation inventory; literal inputs and
     # operations, never derived by enumerating graph construction or graph nodes.
-    g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','proteinase_k','proteinase','recovered_condition','recovered_step','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step'),g.authority)
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.'))
     return g
 

@@ -59,3 +59,17 @@ contributions remain separate from fragmented Method2/18cycles. The actual
 outer PCR/index polymers require later source-qualified assembly, rather than
 being supplied by the phrase standard TruSeq primers. No missing-information
 claim or complete chemistry validation is made.
+
+
+## CircLigase II junction and indexing precursor
+
+🟢 Published PMC5388417 Methods 70 and Fig. 1 caption establish direct attachment of
+the 5′-phosphorylated, 3′-C3-blocked DNA adapter to the cDNA 3′ hydroxyl before
+index PCR. The supplement File006 describes its corresponding DNA-end join in
+other preparations. Those preparations remain separate from Method1.
+
+🟡 Both Method1 arms show the same selected cDNA end class from ligation-ready
+substrate through a marked cDNA–adapter junction. The ligated strand retains
+the adapter 3′ C3 blocker and becomes the displayed PCR precursor. The exact
+native RT-stop sequence, other ligation products, primer members, pairing and
+occupied PCR products remain open. The bundle primer scraper was rerun.

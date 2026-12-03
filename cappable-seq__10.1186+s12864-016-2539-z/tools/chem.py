@@ -56,6 +56,46 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('pending','Complete oligos, endpoints and linked chemistry originals remain unreviewed','Positive selected preparation only; not an absence audit.'));return g
 
 SOURCE='Published PMC4782308 Methods150–190 and Supplementary Note A opening; selected E.coli route only.'
+def rna_end(name, modification):
+    view = Scene()
+    view.strand(name, [Segment("RNA body", "[RNA]", placeholder=True)],
+                mod5=modification)
+    return view
+
+
+def cap_rna(g, rna):
+    donor = g.input("cap_donor", "3′-desthiobiotin-TEG-GTP", K.MOLECULAR)
+    catalyst = g.input("cap_enzyme", "Vaccinia capping enzyme", K.CATALYST)
+    buffer = g.input("cap_buffer", "VCE buffer with S-adenosyl methionine", K.CONDITION)
+    capped = g.product(
+        "cap_product", "Tagged RNA classes plus unreacted RNA and reagent companions",
+        K.MOLECULAR, state=rna_end("Representative labeled RNA", "desthiobiotin cap"),
+    )
+    g.react("cap", "Label reactive 5′ di- and triphosphorylated RNA",
+            S.CHEMICAL_CONVERSION, ((rna, R.TEMPLATE), (donor, R.STRUCTURAL),
+                                    (catalyst, R.CATALYST), (buffer, R.CONDITION)),
+            (capped,))
+    return capped
+
+
+def remove_cap(g, rna):
+    enzyme = g.input("rpph_reagent", "RppH", K.CATALYST)
+    buffer = g.input("rpph_buffer", "ThermoPol buffer", K.CONDITION)
+    decapped = g.product(
+        "rpph_product", "RNA reaction mixture with representative decapped class",
+        K.MOLECULAR, state=rna_end("Representative decapped RNA", "monophosphate"),
+    )
+    g.react("rpph", "Remove the introduced tag-bearing cap", S.DIGESTION,
+            ((rna, R.TEMPLATE), (enzyme, R.CATALYST), (buffer, R.CONDITION)),
+            (decapped,))
+    edta = g.input("rpph_edta", "EDTA", K.CONDITION)
+    quenched = g.product("rpph_quenched", "Quenched RNA reaction mixture", K.MOLECULAR,
+                        state=decapped.state)
+    g.react("rpph_stop", "Stop RppH reaction with EDTA and heat", S.QUENCHING,
+            ((decapped, R.TEMPLATE), (edta, R.CONDITION)), (quenched,))
+    return quenched
+
+
 def capture(g,key,x):
     b=g.input(key+'_beads','30ul prewashed hydrophilic streptavidin beads; prewash2x400ulB/lowsalt then2x400ulA/highsalt',K.SELECTION)
     kept=g.product(key+'_bound','DTB-cap-associated RNA/beads with unquantified carryover',K.MOLECULAR);w=g.product(key+'_unbound','Physical nonretained fraction',K.WASTE)
@@ -66,7 +106,7 @@ def protocol_graph_for(enriched=True):
     g=ProtocolGraph('Cappable-seq enriched'if enriched else'Cappable-seq independent unenriched control',authority=SOURCE,representation='published_instance')
     x=g.input('rna','3ug E.coli totalRNA after FastRNABlue/DNaseI/Megaclear; includes diverse5primeendclasses',K.MOLECULAR,primary=True)
     x=qc(g,'rin',x,'Separate Bioanalyzer integrity assay; sourceRIN9')
-    x=op(g,'cap',x,'VCE50U/DTBGTP0.5mM/SAM0.1mM;50ul;37C30min',reagent='Source3prime-DTB-GTP/VCE/SAM',product='DTB-tagged caps on reactive5prime-di/triphosphorylatedRNAs plus otherendclasses/unreactedstock; capmethylation/exactgeometryunassembled')
+    x=cap_rna(g,x)
     x=clean(g,'cap_clean',x,'Zymo RNA CleanConcentrator5 >=200nt,4washes;100ul lowTE eluate')
     x=op(g,'fragment',x,'100ulRNA+2.5ul10xPNKbuffer;94C5min',S.THERMAL_TREATMENT,reagent='Source thermal fragmentation buffer; not nuclease stock',product='Fragmented RNA with tagged original5primeends and newlygeneratedRNAends plus companions; fullenddistributionunassembled')
     x=clean(g,'fragment_clean',x,'180ul AMPure+420ulEtOH;2x80percentwash;100ul eluate')
@@ -81,7 +121,7 @@ def protocol_graph_for(enriched=True):
         x=clean(g,'capture2_clean',x,'AMPure recovery;30ul lowTE eluate')
     else:
         x=op(g,'control_workup',x,'Independent control omits streptavidin capture; intermediate physical allocation/workup not reconstructed',reagent='Published control sameconditions except streptavidincapture omitted; no invented enriched-route aliquots',product='Unenriched physical control RNA for source downstream RppH; workup volumes unassembled')
-    x=op(g,'rpph',x,'RppH15U/3.3ul10xThermopol+30ulRNA;37C60min;0.5ul0.5MEDTA then94C2min',S.DIGESTION,reagent='Source RppH; control reaction volume not independently reconstructed',product='RppH-treatedRNA including5prime-monophosphorylated classes suitablefor5primeRNAadapterligation; chemicalproducts/endgeometryunassembled')
+    x=remove_cap(g,x)
     x=clean(g,'rpph_clean',x,'AMPure recovery to20ul')
     x=op(g,'kit',x,'Historical NEBNext SmallRNA library kit finishing',reagent='Historical source kit original and adapters unreviewed',product='Source DNA library precursor mixture; kitligation/RT/cleanupinternals unassembled')
     x=op(g,'pcr',x,'Source15PCRcycles',S.PCR,reagent='Source kit PCR reagents; exact primers unassembled')

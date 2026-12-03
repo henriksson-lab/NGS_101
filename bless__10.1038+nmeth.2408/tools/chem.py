@@ -120,6 +120,30 @@ def hairpin_reagent(sequence, *, proximal):
     return sc
 
 
+def released_pcr_geometry():
+    """Check P1/P3 against the paired portions retained after hairpin cleavage."""
+    # NEB I-SceI cleaves the 18-base recognition site after bases 9 and 5,
+    # measured in the recognition direction. The retained duplex on the
+    # returning arm therefore starts 18 - 5 bases into its reverse site.
+    reverse_site = revcomp("TAGGGATAACAGGGTAAT")
+    paired_offset = len(reverse_site) - 5
+    proximal = BLESS_PROXIMAL[BLESS_PROXIMAL.index(reverse_site) + paired_offset:]
+    distal = BLESS_DISTAL[BLESS_DISTAL.index(reverse_site) + paired_offset:]
+    template = Construct([
+        Segment("retained proximal linker", proximal),
+        role("break-to-random genomic DNA"),
+        Segment("retained distal linker", revcomp(distal)),
+    ], name="Paired region of the I-SceI-released fragment")
+    return PCRGeometry.exact(
+        template,
+        PCRPrimer("P1", BLESS_PCR_PROXIMAL, anneal_nt=len(BLESS_PCR_PROXIMAL)),
+        PCRPrimer("P3", BLESS_PCR_DISTAL, anneal_nt=len(BLESS_PCR_DISTAL)),
+        statement="Both full primers land on the paired linker regions retained "
+                  "after I-SceI release. Single-stranded cut ends and the native "
+                  "genomic insert are outside this regional view.",
+    )
+
+
 def protocol_graph():
     key = 'bless'
     source = SOURCE
@@ -208,8 +232,9 @@ def protocol_graph():
                     "BLESS distal hairpin", kind="blunt",
                     statement="The distal hairpin is ligated directly to the HaeIII-created end of captured fragments; the Methods describe no separate distal blunting step, and HaeIII (GG^CC) cuts blunt."))
     iscei = graph.input("iscei", "I-SceI hairpin-release nuclease", MaterialKind.CATALYST)
+    pcr_geometry = released_pcr_geometry()
     released = graph.product("released", "linearized dual-tag break inserts",
-                             MaterialKind.MOLECULAR, state=dual.state)
+                             MaterialKind.MOLECULAR, state=pcr_geometry.template)
     graph.react("linearize", "Linearize the captured hairpin product with I-SceI",
                 StepKind.DIGESTION,
                 ((dual, InputRole.TEMPLATE), (iscei, InputRole.CATALYST)), (released,))
@@ -219,26 +244,50 @@ def protocol_graph():
                      MaterialKind.OLIGO, state=_primer("P3", BLESS_PCR_DISTAL))
     phusion = graph.input("phusion", "Phusion polymerase (18 cycles, Ta 55 °C)",
                           MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "P1/P3-amplified BLESS fragments (gel-purified)",
-                              MaterialKind.MOLECULAR, state=released.state)
+    amplified = graph.product("amplified", "P1/P3-amplified BLESS fragments",
+                              MaterialKind.MOLECULAR, state=Construct([
+                                  Segment("P1-defined proximal end", BLESS_PCR_PROXIMAL),
+                                  role("break-to-random genomic DNA"),
+                                  Segment("P3-defined distal end", revcomp(BLESS_PCR_DISTAL)),
+                              ], name="Representative P1/P3 amplification product"))
     graph.react("bless_pcr", "Amplify released fragments with linker-specific primers P1/P3",
                 StepKind.PCR,
                 ((released, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
                  (p3, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    released.state, reason="The released template is drawn as roles; the exact I-SceI-cut linker remnant on each end is not modelled base by base."))
+                geometry=pcr_geometry)
+    gel = graph.input("gel_conditions", "Source gel extraction", MaterialKind.CONDITION)
+    purified = graph.product("purified_pcr", "Gel-purified P1/P3 amplicons",
+                             MaterialKind.MOLECULAR, state=amplified.state)
+    excluded = graph.product("pcr_gel_excluded", "Material excluded from the amplicon fraction",
+                             MaterialKind.WASTE)
+    graph.react("purify_pcr", "Recover PCR products by gel extraction", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
+                (purified, excluded))
+    graph.discard(excluded, "Only the extracted amplicon fraction enters XhoI digestion.")
     xhoi = graph.input("xhoi", "XhoI tag-trimming nuclease", MaterialKind.CATALYST)
-    trimmed = graph.product("trimmed", "break inserts retaining proximal/distal tags",
-                            MaterialKind.MOLECULAR, state=released.state)
-    graph.react("trim_tags", "Cut with XhoI while retaining end-identifying tags, then gel-purify",
+    trimmed = graph.product("trimmed", "XhoI-treated amplicon mixture", MaterialKind.MOLECULAR,
+                            state=molecule("XhoI-treated amplicon classes", (
+                                role("break insert with proximal and distal end tags"),
+                                role("cut linker remnants"))))
+    graph.react("trim_tags", "Cut with XhoI while retaining end-identifying tags",
                 StepKind.DIGESTION,
-                ((amplified, InputRole.TEMPLATE), (xhoi, InputRole.CATALYST)), (trimmed,))
+                ((purified, InputRole.TEMPLATE), (xhoi, InputRole.CATALYST)), (trimmed,))
+    kit_input = graph.product("kit_input", "Gel-purified break inserts after XhoI",
+                              MaterialKind.MOLECULAR,
+                              state=molecule("Trimmed BLESS inserts", (
+                                  role("proximal tag"), role("genomic insert"), role("distal tag"))))
+    excluded = graph.product("trim_gel_excluded", "Material excluded from the trimmed fraction",
+                             MaterialKind.WASTE)
+    graph.react("purify_trimmed", "Recover trimmed inserts by gel extraction", StepKind.CLEANUP,
+                ((trimmed, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
+                (kit_input, excluded))
+    graph.discard(excluded, "Only the extracted trimmed fraction enters TruSeq preparation.")
     kit = graph.input("truseq_kit", "TruSeq DNA Sample Preparation Kit v2 reagents",
                       MaterialKind.CONDITION)
     library = graph.product("library_library", TITLE + " sequencing library",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
     graph.react("truseq_prep", "INFERRED — TruSeq DNA Sample Preparation Kit v2 library preparation without fragmentation or size selection",
-                StepKind.MAGIC, ((trimmed, InputRole.TEMPLATE), (kit, InputRole.CONDITION)),
+                StepKind.MAGIC, ((kit_input, InputRole.TEMPLATE), (kit, InputRole.CONDITION)),
                 (library,),
                 reason="The paper names TruSeq DNA Sample Preparation Kit v2 but the kit original (end processing, adapter ligation, PCR primers, index member) remains uninspected; the outer adapter shell is drawn inferred.")
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
@@ -248,7 +297,8 @@ def protocol_graph():
                      "proximal_ligase", "ligate_proximal", "fragmentation_enzyme",
                      "fragment", "streptavidin", "capture", "distal_adapter", "distal_ligase",
                      "ligate_distal", "iscei", "linearize", "bless_p1", "bless_p3", "phusion",
-                     "bless_pcr", "xhoi", "trim_tags", "truseq_kit", "truseq_prep",
+                     "bless_pcr", "gel_conditions", "purify_pcr", "xhoi", "trim_tags",
+                     "purify_trimmed", "truseq_kit", "truseq_prep",
                      "library_library"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

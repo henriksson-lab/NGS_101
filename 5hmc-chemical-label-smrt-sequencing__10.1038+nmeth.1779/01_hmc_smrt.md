@@ -24,7 +24,7 @@ Published Table3 gives specificity oligos with `x` denoting5mC or5hmC, synthetic
 
 ### Component ancestry and remaining scope
 
-Main40/46/Methods68/94 explicitly uses the earlier Song hmC-labeling component (DOI10.1038/nbt.1732); its azido-glucosylation provenance is a component-level ancestry candidate to hmC-Seal. New disulfide-click/DTT chemistry and genomic SMRTbell acquisition are local to this original, not equal to the parent recipe. Source-cited Travers2010 A-tailing and historical PacBioRS standard protocols are ordinary deferred originals; their chemistry/geometry remains unreviewed. Published SI was available despite the challenged PMC alias; this is not a blanket claim that the chemistry supplement is blocked. No accepted absence or full corrected-VOR equivalence claim.
+Main40/46/Methods68/94 explicitly uses the earlier Song hmC-labeling component (DOI10.1038/nbt.1732); its azido-glucosylation provenance is a component-level ancestry candidate to hmC-Seal. New disulfide-click/DTT chemistry and genomic SMRTbell acquisition are local to this original, not equal to the parent recipe. The source-cited Travers 2010 genomic branch was reviewed in Figure 2A and the accompanying construction text. Historical PacBio RS run preparation remains open. Published SI was available despite the challenged PMC alias; this is not a blanket claim that the chemistry supplement is blocked. No accepted absence or full corrected-VOR equivalence claim.
 
 ## Actual access barriers and deferred originals
 
@@ -39,6 +39,14 @@ Protocol-owned `tools/chem.py` has a zero-argument graph and focused state/fate 
 
 ## Bounded publication review — 2026-10-30
 
-The actual genomic labeling reaction now receives explicit β-GT catalyst and UDP6N3Glc donor. DBCO-disulfide-biotin and DTT are physical molecular contributions, distinct from their source incubation programmes. Reduction retains the DNA-bound thiol-label remnant, followed by actual magnetic separation and source cleanup; it does not restore native 5hmC or itself discard beads. Original `pending` remains unchanged and uncovered: genomic A-tailing SMRTbell construction per Travers2010 and historical PacBioRS standard-protocol applicability are unreviewed. Published SI Table3 synthetic hairpins, four-base overhangs, 5′ phosphates and exonuclease steps are not assigned to genomic libraries. The source 200µg labeling context and 160µg labeled input/1.3µg pulldown recovery context remain distinct; no allocation between those quantities or invented physical pool is supplied.
+The actual genomic labeling reaction now receives explicit β-GT catalyst and UDP6N3Glc donor. DBCO-disulfide-biotin and DTT are physical molecular contributions, distinct from their source incubation programmes. Reduction retains the DNA-bound thiol-label remnant, followed by actual magnetic separation and source cleanup; it does not restore native 5hmC or itself discard beads. Original `pending` remains uncovered for genomic adapter identity, detailed purification, and historical PacBio RS run preparation. Published SI Table3 synthetic hairpins, four-base overhangs, 5′ phosphates and exonuclease steps are not assigned to genomic libraries. The source 200µg labeling context and 160µg labeled input/1.3µg pulldown recovery context remain distinct; no allocation between those quantities or invented physical pool is supplied.
 
 No additional originals were read or acquired during implementation. This capped pass accepts no missing-information claim and does not publish the graph.
+
+
+🟡 The cited genomic route shows end polishing with 5′ phosphorylation,
+single-base 3′ dA tailing, hairpin ligation to both fragment ends, and
+purification. The graph derives a representative complementary 3′ dT
+hairpin overhang and checks the local A:T pair. The closed topology comes
+from the two hairpin joins. Exact genomic hairpin sequences, purification
+method, and polymerase docking remain open. [Travers et al., Figure 2A](https://doi.org/10.1093/nar/gkq543)

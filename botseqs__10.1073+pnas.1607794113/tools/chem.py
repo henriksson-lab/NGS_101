@@ -2,7 +2,7 @@
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp
 from circular import CircularizationGeometry
 from endprep import ThreePrimeOverhangAdapter, ligation_product_scene, react_dA_tail_then_ligate, repair_and_dA_tail
@@ -33,10 +33,20 @@ PCR_CYCLES = (18, 20)
 TRUSEQ_Y_END = ThreePrimeOverhangAdapter(
     "TruSeq Y adapter", il.STEM + "T", il.STEM_COMPLEMENT)
 
-TRUSEQ_DA_LIGATION = AdapterLigationGeometry.unavailable(
-    "The original specifies TruSeq DNA PCR-Free Y adapters, but the study-specific2016 "
-    "kit/index-set revision and physical adapter ends remain unassigned. Canonical A/T "
-    "compatibility diagrams are inferred hypotheses, not a source-exact reagent reconstruction.")
+def inferred_y_ligation():
+    """Check only the representative A:T end used by the compatibility model."""
+    scene = Scene()
+    scene.strand("fragment", [role("genomic insert"), Segment("3′ dA", "A", inferred=True)])
+    scene.anneal("Y adapter", [role("Y adapter body"), Segment("3′ dT", "T", inferred=True)],
+                 to="fragment", pair=("3′ dT", "3′ dA"),
+                 label="INFERRED complementary Y-adapter end")
+    scene.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    scene.ligation_end("Y adapter", "3′ dT", kind="cohesive", polarity="3-prime")
+    return AdapterLigationGeometry.known(
+        "cohesive", scene,
+        statement="Canonical TruSeq compatibility model. Exact 2016 adapter and index-set "
+                  "revision and full native reagent ends remain unassigned.",
+    )
 
 
 def _botseqs_workflow(library: Construct) -> Workflow:
@@ -190,7 +200,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=precursor, inferred=True, source=source+" source-named kit; exact2016 adapter architecture not assigned")
     graph.react("adapter_ligation", "INFERRED architecture — ligate source-named kit Y adapters", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (adapted,), geometry=TRUSEQ_DA_LIGATION)
+                 (ligase, InputRole.CATALYST)), (adapted,), geometry=inferred_y_ligation())
 
     split_condition=graph.input("reference_split_condition",
         "SI WGS route:10 µL of the20 µL adapter pool for matched WGS when prepared from this pool; "

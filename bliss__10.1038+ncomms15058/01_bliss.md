@@ -84,3 +84,14 @@ exact acquired run remain deferred. The 2019 v2 operations are version-qualified
 complete equivalence with the article-cited original is not asserted. Earlier
 Fig.1a-based adapter-end declarations are retained from the prior review, without
 a new figure reading. This is not a full source audit or a publication-absence claim.
+
+## RA3 ligation and reverse-transcription handoff
+
+The 2019 Protocol Exchange v2 assigns RA3 ligation to the 3′ end of the IVT RNA.
+The model shows the two regional single-stranded ends and marks the RNA–RA3
+junction in the ligated product. The Illumina table prints the full RA3 and
+RTP bodies, and RTP is the reverse complement of RA3. The first-strand cDNA
+therefore carries that defined end into PCR. The custom RA3 activation and
+distal modification, the chosen RPI member, and the final PCR pairing remain
+open. [Protocol Exchange v2](https://doi.org/10.21203/rs.2.1448/v2)
+[Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

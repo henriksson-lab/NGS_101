@@ -34,7 +34,7 @@ DNA-specific protection branch. Antibody protection is incomplete/selective in p
 
 12. 🟢 Actual source bead washes after RecJf. Molecular representation: washed protected DNA fraction; no perfect depletion assumed.
 
-13. 🟢 SDS elution and proteinaseK overnight65C followed ethanol precipitation. Molecular representation: recovered protected ssDNA with possible residual peptide/adduct material; no perfect chemical reversal asserted.
+13. 🟢 SDS elution and proteinaseK overnight65C followed ethanol precipitation. The model follows the DNA-bearing eluate separately from residual beads through proteinase K treatment and ethanol recovery. The recovered protected ssDNA may retain peptide or adduct material.
 
 ## Readout and remaining work
 

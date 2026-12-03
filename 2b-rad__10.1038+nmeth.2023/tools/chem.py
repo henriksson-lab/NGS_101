@@ -23,6 +23,21 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
+def adapter_core_scene(body, cap):
+    """Place the published ordinary DNA core and retain the separate cap inventory."""
+    core_start = len(body) - len(cap.core)
+    sc = Scene()
+    sc.strand('long strand', [Segment('5′ flank', body[:core_start]),
+                              Segment('paired core', body[core_start:]),
+                              Segment('cohesive pool', 'NN')])
+    sc.anneal('short strand core', [Segment('ordinary short core', cap.core)],
+              to='long strand', pair=('ordinary short core', 'paired core'),
+              mod3='inverted dT follows the core')
+    sc.ligation_end('long strand', 'cohesive pool', kind='cohesive',
+                    polarity='3-prime', text='3′ NN cohesive pool')
+    return sc
+
+
 def ligation_geometry():
     statement='SourceAlfIlongstrands have3primeNNcohesive ends;shortinvertedTcap andcompletegenomicjunction geometry remainunassembled. Known adapter end doesnotassertfullcovalentproduct.'
     ends=[reported_adapter_end('SourceAlfIadapter'+str(n),kind='cohesive',polarity='3-prime',terminal_sequence='NN',body_sequence=body,statement=statement) for n,body in ((1,LONG1),(2,LONG2))]
@@ -85,7 +100,8 @@ def protocol_graph():
     for number,body,cap in ((1,LONG1,SHORT1),(2,LONG2,SHORT2)):
         a=g.input('adapter'+str(number)+'_long','SourceAlfIlongoligo;3primeNNcohesiveend,notUMI',K.OLIGO,state=oligo(body+'NN'))
         b=g.input('adapter'+str(number)+'_short','Sourceanti-sld-ada'+str(number)+'normalcore+invertedTnucleotidecap;exactnoncanonicalbondgeometryunassembled',K.OLIGO,chemical_state=cap)
-        d=g.product('adapter'+str(number),'Source4uMeachpartialduplexAlfIadapterstock;terminalinvertedTretained,fullstrand/overhangpairingunassembled',K.MOLECULAR)
+        d=g.product('adapter'+str(number),'AlfI adapter stock with checked ordinary duplex core and 3′ NN; cap bond unassigned',
+                    K.MOLECULAR,state=adapter_core_scene(body,cap),chemical_state=cap)
         g.react('prepare_adapter'+str(number),'Sourcecombinelongandcappedshortoligosseparatelyforeachadapterstock',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL)),(d,));duplexes.append(d)
     ligase=g.input('ligase','SourceATP/T4DNAligase/buffer;20ulmastermix+5ulretaineddigest',K.CATALYST);ligated=g.product('ligated','Source25ulligationmixture:adapter-tagclassesplusflanking/uncutDNA,freeadapters,cappedshortstrandsandreagents;nodepletionassumed',K.MOLECULAR)
     g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',S.LIGATION,((remain,R.TEMPLATE),*( (a,R.STRUCTURAL) for a in duplexes),(ligase,R.CATALYST)),(ligated,),geometry=ligation_geometry())
@@ -102,7 +118,7 @@ def protocol_graph():
         else:x=out
     # CyclechoiceisaQCobservation,notphysicalmixingoftestPCRintoprepPCR.
     x=cleanup(g,'gel',x,'SourceentireprepPCRon2%gel;recover~130bpband,excludehighMWand<=90bpdimers')
-    x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer')
+    x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer')
     kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
     g.react('collect_eluent','Sourcenext-dayeluenttransferto newtube',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Untransferredgel/retainedDNAarephysicallyseparate;laterfateunassigned.'))
     g.sequence(kept,SequencingPlan(limitation='ActualSOLiDAlfIlibraries verifiedinTable6;exactrun/cycles/indexacquisition/fulllibrarygeometryunreviewed. Computationaltag/allelecountingdoesnotcreateuniformtagsorclearnon-targetDNA. OverhangNNnotUMI;study6ntsamplebarcodeunassigned.'))

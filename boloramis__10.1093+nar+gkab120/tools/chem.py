@@ -58,9 +58,8 @@ class B:
         self.g=ProtocolGraph('BOLORAMIS actualmultiplex preparation, selectedACTN1component',authority=AUTHORITY,representation='published_instance');self.x=self.g.input('source','SourceiNGN/HMC3co-culture withtargetRNA; cells/otherRNAs retained, notpureACTN1',K.BIOLOGICAL,primary=True)
     def stock(self,k,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(k,label,kind,**kw),role)
     def cond(self,k,label):return self.stock(k,label,K.CONDITION,R.CONDITION)
-    def op(self,k,label,kind=S.MAGIC,ins=(),product='Actualin-situ sample; occupiedcomplexes/productstoichiometry/conversionunassembled',**kw):
-        y=self.g.product(k+'_product',product,K.MOLECULAR)
-        if kind==S.MAGIC:kw.setdefault('reason','Actualsourceoperation; completeoccupiedmolecularstates/recoveryunassembled, notsourceabsence.')
+    def op(self,k,label,kind,ins=(),product='Actualin-situ sample; occupiedcomplexes/productstoichiometry/conversionunassembled',state=None,**kw):
+        y=self.g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ins),(y,),**kw);self.x=y;return y
     def wash(self,k,label,state=None,chemical=None,extra=()):
@@ -104,11 +103,22 @@ def protocol_graph():
     product=g.product('rca_product','SelectedRCAbackbonecopyexample; sourceaminoallyldUoccupancy/completecellcontextunassembled',K.MOLECULAR,state=rca_scene(),chemical_state=rca())
     g.react('rca','SourcePhi29RCA2h37C',S.EXTENSION,((b.x,R.TEMPLATE),(prim,R.STRUCTURAL),(others,R.STRUCTURAL))+tuple((m,spec[3])for m,spec in zip(ms,specs)),(product,),relations=(MR.ROLLING_CIRCLE_COPY,));b.x=product
     b.wash('rca_wash','Three5min2xSSCwashes',state=rca_scene())
-    b.wash('mes','Gentlesingle10mMMESpH6.5rinse')
-    b.op('anchor_fix','BeginactualBSPEG9ampliconfixation: first15minRT, aminoallyldU-to-retainedsurroundingproteins',ins=((proteins,R.STRUCTURAL),b.stock('bspeg9','Actual4ulBSPEG9ininitial172ulwater+4ul500mMMES; sourceBSPEG9stockconcentrationunassigned'),b.cond('initial_fix_mix','Initialsource180ulbeforehalfwayborateaddition, notcomplete200ulatstart')))
-    b.op('borate','At15minactual20ul1Mborateaddition; continueanother15mintotal30min',ins=(b.stock('borate_stock','Actual20ul1Mborate atreactionhalfway'),))
-    b.op('quench','Source1MTrisHCl8quench',S.QUENCHING,(b.cond('tris','Actual1MTris8quench'),))
-    b.wash('fixed_pbs','Three1xPBSrinses')
+    b.wash('mes', 'Gentle single MES rinse before fixation', state=rca_scene())
+    b.op('anchor_fix', 'Begin BS(PEG)9 cross-linking of RCA DNA to surrounding proteins',
+         S.CROSS_LINKING, (
+             (proteins, R.STRUCTURAL),
+             b.stock('bspeg9', 'Source BS(PEG)9 in the initial aqueous MES fixation buffer'),
+             b.cond('initial_fix_mix', 'First 15 minutes of the source fixation'),
+         ), product='Sample undergoing RCA anchoring; complete cross-link sites and occupancy unassigned',
+         state=rca_scene())
+    b.op('borate', 'Continue the same fixation after the halfway borate addition',
+         S.CROSS_LINKING, (
+             b.cond('borate_stock', 'Source borate added at 15 minutes to the existing fixation mixture'),
+         ), product='Anchored RCA sample with retained proteins and fixation mixture',
+         state=rca_scene())
+    b.op('quench', 'Source Tris–HCl quench', S.QUENCHING,
+         (b.cond('tris', 'Source Tris–HCl at pH 8'),), state=rca_scene())
+    b.wash('fixed_pbs', 'Three PBS rinses', state=rca_scene())
     # Eight actual chemistry/imaging rounds, not eight consecutive extensions of one anchor.
     for j in range(8):
         k='cycle'+str(j+1)

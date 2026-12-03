@@ -3,9 +3,10 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment
+from pcr import PCRGeometry
 
 def unreviewed_geometry(reason):
     sc=Scene()
@@ -72,7 +73,34 @@ def graph_for_control(control='reduced'):
     copied=site.copy_selected('A' if site.residue=='N4-acetyltetrahydrocytidine' else 'G')
     hybrid=g.product('hybrid','Selected complementary DNA path with original RNA retained; C>T is a reference-oriented report, not RNA thymidine',K.MOLECULAR,chemical_state={'site':copied,'RNA_retained':True},inferred=True)
     g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
-    g.mark_terminal(Terminal(hybrid.id,Disposition.UNRESOLVED,'RNA/cDNA separation, cDNA3′adapter ligation/PCR/read geometry and exact chemical conditions remain unassembled; final VOR/SI reconciliation incomplete.'))
+    adapter = g.input('cdna_adapter', 'Second adapter for the cDNA 3′ end', K.ADAPTER)
+    ligase = g.input('cdna_ligase', 'Source T4 ligase for cDNA adapter attachment', K.CATALYST)
+    precursor = Scene()
+    precursor.strand('single-stranded cDNA product', [
+        Segment('copied cDNA', '[cDNA]', placeholder=True),
+        Segment('second adapter', '[3′ adapter]', placeholder=True),
+    ])
+    ligated = g.product('ligated_cdna', 'Single-stranded ligated cDNA PCR precursor',
+                        K.MOLECULAR, state=precursor, chemical_state=copied)
+    g.react('cdna_ligation', 'Ligate the second adapter at the cDNA 3′ end', S.LIGATION,
+            ((hybrid, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), geometry=unreviewed_geometry(
+                'The manuscript identifies the cDNA 3′ end; adapter and RNA/cDNA workup are unassembled.'))
+    forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
+    reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
+    polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
+    library = g.product('library', 'Amplified strand-specific sequencing library', K.LIBRARY)
+    g.react('library_pcr', 'Amplify the ligated cDNA for 9–12 cycles', S.PCR,
+            ((ligated, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(
+                precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '
+                'primer identities and landing sites remain open.'))
+    g.sequence(library, SequencingPlan(
+        limitation='Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
+                   'or NovaSeq 6000. Exact library and read geometry remain open.'))
+    scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
+              'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)
     g.add_source_item(SourceItem('unreviewed_chemistry_library','Publisher chemistry SI, exact treatment/adapter/RT-primer versions, predecessors39/40 and read plan','Published DOI10.1038/s41586-020-2418-2 and cited strand-specific library protocols'))
     return g

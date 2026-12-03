@@ -2,10 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -25,11 +24,59 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def switched_reference():
+    """Representative switched first strand derived from the Fig. 2 control."""
+    insert = "TCACCGGGTGTAAATCAGCTTG"
+    return Construct([
+        Segment("RT handle", DT_BODY),
+        Segment("anchored RT primer", "T" * 30 + revcomp(insert[-1]), inferred=True),
+        Segment("copied cel-miR-39", revcomp(insert[:-1]), inferred=True),
+        Segment("selected switching junction", "CCC", inferred=True),
+        Segment("copied TSO body", revcomp(TSO_BODY), inferred=True),
+    ], "Representative switched first cDNA")
 
-def oligo_scene(name,seq,mod5='',mod3=''):
- s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
+
+def strand_scene(reference):
+    scene = Scene()
+    scene.strand("cDNA", list(reference), label=reference.name)
+    return scene
+
+
+def pcr(g, precursor, reference):
+    # Figure 2A and Methods use opposite names for the same two oligos.
+    p5 = Construct([Segment("P5 arm", P5), Segment("TSO landing", TSO_BODY[:21])],
+                   "P5 primer (Methods reverse)")
+    p7 = indexed_forward()
+    f = g.input("pcr_p0", p5.name, K.OLIGO, state=p5)
+    r = g.input("pcr_p1", p7.name, K.OLIGO, state=p7)
+    enzyme = g.input("pcr_enzyme", "Qiagen Taq PCR master mix", K.CATALYST)
+    for identifier, primer, stock, overlap, name in (
+        ("pcr_first_copy", p5, f, len(TSO_BODY[:21]), "P5-initiated second cDNA"),
+        ("pcr_index_copy", p7, r, len(DT_BODY), "P7-initiated indexed strand"),
+        ("pcr_duplex_copy", p5, f, len(PCR_R), "Representative indexed duplex"),
+    ):
+        extension = PrimerExtension(reference, primer, overlap,
+                                    "Selected copy in the same PCR using the source primer 3′ end.")
+        reference = extension.product(name)
+        state = reference if identifier == "pcr_duplex_copy" else strand_scene(reference)
+        product = g.product(identifier + "_product", name + "; reaction companions remain",
+                            K.MOLECULAR, state=state, chemical_state=reference)
+        g.react(identifier, name, S.EXTENSION,
+                ((precursor, R.TEMPLATE), (stock, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                (product,), geometry=extension)
+        precursor = product
+    geometry = PCRGeometry.exact(
+        reference, PCRPrimer(p5.name, p5.top()), PCRPrimer(p7.name, p7.top()),
+        statement="Both full primer sites are present in the representative derived duplex.",
+    )
+    product = g.product("pcr_product", "Amplified duplex class with reaction companions",
+                        K.MOLECULAR, state=reference)
+    g.react("pcr", "Accumulate indexed duplexes in the same source 100 µl PCR",
+            S.PCR,
+            ((precursor, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+             (enzyme, R.CATALYST)), (product,), geometry=geometry)
+    return product
+
 
 def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
@@ -48,7 +95,12 @@ def blocked_tso():
  s=Scene();s.strand('source TSO8',[Segment('source DNA adapter body',TSO_BODY),Segment('source RNA guanosines','GGG',note='Exact source3prime rGrGrG, not three DNA dGs')],mod5='Biotin');return s
 
 def indexed_forward():
- s=Scene();s.strand('sourcePCRforward',[Segment('sourceP7',P7),Segment('source6ntsampleindex','CGTGAT',feature=feature('cats_sample_index','sample_index','fixed')),Segment('sourceR2body',TRUSEQ_READ2)]);return s
+ return Construct([
+     Segment("P7 arm", P7),
+     Segment("six-base sample index", "CGTGAT",
+             feature=feature("cats_sample_index", "sample_index", "fixed")),
+     Segment("Read 2 body", TRUSEQ_READ2),
+ ], "P7 primer (Methods forward)")
 
 def graph_for_template(template,rt_aliquot=1):
  if template not in {'RNA','DNA'}:raise ValueError('Explicit source RNA/DNA branch required')
@@ -59,20 +111,29 @@ def graph_for_template(template,rt_aliquot=1):
  primer=g.input('rt_primer','Source0.1uM anchoredpoly-dT primer for1nginput;5pguses0.001uM separately',K.OLIGO,state=dt_primer());enzyme=g.input('smartscribe','Source single SmartScribeRT addition1ul withFirstStrandbuffer,dNTP/DTT/RNaseinhibitor; subsequentlyretained duringTSOincubation',K.CATALYST);y=g.product('first_copy','Source first-copy DNA/inputtemplate/unextendedprimers/reagents; co-retainedSmartScribe tracked as separate same-tube component; variable terminal bases predominantlyC, not inventedexactCCC',K.MOLECULAR)
  retained=g.product('retained_smartscribe','Same-tube SmartScribe component retained afterfirst15min;notphysicalfractionornewenzymeaddition',K.CATALYST)
  g.react('first_synthesis','Source1ul tailedtemplate+2.5ul1xRTbuffercontaining20%DMSO+1ulprimer;72C2min/42C1min BEFOREenzyme master mix;42C15min',S.REVERSE_TRANSCRIPTION if template=='RNA' else S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,retained,))
- tso=g.input('tso','Source later1ul10uM5primeBiotinTSO8; three3primeRNAguanosines; no5primeblockedbiotintemplate added',K.OLIGO,state=blocked_tso());x=g.product('ts_product','Source template-switched/unswitchedfirst-copy DNA plus originaltemplates, TSO/RTprimers, retainedenzyme and minoroffproducts; no perfecttail/TSyield guarantee',K.MOLECULAR)
+ reference = switched_reference()
+ tso=g.input('tso','Source later1ul10uM5primeBiotinTSO8; three3primeRNAguanosines; no5primeblockedbiotintemplate added',K.OLIGO,state=blocked_tso())
+ x=g.product('ts_product','Template-switched and unswitched first-copy DNA plus original templates, oligos, enzyme and other products',
+             K.MOLECULAR,state=strand_scene(reference),chemical_state=reference)
  g.react('switch','Source addTSO AFTERfirst15min;another42C15min;70C10min inactivation',S.TEMPLATE_SWITCHING,((y,R.TEMPLATE),(tso,R.STRUCTURAL),(retained,R.CATALYST)),(x,))
- used,rest=split(g,'rt_transfer',x,('Source'+str(rt_aliquot)+'ulRTproduct to100ulPCR','Untransferred RTstock;actualremainingvolume/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No implicit wholeRTconsumption; source1/10ul alternatives remain explicit.'))
- x=pcr(g,'pcr',used,'Source100ul2xQiagenTaq mastermix with250nM eachPCRprimer;actual sample-cycleprogramme not assigned in selectedmain',(('Source indexedforward',indexed_forward()),('Source reverse',oligo_scene('PCRreverse',PCR_R))))
+ used = g.product('rt_transfer_0', f'Source {rt_aliquot} µl RT product to PCR',
+                  K.MOLECULAR, state=strand_scene(reference), chemical_state=reference)
+ rest = g.product('rt_transfer_1', 'Untransferred RT stock', K.MOLECULAR)
+ g.react('rt_transfer', 'Transfer the source RT aliquot to PCR', S.SPLIT,
+         ((x, R.TEMPLATE),), (used, rest))
+ g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                          'Untransferred RT stock volume and fate are open.'))
+ x=pcr(g, used, reference)
  x=cleanup(g,'column',x,'SourceQIAquickPCRPurification column cleanup; small-empty/concatemer products not declared absent')
  x=cleanup(g,'gel',x,'Source preparative4%agarose/PureLinkGelExtraction fornext-generationsequencing;actualsizewindowunassembled')
  x=assay(g,'bioanalyzer',x,'Separate sourceAgilentHighSensitivityDNAQC aliquot')
  x=op(g,'denature_load',x,'Source5nMlibrary/0.2NNaOH5min then11pM forMiSeqloading;exact aliquot/workup not assembled')
- return finish(g,x,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exactindexcycles/readmask/junctiongeometry unassembled. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
+ return finish(g,x,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
 def protocol_graph():return graph_for_template('RNA')
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();r=protocol_graph();d=graph_for_template('DNA',10);c('RNAcopies useRT, DNAcopy usesextension', (r.steps['first_synthesis'].kind,d.steps['first_synthesis'].kind),(S.REVERSE_TRANSCRIPTION,S.EXTENSION));c('TSO followsfirstcopy',r.steps['switch'].inputs[0].material,'first_copy');c('SmartScribeexternalstockaddedonceandretainedforTS',sum(i.material=='smartscribe' for step in r.steps.values() for i in step.inputs)==1 and r.steps['switch'].inputs[2].material=='retained_smartscribe',True);c('SmallRTaliquotretainsstock','rt_transfer_1' in r.terminals,True);c('TSO8 retains5primeBiotin',blocked_tso().strands['source TSO8'].mod5,'Biotin');c('CompletePCR/readgeometryunassembled',bool(r.publication_problems()),True)
+ c=Check();r=protocol_graph();d=graph_for_template('DNA',10);c('RNAcopies useRT, DNAcopy usesextension', (r.steps['first_synthesis'].kind,d.steps['first_synthesis'].kind),(S.REVERSE_TRANSCRIPTION,S.EXTENSION));c('TSO followsfirstcopy',r.steps['switch'].inputs[0].material,'first_copy');c('SmartScribeexternalstockaddedonceandretainedforTS',sum(i.material=='smartscribe' for step in r.steps.values() for i in step.inputs)==1 and r.steps['switch'].inputs[2].material=='retained_smartscribe',True);c('SmallRTaliquotretainsstock','rt_transfer_1' in r.terminals,True);c('TSO8 retains5primeBiotin',blocked_tso().strands['source TSO8'].mod5,'Biotin');c('Remaining source limits prevent full publication',bool(r.publication_problems()),True)
  src=Source(sources_root()/'cats__10.4161+rna.29304'/'rna.29304_PMC4179956.xml.txt','Publishedmain162wholePCRprimerbodies')
  if have(c,src,label='Publishedmain'):
   t=''.join(src.path.read_text().split());c('BothwholePCRprimerssourceexact',all(x in t for x in (PCR_F,PCR_R)),True)

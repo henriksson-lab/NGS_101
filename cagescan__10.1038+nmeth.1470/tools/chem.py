@@ -1,9 +1,10 @@
 """CAGEscan source-owned oligos, handling decisions and ordered reactions."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from assembly_geometry import pcr_product
 import illumina as il
-from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
 from protocol_model import molecule, role
@@ -42,9 +43,22 @@ def tso_oligo():
                       Segment("RNA rGrGrG tail", "rGrGrG", placeholder=True, length_bp=3, note="Three terminal riboguanosines as ordered")], name="CAGEscan TSO")
 
 
-def first_strand_pool():
+def switched_reference():
+    handle = ORDERED_OLIGOS[0].split("Xn")[0]
+    return Construct([
+        Segment("RT-primer handle", ORDERED_OLIGOS[1][:-2]),
+        role("random-priming N6", length_bp=6),
+        role("transcript cDNA"),
+        role("template-switch junction"),
+        role("inline DNA barcode, three or six bases",
+             molecular_feature=feature("cagescan_sample_barcode", "sample_index", "unknown")),
+        Segment("copied TSO handle", revcomp(handle), inferred=True),
+    ], name="INFERRED selected template-switched first strand")
+
+
+def first_strand_pool(reference):
     sc = Scene()
-    sc.strand("cap_linked", [role("preferentially cap-linked template-switched cDNA")], label="cap-linked cDNA class")
+    sc.strand("cap_linked", list(reference), label=reference.name)
     sc.strand("other_cdna", [role("other first-strand cDNA")], label="other first-strand class")
     sc.strand("primer_artifacts", [role("primer-derived short templates")], label="primer-artifact class")
     sc.note("primer_artifacts", "Conceptual classes in the same pool; not covalently joined or physically separated.")
@@ -62,8 +76,8 @@ SUMMARY = ("Random-primed reverse transcription and preferential template switch
            "are followed by RNAClean, pilot qPCR, semi-suppressive PCR, AMPure and an agarose purity check, a second pilot qPCR, "
            "adapter-replacement PCR and a second AMPure cleanup. CAGEscan does not use the separate nanoCAGE EcoP15I route.")
 CAVEAT = ("All eight source oligos, including custom paired-end sequencing primers, are published below. "
-          "This model leaves their complete molecular assembly and initial PCR binding geometry unassembled; "
-          "that is a model question, not evidence of unpublished primers. The barcode is an inline three- "
+          "A representative semi-suppressive PCR path is derived from these oligos. "
+          "The adapter-replacement PCR and final sequencing sites remain unassigned. The barcode is an inline three- "
           "or six-base DNA sequence in the template-switch oligo, not a generic eight-base instrument index.")
 FINAL_LIBRARY = Construct([role("unassembled TSO-derived library end"),
                            role("inline TSO barcode, source three or six bases", molecular_feature=feature("cagescan_sample_barcode", "sample_index", "unknown")),
@@ -98,15 +112,14 @@ def _cleanup(graph, prefix, template, reagent):
     return kept
 
 
-def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, qc=False, state=None):
+def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, qc=False, state=None):
     catalyst = graph.input(prefix + "_enzyme", enzyme, MaterialKind.CATALYST)
     out = graph.product(prefix + "_product", "pilot qPCR products" if qc else label,
                         MaterialKind.QC if qc else MaterialKind.MOLECULAR, state=state or template.state)
     graph.react(prefix, label, StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)), (out,),
-                geometry=PCRGeometry.unavailable(Construct([role("unassembled initial PCR-template pool")], name=prefix + " input geometry"),
-                    reason="Source primers are known; the initial template and exact annealing geometry are not assembled in this model."))
+                geometry=geometry)
     if qc:
         graph.mark_terminal(Terminal(out.id, Disposition.QC, "pilot reaction informs source cycle selection"))
     return out
@@ -123,8 +136,9 @@ def protocol_graph():
     graph.react("reverse_transcribe", "Random-prime reverse transcription", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (first,))
     tso = graph.input("tso", "Table 8 TSO: inline three/six-base DNA barcode and terminal rGrGrG", MaterialKind.OLIGO, state=tso_oligo())
+    reference = switched_reference()
     switched = graph.product("switched", "template-switched first-strand pool", MaterialKind.MOLECULAR,
-                             state=first_strand_pool())
+                             state=first_strand_pool(reference))
     graph.react("template_switch", "Template-switch in the source reverse-transcription reaction", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (switched,))
     clean_first = _cleanup(graph, "rna_clean", switched, "Agencourt RNAClean XP")
@@ -137,8 +151,31 @@ def protocol_graph():
     graph.mark_terminal(Terminal(remainder1.id, Disposition.UNRESOLVED, "Subsequent handling of the rest of the named 30-µL pool is not assigned; no storage or discard is invented."))
     semi_f = graph.input("semi_forward", "Table 8 semi-suppressive forward primer", MaterialKind.OLIGO, state=oligo_state("semi-suppressive forward", ORDERED_OLIGOS[2]))
     semi_r = graph.input("semi_reverse", "Table 8 semi-suppressive reverse primer", MaterialKind.OLIGO, state=oligo_state("semi-suppressive reverse", ORDERED_OLIGOS[3]))
-    _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq", "Pilot qPCR for semi-suppressive cycle selection", qc=True)
-    semi = _pcr(graph, "semi_pcr", production1, semi_f, semi_r, "TaKaRa Ex Taq HS", "Semi-suppressive second-strand synthesis/amplification")
+    first_copy = PrimerExtension(
+        reference, semi_f.state, len(semi_f.state),
+        "Table 8 semi-suppressive forward primer on the copied TSO handle.",
+    )
+    second_strand = first_copy.product("INFERRED semi-suppressive forward copy")
+    semi_geometry = PCRGeometry.exact(
+        second_strand, PCRPrimer("semi-suppressive forward", ORDERED_OLIGOS[2], 23),
+        PCRPrimer("semi-suppressive reverse", ORDERED_OLIGOS[3], 15),
+        statement="Representative duplex after the first forward copy; Table 8 supports "
+                  "a 15-base exact reverse 3′ footprint on the RT-primer-derived region.",
+    )
+    semi_product = pcr_product(semi_geometry, semi_f.state, semi_r.state,
+                               name="INFERRED representative semi-suppressive amplicon",
+                               whole_placeholders=True)
+    _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq",
+         "Pilot qPCR for semi-suppressive cycle selection", geometry=semi_geometry, qc=True)
+    semi = _pcr(graph, "semi_pcr", production1, semi_f, semi_r, "TaKaRa Ex Taq HS",
+                "Semi-suppressive second-strand synthesis/amplification",
+                geometry=semi_geometry, state=semi_product)
+    graph.annotate(DetailView("semi_pcr", "First DNA copy",
+                              "INFERRED — the forward primer extends on selected single-stranded cDNA "
+                              "during the existing semi-suppressive PCR.", state=first_copy))
+    graph.annotate(DetailView("semi_pcr", "Both semi-suppressive primer sites",
+                              "INFERRED — later-cycle sites on the representative duplex.",
+                              state=semi_geometry))
     cleaned_ampure = _cleanup(graph, "ampure_first", semi, "Agencourt AMPure XP")
     gel1_rule = graph.input("semi_gel_rule", "source 1% agarose purity check of recovered DNA; aliquot volume not stated", MaterialKind.CONDITION)
     gel1 = graph.product("semi_gel_qc", "gel-check aliquot of cleaned semi-suppressive product (volume not stated)", MaterialKind.QC, state=cleaned_ampure.state)
@@ -153,8 +190,16 @@ def protocol_graph():
                 ((cleaned_semi, InputRole.TEMPLATE), (sampling2, InputRole.CONDITION)), (pilot2, production2), changes_molecule=False)
     forward = graph.input("forward", "Table 8 CAGEscan final forward PCR primer", MaterialKind.OLIGO, state=oligo_state("final forward", FINAL_FORWARD))
     reverse = graph.input("reverse", "Table 8 CAGEscan final reverse PCR primer", MaterialKind.OLIGO, state=oligo_state("final reverse", FINAL_REVERSE))
-    _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq", "Pilot qPCR for adapter-replacement amplification", qc=True)
-    adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS", "Replace semi-suppressive ends by paired-end library PCR", state=FINAL_LIBRARY)
+    final_geometry = PCRGeometry.unavailable(
+        production2.state,
+        reason="The representative semi-suppressive duplex carries the RT-side reverse "
+               "footprint, but the final forward primer has competing candidate sites.",
+    )
+    _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
+         "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry, qc=True)
+    adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS",
+                   "Replace semi-suppressive ends by paired-end library PCR",
+                   geometry=final_geometry, state=FINAL_LIBRARY)
     cleaned = _cleanup(graph, "ampure_final", adapted, "Agencourt AMPure XP")
     final_sampling = graph.input("final_sampling_rule", "source 5-of-30-µL gel aliquot", MaterialKind.CONDITION)
     qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=FINAL_LIBRARY)
@@ -172,7 +217,7 @@ def protocol_graph():
     graph.annotate(Highlight("semi_pcr", "Preferential amplification is not physical artifact removal",
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("library", "Published custom primers; unfinished molecular assembly",
-                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. Exact initial PCR geometry remains a model question.", slot=AnnotationSlot.SEQUENCING))
+                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR pairing remains unresolved.", slot=AnnotationSlot.SEQUENCING))
     targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))

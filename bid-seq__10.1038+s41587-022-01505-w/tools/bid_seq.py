@@ -49,20 +49,35 @@ def adapter3_scene():
     sc.ligation_end('adapter','3′ random window',kind='single-strand',polarity='5-prime',owner='adapter',text='Source activated5rApp donor; activation AMP released during intended ligation, not part of DNA backbone')
     return sc
 
-def unknown_scene():
-    sc=Scene();sc.strand('context',[Segment('occupied product unassembled','[unassembled molecule]',placeholder=True,inferred=True)]);return sc
+RNA_INSERT = 'biological RNA; sites unassigned'
+
+
+def rna5_ligation_ready():
+    sc = template_scene(five_end=True)
+    sc.strand('RNA5 adapter', list(adapter5()), mod3='OH',
+              label='INFERRED — productive RNA5 adapter end')
+    sc.ligation_end('RNA5 adapter', '5′ random window', kind='single-strand',
+                    polarity='3-prime', owner='adapter', text='Adapter 3′ hydroxyl')
+    sc.ligation_end('template', RNA_INSERT, kind='single-strand',
+                    polarity='5-prime', owner='substrate', text='PNK-treated RNA 5′ phosphate')
+    return sc
 
 
 def template_reference(*,three=True,five=False):
     """Conditional intact-adapter template class; occupied biological RNA unknown."""
     parts=list(adapter5()) if five else []
-    parts.append(role('biological RNA; sites unassigned',inferred=True))
+    parts.append(role(RNA_INSERT,inferred=True))
     if three:parts.extend(adapter3())
     return Construct(parts,name='INFERRED — source-ended RNA/DNA template reference')
 
 
-def template_scene(*,five=False,primer=False):
-    con=template_reference(five=five);sc=Scene();sc.strand('template',list(con),mod3='SpC3',label='INFERRED — adapter-bearing template')
+def template_scene(*,five=False,primer=False,five_end=False):
+    con = template_reference(five=five)
+    sc = Scene()
+    sc.strand('template', list(con), mod3='SpC3', mod5='P' if five_end else '',
+              label='INFERRED — adapter-bearing template')
+    if five:
+        sc.junction('template', '5′ random window', RNA_INSERT, 'RNA5–RNA junction')
     if primer:
         sc.anneal('primer',[Segment('source SR RT primer',RT_PRIMER)],to='template',
                   pair=('source SR RT primer','3′ adapter DNA'),label='Source SR RT primer')
@@ -111,7 +126,11 @@ def walkthrough():
     add('3 · Destroy excess free adapters, then physically recover RNA',template_scene(),
         'INFERRED — retained RNA-adapter class; selectivity unquantified',
         'Dilute to47µl,5′deadenylase2µl30°C30min thenRecJf1µl37°C30min. These are chemical/exonuclease changes before physical RNA-column separation. Cleanup is not a guarantee that all unwanted oligos/products disappear. Elute9.3µl; sourceRNA3 covalent junction and biological sequence remain unassembled outside this expected class.')
-    add('4 · Ligate the separate RNA5 adapter',template_scene(five=True),
+    add('4a · Present the RNA5 ligating ends', rna5_ligation_ready(),
+        'INFERRED — representative adapter 3′ hydroxyl and RNA 5′ phosphate',
+        'The source gives the adapter sequence and 5′ phosphorylation of the RNA input. '
+        'The termini shown describe the productive class.')
+    add('4b · Ligate the separate RNA5 adapter',template_scene(five=True),
         'INFERRED — two-adapter reference with distinct random windows',
         'Source RNA5 body–N5 joins its3′end to repaired RNA5′P. Anneal70°C2min/ice, RNA ligase1 withATP/PEG at25°C8h, then RNA-column cleanup to10µl. Do not infer a free adapter terminal phosphate from its name. The two N5 windows retain different identities; neither replaces the fixedATCACG inline code.')
     add('5 · Split the same10µl prepared RNA into input and treated branches',template_scene(five=True),
@@ -141,8 +160,8 @@ class Preparation:
         m=self.g.input(self.key(k),label,kind);return(m,R.SELECTION if kind is K.SELECTION else R.STRUCTURAL)
     def cat(self,k,label):return(self.g.input(self.key(k),label,K.CATALYST),R.CATALYST)
     def cond(self,k,label):return(self.g.input(self.key(k),label,K.CONDITION),R.CONDITION)
-    def op(self,k,label,kind,extra=(),chemical_state=None,geometry=None):
-        out=self.g.product(self.key(k)+'_product','Actual '+label+' material; full occupied molecules/recovery/carryover unassembled',K.MOLECULAR,chemical_state=chemical_state)
+    def op(self,k,label,kind,extra=(),chemical_state=None,geometry=None,state=None):
+        out=self.g.product(self.key(k)+'_product','Actual '+label+' material; full occupied molecules/recovery/carryover unassembled',K.MOLECULAR,chemical_state=chemical_state,state=state)
         kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind is S.GENERIC:kw['changes_molecule']=False
@@ -172,7 +191,10 @@ def protocol_graph():
     b.op('recjf_digest','Then1µlRecJf37°C30min',S.DIGESTION,(b.cat('recjf','Actual 1 µlRecJf'),))
     b.clean('rna3_cleanup','RNA cleanup; actual9.3µl eluate',(b.material('rna3_column','Actual RNA cleanup materials',K.SELECTION),))
     five=g.input('rna5_adapter','Actual 1.2µl10µM source RNA5 adapter; no undocumented terminal modification assigned',K.OLIGO,state=adapter5(),chemical_state={'polymer':'RNA source ordering includesU; exact free terminal modifications unassigned','meaning':'N5window distinct from opposite-end random window; no automatic UMI assumption'})
-    b.op('rna5_ligation','INFERRED — partial end view; source RNA5 ligation after70°C2min/ice;25°C8h',S.LIGATION,((five,R.STRUCTURAL),b.cat('rnl1','Actual 1 µlT4 RNA ligase 1'),b.material('rnl1_atp','Actual 1 µl25 mM ATP'),b.material('rnl1_peg','Actual 10 µl50% PEG8000'),b.cond('rnl1_buffer','Actual 2.5µl10xligasebuffer')),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),), 'Source actualRNA5adapter ligation to end-treatedRNA; whole occupied acceptor/donor and sealed junction not assembled. Intended adapter3OH/sourceRNA5P class does not establish all substrate termini.'))
+    b.op('rna5_ligation','INFERRED — partial end view; source RNA5 ligation after70°C2min/ice;25°C8h',S.LIGATION,((five,R.STRUCTURAL),b.cat('rnl1','Actual 1 µlT4 RNA ligase 1'),b.material('rnl1_atp','Actual 1 µl25 mM ATP'),b.material('rnl1_peg','Actual 10 µl50% PEG8000'),b.cond('rnl1_buffer','Actual 2.5µl10xligasebuffer')),geometry=AdapterLigationGeometry.known(
+        'single-strand', rna5_ligation_ready(),
+        statement='INFERRED productive donor and acceptor ends on the source RNA5 adapter and PNK-treated RNA.',
+    ), state=template_scene(five=True))
     b.clean('rna5_cleanup','RNA cleanup; actual10µl eluate',(b.material('rna5_column','Actual RNA cleanup materials',K.SELECTION),))
     input_rna=g.product('input_rna','Actual 1.5µl of10µl preparedRNA for input library',K.MOLECULAR);treated=g.product('treated_rna','Actual 8.5µl of10µl preparedRNA for treated library',K.MOLECULAR)
     g.react('source_split','Actual shared10µlRNA allocation:1.5µlinput and8.5µltreated',S.SPLIT,((b.x,R.TEMPLATE),),(input_rna,treated))
@@ -189,10 +211,11 @@ def protocol_graph():
         c.op('rnase_h','Add1µlRNaseH37°C20min',S.DIGESTION,(c.cat('rnaseh_enzyme','Actual 1 µlRNaseH'),),chemical_state={'cDNA':'Selected deletion/nondeletionDNA classes remain distinct from RNA residue chemistry','RNA_fragments':'Copresent until physical DNA-column workup'})
         c.op('heat','70°C5min',S.THERMAL_TREATMENT,(c.cond('heat_conditions','Actual source70°C5min'),))
         c.clean('dna_cleanup','DNA cleanup;20µlstockstored−80°C',(c.material('dna_column','Actual DNA Clean and Concentrator materials',K.SELECTION),))
-        selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR)
+        reference=cdna_scene()
+        selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR,state=reference);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR)
         g.react(prefix+'pcr_allocate','Actual 4 µl perPCR allocation from20µlstock; no invented replicate count',S.SPLIT,((c.x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UntransferredsourcecDNAstock; no disposalorcloning'));c.x=selected
         forward=g.input(prefix+'pcr_forward','Actual sourceSR Primerfor Illumina functionalclass; whole historical orderunassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual sourceNEBNextindexedprimer functional class; whole body/member unassembled',K.OLIGO,chemical_state={'sample_index':'Sourceindexedprimerclass, exactvalue/width/coordinate unassigned'})
-        c.op('pcr','Actual 15-cycle production PCR',S.PCR,pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='ActualhistoricalSR/NEBNextindexedPCR, wholeoccupiedcDNA/primerorders/landingunassembled. No vendorrecipe or fixedsourceenzymeformulation inferred.'))
+        c.op('pcr','Actual 15-cycle production PCR',S.PCR,pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(reference,reason='ActualhistoricalSR/NEBNextindexedPCR, wholeoccupiedcDNA/primerorders/landingunassembled. No vendorrecipe or fixedsourceenzymeformulation inferred.'))
         c.clean('gel','Actual 3.5% low-melting agarose library purification',(c.material('gel_material','Actual sourcegelpurificationmaterials',K.SELECTION),))
         load=g.product(prefix+'loading','Actual selected NovaSeq6000library loading contribution; amountunassigned',K.LIBRARY);libstock=g.product(prefix+'library_stock','Untransferredprepared library stock; amount/fate unassigned',K.LIBRARY)
         g.react(prefix+'loading_allocate','Allocate actual source sequencing contribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,libstock));g.mark_terminal(Terminal(libstock.id,Disposition.UNRESOLVED,'Sourcepreparedlibrary remainder'))

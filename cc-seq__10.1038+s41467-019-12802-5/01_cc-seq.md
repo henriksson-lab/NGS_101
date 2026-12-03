@@ -16,6 +16,8 @@ Gittens et al. (2019), *A nucleotide resolution map of Top2-linked DNA breaks in
 
 🟢 Final17µl eluate splits2µlQubit/15µlPCR. Source universalP5/indexedP7 primers and historical kit PCR have unassembled whole-orderings/cycles in the selected scope. AMPure cleanup,200–600bpBluePippin and Bioanalyzer precede multiplex pooling. SourceMiSeqKitv3–150cycles PE75 or NextSeq500Kitv2–75cycles PE42 are separate alternatives, not silently rounded. Computational aligner/terminalMapper and filtering are not physical library selection.
 
+🟡 The PCR graph uses the 15 µL production aliquot and tracks the universal P5 primer, indexed P7 primer pool, and polymerase separately. The precursor view shows the two adapter regions of a representative amplifiable fragment. Exact primer pairing and the composition of the production aliquot remain open.
+
 ## Adapter structures
 
 🟢 Table5 gives annealed P5/P7 and defines Ti as inverted dT joined through3′–3′phosphodiester. The opposite5′terminalA(P5) orG(P7) is a nucleoside with3′OH, as source states. The source structure, including all fixed bases and terminalmodifications, must remain distinct from an ordinary phosphorylated duplex. Model-owned constructors compute complementary placements; whole reaction products are unassembled.

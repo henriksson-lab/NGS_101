@@ -10,7 +10,7 @@ Sas-Chen et al.(2020), *Dynamic RNA acetylation revealed by quantitative cross-e
 
 🟢 The manuscript identifies acidic NaCNBH3 reduction of ac4C to N4-acetyltetrahydrocytidine. Mild-alkali pretreatment hydrolyses the acetyl group and suppresses the ac4C-dependent readout. Selected reference-oriented C>T calls result from copying altered RNA, not from RNA physically becoming thymidine. The local site object distinguishes native ac4C, reduced RNA residue, complementary first-strand DNA A on the selected mismatch path and reference-oriented reported T. Nonmutant-copy paths and background outcomes remain unassigned; no efficiency or every-site conversion is predicted. Deacetylation-derived material remains part of the reaction mixture until an inspected separation.
 
-The local graph covers reduction/mock/alkali-control site classes, explicitly unresolved chemical workup, FastAP treatment, reported3′RNA adapter ligation and TGIRT copying. Unknown adapters/primer geometry remain uncovered source items. No RNaseH or RNA disappearance is inserted: the copied RNA template remains in the hybrid. The source's subsequent cDNA3′adapter ligation, PCR9–12cycles and NextSeq500/NovaSeq6000 short paired reads25–55bp are recorded but not assembled into a finished endpoint.
+The local graph covers reduction/mock/alkali-control site classes, explicitly unresolved chemical workup, FastAP treatment, reported3′RNA adapter ligation and TGIRT copying. Unknown adapters/primer geometry remain uncovered source items. No RNaseH or RNA disappearance is inserted: the copied RNA template remains in the hybrid. The manuscript's library Methods give a second adapter ligation at the cDNA 3′ end, followed by 9–12 PCR cycles on the single-stranded product. The graph shows the two regional cDNA components and passes that precursor into PCR. RNA/cDNA workup, adapter identity and both PCR landings remain open. The sequencing endpoint records the stated paired reads of 25–55 bases per end on NextSeq 500 or NovaSeq 6000.
 
 The manuscript's numerical20min/20°C and specific TGIRT/dNTP conditions in the Sanger-validation subsection are not silently substituted for NGS treatment conditions. Exact sequencing-branch reduction/alkali conditions and full original SI must be reconciled first. No family recipe is imported from a similarly named ligation library.
 
@@ -25,7 +25,6 @@ a particular premix factory, extra doses or an unread primer version.
 
 Seven focused checks pass and chemical claims remain scoped. The original
 `unreviewed_chemistry_library` item remains uncovered, as do the unreviewed
-workup and primer scope. There is no library sequencing endpoint or PAGE_FILE
-builder. Actual reduced RNA, complementary DNA and reference-oriented T remain
+workup and primer scope. The library endpoint remains source-limited and private. Actual reduced RNA, complementary DNA and reference-oriented T remain
 distinct; no RNA thymidine or physical RNA deletion is invented. No new source,
 access failure or confirmed absence claim was added.

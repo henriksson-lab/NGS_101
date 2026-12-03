@@ -129,18 +129,19 @@ def protocol_graph():
     tailed = g.product('a_tailed', 'dA-tailed target duplex', K.MOLECULAR, state=dA_tailed_scene(DA_TARGET))
     g.react('a_tail', 'INFERRED target geometry — A-tail at 72°C for 5 min', S.TAILING,
             ((released,R.TEMPLATE),(taq,R.CATALYST),(datp,R.STRUCTURAL)), (tailed,))
-    adapter_stock = g.input('lsk109', 'Source5uL SQK-LSK109 Adapter Mix; whole adapter and motor packaging geometry unassembled', K.MOLECULAR)
-    adapter = g.product('adapter_component', 'Adapter component of the actual source supply; whole polymer/end geometry unknown', K.ADAPTER)
-    motor = g.product('motor_component', 'SourceFig1 motor-protein class associated with adapter supply; identity/occupancy unassigned', K.CATALYST)
-    g.react('adapter_components', 'Expose source motor/adapter inventory', S.MAGIC,
-            ((adapter_stock,R.TEMPLATE),),(adapter,motor),changes_molecule=False,
-            reason='Figure1 depicts motor protein plus adapter and Methods names the source Adapter Mix. Inventory views of the same supplied complex, not additional free motor or a claimed historical kit recipe; molecular packaging and occupancy unassembled.')
-    ligase = g.input('ligase', 'Quick T4 ligase E6057 in LSK109 Ligation Buffer', K.CATALYST)
+    adapter_stock = g.input(
+        'lsk109', 'SQK-LSK109 Adapter Mix, 5 µL. Figure 1 depicts motor-associated adapters.',
+        K.ADAPTER,
+    )
+    ligase = g.input('ligase', 'Quick T4 ligase E6057', K.CATALYST)
+    ligation_buffer = g.input('ligation_buffer', 'LSK109 Ligation Buffer and water', K.CONDITION)
     ligated = g.product('ligated', 'LSK109-adapted target plus remaining reaction material', K.MOLECULAR)
     geometry = AdapterLigationGeometry('unavailable', 'unavailable', (dA_tailed_scene(DA_TARGET),),
         'INFERRED genomic context — source-known dA-tailed substrate reference only; whole LSK109 adapter and occupied junction remain unassembled. Historical kit guide is deferred, not confirmed to omit geometry.')
     g.react('ligation', 'Ligate adapters for 10 min at room temperature', S.LIGATION,
-            ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(motor,R.CATALYST)), (ligated,), geometry=geometry)
+            ((tailed, R.TEMPLATE), (adapter_stock, R.STRUCTURAL),
+             (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
+            (ligated,), geometry=geometry)
     beads = g.input('beads', '0.3× AMPure XP, two 200 µL Short Fragment Buffer washes; Elution Buffer', K.SELECTION)
     library = g.product('library', 'Native CaBagE eluate16.6uL; possible residual off-targets', K.LIBRARY)
     waste = g.product('cleanup_waste', 'Unretained background products, free adapters and reaction reagents', K.WASTE)
@@ -154,17 +155,16 @@ def protocol_graph():
     load_supply = g.input('load_supply', 'Actual source loading mixture:26uLSequencingBuffer,9.5uLLoadingBeads,0.5uLSequencingTether; packaging/whole molecular composition unassembled', K.MOLECULAR)
     priming = g.input('flowcell_priming', 'SourceR9.4.1 QC>800pores;800uLFlushBuffer then70uLeachSequencingBuffer/water/FlushBuffer priming; no upstream nCATS import', K.CONDITION)
     loaded = g.product('loaded_library', 'Selected native library with source loading supplies', K.LIBRARY)
-    g.react('prepare_loading', 'Prepare source native-library loading mixture', S.MAGIC,
-            ((retained,R.TEMPLATE),(load_supply,R.STRUCTURAL),(priming,R.CONDITION)),(loaded,),changes_molecule=False,
-            reason='Source-selected15.8uL retained library contribution; kit motor/tether molecular architecture and read lengths remain unassembled. No claim that all sample DNA was recovered or sequenced.')
+    g.react('prepare_loading', 'Mix the retained native library with the loading supplies', S.GENERIC,
+            ((retained,R.TEMPLATE),(load_supply,R.STRUCTURAL),(priming,R.CONDITION)),(loaded,),changes_molecule=False)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Sequencing output',),
         read_uses={'Sequencing output':'include'},
         limitation='R9.4.1 MinION, 48 h; primer-free native-DNA reads. LSK109 adapter sequence/end geometry and per-molecule read lengths remain unresolved.'))
     g.declare_reviewed_scope((
-        'rnp_conditions','assemble_rnp','protein_remnant','datp','adapter_components','select_library','eluate_remainder','load_supply','flowcell_priming','prepare_loading','loaded_library','genomic_dna','repair_mix','repaired_dna','repair','guides','cas9',
+        'rnp_conditions','assemble_rnp','protein_remnant','datp','select_library','eluate_remainder','load_supply','flowcell_priming','prepare_loading','loaded_library','genomic_dna','repair_mix','repaired_dna','repair','guides','cas9',
         'protected_target','background','cas9_cut','exonucleases','surviving_target',
         'digestion_products','background_digestion','heat','released_target','heat_release',
-        'taq_datp','a_tailed','a_tail','lsk109','ligase','ligated','ligation','beads',
+        'taq_datp','a_tailed','a_tail','lsk109','ligase','ligation_buffer','ligated','ligation','beads',
         'library','cleanup_waste','cleanup'), SOURCE)
     return g.require_publishable()
 

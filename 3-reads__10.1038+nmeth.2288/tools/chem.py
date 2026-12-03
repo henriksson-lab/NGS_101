@@ -74,6 +74,44 @@ class BlockedAdapter:
 def rna_adapter(direction):return revcomp(TRUSEQ_SMALL_RNA_RA3).replace('T','U') if direction=='forward' else TRUSEQ_SMALL_RNA_RA5.replace('T','U')
 def rt_primer(direction):return 'CTAGCAGCCTGACATCTTGAGACTTG' if direction=='forward' else 'GCCTTGGCACCCGAGAATTCCA'
 def reverse_pcr_primer():return Construct([Segment('P7',P7),Segment('i7','CGTGAT',feature=INDEX),Segment('fixed','GTGACTGGAGTT'+revcomp(TRUSEQ_SMALL_RNA_RA3))])
+def three_prime_join(rna, adapter):
+    parts = adapter.construct().segments + [Segment('terminal_ddC', 'C')]
+    ready = adapter.scene()
+    ready.strand('RNA fragment', [rna], mod5='phosphate', mod3='OH')
+    ready.ligation_end('RNA fragment', rna.name, kind='single-strand',
+                       polarity='3-prime', owner='substrate')
+    ready.ligation_end('adapter', parts[0].name, kind='single-strand',
+                       polarity='5-prime', text='Activated adapter 5′ end')
+    joined = Scene()
+    joined.strand('selected ligation product', [rna, *parts],
+                  mod5='phosphate', mod3='2′,3′-dideoxy (blocked)')
+    joined.junction('selected ligation product', rna.name, parts[0].name)
+    return AdapterLigationGeometry.known(
+        'single-strand', ready,
+        statement='Local inferred 3′ hydroxyl on a compatible RNA fragment joins the '
+                  'printed 5′ preadenylated adapter. The terminal ddC remains at the distal end.',
+    ), joined
+
+
+def five_prime_join(three_joined, adapter):
+    parts = three_joined.strands['selected ligation product'].segs
+    ready = Scene()
+    ready.strand('3′-adapted RNA', parts, mod5='phosphate', mod3='2′,3′-dideoxy (blocked)')
+    ready.strand('adapter', [adapter], mod3='OH')
+    ready.ligation_end('3′-adapted RNA', parts[0].name, kind='single-strand',
+                       polarity='5-prime', owner='substrate')
+    ready.ligation_end('adapter', adapter.name, kind='single-strand', polarity='3-prime')
+    joined = Scene()
+    joined.strand('selected ligation product', [adapter, *parts], mod3='2′,3′-dideoxy (blocked)')
+    joined.junction('selected ligation product', adapter.name, parts[0].name)
+    joined.junction('selected ligation product', parts[0].name, parts[1].name)
+    return AdapterLigationGeometry.known(
+        'single-strand', ready,
+        statement='Local inferred adapter 3′ hydroxyl joins the source-phosphorylated RNA 5′ end. '
+                  'This representative molecule retains the pre-existing 3′ adapter junction.',
+    ), joined
+
+
 def graph_for_direction(direction='reverse'):
     if direction not in {'forward','reverse'}:raise ValueError('ActualpublishedTable1orientationrequired')
     g=ProtocolGraph('3′READS — '+direction+'source-tablebranch',authority=SOURCE,representation='published_instance')
@@ -88,14 +126,54 @@ def graph_for_direction(direction='reverse'):
     x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH')
     x=op(g,'pnk',x,'SourceT4kinase5endphosphorylation',S.END_REPAIR,reagent='SourceT4kinase',catalyst=True,product='5phosphorylatedRNAclassesplusenzymaticremnants;notadjacentRNAseqSAP3enddephosphorylation')
     x=clean(g,'rneasy',x,'SourceRNeasycleanup')
-    adapter=BlockedAdapter(direction);a=g.input('three_adapter','PublishedTable1'+direction+'3adapterrApp/terminalddC',K.ADAPTER,state=adapter.scene(),chemical_state=adapter);cat=g.input('rnl2','SourcetruncatedT4RNLII',K.CATALYST);y=g.product('three_ligated','RNA/3adapterclassesretainactualterminalddCplusunligatedRNA/freeadapter/remnants',K.MOLECULAR)
-    g.react('three_ligate','Sourcepreadenylated3adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(a.state,),'Actualpublishedadapterinventoryknown;completeRNAend/junctiongeometryunassembled.'))
-    a=g.input('five_adapter','PublishedTable1'+direction+'RNA5adapter',K.ADAPTER,state=Scene());a.state.strand('five',[Segment('sourceRNA',rna_adapter(direction))]);cat=g.input('rnl1','SourceT4RNLI',K.CATALYST);z=g.product('five_ligated','DoubleadapterRNAclassesplusoldRNA/freeadapters/enzymaticremnants',K.MOLECULAR)
-    g.react('five_ligate','Source5adapterligationafter3adapter',S.LIGATION,((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(z,),geometry=AdapterLigationGeometry('unavailable','unavailable',(a.state,),'ActualRNAadapterinventoryknown;wholeligatedorientationunassembled.'))
-    p=g.input('rt_primer','PublishedTable1'+direction+'RTprimer',K.OLIGO,state=Scene());p.state.strand('primer',[Segment('sourceRT',rt_primer(direction))]);cat=g.input('ssiii','SourceSuperScriptIII',K.CATALYST);x=g.product('rt_product','SourcecDNAplusoriginalRNA/adapters/templates/unextendedprimer/remnants;wholefirstcopyunassembled',K.MOLECULAR)
-    g.react('rt','SourceRTwithSSIII',S.REVERSE_TRANSCRIPTION,((z,R.TEMPLATE),(p,R.STRUCTURAL),(cat,R.CATALYST)),(x,))
-    f=g.input('pcr_f','PublishedTable1forwardPCRprimer',K.OLIGO,state=Scene());f.state.strand('f',[Segment('sourcePCR',P5+TRUSEQ_SMALL_RNA_RA5[:-5])]);r=g.input('pcr_r','PublishedTable1reversePCRprimerexampleCGTGAT',K.OLIGO,state=reverse_pcr_primer());cat=g.input('phusion','SourcePhusion',K.CATALYST);y=g.product('pcr_product','Source12cycleDNAcopiesplusoriginalDNA/RNAandadapter/remnantcompanions',K.MOLECULAR)
-    g.react('pcr','SourcePhusion12cyclePCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('geometry','[Table1oligosknown;wholeorientedlibrarygeometryunassembled]'),reason='Sourcebranchlabelsdonotjustifyinventingprimerlandingorasilentlyrepairedlibrary.'))
+    adapter = BlockedAdapter(direction)
+    rna = Segment('RNA fragment', '[RNA fragment]', placeholder=True)
+    geometry, joined = three_prime_join(rna, adapter)
+    a = g.input('three_adapter', f'Published Table 1 {direction} 3′ adapter',
+                K.ADAPTER, state=adapter.scene(), chemical_state=adapter)
+    cat = g.input('rnl2', 'Source truncated T4 RNA ligase II', K.CATALYST)
+    y = g.product('three_ligated', '3′-adapter reaction mixture', K.MOLECULAR,
+                  state=joined, inferred=True)
+    g.react('three_ligate', 'Ligate preadenylated 3′ adapter', S.LIGATION,
+            ((x, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (y,),
+            geometry=geometry)
+    five_adapter = Segment('sourceRNA', rna_adapter(direction))
+    geometry, joined = five_prime_join(joined, five_adapter)
+    adapter_state = Scene()
+    adapter_state.strand('five', [five_adapter])
+    a = g.input('five_adapter', f'Published Table 1 {direction} 5′ RNA adapter',
+                K.ADAPTER, state=adapter_state)
+    cat = g.input('rnl1', 'Source T4 RNA ligase I', K.CATALYST)
+    z = g.product('five_ligated', '5′-adapter reaction mixture', K.MOLECULAR,
+                  state=joined, inferred=True)
+    g.react('five_ligate', 'Ligate 5′ adapter to the 3′-adapted RNA', S.LIGATION,
+            ((y, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (z,),
+            geometry=geometry)
+    p = g.input('rt_primer', f'Published Table 1 {direction} RT primer',
+                K.OLIGO, state=Scene())
+    p.state.strand('primer', [Segment('sourceRT', rt_primer(direction))])
+    cat = g.input('ssiii', 'Source SuperScript III', K.CATALYST)
+    first_strand = scene('selected first-strand cDNA', '[cDNA extent and ends unassigned]')
+    x = g.product('rt_product', 'RT mixture containing cDNA and carried RNA and reagents',
+                  K.MOLECULAR, state=first_strand)
+    g.react('rt', 'Reverse-transcribe the adapted RNA', S.REVERSE_TRANSCRIPTION,
+            ((z, R.TEMPLATE), (p, R.STRUCTURAL), (cat, R.CATALYST)), (x,))
+    f = g.input('pcr_f', 'Published Table 1 forward PCR primer', K.OLIGO, state=Scene())
+    f.state.strand('f', [Segment('sourcePCR', P5 + TRUSEQ_SMALL_RNA_RA5[:-5])])
+    r = g.input('pcr_r', 'Published Table 1 reverse PCR primer with example index',
+                K.OLIGO, state=reverse_pcr_primer())
+    cat = g.input('phusion', 'Source Phusion', K.CATALYST)
+    y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
+                  K.MOLECULAR)
+    geometry = PCRGeometry.unavailable(
+        first_strand,
+        reason='The printed reverse RT primer complements the forward 3′ adapter including '
+               'its terminal ddC base. The branch assignments of the actual RT products and '
+               'their downstream PCR primer sites remain unresolved.',
+    )
+    g.react('pcr', 'Amplify cDNA with Phusion', S.PCR,
+            ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
+            (y,), geometry=geometry)
     lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
     g.add_source_item(SourceItem('pending','Finalmainapplicability/wholeTable1orientation/linkedhistoricalsources','AssociatedmainandpublishedSIreadseparately;noassumedfullversionequivalence. AdjacentCLIP/RNAseqrecipesnotimported.'));return g

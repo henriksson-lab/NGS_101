@@ -51,6 +51,28 @@ class BiotinBridge:
         sc=Scene();sc.strand('s2_f',[Segment('f_core',self.sequence[:-1]),Segment('f_t',self.sequence[-1])],mod5='P',label='S2-F; internalbiotin-dT10 retained as nucleotide')
         sc.anneal('s2_r',[Segment('r_core',self.partner()[:-1]),Segment('r_t',self.partner()[-1])],to='s2_f',pair=('r_core','f_core'),mod5='P');return sc
 
+def s2_end_geometry(bridge):
+    """Check the two terminal registers without assigning a genomic fragment."""
+    sc = bridge.scene()
+    for arm in ('f', 'r'):
+        bridge_strand = 's2_' + arm
+        bridge_tip = arm + '_t'
+        fragment = arm + ' genomic end'
+        tail = arm + ' dA tail'
+        sc.anneal(fragment, [Segment(arm + ' genomic flank', '[genomic DNA]', placeholder=True),
+                             Segment(tail, 'A', inferred=True)],
+                  to=bridge_strand, pair=(tail, bridge_tip), mod3='OH',
+                  label='INFERRED representative dA-tailed genomic end')
+        sc.ligation_end(bridge_strand, bridge_tip, kind='cohesive',
+                        polarity='3-prime', owner='adapter')
+        sc.ligation_end(fragment, tail, kind='cohesive',
+                        polarity='3-prime', owner='substrate')
+    return AdapterLigationGeometry.known(
+        'cohesive', sc, statement='Published S2 duplex has opposing 3′ dT tips. '
+        'Both local registers are checked against representative dA-tailed genomic ends. '
+        'Contact partner identity and occupancy remain unassigned.')
+
+
 def oligo_state(name):
     seq={'y_f':INDEX1_PRIMER,'y_r':'T'+TRUSEQ_READ1,'universal':P5+TRUSEQ_READ1[4:20],'ntr_f':P5[:20],'ntr_r':P7[:20]}
     sc=Scene()
@@ -71,7 +93,7 @@ def protocol_graph():
     x=op(g,'haeiii',x,'SourceHaeIII100U37C2–16h',S.DIGESTION,reagent='SourceHaeIII/buffer',catalyst=True,product='Source blunt genomic fragments plus uncut/crosslinked DNA and enzyme retained')
     x=op(g,'a_tail',x,'SourcedATP/Klenowexo−37C40min',S.TAILING,reagent='SourcedATP/Klenowexo−',catalyst=True,product='Selected3A-tailed genomic ends plus unprocessed blunt DNA and companions')
     bridge=BiotinBridge();linker=g.input('s2_bridge','SourceS2 duplex;both5P/internalbiotin-dT;19ntperbackbone/18pairedcore/terminal3T;notbarcode',K.ADAPTER,state=bridge.scene(),chemical_state=bridge);cat=g.input('s2_ligase','SourceT4DNA ligase',K.CATALYST);y=g.product('ligated','Selectedgenomic–S2–genomic contact molecules plus one-sided/freeS2,uncut/otherDNA and ligase; completejunctionunassembled',K.MOLECULAR)
-    g.react('s2_ligate','SourcecontinuousS2/T4ligation16C4h;kinetictwo-joins not twoinventedreactions',S.LIGATION,((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    g.react('s2_ligate','SourcecontinuousS2/T4ligation16C4h;kinetictwo-joins not twoinventedreactions',S.LIGATION,((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=s2_end_geometry(bridge))
     x=cleanup(g,'postligation_pellet',y,'Source3500g5min4C pellet retained/remove supernatant')
     x=op(g,'exo',x,'Sourcelambdaexonuclease/ExoI37C1h',S.DIGESTION,reagent='Sourcelambdaexonuclease/ExoI',catalyst=True,product='ContactDNA plus unprocessedDNA and free-linker digestion debris; no debris disappears before extraction')
     x=op(g,'proteinase',x,'SourcePK/SDS55Catleast2h;NaCl68C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK/SDS/NaCl',catalyst=True,product='DNA and proteolytic fragments/crosslink remnants until physical extraction')

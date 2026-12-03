@@ -38,4 +38,7 @@ Protocol now owns its conditional TruSeq v2 endpoint instead of inheriting a six
 
 Source scope: Published article PMC3651036 Methods lines128–139 (proximal ligation, extraction/HaeIII, streptavidin/distal/I-SceI, P1/P3 PCR/XhoI and TruSeq v2 library preparation); published supplementary PDF MOESM325 Table1 lines594–626 and Table5 lines1126–1174.
 
-Deferred: TruSeq DNA Sample Preparation Kit v2 original, exact supplied adapter/primer geometry and selected index remain deferred; I-SceI-cut remnants and complete P1/P3 amplicon geometry remain unmodelled; Acquired cycle counts and other source single-end/paired-end run variants remain unassigned. This bounded check establishes neither complete chemistry validation nor an accepted missing-information claim.
+Deferred: TruSeq DNA Sample Preparation Kit v2 original, exact supplied adapter/primer geometry and selected index remain deferred; I-SceI single-stranded cut ends and native genomic sequence remain open; Acquired cycle counts and other source single-end/paired-end run variants remain unassigned. This bounded check establishes neither complete chemistry validation nor an accepted missing-information claim.
+
+
+🟡 The displayed PCR template uses only the paired regions retained after I-SceI cuts L1 and L3. The full P1 and P3 sequences in Supplementary Table 5 match opposite strands and face into the insert. The graph follows the representative amplicon through gel extraction, XhoI digestion and a second gel extraction before TruSeq preparation. The single-stranded cut ends and exact genomic insert remain outside the PCR view. [NEB I-SceI cleavage definition](https://www.neb.com/en-us/products/r0694-i-scei)

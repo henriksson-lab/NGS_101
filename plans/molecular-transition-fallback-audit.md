@@ -1,6 +1,6 @@
 # Molecular transition fallback audit
 
-Status: 100 distinct protocols have a recorded pass, with one sci-CAR-seq
+Status: 120 distinct protocols have a recorded pass, with one sci-CAR-seq
 recheck. The original first 40 entries all have recorded dispositions.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
@@ -269,6 +269,44 @@ making these views automatic to avoid duplicating them. Treat rendering
 and support for multiple template references in one physical PCR as
 separate changes. Require source-supported first-copy substrates before
 replacing the scCARE-seq preamplification fallback.
+
+The [thirteenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-thirteenth-pass.tsv)
+prioritizes cases where the source establishes an adapter join or paired
+core while downstream priming remains ambiguous. The 2OMe-seq and 3′READS
+fallbacks now show their actual precursor views. 2b-RAD checks the
+ordinary adapter cores and keeps the inverted nucleotide as a separate
+chemical claim. Cappable-seq distinguishes the structural cap donor from
+the catalyst and follows the decapped RNA through the reaction stop.
+
+The [fourteenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-fourteenth-pass.tsv)
+checks the boundary between the vendor stock and the physical transfer.
+CABaGe carries the intact adapter mix into ligation and separates loading
+from molecular conversion. For ac4C-seq, the manuscript supports the
+second ligation and a PCR precursor at regional scope. The chemical
+workup remains a separate source question. CC-seq puts the universal and
+indexed primer roles on the allocated production fraction. CAGEscan ties the
+checked first copy and later paired sites to the product that reaches its
+final PCR fallback. BID-seq carries all three identifiers into the two
+allocated PCR references and shows the representative RNA5 join.
+
+
+CATS checks both first copies and the inward sites in one PCR, retaining
+the conflicting labels in its source notes. The [fifteenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-fifteenth-pass.tsv)
+starts with 6mACE-seq, where bead elution, proteinase K treatment and
+ethanol recovery are separate material handoffs. The original CEL-seq now
+shows the RA3 junction and the quench and dilution before RT. The same
+batch tracks the bisDRIP-seq aqueous fractions through pooling and the
+BOLORAMIS RCA backbone through anchoring. CLAPS-seq checks the local
+extension footprint, while the 5hmC SMRTbell model uses its directly
+cited genomic construction route to stage the cohesive end geometry.
+
+The [sixteenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-sixteenth-pass.tsv)
+distinguishes an adapter end with a printed basis from a representative
+compatibility model. BL-Hi-C checks both S2 ends on one bridge duplex
+using the published oligos. BotSeqS marks both terminal bases of its
+checked A:T precursor as inferred. BLISS carries the RA3/RTP complement
+through copying into the PCR input. BLESS derives the retained duplex
+regions after release and checks both P1/P3 sites before purification.
 
 ## Review and disposition
 

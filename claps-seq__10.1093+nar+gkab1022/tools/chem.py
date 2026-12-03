@@ -6,6 +6,7 @@ from chemdraw import Scene,Segment,revcomp
 from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 TITLE='CLAPS-seq selected genomic OG preparation'
 AUTHORITY='PublishedPMC8643665main77–129 and published SI TableS1 originalPDFp2/lines33–88; two originals. Independent local chemistry, no PADD/source-family constructor inheritance.'
 AD1T=NEBNEXT_ARM_READ2+'A'
@@ -29,24 +30,53 @@ def ad2_end():
     s.ligation_end('top','ad2_stem',kind='splinted',polarity='5-prime',owner='adapter',text='SourceAD2top5P/duplex stem; N5pool splint member unassigned')
     s.ligation_end('substrate','extension_end5',kind='splinted',polarity='3-prime',owner='substrate',text='Nascent extension3OH; selected matched terminal bases conditional, whole product unassembled');return s
 
+def ad1_product(*, primer_bound=False):
+    """Check the selected AD1T junction and full extension-primer footprint."""
+    s = Scene()
+    s.strand('Ad1-tagged template', [
+        Segment('fragment', '[source fragment]', placeholder=True),
+        Segment('dA', 'A', inferred=True),
+        Segment('AD1T', AD1T, inferred=True),
+    ], label='INFERRED selected Ad1-tagged template', mod3='SpC3')
+    s.junction('Ad1-tagged template', 'dA', 'AD1T')
+    if primer_bound:
+        s.anneal('Extension Primer', [
+            Segment('5′ T and landing body', EXTENSION[:-1], inferred=True),
+            Segment('3′ terminal T', EXTENSION[-1], inferred=True),
+        ], to='Ad1-tagged template', pair=('3′ terminal T', 'dA'))
+    return s
+
+
+def ad2_product():
+    """Represent the selected adapter-linked extension strand at the PCR boundary."""
+    s = Scene()
+    s.strand('Ad2-tagged extension strand', [
+        Segment('Extension Primer', EXTENSION, inferred=True),
+        Segment('Copied fragment', '[variable copied DNA]', placeholder=True),
+        Segment('Selected target end', 'N' * 5, placeholder=True, inferred=True),
+        Segment('AD2T', AD2T, inferred=True),
+    ], label='INFERRED Ad2-tagged DNA extension product', mod3='SpC3')
+    s.junction('Ad2-tagged extension strand', 'Selected target end', 'AD2T')
+    return s
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('dna','Source8–10ug extractedHeLa genomicDNA; chosen endogenous or treated cohort unassigned; extraction/ELISA outside boundary',K.MOLECULAR,primary=True)
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
-    def op(k,label,kind,ins=(),geometry=None,product='Source mixture with residual/unconverted substrates and copresent reagents until workup'):
+    def op(k,label,kind,ins=(),geometry=None,product='Source mixture with residual/unconverted substrates and copresent reagents until workup', *, state=None):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR);kw={}
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state);kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.MAGIC:kw['reason']='Source preparation positive; complete historical stock composition/whole product geometry unassembled, not publication absence.'
         outputs=(y,)
         if kind==S.AFFINITY_CAPTURE:
             r=g.product(k+'_unretained','Unretained physical affinity-capture fraction; recovery/fate unassigned',K.MOLECULAR);outputs=(y,r)
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ins),outputs,**kw);x=y
         if kind==S.AFFINITY_CAPTURE:g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Only bead-bound fraction follows source washes.'))
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Source physically retained fraction; recovery/carryover unassigned',K.MOLECULAR);w=g.product(k+'_waste','Source separated workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physicalworkup,notperfectspecificity.');x=y
+        y=g.product(k+'_kept','Source physically retained fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Source separated workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physicalworkup,notperfectspecificity.');x=y
     # Source prepares full50ul annealed stocks; selected reaction doses/remainders explicit.
     prepared={}
     for n,scene,dose in [(1,ad1(),'100pmol perug selectedDNA'),(2,ad2(),'40pmol')]:
@@ -62,13 +92,14 @@ def protocol_graph():
     op('shear','SourceQ800sonicatoraveraging600bp AFTERchemicalbiotinylation',S.FRAGMENTATION,(cond('sonicator','SourceQ800shearing'),))
     used=g.product('dna_used','Source up to5ug purified-fragment input selected for endprep; intervening purification workup/fractions unassembled',K.MOLECULAR);rest=g.product('dna_remainder','UntransferredlabelledDNAstock; mass/fateunassigned',K.MOLECULAR);g.react('dna_split','Sourceup to5ugaliquotafter8–10uglabeling',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Stockremainder.'));x=used
     op('endprep','SourceNEBE6040endrepair/dA-tailing; completeinternalreagentstocksunassembled',S.END_REPAIR,(inp('endprep_mix','SourcehistoricalNEBNextendprep enzyme preparation'),),product='SourcedA-tailedfragments plusincompleteclasses; wholeendprep/productgeometryunassembled')
-    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',ad1_end(),statement='SourceAd1terminalT/dA-fragment local pair andtop5P available; whole sealed duplexproduct unassembled.'))
+    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',ad1_end(),statement='SourceAd1terminalT/dA-fragment local pair andtop5P available; whole sealed duplexproduct unassembled.'), state=ad1_product())
     clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE')
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))
     clean('capture_wash','Source2xB&W/2xbufferII/2xbufferIII/TE/.1xTE,resuspend6ul.1xTE;retainbeads')
     primer_scene=Scene();primer_scene.strand('primer',[Segment('source_whole',EXTENSION)])
     p=g.input('extension_primer','Source30pmol '+EXTENSION,K.OLIGO,state=primer_scene,chemical_state={'source_ordering':EXTENSION})
-    op('primer_anneal','SourceattachExtensionPrimertobead-boundbiotinylatedDNA',S.HYBRIDIZATION,((p,R.STRUCTURAL),))
+    op('primer_anneal','Anneal Extension Primer to bead-bound biotinylated DNA',
+       S.HYBRIDIZATION,((p,R.STRUCTURAL),),state=ad1_product(primer_bound=True))
     t=g.product('extension_template','Same-tubebeadboundDNA component',K.MOLECULAR);p=g.product('retained_extension_primer','Same-tube previously added ExtensionPrimer',K.OLIGO);g.react('extension_components','Same-tube components,no newstock orphysicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
     extension_stock=g.input('extension_reaction_stock','Source prepared KAPAHiFi extension reaction reagents; nucleotide formulation and original supply mode unassembled, no separate fresh dose inferred',K.MOLECULAR);extension_cat=g.product('extension_catalyst','Catalyst component of same source extension preparation',K.CATALYST);extension_nt=g.product('extension_nucleotides','Molecular nucleotide substrate component of same source extension preparation; amounts/convention unassigned',K.MOLECULAR);g.react('extension_reagent_components','Represent source extension preparation components, not separate invented additions',S.GENERIC,((extension_stock,R.TEMPLATE),),(extension_cat,extension_nt),changes_molecule=False)
     op('extend','SourceKAPAHiFi98C21s68C2min; complete nucleotide/buffer formulation unassembled',S.EXTENSION,((p,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL)),product='Sourcebeadboundtemplate/extensioncomplements,stalled/readthrough/unextendedclasses; no idealstop/yieldassumption')
@@ -78,10 +109,25 @@ def protocol_graph():
     comp=g.product('complement_release','Sourcecollectedreleasedcomplementaryextensionstrands; carryoverunassigned',K.MOLECULAR);bound=g.product('bound_biotin_dna','Biotinylatedtemplate/beadresidualfraction; laterfateunassigned',K.MOLECULAR);g.react('release_split','Sourcefresh.1MNaOH/.1percentCA630RT2min,collect complementary strands ratherthanbiotinylatedOGtemplate',S.STRAND_SEPARATION,((x,R.TEMPLATE),cond('naoh_buffer','SourceNaOHelutionbuffer')),(comp,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Unreleased template/resin not sequenced by assertion.'));x=comp
     op('neutralize','Source.5Maceticacidneutralization',S.QUENCHING,(cond('acetate','Sourceaceticacid'),))
     clean('release_ethanol','Sourceethanolprecipitationandrecovery')
-    op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known('splinted',ad2_end(),statement='SourceAD2fullfixedduplex/N5splintfamily; selected complementary member/targetbases conditional andwhole sealedproductunassembled.'))
-    clean('ad2_clean','Source0.8xFragSelectbeadpurification')
-    qc=g.product('ligation_qc','Source2percentligatedDNAforlibraryqualitycheck',K.MOLECULAR);prod=g.product('production','Source98percentligatedDNAforproductionPCR',K.MOLECULAR);g.react('qc_split','Source2percentQC/restproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'SourceQCnotreturned; noanalyticalcyclecountimported.'));x=prod
-    op('pcr','SourceNEBMultiplexE7335LorE7600S/UltraIIQ5M0544; completePCRrecipe/cyclesunassembled',S.MAGIC,(inp('pcr_preparation','SourcehistoricalQ5/MultiplexprimerPCRpreparation; exact stockcomponents/oligosunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceamplifiedproductionlibrary; wholeindexedproducts/readmasksunassembled')
+    op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known('splinted',ad2_end(),statement='SourceAD2fullfixedduplex/N5splintfamily; selected complementary member/targetbases conditional andwhole sealedproductunassembled.'), state=ad2_product())
+    clean('ad2_clean','Source0.8xFragSelectbeadpurification',state=x.state)
+    qc=g.product('ligation_qc','Source2percentligatedDNAforlibraryqualitycheck',K.MOLECULAR);prod=g.product('production','Source98percentligatedDNAforproductionPCR',K.MOLECULAR,state=x.state);g.react('qc_split','Source2percentQC/restproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'SourceQCnotreturned; noanalyticalcyclecountimported.'));x=prod
+    op(
+        'pcr', 'Amplify the ligated production fraction with NEBNext multiplex oligos',
+        S.PCR, (
+            inp('pcr_forward', 'Forward primer from the source multiplex oligo kit',
+                K.OLIGO, R.STRUCTURAL),
+            inp('pcr_reverse', 'Reverse primer from the source multiplex oligo kit',
+                K.OLIGO, R.STRUCTURAL),
+            inp('pcr_polymerase', 'Source NEBNext Ultra II Q5 polymerase, M0544S'),
+        ),
+        PCRGeometry.unavailable(
+            prod.state,
+            reason='The Methods name E7335L or E7600S. The loaded members, their exact '
+                   'landings, and the complete library configuration remain unassigned.',
+        ),
+        product='Amplified production library; whole indexed products and read masks unassembled',
+    )
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)
     lib=g.product('library','Source actual pool of qualified sequencing-library aliquots',K.LIBRARY);g.react('pool','Source actual qualified library pooling; no equimolar or volume claim',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(lib,));g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXorNovaSeq pairedreads/main129; runlengths/wholePCRprimers/readlandingunassembled. N5purpose unassigned; computationaldedup/guaninecoordinatefiltersnotphysicalpurification.'))
