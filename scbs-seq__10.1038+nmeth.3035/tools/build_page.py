@@ -124,8 +124,13 @@ clipped before non-directional bisulfite alignment; the index read identifies th
 
 def main() -> None:
     graph = S.protocol_graph()
+    first_copy, second_copy = S.initial_pcr_copies()
     html = "\n".join([head("scBS-seq library chemistry"), preamble(), oligos(),
                       "<h2>Reaction workflow</h2>", protocol_graph_panels(graph, cls="long"),
+                      panel(first_copy.rows(),
+                            caption="PE1.0 binds the copied oligo1 handle."),
+                      panel(second_copy.rows(),
+                            caption="The example iPCRTag binds the copied oligo2 handle."),
                       "<h2>Molecular details</h2>", step_bisulfite(), step_oligo1(),
                       step_oligo2(), final_library(), sequencing()])
     html = html.replace('<div class="wrap">',

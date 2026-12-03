@@ -64,6 +64,26 @@ class ProtectionEvent:
 def five_prime_adapter():
     return Construct([Segment('RA5 RNA body',il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')),Segment('constrained eight-base UMI','NNNNNNNB',placeholder=True,feature=feature('m6ace_umi','umi','degenerate'))])
 
+def adapter5_scene():
+    parts = list(five_prime_adapter())
+    scene = Scene()
+    scene.strand('adapter', parts, label='Source RNA5 adapter; selected reactive 3′ OH',
+                 mod3='OH (reactive class)')
+    scene.ligation_end('adapter', parts[-1].name, kind='single-strand',
+                       polarity='3-prime', owner='adapter',
+                       text='Reactive adapter 3′ end joins an eligible RNA 5′ phosphate')
+    return scene
+
+
+def ligated_rna5_scene():
+    parts = list(source_template_reference())
+    scene = Scene()
+    scene.strand('rna', parts, label='INFERRED — selected RNA5-ligated reference',
+                 mod3='ddC: no 3′OH')
+    scene.junction('rna', parts[1].name, parts[2].name, 'Sealed RNA5-to-RNA junction')
+    return scene
+
+
 def primer_scene():
     a=Adapter();sc=Scene();sc.strand('adapter',[Segment('adapter including terminal ddC',a.template)],mod5='rApp',mod3='ddC: no 3′OH')
     sc.anneal('primer',[Segment('RT primer',a.rt_primer())],to='adapter',pair=('RT primer','adapter including terminal ddC'))
@@ -82,6 +102,8 @@ def protected_reference(*,digested=False,washed=False,five=False,antibody=False)
                   role('downstream RNA',inferred=True),*list(Adapter().construct())])
     sc=Scene();sc.strand('rna',parts,mod5='' if five else 'P (selected bulk class)',mod3='ddC: no3′OH',
                         label='INFERRED — protected bulk-RNA reference')
+    if five:
+        sc.junction('rna', parts[1].name, parts[2].name, 'Sealed RNA5-to-RNA junction')
     if antibody:sc.mark('rna','protected methylated A','Antibody-protected residue retained')
     if digested and not washed:
         sc.strand('soluble',[role('upstream RNA degradation products',inferred=True)],label='Copresent until physical washes')
@@ -143,7 +165,7 @@ def walkthrough():
         'Wash enriched beads again with buffers1/2/3,TE andTris. Both savedinput and enriched branches then receiveProteinaseK1mg/ml/SDS elution50°C1.5h shaking and ethanol precipitation. The selected enriched start is shown; savedinput retains its undigested RNA-start distribution. Complete removal of crosslinked peptide remnants or all background molecules is not assumed.')
     add('8 · Ligate source RNA5 adapter containing N7B UMI',protected_reference(digested=True,washed=True,five=True),
         'INFERRED — source adapter-bearing retained RNA class',
-        '5pmol RNA5 adapter,10U T4RNA ligase,12.5%PEG8000 and2U/µlRNasinPlus,16°C16h; Oligo-column recovery. The adapter provides a constrained eight-base UMI NNNNNNNB, B=C/G/U inRNA/source C/G/T alphabet in read data; it is not unrestrictedN8. No extra free-adapter terminal phosphate is inferred from its name. Full occupied junctions and spike-end eligibility remain unassembled.')
+        '5pmol RNA5 adapter,10U T4RNA ligase,12.5%PEG8000 and2U/µlRNasinPlus,16°C16h; Oligo-column recovery. The adapter provides a constrained eight-base UMI NNNNNNNB, B=C/G/U inRNA/source C/G/T alphabet in read data; it is not unrestrictedN8. No extra free-adapter terminal phosphate is inferred from its name. The marked junction represents the selected product; full occupied molecules and spike-end eligibility remain unassembled.')
     add('9 · Anneal the full RT primer, including its terminal-ddC match',whole_rt_binding(),
         'INFERRED — exact source adapter/primer relation on a conditional core',
         '5pmol source RT primer,72°C2min/ice2min. Its firstG pairs to the adapter terminalddC template nucleotide. The same primer binds the source DNA body through the rest of its length; a short primer that omits the extra ddC position is not substituted. These base-pair relations do not establish a whole occupied biological transcript.')
@@ -162,8 +184,8 @@ class Preparation:
         m=self.g.input(self.key(k),label,kind);return(m,R.SELECTION if kind is K.SELECTION else R.STRUCTURAL)
     def cat(self,k,label):return(self.g.input(self.key(k),label,K.CATALYST),R.CATALYST)
     def cond(self,k,label):return(self.g.input(self.key(k),label,K.CONDITION),R.CONDITION)
-    def op(self,k,label,kind,extra=(),chemical_state=None,geometry=None):
-        out=self.g.product(self.key(k)+'_product','Actual '+label+' material; full occupied molecules/recovery/carryover unassembled',K.MOLECULAR,chemical_state=chemical_state)
+    def op(self,k,label,kind,extra=(),chemical_state=None,geometry=None,state=None):
+        out=self.g.product(self.key(k)+'_product','Actual '+label+' material; full occupied molecules/recovery/carryover unassembled',K.MOLECULAR,chemical_state=chemical_state,state=state)
         kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind is S.GENERIC:kw['changes_molecule']=False
@@ -223,7 +245,11 @@ def protocol_graph():
         c.op('proteinase','Actual PK/SDS elution50°C1.5hshaking',S.DEPROTEINIZATION,(c.cat('pk','Actual 1 mg/ml ProteinaseK'),c.material('elution_sds','Actual 1% SDS molecularcontribution'),c.cond('elution_buffer','Actual200mMNaCl/25mMTris8/2mMEDTA')),chemical_state={'RNA':'SourceinputorenrichedRNAwithpossiblecrosslink/peptideremnants; perfectdeproteinationnotasserted'})
         c.clean('ethanol','Actual RNA ethanol precipitation',(c.material('ethanol_reagent','Actual source ethanolprecipitationmaterials'),))
         five=g.input(prefix+'adapter5','Actual 5 pmol sourceRNA5adapterN7B',K.OLIGO,state=five_prime_adapter(),chemical_state={'polymer':'SourceRNAadapter','meaning':'ConstrainedeightntUMI NNNNNNNB, notN8','freeends':'Noextraadapterterminalmodificationsassigned'})
-        c.op('ligate5','INFERRED — partialendview; sourceRNA5ligation16°C16h',S.LIGATION,((five,R.STRUCTURAL),c.cat('rnl1','Actual 10 U T4RNA ligase'),c.material('lig5_peg','Actual 12.5% PEG8000'),c.material('lig5_inhibitor','Actual 2 U/µl RNasin Plus')),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'SourceactualRNA5adapterligation; whole occupied RNA/freeadapterend/junctiongeometryunassembled. Source5Pbulkclassandspike unknown 5′ end retained.'))
+        c.op('ligate5','INFERRED — partialendview; sourceRNA5ligation16°C16h',S.LIGATION,((five,R.STRUCTURAL),c.cat('rnl1','Actual 10 U T4RNA ligase'),c.material('lig5_peg','Actual 12.5% PEG8000'),c.material('lig5_inhibitor','Actual 2 U/µl RNasin Plus')),geometry=AdapterLigationGeometry.known(
+                 'single-strand', adapter5_scene(),
+                 statement='Source RNA5 sequence; capped and spike end eligibility remain unassigned. '
+                           'The 3′ OH and RNA 5′ phosphate depict the selected reactive class.'),
+             state=ligated_rna5_scene())
         c.clean('lig5_cleanup','ActualOligoCleanConcentratorrecovery',(c.material('lig5_column','Actual source RNAcleanupmaterials',K.SELECTION),))
         primer=g.input(prefix+'rt_primer','Actual 5 pmol sourceRTprimer; anneal72°C2min/ice2min',K.OLIGO,state=Construct([Segment('computedsourceRTprimer',Adapter().rt_primer())]))
         rt_supply=g.input(prefix+'rt_supplies','Actual RT aggregate supplies; nucleotide/buffer amounts and stock packaging unassigned',K.MOLECULAR)

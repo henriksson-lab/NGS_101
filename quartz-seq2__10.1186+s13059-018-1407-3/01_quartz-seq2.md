@@ -73,3 +73,12 @@ Inspected: Original PMC5845169 JATS60,72,236–240,256–268, stored in Quartz-s
 Added 11-cycle suppression PCR. Source confirms selected v3.2 read mask23/6/63; v3.1 is a different mask. Public notice qualifies RNase H activity order in the tailing mixture.
 
 Deferred: Original primer tables and supplements; combined RNase H/TdT graph activity; dedicated source bundle absent, original read from existing external Quartz-seq collection. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Selective library PCR
+
+The Supplementary Table S4 oligos support a first P5-gMac copy from
+the internal gM–AC site of the selected opposite strand. The copy
+retains the well barcode, UMI and ligated rYshapeP7LT06-derived arm.
+It matches the representative library sequence and supplies a checked
+binding site for TPC2. Other sheared product classes and the extent of
+fill-in outside this selected branch remain unresolved.

@@ -253,3 +253,13 @@ Inspected: Original PMC4117646 JATS66,72,76,100–106.
 Exonuclease I is now digestion, with unresolved digested-primer fate before separate AMPure cleanup. Added 12–13-cycle single-cell PCR label and public distinction between main paired100 and deeper150-base runs. Original oligo1/oligo2/PE1 agree with model.
 
 Deferred: Original supplements, cited Quail primer table and historical vendor documents not re-read; exact index acquisition and full intermediates. This is a capped check, not a full source audit or confirmation of missing information.
+
+## Initial library PCR
+
+The Online Methods give the two random-priming handles and the PE1.0
+primer. Quail et al. Supplementary Table 1 gives the example iPCRTag
+member. When the oligo2 extension reaches the oligo1 handle, PE1.0 can
+bind its copy. The resulting strand then provides the copied oligo2
+handle for the example iPCRTag primer. The views show those two
+successive landings on a representative product. Neither N9 is
+assigned a UMI function, and the study-specific index remains open.

@@ -7,11 +7,11 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM1_ESM.pdf.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM1_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "inspection_scope": "Published MOESM1 Supplementary Table 1, items 28–36. Verified 5′ RNA adapter and inspected candidate adenylated-adapter bodies and PCR primer list."
     },
     {
       "id": "source_2",
@@ -231,6 +231,21 @@
       ],
       "oligo_scraper": "Mandatory existing bundle scan: /tmp/unlinked25-proximityclip-scraper.log; no exact new oligo ordering adopted.",
       "verification": "14 direct chem.py checks pass; both private endpoint renders/pairing pass; combined chemistry81 unresolved,0 contradictory; external source guard0 exact/0 failed/4 unknown input states. Required source items unchanged."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Human RNA footprint library from published original supplements.",
+      "locations": "Published MOESM1 Supplementary Table 1 items 28–36 and MOESM3 steps 85 and 92–94.",
+      "findings": "Table 1 identifies the 5′ RNA adapter in source Rnl1 reaction. It lists 3′ adapter bodies and candidate index primers; experimental assignment remains open. Publisher VOR landing was inaccessible through web.",
+      "deferred": [
+        "Published defining Methods, relevant library predecessor and historical NEBNext kit",
+        "Sample-specific 3′ adapter, exact termini, production index and run layout. No public reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scan, exact 5′ RNA adapter verified in publisher Table 1.",
+      "verification": "Protocol test, private build, sequence and pairing checks, notes build, source audit and diff check."
     }
   ]
 }

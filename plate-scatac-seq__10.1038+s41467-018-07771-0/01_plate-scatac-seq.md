@@ -283,3 +283,11 @@ Inspected: Published PMC6297232 JATS115–117,139–141.
 Added37°C/30min tagmentation and18-total-cycle study PCR labels. Candidate insertion products and solubilized protein/debris no longer treated as demonstrated physical discarded fractions.
 
 Deferred: Original SupplementaryMethods, indexed primer identities, precise single-well release/recovery and read acquisition; no C1-specific PCR settings transferred. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Index PCR on the gap-filled fragment
+
+The Supplementary Methods print S502 and N701. Their 3′ S5 and S7
+regions face inward on a representative unlike-end fragment after the
+reported gap-fill step. The PCR view now uses this precursor and
+shows P5, P7 and the indexes as primer-borne extensions. The genomic
+sequence and recovery of other end classes remain unassigned.

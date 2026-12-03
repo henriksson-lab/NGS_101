@@ -63,6 +63,21 @@
       },
       "oligo_scraper": "Mandatoryscraper1/2/8hits respectively; relevantpointersverifiedonlyinselectedoriginals; imageTableS1PADSEinspected.",
       "verification": "46focusedchecks(SMAdd13/ssGap12/PADSE21)PASS;sourceguard8exact0fail0exempt0unassembledinputs/3graphs. Chemistry0established0conditional127unresolved0contradictory. Same-selected-originalindependentcriticalreviewsclosedfor3, nofullchemistry/absenceaudit/publicpromotion."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Human fixed-cell HER2 reporter library preparation, defining article and published SI.",
+      "locations": "PMC12012555 Materials and Methods/Data Availability; published SI lines 124\u2013131 and fixed-cell sequencing section; Table S1 primer rows.",
+      "findings": "Fixed-cell PCR delegates to the source RPcel/FP142s workflow and 5 ng Sangon submission. Added a private sequence-bearing workflow. No applicable library product or manual identifier assigned in the cited method.",
+      "deferred": [
+        "Identify Sangon workflow and check run/sample identities and processing for cited PRJNA1185922 and PRJNA1221128 before any read analysis.",
+        "Whole reporter and PCR geometry, historical provider library details and acquired read layout remain open."
+      ],
+      "oligo_scraper": "Cached source bundle scanned; applicable FP142s/RPcel SI Table S1 entries checked.",
+      "verification": "Protocol test, private build, sequence and pairing checks, note build, source audit and diff check."
     }
   ],
   "independent_implementation_recheck": {

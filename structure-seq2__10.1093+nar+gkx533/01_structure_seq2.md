@@ -59,3 +59,12 @@ Removed the acquired six-cycle index default. The drawn six-base barcode remains
 The PCR endpoint retains the RT-primer random hexamer as an explicit copied N6 region
 between the biological extension and the reverse-primer arm. It is not silently
 absorbed into the biological insert or treated as an acquired index read.
+
+## Initial library PCR
+
+The forward primer pairs through 22 bases of the ligated donor arm and
+loop. Its extension copies the RT handle, providing the 21-base
+annealing site for the indexed reverse primer. The views show successive
+copying on a representative native cDNA, keeping the terminal C3 block
+on the original donor and the sample index in the reverse primer's 5′
+extension. Other degenerate pairing configurations remain open.

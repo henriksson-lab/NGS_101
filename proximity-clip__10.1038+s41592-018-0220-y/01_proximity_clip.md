@@ -22,3 +22,10 @@ Published protocol explicitly cites PAR-CLIP and its streamlined small-RNA cDNA 
 ## Bounded publication follow-up (2026-10-30)
 
 Bounded private correction: gamma-32P ATP and fresh cold ATP are molecular substrates, with the same retained PNK. RNA, adapter and actual ligation mixture pass through heating before fresh ligase. Source ATP-free 3′ versus ATP-containing 5′ supplies remain separate. GlycoBlue and RT dNTP contributions are explicit. Diagnostic PCR is six actual 10µl tubes (9/11/13/15/17/19 cycles), consumed analytically; preparative PCR is three actual 100µl tubes using a separately allocated cDNA contribution. Each tube has copresent primer/enzyme/nucleotide components from its actual aggregate supplies, without asserting commercial premixing. The downstream three-product workup is compound: pooling versus cleanup scheduling remains unassembled. Actual30 of70µl Pippin selection leaves a separate library remainder. Published main, original Table1 and historical kit/read geometry remain genuinely required/unreviewed; no public promotion or absence finding.
+
+
+## Footprint adapter follow-up
+
+🟢 Published Supplementary Table 1 in MOESM1 lists item 28 as the 5′ RNA adapter `GUUCAGAGUUCUACAGUCCGACGAUC`. The published protocol in MOESM3 steps 92–94 uses that adapter during ATP-dependent Rnl1 ligation. The private footprint workflow shows the source body and its 3′ ligating end.
+
+🟢 Table 1 items 30–31 list the 29.49 and 29.50 3′ adapter bodies. MOESM3 step 85 uses a sample-specific adenylated 29b adapter. The named variant, exact 3′ modification, and assignment to an individual depicted sample remain open. Table 1 also lists a 5′ amplification primer and indexed RPI candidates. Those do not establish which indexed primer or run configuration applies to the selected library. The published article and the footprint library predecessor, as well as the historical NEBNext intact-RNA kit and run sources, require follow-up. This pass did not analyze public reads.

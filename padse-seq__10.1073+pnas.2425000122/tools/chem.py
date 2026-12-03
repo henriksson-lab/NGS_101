@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
@@ -98,6 +99,24 @@ def protocol_graph():
     b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
     lib=g.product('library','SourceproviderproductionNGSlibraryaliquot; assayproteinproximitywithDNAreporters',K.LIBRARY);g.react('load','SourceNGSproviderboundary, no inventedIlluminaplatform/endgeometry',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNGSafter5ngPCRDNA→Sangon; platform/runmask/libraryadapter/index/readlandingunassigned. Barcode/molecularIDcountsnotphysicalcleanup. Fixedcell30nmbranchonly; noorigami/Sangerrecipeinheritance.'))
     g.add_source_item(SourceItem('unassembled','Knownsource5azidewholeprobes/TPN30/proteinlabelsretained; fullAbDNAbackbone/nick/SDAproducts/providerlibraryunassembled.','Localcomputedpairingsareconditionalcandidateviews, notwholechemicalvalidation orsourceabsence.'));return g
+
+PAGE_FILE = 'padse-seq.html'
+TITLE = 'PADSE-seq fixed-cell DNA reporter workflow'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_padse-seq.html">Research notes</a></p>',
+        info('Private preview of the published human fixed-cell HER2 case. '
+             'Source probes, the reporter template, and RPcel and FP142s are shown in their '
+             'preparative steps. The PCR product is transferred to Sangon for library preparation. '
+             'Its complete geometry and the outsourced adapter, index and read layout remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def unknown_scene():
     s=Scene();s.strand('unknown',[Segment('unassembled','[whole source SDA/PCR product unassembled]',placeholder=True)]);return s

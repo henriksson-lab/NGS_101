@@ -11,13 +11,18 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, oligo, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SourceItem)
+                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 
 PAGE_FILE = 'm6a-ref-seq.html'
 SOURCE = ('Zhang et al.2019, DOI10.1126/sciadv.aax0250; published Methods '
           'RNA materials and m6A-REF-seq library construction, PMC6609220 JATS139–169')
 CONTROL_RNA = 'UUGGUUUUUUUUGGACAUGUAUAUAGU'
 PCR_CYCLES = 15
+# Reference strip in the published Figure 2B, printed page 3, at 18S A1832.
+UPSTREAM_18S = 'AGUCGUA'
+DOWNSTREAM_18S = 'ACAAGGUUUCC'
+MAZF_ENDS_SOURCE = 'https://takara.co.kr/file/manual/pdf/2415A_DS.v1901Da.pdf'
+NR801_CANDIDATE = 'https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf'
 
 
 @dataclass(frozen=True)
@@ -51,12 +56,13 @@ class RNAHistory:
         if self.mazf_exposed:
             sc.strand('uncut', [Segment('retained uncut RNA', '[uncut RNA]', placeholder=True)],
                       label='uncut/protected molecules remain')
-            sc.strand('left', [Segment('upstream RNA fragment', '[upstream RNA]', placeholder=True)],
-                      label='upstream product; terminal chemistry unassembled')
-            sc.strand('right', [Segment('recognition motif', 'ACA'),
-                                Segment('downstream RNA fragment', '[downstream RNA]', placeholder=True)],
-                      label='selected downstream product; terminal chemistry unassembled')
-            sc.note('right', 'Selected ACA event begins at the first A; not an exhaustive or quantitative digest prediction.')
+            sc.strand('left', [Segment('upstream 18S reference window', UPSTREAM_18S)],
+                      label='Selected 18S upstream fragment window',
+                      mod3='' if self.end_repaired else '2′,3′ cyclic phosphate')
+            sc.strand('right', [Segment('downstream 18S reference window', DOWNSTREAM_18S)],
+                      label='Selected 18S downstream fragment window',
+                      mod5='' if self.end_repaired else 'OH')
+            sc.note('right', 'Local window at the first ACA A in published Figure 2B.')
         else:
             sc.strand('rna', [Segment('RNA population', '[RNA population]', placeholder=True)],
                       label='RNA modification states and fractions unassigned')
@@ -129,15 +135,58 @@ def protocol_graph():
         g.react(name + '_repair', 'Source T4PNK end repair', S.END_REPAIR,
                 ((purified, R.TEMPLATE), (pnk, R.CATALYST)), (repaired,))
         ready = clean(name + '_ready', repaired, history, 'Purified source RNA ready for historical VAHTS NR801 kit')
-        g.mark_terminal(Terminal(ready.id, Disposition.UNRESOLVED,
-                                f'Source uses 10ng RNA in VAHTS NR801 small-RNA kit, PCR{PCR_CYCLES}cycles,8%urea PAGE then HiSeqX10; historical kit polymers/reaction geometry and run configuration unassembled.'))
+        add_library_boundary(g, name, ready)
         reviewed.extend(name + suffix for suffix in ['_buffer', '_pretreat', '_heat', '_denature', '_mazf', '_digest', '_clean_cleanup', '_pnk', '_repair', '_ready_cleanup'])
         if exposed:
             reviewed.append(name + '_fto')
     g.declare_reviewed_scope(reviewed, SOURCE)
-    g.add_source_item(SourceItem('historical_nr801', 'Historical VAHTS NR801 kit molecular steps, oligos, PCR and run geometry',
-                                'Published library-construction Methods name the kit; its relevant historical original is not yet identified/inspected.'))
+    g.add_source_item(SourceItem(
+        'historical_nr801', 'Study-specific NR801 revision, oligo and library sequence geometry',
+        'Candidate manufacturer version 7.1 has a different documented input and standard PAGE route. '
+        'Its advertised library sequence is not assigned to the study-specific material.',
+    ))
     return g
+
+
+def add_library_boundary(graph, arm, recovered):
+    qc = graph.product(arm + '_qubit', 'RNA for Qubit RNA HS measurement', K.MOLECULAR)
+    measured = graph.product(arm + '_measured_stock', 'Quantified recovered RNA stock', K.MOLECULAR)
+    graph.react(arm + '_qubit_allocation', 'Measure fragmented RNA by Qubit',
+                S.SPLIT, ((recovered, R.TEMPLATE),), (qc, measured))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical RNA quantification'))
+
+    kit_rna = graph.product(arm + '_kit_rna', '10 ng fragmented RNA for NR801', K.MOLECULAR)
+    remainder = graph.product(arm + '_rna_remainder', 'Untransferred quantified RNA', K.MOLECULAR)
+    graph.react(arm + '_kit_allocation', 'Select 10 ng for NR801',
+                S.SPLIT, ((measured, R.TEMPLATE),), (kit_rna, remainder))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
+
+    kit = graph.input(arm + '_nr801', 'Study-specific VAHTS NR801 kit reagents', K.MOLECULAR)
+    library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY)
+    graph.react(arm + '_library_prep', f'NR801 library construction and {PCR_CYCLES} PCR cycles',
+                S.MAGIC, ((kit_rna, R.TEMPLATE), (kit, R.STRUCTURAL)), (library,),
+                reason='The study reports the kit and endpoint. The exact kit revision and oligos are unresolved.')
+
+    retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY)
+    rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
+    gel = graph.input(arm + '_gel', '8% urea PAGE in 0.5× TBE', K.CONDITION)
+    graph.react(arm + '_purify_library', 'Purify library on the reported urea gel', S.CLEANUP,
+                ((library, R.TEMPLATE), (gel, R.CONDITION)), (retained, rejected))
+    graph.discard(rejected, 'Excluded by gel purification; recovery and size range unassigned.')
+    loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY)
+    stock = graph.product(arm + '_library_stock', 'Remaining purified library stock', K.LIBRARY)
+    graph.react(arm + '_load_allocation', 'Take the sequencing contribution',
+                S.SPLIT, ((retained, R.TEMPLATE),), (loading, stock))
+    graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
+    graph.sequence(loading, SequencingPlan(
+        limitation='HiSeq X10; published analysis uses paired reads. Cycle counts and binding sites remain unresolved.',
+    ))
+    graph.declare_reviewed_scope(
+        [arm + '_' + suffix for suffix in (
+            'qubit_allocation', 'kit_allocation', 'nr801', 'library_prep', 'gel',
+            'purify_library', 'load_allocation',
+        )], SOURCE,
+    )
 
 
 def render_page():
@@ -145,11 +194,17 @@ def render_page():
     return ('<!doctype html><html lang="en">' + head('m6A-REF-seq — source-limited prefixes') +
             '<main class="wrap"><h1>m6A-REF-seq</h1>' +
             '<p><a href="01_m6a-ref-seq.html">Research notes</a></p>' +
-            info('Private incomplete model. FTO and matched minus-enzyme pretreatments remain separate. '
-                 'Population conversion/cleavage is not predicted. Historical NR801 kit and run geometry are unassembled; '
-                 'MAZTER-seq adapters/RT are not imported.') +
-            '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_ready')) +
-            '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_ready')) +
+            info('Private incomplete model. Figure 2B shows an 18S rRNA example, used here '
+                 'as an observed reference window. The protocol starts with purified mRNA, '
+                 'and the selected cleavage example carries no recovery or abundance estimate. '
+                 'New end chemistry comes from the source-named MazF reagent sheet.') +
+            info('The manufacturer NR801 version 7.1 is a candidate reference. Its generic input '
+                 'and gel instructions differ from the study. The study-specific kit revision, '
+                 'oligos and read geometry remain unresolved.') +
+            f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
+            f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
+            '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_library')) +
+            '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_library')) +
             '<p>Read-through/terminal ACA counting, RNAfold filters and FTO-associated candidate selection '
             'are computational interpretation, not physical RNA removal. The separate ChpBK assays are not modeled as a sequencing branch.</p></main></html>')
 

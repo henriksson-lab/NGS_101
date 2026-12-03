@@ -96,3 +96,12 @@ three random bases and CA. The actual preparation graph retains unavailable
 occupied BamHI/PCR geometry, and exact acquisition primers/Read2/index mask are
 not inferred from the phrase paired-end. The source reports54nt reads on GA2.
 Existing replicate2/experiment-code and printed volume discrepancies remain public.
+
+## Initial copying of the opened cDNA
+
+The Supplementary Methods give the replicate-1 RT primer, the BamHI-site
+oligo and the PE PCR primers. On the inferred single-opening reference,
+P5 binds the native strand through 19 bases. P7 then binds the resulting
+copy through 20 bases. The initial-copy views preserve the two identifiers
+and distinguish single-stranded input from the completed PCR product.
+Other cleavage products and the experimental read-primer layout remain open.

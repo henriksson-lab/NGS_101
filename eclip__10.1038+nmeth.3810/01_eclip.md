@@ -46,3 +46,13 @@ Read: paper Online Methods (PMC4887338 JATS text line 123) and Figure 1a legend 
 - The N5 version of the cDNA adapter cited in the Methods is not printed in Supplementary Protocol 1; not modelled.
 - Agarose size-selection range and acquired index-read cycles.
 - Predecessor iCLIP (König 2010, Huppertz 2014) and RNAtag-Seq (Shishkin 2015) methods were not re-read in this pass.
+
+## Initial D701 and D501 copying
+
+The ENCODE SOP's printed X1A, AR17, rand103Tr3 and D501/D701 oligos
+support a representative PCR start on single-stranded, adapter-ligated
+cDNA. D701 pairs across 21 bases of the fixed rand103Tr3 region. The
+extension supplies the complementary AR17-derived arm for D501. The
+first binding view retains the native cDNA adapter's 3′ C3 block.
+The source-selected oligo examples illustrate these local transitions
+without assigning a unique experimental index combination.

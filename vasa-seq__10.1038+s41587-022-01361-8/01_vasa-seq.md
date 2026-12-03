@@ -387,3 +387,12 @@ Inspected: Published PMC9750877 JATS274–288,388–392.
 Changed RNaseH rRNA depletion from selection to digestion; fragments unresolved. Added RNaseA digestion after second RT before PCR. Removed obsolete statement that cited originals are not on disk.
 
 Deferred: Original oligo/reagent tables and published capture protocols; library junctions, plate ExoSAP, DNase/cleanup, mixture units and simultaneous repair/tailing. This capped pass does not establish a complete source review or publication-wide absence.
+
+## The second cDNA before library PCR
+
+Supplementary Table 12 gives the drop-labelled RA3 and RTP pair. The
+model now carries the RTP-extended single-stranded cDNA into RNA
+digestion and the PCR input view. The extra primer 5′ G and the
+adapter-pairing region are preserved. The PCR product remains a distinct
+state. The plate cDNA sequence and the terminal PCR primer assignments
+remain open, and the graph keeps two primer roles in each library PCR.

@@ -1,9 +1,9 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
+from chemdraw import Construct, Scene, Segment, Workflow, feature, panel, revcomp
 from topology import HairpinTopology
 import illumina as il
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import chain, molecule, role
 import seqprimers as sp
@@ -107,8 +107,26 @@ CDNA_PARTS=(*SS2_RT_PRIMER.segments,role('stop-defined cDNA extension'))
 CDNA=molecule('single-strand cDNA',CDNA_PARTS)
 LIGATED=molecule('ligated single-strand cDNA',(*CDNA_PARTS,*SS2_HAIRPIN_DONOR.segments),junctions=(('stop-defined cDNA extension',"hairpin 5' arm and loop",'T4 DNA ligation'),))
 LIGATED.strands['molecule'].mod3='C3 spacer'
+_FIRST_COPY = PrimerExtension(
+    Construct(LIGATED.strands['molecule'].segs, name='Hairpin-ligated single-stranded cDNA'),
+    Construct([SS2_FORWARD], name='Structure-seq2 forward primer'),
+    len(SS2_HAIRPIN_DONOR.segments[0]),
+    'The forward primer pairs to the donor arm and loop sequence.',
+    template_mod3='C3 spacer',
+)
+_SECOND_COPY = PrimerExtension(
+    _FIRST_COPY.product('Forward primer extension'),
+    SS2_REVERSE_PRIMER, len(SS2_RT_PRIMER.segments[0]),
+    'The indexed reverse primer pairs to the copied RT handle.',
+)
+TOPOLOGY_PANELS += (
+    ('Initial forward-primer copying',
+     panel(_FIRST_COPY.rows(), caption='The forward primer binds the 5′ region of the ligated hairpin donor.')),
+    ('Indexed reverse-primer copying',
+     panel(_SECOND_COPY.rows(), caption='The indexed primer binds the copied RT handle.')),
+)
 # The six-base index is a selected representative, not the study-specific value.
-PCR_GEOMETRY=PCRGeometry.unavailable(LIGATED,reason='Actual hairpin-ligated ssDNA enters PCR. The four-base donor stem is separately checked; its degenerate substrate pairing and first-cycle conversion are not reconstructed in this pass; the completed library is not used as a template.')
+PCR_GEOMETRY=PCRGeometry.unavailable(LIGATED,reason='Actual hairpin-ligated ssDNA enters PCR. The four-base donor stem is separately checked; the companion views check the successive PCR binding sites for one ligated strand. The degenerate substrate pairing and other product classes remain unresolved.')
 
 def _purify(g,current,identifier,label,kind=MaterialKind.MOLECULAR):
     sel=g.input(identifier+'_selection',label,MaterialKind.SELECTION)

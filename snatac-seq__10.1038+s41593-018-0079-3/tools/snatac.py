@@ -10,7 +10,7 @@ from chemdraw import Construct, Segment, feature, revcomp
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -165,21 +165,27 @@ def protocol_graph() -> ProtocolGraph:
                 ((pooled,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
     graph.discard(excluded,"events excluded by the sorting gate are excluded")
     gap_pol=graph.input("gap_fill_polymerase","gap-fill and PCR polymerase",MaterialKind.CATALYST)
+    tagged = tagged_fragment()
     filled=graph.product("gap_filled","gap-filled A-to-B tagmentation fragments",
-                         MaterialKind.MOLECULAR,state=tagged_fragment())
+                         MaterialKind.MOLECULAR,state=tagged)
     graph.react("gap_fill","Fill the 9-nt transposition gaps",StepKind.EXTENSION,
                 ((wells,InputRole.TEMPLATE),(gap_pol,InputRole.CATALYST)),(filled,))
+    forward = tuple(p5_index_primer())
+    reverse = tuple(p7_index_primer())
     i5=graph.input("i5_primer","second-round i5 PCR primer",MaterialKind.OLIGO,
-                   state=tuple(p5_index_primer()))
+                   state=forward)
     i7=graph.input("i7_primer","second-round i7 PCR primer",MaterialKind.OLIGO,
-                   state=tuple(p7_index_primer()))
+                   state=reverse)
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("indexed_pcr","Add second i5/i7 barcode pair: 11 PCR cycles (main); 13 for species mix",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(final,
-                    reason="The exact tagged intermediate is verified separately; the page shows both primer landings."))
+                geometry=PCRGeometry.exact(
+                    tagged,
+                    PCRPrimer("i5 PCR primer", "".join(segment.top for segment in forward), len(nx.S5)),
+                    PCRPrimer("i7 PCR primer", "".join(segment.top for segment in reverse), len(nx.S7)),
+                    statement="Supplementary Table 5 places the indexed primers inward at S5 and S7 on the gap-filled A-to-B fragment."))
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50},

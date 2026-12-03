@@ -3,10 +3,40 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from illumina import TRUSEQ_SMALL_RNA_RA5
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+
+PAGE_FILE = 'proximity_clip.html'
+TITLE = 'Proximity-CLIP human RNA footprint library'
+
+
+def five_prime_adapter_scene():
+    scene = Scene()
+    scene.strand('5′ RNA adapter', [Segment(
+        'Table 1 RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'))])
+    scene.ligation_end('5′ RNA adapter', 'Table 1 RNA adapter',
+                       kind='single-strand', polarity='3-prime', owner='adapter',
+                       text='3′ end participates in Rnl1 ligation to the footprint 5′ end.')
+    return scene
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_proximity_clip.html">Research notes</a></p>',
+        info('Private footprint-library preview of the human preparation in '
+             '<a href="https://doi.org/10.1038/s41592-018-0220-y">Benhalevy et al.</a> '
+             'The 5′ ligation step shows the RNA adapter from Supplementary Table 1. '
+             'The exact 3′ adapter variant, historical kit and acquired read layout remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pippin_kept')),
+        '</main>',
+    ))
+
 
 def clean(g,key,x,procedure):
     reagent=g.input(key+'_condition',procedure,K.CONDITION)
@@ -88,13 +118,20 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Source reports RNA sequencing; associatedAMHiSeq2500/3000, exact intact-library acquired roles/cycles/primer geometry unassembled.'))
     x=clean(g,'foot_size',released['foot'],'Source denaturing gel footprint-size selection and salt/filter/ethanol extraction;20–40 or41–~80nt branches')
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):
-        adapter=g.input(key+'_adapter','Source adapter original body/ends/modifications unreviewed; no generic blocker substituted',K.ADAPTER)
+        adapter_state = five_prime_adapter_scene() if key == 'ligate5' else None
+        adapter_label = ('Supplementary Table 1 5′ RNA adapter' if adapter_state else
+                         'Sample-specific adenylated 3′ adapter, variant and terminal block unassigned')
+        adapter = g.input(key + '_adapter', adapter_label, K.ADAPTER, state=adapter_state)
+        geometry = (AdapterLigationGeometry.known(
+            'single-strand', adapter_state,
+            statement='Supplementary Table 1 5′ RNA adapter has the 3′ ligating end in protocol step 94.')
+            if adapter_state else unknown_adapter(label))
         mix=g.input(key+'_mix','Source3ligation DMSO/bufferwithoutATP and32P19/35marker aliquot' if key=='ligate3' else 'Source5ligation DMSO/bufferwithATP; ATPpartofactualbuffersupply',K.MOLECULAR)
         heat=g.input(key+'_heat_condition','SourceRNA+adapter+mix90C1minthentoice BEFOREaddingligase',K.CONDITION)
         warmed=g.product(key+'_heated_rna','SameRNA/mix material afterheating; marker/reagentcarryoverunassigned',K.MOLECULAR);warm_adapter=g.product(key+'_heated_adapter','Samecopresentadapter afterheat, notfreshaddition',K.ADAPTER)
         g.react(key+'_heat','SourcecopresentRNA/adapterdenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(mix,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,warm_adapter))
         cat=g.input(key+'_enzyme',enzyme,K.CATALYST);out=g.product(key+'_product','Source adapter-ligated footprint population plus unligated/carryover molecules',K.MOLECULAR)
-        g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=unknown_adapter(label));x=clean(g,key+'_gel',out,'Source ligation gel excision and salt/filter/ethanol RNA extraction')
+        g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=geometry);x=clean(g,key+'_gel',out,'Source ligation gel excision and salt/filter/ethanol RNA extraction')
     primer=g.input('rt_primer','Source reverse PCR primer; original barcoded member/sequence unreviewed',K.OLIGO);rt=g.input('ssiii','Source SuperScriptIII1h50°C',K.CATALYST)
     cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR)
     nts=g.input('rt_nt','Actual source RT dNTP substrates; supply packaging unassigned',K.MOLECULAR)
@@ -133,7 +170,7 @@ def protocol_graph():
     x=clean(g,'pippin',take,'SourcePippinsize-selection windows; fullproduct/adapterlengthassemblyunreviewed')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Source footprintNGS; associatedAMHiSeq2500/3000, exact run/primer/index layout unassembled.'))
     g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
-    g.add_source_item(SourceItem('pending_originals','Published main and original oligoTable1/kit/read geometry','Published MOESM3 protocol; exact Table1 and named predecessor/vendor originals not followed in cap.'))
+    g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))
     return g
 
 def selftest():

@@ -6,7 +6,7 @@ Boisset et al., *Mapping the physical network of cellular interactions*, DOI10.1
 
 🟢 PublishedSI1contains analysis/network/FISHvalidation figures1–8. PublishedSI2is a reporting summary. The actual finalmain response is a subscriptionpreview; it exposes no core dissociation/cell-assignment/library preparation Methods in this inspected response. The120MBconfigured cap prevented retrieval of actualSI3zip; its precise chemistry relevance was not inspected and is not assumed.
 
-🟡 Keep this entry uncollected, with no protocolgraph. A predecessorCEL-seq2 or other library recipe is not supplied from secondary summaries. The needed original is the full publishedmain at https://www.nature.com/articles/s41592-018-0009-z. No source absence, global method completeness or three-source absence audit is claimed.
+🟡 The initial capped pass kept this entry uncollected. The subsequent plate-route preview is described below. A predecessorCEL-seq2 or other library recipe is not supplied from secondary summaries. The needed original is the full publishedmain at https://www.nature.com/articles/s41592-018-0009-z. No source absence, global method completeness or three-source absence audit is claimed.
 
 ## Selected source scope
 
@@ -15,3 +15,10 @@ Boisset et al., *Mapping the physical network of cellular interactions*, DOI10.1
 - s41592-018-0009-z_41592_2018_9_MOESM2_ESM.pdf: Published reportingsummary p1samplecounts/blinding confirms mouth-pickingdoublets/triplets; remainingmaterial/animal/studycontext. Coresequencingprotocolnotverified.
 
 Capped positive/component review only; ordinary unread references and unavailable sources do not establish source absence.
+
+
+## Recovered published Methods and 384-well route
+
+The [Hubrecht-hosted published article](https://www.hubrecht.eu/app/uploads/2017/11/NATURE_METHODS2018.pdf) contains the full Methods and data availability on PDF pages 8–9. The manually dissected bone marrow and fetal liver cells were collected with TRIzol and processed as dried pellets using the cited Grün method. The intestinal 384-well route instead delegates to Muraro et al. The plate can contain intact picked doublets or triplets, so the assigned barcode identifies a well and its sorted or picked content.
+
+The [Muraro article](https://doi.org/10.1016/j.cels.2016.09.002) STAR Methods page e2 provides a 24-base dT capture tail and 4-base random molecular and 8-base well barcode intervals, with T7 and TruSeq small RNA regions. It describes reverse transcription, second-strand synthesis, pooling with aqueous-phase separation, in vitro transcription, and sequencing library preparation. The private preview follows the intestinal plate route. The precise ProximID plate oligo orders, downstream library junctions, and run assignment remain open. The Muraro paper delegates further details to Hashimshony CEL-Seq2 and the named TruSeq small RNA system. The separate Grün route and these originals remain follow-up work. ProximID cites GEO GSE89379; no public reads were sampled.

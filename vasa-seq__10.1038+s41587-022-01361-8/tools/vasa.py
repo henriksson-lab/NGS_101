@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3
 import nextera as nx
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -72,7 +72,7 @@ def poly_a(name: str = "added poly(A)", display_bases: int = 12) -> Segment:
 
 def repaired_fragment() -> Construct:
     return Construct([
-        seg("RNA fragment", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        seg("RNA fragment", "X" * 24, placeholder=True),
         poly_a(),
     ], name="fragmented, repaired and poly(A)-tailed cellular RNA")
 
@@ -93,7 +93,7 @@ def ivt_template(fmt: str) -> Construct:
     p = capture_primer(fmt)
     return Construct([
         *p.segments,
-        seg("fragment cDNA", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        seg("fragment cDNA", "X" * 24, placeholder=True),
     ], name=f"VASA-{fmt} IVT template (schematic)")
 
 
@@ -105,7 +105,7 @@ def schematic_duplex(con: Construct) -> Scene:
 
 def ligated_arna() -> Construct:
     return Construct([
-        seg("rRNA-depleted aRNA", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        seg("rRNA-depleted aRNA", "X" * 24, placeholder=True),
         seg("RA3", RA3, "r2"),
     ], name="rRNA-depleted aRNA after RA3 ligation")
 
@@ -151,7 +151,7 @@ def plate_library() -> Construct:
         seg("UFI", "N" * UFI_LEN, "umi", placeholder=True),
         seg("cell barcode", "N" * PLATE_BARCODE_LEN, "cbc", placeholder=True),
         seg("poly(T) read-through", "T" * 12),
-        seg("fragment cDNA", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        seg("fragment cDNA", "X" * 24, placeholder=True),
         seg("RA3", RA3, "r2"),
         inferred("plate P7-side PCR arm", "[plate P7-side arm]", "p7"),
     ], name="VASA-plate final library")
@@ -167,7 +167,7 @@ def drop_library() -> Construct:
     """
     con = Construct([
         *drop_i5_primer("N" * INDEX_LEN).segments,
-        seg("fragment cDNA", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        seg("fragment cDNA", "X" * 24, placeholder=True),
         poly_a("poly(A) copy"),
         seg("UFI'", "N" * UFI_LEN, "umi", placeholder=True),
         seg("barcode 2'", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True),
@@ -305,32 +305,52 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.LIGATION,
                     ((depleted, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry())
+        cdna_state = Scene()
+        if fmt == "drop":
+            copying = PrimerExtension(
+                ligated_arna(), Construct(rtp_segments(), name="RTP"),
+                len(RA3), "The source-reported drop RTP anneals to RA3; the 5′ G overhangs.",
+                template_mod3="SpC3",
+            )
+            cdna_state.strand("copied_cdna", list(copying.product()), label="RTP-extended cDNA")
+        else:
+            cdna_state.strand("plate_cdna", [
+                seg("Unassigned plate cDNA", "[plate cDNA and adapter boundaries]", placeholder=True),
+            ], label="Plate cDNA; cited adapter and primer assignments unresolved")
         second = graph.product(f"{fmt}_second_cdna", f"RTP-primed VASA-{fmt} cDNA",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=cdna_state)
         graph.react(f"{fmt}_second_rt", f"Reverse-transcribe VASA-{fmt} aRNA from RTP",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((ligated, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
                      (rt, InputRole.CATALYST)), (second,))
         rnase_a = graph.input(f"{fmt}_rnase_a", "RNase A after second reverse transcription", MaterialKind.CATALYST)
-        dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR)
+        dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR, state=cdna_state)
         graph.react(f"{fmt}_digest_rna", "Digest excess RNA before final PCR", StepKind.DIGESTION,
                     ((second, InputRole.TEMPLATE), (rnase_a, InputRole.CATALYST)), (dna_only,))
         primers = graph.input(f"{fmt}_pcr_primers", f"VASA-{fmt} terminal PCR-primer set",
-                              MaterialKind.OLIGO, inferred=True, source=unresolved)
+                              MaterialKind.MOLECULAR, inferred=True, source=unresolved)
+        primer_forward = graph.product(f"{fmt}_pcr_forward", "Forward member of terminal PCR set",
+                                      MaterialKind.OLIGO, inferred=True, source=unresolved)
+        primer_reverse = graph.product(f"{fmt}_pcr_reverse", "Reverse member of terminal PCR set",
+                                      MaterialKind.OLIGO, inferred=True, source=unresolved)
+        graph.react(f"{fmt}_pcr_components", "Identify the two roles in the terminal PCR set",
+                    StepKind.GENERIC, ((primers, InputRole.TEMPLATE),),
+                    (primer_forward, primer_reverse), changes_molecule=False)
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
                                 state=final, inferred=True, source=unresolved)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,
-                    ((dna_only, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL),
+                    ((dna_only, InputRole.TEMPLATE), (primer_forward, InputRole.STRUCTURAL),
+                     (primer_reverse, InputRole.STRUCTURAL),
                      (pcr_polymerase, InputRole.CATALYST)), (library,),
                     geometry=PCRGeometry.unavailable(
-                        final, reason=limitation, symmetric_species=True), source=unresolved)
+                        cdna_state, reason=limitation), source=unresolved)
         graph.sequence(library, SequencingPlan(
             limitation=limitation, acquired_roles=tuple(lengths),
             read_lengths=lengths, read_uses=uses))
         reviewed.extend((
             f"{fmt}_capture_oligo", f"{fmt}_rt", f"{fmt}_second_strand",
             f"{fmt}_ivt", f"{fmt}_depletion", f"{fmt}_ra3_ligation",
-            f"{fmt}_second_rt", f"{fmt}_pcr_primers", f"{fmt}_pcr",
+            f"{fmt}_second_rt", f"{fmt}_pcr_primers", f"{fmt}_pcr_components", f"{fmt}_pcr",
             f"{fmt}_library"))
     reviewed.extend(("plate_rnase_a", "plate_digest_rna", "drop_rnase_a", "drop_digest_rna"))
     graph.declare_reviewed_scope(reviewed, source)

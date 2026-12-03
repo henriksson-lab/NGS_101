@@ -44,3 +44,8 @@ the shared split-pool barcode on both independent DNA classes, and tracks
 the real PCR aliquot through SPRI and gel purification. The exact primer
 sites, per-round tag members, sequencing index mask, and occupied
 junctions remain open.
+
+
+## Scope of the cited SPRITE method
+
+ChIP-DIP Supplementary Note 1 cites reference 5 for split-and-pool barcoding with modifications. The cited SPRITE protocol describes DPM ligation to dA-tailed DNA, followed by Odd, Even, Odd and Terminal ligations. Its standard read parsing finds the first DNA tag in Read 1 and later tags in Read 2. ChIP-DIP reports its own DPM and at least six further tagging rounds, with a 100/200-cycle sequencing configuration for 300-cycle runs. Its Read 2 is allocated to recovering the full split-pool barcode. The SPRITE method establishes the inherited tagging strategy. Exact ChIP-DIP tag membership, primer binding sites and PCR index sequences still require ChIP-DIP-specific evidence. [Cited SPRITE protocol](https://doi.org/10.1038/s41596-021-00633-y)

@@ -1,8 +1,8 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Segment, Scene, feature
+from chemdraw import Construct, Segment, Scene, feature, panel
 import illumina as il
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import InputRole as I, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition
 from protocol_model import role
 import seqprimers as sp
@@ -99,6 +99,36 @@ def native(stage):
             sc.strand('PCR_daughters',[role('new amplified DNA with source adapter-derived ends; exact primer-bounded assembly unassigned')],label='DNA daughters; native adapter C3 is not copied into DNA')
             sc.strand('PCR_residuals',[role('possible original PCR primers and off-target DNA; class-specific recovery unresolved')])
     return sc
+
+
+def compatible_pe_copies():
+    native = Construct([*cdna_parts(), Segment('Ligated A_adapter_b', SHAPE_A_B)],
+                       name='Representative adapter-ligated cDNA')
+    first = PrimerExtension(
+        native,
+        Construct([Segment('PE PCR Primer 2.0', il.PE_PCR_PRIMER_2, inferred=True)],
+                  name='Candidate PE PCR Primer 2.0'),
+        len(il.PE_PCR_PRIMER_2), 'Candidate PE PCR Primer 2.0 pairs to A_adapter_b.',
+        template_mod3='C3 spacer',
+    )
+    second = PrimerExtension(
+        first.product('Candidate PE 2.0 first copy'),
+        Construct([Segment('PE PCR Primer 1.0', il.TRUSEQ_P5_FULL, inferred=True)],
+                  name='Candidate PE PCR Primer 1.0'),
+        len(il.TRUSEQ_P5_FULL), 'Candidate PE PCR Primer 1.0 pairs to copied A_adapter_t.',
+    )
+    return first, second
+
+
+_FIRST_PE_COPY, _SECOND_PE_COPY = compatible_pe_copies()
+TOPOLOGY_PANELS = (
+    ('Candidate initial PE2 copying',
+     panel(_FIRST_PE_COPY.rows(),
+           caption='INFERRED — the Illumina PE 2.0 primer is compatible with the printed A_adapter_b sequence.')),
+    ('Candidate subsequent PE1 copying',
+     panel(_SECOND_PE_COPY.rows(),
+           caption='INFERRED — the Illumina PE 1.0 primer pairs on the copied A_adapter_t sequence.')),
+)
 
 
 def protocol_graph():

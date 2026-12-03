@@ -27,3 +27,10 @@ Accepted-manuscript Methods100 explicitly supports RNA-adapter ligation → reve
 Retain the manuscript's literal accounting if extending the workflow: Methods84 prints6ml lysate plus18ml dilution buffer, calls it two-fold dilution and then specifies36 tubes of1ml. Methods96 prints1080µl supernatant plus40µl GlycoBlue and104µl acetate, followed by three346µl aliquots. These interfaces are unresolved; no corrected volumes are inferred. The source explicitly pools tubes within each replicate, not biological replicates together. GlycoBlue is an actual molecular carrier contribution.
 
 The bounded preflight reread associated-manuscript Methods82–100 and ran the mandatory bundle scraper. One original was inspected; the prior published-SI scope was not expanded. No acquisition or model/build changes and no confirmed missing-information claim. Keep notes status with the real source obligation intact.
+
+
+## Directional library follow-up
+
+The private preview now follows the Aza-IP recovered RNA through the associated manuscript's directional adapter ligation, reverse transcription, PCR and AMPure cleanup to the HiSeq 2000 single-end endpoint. The 50 reported cycles describe acquisition. The exact historical oligos and their positions are still unassigned.
+
+The period Illumina *Directional mRNA-Seq Library Prep* experienced-user card is a candidate for resolving the library boundary. Its title and ligation-first procedure fit the account, but the article gives no version or complete list of bought reagents. The card does not identify which adapters were used in this experiment. The final Version of Record Methods and full text of the detailed 2014 protocol remain follow-up originals. No public sequencing reads were sampled.

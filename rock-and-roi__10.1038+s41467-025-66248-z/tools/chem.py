@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -10,8 +11,8 @@ def unknown_scene(label='Unassembled whole molecular product'):
 def add(g,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):
     return (g.input(key,label,kind,**kw),role)
 def condition(g,key,label):return add(g,key,label,K.CONDITION,R.CONDITION)
-def opaque(g,key,label,x,ins=(),kind=S.MAGIC):
-    y=g.product(key+'_product',label+'; whole molecular identities/junctions unassembled',K.MOLECULAR)
+def opaque(g,key,label,x,ins=(),kind=S.MAGIC,*,state=None):
+    y=g.product(key+'_product',label+'; whole molecular identities unassembled',K.MOLECULAR,state=state)
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
 def cleanup(g,key,label,x):
@@ -24,8 +25,10 @@ def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 from illumina import P5,TRUSEQ_READ2
+PAGE_FILE = 'rock-and-roi.html'
+V2 = 'https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2'
 TITLE='RoCK and ROI: published selected eGFP capture/ROI preparation'
-AUTHORITY='PublishedPMC12695968 main288–352 and SI1Table11p41 original modified oligos. Two originals. Protocols.io explicitly citedv2 and exact BD vendor guides ordinary unreviewed; no historical whole-bead or modern BD constructor inherited.'
+AUTHORITY='PublishedPMC12695968 main288–352 and SI1Table11p41 original modified oligos. Cited protocols.io v2, sections 3, 10–42 and 67–68. Exact BD vendor guides remain unreviewed; no historical whole-bead or modern BD constructor inherited.'
 SPLINT_SUFFIX='CATACCTACTACGCATA'
 EGFP_CAPTURE_TEMPLATE='CATGGTCCTGCTGGAGTTCGTGACC'
 TSO_END=revcomp(SPLINT_SUFFIX)
@@ -36,9 +39,51 @@ ROI=TRUSEQ_READ2[11:]+'GGCAACTACAAG'
 SOURCE_ORDERINGS={'splint':'/5Phos/'+EGFP_CAPTURE_TEMPLATE+SPLINT_SUFFIX,'polyA':'/5Phos/'+'A'*18,'tso_protection':'/5Phos/'+SPLINT_SUFFIX,'Tprimer':T_PRIMER,'index':INDEX_PRIMER,'customRead1':SEQ_PRIMER,'eGFP_ROI':ROI}
 def strand(seq,name='oligo',mod5=''):
     sc=Scene();sc.strand(name,[Segment(name,seq)],mod5=mod5);return sc
-def splint_scene():
-    sc=Scene();sc.strand('native_bead_end',[Segment('source_tso_end',TSO_END)])
-    sc.anneal('splint',[Segment('capture_template',EGFP_CAPTURE_TEMPLATE),Segment('tso_complement',SPLINT_SUFFIX)],to='native_bead_end',pair=('tso_complement','source_tso_end'),unpaired=('capture_template',),mod5='P');return sc
+def splint_scene(*, extended=False, stripped=False):
+    # The source supplies the annealing footprint and target sequence. The
+    # remainder of the tethered bead oligo varies or remains outside this view.
+    bead_end = Segment('native TSO suffix', TSO_END)
+    capture = Segment('extended eGFP capture sequence',
+                      revcomp(EGFP_CAPTURE_TEMPLATE), inferred=True)
+    parts = [role('bead-linked upstream oligo'), bead_end]
+    if extended:
+        parts.append(capture)
+
+    scene = Scene()
+    scene.strand('bead', parts, label='Selected bead-linked TSO')
+    if extended:
+        scene.junction('bead', bead_end.name, capture.name, 'T4 extension boundary')
+    if stripped:
+        scene.strand('degraded', [role('soluble splint degradation products')],
+                     label='Selected soluble product class')
+    else:
+        source_target = Segment('published eGFP splint template', EGFP_CAPTURE_TEMPLATE)
+        source_footprint = Segment('published TSO-complementary suffix', SPLINT_SUFFIX)
+        scene.anneal('splint', (source_target, source_footprint), to='bead',
+                     pair=(source_footprint.name, bead_end.name),
+                     unpaired=() if extended else (source_target.name,), mod5='P',
+                     label='Published 5′-phosphorylated splint')
+    return scene
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private partial preview of the Enhanced Cell Capture Beads V2 route. '
+             'The extended sequence is inferred for a selected eGFP splint. The '
+             'assay-wide bead mixture, its protected dT oligos and the full transcript '
+             'and library remain outside this local drawing.'),
+        info('The workflow shows one representative factory vial. '
+             'The cited protocols.io v2 describes the ROI and library changes. '
+             'Complete capture, cDNA and read geometry still requires the exact BD originals.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'v0_lambda_product')),
+        f'<p><a href="{V2}">Detailed protocol v2</a> · '
+        '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',
+    ))
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -49,12 +94,16 @@ def protocol_graph():
     for i,x in enumerate(tubes):
         p='v'+str(i)+'_'
         x=cleanup(g,p+'wash','Source WaterBuffer thenTE/TW wash',x)
-        x=opaque(g,p+'anneal','Source5min37C300rpm preincubation WITHOUT T4polymerase',x,(add(g,p+'splint','Source5P eGFP splint, representative chosen target; full strand in originalTable11',K.OLIGO,R.STRUCTURAL,state=strand(EGFP_CAPTURE_TEMPLATE+SPLINT_SUFFIX,'splint','P')),add(g,p+'protect','Source5P A18 polyA protective oligo',K.OLIGO,R.STRUCTURAL,state=strand('A'*18,'protect','P')),add(g,p+'nt','Source130ul10mMdNTPs per production vial; final1mM wording retained without per-base inference'),condition(g,p+'buffer','Source260ul5xbuffer/857ulwater/6ul1:1splint:protectmix; stated50uMeach convention unassigned')),S.HYBRIDIZATION)
+        x=opaque(g,p+'anneal','Source5min37C300rpm preincubation WITHOUT T4polymerase',x,(add(g,p+'splint','Source5P eGFP splint, representative chosen target; full strand in originalTable11',K.OLIGO,R.STRUCTURAL,state=strand(EGFP_CAPTURE_TEMPLATE+SPLINT_SUFFIX,'splint','P')),add(g,p+'protect','Source5P A18 polyA protective oligo',K.OLIGO,R.STRUCTURAL,state=strand('A'*18,'protect','P')),add(g,p+'nt','Source130ul10mMdNTPs per production vial; final1mM wording retained without per-base inference'),condition(g,p+'buffer','Source260ul5xbuffer/857ulwater/6ul1:1splint:protectmix; stated50uMeach convention unassigned')),S.HYBRIDIZATION,state=splint_scene())
         # Whole bead-bound input/annealed primer is retained; no second splint/primer stock addition.
-        x=opaque(g,p+'extend','Source6ul T4DNApolymerase5U/ul, RT10min; preincubation nucleotide/oligo stocks retained',x,(add(g,p+'t4','Source T4DNApolymerase',K.CATALYST,R.CATALYST),),S.EXTENSION)
+        x=opaque(g,p+'extend','INFERRED — T4 DNA polymerase extends the selected TSO',x,(add(g,p+'t4','Source 6 µL T4 DNA polymerase, 5 U/µL',K.CATALYST,R.CATALYST),
+            condition(g,p+'t4_extension_condition','10 min at room temperature; preincubation stocks retained')),
+            S.EXTENSION,state=splint_scene(extended=True))
         x=opaque(g,p+'inactivate','Source75C10min T4polymerase inactivation',x,(condition(g,p+'thermal_t4','Source75C10min'),),kind=S.THERMAL_TREATMENT)
         x=cleanup(g,p+'post_t4_wash','Source WaterBuffer thenTE/TW wash',x)
-        x=opaque(g,p+'lambda','Source21ul lambdaexonuclease5000U/ml in stated95ulbuffer/832ulwater;37C30min',x,(add(g,p+'lambda_stock','Source lambdaexonuclease',K.CATALYST,R.CATALYST),condition(g,p+'lambda_buffer','Source actual lambda buffer/water volumes; buffer-concentration wording retained')),S.DIGESTION)
+        x=opaque(g,p+'lambda','INFERRED — lambda exonuclease removes the phosphorylated splint',x,(add(g,p+'lambda_stock','Source 21 µL lambda exonuclease, 5000 U/mL',K.CATALYST,R.CATALYST),
+            condition(g,p+'lambda_buffer','Source 95 µL buffer, 832 µL water; 37 °C for 30 min')),
+            S.DIGESTION,state=splint_scene(extended=True,stripped=True))
         x=opaque(g,p+'lambda_stop','Source75C10min lambda inactivation',x,(condition(g,p+'thermal_lambda','Source75C10min'),),kind=S.THERMAL_TREATMENT);x=cleanup(g,p+'storage_wash','Source washes then4C TE/TWstorage',x);modified.append(x)
     # No pooling of the four factory tubes is asserted: source moves from bead factory to experiments without assigning that transfer.
     chosen=g.product('selected_modified_beads','Source RoCKseq beads selected for one eGFP experiment, amount/tube allocation unassigned',K.MOLECULAR)
@@ -81,14 +130,15 @@ def protocol_graph():
     lib=g.product('sequencing_library','Source pool plus actualPhiXDNAcontrol',K.LIBRARY)
     g.react('loading','Source3percentPhiX and customRead1primer addition',S.GENERIC,((pool,R.TEMPLATE),add(g,'phix','Source PhiXDNAsequencinglibrary',K.MOLECULAR,R.SPIKE_IN),add(g,'custom_read1','Source customRead1sequencingprimer',K.OLIGO,R.STRUCTURAL,state=strand(SEQ_PRIMER,'custom_read1'))),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
-    g.add_source_item(SourceItem('unassembled','Protocolsv2 and exactBDDoc210966/23-21711-00 ordinary unreviewed; whole beadfactory/polymerase products and read structures unassembled. FluorescentQC20ul/scaledreactions sourcepositive but not imported as production losses.','Not absence/full chemistry audit.'));return g
+    g.add_source_item(SourceItem('unassembled','Cited protocols.io v2 reviewed in bounded sections; exact BD Doc 210966 and 23-21711-00 still unreviewed; whole beadfactory/polymerase products and read structures unassembled. FluorescentQC20ul/scaledreactions sourcepositive but not imported as production losses.','Not absence/full chemistry audit.'));return g
 
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();c('Four source factory vials',len(g.steps['four_vials'].outputs),4)
     for i in range(4):
-        c('No fresh splint at extension '+str(i),len(g.steps['v'+str(i)+'_extend'].inputs),2)
+        c('No fresh splint at extension '+str(i),
+          any(port.role is R.STRUCTURAL for port in g.steps['v'+str(i)+'_extend'].inputs),False)
         c('Lambda follows washed T4 branch '+str(i),list(g.steps).index('v'+str(i)+'_post_t4_wash')<list(g.steps).index('v'+str(i)+'_lambda'),True)
     c('ROI actual unused6ul retained','roi_six_ul'in g.terminals,True)
     c('Both selected pool stocks retain remainders',all(k+'_pool_aliquot_remainder'in g.terminals for k in ('wta','tso')),True)

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 from chemdraw import Construct, Scene, Segment, revcomp, feature, panel,MolecularState,Workflow,workflow_panel,complement_segments
@@ -97,6 +97,21 @@ def bamhi_binding():
               label='Source BamHI-site oligo; no extension assigned')
     sc.mark('window','BamHI duplex site','BamHI GGATCC is within this paired core')
     return sc
+
+
+def initial_pcr_copies():
+    first = PrimerExtension(
+        opening_reference(),
+        Construct([Segment('PE P5', PCR_PRIMERS[1])], name='Source PE P5 primer'),
+        19, 'The P5 primer pairs on the selected single-strand opening reference.',
+        template_mod3='OH',
+    )
+    second = PrimerExtension(
+        first.product('P5 extension product'),
+        Construct([Segment('PE P7', PCR_PRIMERS[0])], name='Source PE P7 primer'),
+        20, 'The P7 primer pairs to the copied arm of the P5 extension.',
+    )
+    return first, second
 
 
 def pcr_reference():
@@ -236,12 +251,12 @@ def protocol_graph():
     supply=g.input('pcr_primer_mix','Actual source0.3µlpaired-end primer mix;10µM each',K.MOLECULAR)
     f=g.product('pcr_forward','Known source PCR primerP5 component',K.OLIGO,state=Construct([Segment('P5PCR',PCR_PRIMERS[1])]))
     r=g.product('pcr_reverse','Known source PCR primerP7 component',K.OLIGO,state=Construct([Segment('P7PCR',PCR_PRIMERS[0])]))
-    g.react('pcr_primer_components','Inventory of one actual primer-mix addition',S.MAGIC,((supply,R.TEMPLATE),),(f,r),changes_molecule=False,reason='Source explicitly supplies one two-primer mix; components not new separate doses.')
+    g.react('pcr_primer_components','Inventory of one actual primer-mix addition',S.GENERIC,((supply,R.TEMPLATE),),(f,r),changes_molecule=False)
     mix=g.input('immomix','Source10µl2xImmomix prepared reaction stock',K.MOLECULAR)
     enz=g.product('pcr_enzyme','Copresent Immomix polymerizing catalyst class',K.CATALYST)
     nts=g.product('pcr_nucleotides','Copresent Immomix nucleotide class; composition unassigned',K.MOLECULAR)
     buf=g.product('pcr_buffer','Copresent Immomix buffer class',K.CONDITION)
-    g.react('immomix_components','Inventory decomposition of one actual Immomix addition',S.MAGIC,((mix,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False,reason='Actual source prepared mix; functional classes only, no invented identity or dose.')
+    g.react('immomix_components','Inventory decomposition of one actual Immomix addition',S.GENERIC,((mix,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False)
     amp=g.product('pcr_product','Source PCR library class; whole occupied amplicon unassembled',K.MOLECULAR,state=state('actual source PCR product'))
     g.react('pcr','Source35cycles PCR; known primers, full binding/product reference unassembled',S.PCR,((opened,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nts,R.STRUCTURAL),(enz,R.CATALYST),(buf,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(opened.state,reason='Printed primer polymers preserved; whole occupied RNA-derived BamHI-opened template and exact primer sites unassembled, not claimed undisclosed.'))
     library=clean('g25_desalt',amp,'SourceMicrospinG25 desalting')
@@ -255,11 +270,13 @@ SOURCE_INVENTORY=('bound_rna','sap','dephosphorylate','preligation_washes_condit
 
 def render_page():
     g=protocol_graph()
+    first_copy, second_copy = initial_pcr_copies()
     return assemble_page(g,(head('iCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>iCLIP</h1>',info('König et al. 2010, <a href="https://doi.org/10.1038/nsmb.1838">Nature Structural &amp; Molecular Biology</a>. Publisher Supplementary Methods governs this selected replicate-1 post-IP preparation.'),
     '<p>Recover crosslink-truncated cDNA by circularizing a phosphorylated RT-primer-derived molecule, reopening its internal BamHI site and amplifying with source Illumina primers. Upstream HeLa UV/RNase-I/hnRNP-C capture is represented by its actual post-IP material boundary.</p>',
     info('INFERRED — the occupied RNA interval and source-derived cDNA reference are unassigned. Exact occupied BamHI/PCR products and acquired sequencing-primer geometry remain unassembled; conditional primer-footprint references below do not establish the whole preparation; this is a source-supported preparation, not a complete base-by-base experimental construct.'),
     '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
-    panel(pcr_reference()[1].rows(),caption='INFERRED — source PCR feet and5′overhangs on the designed-site single-opening reference.'),
+    panel(first_copy.rows(), caption='INFERRED — P5 binds the designed-site opening reference.'),
+    panel(second_copy.rows(), caption='INFERRED — P7 binds the copied arm of the P5 extension.'),
     '<h2>Source oligos</h2>',panel(l3_scene().rows(),caption='Source L3: 5′phosphate, mixed U/T notation and 3′Puromycin retained. Complete sugar partition is unassigned.'),
     '<p>Replicate-1 RT primer: <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer: <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7: <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5: <seq>'+PCR_PRIMERS[1]+'</seq></p>',
     '<h2>Read setup and identifiers</h2><p>The source reports Illumina GA2 sequencing with 54-nt reads. It uses a three-base random barcode and a two-base experiment identifier introduced in RT; this graph selects replicate 1 (CA). The source calls its PCR primers paired-end, which does not alone establish acquired Read 2. No separate index-read mask or exact sequencing-primer landing is invented.</p>',

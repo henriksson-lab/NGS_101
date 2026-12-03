@@ -4,9 +4,16 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_model import role
+from restriction import RestrictionEnzyme
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
+PAGE_FILE = 'miclip-nsun2-m5c.html'
+TITLE = 'NSUN2 m5C miCLIP — cDNA circle opening'
+BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
+BAMHI_REFERENCE = 'https://www.neb.com/en-au/products/r0136-bamhi'
+DEPOSITED_SAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150'
 UMI_LENGTH=5
 AUTHORITY='PublishedPMC3730056 main86–90/134/158; consolidatedmmc9extendedmethods595–611/FigS1actualp11; citedpublishedKönig2010SI2098–2121 barcodecomparison only. Closed3originals.'
 @dataclass(frozen=True)
@@ -27,17 +34,58 @@ def rt_scene():
     s=Scene();s.strand('RT primer',[Segment('unknown5flank','[unassembled5flank]',placeholder=True),
         Segment('source5randomUMI','N'*UMI_LENGTH,feature=feature('nsun2_miclip.umi','umi','random',note='2013explicitfive-random cDNA tracing; completeprimerposition/featurecyclesunassigned')),
         Segment('inverseadapter1','[unassembledadapter1]',placeholder=True),
-        Segment('BamHI region','[unassembledBamHIregion]',placeholder=True),
+        Segment('BamHI recognition site', BAMHI.site, inferred=True),
         Segment('inverseadapter2','[unassembledadapter2]',placeholder=True)])
     return s
+
+def bamhi_duplex():
+    scene = Scene()
+    site = Segment('cDNA recognition site', BAMHI.site, inferred=True)
+    complement = Segment('cut-oligo recognition site', revcomp(BAMHI.site), inferred=True)
+    scene.strand('cDNA', (site,), label='Local cDNA circle window')
+    scene.anneal('cut_oligo', (complement,), to='cDNA',
+                 pair=(complement.name, site.name), label='Local cut-oligo window')
+    return scene
+
+
+def opened_circle():
+    scene = Scene()
+    scene.strand('cDNA', (
+        Segment('new 5′ site bases', BAMHI.site[BAMHI.top_cut:], inferred=True),
+        role('remaining cDNA'),
+        Segment('new 3′ site base', BAMHI.site[:BAMHI.top_cut], inferred=True),
+    ), label='Linear cDNA')
+    return scene
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private partial preview. The selected bases follow from the reported '
+             'BamHI operation and its recognition and cleavage site. The full '
+             'RT primer, cut oligo and sequencing library remain unresolved.'),
+        info('The article reports 3.5 M urea for RNA recovery; the GEO record says '
+             '7 M and also lists TruSeq mRNA library preparation alongside the '
+             'miCLIP-specific route. The model follows the article for RNA recovery '
+             'and uses its custom cDNA preparation. The deposited wording remains unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'bamhi_cut_product',
+                                                   stop_steps={'circle'})),
+        f'<p><a href="{BAMHI_REFERENCE}">BamHI recognition and cut site</a> · '
+        f'<a href="{DEPOSITED_SAMPLE}">Deposited sample</a> · '
+        '<a href="01_miclip-nsun2-m5c.html">Research notes</a></p></main>',
+    ))
+
 
 def protocol_graph():
     g=ProtocolGraph('NSUN2 C271A miCLIP selected HEK293/25cycle route',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','ActualsourceHEK293cells; wholetranscriptome/complexoccupancyunassembled',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),product='Actualsourcepreparation; wholeoccupiedmolecules/endclasses/yields/offproductsunassembled',kind=S.MAGIC,chemical_state=None,**kw):
+    def op(k,label,ports=(),product='Actualsourcepreparation; wholeoccupiedmolecules/endclasses/yields/offproductsunassembled',kind=S.MAGIC,chemical_state=None,state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR,**({'chemical_state':chemical_state}if chemical_state is not None else{}))
+        y=g.product(k+'_product',product,K.MOLECULAR,chemical_state=chemical_state,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive sourceoperation; complete occupied molecular substrates/products and end distributions unassembled, not a source absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
@@ -88,10 +136,15 @@ def protocol_graph():
     op('circle','SourceCircLigaseIIcircularization',(
         inp('circligase','ActualCircLigaseII',K.CATALYST,R.CATALYST),inp('circle_conditions','Actualsourcebuffer/cofactors/dosesunassembled')),
         product='SourcecDNAcirclepreparation pluslinear/offproductclasses; 5P/3OH/wholecirclesunassembled')
-    op('bamhi_anneal','SourceannealBamHI-region-complementaryoligo',(
-        inp('bamhi_oligo','ActualBamHI-region-complementaryoligo; whole2013bodyunassembled',K.OLIGO,R.STRUCTURAL),))
-    op('bamhi_cut','SourceBamHIlinearization',(
-        inp('bamhi','ActualBamHInuclease',K.CATALYST,R.CATALYST),inp('bamhi_conditions','Actualreactionconditions/dosesunassembled')))
+    op('bamhi_anneal','INFERRED — the cut oligo pairs across the BamHI site',(
+        inp('bamhi_oligo','Reported cut oligo; full 2013 order unresolved',K.OLIGO,R.STRUCTURAL),),
+        kind=S.HYBRIDIZATION, product='Local duplex across BamHI site',
+        state=bamhi_duplex())
+    op('bamhi_cut','INFERRED — BamHI opens the cDNA circle',(
+        inp('bamhi','Actual BamHI nuclease',K.CATALYST,R.CATALYST),
+        inp('bamhi_conditions','Actual reaction conditions and dose unresolved')),
+        kind=S.DIGESTION, product='Opened cDNA circle, selected cut-site geometry',
+        state=opened_circle())
     pcrsup=g.input('pcr_inventory','ActualPCRreagents; packaging andidentities/dosesunassembled',K.MOLECULAR)
     f=g.product('pcr_f','Sourceadapter-complementaryforwardprimerclass',K.OLIGO);r=g.product('pcr_r','Sourceadapter-complementaryreverseprimerclass',K.OLIGO);pol=g.product('pcr_pol','ActualDNApolymeraseclass',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclass',K.MOLECULAR)
     g.react('pcr_components','ActualPCRinventorycomponents; no inventedkit/premix/freeprimerextraaddition',S.GENERIC,((pcrsup,R.TEMPLATE),),(f,r,pol,nt),changes_molecule=False)

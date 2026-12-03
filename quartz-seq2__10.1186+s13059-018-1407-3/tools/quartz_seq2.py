@@ -158,7 +158,7 @@ def read1_layout() -> list[tuple[str, str]]:
 # Native source-owned process declarations. Independent polymers are Scene rows;
 # role labels bound geometry rather than supplying a canonical kit shell.
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition)
 
 
@@ -211,6 +211,21 @@ def native_state(stage):
     sc.strand("other_residual",[role("other residual","possible co-carried other lysate polymers; no complete class clearance assigned")])
     if stage not in ("rt",):sc.strand("oligo_residual",[role("oligo residual","possible surviving oligo / primer hydrolysates; class-specific fate unassigned")])
     return sc
+
+
+def selective_pcr_copies():
+    first = PrimerExtension(
+        selective_pcr_template(), Construct([seg("P5-gMac", P5_GMAC)], name="P5-gMac"),
+        len(GM_PRIMER + "AC"), "P5-gMac uses the internal gM–AC site on the opposite cDNA strand.",
+    )
+    copied = first.product("P5-gMac first extension")
+    if copied.top() != final_library().top():
+        raise ValueError("Selected P5-gMac extension does not preserve the library sequence")
+    second = PrimerExtension(
+        copied, Construct([seg("TPC2", TPC2)], name="TPC2"),
+        len(TPC2), "TPC2 uses the copied rYshapeP7LT06 arm.",
+    )
+    return first, second
 
 
 def protocol_graph():
@@ -270,7 +285,7 @@ def protocol_graph():
     fstate=Construct([seg("P5-gMac",P5_GMAC,note="source two3′-proximal phosphorothioate bonds; no extra nucleotide")]);f=inp("p5_gmac","P5-gMac_hybrid",M.OLIGO,fstate)
     r=inp("tpc2","TPC2 with terminal phosphorothioate bond",M.OLIGO,Construct([seg("TPC2",TPC2,note="source terminal phosphorothioate bond")]))
     libpol=inp("library_polymerase","KAPA HiFi ready mix");library=prod("amplified_library","native primer-selected library daughters plus unresolved originals","library",M.LIBRARY)
-    g.react("library_pcr","P5-gMac/TPC2 selective PCR8cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="Actual asymmetric native adapter-ligated strands enter PCR, not a completed amplified duplex. Exact first-cycle nick/gap/fill geometry across heterogeneous sheared endpoints remains unassigned."))
+    g.react("library_pcr","P5-gMac/TPC2 selective PCR8cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="The companion views verify the two sequential sites on a selected RT-end product. Other sheared endpoints and their fill products remain unresolved."))
     final=cleanup("library_cleanup","40µl AMPureXP per50µl PCR;20–30µl water",library)
     g.sequence(final,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":23,"Index 1 (i7)":6,"Read 2":63},read_uses={"Read 1":"extract","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Selected source v3.2 mask23/6/63; v3.1 uses22/6/64–118 and is not merged. Cell barcode is well identity, N8UMI labels original RNA-derived RT molecules; ERCC and cell RNA remain independent."))
     reviewed=('endprep_mix','fragment_cleanup_medium','library_cleanup_medium','library_cleanup_retained','ligation_cleanup_medium','pooled_column_medium','rt','wta_ampure_medium','wta_column_medium','sample','rt_primer','reverse_transcription','peer_wells','pool_wells','pooled_column','tdt','rnase_h','datp','tail_and_rnase_h','split_four','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','second_strand_2','suppression_pcr_2','second_strand_3','suppression_pcr_3','second_strand_4','suppression_pcr_4','pool_wta','wta_column','wta_ampure','covaris','fragment','fragment_cleanup','endprep','adapter','ligase','ligate','ligation_cleanup','p5_gmac','tpc2','library_polymerase','library_pcr','library_cleanup')

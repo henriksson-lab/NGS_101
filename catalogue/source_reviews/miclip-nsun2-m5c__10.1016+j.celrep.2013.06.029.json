@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3730056.1/PMC3730056.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain86\u201390and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.",
+      "inspection_scope": "Publishedmain86–90and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3730056.1/mmc9.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Consolidatedmmc9extended595\u2013611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.",
+      "inspection_scope": "Consolidatedmmc9extended595–611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.",
       "pass_1": null,
       "pass_2": null
     },
@@ -28,9 +28,25 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "ActualpublishedK\u00f6nig2010SIidentity/2098\u20132121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
+      "inspection_scope": "ActualpublishedKönig2010SIidentity/2098–2121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo-he293-rep1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE44385 deposited GSM1084150 extraction/library metadata and SRX242690 link. Confirms N5 and opening order. GEO lists 7 M urea and broad TruSeq kit metadata, differing from the explicit defining Methods."
+    },
+    {
+      "id": "bamhi-site",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-au/products/r0136-bamhi",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Authoritative BamHI recognition and cut positions only. No vendor incubation, buffer or stock assigned from this documentation."
     }
   ],
   "bounded_checks": [
@@ -40,13 +56,27 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Independentselectedcriticalimplementationreview againstsame3owner-selectedoriginals; noadditionaloriginals/retrieval and noacceptedabsenceaudit.",
-      "locations": "Publishedmain86\u201390and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.; Consolidatedmmc9extended595\u2013611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.; ActualpublishedK\u00f6nig2010SIidentity/2098\u20132121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
+      "locations": "Publishedmain86–90and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.; Consolidatedmmc9extended595–611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.; ActualpublishedKönig2010SIidentity/2098–2121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
       "findings": "No blockingmolecular/source defect. PreservedCys321attacker/C271Arelease-mutant/noUV/proteinasepeptideremnant, primaryfractionfates, 3PNKprocessing beforeactivatedlinker/separate32Plabel, RT/circle/BamHI/PCR25 andQC/loadingstockallocations. Correct2013N5versus2010N3+2boundary.",
       "deferred": [
         "Sugimoto2012/citedexpressionconstruct/historicalreagentwholeorders andotherlinkedchemistry originals ordinaryunread, notdeclaredabsent.",
         "Eightdataworkbooks andTruSeq/bisulfitevalidationrecipes outside selectedscope; noirrelevancefinding or absenceinference."
       ],
       "oligo_scraper": "Coordinatorreports mandatorydefiningbundle/predecessorSI scans inowner note; peerverifiedexactselectedoriginalbarcodeparagraphs andactualfigures, nozeroscraperabsenceinference."
+    },
+    {
+      "round": "2026-12-03-notes-holds",
+      "reviewer": "protocol-curation-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Selected BamHI molecular geometry and discrepancy in author-deposited sample metadata.",
+      "locations": "Defining miCLIP Methods JATS 158; deposited GSM1084150 library/extraction metadata; NEB BamHI recognition/cut site.",
+      "findings": "Inferred local cDNA recognition duplex and linear ends render in two typed selected reactions. Depositor conflicts on urea and includes a generic TruSeq entry alongside custom construction; defining recipe controls.",
+      "deferred": [
+        "Exact study linker, whole N5 RT and cut primers, size bin and indexed products, and run metadata. Sugimoto 2012 is a direct non-tRNA analysis delegate and related prior NSUN2 iCLIP method."
+      ],
+      "oligo_scraper": "Cached defining protocol bundle rescanned. Applied fixed sequence is derived from the explicitly named BamHI site; no workbook validation oligo was substituted.",
+      "verification": "14 protocol checks, private render, sequence gate and pairing lint passed."
     }
   ],
   "linked_information": {
@@ -62,7 +92,7 @@
       "round": "2026-10-30-ngs-expansion-40",
       "reviewer": "dna_independent_round40",
       "date": "2026-10-30",
-      "scope": "Same3originals/main86\u201390/158+Fig1p2;mmc9methods595\u2013611/FigS1p11;actualpublishedK\u00f6nig2010SI2098\u20132121 barcodecontext. No neworiginals.",
+      "scope": "Same3originals/main86–90/158+Fig1p2;mmc9methods595–611/FigS1p11;actualpublishedKönig2010SI2098–2121 barcodecontext. No neworiginals.",
       "findings": "Criticalsource/modelreviewclosed withoutmodelchanges; actual14focusedPASS; sourceguard0exact/0failed/3unassembled;chemistry23unresolved0contradictory. N5UMIversusN3+2sourceboundary/peptideremnant/actualfractionprovenance preserved. Narrowimplementationrecheck, notabsencepass2."
     }
   ]

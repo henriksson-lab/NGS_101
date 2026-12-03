@@ -17,3 +17,10 @@ Defining paper: Vallejo et al., *Resolving cellular systems by ultra-sensitive a
 - j.isci.2021.102147_supp_mmc3.xlsx: Published TableS2 CDS52 actual whole source rows4–55; original workbook cells and extracted orderings checked.
 
 This capped pass is not a complete source, linked-information, chemistry or absence audit.
+
+
+## Linear product and cited Drop-seq follow-up
+
+The intended linear product begins with the entire extension primer in its source 5′→3′ order. The private workflow shows the LDHB example from Table S2 row 4, with the exact common tract and target tract preceding an unspecified copied region. This is a local depiction of an intended product class. Full substrate, occupied site and conversion remain unassigned.
+
+The original Macosko published Extended Experimental Procedures and Table S6 describe Nextera XT, its catalog number and custom PCR and sequencing oligos. Constellation-seq explicitly omits TSO at RT, adds a linear extension first, and supplies its own sequencing allocation. Its 14-base hybrid-primer tract is a subsequence of the original longer amplification handle. The reference does not establish which exact full primer bodies and Nextera revision were used in the adapted branch. No public sequencing reads were sampled.

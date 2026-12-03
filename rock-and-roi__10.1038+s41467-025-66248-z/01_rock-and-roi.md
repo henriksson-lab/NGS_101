@@ -10,7 +10,7 @@ Moro et al., *RoCK and ROI: single-cell transcriptomics with multiplexed enrichm
 
 🟢 WTA and TSO indexingPCRs use separate aliquots of the same primary library, same8bp sample index and different forward primers. Selected library aliquots form the actual1:1concentrationpool; stock remainders remain unresolved. CustomRead1primer and physical3%PhiXDNA stock are added for sequencing. Selected runR1:60/R2:62; leukemia/HeLaR2:180 branches are qualified alternatives. No whole primer landing or sealed-product proof is claimed.
 
-🟡 Exact cited protocols.io v2 and BDdocs210966/23-21711-00 remain ordinary unreviewed, despite automatic source retrieval. The model does not replace them with modern kits or a newer revision. Whole bead/cDNA/amplicon/read structures and factory allocations are unassembled, not source-absent.
+🟡 The follow-up below records the reviewed protocols.io v2 sections. BD documents 210966 and 23-21711-00 remain unreviewed. The model does not replace them with modern kits or a newer revision. Whole bead/cDNA/amplicon/read structures and factory allocations are unassembled, not source-absent.
 
 ## Selected sources and review scope
 
@@ -18,3 +18,9 @@ Moro et al., *RoCK and ROI: single-cell transcriptomics with multiplexed enrichm
 - s41467-025-66248-z_supp_41467_2025_66248_MOESM1_ESM.pdf: PublishedSI1Table11 originalp41 rendered; selected whole eGFPsplint/ROI/T/index/customR1/protective oligos and5Pcolumn verified. Other SIfigures/experiments not fully inspected.
 
 This capped pass is not a complete source, linked-information, chemistry or absence audit.
+
+## v2-reviewed local bead workflow
+
+🟡 The private diagram follows the selected eGFP splint on Enhanced Cell Capture Beads V2. The published splint suffix anneals to the TSO end. T4 polymerase extends the bead-linked strand by copying the exposed splint segment. Lambda exonuclease removes the phosphorylated splint, revealing the new capture sequence. The diagram shows one representative factory vial and leaves the rest of the bead oligo, its protected dT population, and the recoveries unassigned. [Published Figure 1 and Supplementary Table 11](https://www.nature.com/articles/s41467-025-66248-z)
+
+The cited detailed protocol is v2, printed 2 September 2025, protocol 226168. Its bead modification sections distinguish the V2 and V3 splint suffixes. Its library sections confirm the separate BD dependencies, additions of the ROI and T primers, and substitutions during TSO indexing. Its 62-base R2 recommendation matches the selected read configuration. The separately reported 180-base experiments remain distinct. The cited BD originals and complete molecular products and read geometry are still pending. [Detailed protocol v2](https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2)

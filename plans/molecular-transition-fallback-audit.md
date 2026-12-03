@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 320 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 300 protocols, and the original first 40 entries all
+Status: 340 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 320 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -275,6 +275,18 @@ prioritize a complete route where the sources already establish the
 input, the products and the sequencing endpoint. For incomplete routes,
 record the specific source or missing molecular relation that would
 enable a later repair.
+
+The [320-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-300.tsv)
+records 20 protocols absent from the earlier audit ledgers. The checkpoint
+was pushed as `af2360a1` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47174134118). The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-320.tsv)
+will prioritize published examples where both initial primer footprints
+can be computed from the actual molecular inputs. Track repeats in the
+follow-up ledger so the checkpoint counts remain distinct. Where exact
+primers bind only after an initial single-strand copy, show the incoming
+strand, its copy and the second landing. Where the source identifies only
+a compatible primer family, label the local binding as conditional.
+Do not use the final duplex to stand in for the incoming substrate.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

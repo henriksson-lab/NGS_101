@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -10,8 +11,8 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -31,6 +32,9 @@ from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from hairpin import Hairpin
 from dataclasses import dataclass
 import re
+PAGE_FILE = 'msr-seq.html'
+TITLE = 'MSR-seq — capture hairpin ligation and self-priming'
+
 SOURCE_ORDERS={'cho': '/5Phos/rACT GGAA AGA TCG Gaa gag cac acg at /iBiodT/agaCGT GTG CTC TTC CGA TCT TTCC AG rU/3Phos/', 'l2':'/5Phos/NN NNN NGA TCG TCG GAC TGT AGA A/3ddC/','pcr_f':'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC','pcr_r':'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'}
 SOURCE_OLIGO_EXCEPTIONS={'cho':'Published Data5 Read2-4nt CHO contains /iBiodT/, an actual biotinylated deoxythymidine nucleotide. Model retains its physical T at zero-based position27 plus terminal rU. Generic text parsing drops the internal modified nucleotide; whole original-order fixture and model-polymer/token comparison verify the complete ordering. Narrow modified-nucleotide transcription exception, not chemistry or source absence.'}
 AUTHORITY='PublishedPMC9072684 main49–65/165–203/301; actualData5MOESM8 Read2-4ntCHO/L2/customPCR wholeorders; SI1Fig1controls. Standarddeacylation/shortRT branch; noCMC/AlkB/charging/overnightRT/mRNA merge.'
@@ -43,6 +47,25 @@ class SelectedHairpin(Hairpin):
 
 def cho_parts():
     return [Segment('5prime rA','A'),Segment('5prime DNA CT','CT'),Segment('barcode complement','GGAA',feature=BARCODE,note='Reversecomplementcopyofsource4ntsamplecode'),Segment('left stem',STEM5),Segment('loop prefix','AT'),Segment('internal biotin dT','T',note='Actual nucleotide with internal biotin modification'),Segment('loop suffix','AGA'),Segment('right stem',STEM3),Segment('read2 sample code','TTCC',feature=BARCODE),Segment('terminal DNA AG','AG'),Segment('terminal rU','U')]
+def selected_capture_scene(*, phosphorylated=False, extended=False):
+    # This is the covalent order from Fig. 1, drawn straight so that the
+    # native occupied fold and individual input RNA sequence stay unassigned.
+    sample = role('sample RNA')
+    cho = cho_parts()
+    parts = [sample, *cho]
+    if extended:
+        cdna = role('copied cDNA', inferred=True)
+        parts.append(cdna)
+
+    scene = Scene()
+    scene.strand('capture', parts, label='Selected RNA–CHO strand',
+                 mod3='P' if phosphorylated else 'OH')
+    scene.junction('capture', sample.name, cho[0].name, 'First ligation')
+    if extended:
+        scene.junction('capture', cho[-1].name, cdna.name, 'RT extends the CHO 3′ end')
+    return scene
+
+
 def tokens(name):
     raw=''.join(SOURCE_ORDERS[name].split());raw=raw.replace('/iBiodT/','{BIOTIN_T}');raw=re.sub('/[^/]+/','',raw)
     out=re.findall(r'\{BIOTIN_T\}|r[ACGUTN]|[ACGUTN]',raw,flags=re.I)
@@ -56,7 +79,7 @@ def fold_candidate():
 def oligo_scene(name):
     s=Scene()
     if name=='cho':
-        fold_candidate();s.strand('oligo',cho_parts(),mod5='P',mod3='P');s.ligation_end('oligo','5prime rA',kind='single-strand',polarity='5-prime',owner='adapter',text='Sourceaccessible5P/rA CHO ligationend; fullRNA/hairpinoccupiedproductunassembled')
+        fold_candidate();s.strand('oligo',cho_parts(),mod5='P',mod3='P');s.ligation_end('oligo','5prime rA',kind='single-strand',polarity='5-prime',owner='adapter',text='CHO 5′ phosphate on rA; occupied fold unassigned')
     elif name=='l2':
         seq=tokens(name);s.strand('oligo',[Segment('N6complexitywindow','N'*6,placeholder=True,note='BaselineData5diversitywindow; CMCspecificUMImeaningnotautomaticallyinherited'),Segment('sourceL2fixedDNA',seq[6:-1]),Segment('terminalddCnucleotide','C')],mod5='P',mod3='ddC');s.ligation_end('oligo','N6complexitywindow',kind='single-strand',polarity='5-prime',owner='adapter',text='Source5P second-adapter end; occupiedcDNA/productunassembled')
     elif name=='pcr_f':
@@ -78,18 +101,18 @@ def protocol_graph():
     b.op('deacylate','Source100mMTris9/37C30min',inputs=(b.cond('deacyl_condition','Actualsourcebasicdeacylation'),))
     b.op('neutralize','SourceNaOAc4.8to180mM',S.QUENCHING,(b.cond('sodium_acetate','Actualneutralizationconditions'),));b.clean('deacyl_clean','Selectsourceethanolprecipitation/water, spincolumnalternativeoutsidetrace')
     cho=source_oligo(b,'cho','cho')
-    b.op('first_ligate','Source50ulRnl1/CHO1uM/16C12+h RNA3primebarcoding',S.LIGATION,((cho,R.STRUCTURAL),b.cat('first_rnl1','Actual1UulT4RNAligaseI'),b.stock('first_atp','Actual50uMATP'),b.cond('first_lig_conditions','Sourcebuffer/15percentPEG/1mMcobalt/5percentDMSO')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('cho'),statement='Knownsource5P/rA localCHOend; internalbiotindT/3rU3P retained. FullRNA/occupiedhairpin/sealedjunctionunassembled.'),product='SourceRNA-CHO/freeCHO/offtargetpreparation; fullcovalentproducts/occupancyunassembled')
+    b.op('first_ligate','Source50ulRnl1/CHO1uM/16C12+h RNA3primebarcoding',S.LIGATION,((cho,R.STRUCTURAL),b.cat('first_rnl1','Actual1UulT4RNAligaseI'),b.stock('first_atp','Actual50uMATP'),b.cond('first_lig_conditions','Sourcebuffer/15percentPEG/1mMcobalt/5percentDMSO')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('cho'),statement='CHO 5′ phosphate on rA. Internal biotin-dT and terminal rU/3′ phosphate remain on the ligated strand.'),product='Ligation preparation with selected RNA–CHO adduct, free CHO and other products',state=selected_capture_scene(phosphorylated=True))
     b.op('dilute','Actualequalvolumewater beforecapture',S.GENERIC,(b.cond('dilute_water','Source50ulwater for50ulreaction'),))
     bound=g.product('capture_bound','ActualCHO/RNAassociatedC1beads, residualfreeCHOmayalsobecaptured',K.MOLECULAR);free=g.product('capture_supernatant','Actualremovedcapture supernatant',K.WASTE)
     g.react('capture','SourceC1RT15min/1.2capacityratio;12ulper50pmolexample',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','ActualsourceC1beadallocation',K.SELECTION,R.SELECTION)),(bound,free));g.discard(free,'Actualsourceunboundfractionremoved; no complete RNAcaptureclaim.');b.x=bound;b.clean('capture_wash','Sourcehighsalt1MNaCl/20mMTris7.4 thenlowsalt100mMNaCl/20mMTris7.4')
     b.aliquot('pool_aliquot','Selectedsourcebarcodedbeadcontribution, amountunassigned')
     others=g.input('other_barcoded_bead_aliquots','Otherindividuallybarcoded/captured/washedsourcebeadcontributions; actualsamplecount/CHOorders/amountsunassigned',K.MOLECULAR)
     pool=g.product('barcoded_pool','Actualselectedbarcodedbeadpool',K.MOLECULAR);g.react('pool','Selectsourceoptionalbarcodedbeadpoolingroute',S.POOL,((b.x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
-    b.op('cip','Source50ul.04UulCIP/10mMMg/.5mMZn/20mMHEPES7.3/37C30min',S.DEPHOSPHORYLATION,(b.cat('cip_enzyme','Actualcalf-intestinephosphatase'),b.cond('cip_conditions','Actualsourceconditions')),product='Sourcebead-associatedCHO3OHclasses readyforRT; fullsealedRNA/hairpinproducts/unreactedclassesunassembled');b.clean('cip_wash','Sourcehighsalt/lowsaltwash,resuspend20ulwater')
+    b.op('cip','Source50ul.04UulCIP/10mMMg/.5mMZn/20mMHEPES7.3/37C30min',S.DEPHOSPHORYLATION,(b.cat('cip_enzyme','Actualcalf-intestinephosphatase'),b.cond('cip_conditions','Actualsourceconditions')),product='Bead-associated CHO classes with 3′ OH available for RT',state=selected_capture_scene());b.clean('cip_wash','Sourcehighsalt/lowsaltwash,resuspend20ulwater')
     master=g.input('vilo_master','Actual5ulSSIVVILO5xmasteraddedto20ulbeads; formulationunassembled',K.MOLECULAR);enzyme=g.product('vilo_ssiv','SameactualSSIVVILOenzymecomponent',K.CATALYST);nt=g.product('vilo_nt','SameactualVILOnucleotideinventory; exactdoseunassembled',K.MOLECULAR);other=g.product('vilo_other','OtheractualVILOsupplies/conditions, fullcompositionunassembled',K.MOLECULAR)
     g.react('vilo_components','Copresentactualmastercomponents, notnewindependentadditions',S.GENERIC,((master,R.TEMPLATE),),(enzyme,nt,other),changes_molecule=False)
-    rtproduct=g.product('rt_product','Sourcehairpin-extendedcDNA/RTstop/fullproducts+unextendedCHO mixture',K.MOLECULAR,chemical_state={'primer_provenance':{'kind':'intramolecularCHO3primeend','whole_covalent_occupied_geometry':'unassembled'},'terminal_classes':'ExtendedDNA3OH versus unextendedCHO3rU3OH; unreacted/TdTclassesretained'})
-    g.react('rt','Selectedsource25ulSSIVVILO55C10min; covalentlyretainedCHOselfprimingcontext',S.MAGIC,((b.x,R.TEMPLATE),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(rtproduct,),reason='SourceCIP/CHOselfprimingpositive; fullRNA/hairpin/cDNA/bondgeometry andVILOinternalsunassembled. No new externalRTprimeror overnightbranchinvented.');b.x=rtproduct;b.clean('rt_wash','Sourcehighsaltthenlowsaltwash')
+    rtproduct=g.product('rt_product','Sourcehairpin-extendedcDNA/RTstop/fullproducts+unextendedCHO mixture',K.MOLECULAR,state=selected_capture_scene(extended=True),chemical_state={'primer_provenance':{'kind':'intramolecularCHO3primeend','whole_covalent_occupied_geometry':'unassembled'},'terminal_classes':'ExtendedDNA3OH versus unextendedCHO3rU3OH; unreacted/TdTclassesretained'})
+    g.react('rt','INFERRED — RT extends the CHO 3′ end at 55 °C for 10 min',S.MAGIC,((b.x,R.TEMPLATE),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(rtproduct,),reason='SourceCIP/CHOselfprimingpositive; fullRNA/hairpin/cDNA/bondgeometry andVILOinternalsunassembled. No new externalRTprimeror overnightbranchinvented.');b.x=rtproduct;b.clean('rt_wash','Sourcehighsaltthenlowsaltwash')
     b.op('rnase_h','Source50ul.4UulRNaseH37C15min',S.DIGESTION,(b.cat('rnase_h_enzyme','ActualRNaseH'),b.cond('rnase_h_buffer','Actual1xRNaseHbuffer')));b.clean('rnase_h_wash','Sourcehighsalt/lowsaltwash/resuspend40ulwater')
     b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='SourceunextendedterminalrUoxidizedclasses and DNA-endedcDNAremainingligationclasses; fullconversion/offproductsunassembled')
     b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')));b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')
@@ -105,6 +128,26 @@ def protocol_graph():
     b.aliquot('loading','Actualsequencingloadingallocation, pool/massvolumeunassigned')
     lib=g.product('library','SourceMSRsmallRNA-seqbarcodedlibraryclass',K.LIBRARY);g.react('load','SourceHiSeq/NEXTseqpaired-endsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Publishedmain301baselineHiSeq/NextSeqpaired-end; exactbaselinecycles/indexmask/primerlandingunassembled. CMCspecific100bpandN6UMIcontextnotautomaticallyinherited.'))
     return g
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private partial preview of published Figure 1 and Supplementary Data 5. '
+             'The extended strand is a selected outcome. The reference capture barcode '
+             'comes from the Read2 four-base family. The variable RNA, inferred copy '
+             'length and occupied hairpin fold remain unresolved.'),
+        info('The Results description says that second ligation requires 2′ and 3′ '
+             'hydroxyls. Figure 1d reports ligation with DNA-ended test substrates, and '
+             'the subsequent Results text describes an extended DNA 3′ end as eligible. '
+             'The model follows those experiments and reserves the requirement for '
+             'a ribose 2′,3′ diol for the oxidation step.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rt_product')),
+        '<p><a href="01_msr-seq.html">Research notes and remaining source review</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

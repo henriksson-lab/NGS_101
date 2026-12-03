@@ -31,6 +31,14 @@
       "inspection_scope": "ActualSI1Figure1 controls/caption includingrU-versusdT oxidation, on-beadRT/CIP and optional branches.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb-q5-m0491",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Vendor M0491 current hosted PCR component table and generic thermocycling instructions. Consistent with separately supplied enzyme, buffer, dNTP and primer recipe. Study-specific program controls. Exact historical instructions not established; no new values imported."
     }
   ],
   "bounded_checks": [
@@ -49,6 +57,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scan completed; source orderings verified against selected original library tables, unrelated analytical/alternative oligos not assigned to selected library.",
       "verification": "15focusedPASS including4wholemodifiedoriginalworkbookorders and completeCHOmodeledpolymer/tokencomparison; sourceguard2exact0fail/1internalbiotindT-nucleotideexception/1unrepresentedN6L2input. Chemistry29unresolved0contradictory. Independent selected implementation peer pending."
+    },
+    {
+      "round": "2026-12-03-notes-holds",
+      "reviewer": "protocol-curation-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Selected first ligation and on-bead RT, and an initial manufacturer-source equivalence check for the delegated PCR.",
+      "locations": "Main Figure 1 PDF page 3 and general MSR-seq Methods; Data 5 Read2 four-base capture hairpin and custom PCR table; NEB M0491 current PCR component table and generic program.",
+      "findings": "Sequence-bearing first ligation, CIP dephosphorylation and selected RT extension rendered. Visible conflict notice reconciles Results hydroxyl wording with deoxy-acceptor experiment and later DNA-end paragraph.",
+      "deferred": [
+        "Exact historical Q5 instructions; read landing, actual sample barcode/run pairing and whole product geometries; product-specific SuperScript IV VILO guide and preparation details not reviewed in this capped pass."
+      ],
+      "oligo_scraper": "Available bundle rescanned, selected CHO sequence checked against source Data 5 modified ordering.",
+      "verification": "15 protocol self-tests, private HTML build, visible-sequence gate and pairing lint passed."
     }
   ],
   "linked_information": {
@@ -63,7 +85,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Capped source-positive selected preparation only; full molecules/reactions/readout and directly linked depth-one follow-up remain unassembled. No accepted absence/pass2.",
+  "conclusion": "The capture hairpin has a sequence-bearing private preview. Whole sequencing-library geometry and complete delegated-source review remain pending. No accepted absence claim.",
   "independent_implementation_recheck": {
     "reviewer": "independent_RNA_round39_peer",
     "date": "2026-10-30",

@@ -29,6 +29,26 @@
       "relevance": "relevant",
       "inspection_scope": "Published reportingsummary p1samplecounts/blinding confirms mouth-pickingdoublets/triplets; remainingmaterial/animal/studycontext. Coresequencingprotocolnotverified.",
       "cached_original": "s41592-018-0009-z_41592_2018_9_MOESM2_ESM.pdf"
+    },
+    {
+      "id": "published_hubrecht",
+      "role": "defining",
+      "locator": "https://www.hubrecht.eu/app/uploads/2017/11/NATURE_METHODS2018.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published DOI and complete Methods, PDF pp. 8\u20139, Cell preparation, CEL-Seq library preparation and Data Availability; refs. 20 and 38.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "muraro_2016",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cels.2016.09.002",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Author-hosted Hubrecht printed Cell Systems PDF, page e2, STAR Methods single-cell sorting and CEL-Seq2 library preparation paragraphs; 384-well downstream processing applicable, pancreas input and 75\u00d775 run not inherited.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -47,6 +67,21 @@
       ],
       "verification": "Repair9/inCITE12focusedchecksPASS; two-graphsourceguard0exact/0failed/0exceptions/1unassembledinput. Chemistry51unresolved0contradictory; not complete validation. ProximIDno model/notcollected.",
       "oligo_scraper": "Mandatoryscrapers:Repair1candidate/1representation atselectedreadtime;inCITE1200/6 withactualMOESM7normal10MBscan-size-skip;ProximID0/0. No sourceabsenceinferredfromhits."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published full Methods and directly cited Muraro intestinal 384-well library route.",
+      "locations": "Hubrecht-hosted published ProximID PDF pp. 8\u20139; cited Muraro author-hosted PDF p. e2.",
+      "findings": "Recovered full published Methods. Added private intestinal 384-well graph with delegated 24 dT capture region; well/cell and molecular identifiers remain distinct. ProximID does not assign one instrument and read mask to this branch.",
+      "deferred": [
+        "Original Gr\u00fcn et al. nature14966 and its supplementary primer table for the separate tube route.",
+        "Hashimshony CEL-Seq2 and applicable historical Illumina TruSeq small RNA primer originals; study-specific barcode assignments, downstream library junctions and run configuration. No public reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-source bundle scanned, delegated primer properties checked directly in Muraro STAR Methods.",
+      "verification": "Protocol test, private build, sequence and pairing checks, note build, source audit and diff check."
     }
   ],
   "pass_1": null,

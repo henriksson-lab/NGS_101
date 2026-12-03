@@ -28,6 +28,16 @@
       "relevance": "relevant",
       "inspection_scope": "Published TableS2 CDS52 actual whole source rows4\u201355; original workbook cells and extracted orderings checked.",
       "cached_original": "j.isci.2021.102147_supp_mmc3.xlsx"
+    },
+    {
+      "id": "macosko_2015_extended",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2015.05.002",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Macosko published Extended Experimental Procedures and Table S6, original mmc1 PDF text lines 145\u2013160 and 759\u2013780. Constellation SI explicitly changes TSO and linear stage.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -46,6 +56,20 @@
       ],
       "verification": "88 focused checks pass (Constellation58/scG2P9/RoCK21); source guard58exact/0failed/0exceptions/2unassembledinputs; chemistry67unresolved/0contradictory, not full validation.",
       "oligo_scraper": "Mandatory bundle scrapers run; Constellation336candidates/5representations,scG2P3/1,RoCK66/4at selected read time; source originals independently verified, no negative inference from hits."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published Constellation Methods and Table S2, plus cited Macosko original supplement.",
+      "locations": "Constellation published SI no-TSO route lines 792\u2013813 and Table S2 first selected primer; original Macosko mmc1 Extended Experimental Procedures and Table S6.",
+      "findings": "Added visible exact source primer-derived end in representative intended linear product. Longer Macosko handle and custom kit procedures require applicability review before use in adapted PCR and run.",
+      "deferred": [
+        "Exact adapted PCR/study tagmentation recipe and historical kit guide, read primer landings, exact copied target context and complete construct. No public reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scanned, LDHB whole ordering confirmed in original workbook text.",
+      "verification": "Protocol test, private build/visible sequence, pairing, note build, source review audit and diff."
     }
   ],
   "linked_information": {

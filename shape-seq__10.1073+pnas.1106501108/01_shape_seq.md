@@ -93,3 +93,13 @@ Removed `_apply_linear_step`, `_finish_pcr` and the disconnected legacy workflow
 The actual cleaned adapter-ligated ssDNA mixture feeds PCRGeometry. The original ligated adapter retains its nonnucleotide C3 spacer; newly copied PCR daughter DNA does not inherit that chemical group. Source exact adapter/read-site geometry remains as a component reference for the published 2×50 run, while native PCR primer sites, first-cycle assembly and target-specific RT-primer bases stay unassigned. Adapter 5′ phosphorylation remains unverified rather than source-verbatim. Handle binning, adapter trimming, mapping and stop-count filtering are computational operations, not physical purification.
 
 Deferred: cited Mortimer RT procedure and target-specific oligos; Ingolia PCR chemistry/primers; applicable 5′-adapter preparation evidence; complete modified-RNA recovery; control processing, physical QC allocations and exact pooling point; complete linked-source absence audit. Existing missing-information status is unchanged.
+
+## Candidate paired-end PCR binding
+
+The SI prints both adapter-derived ends and describes amplification with
+primers that bind those ends. The standard Illumina PE 2.0 primer pairs
+to the printed ligated adapter in the representative native strand.
+The extension copies the opposite arm, which accepts PE 1.0. These
+checked views show a compatible primer pair. The exact study primer
+orders are still unassigned, and the 3′ C3 block remains on the original
+strand. [Illumina paired-end oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

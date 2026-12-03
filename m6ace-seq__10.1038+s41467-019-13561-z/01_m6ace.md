@@ -100,3 +100,11 @@ geometry, spike-end eligibility and actual full PCR/index/run-primer polymers
 remain unassembled. Reported first-eight Read1 UMI handling and PE75 are kept
 separate from the unassigned index acquisition programme. No final physical
 control pool, perfect purification or extra QC allocation is invented.
+
+## Adapter junction and delegated cloning sources
+
+🟡 The RNA5 ligation now shows the selected reactive 3′ end of the source adapter and the sealed adapter-to-RNA junction in each physical producer path. The adapter's N7B remains the same structured UMI. Cap geometry, the separately supplied spike's starting 5′ end and the distribution of ligation products remain unresolved.
+
+The published 3′-ligation Methods cite Goh et al. (2014, ref. 47) and Goh et al. (2015, ref. 48). The 2015 paper's “Small RNA cloning” section delegates cloning to the 2014 paper after its own size selection. The 2014 “sRNA cloning and csRNA cloning” section in turn delegates standard small-RNA library cloning to Malone et al. (2012). The CIP and TAP additions belong to the 2014 csRNA branch. m6ACE-seq locally specifies its own activated adapter, ligase, buffer, incubation and cleanup. The predecessor chain supplies neither an inferred CIP or TAP step nor a TruSeq primer assignment. [Goh et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4015493/), [Goh et al. 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4441051/)
+
+Review the linked Malone protocol for any applicable residual preparation detail in a later pass. The Poly(A)Purist Mag kit instructions explicitly invoked in the defining Methods and the historical TruSeq PCR primer orders also remain open. [Malone et al. 2012](https://doi.org/10.1101/pdb.prot071431)

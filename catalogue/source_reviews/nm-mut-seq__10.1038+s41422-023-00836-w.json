@@ -8,7 +8,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41422-023-00836-w/MediaObjects/41422_2023_836_MOESM2_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI2 libraryMethods4197\u20134254 and ExtendedDay2/3 originalPDF35\u201338/printed24\u201327, whole adapter orderings renderedPDF35/36."
+      "inspection_scope": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36."
     },
     {
       "id": "source2",
@@ -16,8 +16,16 @@
       "locator": "https://www.nature.com/articles/s41422-023-00836-w",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Final main publisher excerpt599\u2013601 RT-screening context and supplement labels898\u2013902 read; complete main not available through selected excerpt.",
-      "reason": "Final main publisher excerpt599\u2013601 RT-screening context and supplement labels898\u2013902 read; complete main not available through selected excerpt."
+      "inspection_scope": "Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt. Separately accessible Data availability gives GSE174518; the core Methods still rely on the supplement.",
+      "reason": "Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt."
+    },
+    {
+      "id": "published-workbook",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41422-023-00836-w/MediaObjects/41422_2023_836_MOESM1_ESM.zip",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published workbook in ZIP, S11 named biological 5′ linker, both 3′ linker orders, SR-RT and SR forward primer, screening-primer row distinguished, and S10 first biological library rows for deposition scope."
     }
   ],
   "bounded_checks": [
@@ -26,17 +34,31 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published SI2 libraryMethods4197\u20134254 and ExtendedDay2/3 originalPDF35\u201338/printed24\u201327, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599\u2013601 RT-screening context and supplement labels898\u2013902 read; complete main not available through selected excerpt.",
-      "locations": "Published SI2 libraryMethods4197\u20134254 and ExtendedDay2/3 originalPDF35\u201338/printed24\u201327, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599\u2013601 RT-screening context and supplement labels898\u2013902 read; complete main not available through selected excerpt.",
+      "scope": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt.",
+      "locations": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt.",
       "findings": "Published SI Extended protocol uses evolved RT41B4 with restrictive/permissive nucleotide mixtures, whole rApp/biotin and RNA adapters, actual QC/production aliquots and gel-selected NextSeq libraries.",
       "deferred": [
         "Published workbook unopened, not inaccessible; upstreamDay1 purification not modelled.",
-        "ShortMethods50ug\u2192100ug versus Extended50ug, Extended21ul/equal-halves/table10ul and PCR15/21 versus adjacent12\u201315 wordings retained.",
+        "ShortMethods50ug→100ug versus Extended50ug, Extended21ul/equal-halves/table10ul and PCR15/21 versus adjacent12–15 wordings retained.",
         "Whole historical SR RT/PCR primers, N5purpose/read masks and sealed products unassembled.",
         "Final main response exposes RT-screening excerpt only; complete final article needed for remaining main context. EuropePMCfullTextXML500 and PMC challenge/cooldown are actual fallback barriers; published detailed SI recipe available."
       ],
       "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation.",
       "oligo_scraper": "Mandatorybundle runs m7G4candidates/1file,m6Alabel686/8,NmMut213/2. Only selected original scopes support facts; rendered NmMut adapter pages checked."
+    },
+    {
+      "round": "2026-12-03-notes-holds",
+      "reviewer": "protocol-curation-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Selected Extended adapter assembly and newly inspected oligo workbook; no complete linked-source audit.",
+      "locations": "SI2 library Methods pp9–11 and Extended Days 2–3 pp24–27; Supplementary Table S11 biological oligo rows and S10 biological library names; published article Data availability.",
+      "findings": "Workbook resolves SR-RT and forward SR sequence orders. Diagram shows two ligated ends, primer landing and selected adapter-derived cDNA in both arms. Extended TTAGGC linker remains distinct from workbook alternate linker order.",
+      "deferred": [
+        "Exact indexed PCR primer, historical kit catalogue/revision and lab acquisition geometry; GSE174518 sample and read metadata; SI2 cited pretreatment reference 3."
+      ],
+      "oligo_scraper": "Available bundle scanned, validated named production oligos at the S11 sheet and checked adapter order against Extended protocol.",
+      "verification": "11 self-tests, private HTML build, sequence step verifier and pairing lint passed."
     }
   ],
   "linked_information": {

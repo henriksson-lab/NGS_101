@@ -7,8 +7,8 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from batch_ngs import seg
-from chemdraw import Construct, Scene, complement_segments, feature, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, complement_segments, feature, panel, revcomp
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -35,6 +35,34 @@ D701_I7_OLIGO = "CGAGTAAT"
 PCR_F_D501 = il.P5 + D501_I5 + il.TRUSEQ_READ1
 PCR_R_D701 = "CAAGCAGAAGACGGCATACGAGAT" + D701_I7_OLIGO + "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC"
 RAND103TR3 = "N" * 10 + RAND103TR3_FIXED
+
+_COPIED_RNA_ADAPTER = revcomp(X1A_TAIL)
+_X1A_CDNA_ARM = _COPIED_RNA_ADAPTER[_COPIED_RNA_ADAPTER.index(AR17):]
+NATIVE_CDNA = Construct([
+    seg("AR17 plus copied RNA adapter", _X1A_CDNA_ARM),
+    seg("Copied RNA adapter randomer", "N" * 5, placeholder=True, feature=RANDOMER_5),
+    seg("Copied X1A barcode", revcomp(RNA_X1A_BARCODE), feature=INLINE_FEATURE),
+    seg("Unknown RNA-derived cDNA", "X" * 34, placeholder=True),
+    seg("rand103Tr3 randomer", "N" * 10, placeholder=True, feature=RANDOMER_10),
+    seg("rand103Tr3 fixed arm", RAND103TR3_FIXED),
+], name="Representative ligated X1A cDNA")
+_D701_COPY = PrimerExtension(
+    NATIVE_CDNA, Construct([seg("D701", PCR_R_D701)], name="D701 PCR primer"),
+    len(RAND103TR3_FIXED) - 1, "D701 pairs to 21 bases of the fixed rand103Tr3 arm.",
+    template_mod3="SpC3",
+)
+_D501_COPY = PrimerExtension(
+    _D701_COPY.product("First D701 extension"),
+    Construct([seg("D501", PCR_F_D501)], name="D501 PCR primer"),
+    len(_X1A_CDNA_ARM), "D501 pairs after copying the AR17-derived arm.",
+)
+TOPOLOGY_PANELS = (
+    ("Initial D701 extension", panel(_D701_COPY.rows(),
+                                     caption="D701 binds 21 bases of the fixed region of the ligated rand103Tr3 adapter.")),
+    ("Initial D501 extension", panel(_D501_COPY.rows(),
+                                     caption="D501 binds the copy of the AR17-derived arm.")),
+)
+
 
 FINAL_LIBRARY = Construct([
     seg("P5", il.P5, "p5"),
@@ -264,11 +292,14 @@ def protocol_graph():
     d7=graph.input("d7_primer","D701 indexed PCR primer",MaterialKind.OLIGO,state=PCR_R_D701)
     polymerase=graph.input("pcr_polymerase","Q5 PCR master mix (cycles from qPCR Ct)",MaterialKind.CATALYST)
     amplified=graph.product("amplified","amplified eCLIP library",MaterialKind.MOLECULAR)
+    native_pcr_state = Scene()
+    native_pcr_state.strand("native_cdna", list(NATIVE_CDNA),
+                            label=NATIVE_CDNA.name, mod3="SpC3")
     graph.react("library_pcr","Amplify and add D5/D7 indexes",StepKind.PCR,
                 ((dual,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
                  (d7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The exact final sites are modelled, but the compact module does not reconstruct the pre-PCR duplex orientation."))
+                    native_pcr_state, reason="The companion views verify the successive attachments on the X1A strand; other native product classes remain outside this view."))
     gel=graph.input("agarose_gel","agarose gel size selection",MaterialKind.SELECTION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)

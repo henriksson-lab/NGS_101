@@ -4,7 +4,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -38,6 +38,25 @@ def final_library(insert_nt=34):
 def primer_landings():
     lib=final_library(); return [(p,sp.locate(lib,p)) for p in SEQ_PRIMERS]
 
+def gap_filled_reference():
+    return Construct([
+        seg("S5 site", nx.S5, "s5", inferred=True),
+        seg("Left mosaic end", nx.ME, "me", inferred=True),
+        seg("Unknown genomic interval", "X" * 34, placeholder=True),
+        seg("Right mosaic end", nx.ME_RC, "me", inferred=True),
+        seg("S7 site", nx.S7_RC, "s7", inferred=True),
+    ], name="INFERRED — representative gap-filled S5/S7 fragment")
+
+
+def index_geometry(reference):
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer("S502", S502, len(nx.S5)),
+        PCRPrimer("N701", N701, len(nx.S7)),
+        statement="Published representative S502 and N701 primers face inward on the inferred gap-filled S5/S7 fragment.",
+    )
+
+
 def protocol_graph():
     source="Defining source: https://doi.org/10.1038/s41467-018-07771-0"
     graph=ProtocolGraph("Plate_scATAC-seq",authority=source)
@@ -64,7 +83,9 @@ def protocol_graph():
                 ((wells,InputRole.TEMPLATE),(release,InputRole.CONDITION)),(released,debris))
     graph.mark_terminal(Terminal(debris.id,Disposition.UNRESOLVED,"Solubilization does not itself establish a physical discarded fraction; detailed recovery remains deferred."))
     polymerase=graph.input("gap_fill_polymerase","gap-fill polymerase",MaterialKind.CATALYST)
-    filled=graph.product("gap_filled_fragments","gap-filled tagmented fragments",MaterialKind.MOLECULAR)
+    reference = gap_filled_reference()
+    filled=graph.product("gap_filled_fragments","gap-filled tagmented fragments",
+                         MaterialKind.MOLECULAR, state=reference)
     graph.react("gap_fill","Fill the transposition gaps at 72 degrees C",StepKind.EXTENSION,
                 ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
     s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=tuple(s502()))
@@ -73,8 +94,7 @@ def protocol_graph():
     graph.react("indexed_pcr","Amplify with well-specific S5xx/N7xx: 18 total cycles in this study",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(s5,InputRole.STRUCTURAL),
                  (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(final_library(),
-                    reason="The gap-filled pre-PCR construct is drawn as a molecular scene; exact final Nextera arms are verified separately."))
+                geometry=index_geometry(reference))
     graph.sequence(library,SequencingPlan(
         library=final_library(),primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),

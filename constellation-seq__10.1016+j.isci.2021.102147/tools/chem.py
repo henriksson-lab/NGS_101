@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -10,8 +11,8 @@ def unknown_scene(label='Unassembled whole molecular product'):
 def add(g,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):
     return (g.input(key,label,kind,**kw),role)
 def condition(g,key,label):return add(g,key,label,K.CONDITION,R.CONDITION)
-def opaque(g,key,label,x,ins=(),kind=S.MAGIC):
-    y=g.product(key+'_product',label+'; whole molecular identities/junctions unassembled',K.MOLECULAR)
+def opaque(g,key,label,x,ins=(),kind=S.MAGIC,state=None):
+    y=g.product(key+'_product',label+'; whole molecular identities/junctions unassembled',K.MOLECULAR,state=state)
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
 def cleanup(g,key,label,x):
@@ -32,6 +33,34 @@ def primer_inventory():
     for i,(name,seq) in enumerate(SOURCE_PRIMERS):sc.strand('primer_'+str(i),[Segment('handle_'+str(i),HANDLE),Segment('target_'+str(i),seq[len(HANDLE):])])
     return sc
 
+def representative_linear_product():
+    name, ordering = SOURCE_PRIMERS[0]
+    scene = Scene()
+    scene.strand(name + ' intended linear extension product', [
+        Segment('Common SMART-derived tract', HANDLE),
+        Segment(name + ' primer-derived tract', ordering[len(HANDLE):]),
+        Segment('Copied cDNA', '[copied cDNA]', placeholder=True),
+    ])
+    return scene
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_constellation-seq.html">Research notes</a></p>',
+        info('Private preview of the source no-TSO Drop-seq branch. The intended '
+             'linear extension product shows the 5′ end contributed by one Table S2 '
+             'primer. The copied tract, whole product and subsequent PCR and '
+             'sequencing primer binding sites remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
+PAGE_FILE = 'constellation-seq.html'
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     stock=g.input('bead_stock','Source extracted/purified Drop-seq beads after no-TSO reverse transcription; prior bead oligo/RNA/RT product geometry unassembled',K.BIOLOGICAL,primary=True)
@@ -40,13 +69,13 @@ def protocol_graph():
     mix=g.input('linear_ready_mix','Source25ul2x KAPA HiFi HotStart ReadyMix in50ul amplification preparation',K.MOLECULAR)
     enzyme=g.product('retained_kapa','Same-addition KAPA enzyme component',K.CATALYST);nt=g.product('retained_nt','Same-addition ReadyMix nucleotide component; dose unassigned',K.MOLECULAR);buf=g.product('retained_buffer','Same-addition ReadyMix buffer component',K.CONDITION)
     g.react('linear_mix_components','Declared co-present components of one ReadyMix addition, not physical fractionation',S.GENERIC,((mix,R.STRUCTURAL),),(enzyme,nt,buf),changes_molecule=False)
-    x=opaque(g,'linear_extension','Source20 rounds of single-primer linear amplification at60C; no SMART reverse-primer PCR at this stage',x,(pool,(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),condition(g,'linear_water','Source24.6ulwater/50ul final; primer dosing convention unassigned')),S.EXTENSION)
+    x=opaque(g,'linear_extension','Source20 rounds of single-primer linear amplification at60C; no SMART reverse-primer PCR at this stage',x,(pool,(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),condition(g,'linear_water','Source24.6ulwater/50ul final; primer dosing convention unassigned')),S.EXTENSION,state=representative_linear_product())
     x=opaque(g,'standard_pcr','Source then continues standard Drop-seq PCR/library workflow; historical PCR stock/components and primer landings unassembled',x,(add(g,'pcr_preparation','Source PCR preparation with enzyme/nucleotide/primer components unassembled'),))
     x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)
     x=opaque(g,'tagmentation','Source tagmentation/NGS library preparation; kit-specific products unassembled',x,(add(g,'tagment_preparation','Source Nextera preparation and subsequent library amplification stocks; complete composition unassembled'),))
     lib=g.product('library','Source selected Constellation Drop-seq sequencing library',K.LIBRARY);g.react('loading','Source NextSeq loading preparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Selected published Drop-seq branch NextSeq500 paired20x50bp. Whole bead/cell barcode/UMI/cDNA/PCR/tagmentation geometry unassembled; no whole-library or read-landing claim.'))
-    g.add_source_item(SourceItem('unassembled','Historical upstream Drop-seq source, full library geometry and production PCR orderings ordinary unreviewed. Separate10X branch not imported.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
+    g.add_source_item(SourceItem('unassembled','Exact applicability of original Drop-seq primers, kit version and full library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
 
 def selftest():
     from checks import Check,Source,have

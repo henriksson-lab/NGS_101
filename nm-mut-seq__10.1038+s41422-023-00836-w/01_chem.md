@@ -2,7 +2,7 @@
 
 Defining article: [Nm-Mut-seq: a base-resolution quantitative method for mapping transcriptome-wide 2′-O-methylation](https://doi.org/10.1038/s41422-023-00836-w).
 
-🟢 Two originals selected: published SI2 detailed Methods4197–4254 and Extended protocols originalPDFpages35–38/printed24–27; final publisher HTML excerpt599–601 and supplement identities898–902. The publisher main exposes the RT-screening paragraph, not the complete article; its fluorescence-screening10µM dNTP condition is not substituted for the biological-library conditions. Mandatory scraper found213candidates across two extracted files. The supplemental workbook has not been opened; no absence conclusion follows from that. Original adapter orderings were checked in rendered pages35/36.
+🟢 Two originals selected: published SI2 detailed Methods4197–4254 and Extended protocols originalPDFpages35–38/printed24–27; final publisher HTML excerpt599–601 and supplement identities898–902. The publisher main exposes the RT-screening paragraph, not the complete article; its fluorescence-screening10µM dNTP condition is not substituted for the biological-library conditions. Mandatory scraper found213candidates across two extracted files. The first review deferred the supplemental workbook. The follow-up below records the inspected sheets. Original adapter orderings were checked in rendered pages35/36.
 
 The distinctive preparation uses evolved RT-41B4 and matched restrictive/permissive nucleotide mixtures to produce Nm-associated misincorporation signatures. It remains separate from iterative oxidation/elimination Nm-seq and site-specific validation assays, and from RT-41B4 enzyme engineering itself. The private model starts with the source1µg already-enriched poly(A)RNA at ExtendedDay2; upstream purification is not reconstructed.
 
@@ -12,7 +12,7 @@ The distinctive preparation uses evolved RT-41B4 and matched restrictive/permiss
 
 🟢 5′ adapter: `5′-GUUCAGAGUUCUACAGUCCGACGAUCNNNNN-3′`.
 
-The fixed portions are derived from canonical Illumina bodies and complete raw source patterns are checked. Literal U is retained in the RNA5′ adapter. The terminal biotin does not add a nucleotide. RandomN5 windows are preserved without assigning molecule-UMI semantics automatically. Local Scenes show adapter3′ preadenylated5′/RNA3′OH and RNA5′P/adapter5′3′OH interfaces. Whole sealed products, historical SR RT/PCR primer orderings and read landing remain unassembled. No current NEB kit constructor is inherited.
+The fixed portions are derived from canonical Illumina bodies and complete raw source patterns are checked. Literal U is retained in the RNA5′ adapter. The terminal biotin does not add a nucleotide. RandomN5 windows are preserved without assigning molecule-UMI semantics automatically. Local Scenes show adapter3′ preadenylated5′/RNA3′OH and RNA5′P/adapter5′3′OH interfaces. The follow-up below shows selected sealed products and the workbook-confirmed primers. Whole indexed products and read landing remain unassembled.
 
 ## Selected ExtendedDay2/3 branch
 
@@ -34,4 +34,12 @@ PCR prose specifies15cycles permissive/21restrictive based on qPCR, whereas the 
 
 ## Remaining scope
 
-Detailed final main text remains unavailable through the selected publisher excerpt/failed PMC routes. Whole SR RT/PCR oligos, complete library/read geometry, quantitative recovery and interpretation of random windows remain unassembled. The published workbook is an ordinary deferred source, not labelled inaccessible. No source absence audit, full preparation equivalence or biochemical yield validation is claimed.
+Detailed final main text remains unavailable through the selected publisher excerpt/failed PMC routes. The indexed PCR primer and complete library/read geometry remain unassembled, along with quantitative recovery and interpretation of random windows. No source absence audit, full preparation equivalence or biochemical yield validation is claimed.
+
+## Workbook-confirmed primers and adapter junctions
+
+🟢 Supplementary Table S11 gives the actual biological-library SR-RT and SR forward primer orders. The SR-RT primer pairs with the fixed 3′ adapter suffix. The SR forward primer order retains its printed asterisk. S11 also lists two 3′ linker variants. The illustrated Extended route uses the TTAGGC and terminal /3Bio/ order from printed pages 24–25. The ATCACG and /3BioTEG/ order listed separately in S11 is another biological-library variant, with sample pairing unresolved.
+
+🟡 The private schematic shows the sealed 3′ and 5′ joins, SR-RT primer landing, and the adapter-derived sequence of a selected full-length cDNA in each arm. The unknown RNA insert and individual misincorporation outcomes remain open. S11 assigns the separate RT-screening primer to the screen, so the sequence used for production comes from the explicitly named SR-RT row.
+
+The defining publisher page points to the GSE174518 deposition, and S10 identifies deposited libraries. The exact historical indexed PCR primer order and library/read landing need a follow-up. The Extended kit catalogue/version and the short Methods' referenced prior RNA pretreatment are also open. [Published source](https://www.nature.com/articles/s41422-023-00836-w), [Study deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174518)

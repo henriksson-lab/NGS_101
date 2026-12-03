@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -55,6 +55,26 @@ def ipcrtag_primer_segments() -> list[Segment]:
              feature=feature("cell_i7", "cell_barcode", "whitelist", whitelist="published iPCRTag primer set")),
         _seg("3' arm", IPCRTAG_3_ARM, "r2"),
     ]
+
+
+def initial_pcr_copies():
+    native = Construct([
+        _seg("oligo2 handle", OLIGO2_HANDLE),
+        _seg("oligo2 N9", "N" * RANDOM_NT, placeholder=True),
+        _seg("Unknown converted insert", "X" * 28, placeholder=True),
+        _seg("Copied oligo1 N9", "N" * RANDOM_NT, placeholder=True),
+        _seg("Copied oligo1 handle", revcomp(OLIGO1_HANDLE)),
+    ], name="Representative oligo2 extension reaching the oligo1 handle")
+    first = PrimerExtension(
+        native, Construct([_seg("PE1.0", PE1)], name="PE1.0"),
+        len(OLIGO1_HANDLE), "PE1.0 pairs to the copied oligo1 handle.",
+    )
+    second = PrimerExtension(
+        first.product("PE1.0 extension"),
+        Construct([_seg("iPCRTag T1", IPCRTAG_T1)], name="iPCRTag T1 example"),
+        len(OLIGO2_HANDLE), "iPCRTag T1 pairs to the copied oligo2 handle.",
+    )
+    return first, second
 
 
 def final_library(insert_nt: int = 28) -> Construct:
@@ -153,8 +173,12 @@ def protocol_graph() -> ProtocolGraph:
     oligo2 = graph.input("oligo2", "oligo2 random primer", MaterialKind.OLIGO,
                          state=OLIGO2_HANDLE + "N" * RANDOM_NT,
                          source=source + "; Online Methods, oligo2")
+    first_copy, _ = initial_pcr_copies()
+    dual_handle_state = Scene()
+    dual_handle_state.strand("oligo2_copy", list(first_copy.template),
+                             label=first_copy.template.name)
     second = graph.product("dual_handle_products", "dual-handle extension products",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=dual_handle_state)
     graph.react("oligo2_extension", "Random-prime the captured strand with oligo2",
                 StepKind.EXTENSION,
                 ((captured, InputRole.TEMPLATE), (oligo2, InputRole.STRUCTURAL),
@@ -173,7 +197,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((second, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    final_library(), reason="The intermediate random-primer product is represented schematically; the published primers and final arms are exact."))
+                    dual_handle_state, reason="The companion views verify the two initial sites for a selected extension that reaches the oligo1 handle. Other product classes and the study-specific index remain unresolved."))
     graph.sequence(library, SequencingPlan(
         library=final_library(), primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

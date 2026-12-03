@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import quartz_seq2 as Q
 import seqprimers as sp
-from chemdraw import Construct, Segment, oligo, protocol_graph_panels
+from chemdraw import Construct, Segment, oligo, panel, protocol_graph_panels
 from page import head, info, table
 
 
@@ -66,6 +66,11 @@ def sequencing() -> str:
 def main() -> None:
     graph = Q.protocol_graph()
     construction = "<h2>Library construction</h2>\n" + protocol_graph_panels(graph)
+    first_copy, second_copy = Q.selective_pcr_copies()
+    construction += panel(first_copy.rows(),
+                          caption="P5-gMac first binds the internal gM–AC site on the selected ligated strand.")
+    construction += panel(second_copy.rows(),
+                          caption="TPC2 binds the rYshapeP7 arm copied by the P5-gMac extension.")
     page = "\n".join([head("Quartz-Seq2 library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>Quartz-Seq2 &mdash; barcoded 3-prime single-cell RNA sequencing</h1>',
