@@ -5,9 +5,9 @@ import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, AnnotationSlot, Highlight, InputRole, MaterialKind, ProtocolGraph,
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, iupac_complement, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Disposition, Terminal, AnnotationSlot, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "random")
@@ -70,7 +70,8 @@ def tso_oligo() -> list[Segment]:
 
 def randomer() -> list[Segment]:
     return [seg("SMART handle", rt.SMART_HANDLE, "tso"), seg("GA", "GA"),
-            seg("random priming tail", S3_RANDOM_TAIL, placeholder=True)]
+            seg("random priming tail", S3_RANDOM_TAIL, placeholder=True,
+                bottom=iupac_complement(S3_RANDOM_TAIL))]
 
 
 def rt_scene(insert_nt: int = 28) -> Scene:
@@ -84,28 +85,44 @@ def rt_scene(insert_nt: int = 28) -> Scene:
     return sc
 
 
-def random_second_strand_scene() -> Scene:
-    # Placeholder text is deliberately symmetric under the Scene's reverse placement:
-    # the exact random landing sequence is molecule-specific and is not asserted here.
-    template = [seg("first-strand cDNA", "X" * 20, placeholder=True),
-                seg("randomer landing", "BNNNCCNNN", placeholder=True)]
+def s3_template_parts():
+    """A representative unswitched, bead-bound cDNA with an internal landing window."""
+    before = [*bead_oligo(), seg("proximal copied transcript", "X" * 19, placeholder=True)]
+    landing = seg("compatible randomer window", iupac_complement(S3_RANDOM_TAIL)[::-1],
+                  placeholder=True, inferred=True)
+    after = seg("distal unpaired transcript copy", "X" * 8, placeholder=True)
+    return before, landing, after
+
+
+def stripped_template_state():
+    before, landing, after = s3_template_parts()
     sc = Scene()
-    sc.strand("first", template, label="bead-bound first strand")
-    sc.anneal("randomer", randomer(), to="first",
-              pair=("random priming tail", "randomer landing"), label="S3 randomer")
-    sc.arrow("randomer", "Klenow exo-minus makes the second strand toward the bead")
+    sc.strand("bead cDNA", [*before, landing, after],
+              label="representative bead-bound unswitched cDNA after RNA stripping")
+    sc.note("bead cDNA", "The landing window shows compatible base classes. Its native "
+                        "transcript position and occupancy are unassigned.")
     return sc
 
 
-def wta_product(insert_nt: int = 28) -> Construct:
-    return Construct([
-        seg("SMART handle",rt.SMART_HANDLE,"tso"),seg("bead constant",BEAD_SUFFIX),
-        seg("cell barcode","B"*12,"cbc",placeholder=True),
-        seg("UMI","N"*8,"umi",placeholder=True),seg("poly(T)","T"*30),
-        seg("cDNA","X"*insert_nt,placeholder=True),
-        seg("copied GA",revcomp("GA")),
-        seg("copied SMART handle",revcomp(rt.SMART_HANDLE),"tso")],
-        name="Seq-Well S3 handle-flanked WTA product")
+def s3_second_strand():
+    before, _, _ = s3_template_parts()
+    return Construct([*randomer(), *complement_segments(before)],
+                     name="randomer/Klenow second strand")
+
+
+def random_second_strand_scene(*, copied=False):
+    sc = stripped_template_state()
+    primer = list(s3_second_strand()) if copied else randomer()
+    sc.anneal("randomer", primer, to="bead cDNA",
+              pair=("random priming tail", "compatible randomer window"),
+              unpaired=("SMART handle", "GA"),
+              label="randomer and copied bead-proximal strand" if copied else "S3 randomer")
+    if copied:
+        sc.junction("randomer", "random priming tail", primer[len(randomer())].name,
+                    "inferred start of Klenow extension")
+    else:
+        sc.arrow("randomer", "Klenow exo-minus copies toward the bead")
+    return sc
 
 
 def selected_tagmented_strand(insert_nt: int = 28) -> Construct:
@@ -197,8 +214,8 @@ def protocol_graph() -> ProtocolGraph:
     alkali=graph.input("alkali","RNA-stripping alkali",MaterialKind.CONDITION)
     te_wash=graph.input("te_wash","1xTE wash after NaOH",MaterialKind.CONDITION,
                         source=author_protocol)
-    stripped=graph.product("stripped_first_strand","RNA-stripped bead-bound first strand",
-                           MaterialKind.MOLECULAR)
+    stripped=graph.product("stripped_first_strand","RNA-stripped bead-bound first strands",
+                           MaterialKind.MOLECULAR,state=stripped_template_state(),inferred=True)
     removed_rna=graph.product("removed_rna","hydrolysed RNA template",MaterialKind.WASTE)
     graph.react("strip_rna","Strip RNA with NaOH; wash bead cDNA with 1xTE",
                 StepKind.STRAND_SEPARATION,
@@ -210,23 +227,58 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.OLIGO,state=tuple(randomer()))
     klenow=graph.input("klenow","Klenow exo-minus polymerase",MaterialKind.CATALYST)
     rescued=graph.product("random_primed_cdna","random-primed second-strand cDNA molecules",
-                          MaterialKind.MOLECULAR,state=wta_product())
-    graph.react("random_second_strand","Make a handle-tagged second strand on bead-bound cDNA",
+                          MaterialKind.MOLECULAR, state=tuple(random_second_strand_scene(copied=True).rows()),
+                          chemical_state=s3_second_strand(), inferred=True)
+    graph.react("random_second_strand","INFERRED register — make a handle-tagged second strand on bead-bound cDNA",
                 StepKind.EXTENSION,
                 ((stripped,InputRole.TEMPLATE),(randomer_input,InputRole.STRUCTURAL),
                  (klenow,InputRole.CATALYST)),(rescued,),source=author_protocol)
+    graph.annotate(DetailView("random_second_strand", "INFERRED — randomer docking on bead cDNA",
+                              "An internal site shows the complementary IUPAC classes. "
+                              "The exact occupied register varies with the transcript.",
+                              state=random_second_strand_scene()))
+    wash = graph.input("post_s3_wash", "TE-Tween, TE and water washes before WTA",
+                       MaterialKind.SELECTION)
+    recovered = graph.product("washed_s3_duplex", "bead-retained second-strand reaction products",
+                              MaterialKind.MOLECULAR, state=rescued.state,
+                              chemical_state=rescued.chemical_state, inferred=True)
+    wash_waste = graph.product("post_s3_waste", "separated wash fractions", MaterialKind.WASTE)
+    graph.react("post_s3_cleanup", "Wash the S3 products before cDNA amplification",
+                StepKind.CLEANUP, ((rescued,InputRole.TEMPLATE),(wash,InputRole.SELECTION)),
+                (recovered,wash_waste), source=author_protocol)
+    graph.discard(wash_waste, "wash fractions physically removed before WTA")
     smart=graph.input("smart_primer","SMART PCR primer",MaterialKind.OLIGO,
                       state=Construct([seg("SMART handle",rt.SMART_HANDLE,"tso")]),
                       source="Hughes et al. 2020 Key Resources, SMART PCR Primer")
     preamp_pol=graph.input("preamp_polymerase","WTA PCR polymerase",MaterialKind.CATALYST)
-    amplified=graph.product("amplified_cdna","amplified S3 WTA cDNA",MaterialKind.MOLECULAR,
-                            state=wta_product())
-    graph.react("preamp","Amplify cDNA: 4 cycles plus9–12 additional cycles",StepKind.PCR,
-                ((rescued,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
+    smart_copy = PrimerExtension(
+        recovered.chemical_state, smart.state, len(rt.SMART_HANDLE),
+        statement="The SMART primer pairs to the copied bead handle on the Klenow strand. "
+                  "Its extension copies the randomer's 5′ SMART handle to complete the opposite end.")
+    first_wta_strand = smart_copy.product("SMART-primed strand with both WTA sites")
+    first_duplex = Scene()
+    first_duplex.strand("SMART copy", list(first_wta_strand), label="new WTA strand")
+    first_duplex.anneal("Klenow template", list(recovered.chemical_state), to="SMART copy",
+                        pair=("SMART handle'", first_wta_strand.segments[0].name),
+                        label="original Klenow strand with upstream copied spacer")
+    first_wta = graph.product("wta_first_copy", first_wta_strand.name, MaterialKind.MOLECULAR,
+                              state=first_duplex,
+                              chemical_state=first_wta_strand, inferred=True)
+    # The retained pool contains both strands and possibly other classes. PrimerExtension
+    # tracks just the selected strand, while the full native duplex remains visible.
+    graph.react("wta_founder", "INFERRED within WTA — SMART primer copies the Klenow strand",
+                StepKind.EXTENSION, ((recovered,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
+                                     (preamp_pol,InputRole.CATALYST)),(first_wta,),geometry=smart_copy)
+    amplified=graph.product("amplified_cdna","amplified S3 WTA cDNA",
+                            MaterialKind.MOLECULAR,state=Scene.duplex(list(first_wta_strand)))
+    graph.react("preamp","Amplify the completed cDNA duplex (4 cycles plus 9–12 additional cycles total)",
+                StepKind.PCR,
+                ((first_wta,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
                  (preamp_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.symmetric(
-                    wta_product(),PCRPrimer("SMART PCR primer",rt.SMART_HANDLE),
-                    statement="The Key Resources Table prints the SMART primer used at both handle boundaries."))
+                    first_wta_strand,PCRPrimer("SMART PCR primer",rt.SMART_HANDLE),
+                    statement="The Key Resources Table prints the SMART primer. The "
+                              "representative WTA copy supplies both opposing sites."))
     transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     selected=selected_tagmented_strand()
@@ -259,8 +311,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","membrane","partition_capture","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease_i","exonuclease_cleanup",
-        "alkali","te_wash","strip_rna","s3_randomer","klenow","random_second_strand",
-        "smart_primer","preamp_polymerase",
+        "alkali","te_wash","strip_rna","s3_randomer","klenow","random_second_strand","post_s3_wash",
+        "post_s3_cleanup","washed_s3_duplex","post_s3_waste",
+        "smart_primer","preamp_polymerase","wta_founder","wta_first_copy",
         "preamp","transposome","tn5","tagment","p5_primer","p7_primer",
         "library_polymerase","library_pcr","library"),source)
     graph.annotate(SourceDiscrepancy(

@@ -587,3 +587,19 @@ the page: carrier-oil flow 90 vs 80 µL/hr, and demulsification 0.2× vs 1 volum
 Still open: second-strand, IVT, fragmentation and ligation enzymes/conditions (cited
 CEL-Seq/MARS-seq ref. 2, Jaitin 2014, not followed); V1 sequencing primers and per-read
 cycle counts (not in Table S1); whether V1 barcode-1 plates were variable-length.
+
+
+## v1 second RT and first enrichment PCR copy, 2026-12-03
+
+The Cell 2015 Table S5 ligation oligo starts with a 5′ phosphate and retains
+a 3′ C3 block. The selected PE1-bearing aRNA keeps that DNA oligo at its
+3′ end. The second RT primer binds 16 bases of the ligated oligo; the other
+four bases of the ordered primer remain on its 5′ end. The diagram carries
+that primer and the copied aRNA through the second RT step.
+
+The first v1 enrichment primer binds a 16-base footprint on the copied PE1
+region, including one base shared with its P5 arm. Its product retains the
+RT2-derived end for subsequent PCR. Fragment endpoints and complete paired
+occupancy remain open. Jaitin 2014 provides the procedural predecessor;
+the locally printed inDrop sequences govern because the inDrop supplement
+specifies a flipped adapter orientation.

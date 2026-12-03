@@ -1082,6 +1082,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 8 checks pass; page builds; pairing 0 problems; chemistry 9 steps 2 established/0 conditional/9 unresolved/0 contradictory; source guard 4 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Defining PMC9546772 JATS Methods lines 72–76 (RT, improved WW TSO, asymmetric PCR oligos and SeqAmp use); original author protocol v1 ordered oligos around PDF text lines 94–134; published Supplementary Note 1 in MOESM1 around lines 97–112 (forward-primer targeting, TSO competition and WW spacer).",
+      "oligo_scraper": "Reran the source bundle scraper and checked the TSO and forward/reverse primer orders against the defining Methods and original author protocol tables.",
+      "findings": "Models the physical template-switched antisense strand and its first SeqAmp forward copy. The ordered forward primer anneals with a 19-base 3′ footprint and installs a 25-base S5/ME arm. The subsequent paired view locates the reverse primer on the copied oligo(dT)-handle complement. The pre-amplification graph no longer validates incoming binding only on an already-amplified endpoint.",
+      "deferred": [
+        "Original commercial tagmented-end and index-PCR first-copy geometry",
+        "Experiment-specific amplification cycles or physical assignment of the illustrative A1 index pair"
+      ],
+      "scope": "Bounded repair of the source-backed SeqAmp pre-amplification transition. Existing source discrepancies and incomplete source-review status are preserved.",
+      "verification": "Eleven focused checks, build, pairing lint, source guard and source-review schema checked."
     }
   ]
 }

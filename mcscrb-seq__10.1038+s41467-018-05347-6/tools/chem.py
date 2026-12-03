@@ -9,8 +9,9 @@ import illumina as il
 import nextera as nx
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind)
-from scrb_graph import rt_scenes
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from scrb_graph import rt_scenes, tagmented_enrichment_scene
 
 SOURCE_OLIGO_EXCEPTIONS = {
     "transposome": (
@@ -108,9 +109,12 @@ def protocol_graph() -> ProtocolGraph:
                               state=Construct([seg("s7", nx.S7, "s7"),
                                                seg("ME", nx.ME, "me")]))
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
-    enrichment_template = graph.product(
-        "enrichment_template", "oligo-dT/s7 tagmentation product",
-        MaterialKind.MOLECULAR, state=S.enrichment_template())
+    # The mcSCRB v1 guide explicitly uses Nextera XT with the same retained
+    # capture-side and s7 index-primer architecture. Reuse only the local end.
+    template = S.enrichment_template()
+    tagmented = graph.product(
+        "tagmented_capture_fragment", "oligo-dT/s7 tagmentation product",
+        MaterialKind.MOLECULAR, state=tagmented_enrichment_scene(template))
     tagment_waste = graph.product(
         "tagment_waste", "other tagmentation topologies",
         MaterialKind.WASTE)
@@ -119,14 +123,14 @@ def protocol_graph() -> ProtocolGraph:
                 ((amplified, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)),
-                (enrichment_template, tagment_waste))
+                (tagmented, tagment_waste))
     graph.discard(tagment_waste,
                   "lacks the selected oligo-dT-handle/s7 primer combination")
 
-    p5_primer = PCRPrimer("P5NEXTPT5", S.P5_ENRICH)
+    p5_primer = PCRPrimer("P5NEXTPT5", S.P5_ENRICH, anneal_nt=len(S.FULL_HANDLE))
     n7_sequence = il.P7 + "N" * 8 + nx.S7
     n7_primer = PCRPrimer("N7xx", n7_sequence, anneal_nt=len(nx.S7))
-    p5 = graph.input("p5_enrichment_primer", "P5NEXTPT5 enrichment primer",
+    p5 = graph.input("p5_enrichment_primer", "P5NEXTPT5 enrichment primer, terminal phosphorothioate bonds",
                      MaterialKind.OLIGO,
                      state=Construct([seg("P5NEXTPT5", S.P5_ENRICH)]))
     n7 = graph.input("n7_index_primer", "N7xx indexed enrichment primer",
@@ -134,6 +138,13 @@ def protocol_graph() -> ProtocolGraph:
                      state=Construct([seg("N7xx", n7_sequence, placeholder=True)]))
     library_polymerase = graph.input("library_polymerase", "library-PCR polymerase",
                                      MaterialKind.CATALYST)
+    enrichment_template = graph.product(
+        "enrichment_template", "gap-filled oligo-dT/s7 PCR precursor",
+        MaterialKind.MOLECULAR, state=template)
+    graph.react("index_gap_fill", "Fill the recessed strand at the Nextera opening hold",
+                StepKind.EXTENSION,
+                ((tagmented, InputRole.TEMPLATE), (library_polymerase, InputRole.CATALYST)),
+                (enrichment_template,))
     final = S.final_library(protocol)
     library = graph.product("library", f"{protocol} sequencing library",
                             MaterialKind.LIBRARY, state=final)
@@ -143,8 +154,9 @@ def protocol_graph() -> ProtocolGraph:
                  (p5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL),
                  (library_polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.exact(
-                    final, p5_primer, n7_primer,
-                    statement="P5NEXTPT5 and N7xx select the oligo-dT/s7 product."))
+                    template, p5_primer, n7_primer,
+                    statement="The paper-linked v1 guide prints P5NEXTPT5 and the N7xx family. "
+                              "After the opening gap fill, their 3′ ends pair to the Read 1 handle and s7."))
     lengths = {"Read 1": 16, "Index 1 (i7)": 8, "Read 2": 50}
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
@@ -159,4 +171,12 @@ def protocol_graph() -> ProtocolGraph:
         "enrichment_pcr", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
+    graph.declare_reviewed_scope(("index_gap_fill",), "mcSCRB-seq protocol v1, step 42, https://doi.org/10.17504/protocols.io.nrkdd4w")
+    graph.annotate(SourceDiscrepancy(
+        "library", "Published size-selection ranges differ",
+        (SourceClaim("Bagnoli et al. 2018, Library preparation", "300–800 bp"),
+         SourceClaim("Paper-linked protocols.io v1, step 51", "300–900 bp")),
+        "The schematic shows library chemistry through amplification and leaves size selection outside that view.",
+        "The main article and the protocol revision it cites print these different upper bounds.",
+        "The choice of size range in individual runs is unassigned."))
     return graph.require_publishable()

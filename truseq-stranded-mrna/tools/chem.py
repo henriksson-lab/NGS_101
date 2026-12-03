@@ -16,7 +16,7 @@ SOURCE = f'Illumina <a href="{GUIDE_URL}">TruSeq Stranded mRNA Reference Guide 1
 SUMMARY = ("Two rounds of poly(A) capture precede random-primed first-strand synthesis, "
            "dUTP-marked second-strand synthesis, dA-tailing, indexed-adapter ligation and selective PCR.")
 CAVEAT = ("The workflow follows the standard HS handling branch, omitting optional inline DNA controls. "
-          "INFERRED — the final duplex is a source-compatible RNA combinatorial-dual (CD) reference, "
+           "INFERRED — the ligated precursor and final duplex use a source-compatible RNA combinatorial-dual (CD) reference, "
           "using the later official Adapter Sequences v22 templates. It does not establish a particular 2017 adapter revision or D-index pair. "
           "The actual PPC primer strands, sequencing platform, physical index-2 priming workflow and acquired cycles remain unassigned model data.")
 PCR_CYCLES = 15
@@ -55,6 +55,41 @@ def cd_library(*, inferred=True):
 FINAL_LIBRARY = cd_library()
 FINAL_CAPTION = ("INFERRED — RNA CD reference assembled from the official v22 adapter templates, with a variable cDNA interval. "
                  "The selected historical adapter revision and individual indexes remain unassigned; no fixed biological insert length is implied.")
+
+
+def cd_ligated_precursor():
+    """Conditional CD fork geometry before selection against the dUTP strand."""
+    stem_nt = 12
+    i5_arm = il.TRUSEQ_READ1
+    i7_arm = il.INDEX1_PRIMER
+
+    def joined_strand(insert):
+        return [
+            Segment("P5 fork", il.P5, "p5", inferred=True),
+            Segment("i5 member", "J" * 8, "cbc", placeholder=True, inferred=True,
+                    feature=feature("sample_i5", "sample_index", "unknown")),
+            Segment("unpaired Read 1 arm", i5_arm[:-(stem_nt + 1)], "r1", inferred=True),
+            Segment("i5 stem and terminal T", i5_arm[-(stem_nt + 1):], inferred=True),
+            insert, Segment("insert dA", "A"),
+            Segment("i7 stem", i7_arm[:stem_nt], inferred=True),
+            Segment("unpaired i7 arm", i7_arm[stem_nt:], "r2", inferred=True),
+            Segment("i7 member", "I" * 8, "cbc", placeholder=True, inferred=True,
+                    feature=feature("sample_i7", "sample_index", "unknown")),
+            Segment("P7 complement fork", il.P7_RC, "p7", inferred=True),
+        ]
+
+    scene = Scene()
+    scene.strand("antisense cDNA", joined_strand(Segment("antisense insert", "X" * 28, placeholder=True)),
+                 label="INFERRED — ligated antisense-derived strand")
+    scene.anneal("marked cDNA", joined_strand(Segment("marked insert", "x" * 28, placeholder=True)),
+                 to="antisense cDNA", pair=("insert dA", "i5 stem and terminal T"), shift=stem_nt,
+                 label="INFERRED — ligated dUTP-bearing strand",
+                 unpaired=("P5 fork", "i5 member", "unpaired Read 1 arm",
+                           "unpaired i7 arm", "i7 member", "P7 complement fork"))
+    for strand, insert in (("antisense cDNA", "antisense insert"), ("marked cDNA", "marked insert")):
+        scene.junction(strand, "i5 stem and terminal T", insert, "ligation")
+        scene.junction(strand, "insert dA", "i7 stem", "ligation")
+    return scene
 
 
 def final_rows():
@@ -122,8 +157,8 @@ def protocol_graph():
     adapter_scene.overhang("adapter", "3-prime T", polarity="3-prime", owner="adapter")
     adapter = reagent("adapter", "RNA CD indexed adapters; compatible reference family, historical revision/member unassigned", MaterialKind.ADAPTER)
     ligase = reagent("ligase", "LIG Ligation Mix, 30 °C 10 min, followed by STL stop", MaterialKind.CATALYST)
-    adapted = product("adapted", "indexed-adapter-ligated marked cDNA", drawing=state("ligated cDNA", "indexed adapter", "marked cDNA interval", "opposite indexed adapter"))
-    react("ligate", "Ligate indexed adapters and stop ligation", StepKind.LIGATION,
+    adapted = product("adapted", "indexed-adapter-ligated marked cDNA", drawing=cd_ligated_precursor())
+    react("ligate", "INFERRED — ligate indexed CD reference adapters and stop ligation", StepKind.LIGATION,
           ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
           geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapter_scene,
               statement="The v00 guide explicitly gives complementary single 3′-A substrate and 3′-T adapter ends. Exact historical adapter-core bases remain unassigned."))
@@ -136,7 +171,7 @@ def protocol_graph():
     react("pcr", f"INFERRED — selectively enrich the CD reference in {PCR_CYCLES} PCR cycles", StepKind.PCR,
           ((clean, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)), (amplified,),
           geometry=PCRGeometry.unavailable(clean.state,
-              reason="The model has not assigned the ordered PPC strands or their exact sites on this ligated historical adapter. The v22 CD endpoint is a conditional source-compatible reference, not evidence that PCR installs its indexes."))
+              reason="The model has not assigned the ordered PPC strands or their exact sites on this ligated historical adapter. The v22 CD fork shows indices already in the ligated precursor."))
     library = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library", library=True)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(),
         limitation="RNA CD reference sites are conditional; no actual platform, physical primers or acquisition mask selected."))

@@ -154,6 +154,19 @@
       ],
       "scope": "Independent code-only implementation peer review; zero new originals and no missing-information/status upgrade.",
       "verification": "Focused suites1/5/5 pass; all3pages build; chemistry0contradictions; pairing0; sourceguard5checked0failed2historicalPCRstrand exceptions8unassigned. Schema checked after append."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Original MARS-seq productive ligation class.",
+      "locations": "2014 supplement full text §5 lines 326–375 and Fig. S2 extracted labels lines 1035–1092; coauthor reproduction paired with published Table S7–8 extract. Bundle oligo scraper run.",
+      "findings": "The source depicts fragmented RNA entering single-strand adapter ligation. Mark the inferred compatible RNA 3′ hydroxyl and the verified donor 5′ phosphate, and retain the donor 3′ blocker and previously modelled junction.",
+      "deferred": [
+        "Exact termini and populations for other products of zinc fragmentation; printed RT2 orientation and native PCR footprints."
+      ],
+      "verification": "Five original transcription checks, graph/page build, zero pairing issues and diff check passed."
     }
   ]
 }

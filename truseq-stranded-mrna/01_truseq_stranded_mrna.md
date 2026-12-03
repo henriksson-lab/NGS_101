@@ -52,3 +52,11 @@ The review remains **in progress**, with no accepted missing-information claim. 
 - Remaining supporting sections, optional controls and alternative index families retain source-specific review boundaries. A read of the CD section does not exclude an entire vendor manual or support site.
 
 The source checklist preserves earlier independent readings and records fresh bounded checks. Neither an unselected index nor a source-compatible reference endpoint closes the linked-source gate.
+
+## CD fork geometry before PCR
+
+The v22 RNA CD reference oligos pair through a 12-base stem and leave one
+3′ T. Joining this reference at both insert ends produces two forked strands.
+The example marks both dA junctions, retains both index regions, and keeps
+the dUTP-marked strand in the ligated material before selective PCR. Exact
+PPC footprints and the historical index group remain open.

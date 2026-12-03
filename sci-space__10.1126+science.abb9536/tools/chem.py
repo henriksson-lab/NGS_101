@@ -37,7 +37,7 @@ TITLE="sci-Space — native independent transcript and DNA-hash populations"
 NOTES="01_sci_space.html"
 SOURCE='<a href="https://doi.org/10.1126/science.abb9536">Srivatsan et al., Science2021</a>; published SupplementaryMethodspp1–5 and cited gridprotocol bm64k9gw,13Feb2021.'
 SUMMARY="Independent spot, sector and section DNA hashes are associated with endogenous RNA through nucleus RT/PCR indices. This graph selects Slides1–6: pooledRT nuclei are sorted200perPCRwell. The independently prepared Slides7–14 dilution250perwell cohort is described separately, without an invented split."
-CAVEAT="INFERRED identity-window placement — RTprimer sequence/native layout is unassigned; displayed UMI8/RTbarcode10 follow reported R1content and do not reconstruct a verified full primer. Native customn7adapter, ordered indexedPCRprimers and exact fragment/end geometry remain unassigned in this capped pass. Printed spot/sector DNAhasher sequences follow the exact cited2021gridguide; section-hash tail is unassigned. Physical RNAU, originalDNAhashes and DNAcopies remain distinct. Three DNAhashes do not become one molecule with a transcript. Source18/10/10/52cycles and explicitly10bpPCRindices are separate statements; no generic8nt index is used. "
+CAVEAT="INFERRED capture register — the study cites the two-level indexed oligo(dT); the inventors’ two-level sci-RNA-seq example supplies the handle and T30VN orientation as a same-method reference. Selected primer members and the actual occupied register remain open. Native customn7adapter, ordered indexedPCRprimers and exact fragment/end geometry remain unassigned in this capped pass. Printed spot/sector DNAhasher sequences follow the exact cited 2021 grid guide. The section-hash tail remains open. Physical RNAU, originalDNAhashes and DNAcopies remain distinct. Three DNAhashes do not become one molecule with a transcript. Source18/10/10/52cycles and explicitly10bpPCRindices are separate statements; no generic8nt index is used. "
 CAVEAT+=" Historical previously reviewed guide comparisons (not newly expanded in this pass): "+HISTORICAL_SOURCE_NOTICES.replace("The readable sources do not establish the section-hash tail sequence, the barcoded oligo(dT) RT primer or the index members.","Those native strand/member assignments remain unassigned in this model.")
 CELL=feature("sci_space.rt","cell_barcode","combinatorial",group="sci_space.cell",part="RTwell")
 UMI=feature("sci_space.umi","umi","random")
@@ -62,19 +62,58 @@ def native_populations(*,section=False,grid=False):
  if grid:
   for k in ("spot","sector"):sc.strand(k+"DNA",hash_parts(k),label="independent "+k+"DNAhash; no covalent transcript fusion")
  return sc
-def rt_end():
- return [role("native RTprimer handle; full species unassigned",inferred=True),Segment("UMIwindow","N"*8,"umi",placeholder=True,feature=UMI,inferred=True),Segment("RTwellbarcodewindow","N"*10,"cbc",placeholder=True,feature=CELL,inferred=True),role("native oligo(dT)tract; extent/placement unassigned",inferred=True)]
+RT_HANDLE = "ACGACGCTCTTCCGATCT"
+RT_PRECEDENT = (
+    "sci-Space Supplementary Methods p. 4, Refs. 38–39; Cao et al. two-level "
+    "sci-RNA-seq oligo example, US20210102194A1 SEQ ID NO:5"
+)
+
+
+def rt_end(hash_kind=None):
+    anchor_feature = SPOT if hash_kind == "spot" else SECTOR if hash_kind == "sector" else None
+    return [
+        Segment("reference sci-RNA-seq RT handle", RT_HANDLE, "r1", inferred=True),
+        Segment("UMI window", "N" * 8, "umi", placeholder=True, feature=UMI, inferred=True),
+        Segment("RT well barcode", "N" * 10, "cbc", placeholder=True, feature=CELL, inferred=True),
+        Segment("reference dT30", "T" * 30, inferred=True),
+        Segment("V anchor", "V", placeholder=True, inferred=True,
+                note="Representative V pairs to the published hash B." if hash_kind else "Exact target register is unassigned."),
+        Segment("N anchor", "N", placeholder=True, inferred=True, feature=anchor_feature,
+                note="Pairs to the last hash base in the illustrated register." if hash_kind else "Exact target register is unassigned."),
+    ]
+
+
+def hash_capture_scene(kind):
+    sc = Scene()
+    sc.strand("hash", hash_parts(kind), label="source " + kind + " DNA template")
+    sc.anneal("primer", rt_end(kind), to="hash",
+              pair=("reference dT30", "sourcepoly(A)32"),
+              label="inferred reference RT primer at the hash boundary")
+    sc.arrow("primer", "Copy toward the hash 5′ end")
+    return sc
+
+
 def copy_parts(kind,tagged=False):
- if kind=="transcript":payload=[role("antisense transcriptcDNA; copied RNA U represented in DNA alphabet")]
- elif kind=="section":payload=[role("copied section-hash DNA; native tail/primer junction unassigned",molecular_feature=SECTION)]
- else:payload=[role("complement of sourceBanchor(C/G/T); A/C/Gbase unassigned",length_bp=1),*rc_parts(hash_parts(kind)[:2])]
- return [*rt_end(),*payload,*([role("native n7-tagged or retained hash-prefix end; gap/nick/fragment boundaries unassigned")] if tagged else [])]
+ if kind=="transcript":
+  primer=rt_end()
+  payload=[role("antisense transcriptcDNA; copied RNA U represented in DNA alphabet")]
+ elif kind=="section":
+  primer=rt_end()
+  payload=[role("copied section-hash DNA; native tail/primer junction unassigned",molecular_feature=SECTION)]
+ else:
+  primer=rt_end(kind)
+  barcode=SPOT if kind=="spot" else SECTOR
+  payload=[Segment("remaining nine bases of the copied " + kind + " barcode", "N" * 9, "cbc",
+                   placeholder=True, feature=barcode, inferred=True),
+           *rc_parts(hash_parts(kind)[:1])]
+ return [*primer,*payload,*([role("native n7-tagged or retained hash-prefix end; gap/nick/fragment boundaries unassigned")] if tagged else [])]
 def copies(duplex=False,tagged=False):
  sc=Scene()
  for k in KINDS:
   parts=copy_parts(k,tagged)
   if duplex:add_duplex(sc,k,parts,"native copied "+k+" dsDNA; INFERRED identity-window placement")
-  else:sc.strand(k,parts,label="actual ssDNA "+k+"copy; INFERRED identity-window placement")
+  else:sc.strand(k,parts,label="representative ssDNA "+k+" copy; inferred primer register")
+  if not duplex and k in ("spot", "sector"):sc.junction(k,"N anchor","remaining nine bases of the copied "+k+" barcode","inferred primer extension boundary")
  sc.strand("prior molecules",[role("independent possible originalRNA, originalspot/sector/sectionDNAhashes, RTprimers, copies and nonamplifying fragments; integrity/partition unresolved")],label="prior lineages are not erased by copying or computational filters")
  return sc
 FINAL_LIBRARY=Construct([role("native P5-derived end"),Segment("PCRwellP5index","N"*10,"cbc",placeholder=True,feature=IDX5),*rt_end(),role("representative copied spatialhash DNA",molecular_feature=SPOT),role("native n7/opposite end; exactgeometry unassigned"),Segment("PCRwellP7index","N"*10,"cbc",placeholder=True,feature=IDX7),role("native P7-derived end")],name="representative sci-Space native spatialhash library")
@@ -90,7 +129,8 @@ def library_state():
  return sc
 def oligos():
  for k in ("spot","sector"):yield oligo("cited2021native "+k+"DNAhash",hash_parts(k))
- yield "Native RTprimer/indexPCRprimer full species remain unassigned; physical UMI8/RTbarcode10 and PCRindex10+10 are source-declared independently of run lengths."
+ yield oligo("Same-method indexed RT primer reference", rt_end())
+ yield "Exact study primer members remain unassigned. Physical UMI8/RTbarcode10 and PCRindex10+10 are source-declared independently of run lengths."
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);inp,out,op,clean=tools(g)
  tissue=g.input("tissue","freshfrozen embryosection selectedSlides1–6",MaterialKind.BIOLOGICAL,state=native_populations(),primary=True)
@@ -104,9 +144,16 @@ def protocol_graph():
  fixed=clean("nuclei_recovery","800g10min pellet;NSBpool;flashfreeze",fixed)
  perm=inp("thaw_perm","thaw/pellet;NSB0.25%Triton3min;pellet/resuspend;12secsonication foraggregates",MaterialKind.CONDITION)
  nuclei=op("permeabilize","Recover and permeabilize nuclei before indexedRTallocation",StepKind.PERMEABILIZATION,((fixed,InputRole.TEMPLATE),(perm,InputRole.CONDITION)),fixed.state)
- primer=inp("rt_primer","uniquely indexed25µM oligo(dT); native full strand unassigned",MaterialKind.OLIGO)
+ primer=g.input("rt_primer", "Indexed 25 µM oligo(dT); inferred same-method reference",
+                MaterialKind.OLIGO, state=Construct(rt_end()), source=RT_PRECEDENT, inferred=True)
+ dntp=inp("rt_dntp", "0.25 µl of 10 mM dNTP mix per well", MaterialKind.CONDITION)
+ loaded=op("rt_anneal", "Prepare indexed RT wells (55 °C for 5 min, then ice)",
+           StepKind.HYBRIDIZATION, ((nuclei,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
+                                    (dntp,InputRole.CONDITION)),
+           (*hash_capture_scene("spot").rows(), *hash_capture_scene("sector").rows()))
+
  rt=inp("ssiv","SuperscriptIV ramp10/20/30/40/50°C2mineach,55°C15min")
- first=op("rt","INFERRED primer-layout—copy RNA and each separate DNAhash in indexedRTwells",StepKind.REVERSE_TRANSCRIPTION,((nuclei,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),copies())
+ first=op("rt","INFERRED register — copy RNA and each separate DNA hash from the resident RT primer",StepKind.REVERSE_TRANSCRIPTION,((loaded,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),copies())
  peers=inp("peer_rt_wells","other independent indexedRTnuclear populations",MaterialKind.MOLECULAR,copies())
  pooled=op("pool_rt","Pool indexedRTwells,filtercap,DAPIstain",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),copies())
  sort=inp("sort_rule","Slides1–6:FACS200nuclei per96PCRwell;8RTplates. IndependentSlides7–14dilution250notthisbranch",MaterialKind.SELECTION)
@@ -128,5 +175,5 @@ def protocol_graph():
  g.react("pool_pcr","Pool actual PCRwell libraries",StepKind.POOL,((amp,InputRole.TEMPLATE),(peerlibs,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
  pool=clean("concentrate","ZymoDNACleanandConcentrator recovery",pool);pool=clean("final_cleanup","0.8×AMPure recovery;Qubit/TapeStation/2pMloading",pool)
  g.sequence(pool,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),read_lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52},limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(("tissue","section_hash","permeabilization","section_label","grid","grid_transfer","pfa","fix","nuclei_recovery_selection","nuclei_recovery","thaw_perm","permeabilize","rt_primer","ssiv","rt","peer_rt_wells","pool_rt","sort_rule","redistribute","second_mix","second_strand","n7_transposome","tn5","tagment","zymo_stop","stop_tagment","tag_cleanup_selection","tag_cleanup","p5","p7","pcr_mix","initial_extension","pcr","peer_pcr_wells","pool_pcr","concentrate_selection","concentrate","final_cleanup_selection","final_cleanup","final_cleanup_out"),SOURCE)
+ g.declare_reviewed_scope(("tissue","section_hash","permeabilization","section_label","grid","grid_transfer","pfa","fix","nuclei_recovery_selection","nuclei_recovery","thaw_perm","permeabilize","rt_primer","rt_dntp","rt_anneal","ssiv","rt","peer_rt_wells","pool_rt","sort_rule","redistribute","second_mix","second_strand","n7_transposome","tn5","tagment","zymo_stop","stop_tagment","tag_cleanup_selection","tag_cleanup","p5","p7","pcr_mix","initial_extension","pcr","peer_pcr_wells","pool_pcr","concentrate_selection","concentrate","final_cleanup_selection","final_cleanup","final_cleanup_out"),SOURCE)
  return g.require_publishable()

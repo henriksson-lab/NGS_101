@@ -209,6 +209,19 @@
       ],
       "scope": "Independent implementation-only review; no new source original, complete chemistry-validation claim, sourceabsence acceptance or historical status upgrade.",
       "verification": "Independent suites3/1/4 pass; Slide/SciSpace finalpages rebuilt; scoped chemistry0established61conditional54unresolved0contradictory; sourceguard18checked0failed1narrowassembled-primerexemption15unassigned; all3pairing0. Schema/whitespace checked after append."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Regional pre-PCR precursor and source handoff.",
+      "locations": "Original Rodriques published author supplement Table S1, lines 312–318, plus PCR cleanup and Nextera delegation line 118. Cited catalog FC-131-1096 identified in Illumina 15031942 Rev. C p. 24 neutralization. Bundle scraper run.",
+      "findings": "Represent neutralization of the tagged pool while keeping its molecular state. A regional Truseq5 footprint base-pairs with the bead-derived complementary arm.",
+      "deferred": [
+        "Exact guide revision, native SMART discrepancy and full N700 PCR geometry."
+      ],
+      "verification": "One protocol check, page build, pairing lint and diff check passed."
     }
   ]
 }

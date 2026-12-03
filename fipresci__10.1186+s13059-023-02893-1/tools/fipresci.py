@@ -4,8 +4,8 @@ from __future__ import annotations
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -58,6 +58,41 @@ def hybrid_tagment_scene(insert_nt: int = 28) -> Scene:
               label="5'-phosphorylated, 3'-ddC")
     sc.mark("cDNA", "mosaic end", "round-1 indexed Tn5 end")
     return sc
+
+
+def enrichment_template(insert_nt: int = 28) -> Construct:
+    return Construct([
+        *indexed_tn5_top(),
+        seg("5′ transcript cDNA", "X" * insert_nt, placeholder=True),
+        seg("cDNA terminal CCC", "CCC"),
+        seg("copied TSO linker", revcomp(BEAD_LINKER)),
+        seg("copied UMI", "N" * 10, "umi", placeholder=True, feature=UMI_FEATURE),
+        seg("copied droplet barcode", "C" * 16, "cbc", placeholder=True, feature=DROPLET_FEATURE),
+        seg("copied TSO Read-1 head", revcomp(BEAD_HEAD), "r1"),
+    ], name="FIPRESCI selected switched strand for linear enrichment")
+
+
+def enrichment_geometry(template: Construct, primer: Construct) -> PrimerExtension:
+    matches = [n for n in range(1, len(BEAD_HEAD) + 1) if primer.top().endswith(BEAD_HEAD[:n])]
+    if not matches:
+        raise ValueError("S5R-P5 must overlap the source bead-TSO head")
+    return PrimerExtension(template, primer, max(matches),
+        "Published Methods names one biotinylated primer; Fig. S2 step 6 shows its "
+        "annealing to the selected switched strand and extension through the Tn5 head.")
+
+
+def enrichment_scene(reference: Construct, *, captured: bool = False) -> Scene:
+    scene = Scene()
+    scene.strand("biotinylated copy", list(reference), mod5="biotin",
+                 label="streptavidin-bound enriched copy" if captured else "enriched copy")
+    anchor = next(iter(reference)).name
+
+    complementary = complement_segments(list(reference))
+    scene.anneal("complementary strand", complementary, to="biotinylated copy",
+                 pair=(anchor + "'", anchor),
+                 unpaired=tuple(part.name for part in complementary if part.placeholder),
+                 label="paired precursor class shown in Figure S2")
+    return scene
 
 
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
@@ -131,30 +166,32 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED, "The protocol deliberately overloads GEMs; multiple-cell occupancy is not a physical discard rule. Recovery and computational identity filtering are separate."))
     bead = graph.input("bead_tso", "10x 5-prime gel-bead template-switch oligo",
                        MaterialKind.OLIGO, state=tuple(bead_tso()))
-    switched = graph.product("dual_index_cdna", "plate- and droplet-indexed 5-prime cDNA",
-                             MaterialKind.MOLECULAR)
+    switched_reference = enrichment_template()
+    switched = graph.product("dual_index_cdna", "selected plate- and droplet-indexed switched strand",
+                             MaterialKind.MOLECULAR, state=switched_reference)
     graph.react("template_switch", "Template-switch onto the released bead TSO",
                 StepKind.TEMPLATE_SWITCHING,
                 ((droplets, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (switched,))
-    forward = graph.input("enrichment_forward", "S5R-P5 enrichment primer",
-                          MaterialKind.OLIGO)
-    reverse = graph.input("enrichment_reverse", "Tn5-end enrichment primer",
-                          MaterialKind.OLIGO)
-    polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
+    bio_primer = Construct([seg("S5R-P5-bio", il.P5 + S5R_TAIL)], name="5′-biotinylated S5R-P5")
+    bio = graph.input("enrichment_forward", "S5R-P5-bio single enrichment primer",
+                      MaterialKind.OLIGO, state=bio_primer)
+    enrich_pol = graph.input("enrichment_polymerase", "NEBNext High-Fidelity PCR Master Mix",
                              MaterialKind.CATALYST)
-    enriched = graph.product("enriched_products", "TSO-bearing enriched cDNA products",
-                             MaterialKind.MOLECULAR)
-    graph.react("enrichment_pcr", "Select molecules bearing the droplet TSO and indexed Tn5 end",
-                StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (enriched,), geometry=PCRGeometry.unavailable(
-                    final_library(), reason="The pre-enrichment hybrid fragment is variable; the final primer sites are verified separately."))
+    copying = enrichment_geometry(switched_reference, bio_primer)
+    enriched_reference = copying.product("FIPRESCI biotinylated enriched copy")
+    enriched = graph.product("enriched_products", "biotinylated linear enrichment product",
+                             MaterialKind.MOLECULAR, state=enrichment_scene(enriched_reference),
+                             chemical_state=enriched_reference)
+    graph.react("linear_enrichment", "Linearly extend with 5′-biotinylated S5R-P5",
+                StepKind.EXTENSION,
+                ((switched, InputRole.TEMPLATE), (bio, InputRole.STRUCTURAL),
+                 (enrich_pol, InputRole.CATALYST)), (enriched,), geometry=copying)
     beads = graph.input("streptavidin_beads", "streptavidin capture beads",
                         MaterialKind.SELECTION)
     captured = graph.product("captured_products", "biotin-selected enrichment products",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=enrichment_scene(enriched_reference, captured=True),
+                             chemical_state=enriched_reference)
     uncaptured = graph.product("uncaptured_products", "uncaptured amplification products",
                                MaterialKind.WASTE)
     graph.react("capture", "Capture the biotin-bearing enrichment products",
@@ -162,8 +199,13 @@ def protocol_graph() -> ProtocolGraph:
                 ((enriched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (captured, uncaptured))
     graph.discard(uncaptured, "unbound products are removed during capture washes")
-    sample_primer = graph.input("sample_index_primer", "S-P7 sample-index primer",
-                                MaterialKind.OLIGO)
+    forward_primer = PCRPrimer("S5R-P5", bio_primer.top(), len(bio_primer))
+    indexed_primer = PCRPrimer("S-P7 index1", il.P7 + SAMPLE_INDEX_OLIGO + il.TRUSEQ_READ2, len(T5_HEAD))
+    forward = graph.input("library_forward", "unmodified S5R-P5 library PCR primer",
+                          MaterialKind.OLIGO, state=Construct([seg(forward_primer.name, forward_primer.sequence)]))
+    sample_primer = graph.input("sample_index_primer", "S-P7-index1 (terminal phosphorothioate bond)",
+                                MaterialKind.OLIGO, state=Construct([seg(indexed_primer.name, indexed_primer.sequence)]))
+    polymerase = graph.input("pcr_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
     library = graph.product("library", final_library().name, MaterialKind.LIBRARY,
                             state=final_library())
     graph.react("library_pcr", "Complete adapters and sample index: 16 PCR cycles",
@@ -171,8 +213,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((captured, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (sample_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    final_library(), reason="The captured pre-library intermediate is not represented base-for-base; final sites are exact."))
+                geometry=PCRGeometry.exact(
+                    captured.chemical_state, forward_primer, indexed_primer,
+                    statement="Figure S2 step 7 shows both primers on the captured enrichment duplex. "
+                              "S-P7 anneals by 20 bases to the copied Tn5 head and supplies its 5′ extension."))
     graph.sequence(library, SequencingPlan(
         library=final_library(), primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 150, "Index 1 (i7)": 6, "Read 2": 150},
@@ -183,7 +227,7 @@ def protocol_graph() -> ProtocolGraph:
         "cells", "rt_primer", "reverse_transcriptase", "reverse_transcription",
         "indexed_transposome", "tn5", "hybrid_tagment", "gem_loading",
         "partition", "bead_tso", "template_switch", "enrichment_forward",
-        "enrichment_reverse", "pcr_polymerase", "enrichment_pcr",
+        "enrichment_polymerase", "linear_enrichment", "library_forward", "pcr_polymerase",
         "streptavidin_beads", "capture", "sample_index_primer", "library_pcr",
         "library"), source)
     return graph.require_publishable()

@@ -4,9 +4,9 @@ from __future__ import annotations
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal, Disposition)
 
 UMI_FEATURE = feature("umi", "umi", "random")
@@ -85,6 +85,23 @@ def selected_tagmented_strand(insert_nt: int = 34) -> Construct:
     ], name="selected sci-RNA-seq tagmented strand")
 
 
+def selected_transferred_end(filled: Construct) -> Scene:
+    """Show the selected RT/s7 end after transfer and before polymerase extension."""
+    *rt_end, insert, mosaic, s7 = filled
+    shared = seg("paired transcript cDNA", insert.top[:-nx.TAGMENTATION_GAP], placeholder=True)
+    gap = seg("target segment across the stagger", insert.top[-nx.TAGMENTATION_GAP:],
+              placeholder=True, inferred=True)
+    short = [*rt_end, shared]
+    transferred = complement_segments([*short, gap, mosaic, s7])
+    scene = Scene()
+    scene.strand("RT side", short, label="RT-primed strand before gap fill", mod3="OH")
+    scene.anneal("s7 side", transferred, to="RT side", pair=(shared.name + "'", shared.name),
+                 label="INFERRED — strand bearing the transferred s7 adapter")
+    scene.mark("s7 side", gap.name + "'", f"{nx.TAGMENTATION_GAP}-nt stagger")
+    scene.arrow("RT side", "Extend across the stagger and copy the transferred adapter")
+    return scene
+
+
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.NEXTERA["I1"],
                sp.TRUSEQ["I2"], sp.NEXTERA["R2"])
 
@@ -156,12 +173,13 @@ def protocol_graph() -> ProtocolGraph:
     carrier=graph.input("carrier_dna","human genomic DNA carrier",MaterialKind.MOLECULAR)
     transposome=graph.input("nextera_transposome","Nextera DNA Sample Preparation TDE1 transposome",MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    tagged=graph.product("selected_tagmented","RT-handle-bearing tagmentation products",
-                         MaterialKind.MOLECULAR)
+    filled_strand = selected_tagmented_strand()
+    tagged=graph.product("selected_tagmented","tagmented pool with a representative RT-handle/s7 end",
+                         MaterialKind.MOLECULAR,state=selected_transferred_end(filled_strand),inferred=True)
     other=graph.product("other_tagmentation_products",
                         "carrier and other tagmentation fragments",
                         MaterialKind.MOLECULAR)
-    graph.react("tagment","Tagment double-stranded cDNA with TDE1 and human genomic carrier",
+    graph.react("tagment","INFERRED — selected end geometry after TDE1 tagmentation of cDNA and carrier",
                 StepKind.TAGMENTATION,
                 ((duplex,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),
                  (transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
@@ -171,7 +189,8 @@ def protocol_graph() -> ProtocolGraph:
         "this does not establish physical removal or exact structures of all other fragments."))
     binding=graph.input("dna_binding_buffer","Zymo DNA binding buffer",MaterialKind.CONDITION)
     beads=graph.input("cleanup_beads","AMPure XP beads",MaterialKind.SELECTION)
-    cleaned=graph.product("cleaned_tagmented","purified tagmented DNA",MaterialKind.MOLECULAR)
+    cleaned=graph.product("cleaned_tagmented","purified tagmented DNA, selected cDNA end shown",
+                           MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
     waste=graph.product("cleanup_waste","material not recovered by bead purification",MaterialKind.WASTE)
     graph.react("tagmentation_cleanup","Stop tagmentation with DNA binding buffer and purify on AMPure XP",
                 StepKind.CLEANUP,
@@ -183,18 +202,26 @@ def protocol_graph() -> ProtocolGraph:
     p7=graph.input("p7_primer","indexed P7 PCR primer",MaterialKind.OLIGO,
                    state=tuple(p7_primer()))
     polymerase=graph.input("pcr_polymerase","NEBNext High-Fidelity 2X PCR Master Mix",MaterialKind.CATALYST)
+    filled=graph.product("gap_filled","PCR mix after initial extension, selected cDNA class shown",
+                         MaterialKind.MOLECULAR,state=filled_strand,inferred=True)
+    graph.react("initial_extension","INFERRED — fill the selected Tn5 gap during the 75 °C, 3-minute initial hold",
+                StepKind.EXTENSION,
+                ((cleaned,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
+                 (polymerase,InputRole.CATALYST)),(filled,))
     final=final_library()
     amplified=graph.product("pcr_products","PCR-well products",MaterialKind.MOLECULAR,state=final)
     geometry=PCRGeometry.exact(
-        selected_tagmented_strand(),
+        filled.state,
         PCRPrimer("indexed P5 PCR primer",P5_TEMPLATE,anneal_nt=len(HANDLE)),
         PCRPrimer("indexed P7 PCR primer",P7_TEMPLATE,anneal_nt=len(nx.S7)),
         statement="The original 2017 preprint prints both PCR-primer templates. The selected gap-filled strand is reconstructed from the RT handle and s7 pairing sites; the canonical Nextera mosaic end is inferred.")
-    graph.react("library_pcr","INFERRED — initial extension then PCR selects the RT-handle/s7 fragment and adds PCR-well indexes",
+    graph.react("library_pcr","PCR amplifies the RT-handle/s7 fragment and adds PCR-well indexes",
                 StepKind.PCR,
-                ((cleaned,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                ((filled,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=geometry)
+    graph.annotate(DetailView("library_pcr","INFERRED — primer binding on the selected gap-filled precursor",
+                             geometry.statement,state=geometry))
     pcr_beads=graph.input("pcr_cleanup_beads","AMPure XP beads (0.8 volumes)",MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     pcr_waste=graph.product("pcr_cleanup_waste","material not recovered by post-PCR bead purification",
@@ -214,7 +241,7 @@ def protocol_graph() -> ProtocolGraph:
         "facs","dapi","sort","second_strand_polymerase","second_strand",
         "carrier_dna","nextera_transposome","tn5","tagment","p5_primer","p7_primer",
         "dna_binding_buffer","cleanup_beads","tagmentation_cleanup",
-        "pcr_polymerase","library_pcr","pcr_products","pcr_cleanup_beads","pcr_cleanup",
+        "pcr_polymerase","initial_extension","library_pcr","pcr_products","pcr_cleanup_beads","pcr_cleanup",
         "library"),source)
     graph.annotate(Highlight("tagmentation_cleanup","Final-article overview lists a lysis step",
         "The final Science overview (step iv, p. 1) lists second-strand synthesis, Tn5 transposition, "

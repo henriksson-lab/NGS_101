@@ -11,13 +11,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original October 2017 v00 text 174\u2013258, 595\u2013615, 855\u20131004, 1005\u20131240, 1245\u20131677, 1775\u20131885, 1900\u20132080, 2099\u20132135 and 2490\u20132567; actual PDF annotation inventory",
+        "locations": "Original October 2017 v00 text 174–258, 595–615, 855–1004, 1005–1240, 1245–1677, 1775–1885, 1900–2080, 2099–2135 and 2490–2567; actual PDF annotation inventory",
         "finding": "Fresh registered retrieval/full-bundle scraper before reading. SMM removes RNA and generates blunt-ended, dUTP-marked cDNA, including end repair/5-prime phosphorylation as shown by controls. AMPures after SMM, two rounds after ligation and after PCR were omitted by the old model. Indexed adapters ligate before selective PPC/PMM15-cycle PCR; the PCR does not install generic index tails. Selected HS handling/SuperScript II/omitted controls and compatible CD reference are local choices; actual platform/run/member unassigned."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh mandatory full-bundle scraper, actual v00 text 595\u2013615, 1002\u20131090, 1160\u20131255, 1544\u20131678, 1775\u20131885, 2099\u20132135",
+        "locations": "Fresh mandatory full-bundle scraper, actual v00 text 595–615, 1002–1090, 1160–1255, 1544–1678, 1775–1885, 2099–2135",
         "finding": "Independently confirms two captures/fragmentation during second elution; SMM RNA removal/dUTP/blunt cDNA, AMPure, A/T ligation/STL, two ligation AMPures, PPC 15-cycle PCR and final AMPure. Components separately list CD/UD/single families. Bounded original reading, not whole linked-scope closure."
       },
       "scope": "Fresh reading is bounded to listed sections. Optional supporting documents and platform-specific system guides remain separately inventoried; no whole-manual linked-scope closure."
@@ -31,13 +31,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original v22 CD section 21090\u201321244, complete i7/i5 templates and D701\u2013D712 / D501\u2013D508 members; PDF annotation inventory",
+        "locations": "Original v22 CD section 21090–21244, complete i7/i5 templates and D701–D712 / D501–D508 members; PDF annotation inventory",
         "finding": "Both complete adapter templates positively match the local conditional reference, with 8-nt index families. No specific member is selected. A later v22 template is not proof of an exact 2017 reagent revision or physical index-2 acquisition workflow. No other adapter family is excluded from this bounded CD reading."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Actual v22 CD section 21090\u201321170 and 21205\u201321244 after mandatory full-bundle scraper",
+        "locations": "Actual v22 CD section 21090–21170 and 21205–21244 after mandatory full-bundle scraper",
         "finding": "Full source adapter arms and 8-nt D-index families agree with the local conditional reference. Does not assign historical member/revision or physical acquisition workflow."
       },
       "discovered_from": "guide"
@@ -52,13 +52,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual retrieved original HTML substantive body 135\u2013259 and footer 299 onward; HTML href inventory",
+        "locations": "Actual retrieved original HTML substantive body 135–259 and footer 299 onward; HTML href inventory",
         "finding": "Full-bundle scraper rerun before reading. Current v17 body identifies RNA UD dual indexing/plates, RNA CD single-or-dual indexing/plates, and single-index tubes as compatible with ligation-based TruSeq. Body has no selected study member/platform/mask. This topic reading does not count unopened sibling topics as read."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Actual recovered original pooling HTML 135\u2013259 after mandatory full-bundle scraper",
+        "locations": "Actual recovered original pooling HTML 135–259 after mandatory full-bundle scraper",
         "finding": "Compatible UD/CD/single families confirmed; body does not establish historical member assignment. Sibling/supporting documents remain separate scope."
       },
       "discovered_from": "guide"
@@ -69,13 +69,13 @@
     "pass_1": {
       "reviewer": "audit_rna_contacts_closeout",
       "date": "2026-10-16",
-      "locations": "Original workflow v00 full PDF annotation targets plus additional resources 340\u2013390, pooling 595\u2013603, QC/normalization 1885\u20132080, index reference near 2800\u20132850; v22 CD section and actual pooling v17 topic hrefs",
+      "locations": "Original workflow v00 full PDF annotation targets plus additional resources 340–390, pooling 595–603, QC/normalization 1885–2080, index reference near 2800–2850; v22 CD section and actual pooling v17 topic hrefs",
       "finding": "Fresh source-specific inventory follows source-positive CD templates and recovered v17 compatible-family body. The actual workflow annotation targets older pooling15042173 while text names1000000041074; other named qPCR, IEM/quickcard, NextSeq/MiniSeq bulletin, customer-sequence-letter and planning/system documentation remain uninspected. Placeholder checklist150XXXXX is not an identified unavailable original. Actual historical adapter/PPC member/platform selections remain model questions, not accepted absence. Old statement that pooling had only one reader is superseded; fresh expanded link scope still needs actual target reads and independent review."
     },
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Illumina Stranded mRNA guide lines 174\u2013228/157\u2013158 and adapter guide v22 CD section",
+      "locations": "Illumina Stranded mRNA guide lines 174–228/157–158 and adapter guide v22 CD section",
       "finding": "Workflow and adapter sequence documents followed with LS/HS branch distinction. The workflow explicitly cites separate Index Adapters Pooling Guide 1000000041074, now read once at official v17 web pages; it confirms compatible RNA UD/CD/single families but not a selected component/member. Independent second reading of that linked guide remains pending."
     },
     "pass_2_scope_note": "Historical bounded second pass retained verbatim. Its statement that pooling had only one reader is stale and is not treated as current gate status. Fresh expanded original annotation inventory has not received complete independent target inspection."
@@ -95,14 +95,14 @@
         "pass_1": {
           "reviewer": "audit_a_h",
           "date": "2026-10-16",
-          "locations": "lines 174\u2013228, 1002\u20131003, 2554",
+          "locations": "lines 174–228, 1002–1003, 2554",
           "finding": "Official guide states poly(A) selection, random-primed first strand, dUTP-marked second strand, A-tail/T-overhang adapter ligation and PCR suppression of dUTP strand. LS is single-index and HS dual-index."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Official Illumina TruSeq Stranded mRNA guide 1000000040498-00 lines 174\u2013228 and index component note lines 157\u2013158; scraper",
-          "finding": "Poly(A) RNA is fragmented and copied; second-strand marking replaces dTTP with dUTP, blocking its amplification. dA-tailed cDNA ligates 3\u2032-T adapters; LS single-index and HS dual-index branches are distinct and adapters are separate purchases."
+          "locations": "Official Illumina TruSeq Stranded mRNA guide 1000000040498-00 lines 174–228 and index component note lines 157–158; scraper",
+          "finding": "Poly(A) RNA is fragmented and copied; second-strand marking replaces dTTP with dUTP, blocking its amplification. dA-tailed cDNA ligates 3′-T adapters; LS single-index and HS dual-index branches are distinct and adapters are separate purchases."
         }
       },
       {
@@ -114,13 +114,13 @@
         "pass_1": {
           "reviewer": "audit_a_h",
           "date": "2026-10-16",
-          "locations": "TruSeq DNA/RNA CD section lines 21090\u201321095; TruSeq index headings",
+          "locations": "TruSeq DNA/RNA CD section lines 21090–21095; TruSeq index headings",
           "finding": "Current official adapter guide gives adapter/index families; specific LS/HS kit revision mapping needs independent check."
         },
         "pass_2": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Official Illumina Adapter Sequences v22 TruSeq DNA/RNA CD section lines 21090\u201321095; scraper",
+          "locations": "Official Illumina Adapter Sequences v22 TruSeq DNA/RNA CD section lines 21090–21095; scraper",
           "finding": "Current guide prints CD index adapter family; the core Stranded mRNA guide does not fix one specific index member, so example family does not prove sample index choice."
         },
         "discovered_from": "guide"
@@ -135,13 +135,13 @@
         "pass_1": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "TruSeq workflow reference lines 601 and 2099\u20132133; official web guide v17 TruSeq Kits lines 3\u201314 and TruSeq Single Indexes lines 3\u201333",
+          "locations": "TruSeq workflow reference lines 601 and 2099–2133; official web guide v17 TruSeq Kits lines 3–14 and TruSeq Single Indexes lines 3–33",
           "finding": "The workflow guide requires a separately ordered index component and lists RNA UD (20020591/20022371), CD (20019792), and RNA Single Set A/B (20020492/20020493). Current official pooling guide confirms these families are compatible with ligation-based TruSeq kits; RNA Single Set A/B have twelve adapters each and example pooling combinations. It does not select which reagent or specific index a study used."
         },
         "pass_2": {
           "reviewer": "audit_a_h",
           "date": "2026-10-16",
-          "locations": "Defining Illumina 1000000040498 v00 text lines 595\u2013603 (link) and 2099\u20132135 (purchasable components); official 1000000041074 v17 HTML TruSeq Kits lines 3\u201314, TruSeq Single Indexes lines 3\u201333, Revision History lines 40\u201341 and 83\u201385; scraper on local source bundle",
+          "locations": "Defining Illumina 1000000040498 v00 text lines 595–603 (link) and 2099–2135 (purchasable components); official 1000000041074 v17 HTML TruSeq Kits lines 3–14, TruSeq Single Indexes lines 3–33, Revision History lines 40–41 and 83–85; scraper on local source bundle",
           "finding": "Independently followed the workflow guide to the official v17 pooling guide. It lists RNA UD, CD and single index adapter families as compatible with ligation-based TruSeq kits, and specifies twelve tube adapters each for RNA Single Set A/B with AR-index pooling examples. It does not select the component or index used for any particular library. The v17 HTML is a later revision (history says v00 October 2017 and v08 corrected a Set B pooling option), so its pooling examples cannot establish the historical choice for the original workflow."
         },
         "discovered_from": "guide"
@@ -158,7 +158,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Illumina Stranded mRNA guide lines 174\u2013228/157\u2013158 and adapter guide v22 CD section",
+        "locations": "Illumina Stranded mRNA guide lines 174–228/157–158 and adapter guide v22 CD section",
         "finding": "Workflow and adapter sequence documents followed with LS/HS branch distinction. The workflow explicitly cites separate Index Adapters Pooling Guide 1000000041074, now read once at official v17 web pages; it confirms compatible RNA UD/CD/single families but not a selected component/member. Independent second reading of that linked guide remains pending."
       }
     },
@@ -188,7 +188,7 @@
     },
     {
       "source": "guide",
-      "locator": "NextSeq and MiniSeq pooling bulletin named at workflow text 601; platform-dependent Dilute and Denature/system guides at 1990\u20132080",
+      "locator": "NextSeq and MiniSeq pooling bulletin named at workflow text 601; platform-dependent Dilute and Denature/system guides at 1990–2080",
       "question": "Named support scope remains pending without selected platform; no blanket title-based exclusion."
     },
     {
@@ -218,7 +218,7 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "Illumina TruSeq Stranded mRNA Reference Guide 1000000040498 v00 (Oct 2017) text twin: overview 174\u2013258, Elution 2-Frag-Prime 716\u2013719, first strand 884\u2013990, SMM 1118\u20131147 and AMPure 1156\u20131165, A-tailing 1226\u20131342, ligation 1353\u20131574 and cleanup Round 2 1579\u20131662, PCR 1669\u20131801 and final AMPure 1820\u20131830, inline-control Table 2 2490\u20132567; Illumina Adapter Sequences 1000000002694 v22 CD section 19675\u201319688/21090\u201321244 via scraper hits",
+      "locations": "Illumina TruSeq Stranded mRNA Reference Guide 1000000040498 v00 (Oct 2017) text twin: overview 174–258, Elution 2-Frag-Prime 716–719, first strand 884–990, SMM 1118–1147 and AMPure 1156–1165, A-tailing 1226–1342, ligation 1353–1574 and cleanup Round 2 1579–1662, PCR 1669–1801 and final AMPure 1820–1830, inline-control Table 2 2490–2567; Illumina Adapter Sequences 1000000002694 v22 CD section 19675–19688/21090–21244 via scraper hits",
       "oligo_scraper": "Full-bundle scraper run; hits are adapter-guide templates (CD i7/i5 arms, Nextera, small RNA, legacy PE); workflow guide prints no oligo sequences in the inspected sections; PPC strands not printed there.",
       "findings": "Existing workflow order (two poly(A) captures, fragment/prime in second elution, FSA+SuperScript II RT, SMM RNA removal/dUTP/blunt end repair, AMPure, ATL, LIG+STL, two ligation AMPures, PPC/PMM 15-cycle PCR, final AMPure) and CD reference endpoint confirmed. Added source-printed reaction conditions to graph reagents and note: 94C 8 min fragmentation; 25C10/42C15/70C15 RT; SMM 16C 1h; ATL 37C 30min then 70C 5min; LIG 30C 10min; PCR 98C30s, 15x(98C10s/60C30s/72C30s), 72C 5min. No published discrepancy found.",
       "deferred": [
@@ -229,6 +229,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 10/10 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/14 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 4 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Regional pre-PCR precursor and source handoff.",
+      "locations": "Original Illumina 1000000040498 v00 Add A and Ligate Adapters/Enrich DNA Fragments sections; official Illumina Adapter Sequences 1000000002694 v22 RNA CD section pp.78–79. Bundle oligo scraper run.",
+      "findings": "The retained post-ligation material now shows both checked fork stems, paired dA/T contacts, index regions and marked opposite copy before selective PCR.",
+      "deferred": [
+        "Historical index adapter lot, selected member and physical PPC strands."
+      ],
+      "verification": "Ten source checks, graph/page build, pairing lint and diff check passed."
     }
   ]
 }

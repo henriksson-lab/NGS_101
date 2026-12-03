@@ -376,6 +376,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 7/7 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/11 unresolved/0 contradictory; source guard 1 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "PCR substrate topology and a local reverse-primer footprint.",
+      "locations": "Mayer final JATS Sequencing library constructions line 115; original Extended Experimental Procedures and Fig. 1 captions; cited 2012 original oligo table lines 379–423 and PCR recipe lines 885–891. Source bundle oligo scraper run.",
+      "findings": "Keep the covalent circle as the PCR geometry input. Anneal the printed predecessor reverse oligo on one verified match in the retained 2015 RT tract, with an inferred local extension direction.",
+      "deferred": [
+        "Selected forward PCR species and footprint, exact physical 2015 reverse stock and depletion probe original."
+      ],
+      "verification": "Seven local checks, graph/page build, pairing lint and diff check passed."
     }
   ]
 }

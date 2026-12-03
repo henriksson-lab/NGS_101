@@ -136,6 +136,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local construction suite passes (0 explicit checks); page builds; pairing 0 problems; chemistry 2 established/0 conditional/9 unresolved/0 contradictory; source guard 1 exact checked (bridge oligo), 0 failed, 8 inputs without exact states; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published full-length cDNA enrichment.",
+      "locations": "Published Datlinger Methods PDF lines 2008–2027 and original Supplementary Table 1 oligos rows Partial-P5 and TSO_enrichment_primer. Retained exact bead input from already-verified Extended Data Fig. 3a; full bundle oligo scraper run.",
+      "findings": "The graph now validates the first TSO-primer copy on the switched strand, verifies its complement matches the paired material, and computes the two inward primer sites and enriched product before tagmentation.",
+      "deferred": [
+        "Exact template-switch register and product occupancy."
+      ],
+      "verification": "Graph validation, page build, pairing lint, nine source oligo checks and source-review schema passed. Existing image-only bead exemption retained."
     }
   ]
 }

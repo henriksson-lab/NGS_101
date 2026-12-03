@@ -20,4 +20,9 @@ if have(c,s,label="study-native identifier widths"):
  c("UMI/RTwidths from published native read declaration",(len(P.rt_end()[1].top),len(P.rt_end()[2].top)),(umi,rt))
  idx=[int(re.search(r"Index"+str(i)+r":\d+cycles\((\d+)base-pairPCRindex"+str(i),text)[1]) for i in (1,2)]
  c("native PCRindex widths explicitly stated separately fromcycles",[len(s.top) for s in P.FINAL_LIBRARY if s.feature in (P.IDX5,P.IDX7)],idx)
+for kind, identity in (("spot", P.SPOT), ("sector", P.SECTOR)):
+ parts = [piece for piece in P.copy_parts(kind) if piece.feature == identity]
+ c(kind + " anchored primer contributes one base to the ten-base barcode",
+   [(piece.name, len(piece.top)) for piece in parts],
+   [("N anchor", 1), ("remaining nine bases of the copied " + kind + " barcode", 9)])
 c.report()

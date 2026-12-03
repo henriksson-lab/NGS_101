@@ -68,3 +68,19 @@ independent second pass is still open.
   Illumina NextSeq (15057456-01) and MiSeq (15041638-01) custom-primer guides.
 - No model change was needed. The page now shows the P5-SMART modification difference.
 
+
+
+## Bead-bound WTA precursor
+
+The published Supplementary Table 1 and Seq-Well Master Protocol
+v1.0 (pp. 22–24) specify the rGrGrG TSO and SMART primer. After
+reverse transcription in the same TSO-containing mix, Exonuclease I
+treats the bead reaction and separate washes precede WTA.
+
+🟡 The updated model shows a template-switched single cDNA strand
+still tethered to the bead. The first SMART primer pairs to the
+copied TSO handle and copies toward the bead. A second SMART primer
+can now pair to the newly copied bead handle. The resulting duplex
+has both inward sites for amplification. The three untemplated C
+bases in the switch detail are a representative pairing, and the
+native addition length and productive fraction remain open.

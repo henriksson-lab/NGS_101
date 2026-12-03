@@ -189,6 +189,19 @@
       ],
       "verification": "Applicable protocol suite, page build, source guard and scoped chemistry passed (zero contradictions); review schema passed. Shared 1275 and source fetcher 226 checks pass. Whole-site verification is recorded in HANDOVER-REVIEW.md.",
       "documents": 1
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Representative productive PE2-N6 conversion and enrichment PCR.",
+      "locations": "Original Zilionis Reagent Setup PE2-N6 and PE1/PE2 primer mix plus steps 151–161; Supplementary Table 2 MOESM455; bundle oligo scraper run.",
+      "findings": "Represent the unindexed single-stranded conversion product, check the first indexed PE1 copy and carry its paired input with the P7 overhang into PCR. Verify both inward footprints and derive a representative indexed library using listed index 1.",
+      "deferred": [
+        "Exact randomer register, experimental index member and full product spectrum."
+      ],
+      "verification": "One source test, graph/page build, pairing lint and diff check passed."
     }
   ]
 }

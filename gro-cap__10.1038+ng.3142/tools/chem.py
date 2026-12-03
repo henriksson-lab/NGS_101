@@ -2,11 +2,11 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Segment
+from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 import seqprimers as sp
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 from protocol_model import molecule as drawn_molecule
@@ -38,10 +38,11 @@ KRUESI = 'Kruesi et al., eLife 2013, doi:10.7554/eLife.00808, Methods pp. 22–2
 ILLUMINA = 'Illumina TruSeq Small RNA adapter sequences, document 1000000002694 v22'
 RA3 = TRUSEQ_SMALL_RNA_RA3
 RA5 = TRUSEQ_SMALL_RNA_RA5
+RP1_REFERENCE = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
 RT_PROGRAM = ((44, 15), (52, 45))  # Core 2008 original SOM p. 19
 PCR_CYCLES = 15
 PAGE_MIN_NT = 90  # strictly greater than this threshold
-DEFINITION = Definition("GRO-cap — capped global run-on sequencing", "10.1038/ng.3142", "Core et al., Nature Genetics (2014)", "BrUTP-labelled global run-on RNA is subjected to enzymatic cap selection, enriching the capped 5′ ends of nascent promoter and enhancer transcripts.", "The informative base is the first transcribed nucleotide immediately downstream of the ligated 5′ adapter.", "01_gro_cap.html", "Kruesi et al. (2013), explicitly followed by Core et al. (2014), ligate RA3 before cap selection and RA5 afterward. Unlike Kruesi's GRO-seq, the GRO-cap run-on RNA is not base-hydrolysed before the first anti-BrU bead enrichment. The published no-TAP aliquot measures background; this schematic follows the TAP+ library. Illumina's 2011 guide corroborates Kruesi's RA3 and RA5 part numbers, while its current sequence table prints their bases. Kruesi also prints the RA3 read-through trimming target; this is not a full modified ordering strand. Exact historical reagent-sequence continuity and the 2014 GRO-cap primer/index assignment remain unverified; the adjacent GRO-seq RPI family is not assigned here.")
+DEFINITION = Definition("GRO-cap — capped global run-on sequencing", "10.1038/ng.3142", "Core et al., Nature Genetics (2014)", "BrUTP-labelled global run-on RNA is subjected to enzymatic cap selection, enriching the capped 5′ ends of nascent promoter and enhancer transcripts.", "The informative base is the first transcribed nucleotide immediately downstream of the ligated 5′ adapter.", "01_gro_cap.html", "Kruesi et al. (2013), explicitly followed by Core et al. (2014), ligate RA3 before cap selection and RA5 afterward. Unlike Kruesi's GRO-seq, the GRO-cap run-on RNA is not base-hydrolysed before the first anti-BrU bead enrichment. The published no-TAP aliquot measures background; this schematic follows the TAP+ library. Illumina's 2011 guide corroborates Kruesi's RA3 and RA5 part numbers, while its current sequence table prints their bases. Kruesi also prints the RA3 read-through trimming target; this is not a full modified ordering strand. Exact historical reagent-sequence continuity and the 2014 GRO-cap primer/index assignment remain unverified. A separate local panel shows a compatible RP1 footprint from the adjacent GRO-seq method.")
 
 # The GRO-seq paragraph next to GRO-cap prints an RPI six-base-index family.
 # That adjacent method does not assign a primer/index to the GRO-cap library.
@@ -92,6 +93,33 @@ def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed)
                 geometry=geometry, source=KRUESI)
     reviewed.extend((prefix + '_adapter', prefix + '_ligase', prefix + '_ligation'))
     return product
+
+def first_strand_parts():
+    return (
+        role("historical RT-primer-derived region", inferred=True),
+        role("nascent RNA cDNA"),
+        Segment("copied RA5", revcomp(RA5), inferred=True),
+    )
+
+
+def forward_reference_anneal():
+    """Check the adjacent assay's reported RP1 against the GRO-cap RA5 reference."""
+    anneal_nt = len(RP1_REFERENCE) - len("AATGATACGGCGACCACCGAGATCTACAC")
+    foot = RP1_REFERENCE[-anneal_nt:]
+    copied_ra5 = first_strand_parts()[-1].top
+    scene = Scene()
+    scene.strand("copied RA5", [
+        Segment("RA5 complement outside footprint", copied_ra5[:-anneal_nt], inferred=True),
+        Segment("copied RA5 footprint", copied_ra5[-anneal_nt:], inferred=True),
+    ], label="INFERRED — RA5-derived end on cDNA")
+    scene.anneal("RP1", [
+        Segment("RP1 free 5′ tail", RP1_REFERENCE[:-anneal_nt], inferred=True),
+        Segment("RP1 3′ arm", foot, inferred=True),
+    ], to="copied RA5", pair=("RP1 3′ arm", "copied RA5 footprint"),
+       label="INFERRED — compatible RP1 reference",
+       unpaired=("RP1 free 5′ tail",))
+    return scene
+
 
 def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     source = f'{d.citation}; doi:{d.doi}'
@@ -147,15 +175,20 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     completion_source = 'Core et al. 2008 original Science SOM pp. 18–19, inherited explicitly by Kruesi GRO-cap'
     rt_primer = graph.input('library_rt_primer', 'Illumina Small RNA kit RT primer; historical strand unassigned', MaterialKind.OLIGO, source=completion_source)
     rt_enzyme = graph.input('library_reverse_transcriptase', 'SuperScript III', MaterialKind.CATALYST, source=completion_source)
+    hybrid_view = Scene()
+    hybrid_view.strand("RNA template", list(enriched3.state.strands["molecule"].segs),
+                       label="adapter-ligated RNA template")
+    hybrid_view.strand("first-strand cDNA", list(first_strand_parts()),
+                       label="INFERRED — regional cDNA path")
     hybrid = graph.product('library_cdna', 'reverse-transcribed RNA/cDNA material', MaterialKind.MOLECULAR,
-                           state=molecule('GRO-cap RT product', (role('RNA template'), role('first-strand cDNA'))))
+                           state=hybrid_view, inferred=True)
     programme = ', then '.join(f'{temperature}°C for {minutes} min' for temperature, minutes in RT_PROGRAM)
     graph.react('library_rt', 'Reverse-transcribe with the inherited kit primer: ' + programme, StepKind.REVERSE_TRANSCRIPTION,
                 ((enriched3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt_enzyme, InputRole.CATALYST)),
                 (hybrid,), source=completion_source)
     rnases = graph.input('library_rnases', 'RNase cocktail and RNase H', MaterialKind.CATALYST, source=completion_source)
     cdna = graph.product('library_rna_free_cdna', 'cDNA after RNA-template digestion', MaterialKind.MOLECULAR,
-                         state=molecule('RNA-free cDNA', (role('first-strand cDNA'),)))
+                         state=molecule('INFERRED — RNA-free first-strand cDNA', first_strand_parts()), inferred=True)
     digested_rna = graph.product('library_digested_rna', 'digested RNA templates', MaterialKind.WASTE)
     graph.react('library_digest_rna', 'Digest the RNA template before PCR', StepKind.DIGESTION,
                 ((hybrid, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)), (cdna, digested_rna), source=completion_source)
@@ -168,6 +201,9 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)),
                 (amplified,), source=completion_source, geometry=PCRGeometry.unavailable(
                     cdna.state, reason='The historical GRO-cap primer pair and its precursor binding sites are not assembled in this model.'))
+    graph.annotate(DetailView("library_pcr", "INFERRED — compatible RP1 footprint",
+        "Kruesi prints RP1 for the adjacent GRO-seq library. Its compatible footprint on the copied RA5 reference does not identify the historical GRO-cap primer pair.",
+        state=forward_reference_anneal()))
     selection = graph.input('library_page_selection', f'inherited non-denaturing PAGE selection above {PAGE_MIN_NT} nt', MaterialKind.SELECTION, source=completion_source)
     library = graph.product('library_library', 'PAGE-purified GRO-cap library', MaterialKind.LIBRARY, state=final)
     short = graph.product('library_short_products', 'products outside the selected PAGE range', MaterialKind.WASTE)

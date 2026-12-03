@@ -183,3 +183,7 @@ ranges, index-primer volumes) are option ranges versus a default, not conflicts.
 
 Open: experiment-specific pre-amplification and index-PCR cycles; which tagmentation
 enzyme and amount each data set used; exact tagmented-end geometry.
+
+## First pre-amplification copy
+
+The final Methods and author protocol list the improved TSO and the asymmetric PCR primer pair. The forward primer has a 19-base 3′ match to the TSO-derived end of the original antisense cDNA. Its unpaired 25-base tail supplies S5 and the rest of the mosaic-end arm. The schematic now shows that forward extension and the asymmetric first pair, then the reverse primer's landing on the copied oligo(dT)-handle complement. The two extensions are parts of the same pre-amplification PCR. [Defining Methods](https://doi.org/10.1038/s41587-022-01311-4) · [Author protocol v1](https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1)

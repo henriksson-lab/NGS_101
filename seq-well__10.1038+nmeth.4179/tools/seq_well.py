@@ -5,9 +5,9 @@ import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "random")
@@ -33,8 +33,8 @@ CUSTOM_R1 = SPACER + rt.SMART_HANDLE + "AC"
 
 def bead_primer() -> list[Segment]:
     return [seg("bead linker", LINKER), seg("SMART handle", rt.SMART_HANDLE, "tso"),
-            seg("AC", "AC"), seg("cell barcode", "B" * 12, "cbc", placeholder=True),
-            seg("UMI", "U" * 8, "umi", placeholder=True), seg("dT30", "T" * 30)]
+            seg("AC", "AC"), seg("cell barcode", "N" * 12, "cbc", placeholder=True),
+            seg("UMI", "N" * 8, "umi", placeholder=True), seg("dT30", "T" * 30)]
 
 
 def tso() -> list[Segment]:
@@ -56,19 +56,53 @@ def capture_scene() -> Scene:
 
 def first_strand() -> Construct:
     return Construct([*bead_primer(),seg("antisense cDNA","X"*28,placeholder=True),
-                      seg("CCC","CCC","tso")],name="Seq-Well first-strand cDNA")
+                      seg("representative untemplated C","CCC","tso",inferred=True)],name="Seq-Well first-strand cDNA")
 
 
 def template_switch_scene() -> Scene:
     first=first_strand(); sc=Scene(); sc.strand("first strand",list(first),label="first strand",mod5="bead")
-    sc.anneal("TSO",tso(),to="first strand",pair=("rGrGrG","CCC"),label="TSO",above=True)
+    sc.anneal("TSO",tso(),to="first strand",pair=("rGrGrG","representative untemplated C"),label="TSO",above=True)
     sc.arrow("first strand","RT switches template"); return sc
 
 
 def wta_product() -> Construct:
-    return Construct([*first_strand(),seg("copied GAAT",revcomp("GAAT")),
-                      seg("copied SMART handle",revcomp(rt.SMART_HANDLE),"tso")],
+    return Construct([*first_strand(),seg("copied GAAT",revcomp("GAAT"),inferred=True),
+                      seg("copied SMART handle",revcomp(rt.SMART_HANDLE),"tso",inferred=True)],
                      name="Seq-Well template-switched cDNA")
+
+
+def switched_view(construct, *, bead=False):
+    sc = Scene()
+    sc.strand("tracked strand", list(construct), label=construct.name,
+              mod5="bead" if bead else "")
+    return sc
+
+
+def prepare_wta_duplex(graph, template, primer, polymerase):
+    """Trace productive SMART copies from the native bead-tethered precursor."""
+    first = PrimerExtension(template.chemical_state, primer.chemical_state, len(SMART_PCR),
+                            statement="SMART primer anneals on the copy of the TSO handle.")
+    opposite = first.product("first SMART copy extending toward the bead")
+    second = PrimerExtension(opposite, primer.chemical_state, len(SMART_PCR),
+                             statement="The SMART primer can land on the newly copied bead handle.")
+    top = second.product("SMART-primed strand with both WTA sites")
+    duplex = Scene()
+    duplex.strand("amplifiable strand", list(top), label="representative second WTA copy")
+    duplex.anneal("founding opposite", list(opposite), to="amplifiable strand",
+                  pair=("5′ / SMART handle'", top.segments[0].name),
+                  label="first WTA copy; copied bead spacer may overhang")
+    copies = (
+        ("smart_first", first, opposite, switched_view(opposite), "SMART copies the bead-bound strand"),
+        ("smart_second", second, top, duplex, "SMART copies the opposite strand"),
+    )
+    for key, geometry, material, state, caption in copies:
+        result = graph.product(key + "_product", material.name, MaterialKind.MOLECULAR,
+                               chemical_state=material, state=state, inferred=True)
+        graph.react(key, "INFERRED within WTA — " + caption, StepKind.EXTENSION,
+                    ((template, InputRole.TEMPLATE),(primer, InputRole.STRUCTURAL),
+                     (polymerase, InputRole.CATALYST)),(result,),geometry=geometry)
+        template = result
+    return template, top
 
 
 def selected_tagmented_strand(insert_nt: int=34) -> Construct:
@@ -116,7 +150,8 @@ def _cleanup(graph, reviewed, ident, label, template, matrix_label, kept_label, 
              material=MaterialKind.MOLECULAR, waste_label="SPRI supernatant",
              reason="not retained by the SPRI beads"):
     matrix = graph.input(ident + "_matrix", matrix_label, MaterialKind.SELECTION)
-    kept = graph.product(ident + "_kept", kept_label, material, state=template.state)
+    kept = graph.product(ident + "_kept", kept_label, material, state=template.state,
+                         chemical_state=template.chemical_state)
     waste = graph.product(ident + "_waste", waste_label, MaterialKind.WASTE)
     graph.react(ident, label, StepKind.CLEANUP,
                 ((template, InputRole.TEMPLATE), (matrix, InputRole.SELECTION)), (kept, waste))
@@ -176,41 +211,63 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_transcriptase", "Maxima H− RT in Maxima RT buffer with 4% Ficoll PM-400, "
         "RT 30 min then 52 °C 90 min", MaterialKind.CATALYST)
     first = graph.product("first_strand", first_strand().name, MaterialKind.MOLECULAR,
-                          state=first_strand())
+                          state=switched_view(first_strand(), bead=True))
     graph.react("reverse_transcribe", "Extend the bead oligo-dT into barcoded first-strand cDNA",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((recovered, InputRole.TEMPLATE), (recovered, InputRole.SELF_PRIMER),
                  (reverse_transcriptase, InputRole.CATALYST)), (first,))
-    switched = graph.product("template_switched", wta_product().name, MaterialKind.MOLECULAR,
-                             state=wta_product())
-    graph.react("template_switch", "Switch template onto the TSO in the same RT mix",
+    native = wta_product()
+    switched = graph.product("template_switched", native.name, MaterialKind.MOLECULAR,
+                             state=switched_view(native, bead=True), chemical_state=native,
+                             inferred=True)
+    graph.react("template_switch", "INFERRED junction — switch template onto the TSO in the same RT mix",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso_input, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (switched,))
+    graph.annotate(DetailView("template_switch", "Representative template-switch pairing",
+                              "Three untemplated C residues illustrate pairing to the ordered "
+                              "rGrGrG tail. Actual addition and switching success vary.",
+                              state=template_switch_scene()))
     washed = _cleanup(graph, reviewed, "rt_wash", "Wash beads in TE-TW / TE-SDS", switched,
                       "TE-TW, TE-SDS, TE-TW washes", "washed bead-bound cDNA",
                       waste_label="RT mix and free TSO", reason="removed in bead washes")
     exo = graph.input("exo1", "Exonuclease I (NEB M0293S), 37 °C 5 min then 45 min with rotation", MaterialKind.CATALYST)
     trimmed = graph.product("exo_trimmed", "bead cDNA after Exo I", MaterialKind.MOLECULAR,
-                            state=wta_product())
-    exo_waste = graph.product("exo_waste", "unextended single-stranded bead primers",
-                              MaterialKind.WASTE)
+                            state=washed.state, chemical_state=washed.chemical_state)
+    exo_waste = graph.product("exo_waste", "Exo I digestion fragments from unextended primers",
+                              MaterialKind.MOLECULAR)
     graph.react("exo_digest", "Exo I removes unextended bead oligos", StepKind.DIGESTION,
                 ((washed, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (trimmed, exo_waste))
-    graph.discard(exo_waste, "degraded by Exo I; beads then washed in TE-SDS / TE-TW")
+    exo_wash = graph.input("exo_wash_buffer", "TE-SDS and TE-TW washes, then water before WTA",
+                           MaterialKind.SELECTION)
+    wta_input = graph.product("wta_input", "washed bead-bound cDNA entering WTA",
+                              MaterialKind.MOLECULAR, state=trimmed.state,
+                              chemical_state=trimmed.chemical_state)
+    wash_waste = graph.product("exo_wash_waste", "separated Exo I and pre-WTA wash fractions",
+                                MaterialKind.WASTE)
+    graph.react("exo_wash", "Wash the digested bead reaction before WTA",
+                StepKind.CLEANUP, ((trimmed,InputRole.TEMPLATE),(exo_waste,InputRole.TEMPLATE),
+                                   (exo_wash,InputRole.SELECTION)), (wta_input,wash_waste),
+                source=MASTER)
+    graph.discard(wash_waste, "physical wash fractions removed before WTA")
+    primer_reference = Construct([seg("SMART handle", SMART_PCR, "tso")],
+                                 name="SMART PCR primer")
     smart = graph.input("smart_primer", "SMART PCR primer (Supplementary Table 1, oligo 3)",
-                        MaterialKind.OLIGO, state=(seg("SMART handle", SMART_PCR, "tso"),))
+                        MaterialKind.OLIGO, state=primer_reference, chemical_state=primer_reference)
     preamp_pol = graph.input("preamp_polymerase",
                              "KAPA HiFi HotStart ReadyMix, 1,500–2,000 beads per 50 µL; "
                              "4 cycles (65 °C) + 9–12 cycles (67 °C)", MaterialKind.CATALYST)
+    wta_duplex, wta_assembly = prepare_wta_duplex(graph, wta_input, smart, preamp_pol)
     amplified = graph.product("amplified_cdna", "amplified full-length barcoded cDNA",
-                              MaterialKind.MOLECULAR, state=wta_product())
-    graph.react("preamp", "Whole-transcriptome amplification", StepKind.PCR,
-                ((trimmed, InputRole.TEMPLATE), (smart, InputRole.STRUCTURAL),
-                 (preamp_pol, InputRole.CATALYST)), (amplified,),
+                              MaterialKind.MOLECULAR, state=wta_assembly)
+    graph.react("preamp", "Whole-transcriptome amplification",
+                StepKind.PCR,
+                ((wta_duplex,InputRole.TEMPLATE), (smart,InputRole.STRUCTURAL),
+                 (preamp_pol,InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.symmetric(
-                    wta_product(), PCRPrimer("SMART PCR primer", SMART_PCR),
-                    statement="Supplementary Table 1 prints the SMART PCR primer and both copied handle sites."))
+                    wta_assembly, PCRPrimer("SMART PCR primer", SMART_PCR),
+                    statement="The published SMART primer faces inward at both ends "
+                              "after the modeled founding copies."))
     wta_clean = _cleanup(graph, reviewed, "wta_spri", "Pool and purify WTA product (0.6× SPRI)",
                          amplified, "AMPure SPRI 0.6×, elution in 10% of the starting volume",
                          "purified WTA cDNA (1–2 kb average)")
@@ -256,7 +313,8 @@ def protocol_graph() -> ProtocolGraph:
     reviewed.extend((
         "cells", "barcoded_beads", "membrane", "seal_wells", "lysis", "lyse",
         "well_lysate", "hybridization", "hybridize", "bead_removal", "recover_beads", "reverse_transcriptase",
-        "reverse_transcribe", "tso", "template_switch", "exo1", "exo_digest", "smart_primer",
+        "reverse_transcribe", "tso", "template_switch", "exo1", "exo_digest", "exo_wash", "exo_wash_buffer", "exo_wash_waste", "wta_input", "smart_primer", "smart_first", "smart_first_product",
+        "smart_second", "smart_second_product",
         "preamp_polymerase", "preamp", "transposome", "tn5", "tagment", "p5_primer", "p7_primer",
         "library_polymerase", "library_pcr", "library"))
     graph.declare_reviewed_scope(reviewed, source)

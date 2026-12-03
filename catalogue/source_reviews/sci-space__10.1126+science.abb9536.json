@@ -231,6 +231,19 @@
       ],
       "scope": "Independent implementation-only review; no new source original, complete chemistry-validation claim, sourceabsence acceptance or historical status upgrade.",
       "verification": "Independent suites3/1/4 pass; Slide/SciSpace finalpages rebuilt; scoped chemistry0established61conditional54unresolved0contradictory; sourceguard18checked0failed1narrowassembled-primerexemption15unassigned; all3pairing0. Schema/whitespace checked after append."
+    },
+    {
+      "round": "molecular-audit-440",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native sci-Space RT primer ordering and spot/sector first-strand capture",
+      "documents": 3,
+      "locations": "Published sci-Space Supplementary Methods pp. 3–5 and references 38–39; versioned 2-level sci-RNA-seq Protocols.io bquamwse cached original title and steps around 15; inventors US20210102194A1 two-level sci-RNA-seq example lines 2542–2544 and SEQ ID NO:5",
+      "findings": "Cached protocols.io PDF resolves the printed reference DOI; its primer description and order are compatible with the study. Inventors' 5000-nucleus, 25µM indexed precursor example provides an inferred 18nt handle/UMI8/RT barcode10/T30VN construct. Exact previously verified grid oligo B/A32 supports a compatible VN anchor register. Terminal N accounts for one barcode base and extension provides nine more, preserving independent spot/sector identifiers. Bundle scraper run.",
+      "deferred": [
+        "Actual experimental RT primer lot and register distribution",
+        "Exact section-hash tail and complete custom n7/PCR geometry"
+      ]
     }
   ]
 }

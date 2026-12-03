@@ -142,3 +142,23 @@ PDF. Corrections relative to the guide-based model above:
 Still open: the RT-primer, Tn5 adapter and P5/P7 index member sequences (SM cites
 Cao 2017, ref. 39, which was not read in this pass); the section-hash sequence/tail;
 the `all_plates_for_ordering.xlsx` hash panel. These are open questions, not confirmed absences.
+
+
+## Indexed RT and grid-hash capture register
+
+The study's Supplementary Methods p. 4 cites the two-level
+sci-RNA-seq protocol and Cao et al. for the indexed oligo(dT).
+The exact linked protocols.io DOI is present inside the cached PDF.
+The [inventors' two-level example, SEQ ID NO:5](https://patents.google.com/patent/US20210102194A1/en),
+prints the 18-base handle, UMI8, ten-base well index and T30VN
+architecture. The study also uses 5,000 nuclei and 25 µM indexed
+primer per initial well with a 55 °C incubation before adding RT
+mix. The study's own RT ramp remains the authority for conditions.
+
+🟡 A compatible grid-hash register aligns dT30 to the first
+30 adenosines of A32 and V to the published B. The primer's
+terminal N pairs with the last spatial-barcode base. The other
+nine barcode bases are synthesized during extension. The model
+retains a single ten-base identity across those two segments on
+each separate spot or sector copy. The actual primer lot, occupied
+register, section-hash structure and native PCR ends remain open.

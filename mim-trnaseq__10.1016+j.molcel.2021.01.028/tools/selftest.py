@@ -19,7 +19,10 @@ c('First PCR extension uses the circle sample',extension.inputs[0].material,circ
 c('Circle sample retains the native closed drawing',circle.state.rows(),
   g.materials['circular_cdna'].state.rows())
 c('First-copy product retains the known reverse-primer site',
-  chem.revcomp(chem.MIM_REVERSE[-21:]) in first_copy.chemical_state.top(),True)
-c('Later amplification receives the computed first-copy product',
-  g.steps['library_pcr'].inputs[0].material,first_copy.id)
+  chem.revcomp(chem.MIM_REVERSE[30:]) in first_copy.chemical_state.top(),True)
+second_copy=g.steps['indexed_reverse_extension']
+c('Indexed reverse extension receives the computed first copy',second_copy.inputs[0].material,first_copy.id)
+c('The full reverse 3′ site pairs on the first copy',second_copy.geometry.anneal_nt,22)
+c('Later amplification receives the indexed regional copy',
+  g.steps['library_pcr'].inputs[0].material,'indexed_library_copy')
 c.report()

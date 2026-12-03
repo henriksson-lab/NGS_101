@@ -5,7 +5,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_model import role
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind)
@@ -27,8 +28,11 @@ LINK2 = "CCACAGTCTCAAGCACG"
 LINK3 = "TACGCCGATGCGAAACATCG"
 TSO_BODY = "AAGCAGTGGTATCAACGCAGAGTGAAT"
 TSO = TSO_BODY + "GGG"  # chemical 3' tail is rGrG+G
-MICRO_PREAMP_FWD = R3_HEAD                    # BC_0062
-MICRO_PREAMP_REV = "AAGCAGTGGTATCAACGCAGAGT"  # BC_0108
+BC_0062 = R3_HEAD
+BC_0108 = "AAGCAGTGGTATCAACGCAGAGT"
+# The 2018 Table S12 and later microSPLiT original each identify these same oligos.
+MICRO_PREAMP_FWD = BC_0062
+MICRO_PREAMP_REV = BC_0108
 MICRO_LIBRARY_FWD = il.TRUSEQ_P5_FULL         # BC_0027
 MICRO_I7 = "GATCTG"                          # BC_0076 / TSBC07
 MICRO_LIBRARY_REV = il.P7 + MICRO_I7 + il.TRUSEQ_READ2
@@ -217,6 +221,59 @@ def _validate():
 _validate()
 
 
+def switched_split_strand():
+    """A productive original SPLiT-seq molecule after the S12 TSO is copied."""
+    return Construct([
+        *barcoded_first_strand("SPLiT-seq", 3).segments,
+        role("template-switch junction; non-templated bases unassigned", inferred=True),
+        _s("BC_0127 copied DNA body", revcomp(TSO_BODY), inferred=True),
+    ], name="template-switched SPLiT-seq native single strand")
+
+
+def copy_view(construct):
+    sc = Scene()
+    sc.strand("tracked strand", list(construct), label=construct.name)
+    return sc
+
+
+def prepare_original_preamp(graph, substrate, forward, reverse, polymerase):
+    """Trace the founding copies within the original SPLiT-seq preamp tube."""
+    first = PrimerExtension(substrate.chemical_state, reverse.state, len(BC_0108),
+                            statement="Table S12 BC_0108 pairs to the copied BC_0127 body.")
+    first_copy = first.product("first BC_0108-derived copy")
+    second = PrimerExtension(first_copy, forward.state, len(BC_0062),
+                             statement="Table S12 BC_0062 pairs to the copied round-3 head.")
+    top = second.product("BC_0062-derived strand with both primer sites")
+    third = PrimerExtension(top, reverse.state, len(BC_0108),
+                            statement="BC_0108 completes the representative duplex.")
+    bottom = third.product("completed opposite cDNA strand")
+    if not PrimerExtension.matches_reference(bottom, Construct(complement_segments(top.segments))):
+        raise ValueError("SPLiT-seq preamp copies do not define complementary strands")
+    duplex = Scene.duplex(list(top), label="representative completed preamp duplex",
+                          unpaired=tuple(x.name + "'" for x in top if x.is_role_token()))
+    stages = (
+        ("bc0108_first", first, reverse, first_copy, copy_view(first_copy),
+         "BC_0108 copies template-switched cDNA"),
+        ("bc0062_copy", second, forward, top, copy_view(top),
+         "BC_0062 copies the newly made opposite strand"),
+        ("bc0108_complete", third, reverse, bottom, duplex,
+         "BC_0108 completes the representative preamp duplex"),
+    )
+    for key, geometry, primer, product, state, caption in stages:
+        result = graph.product(key + "_product", product.name, MaterialKind.MOLECULAR,
+                               state=state, chemical_state=product, inferred=True)
+        graph.react(key, "INFERRED within preamp — " + caption, StepKind.EXTENSION,
+                    ((substrate, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                     (polymerase, InputRole.CATALYST)), (result,), geometry=geometry)
+        substrate = result
+    geometry = PCRGeometry.exact(top, PCRPrimer("BC_0062", BC_0062),
+                                 PCRPrimer("BC_0108", BC_0108),
+                                 statement="The published Table S12 primers face inward "
+                                           "after the representative founding copies.")
+    reviewed = tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
+    return substrate, duplex, geometry, reviewed
+
+
 def graph_for(protocol: str):
     if protocol not in ("SPLiT-seq","microSPLiT"):
         raise ValueError(protocol)
@@ -282,9 +339,14 @@ def graph_for(protocol: str):
     tso=graph.input("tso","template-switch oligo",MaterialKind.OLIGO,
                     state=Construct([_s("BC_0127",TSO_BODY+"GGG")]),
                     source=source+(" Supplementary Table S12; 3' rGrG+G" if protocol=="SPLiT-seq" else " Supplementary Table S3; 3' rGrG+G"))
+    original = protocol == "SPLiT-seq"
+    native_switched = switched_split_strand() if original else None
     switched=graph.product("switched_cdna","template-switched three-barcode cDNA",
-                           MaterialKind.MOLECULAR)
-    graph.react("template_switch","Install the distal amplification handle",
+                           MaterialKind.MOLECULAR, inferred=original,
+                           state=copy_view(native_switched) if original else None,
+                           chemical_state=native_switched)
+    graph.react("template_switch","INFERRED — install the distal amplification handle"
+                if original else "Install the distal amplification handle",
                 StepKind.TEMPLATE_SWITCHING,
                 ((captured,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(switched,))
@@ -297,14 +359,22 @@ def graph_for(protocol: str):
         state=Construct([_s("BC_0108", MICRO_PREAMP_REV)]),
         source=source+(" Supplementary Table S3" if protocol=="microSPLiT" else " Supplementary Table S12"))
     preamp_pol=graph.input("preamp_polymerase","cDNA PCR polymerase",MaterialKind.CATALYST)
+    if original:
+        preamp_input, preamp_state, preamp_geometry, preamp_scope = prepare_original_preamp(
+            graph, switched, preamp_fwd, preamp_rev, preamp_pol)
+    else:
+        preamp_input = switched
+        preamp_state = barcoded_first_strand(protocol, 3)
+        preamp_geometry = PCRGeometry.unavailable(
+            preamp_state, reason="The available source record does not establish both primer-binding scenes.")
+        preamp_scope = ()
     amplified=graph.product("amplified_cdna","amplified three-barcode cDNA",
-                            MaterialKind.MOLECULAR,state=barcoded_first_strand(protocol,3))
-    graph.react("cdna_pcr","Amplify captured template-switched cDNA",StepKind.PCR,
-                ((switched,InputRole.TEMPLATE),(preamp_fwd,InputRole.STRUCTURAL),
+                            MaterialKind.MOLECULAR,state=preamp_state)
+    graph.react("cdna_pcr","Amplify the representative cDNA duplex" if original else
+                "Amplify captured template-switched cDNA",StepKind.PCR,
+                ((preamp_input,InputRole.TEMPLATE),(preamp_fwd,InputRole.STRUCTURAL),
                  (preamp_rev,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    barcoded_first_strand(protocol,3),
-                    reason="The available source record does not establish both primer-binding scenes."))
+                (amplified,),geometry=preamp_geometry)
     if protocol=="SPLiT-seq":
         transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
         tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
@@ -398,7 +468,7 @@ def graph_for(protocol: str):
       "reverse_transcribe","dna_ligase","round2_adapter","round2_splint","ligate_round2",
       "round3_adapter","round3_splint","ligate_round3","streptavidin","capture","tso",
       "template_switch","preamp_forward","preamp_reverse","preamp_polymerase","cdna_pcr",
-      *downstream_scope,"pcr_forward","pcr_reverse","pcr_polymerase","library_pcr",
+      *preamp_scope,*downstream_scope,"pcr_forward","pcr_reverse","pcr_polymerase","library_pcr",
       "library"),source)
     return graph.require_publishable()
 

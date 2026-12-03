@@ -355,3 +355,17 @@ Inspected: Published PMC10078054 JATS227–238; published correction PMC10122391
 Added16-cycle final PCR label. Replaced blanket multiplet-GEM physical discard with unresolved occupancy outcomes because combinatorial indexing deliberately overloads GEMs. Existing page correctly identifies the Figure1 typesetting correction.
 
 Deferred: Original supplementary oligo tables, precise accepted-cell identity rules and recovery states; corrected figure layers not independently inspected visually. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## Linear enrichment and bead-bound PCR precursor, 2026-12-03
+
+The Methods and Fig. S2 step 6 use only S5R-P5-bio in the enrichment.
+The diagram now shows its 13-base footprint on the copied TSO head and the
+5′-biotinylated output selected by streptavidin. It follows the representative
+paired class shown in Fig. S2 steps 6–7. The displayed complement does not
+assign a separate synthesis reaction or the abundance of this class.
+
+Fig. S2 step 7 and Table 1 support both sites in the bead-bound library PCR.
+Unmodified S5R-P5 binds the complementary enrichment strand. S-P7-index1
+anneals by 20 bases to the copied Tn5 head and supplies the remainder of
+the Read 2 arm, the sample index and P7 during amplification.

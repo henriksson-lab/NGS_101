@@ -314,6 +314,19 @@
         "Independent second chemistry reading pass of protex.2017.006a (needs a different reader)"
       ],
       "verification": "see report: selftest, build_page, lint_pairing, selftest_source_oligos, audit_protocol_sources --check"
+    },
+    {
+      "round": "molecular-audit-440",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native original Seq-Well template-switched bead precursor and early WTA",
+      "documents": 3,
+      "locations": "Gierahn et al. Nature Methods 2017 original PMC5376227; published Supplementary Table 1 MOESM237 oligos 1–3; published Seq-Well Master Protocol v1.0 (2/13/2017) pp. 22–24",
+      "findings": "Published TSO and SMART sequences and Exo I/wash sequence support a bead-bound native single strand with copied TSO site. Two within-WTA synthesis events verify both primer sites from the actual physical states. TSO pairing with three untemplated C bases is representative. Bundle oligo scraper run and relevant originals checked.",
+      "deferred": [
+        "Native template-switch C count, transcript-specific extent and productive fraction",
+        "Post-tagmentation primer occupancy and exact native selected N70X member"
+      ]
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

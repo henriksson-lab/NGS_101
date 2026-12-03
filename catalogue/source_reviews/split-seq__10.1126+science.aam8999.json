@@ -113,6 +113,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 0 explicit checks (construction validation passes); page builds; pairing 0 problems; chemistry 6 established/1 conditional/9 unresolved/0 contradictory; source guard 8 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema (audit --check) pass; dependent microsplit suite/page/pairing pass"
+    },
+    {
+      "round": "molecular-audit-440",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Original 2018 SPLiT-seq native template-switched strand and cDNA preamplification",
+      "documents": 2,
+      "locations": "Rosenberg et al. Science 2018 published main Fig. 1A/barcoding Introduction; mirrored published Supplementary Table S12 General Oligonucleotides rows BC_0062, BC_0108 and BC_0127",
+      "findings": "S12 explicitly pairs the named preamp primers after template switching. Derived BC_0108 landing on the copied BC_0127 body, and BC_0062 landing on the copied round-3 end. The staged graph retains barcode/UMI identities and continues from a validated representative duplex. Bundle scraper run and original-version table bases checked.",
+      "deferred": [
+        "Gated original methods supplement leaves exact timing and conditions open",
+        "Final tagmentation and PCR geometry; alternative original RT-hexamer route"
+      ]
     }
   ]
 }

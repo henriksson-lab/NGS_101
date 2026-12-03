@@ -351,3 +351,18 @@ Inspected: Published PMC7562821 JATS479–495,507–513.
 Added4+9–12-cycle cDNA preamplification and12-cycle library PCR labels; digested free-primer products remain unresolved until unrepresented washes. Source confirms NaOH removal, randomer/Klenow second strand and NexteraXT.
 
 Deferred: Original author protocol and oligo tables; exact acquisition, cleanup representation, source PCR mixture/wash wording discrepancies not re-reviewed. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## Bead-bound second strand and the first WTA copy
+
+The paper's STAR Methods and the June 2019 author Master Protocol
+describe RNA stripping, Klenow copying with dN-SMRT, then washes
+before SMART PCR. 🟡 The updated model shows a compatible internal
+randomer window and its Klenow product still paired to the
+bead-bound original. The original retains a distal unmatched
+region. The randomer supplies the only distal SMART handle at this
+stage. During WTA, a SMART primer binds to the copied bead handle
+on the Klenow strand and copies through its randomer-derived
+5′ SMART sequence. The actual transcript site, copied lengths
+and distributions of productive and unproductive species remain
+open.

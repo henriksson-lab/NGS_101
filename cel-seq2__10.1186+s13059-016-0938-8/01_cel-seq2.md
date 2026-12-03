@@ -55,3 +55,18 @@ drawn as a branch); internal aRNA fragments without the RA5/UMI/barcode end are 
 drawn as an off-product; the actual RPIX indices; the Fluidigm C1 branch
 (Additional file 6); and the CEL-Seq 2012 predecessor paper, which remains
 inaccessible.
+
+
+## Native randomhexRT precursor and founding PCR copies
+
+The published paper describes attaching the Illumina arm through
+randomhexRT instead of ligation. Additional file 4 orders
+randomhexRT first and then RP1/RPIX amplification. 🟡 The updated
+workflow draws the first DNA copy as a single strand beginning
+with randomhexRT. RP1 anneals through 16 bases of copied RA5.
+The resulting strand presents the complementary 21-base
+randomhexRT tail for RPI1. A subsequent RP1 copy establishes
+both sites on the representative duplex for further
+amplification. These events occur in the same PCR. The actual
+random-hexamer site, index choice and unproductive RNA fragments
+remain open.

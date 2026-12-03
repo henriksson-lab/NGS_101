@@ -9,7 +9,7 @@ from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_model import role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Highlight)
+                            StepKind, Highlight, DetailView)
 
 TITLE = "Human NET-seq — nascent RNA 3′ ends"
 NOTES = "01_human-net-seq.html"
@@ -19,7 +19,7 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.03.010"
           '<a href="https://doi.org/10.1038/nprot.2016.047">2016 successor protocol</a>.')
 SUMMARY = ("Ligate a pre-adenylated, six-base-barcoded DNA linker to nascent RNA 3′ ends, fragment and select the linked RNA, reverse-transcribe, circularize the cDNA, deplete abundant mature-RNA products, and amplify for single-read sequencing.")
 CAVEAT = ("The selected 2015 implementation prints its N6 linker, modified RT primer and custom read primer. "
-          "The ordered outer PCR arm and selected sample index remain unassigned model data; no exact commercial cap is supplied. "
+          "The reverse-primer footprint is an inferred compatibility check on the 2015 circle. The ordered outer PCR arm and selected sample index remain unassigned model data; no exact commercial cap is supplied. "
           "The separate 2015 Table S1 depletion-probe original is still route-blocked. The twenty probes in the 2016 successor "
           "are not substituted for the nineteen targets in the 2015 experiment. Variable biological regions have no fixed example length. Possible primer-carryover products are represented by roles; their exact 2015 structure and residual abundance are unassigned.")
 READ_LENGTHS = {"Read 1": 75}
@@ -71,6 +71,24 @@ def final_library() -> tuple[Construct, tuple]:
 FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 FINAL_CAPTION = ("The custom primer reads the six-base molecular barcode first, followed immediately by cDNA copied from the nascent RNA 3′ end.")
 SEQUENCING_INTRO = ("oLSC006 is the published custom sequencing primer. The run is single-read; its first genomic base marks the engaged polymerase.")
+
+def reverse_primer_region() -> Scene:
+    """Check the inherited oligo on its local site in the 2015 circle."""
+    site = revcomp(REVERSE_PCR)
+    start = CIRCLE.sequence.index(site)
+    if CIRCLE.sequence.count(site) != 1 or start + len(site) > len(RT_PRIMER_5):
+        raise ValueError("NET-seq reverse primer must match one site in the RT primer tract")
+    scene = Scene()
+    scene.strand("circle tract", [
+        Segment("closure-adjacent bases", RT_PRIMER_5[:start]),
+        Segment("reverse-primer site", site),
+    ], label="RT primer tract in the closed cDNA")
+    scene.anneal("reverse primer", [Segment("oNTI231", REVERSE_PCR)], to="circle tract",
+                 pair=("oNTI231", "reverse-primer site"),
+                 label="Inherited oNTI231 compatibility")
+    scene.arrow("reverse primer", "extension toward circle closure")
+    return scene
+
 
 def linker_state():
     scene = Scene()
@@ -180,12 +198,15 @@ def protocol_graph():
                 ((depleted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,background),geometry=PCRGeometry.unavailable(
-                    CIRCLE.linear, reason="The ordered forward PCR strand and its binding site have not been assigned from the inherited original procedure; the outer arm remains a role. No publication absence is accepted."))
+                    depleted.state, reason="The inherited reverse primer has a checked local site. The selected forward strand and its native site remain unassigned."))
     final_gel=graph.input("final_gel", "post-PCR PAGE selection in the inherited 2012 procedure", MaterialKind.SELECTION)
     rejected_pcr=graph.product("rejected_pcr", "gel-excluded PCR products, including primer carryover when present", MaterialKind.WASTE)
     graph.react("select_library", "Excise the informative PCR band; avoid primer-carryover bands", StepKind.SELECTION,
                 ((amplified,InputRole.TEMPLATE),(background,InputRole.TEMPLATE),(final_gel,InputRole.SELECTION)), (library,rejected_pcr))
     graph.discard(rejected_pcr, "The inherited 2012 procedure physically excludes primer-carryover and undesired PCR gel bands; no complete removal is assumed.")
+    graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
+        "The 2012 oNTI231 sequence pairs with the 2015 RT primer tract. The selected 2015 forward primer and its footprint remain open.",
+        state=reverse_primer_region()))
     graph.annotate(Highlight("library_pcr", "Predecessor primers and background are version-specific",
         "The 2012 original prints oNTI230/oNTI231 and indexed oMHL001/002 alternatives. This does not identify the selected 2015 forward member. "
         "Its RT primer oLSC003 carried the oNTI230 tract; the 2015 oLSC007 omits it, so oNTI230 alone has no site in the 2015 circle, whereas the oMHL001/002 3-prime ends match the oLSC006 site (sequence comparison, not a source statement). "

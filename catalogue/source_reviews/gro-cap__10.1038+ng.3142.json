@@ -733,6 +733,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 14 checks pass; page builds; pairing 0 problems; chemistry 13 steps 0 established/0 conditional/14 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 5 inputs without exact states (inferred kit adapters, unassigned RT/PCR primers); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-440",
+      "reviewer": "protocol-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Regional inferred first strand and local comparator primer footprint.",
+      "locations": "Original Kruesi 2013 pp.22–23, lines 1157–1160 and 1166–1199; original Core 2008 SOM pp.18–19, lines 699–710; Illumina Small RNA RA5 current reference record. Defining Core 2014 linkage and conditional historical reagent assignment retained. Full oligo scraper run.",
+      "findings": "The PCR substrate now carries a regional RA5 complement. The adjacent GRO-seq RP1 3-prime arm is paired to that inferred region as a compatible reference, independent of the actual historical primer pair.",
+      "deferred": [
+        "Exact historical RA5 stock, RT/PCR oligo identity, paired first-cycle geometry and study index assignment."
+      ],
+      "verification": "Fourteen source checks, graph/page build, pairing lint and diff check passed."
     }
   ]
 }

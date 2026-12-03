@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 439 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 420, and the original first 40 entries all
+Status: 459 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 440, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -367,6 +367,24 @@ revision and printed oligos can resolve a native landing site. For protocols
 with one primer site known on a single-stranded input, check that first copy
 and carry its actual product to later PCR. Keep the intact mixture and its
 physical recovery explicit when a checked product is representative.
+
+The [440 checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-420.tsv)
+was pushed as `343eb3b3`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47189312028)
+passed while the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-440.tsv) was underway.
+
+The hydro-tRNAseq follow-up in this batch checks the inherited 21-base
+forward primer on a representative first strand. Its source review records
+the follow-up, and the earlier publication repair already counts toward
+distinct coverage. The mim-tRNAseq follow-up likewise checks the second local primer copy on a
+previously counted protocol. Include both follow-up file sets when publishing
+this batch.
+
+Next, check the active fallbacks that still point to completed libraries,
+then work through source-known recovery and ligation steps with incomplete
+precursors. Keep a cited commercial guide tied to its exact catalog and
+revision, and flag historical applicability when the paper names only the
+kit. Carry the original native mixture through shared PCR and cleanup even
+when only one product class has a checked footprint.
 
 ## Rolling catalogue audit
 

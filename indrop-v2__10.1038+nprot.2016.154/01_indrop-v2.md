@@ -58,3 +58,12 @@ products; MOESM459 Hamilton methods; a second independent reader.
 ExoI hydrolysis is distinguished from physical discard. Short-primer hydrolysis products remain unresolved because soluble versus bead-attached products and later wash partition are not reconstructed.
 
 Inspected scope: nprot.2016.154.pdf.txt Fig. 6 and Procedure Steps 74–76; existing source-qualified bead-primer graph. This bounded correction does not complete the linked-source or two-reader absence audit.
+
+## First copies in enrichment PCR
+
+The productive PE2-N6 reverse-transcription class is shown as one strand.
+The indexed PE1 primer first binds the copied bead-side terminus and leaves
+its P7 and index tail on the daughter. Its copy exposes the complement
+needed by PE2. The two sites are checked on that paired precursor and the
+example product uses the printed index 1. The randomer register remains
+symbolic.

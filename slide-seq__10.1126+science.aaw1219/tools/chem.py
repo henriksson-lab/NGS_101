@@ -6,7 +6,7 @@ sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from dataclasses import replace
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
+from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 import seqprimers as sp
@@ -88,6 +88,17 @@ def tagged_scene():
  sc=Scene();sc.strand("barcoded tagged fragment",[*tag_parts(),role("native transcript fragment"),role("native NexteraXTn7-tagged opposite end; gap/strand geometry unassigned")],label="actual tagged precursor; no completed P5/P7shell")
  sc.strand("other populations",[role("possible prior amplicons, bead-linked originals/RNA/oligos, nonamplifying tagged/offtarget fragments; physical partition unresolved")],label="independent possible co-carried species; nonamplification is not discard")
  return sc
+def library_forward_region():
+ sc=Scene()
+ sc.strand("bead-handle copy",[Segment("copied bead handle",revcomp(TRUSEQ_PCR_HANDLE),inferred=True)],
+           label="INFERRED — representative complementary bead handle")
+ footprint=len(TRUSEQ_PCR_HANDLE)
+ sc.anneal("Truseq5",[Segment("free Truseq5 5′ tail",TRUSEQ5[:-footprint]),
+                     Segment("Truseq5 3′ arm",TRUSEQ5[-footprint:])],
+           to="bead-handle copy",pair=("Truseq5 3′ arm","copied bead handle"),
+           unpaired=("free Truseq5 5′ tail",),label="published Truseq5")
+ return sc
+
 FINAL_LIBRARY=Construct([role("Truseq5-derived native Read1 end"),*tag_parts()[1:],role("native transcript fragment"),role("N700indexed opposite end; native extent unassigned",molecular_feature=INDEX)],name="Slide-seq source-limited native endpoint")
 SEQ_PRIMERS=();FINAL_CAPTION="Sequence2physicalJ8/linker18/J7/UMI8/T30; native outer/index ends unassigned."
 SEQUENCING_ENDING="Published supplement NovaSeqS2:R1=42,I1=8,R2=50. Barcodephysical15vs opticaldecoded14 stay separate; index member/strand extent/primer entry unassigned."
@@ -128,13 +139,20 @@ def protocol_graph():
  amp=clean("pre_cleanup","0.6×AMPure;10µlrecovery;600pgDNA selected forNexteraXT",amp)
  transposome=inp("transposome","native NexteraXT loadedTn5 adapter; full strands unassigned",MaterialKind.ADAPTER);tn5=inp("tn5","NexteraXT tagmentation mix; native member/geometry unassigned")
  tagged=op("tagment","Tagment actual preamplified DNA with NexteraXT",StepKind.TAGMENTATION,((amp,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),tagged_scene())
- boundary=inp("kit_conditions","native NexteraXT post-tagmentation handoff; detailed recovery not read",MaterialKind.CONDITION)
- tagged=op("native_handoff","Bounded native post-tagmentation kit handoff before indexingPCR",StepKind.MAGIC,((tagged,InputRole.TEMPLATE),(boundary,InputRole.CONDITION)),tagged.state,reason="Supplement delegates NexteraXT tagmentation to manufacturer; intervening native neutralization/recovery detail remains unassigned within cap.")
+ nt_buffer=inp("kit_conditions","Neutralize Tagment Buffer, Nextera XT reference guide 15031942 Rev. C",MaterialKind.CONDITION)
+ stopped=out("native_handoff_out","stopped tagmentation mixture",tagged.state)
+ g.react("native_handoff","Neutralize the Nextera XT tagmentation mix (Rev. C reference)",
+         StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(nt_buffer,InputRole.CONDITION)),
+         (stopped,),changes_molecule=False,source="Illumina Nextera XT 15031942 Rev. C p. 24; exact study revision unassigned")
+ tagged=stopped
  f=inp("library_forward","sourceTruseq5",MaterialKind.OLIGO,TRUSEQ5);r=inp("library_reverse","nativeN700indexprimer; exactmember/fullstrand unassigned",MaterialKind.OLIGO);p=inp("library_pol","native indexingPCR;72°C3min then12cycles55°Cannealing")
  tagged=op("initial_extension","Native72°C3min pre-cycle extension; completion geometry unassigned",StepKind.EXTENSION,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),tagged_scene())
  final=tagged_scene();add_duplex(final,"expected library",list(FINAL_LIBRARY),"expected native daughter; prior populations retained")
  library=out("library","Slide-seq native indexed library",final,MaterialKind.LIBRARY)
  g.react("library_pcr","Amplify actual native tagged PCR precursor",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual native tagged population supplied; N700member and early-cycle adapter geometry remain unassigned, no finished library used as template."))
+ g.annotate(DetailView("library_pcr","INFERRED — native bead-side Truseq5 binding",
+     "The printed Truseq5 3′ arm pairs with the complement of the printed bead handle. The opposite N700 footprint and native complete paired substrate remain open.",
+     state=library_forward_region()))
  library=clean("final_cleanup","0.6×AMPure;10µlrecovery;4nMnormalization",library)
  g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"),SOURCE)

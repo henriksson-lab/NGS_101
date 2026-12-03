@@ -64,7 +64,7 @@ def main() -> None:
     graph = S.protocol_graph()
     page = assemble_page(graph, [head("scifi-RNA-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scifi-RNA-seq &mdash; combinatorial fluidic indexing</h1>',
-        info('Defining source: <a href="https://doi.org/10.1038/s41592-021-01153-z">Datlinger et al., Nature Methods (2021)</a>, its Supplementary Table 1 and Supplementary Protocol v2021-01-25. The gel-bead oligo is printed in no table; it is drawn only in the published Extended Data Fig. 3a (an image) and read from that rendered figure.'),
+        info('Defining source: <a href="https://doi.org/10.1038/s41592-021-01153-z">Datlinger et al., Nature Methods (2021)</a>, its Supplementary Table 1 and Supplementary Protocol v2021-01-25. The gel-bead oligo is printed in no table; it is drawn only in the published Extended Data Fig. 3a (an image) and read from that rendered figure. The inferred enrichment precursor keeps the template-switch register symbolic.'),
         AnnotationSlot.INTRO, oligos(), construction(graph), sequencing(), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

@@ -413,3 +413,11 @@ returned 0 locations (while `GACTNNNNNAGATCG` "matched" unrelated RT1 rows). The
 sequences were therefore confirmed by exact text match instead: the RT1 A1 row and all 32
 adapter rows of §2 are byte-identical to `MOESM4` / `MOESM5`, and their N-free parts are
 found by `--find`.
+
+## Ligation-ready fragment class
+
+Supplementary Figure S2 steps 7–8 and the 2014 Supplementary Methods show
+single-strand ligation after fragmentation. The diagram marks the inferred
+competent aRNA 3′ hydroxyl opposite the Table S8 adapter 5′ phosphate. The
+3′ C3 block remains on the adapter. Fragment classes with other ends remain
+unassigned. [Original supplement](https://www.researchgate.net/publication/279842956_Jaitin-SM)

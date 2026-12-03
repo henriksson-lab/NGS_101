@@ -37,6 +37,30 @@ def rt_scenes(protocol: str) -> tuple[Scene, Scene]:
     return p, sw
 
 
+def tagmented_enrichment_scene(template: Construct) -> Scene:
+    """One retained capture-side fragment with a staggered s7 end."""
+    retained = list(template)[:-2]
+    gap_size = nx.TAGMENTATION_GAP
+    insert = retained[-1]
+    retained[-1] = seg(insert.name, "X" * (len(insert.top) - gap_size), placeholder=True)
+    complement = complement_segments(retained)
+    scene = Scene()
+    scene.strand("retained capture-side strand", retained,
+                 label="recessed cDNA 3′ end")
+    scene.anneal("transferred s7 strand", [
+        seg("s7", nx.S7, "s7"),
+        seg("mosaic end", nx.ME, "me"),
+        seg("exposed cDNA across the gap", "X" * gap_size, placeholder=True),
+        *complement,
+    ], to="retained capture-side strand", pair=("cDNA'", "cDNA"),
+       unpaired=tuple(part.name for part in complement if part.placeholder),
+       label="s7-tagged opposite strand")
+    scene.anneal("short transposon strand", [seg("short ME complement", nx.ME_RC, "me")],
+                 to="transferred s7 strand", pair=("short ME complement", "mosaic end"),
+                 above=True, mod5="p")
+    return scene
+
+
 def graph_for(protocol: str) -> ProtocolGraph:
     if protocol != S.SCRB:
         raise ValueError(f"unknown SCRB protocol: {protocol!r}")
@@ -114,9 +138,10 @@ def graph_for(protocol: str) -> ProtocolGraph:
                               state=Construct([seg("s7", nx.S7, "s7"),
                                                seg("ME", nx.ME, "me")]))
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
-    enrichment_template = graph.product(
-        "enrichment_template", "oligo-dT/s7 tagmentation product",
-        MaterialKind.MOLECULAR, state=S.enrichment_template())
+    template = S.enrichment_template()
+    tagmented = graph.product(
+        "tagmented_capture_fragment", "oligo-dT/s7 tagmentation product",
+        MaterialKind.MOLECULAR, state=tagmented_enrichment_scene(template))
     tagment_waste = graph.product(
         "tagment_waste", "other tagmentation topologies",
         MaterialKind.WASTE)
@@ -125,11 +150,11 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 ((amplified, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)),
-                (enrichment_template, tagment_waste))
+                (tagmented, tagment_waste))
     graph.discard(tagment_waste,
                   "lacks the selected oligo-dT-handle/s7 primer combination")
 
-    p5_primer = PCRPrimer("P5NEXTPT5", S.P5_ENRICH)
+    p5_primer = PCRPrimer("P5NEXTPT5", S.P5_ENRICH, anneal_nt=len(S.FULL_HANDLE))
     n7_sequence = il.P7 + "N" * 8 + nx.S7
     n7_primer = PCRPrimer("N7xx", n7_sequence, anneal_nt=len(nx.S7))
     p5 = graph.input("p5_enrichment_primer", "P5NEXTPT5 enrichment primer",
@@ -140,6 +165,13 @@ def graph_for(protocol: str) -> ProtocolGraph:
                      state=Construct([seg("N7xx", n7_sequence, placeholder=True)]))
     library_polymerase = graph.input("library_polymerase", "library-PCR polymerase",
                                      MaterialKind.CATALYST)
+    enrichment_template = graph.product(
+        "enrichment_template", "gap-filled oligo-dT/s7 PCR precursor",
+        MaterialKind.MOLECULAR, state=template)
+    graph.react("index_gap_fill", "Fill the recessed strand at the Nextera opening hold",
+                StepKind.EXTENSION,
+                ((tagmented, InputRole.TEMPLATE), (library_polymerase, InputRole.CATALYST)),
+                (enrichment_template,))
     final = S.final_library(protocol)
     library = graph.product("library", f"{protocol} sequencing library",
                             MaterialKind.LIBRARY, state=final)
@@ -149,8 +181,10 @@ def graph_for(protocol: str) -> ProtocolGraph:
                  (p5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL),
                  (library_polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.exact(
-                    final, p5_primer, n7_primer,
-                    statement="P5NEXTPT5 and N7xx select the oligo-dT/s7 product."))
+                    template, p5_primer, n7_primer,
+                    statement="P5NEXTPT5 pairs to the inherited oligo-dT Read 1 handle "
+                              "and N7xx pairs to the copied s7 site after the opening hold. "
+                              "The index member remains unassigned."))
     lengths = {"Read 1": 17, "Index 1 (i7)": 8, "Read 2": 34}
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
@@ -161,7 +195,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         "reverse_transcription", "tso", "template_switch", "peer_wells", "pool",
         "exonuclease_i", "remove_unused_primers", "preamp_primer",
         "preamp_polymerase", "preamp", "transposome", "tn5", "tagment",
-        "p5_enrichment_primer", "n7_index_primer", "library_polymerase",
+        "p5_enrichment_primer", "n7_index_primer", "library_polymerase", "index_gap_fill",
         "enrichment_pcr", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)

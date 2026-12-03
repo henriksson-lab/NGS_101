@@ -278,6 +278,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/8 unresolved/0 contradictory; source guard 2 exact checked (P5-1, P7-1), 0 failed, 3 inputs without exact states (rt_primer, hairpin_adapter, n7_transposome); Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Defining PMC6434952 JATS Methods lines 178–186 (hairpin ligation, second strand, i7-only TDE1, bead-associated USER and initial PCR hold), Supplementary Table S11 MOESM3 representative sc_ligation_1 row, and NEB USER M5505 Product Information and Figure 1 (regular USER cleavage products).",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and checked the hairpin and primer orders against the defining originals; the later protocols.io implementation was excluded from the selected 2019 chemistry.",
+      "findings": "Models the excised dU and the two covalent product ends before PCR. The detached arm ends in a 3′ phosphate, and the retained barcode/cDNA strand starts with a 5′ phosphate while keeping the gapped N7 end. The gap-filling model runs during the defining 72 °C 5-minute hold, and both PCR binding sites refer to its actual selected product. Exact secondary pairing near the hairpin, commercial TDE1 assembly and class-specific recovery remain open.",
+      "deferred": [
+        "Exact TDE1 distal assembly and secondary strand extent near the opened hairpin",
+        "PCR group to ordered primer member mapping and the unrecovered predecessor supplement"
+      ],
+      "scope": "Bounded USER/initial extension repair of the published 2019 implementation. The existing hairpin-order discrepancy and blocked full source-review status are preserved.",
+      "verification": "Six focused checks, page build, pairing lint, source guard and source-review schema checked."
     }
   ]
 }

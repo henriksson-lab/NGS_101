@@ -39,9 +39,9 @@ def render_page(protocol, *, graph_factory=None):
            "../split-seq__10.1126+science.aam8999/01_split-seq.html")
     caveat=("Supplementary Table S12 supplies the barcoding oligos, splints, blocking "
             "strands and PCR primers; the two splinted ligation junctions below are computed "
-            "from those sequences. Reaction conditions are in the unavailable methods "
-            "supplement, and the downstream library and primer-binding geometry has not yet "
-            "been reconstructed in this model from that table."
+            "from those sequences. The inferred preamplification panels trace BC_0108 and "
+            "BC_0062 from the template-switch product. The exact timing of the switch, "
+            "reaction conditions and final library geometry remain open."
             if not micro else
             "A mirrored copy of the authors' 2021 Supplementary Table S3 supplies the "
             "barcoding oligos, adapter duplex and terminal indexed PCR pair. The later 2024 "

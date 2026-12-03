@@ -28,4 +28,13 @@ check("vendor RP1/RPI1 face inward on CEL-Seq2 cDNA",
        geometry.forward_hit.end - geometry.forward_hit.start,
        geometry.reverse_hit.end - geometry.reverse_hit.start),
       ("bottom", "top", 16, 21))
+graph = chem.protocol_graph()
+first = graph.steps["rp1_first"].geometry
+second = graph.steps["rpi_copy"].geometry
+check("RP1 primes the physical randomhexRT strand",
+      (first.template.name, first.anneal_nt),
+      ("randomhexRT single-stranded library precursor", 16))
+check("RPI1 follows RP1 by pairing to its first copy",
+      (second.template.name, second.anneal_nt),
+      ("first RP1-derived copy", 21))
 check.report()

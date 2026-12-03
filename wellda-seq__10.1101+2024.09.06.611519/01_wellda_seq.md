@@ -34,6 +34,10 @@ Wang K, Yan Y, Elgamal H *et al.*, Navin N. "Single cell genome and epigenome co
 
 The previous role-level model drew one indexed Tn5, a "separation" of tagged products from residual genome, and a strand-displacing whole-genome amplification. The source describes none of these steps. The model now follows the source: two Tn5 transposomes (bulk Tn5-1, then in-well Tn5-2 after protease lysis), a single four-primer on-chip barcoding PCR, a pooled cleanup and two modality-specific enrichment PCRs. It also has exact ATAC and DNA final libraries and the ATAC custom sequencing primers.
 
+## Shared-well PCR geometry
+
+Extended Data Fig. 1a–b gives the two gap-filled duplexes. Methods Step 2 (4)–(6) prints the four primer orders and specifies both index mixes and KAPA HiFi in each selected well before the 72.1 °C initial hold and 12 PCR cycles. The schematic now shows the two actual precursors in that same pool and computes both primer pairs’ landing windows. The ATAC pair binds the DEpi arms and adds the barcode pair and P5/P7. The DNA pair binds Nextera S5/S7 and adds the barcode pair, P5 and the internal DNA enrichment handle. The 30 ng aliquots both originate from the same mixed products. Same-adapter and cross-modality end combinations remain possible, with their structures and recoveries unresolved in this model. [Defining preprint and supplement](https://doi.org/10.1101/2024.09.06.611519)
+
 ## Open questions
 
 - 🔴 Read lengths are not stated. Neither are the DNA library's sequencing primers or its index-read cycles. Reading both DNA_CB2 and DNA_CB3 from one index read would need more than 8 cycles; this is not stated.

@@ -60,3 +60,16 @@ Deferred: Full ss-circle amplification geometry, complete internal final constru
 ## First library PCR copy
 
 The original Table S4 forward primer's 21-base 3′ region pairs to the RT-left handle. Starting at that site, the polymerase can copy across the native circular closure through tRNA-derived sequence to the RT-right handle. The diagram shows the uninterrupted DNA tract up to the iSp18 boundary and derives a representative first copy containing the reverse-primer site. It leaves original circle carryover, termination at the spacer and later paired amplification unresolved. The first copy and later amplification use one primer addition and the article's source PCR program.
+
+
+## Indexed reverse copy, 2026-12-03
+
+The reverse primer in Table S4 has a 22-base 3′ site inside the RT-right
+region copied during the first extension. The diagram now shows that primer
+extending on the computed first copy. The index and P7 arm enter the primer
+product as a 5′ overhang. Both extension views are part of the same PCR mix
+described in the Methods and supplementary protocol.
+
+The regional duplex preserves the physical spacer boundary of the first-copy
+projection. The model leaves strand behavior at the spacer, original-circle
+carryover, exact index member and full subsequent duplex occupancy unresolved.

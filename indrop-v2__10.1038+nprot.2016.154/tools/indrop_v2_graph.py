@@ -10,7 +10,9 @@ sys.path[:0] = [str(HERE.parents[1] / "indrop-v1__10.1016+j.cell.2015.04.044" / 
 
 import illumina as il
 import indrop as I
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
@@ -193,9 +195,23 @@ def protocol_graph() -> ProtocolGraph:
     rt2 = graph.input("primescript_rt", "PrimeScript reverse transcriptase (primer "
                       "annealing 70 °C 3 min; 30 °C 10 min, 42 °C 1 h, 70 °C 15 min; "
                       "Steps 151-154)", MaterialKind.CATALYST, source=MAIN)
+    final = I.v2_library()
+    library_parts = list(final)
+    segment_names = [part.name for part in library_parts]
+    bead_derived = library_parts[segment_names.index("A19"):segment_names.index("i7 read")]
+    sense = Construct([
+        Segment("PE2 RT primer handle", I.PE2),
+        Segment("incorporated N6 randomer", "X" * 6, placeholder=True),
+        Segment("sense transcript copy", "X" * 13, placeholder=True),
+        *bead_derived,
+    ], name="Representative unindexed PE2-N6 cDNA")
+    sense_view = Scene()
+    sense_view.strand("sense cDNA", list(sense), mod3="OH",
+                      label="INFERRED — tag-retaining PE2-N6 reverse-transcription product")
     converted = graph.product("sense_cdna", "PE2-tagged sense cDNA after 1.2x AMPure "
-                              "(Step 156)", MaterialKind.MOLECULAR, source=MAIN)
-    graph.react("second_rt", "Random-prime fragmented aRNA with PE2-N6",
+                              "(Step 156)", MaterialKind.MOLECULAR, source=MAIN,
+                              state=sense_view, chemical_state=sense, inferred=True)
+    graph.react("second_rt", "INFERRED — PE2-N6 copy of a barcode-retaining fragment",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((frag_arna, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
                  (rt2, InputRole.CATALYST)), (converted,), source=MAIN)
@@ -206,16 +222,44 @@ def protocol_graph() -> ProtocolGraph:
     pcr_pol = graph.input("pcr_polymerase", "Kapa HiFi HotStart (2 cycles at 55 °C "
                           "annealing, then qPCR-determined 65 °C cycles, typically 8-12; "
                           "Steps 157-161)", MaterialKind.CATALYST, source=MAIN)
-    final = I.v2_library()
+    forward_oligo = Construct([Segment("PE2 primer", PE2_PCR)])
+    reverse_oligo = Construct([Segment("PE1 index 1 primer", PE1_INDEX1)])
+    first_pe1 = graph.product("first_pe1", "first-copy PE1 index 1 contribution",
+                             MaterialKind.OLIGO, state=reverse_oligo)
+    later_pe1 = graph.product("later_pe1", "remaining PE1 index 1 primer from the same mix",
+                             MaterialKind.OLIGO, state=reverse_oligo)
+    graph.react("allocate_pe1", "Track PE1 contributions within a single PCR program", StepKind.SPLIT,
+                ((reverse, InputRole.TEMPLATE),), (first_pe1, later_pe1), source=MAIN)
+    copy = PrimerExtension(sense, reverse_oligo, 16,
+                           "The representative PE1 primer pairs with the copied PE1 end.", template_mod3="OH")
+    daughter = copy.product("First P7-indexed daughter")
+    paired_view = Scene()
+    paired_view.strand("sense strand", list(sense), label="INFERRED — paired sense cDNA during PCR")
+    daughter_parts = [Segment("free P7 and index tail", PE1_INDEX1[:-16]),
+                      *complement_segments(list(sense))]
+    if daughter.top().upper() != Construct(daughter_parts).top().upper():
+        raise ValueError("The first PE1 copy does not match the paired precursor")
+    paired_view.anneal("first daughter", daughter_parts, to="sense strand", pair=("PE2 RT primer handle'", "PE2 RT primer handle"),
+       label="first daughter with P7 and sample index", unpaired=("free P7 and index tail",))
+    paired = graph.product("paired_index_input", "representative paired cDNA within enrichment PCR",
+                           MaterialKind.MOLECULAR, state=paired_view, chemical_state=daughter, inferred=True)
+    graph.react("first_index_copy", "INFERRED — first PE1-indexed copy within the source PCR",
+                StepKind.EXTENSION, ((converted, InputRole.TEMPLATE), (first_pe1, InputRole.STRUCTURAL),
+                                     (pcr_pol, InputRole.CATALYST)), (paired,), geometry=copy, source=MAIN)
+    geometry = PCRGeometry.exact(
+        sense, PCRPrimer("PE2", PE2_PCR, anneal_nt=18),
+        PCRPrimer("PE1 index 1", PE1_INDEX1, anneal_nt=16),
+        statement="PE2 and PE1 face inward over the paired tag-retaining cDNA.")
+    amplicon = pcr_product(geometry, forward_oligo, reverse_oligo,
+                           name="Representative inDrop v2 index 1 library", whole_placeholders=True)
     library = graph.product("library", final.name + " (0.7x AMPure; 400-600 bp average, "
-                            "Steps 163-164)", MaterialKind.LIBRARY, state=final, source=MAIN)
+                            "Steps 163-164)", MaterialKind.LIBRARY, state=final,
+                            chemical_state=amplicon, source=MAIN)
     graph.react("library_pcr", "Add P5, P7 and sample index by enrichment PCR",
                 StepKind.PCR,
-                ((converted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    final, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base."),
-                source=MAIN)
+                ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (later_pe1, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+                (library,), geometry=geometry, source=MAIN)
     graph.annotate(SourceDiscrepancy(
         "library_pcr", "Indexed PCR primer named PE1 and PE2 in the same passage",
         (SourceClaim("Main text Reagent Setup, 'PE1/PE2 primer mix'",
@@ -244,6 +288,7 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_transcription", "exo_hinfi_mix", "post_rt_digest",
         "second_strand_polymerase", "second_strand", "t7_polymerase", "ivt",
         "zinc_fragmentation", "arna_fragmentation", "pe2_n6", "primescript_rt",
-        "second_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
+        "second_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "allocate_pe1",
+        "first_index_copy", "library_pcr",
         "library"), MAIN)
     return graph.require_publishable()

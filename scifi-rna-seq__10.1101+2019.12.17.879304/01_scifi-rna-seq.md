@@ -415,3 +415,12 @@ with `pdfimages` into `sfig2/` and read visually.
 `scrape_primers.py --find` located every 🟢 oligo except the three RT primers: it
 reports 0 locations for any query containing `N`/`V`, although the strings occur
 verbatim in both RT-primer sheets (checked with `grep`; their N-free 3′ halves are found).
+
+## Bulk cDNA enrichment
+
+The published Methods add Partial-P5 and the TSO enrichment primer together.
+The inferred first productive copy uses the complementary TSO site on the
+switched strand. Subsequent copies can use the bead-side Partial-P5 site on
+its daughter. Both footprints validate on the paired precursor, and the
+derived cDNA retains the two barcode regions. The exact switch register
+remains symbolic.

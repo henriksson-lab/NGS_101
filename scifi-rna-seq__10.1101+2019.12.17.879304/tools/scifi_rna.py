@@ -5,9 +5,10 @@ import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -241,9 +242,18 @@ def protocol_graph() -> ProtocolGraph:
     oligos="Datlinger et al. 2021 Supplementary Table 1 (scifi-RNA-seq oligos sheet)"
     tso=graph.input("tso","template-switching oligo",MaterialKind.OLIGO,source=oligos,
                     state=Construct(tso_oligo(),name="scifi-RNA TSO"))
+    switch_template = Construct([
+        *list(ligated_first_strand())[:-1],
+        seg("template-switch register", "X" * 4, placeholder=True, inferred=True),
+        seg("copied TSO", revcomp("".join(part.top for part in tso_oligo()[:-1])),
+            "tso", inferred=True),
+    ], name="Representative switched two-level-barcoded cDNA")
+    switched_view = Scene()
+    switched_view.strand("switched cDNA", list(switch_template), mod3="OH",
+                         label="INFERRED — switched first strand")
     switched=graph.product("switched_cdna","template-switched two-level-barcoded cDNA",
-                           MaterialKind.MOLECULAR,state=ligated_first_strand())
-    graph.react("template_switch","Install the distal SMART amplification handle",
+                           MaterialKind.MOLECULAR,state=switched_view,chemical_state=switch_template,inferred=True)
+    graph.react("template_switch","INFERRED — copy the distal SMART amplification handle",
                 StepKind.TEMPLATE_SWITCHING,
                 ((ligated,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
                  (reverse_transcriptase,InputRole.CATALYST)),(switched,))
@@ -257,13 +267,40 @@ def protocol_graph() -> ProtocolGraph:
                                                     "tso")],name="TSO_enrichment_primer"))
     preamp_pol=graph.input("preamp_polymerase","cDNA enrichment polymerase",
                            MaterialKind.CATALYST)
+    initial_primer = graph.product("initial_enrichment_reverse", "first-copy TSO enrichment primer",
+                                  MaterialKind.OLIGO, state=preamp_reverse.state)
+    later_primer = graph.product("later_enrichment_reverse", "remaining TSO enrichment primer from the same mix",
+                                MaterialKind.OLIGO, state=preamp_reverse.state)
+    graph.react("allocate_enrichment_reverse", "Track primer contributions within one source PCR",
+                StepKind.SPLIT, ((preamp_reverse, InputRole.TEMPLATE),),
+                (initial_primer, later_primer))
+    initial_copy = PrimerExtension(
+        switch_template, preamp_reverse.state, len(rt.SMART_HANDLE),
+        "The printed TSO enrichment primer first binds the copied TSO on switched cDNA.", template_mod3="OH")
+    daughter = initial_copy.product()
+    expected_daughter = Construct(complement_segments(list(switch_template)))
+    if daughter.top().upper() != expected_daughter.top().upper():
+        raise ValueError("The first enrichment copy does not complete the paired template")
+    paired_view = Scene.duplex(list(switch_template), label="INFERRED — paired cDNA within enrichment")
+    paired = graph.product("paired_enrichment", "paired template within bulk enrichment PCR",
+                           MaterialKind.MOLECULAR, state=paired_view,
+                           chemical_state=daughter, inferred=True)
+    graph.react("first_enrichment_copy", "INFERRED — first complementary copy within bulk enrichment",
+                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
+                                     (preamp_pol, InputRole.CATALYST)), (paired,), geometry=initial_copy)
+    enrichment_geometry = PCRGeometry.exact(
+        switch_template, PCRPrimer("Partial-P5", PARTIAL_P5, anneal_nt=len(PARTIAL_P5)),
+        PCRPrimer("TSO enrichment primer", rt.SMART_HANDLE, anneal_nt=len(rt.SMART_HANDLE)),
+        statement="The Table 1 oligos face inward on the paired cDNA made by the first copy.")
+    enrichment_product = pcr_product(enrichment_geometry, preamp_forward.state, preamp_reverse.state,
+                                     name="Bulk-enriched dual-barcoded cDNA", whole_placeholders=True)
     amplified=graph.product("amplified_cdna","bulk-enriched full cDNA",MaterialKind.MOLECULAR,
-                            state=ligated_first_strand())
+                            state=Scene.duplex(list(enrichment_product)),
+                            chemical_state=enrichment_product, inferred=True)
     graph.react("preamp","Enrich full template-switched cDNA in bulk",StepKind.PCR,
-                ((switched,InputRole.TEMPLATE),(preamp_forward,InputRole.STRUCTURAL),
-                 (preamp_reverse,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    ligated_first_strand(),reason="The page model does not establish both bulk-enrichment primer landing scenes."))
+                ((paired,InputRole.TEMPLATE),(preamp_forward,InputRole.STRUCTURAL),
+                 (later_primer,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
+                (amplified,),geometry=enrichment_geometry)
     transposome=graph.input("i7_transposome","i7-only Tn5 transposome",MaterialKind.ADAPTER,
                             source=oligos,state=i7_transposome_adapter())
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
@@ -300,7 +337,7 @@ def protocol_graph() -> ProtocolGraph:
         "fixed_cells","rt_primer","reverse_transcriptase","reverse_transcribe","peer_wells",
         "pool","droplet_device","partition","bead_oligo","bridge","ampligase",
         "barcode_ligation","tso","template_switch","preamp_forward","preamp_reverse",
-        "preamp_polymerase","preamp","i7_transposome","tn5","tagment","partial_p5",
+        "preamp_polymerase","allocate_enrichment_reverse","first_enrichment_copy","preamp","i7_transposome","tn5","tagment","partial_p5",
         "indexed_p7","library_polymerase","library_pcr","library"),source)
     graph.annotate(SourceDiscrepancy(
         target="library_pcr", title="P7 index orientation differs within the published oligo table",

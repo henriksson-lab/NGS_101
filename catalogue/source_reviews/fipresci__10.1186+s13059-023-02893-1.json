@@ -146,6 +146,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard 0 checked, 5 unrepresented"
+    },
+    {
+      "round": "2026-12-03-fipresci-enrichment-pcr-precursor",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published JATS cDNA enrichment and Library preparation and sequencing lines 223–229; original MOESM1 Fig. S2 p2 steps 5–7 visually inspected and text checked; original MOESM2 Table 1 rows S5R-P5, S5R-P5-bio and S-P7-index1. Bundle oligo scraper rerun.",
+      "findings": "The source uses one biotinylated primer in enrichment. Its 13-base footprint reaches through the selected switched cDNA to the partial Tn5 head. Captured biotin-bearing paired precursor from Fig. S2 step 7 establishes S5R-P5 and 20-base S-P7 sites, before indexed ends exist.",
+      "deferred": [
+        "Early opposite-strand conversion mechanism and product-class recovery/sequencing fractions were outside this modeled local precursor."
+      ],
+      "scope": "Ordinary transcriptome enrichment and indexing only; no TCR enrichment review, public sequencing reads or absence finding.",
+      "verification": "Direct source and seven geometry/chemistry checks, page/notes build, pairing lint and source schema check."
     }
   ]
 }

@@ -77,3 +77,18 @@ The deposited [replicate 4 sample methods](https://www.ncbi.nlm.nih.gov/geo/quer
 corroborate the fragment treatment and library route. This is sample metadata.
 Final publisher Methods/supplement comparison remains open and no public
 sequencing reads were sampled.
+
+
+## Local inherited PCR precursor, 2026-12-03
+
+The [cited Hafner workflow](https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/)
+supports a representative first cDNA with the incorporated historical reverse
+primer, an unassigned pentamer and insert, and a copied 5′ RNA adapter.
+The historical forward primer pairs by 21 bases to the copied adapter on
+that strand. The model carries the computed first extension into the
+remaining PCR and preserves possible same-tube RNA hydrolysates.
+
+This geometry is inferred for hydro-tRNAseq from the explicitly cited
+predecessor. Exact study reagents, full paired-cycle geometry and read setup
+remain unresolved. The inspected texts are accepted manuscripts; publisher
+versions and the gated defining supplements remain open.

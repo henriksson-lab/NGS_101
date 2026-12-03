@@ -43,3 +43,10 @@ The defining article's processing section computationally removes barcode-matche
 The 2015 Table S1 is explicitly a separate original, PMC SD6 / `NIHMS680477-supplement-6.pdf` (65.9 KB). Current PMC download routes are gated and the PMC Cloud TDM record has no attachments. The recovered author PDF cites the table but does not contain it. The twenty depletion oligos in the 2016 successor are not substituted for the nineteen-target 2015 set. This is an access blocker, not confirmed absence.
 
 The source-review checklist preserves exact located readings and named predecessor, supplement, data and vendor scope still awaiting inspection. No missing-information claim is accepted from that incomplete inventory.
+
+## Primer compatibility on the closed precursor
+
+The PCR input remains the depleted closed cDNA. The predecessor's oNTI231
+base-pairs to the 2015 RT oligo tract next to the circle junction. The local
+view shows that inferred footprint and the extension direction. The selected
+forward primer and complete native first-cycle geometry remain open.

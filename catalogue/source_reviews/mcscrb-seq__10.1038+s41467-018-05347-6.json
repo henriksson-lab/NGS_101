@@ -69,6 +69,20 @@
         "locations": "Original Nat Commun MOESM1 PDF text lines 1-5, 309-325, 3204-3264, 3418-3426, 3546-3552; MOESM2 PDF text lines 1-38, 161-174; whole source-bundle primer scraper run before reading",
         "finding": "MOESM1 contains optimization figures and Supplementary Table 2 comparing SCRB vs mcSCRB conditions (0.2 uM oligo-dT, 7.5% PEG, unblocked TSO), plus cost/workflow tables; it does not print the six-base cell-barcode whitelist in inspected source. MOESM2 is peer-review correspondence, including PCR-cycle discussion, not an oligo ordering table. These do not substitute for the distinct protocols.io attachment."
       }
+    },
+    {
+      "id": "protocolsio_v1_cited",
+      "role": "linked_material",
+      "locator": "Paper-cited Bagnoli et al. mcSCRB-seq protocol V.1 DOI 10.17504/protocols.io.nrkdd4w, https://www.protocols.io/view/mcscrb-seq-protocol-nrkdd4w.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nature_article",
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "Cover and printed DOI, p3 oligos, pp14–16 steps36–51",
+        "finding": "Exact cited revision prints custom forward and N7xx family, names a 72 °C opening gap fill, and states a 300–900 bp gel slice rather than the article 300–800 bp."
+      }
     }
   ],
   "linked_information": {
@@ -107,6 +121,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-mcscrb-index-pcr-precursor",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Bagnoli JATS Library preparation lines147 and149; directly cited protocols.io v1 nrkdd4w original PDF cover, p3 primer table and pp14–16 steps36–51. Bundle oligo scraper rerun.",
+      "findings": "Nextera XT tagmentation leads into the explicitly named v1 opening gap-fill hold. P5NEXTPT5/N7xx anchor on actual unindexed precursor with 33-base and 15-base footprints. Size-selection discrepancy is visible on the public page.",
+      "deferred": [
+        "Study-specific index member, true run selection upper bound and initial SINGV6 precursor."
+      ],
+      "scope": "One indexing precursor; exact V1 used for chemistry, no V2 substitution or public reads.",
+      "verification": "Four local tests, five direct graph and chemistry assertions, notes/page build, pairing lint and source schema check."
     }
   ]
 }

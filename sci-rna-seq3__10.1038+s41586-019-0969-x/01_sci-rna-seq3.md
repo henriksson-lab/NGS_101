@@ -68,3 +68,9 @@ The source checklist and two-reader status are in
 2017 predecessor's supplement is still inaccessible from the current source routes,
 so inherited sequence claims and the PCR-group-to-P5/P7 pair mapping are blocked
 from being called confirmed absent.
+
+## USER opening and the initial PCR hold
+
+Supplementary Table S11 locates the internal dU between the first hairpin barcode arm and the Read 1 handle. The 2019 Methods place USER treatment in the bead elution before adding the PCR mix. The schematic splits the selected strand at that dU and shows the detached arm with a 3′ phosphate and the retained barcode/cDNA strand with a 5′ phosphate. The short arm remains in the eluate. [Defining paper and supplement](https://doi.org/10.1038/s41586-019-0969-x) · [NEB USER enzyme chemistry](https://www.neb.com/en/products/m5505-user-enzyme)
+
+The selected N7 end still has its distal gap immediately after USER. The next step uses the initial 72 °C, 5-minute hold from the 2019 protocol to model gap filling and transfer-arm copying. The diagram then computes both PCR sites from the filled precursor. The nine-base stagger and commercial mosaic-end placement are modeled with canonical Tn5 transfer, and the drawing leaves the precise second-strand span near the hairpin open. [Defining Methods](https://doi.org/10.1038/s41586-019-0969-x)

@@ -9,6 +9,8 @@ import seq_well as S
 import seqprimers as sp
 from chemdraw import Segment,oligo,protocol_graph_panels
 from page import head,info,table
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
 OUT=HERE.parent/"seq-well.html"
 
 
@@ -26,7 +28,9 @@ def oligos()->str:
 
 
 def construction()->str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(S.protocol_graph(),cls="long")
+    graph = S.protocol_graph()
+    return ('<h2>Library construction</h2>\n' + protocol_graph_panels(graph, cls="long")
+            + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
 
 
 def sequencing()->str:
@@ -45,7 +49,7 @@ def sequencing()->str:
 
 
 def main()->None:
-    page="\n".join([head("Seq-Well library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Seq-Well &mdash; barcoded-bead RNA capture in sealed microwells</h1>',info('Defining source: <a href="https://doi.org/10.1038/nmeth.4179">Gierahn et al., <i>Nature Methods</i> (2017)</a>.'),oligos(),construction(),sequencing(),'</div>'])
+    page="\n".join([head("Seq-Well library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Seq-Well &mdash; barcoded-bead RNA capture in sealed microwells</h1>',info('Defining source: <a href="https://doi.org/10.1038/nmeth.4179">Gierahn et al., <i>Nature Methods</i> (2017)</a>. The inferred panels show one productive template switch and how the SMART primers copy its bead-bound product. The exact untemplated C count and efficiency remain open.'),oligos(),construction(),sequencing(),'</div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

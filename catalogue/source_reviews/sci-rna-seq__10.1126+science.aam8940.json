@@ -402,6 +402,22 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 0 established/2 conditional/7 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 4 inputs without exact states (RT/P5/P7 index placeholders); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Original bioRxiv 104844 v1 Methods, extracted lines 912–935 (second strand, TDE1, cleanup, PCR templates and initial 75 °C program). Published Cao Science Figure 1 and two/three-level overview. Picelli et al. 2014 original Tn5 characterization (PMC4248319), cut-and-paste mechanism and comparison with Nextera Tn5, including PCR gap fill.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and verified the selected 2017 template hits directly. The co-cached 2019 successor supplies no chemistry for the selected 2017 pathway.",
+      "findings": "The graph now displays a selected RT-handle/s7 gapped intermediate through cleanup and a distinct inferred extension in the preprint's initial 75 °C hold. Primer binding is computed against that same filled graph material and publicly displayed. Standard Tn5 transfer supports the nine-base stagger and inferred mosaic structure; the preprint does not assign exact loaded TDE1 structure or the nontransferred strand.",
+      "deferred": [
+        "Exact commercial TDE1 assembly, nontransferred strand and other product-class structures",
+        "Final Science supplementary Methods and final-version comparison",
+        "Study-specific PCR-well members"
+      ],
+      "scope": "Bounded precursor geometry repair to the selected preprint implementation. The blocked final-version source review and missing-information gate are unchanged.",
+      "verification": "Focused tests, page build, pairing lint, source-oligo guard and source-review schema checked."
     }
   ]
 }

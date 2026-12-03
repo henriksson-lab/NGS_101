@@ -12,7 +12,15 @@ from checks import Check, Source, have
 from storage import data_root
 
 check = Check()
-chem.protocol_graph()
+graph = chem.protocol_graph()
+chip_pcr = graph.steps['chip_pcr']
+check('chip PCR carries the actual gap-filled mixture',
+      chip_pcr.geometry.template is graph.materials['gap_filled'].state, True)
+views = [view.state for view in graph.annotations if view.target == chip_pcr.id]
+check('on-chip 3′ primer sites match the two reported adapter pairs',
+      [(view.forward_hit.end - view.forward_hit.start, view.reverse_hit.end - view.reverse_hit.start)
+       for view in views],
+      [(len(chem.ATAC_HANDLE1), len(chem.ATAC_HANDLE2)), (len(nx.S5), len(nx.S7))])
 root = data_root() / "sources" / HERE.parent.name
 article = Source(root / "2024.09.06.611519_v1.full.pdf.txt", "bioRxiv v1 full text; tools/get_sources.py")
 supp = Source(root / "2024.09.06.611519_media-1.pdf.txt", "bioRxiv v1 supplement media-1; tools/get_sources.py")

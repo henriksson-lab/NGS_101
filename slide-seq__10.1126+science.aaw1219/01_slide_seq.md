@@ -60,3 +60,11 @@ Provenance: the published author manuscript (PMC6927209, line 137) says material
 Candidate internal/SMART-end tagmentation fragments remain unresolved. The represented PCR and AMPure steps do not demonstrate class-specific physical removal.
 
 Inspected scope: Local tagmentation, PCR and AMPure declarations and terminal-fate audit; no new reaction-source assertion. This bounded correction does not complete the linked-source or two-reader absence audit.
+
+## Nextera XT handoff
+
+The supplement delegates tagmentation to Nextera XT FC-131-1096. The
+manufacturer reference guide 15031942 Rev. C covers that kit and puts NT
+neutralization before amplification. The model uses that reference step and
+keeps the exact study revision open. The local Truseq5 panel shows its
+compatible bead-handle footprint. Complete N700-side geometry remains open.

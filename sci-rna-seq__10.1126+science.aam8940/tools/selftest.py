@@ -24,4 +24,9 @@ if have(c,source,label="2017 original preprint"):
                            ("complete indexed P5 primer",S.P5_TEMPLATE),
                            ("complete indexed P7 primer",S.P7_TEMPLATE)):
         c(label+" source template",sequence in compact)
+    c("initial 75 °C hold precedes denaturation in the printed program",
+      "program:75°Cfor3min,98°Cfor30sec" in compact)
+graph = S.protocol_graph()
+c("PCR geometry uses the product of the initial gap-fill hold",
+  graph.steps["library_pcr"].geometry.template is graph.materials["gap_filled"].state)
 c.report()

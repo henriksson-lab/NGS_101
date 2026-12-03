@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -10,7 +11,8 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from protocol_model import role
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
@@ -153,6 +155,36 @@ def rlo_ligation_scene() -> Scene:
     sc.ligation_end("RLO", "RLO", kind="single-strand", polarity="5-prime",
                     owner="adapter", text="5′-phosphate RLO end")
     return sc
+
+
+def v1_retained_arna():
+    """DNA-normalized reference for the selected fragment carrying the PE1 end."""
+    retained = bead_primer(V1_BC1_LEN).slice("PE1", "V")
+    return [role("upstream IVT or fragment boundary; extent unassigned"),
+            *retained, var("antisense mRNA", 19, "X", "r1")]
+
+
+def v1_ligated_arna_scene():
+    parts = [replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+             for part in v1_retained_arna()]
+    scene = Scene()
+    scene.strand("ligated aRNA", [*parts, seg("ligated RLO DNA", RLO, "r2")],
+                 mod3="C3", label="selected PE1-bearing aRNA with its DNA ligation oligo")
+    scene.junction("ligated aRNA", "antisense mRNA", "ligated RLO DNA", "sealed aRNA–RLO junction")
+    return scene
+
+
+def v1_second_strand():
+    # The 16-base RT2 suffix pairs to the RLO end. The other four bases
+    # are part of the ordered RT primer, not copied from the RLO.
+    copied = [replace(part, name="copied " + part.name, top=revcomp(part.top))
+              if not part.placeholder else replace(part, name="copied " + part.name)
+              for part in reversed(v1_retained_arna())]
+    return Construct([
+        seg("incorporated RT2", V1_RT2, "r2"),
+        seg("copied remainder of RLO", revcomp(RLO[:-16]), "r2"),
+        *copied,
+    ], name="inDrop v1 second-RT single strand")
 
 
 def v2_library(bc1_len: int = 8) -> Construct:
@@ -332,7 +364,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                                            name="RNA ligation oligo"))
         ligase = graph.input("rna_ligase", "RNA ligase", MaterialKind.CATALYST)
         ligated = graph.product("rlo_ligated_arna", "RLO-ligated aRNA fragments",
-                                MaterialKind.MOLECULAR, source=boundary)
+                                MaterialKind.MOLECULAR, source=boundary, state=v1_ligated_arna_scene())
         graph.react("rlo_ligation", "Ligate the blocked RLO to fragmented aRNA",
                     StepKind.LIGATION,
                     ((fragmented, InputRole.TEMPLATE), (rlo, InputRole.STRUCTURAL),
@@ -345,7 +377,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                         state=Construct([seg("2nd RT primer", V1_RT2, "r2")],
                                                         name="2nd RT primer"))
         converted = graph.product("second_cdna", "second-round cDNA", MaterialKind.MOLECULAR,
-                                  source=boundary)
+                                  source=boundary, state=v1_second_strand())
         graph.react("second_rt", "Reverse-transcribe from the ligated RLO",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((ligated, InputRole.TEMPLATE), (conversion_primer, InputRole.STRUCTURAL),
@@ -384,6 +416,32 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                           name="PCR enrichment primer 2") if v1 else None)
     pcr_pol = graph.input("pcr_polymerase", "library PCR polymerase", MaterialKind.CATALYST)
     final = library(protocol)
+    if v1:
+        reference = pcr_template.state
+        footprint = max(n for n in range(1, len(PE1) + 1) if V1_PCR1.endswith(PE1[:n]))
+        first_extension = PrimerExtension(
+            reference, forward.state, footprint,
+            "The printed P5 primer lands on 16 copied PE1 bases of the representative second-RT "
+            "strand, including one base shared with its P5 arm.")
+        first_copy = first_extension.product("v1 PCR primer 1 extension")
+        scene = Scene()
+        scene.strand("second-RT strand", list(reference), label="RT2-derived template")
+        # A first-copy site ending within the PE1 segment leaves an unextended
+        # 3′ portion of the template opposite the primer’s 5′ tail.
+        scene.strand("primer 1 copy", list(first_copy), label="first PCR extension shown independently")
+        copied = graph.product("first_library_copy", first_copy.name, MaterialKind.MOLECULAR,
+                               state=scene, chemical_state=first_copy, source=boundary)
+        graph.react("library_first_extension", "Extend primer 1 within the v1 enrichment PCR",
+                    StepKind.EXTENSION,
+                    ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                     (pcr_pol, InputRole.CATALYST)), (copied,), geometry=first_extension)
+        pcr_template = copied
+        pcr_geometry = PCRGeometry.unavailable(
+            scene, reason="The actual first-copy region is shown. Full paired occupancy and fragment boundaries remain unassigned.")
+        reviewed_tail = (*reviewed_tail, "library_first_extension")
+    else:
+        pcr_geometry = PCRGeometry.unavailable(
+            final, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base.")
     out = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                         source=boundary)
     graph.react("library_pcr", "Add P5 and P7 by enrichment PCR (10–13 cycles)" if protocol == V1 else
@@ -391,8 +449,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
-                (out,), geometry=PCRGeometry.unavailable(
-                    final, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base."))
+                (out,), geometry=pcr_geometry)
     graph.sequence(out, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=tuple(p.role for p in primers), read_lengths=lengths,

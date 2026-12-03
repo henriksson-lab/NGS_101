@@ -140,7 +140,9 @@
       "scope": "Bounded repair of visible small-RNA adapter ligation.",
       "locations": "Defining accepted manuscript Methods 122–124; cited Hafner 2012 accepted manuscript adapter table 92–148 and ligation and recovery procedures 302–392.",
       "findings": "Shows the successive sealed 3′ and 5′ adapter junctions and preserves the same intermediate through recovery. Fixed predecessor oligo blocks are inferred for the study.",
-      "deferred": ["Published-version comparison, exact study barcode, and acquired read geometry."],
+      "deferred": [
+        "Published-version comparison, exact study barcode, and acquired read geometry."
+      ],
       "verification": "Normal page build, all 16 checks, the visible-sequence gate, and pairing lint passed."
     },
     {
@@ -173,6 +175,19 @@
       ],
       "oligo_scraper": "/tmp/unlinked8-hydro-scraper.log:0hits/0representations; /tmp/unlinked8-hydro-library-scraper.log:17hits/1representation; exact precursor whole orderings and terminal chemistry verified, not a defining-source absence claim.",
       "verification": "16focusedPASS/16steps17unresolved0contradictory. Normalpublicationgate[]; actualtyped RT→PCRDNA producer/loadedDNA checksPASS; actualpagecomplete/inferredmarkup/fullWorkflowSectionverified; pairing0; genericguard0checked0failed0exemptions, fiveinferredancestral referenceinputs pergraph deliberately outside exact-target-study guard. Fourdirectoriginalwhole-ordering fixtures perprotocolPASS."
+    },
+    {
+      "round": "2026-12-03-hydro-trnaseq-first-pcr-copy",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Gogakos accepted manuscript PMC5564215 Methods 122–124, refs244–250; directly cited Hafner accepted manuscript PMC3508525 adapter/primer lines139–148 and RT/PCR lines398–430. Both original bundles scraped. Publisher URLs checked; no VOR text recovered.",
+      "findings": "The inherited representative first strand carries historical reverse primer, unknown pentamer and insert, plus copied 5′ adapter. The published forward primer suffix pairs to 21 bases copied from the Hafner 5′ RNA adapter and extends through the explicit reference. The transfer and remaining PCR both retain the local precursor and possible other components.",
+      "deferred": [
+        "Publisher VOR and gated defining supplements; exact study reagent variants and full paired cycle/read geometry."
+      ],
+      "scope": "One inferred inherited library precursor and first PCR extension. No public reads, exact study barcode assignment, or accepted absence finding.",
+      "verification": "16 local tests, five direct graph/chemistry checks, notes/page build, pairing lint and source schema check."
     }
   ]
 }

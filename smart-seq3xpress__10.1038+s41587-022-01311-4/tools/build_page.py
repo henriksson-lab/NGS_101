@@ -17,10 +17,10 @@ OUT = HERE.parent / "smart-seq3xpress.html"
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, Scene, feature, oligo, panel, protocol_graph_panels, revcomp
+from chemdraw import Construct, Segment, Scene, complement_segments, feature, oligo, panel, protocol_graph_panels, revcomp
 from page import head, info
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, SequencingPlan, StepKind,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, SequencingPlan, StepKind,
                             AnnotationSlot, SourceClaim, SourceDiscrepancy)
 from protocol_views import assemble_page
 
@@ -75,6 +75,36 @@ def require_preamp_sites(product):
         PCRPrimer("Forward PCR", FORWARD_PCR, anneal_nt=len(FORWARD_PCR)),
         PCRPrimer("Reverse PCR", REVERSE_PCR, anneal_nt=len(REVERSE_PCR)),
         statement="Complete source-known primers face inward on the amplified product, including the introduced forward-primer overhang; this site check does not prove the complete input-to-product transition.")
+
+
+def preamp_first_copy():
+    sense = switched_cdna()
+    template = Construct(complement_segments(sense.segments), name="template-switched antisense cDNA")
+    primer = Construct([Segment("forward PCR", FORWARD_PCR, "s5")], name="source forward PCR primer")
+    return PrimerExtension(template, primer, len(TSO_PREFIX + TAG),
+                           "The printed forward primer has a 19-base 3′ match to the copied TSO "
+                           "and adds the remaining s5/mosaic-end arm during the first forward extension.")
+
+
+def first_copy_pair(extension):
+    copied = extension.product()
+    sense = switched_cdna(amplified=True)
+    if copied.top().upper() != sense.top().upper():
+        raise ValueError("Amplified sense strand must preserve the initial forward copy")
+    complement = list(extension.template)
+    scene = Scene()
+    scene.strand("first copy", list(sense), label="first PCR copy with newly added s5/ME arm")
+    scene.anneal("first-strand cDNA", complement, to="first copy",
+                 pair=("transcript'", "transcript"), label="original template-switched cDNA", mod5="biotin")
+    return scene
+
+
+def preamp_core_geometry(primer_footprint):
+    return PCRGeometry.exact(switched_cdna(),
+        PCRPrimer("Forward PCR", FORWARD_PCR, anneal_nt=primer_footprint),
+        PCRPrimer("Reverse PCR", REVERSE_PCR, anneal_nt=len(REVERSE_PCR)),
+        statement="Shared first-cycle core. The forward primer adds the s5/ME arm, and the reverse primer "
+                  "anneals to the oligo(dT)-handle complement on the newly copied sense strand.")
 
 
 def ordered_oligos():
@@ -162,7 +192,7 @@ def render_page():
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),
-        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The paper also tests other pre-amplification enzymes and in-house Tn5; their choices are not silently inherited. Tagmented-end and extension intermediates remain role-level states here: their exact covalent geometry is not established by drawing the final library. Stock Nextera sequencing-primer sites are computed on that endpoint; no experiment-specific run cycle recipe is selected."),
+        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The original switched cDNA and the first pre-amplification copy are shown separately. Tagmented-end and index-PCR extension intermediates remain role-level. Stock Nextera sequencing-primer sites are computed on the endpoint; no experiment-specific run cycle recipe is selected."),
         info("This page represents the Illumina-compatible dual-index library before any MGI conversion. The defining paper also reports MGI adapter conversion/circularization and custom sequencing primers; that branch is outside this schematic."),
         AnnotationSlot.INTRO, ordered,
         "<h2>Step-by-step library generation</h2>", protocol_graph_panels(graph, cls="long"),
@@ -196,8 +226,11 @@ def protocol_graph() -> ProtocolGraph:
                  (rt_buffer, InputRole.CONDITION), (enzyme, InputRole.CATALYST)), (first,))
     tso = graph.input("tso", "Biotinylated improved WW template-switch oligo", MaterialKind.OLIGO,
                       state=Construct(tso_segments()))
+    first_copy = preamp_first_copy()
+    switched_scene = Scene()
+    switched_scene.strand("switched", list(first_copy.template), label=first_copy.template.name, mod5="biotin")
     switched = graph.product("switched", "Template-switched full-length cDNA", MaterialKind.MOLECULAR,
-                            state=switched_cdna())
+                            state=switched_scene, chemical_state=first_copy.template)
     graph.react("template_switch", "Template-switch using the final published improved TSO", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (switched,))
     forward = graph.input("preamp_forward", "Phosphorothioate-protected forward PCR primer", MaterialKind.OLIGO,
@@ -206,12 +239,23 @@ def protocol_graph() -> ProtocolGraph:
                           state=Construct([Segment("reverse PCR", REVERSE_PCR)]))
     polymerase = graph.input("preamp_polymerase", "SeqAmp polymerase, 0.025 U/uL in 0.6 uL (represented published option); 95 C 1 min, "
                              "6-18 cycles of 98 C 10 s / 65 C 30 s / 68 C 2-6 min, 72 C 10 min", MaterialKind.CATALYST)
+    copied = graph.product("preamp_first_copy", "First forward copy paired with the original cDNA",
+                           MaterialKind.MOLECULAR, state=first_copy_pair(first_copy),
+                           chemical_state=first_copy.product())
+    graph.react("preamp_first_extension", "Make the forward-primer copy in the pre-amplification mix",
+                StepKind.EXTENSION,
+                ((switched, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (copied,), geometry=first_copy)
     preamp = switched_cdna(amplified=True)
+    require_preamp_sites(preamp)
+    preamp_geometry = preamp_core_geometry(first_copy.anneal_nt)
     amplified = graph.product("amplified", "Amplified cDNA including the forward-primer s5/ME overhang", MaterialKind.MOLECULAR, state=preamp)
     graph.react("preamp", "Pre-amplify with the published asymmetric primer pair", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=require_preamp_sites(preamp))
+                geometry=preamp_geometry)
+    graph.annotate(DetailView("preamp", "Asymmetric pre-amplification primer binding",
+                              preamp_geometry.statement, state=preamp_geometry))
     diluted = graph.product("diluted_cdna", "Diluted cDNA; 1 uL of the well transferred", MaterialKind.MOLECULAR,
                             state=preamp)
     water = graph.input("dilution_water", "9 uL water added per well (no bead cleanup)", MaterialKind.CONDITION)
@@ -243,7 +287,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((released, InputRole.TEMPLATE), (index_polymerase, InputRole.CATALYST)), (filled,))
     index_pcr(graph, filled, index_polymerase)
     graph.declare_reviewed_scope(("mrna", "rt_primer", "reverse_transcriptase", "reverse_transcription",
-        "tso", "template_switch", "preamp_forward", "preamp_reverse", "preamp_polymerase", "preamp",
+        "tso", "template_switch", "preamp_forward", "preamp_reverse", "preamp_polymerase", "preamp_first_extension", "preamp",
         "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "library", "internal_library", "lysis", "rt_buffer",
         "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "td_buffer", "sds", "tn5_released", "strip_tn5",

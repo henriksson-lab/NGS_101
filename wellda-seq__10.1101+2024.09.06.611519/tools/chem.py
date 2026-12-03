@@ -9,9 +9,9 @@ Supplementary Tables 5-6 (cell-barcode primer plates).
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import chain, molecule, role
 
@@ -111,6 +111,35 @@ def dna_library() -> Construct:
     ], name="wellDA-seq DNA library")
 
 
+def mixed_duplexes(*classes: Construct) -> Scene:
+    scene = Scene()
+    for duplex in classes:
+        parts = list(duplex)
+        top = duplex.name
+        scene.strand(top, parts, label=top)
+        scene.anneal(top + " complement", complement_segments(parts), to=top,
+                     pair=(parts[0].name + "'", parts[0].name), label="complement")
+    scene.strand("other classes", [role("possible mixed-end and same-adapter fragments, structures unassigned")],
+                 label="other molecular classes in the same pool")
+    return scene
+
+
+def chip_primer_geometries(atac_template: Construct, dna_template: Construct):
+    n8 = "N" * 8
+    atac = PCRGeometry.exact(
+        atac_template,
+        PCRPrimer("wellDA_ATAC_S5XX", il.P5 + ATAC_S5_SPACER + n8 + ATAC_HANDLE1,
+                  anneal_nt=len(ATAC_HANDLE1)),
+        PCRPrimer("wellDA_ATAC_N7XX", il.P7 + n8 + ATAC_HANDLE2, anneal_nt=len(ATAC_HANDLE2)),
+        statement="Extended Data Fig. 1a and Table 5. The primers land on the two DEpi ends and add the ATAC well barcode pair.")
+    dna = PCRGeometry.exact(
+        dna_template,
+        PCRPrimer("wellDA_DNA_S5XX", il.P5 + n8 + nx.S5, anneal_nt=len(nx.S5)),
+        PCRPrimer("wellDA_DNA_IN_N7XX", DNA_IN_LINK + n8 + nx.S7, anneal_nt=len(nx.S7)),
+        statement="Extended Data Fig. 1b and Table 6. The primers land on the two Nextera ends and add the DNA well barcode pair and internal enrichment handle.")
+    return atac, dna
+
+
 ATAC_PRIMERS = (
     sp.custom("Read 1", "DEpi_ME_t1 (spiked-in custom Read 1)", DEPI_ME_T1, f"{CITATION}, Methods Step 3"),
     sp.custom("Index 1 (i7)", "Idx7 (spiked-in custom Index 1)", ATAC_IDX7, f"{CITATION}, Methods Step 3"),
@@ -136,17 +165,14 @@ SUMMARY = ("Nuclei are bulk-tagmented with a custom Tn5 (Tn5-1, DEpi adapters) t
            "enriched separately per modality.")
 CAVEAT = ("Barcodes are drawn as 8-nt placeholders (Supplementary Tables 5–6). Read lengths are not stated in the preprint, "
           "and only the ATAC custom sequencing primers are printed; the DNA library's sequencing primers and index-read "
-          "cycles are not modelled.")
+          "cycles are not modelled. The two primer-binding views describe the intended products of one shared-well reaction. "
+          "Other end combinations and their recoveries are unresolved.")
 FINAL_LIBRARY = _verified_atac()
 SEQ_PRIMERS = ATAC_PRIMERS
 DNA_LIBRARY = dna_library()
 FINAL_CAPTION = ("ATAC library (Extended Data Fig. 1a). ATAC_CB1 and ATAC_CB2 together label one nanowell; the "
                  "DNA library from the same well carries a matched DNA_CB1/DNA_CB2 pair.")
 EXTRA_MOLECULAR_STATES = (
-    ("Gap-filled ATAC fragment", atac_gap_filled(),
-     "Extended Data Fig. 1a: a Tn5-1 fragment after 72 °C gap filling, before the on-chip barcoding PCR."),
-    ("Gap-filled DNA fragment", dna_gap_filled(),
-     "Extended Data Fig. 1b: a Tn5-2 (Illumina TDE1) fragment after gap filling."),
     ("DNA library", DNA_LIBRARY,
      "DNA library (Extended Data Fig. 1b): Nextera S5/S7 ends from Tn5-2, DNA_CB1 and DNA_CB2 from the on-chip "
      "PCR, then DNA_CB3 and P7 from the DNA enrichment primer. Sequencing primers for this library are not printed."),
@@ -249,28 +275,29 @@ def protocol_graph() -> ProtocolGraph:
           (dual,))
 
     neutral = inp("neutralization", "neutralization mix (EDTA, dNTP) with first-index primers", MaterialKind.CONDITION)
-    gapfill_pol = inp("gapfill_polymerase", "KAPA HiFi HotStart polymerase (on-chip master mix, 72.1 °C 8 min)",
-                      MaterialKind.CATALYST)
-    gap_filled = g.product("gap_filled", "gap-filled ATAC and DNA fragments", MaterialKind.MOLECULAR,
-                           state=molecule("gap-filled fragments", (
-                               role("DEpi handle 1 · ME · ATAC insert · ME · DEpi handle 2"),
-                               role("Nextera S5 · ME · genomic insert · ME · Nextera S7"))))
-    react("gap_fill", "Neutralize, then fill the 9-nt Tn5 gaps at 72 °C", StepKind.EXTENSION,
-          ((dual, InputRole.TEMPLATE), (neutral, InputRole.CONDITION), (gapfill_pol, InputRole.CATALYST)),
-          (gap_filled,))
-
     s5 = inp("well_s5_primers", "wellDA_ATAC_S5XX + wellDA_DNA_S5XX (one well-specific pair)", MaterialKind.OLIGO)
     n7 = inp("well_n7_primers", "wellDA_ATAC_N7XX + wellDA_DNA_IN_N7XX (one well-specific pair)", MaterialKind.OLIGO)
-    chip_pol = inp("chip_polymerase", "KAPA HiFi HotStart polymerase", MaterialKind.CATALYST)
+    gapfill_pol = inp("gapfill_polymerase", "KAPA HiFi HotStart polymerase in the shared on-chip master mix",
+                      MaterialKind.CATALYST)
+    atac_template, dna_template = atac_gap_filled(), dna_gap_filled()
+    gap_filled = g.product("gap_filled", "gap-filled ATAC and DNA fragments", MaterialKind.MOLECULAR,
+                           state=mixed_duplexes(atac_template, dna_template))
+    react("gap_fill", "Dispense both primer pairs and fill the Tn5 gaps at 72.1 °C for 8 minutes", StepKind.EXTENSION,
+          ((dual, InputRole.TEMPLATE), (neutral, InputRole.CONDITION),
+           (s5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL), (gapfill_pol, InputRole.CATALYST)),
+          (gap_filled,))
+
     coindexed = g.product("coindexed", "well-barcoded ATAC and DNA products", MaterialKind.MOLECULAR,
-                          state=molecule("co-indexed products", (role("ATAC_CB1 · ATAC fragment · ATAC_CB2"),
-                                                                 role("DNA_CB1 · DNA fragment · DNA_CB2"))))
+                          state=mixed_duplexes(atac_library(), dna_coindexed()))
     react("chip_pcr", "On-chip co-enrichment PCR, 12 cycles, four primers per well", StepKind.PCR,
           ((gap_filled, InputRole.TEMPLATE),
-           (s5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL), (chip_pol, InputRole.CATALYST)),
+           (s5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL), (gapfill_pol, InputRole.CATALYST)),
           (coindexed,), geometry=PCRGeometry.unavailable(
-              atac_library(), reason="One reaction amplifies two adapter families with four primers; the exact "
-              "products are drawn as the ATAC library and the co-indexed DNA state."))
+              gap_filled.state, reason="Both published primer pairs are mapped separately below. The full mixed PCR "
+              "also allows other end combinations whose product structures and recoveries remain unassigned."))
+    for modality, geometry in zip(("ATAC", "DNA"), chip_primer_geometries(atac_template, dna_template), strict=True):
+        g.annotate(DetailView("chip_pcr", f"{modality} primer binding in the shared well PCR",
+                              geometry.statement, state=geometry))
 
     beads = inp("ampure_15", "AMPure XP 1.5×", MaterialKind.SELECTION)
     pooled = g.product("pooled", "pooled chip products", MaterialKind.MOLECULAR, state=coindexed.state)
@@ -280,9 +307,9 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(pool_waste, "removed with the bead supernatant")
 
     atac_in = g.product("atac_aliquot", "30 ng pooled product for ATAC enrichment", MaterialKind.MOLECULAR,
-                        state=atac_library())
+                        state=pooled.state)
     dna_in = g.product("dna_aliquot", "30 ng pooled product for DNA enrichment", MaterialKind.MOLECULAR,
-                       state=dna_coindexed())
+                       state=pooled.state)
     react("split", "Take separate 30 ng aliquots for each modality", StepKind.SPLIT,
           ((pooled, InputRole.TEMPLATE),), (atac_in, dna_in), changes_molecule=False)
 

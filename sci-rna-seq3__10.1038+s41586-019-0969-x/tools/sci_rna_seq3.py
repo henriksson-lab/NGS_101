@@ -4,10 +4,10 @@ from __future__ import annotations
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
 from topology import HairpinTopology
@@ -103,17 +103,50 @@ def ligated_product() -> Construct:
     return Construct([*hairpin_oligo(),*list(first_strand())],name="hairpin-ligated sci-RNA-seq3 cDNA")
 
 
+def user_cut_parts() -> tuple[list[Segment], Segment, list[Segment]]:
+    parts = list(ligated_product())
+    (site,) = (i for i, part in enumerate(parts) if part.name == "dU" and part.top == "U")
+    return parts[:site], parts[site], parts[site + 1:]
+
+
 def user_cleaved_tagmented(insert_nt: int=34) -> Construct:
-    """PCR-bearing strand after N7-only tagmentation and USER opening."""
+    """Representative PCR-bearing strand after USER opening and the initial hold."""
+    _, _, retained = user_cut_parts()
     return Construct([
-        seg("Read 1 handle",HANDLE,"r1"),
-        seg("ligation barcode, read orientation",revcomp(HAIRPIN_BARCODE_1),"cbc"),
-        seg("ligation site","CAGAGC"),seg("UMI","U"*8,"umi",placeholder=True),
-        seg("RT barcode",RT_BARCODE_1,"cbc"),seg("poly(T)","T"*30),
+        *retained[:-1],
         seg("antisense cDNA","X"*insert_nt,placeholder=True),
-        seg("mosaic end reverse complement",nx.ME_RC,"me"),
+        seg("mosaic end reverse complement",nx.ME_RC,"me",inferred=True),
         seg("s7 reverse complement",nx.S7_RC,"s7")],
-        name="USER-opened, N7-tagmented sci-RNA-seq3 strand")
+        name="USER-opened and gap-filled sci-RNA-seq3 strand")
+
+
+def selected_tagmented_scene(filled: Construct, *, opened: bool, gap_filled: bool = False) -> Scene:
+    *read1_end, insert, mosaic, s7 = filled
+    shared = seg("paired transcript cDNA", insert.top[:-nx.TAGMENTATION_GAP], placeholder=True)
+    gap = seg("target segment across the stagger", insert.top[-nx.TAGMENTATION_GAP:],
+              placeholder=True, inferred=True)
+    distal = [shared, gap, mosaic, s7]
+    detached, removed, _ = user_cut_parts()
+    prefix = [] if opened else [*detached, removed]
+    top = [*prefix, *read1_end, *(distal if gap_filled else [shared])]
+    scene = Scene()
+    scene.strand("adapter-bearing cDNA", top, label="representative hairpin/cDNA strand",
+                 mod5="P" if opened else "", mod3="OH")
+    scene.anneal("s7 side", complement_segments(distal), to="adapter-bearing cDNA",
+                 pair=(shared.name + "'", shared.name),
+                 label="INFERRED — regional strand bearing the transferred s7 adapter")
+    if not opened:
+        scene.mark("adapter-bearing cDNA", "dU", "USER cleavage site")
+    if not gap_filled:
+        scene.mark("s7 side", gap.name + "'", f"{nx.TAGMENTATION_GAP}-nt stagger")
+    return scene
+
+
+def excised_hairpin_arm():
+    excised, _, _ = user_cut_parts()
+    scene = Scene()
+    scene.strand("detached arm", excised, mod3="P", label="covalently detached hairpin arm")
+    return scene
 
 
 SEQ_PRIMERS=(sp.TRUSEQ["R1"],sp.NEXTERA["I1"],sp.TRUSEQ["I2"],sp.NEXTERA["R2"])
@@ -191,11 +224,13 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 of i7-only TDE1 (62.5 nM) in Nextera TD buffer; 55 C, 5 min",
                     MaterialKind.CATALYST)
-    tagged=graph.product("tagmented_cdna","N7-tagmented hairpin cDNA",MaterialKind.MOLECULAR)
+    selected = user_cleaved_tagmented()
+    tagged=graph.product("tagmented_cdna","N7-tagmented pool with a representative hairpin cDNA",
+                         MaterialKind.MOLECULAR,state=selected_tagmented_scene(selected, opened=False),inferred=True)
     tag_waste=graph.product("tagment_waste",
                             "candidate tagmentation fragments lacking the hairpin end",
                             MaterialKind.WASTE)
-    graph.react("tagment","Tagment double-stranded cDNA with N7-only Tn5",
+    graph.react("tagment","INFERRED — selected end geometry after N7-only tagmentation",
                 StepKind.TAGMENTATION,
                 ((duplex,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,tag_waste))
@@ -205,7 +240,7 @@ def protocol_graph() -> ProtocolGraph:
     beads=graph.input("ampure_tagment","Zymo DNA binding buffer stop, then 1.5x AMPure XP beads",
                       MaterialKind.SELECTION)
     bound=graph.product("bead_bound_tagmented","bead-bound tagmented cDNA",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
     tag_sup=graph.product("tagment_supernatant","AMPure supernatant and washes",
                           MaterialKind.WASTE)
     graph.react("tagment_cleanup","Stop tagmentation and purify each well on AMPure beads",
@@ -214,12 +249,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(tag_sup,"supernatant and washes removed from the beads")
     user=graph.input("user_enzyme","USER enzyme (NEB) in the bead elution; 37 C, 15 min",
                      MaterialKind.CATALYST)
-    opened=graph.product("opened_cdna",user_cleaved_tagmented().name,
-                         MaterialKind.MOLECULAR,state=user_cleaved_tagmented())
-    released=graph.product("released_hairpin_arm","released dU-containing hairpin arm",
-                           MaterialKind.WASTE)
+    opened=graph.product("opened_cdna","USER-opened cDNA with the distal gap still present",
+                         MaterialKind.MOLECULAR,state=selected_tagmented_scene(selected, opened=True),inferred=True)
+    released=graph.product("released_hairpin_arm","covalently detached hairpin arm after dU excision",
+                           MaterialKind.MOLECULAR,state=excised_hairpin_arm())
     graph.react("user_digest","Open the hairpin at dU with USER",StepKind.DIGESTION,
                 ((bound,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,released))
+    graph.annotate(DetailView(released.id,"Hairpin arm cleaved from the cDNA",
+        "USER excises the dU. The two new ends are 3′ phosphate on the detached arm and 5′ phosphate on the cDNA. "
+        "The arm stays in the eluate.",slot=AnnotationSlot.AFTER_WORKFLOW))
     graph.mark_terminal(Terminal(released.id,Disposition.UNRESOLVED,
         "Only the beads are removed after USER; the released arm stays in the eluate that "
         "enters PCR. It carries no PCR primer site; no physical removal is described."))
@@ -230,18 +268,27 @@ def protocol_graph() -> ProtocolGraph:
     polymerase=graph.input("pcr_polymerase",
                            "NEBNext High-Fidelity 2x PCR Master Mix; 72 C 5 min, then 12-14 cycles",
                            MaterialKind.CATALYST)
+    filled=graph.product("gap_filled","PCR mix after initial extension, selected cDNA class shown",
+                         MaterialKind.MOLECULAR,state=selected_tagmented_scene(selected, opened=True, gap_filled=True),
+                         chemical_state=selected,inferred=True)
+    graph.react("initial_extension","INFERRED — fill the selected Tn5 gap during the 72 °C, 5-minute initial hold",
+                StepKind.EXTENSION,
+                ((opened,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
+                 (polymerase,InputRole.CATALYST)),(filled,))
     final=final_library()
     amplified=graph.product("amplified_library","per-well PCR product",MaterialKind.MOLECULAR,
                             state=final)
     geometry=PCRGeometry.exact(
-        user_cleaved_tagmented(),
+        filled.chemical_state,
         PCRPrimer("indexed P5 PCR primer",P5_1,anneal_nt=len(HANDLE)),
         PCRPrimer("indexed P7 PCR primer",P7_1,anneal_nt=len(nx.S7)),
-        statement="The defining supplement prints both indexed PCR primers and their Read-1-handle and s7 annealing sites.")
+        statement="The published primer orders locate both binding sites on paired descendants of the selected filled precursor.")
     graph.react("library_pcr","Add the PCR-well i5/i7 pair",StepKind.PCR,
-                ((opened,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                ((filled,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=geometry)
+    graph.annotate(DetailView("library_pcr","INFERRED — primer binding on the selected gap-filled precursor",
+                             geometry.statement,state=geometry))
     final_beads=graph.input("ampure_final","pooled PCR products, 0.8 volumes AMPure XP",
                             MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
@@ -275,6 +322,6 @@ def protocol_graph() -> ProtocolGraph:
         "hairpin_adapter","dna_ligase","hairpin_ligation",
         "second_strand_enzyme","second_strand","n7_transposome","tn5","tagment",
         "ampure_tagment","tagment_cleanup",
-        "user_enzyme","user_digest","p5_primer","p7_primer","pcr_polymerase",
+        "user_enzyme","user_digest","p5_primer","p7_primer","pcr_polymerase","initial_extension",
         "library_pcr","ampure_final","final_cleanup","library"),source)
     return graph.require_publishable()

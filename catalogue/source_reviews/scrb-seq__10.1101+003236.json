@@ -176,6 +176,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-scrb-index-pcr-precursor",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Soumillon 003236 preprint and original Supplementary Methods lines 53–75 plus Fig. S1 Tagmentation and Library amplification panels; cited historical Nextera XT guide 15031942(C), PCR amplification opening 72 °C hold lines 1380–1406. Bundle oligo scraper rerun.",
+      "findings": "The original supplement separates staggered tagmentation and filled amplification template and prints the custom forward primer. The actual unindexed precursor now feeds exact regional boundaries: full 33-base Read 1 handle and 15-base s7. Index family member stays unresolved.",
+      "deferred": [
+        "Actual 2014 Nextera kit lot/revision and experimental N7xx member. Initial SINGV6 physical precursor is a separate follow-up."
+      ],
+      "scope": "Original SCRB-seq enrichment-PCR route only; no successor assignments, public read analysis, or absence claims.",
+      "verification": "Local source test, six direct source/geometry/chemistry checks, notes/page build, pairing lint and source schema check."
     }
   ]
 }

@@ -418,6 +418,19 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard 2 checked, 5 unrepresented"
+    },
+    {
+      "round": "molecular-audit-440",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native bead-bound second strand through first productive Seq-Well S3 WTA copy",
+      "documents": 2,
+      "locations": "Hughes et al. Immunity 2020 Key Resources Table and STAR Methods Templated Second-Strand Synthesis/PCR Amplification, JATS lines 430–445 and 485–495; author Master Protocol June 2019 pp. 18–24, 39",
+      "findings": "The original dN-SMRT sequence gives a compatible IUPAC window with C–C opposite randomer G–G. Model separates actual parent, Klenow second strand and SMART-primed WTA daughter. Paired SMART sites arise after the latter copying step. Published bead washes before WTA are explicit. Source bundle scraper run.",
+      "deferred": [
+        "Native molecule-specific randomer registers, extension lengths and population recovery",
+        "Study kit revision and native tagmentation beyond audited scope"
+      ]
     }
   ]
 }

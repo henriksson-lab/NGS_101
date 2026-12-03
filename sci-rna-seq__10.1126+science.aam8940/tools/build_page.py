@@ -52,7 +52,7 @@ def main() -> None:
              'which print the RT/PCR primer templates and NextSeq 18/10/10/52 run. The final Science supplement has not yet been recovered, '
              'so final-version comparison remains an open source-review task. The original <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98561">GEO annotations</a> supply experiment-specific RT barcode lists; the displayed index placeholders leave individual well assignments unselected. '
              'The RT barcode and PCR-well i5/i7 pair jointly identify a cell; barcode collisions remain possible. '
-             'INFERRED — the selected gap-filled intermediate uses a canonical Nextera mosaic end; exact TDE1 intermediate structures are unassigned. '
+             'INFERRED — the selected RT-handle/s7 path uses the canonical Nextera mosaic end and a 9-base Tn5 stagger. The initial 75 °C hold is shown filling that gap and copying the transferred arm. The released commercial TDE1 assembly remains unassigned. '
              'This page models the two-level branch. The final article also tests a third level with indexed Tn5; '
              'that branch differs from the later 2019 sci-RNA-seq3 ligation workflow.'),
         AnnotationSlot.INTRO, oligos(), construction(graph), AnnotationSlot.AFTER_WORKFLOW,

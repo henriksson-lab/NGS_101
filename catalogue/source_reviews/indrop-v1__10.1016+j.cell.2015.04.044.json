@@ -154,6 +154,19 @@
       ],
       "scope": "Capped defining-supplement pass; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2/2 pass (indrop-v2 importer suite 1/1 pass, v2 page builds); page builds; pairing 0 problems; chemistry 0 established/0 conditional/13 unresolved/0 contradictory; source guard 6 exact checked, 0 failed, 1 strand exempted (wrapped PCR primer 1, rejoined by selftest), 0 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-indrop-v1-second-rt-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Klein Cell 2015 JATS Methods and author-linked publisher mmc1 Table S5 pp7 and DNA-Library Preparation lines721–737; Jaitin Science 2014 original supplement MARS-seq library oligo/process context checked without substituting predecessor sequences. Defining and predecessor bundles scraped.",
+      "findings": "The retained PE1-bearing lineage shows its C3-blocked ligated RLO, 16-base RT2 overlap plus four-primer-base extension, and the actual ss second-RT construct. The full 16-base P5 enrichment-primer footprint on copied PE1 drives the first local PCR copy.",
+      "deferred": [
+        "Full paired occupancy in later PCR, exact fragment boundaries, source-specific run lengths and finer MARS procedural inheritance."
+      ],
+      "scope": "Original inDrop v1 ordinary transcript library. Catalogue same-display-name v2 has a distinct DOI and graph; no v2 edits, public reads or accepted absence finding.",
+      "verification": "Two local source tests, five direct graph and chemistry checks, notes/page build, pairing lint and source schema check."
     }
   ]
 }

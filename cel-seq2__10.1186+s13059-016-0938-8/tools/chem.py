@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
@@ -10,9 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 import celseq as C
 import seqprimers as sp
 import illumina as il
-from chemdraw import Construct, Segment, oligo, panel, protocol_graph_panels, revcomp, strand_row
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+                      oligo, panel, protocol_graph_panels, revcomp, strand_row)
 from page import head, info, table
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -31,6 +33,8 @@ DESIGN = C.PrimerDesign(
 VENDOR_SOURCE = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm"
 RP1 = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
 RPI1_INDEX = "CGTGAT"
+LIBRARY_INDEX = feature("celseq2_i7", "sample_index", "fixed",
+                        note="RPI1 is the representative index in the illustrated library.")
 RPI1 = il.P7 + RPI1_INDEX + "GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"
 SOURCE_OLIGO_EXCEPTIONS = {
     "pcr_reverse": ("Illumina doc 1000000002694 v22 prints the RPI family with a "
@@ -47,7 +51,8 @@ def library_pcr_template() -> Construct:
                 feature=C.UMI_FEATURE),
         Segment("cell barcode", "N" * DESIGN.barcode_nt, "cbc",
                 placeholder=True, feature=C.CELL_BARCODE),
-        Segment("poly(T)/cDNA", "TTTXXXXXXXX...XXXXXXXX", placeholder=True),
+        Segment("poly(T)/cDNA", "TTTXXXXXXXX...XX", placeholder=True),
+        Segment("sequence at randomhexRT priming site", "N" * DESIGN.randomhex_nt, placeholder=True),
         Segment("randomhexRT tail reverse complement", revcomp(DESIGN.randomhex_tail)),
     ], name="CEL-Seq2 random-primed library PCR template")
 
@@ -80,8 +85,12 @@ def final_library() -> Construct:
                 feature=C.UMI_FEATURE),
         Segment("cell barcode", "N" * DESIGN.barcode_nt, "cbc",
                 placeholder=True, feature=C.CELL_BARCODE),
-        Segment("poly(T)/cDNA", "TTTXXXXXXXX...XXXXXXXX", placeholder=True),
-        Segment("RPI1 reverse complement", revcomp(RPI1), "r2"),
+        Segment("poly(T)/cDNA", "TTTXXXXXXXX...XX", placeholder=True),
+        Segment("sequence at randomhexRT priming site", "N" * DESIGN.randomhex_nt, placeholder=True),
+        Segment("RPI1 arm reverse complement", revcomp(RPI1[len(il.P7) + len(RPI1_INDEX):]), "r2"),
+        Segment("representative RPI1 index reverse complement", revcomp(RPI1_INDEX), "cbc",
+                feature=LIBRARY_INDEX),
+        Segment("P7 reverse complement", il.P7_RC, "p7"),
     ], name="CEL-Seq2 RPI1 library")
 
 
@@ -93,6 +102,62 @@ READ2_CYCLES = 36
 
 
 PROTOCOL_FILE = "Additional file 4 (MOESM4, CEL-Seq2 Protocol)"
+
+
+def native_randomhex_copy():
+    """The actual first DNA strand begins with the randomhexRT primer."""
+    computed = complement_segments(library_pcr_template().segments)
+    copy = Construct([replace(part, inferred=True) for part in computed],
+                     name="randomhexRT single-stranded library precursor")
+    if not copy.top().upper().startswith(DESIGN.randomhex_tail + "N" * DESIGN.randomhex_nt):
+        raise ValueError("the randomhexRT tail must start the first DNA copy")
+    return copy
+
+
+def single_copy_scene(construct, *, retain_rna=False):
+    sc = Scene()
+    sc.strand("tracked copy", list(construct), label=construct.name)
+    if retain_rna:
+        sc.strand("input RNAs", [Segment("fragmented aRNA and residual species",
+                                          "[RNA template and other fragments]",
+                                          placeholder=True)], label="retained RNA class")
+    return sc
+
+
+def establish_amplicon(graph, native, rp1, rpi1, polymerase):
+    """Trace a productive lineage within the PCR, preserving both primer orders."""
+    first = PrimerExtension(native.chemical_state, rp1.chemical_state, 16,
+                            statement="RP1 primes the native randomhexRT strand at copied RA5.")
+    rp1_copy = first.product("first RP1-derived copy")
+    second = PrimerExtension(rp1_copy, rpi1.chemical_state, 21,
+                             statement="RPI1 can now pair to the copied randomhexRT tail.")
+    rpi_copy = second.product("RPI1 copy with both priming regions")
+    third = PrimerExtension(rpi_copy, rp1.chemical_state, len(RP1),
+                            statement="RP1 produces the representative opposite strand.")
+    completed_top = third.product("completed top strand")
+    if not PrimerExtension.matches_reference(completed_top, FINAL_LIBRARY):
+        raise ValueError("staged PCR product disagrees with the declared CEL-Seq2 library")
+    stages = (
+        ("rp1_first", first, rp1, rp1_copy, single_copy_scene(rp1_copy),
+         "RP1 copies the native randomhexRT strand"),
+        ("rpi_copy", second, rpi1, rpi_copy, single_copy_scene(rpi_copy),
+         "RPI1 copies the new RP1-derived strand"),
+        ("rp1_complete", third, rp1, completed_top, Scene.duplex(list(FINAL_LIBRARY)),
+         "RP1 completes the representative duplex"),
+    )
+    for key, geometry, primer, product, state, label in stages:
+        copied = graph.product(key + "_product", product.name, MaterialKind.MOLECULAR,
+                               state=state, chemical_state=product, inferred=True)
+        graph.react(key, "INFERRED within PCR — " + label, StepKind.EXTENSION,
+                    ((native, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                     (polymerase, InputRole.CATALYST)), (copied,), geometry=geometry)
+        native = copied
+    pcr = PCRGeometry.exact(
+        FINAL_LIBRARY, PCRPrimer(rp1.chemical_state.name, RP1, anneal_nt=len(RP1)),
+        PCRPrimer(rpi1.chemical_state.name, RPI1, anneal_nt=21),
+        statement="Both primers face inward on a duplex derived from the native "
+                  "single strand. RPI1 is the illustrative member of the index family.")
+    return native, pcr, tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -236,9 +301,11 @@ def protocol_graph() -> ProtocolGraph:
     library_rt = graph.input("library_reverse_transcriptase",
                              "SuperScript II (25 °C 10 min, then 42 °C 1 h)",
                              MaterialKind.CATALYST)
+    native_copy = native_randomhex_copy()
     pcr_template = graph.product(
         "pcr_template", "random-primed library-PCR template",
-        MaterialKind.MOLECULAR, state=library_pcr_template())
+        MaterialKind.MOLECULAR, state=tuple(single_copy_scene(native_copy, retain_rna=True).rows()),
+        chemical_state=native_copy, inferred=True)
     graph.react("library_reverse_transcription",
                 "Reverse-transcribe fragmented aRNA with randomhexRT",
                 StepKind.REVERSE_TRANSCRIPTION,
@@ -248,22 +315,31 @@ def protocol_graph() -> ProtocolGraph:
     note("randomhex_rt", "library_reverse_transcriptase",
          "library_reverse_transcription")
     forward = graph.input("pcr_forward", "Illumina RP1 library-PCR primer",
-                          MaterialKind.OLIGO, state=RP1, source=VENDOR_SOURCE)
+                          MaterialKind.OLIGO, state=RP1, source=VENDOR_SOURCE,
+                          chemical_state=Construct([Segment("RP1", RP1)], name="Illumina RP1"))
     reverse = graph.input("pcr_reverse", "Illumina indexed RPI1 library-PCR primer",
-                          MaterialKind.OLIGO, state=RPI1, source=VENDOR_SOURCE)
+                          MaterialKind.OLIGO, state=RPI1, source=VENDOR_SOURCE,
+                          chemical_state=Construct([
+                              Segment("P7", il.P7),
+                              Segment("RPI1 index", RPI1_INDEX, feature=LIBRARY_INDEX),
+                              Segment("RPI1 priming arm", RPI1[len(il.P7) + len(RPI1_INDEX):]),
+                          ], name="Illumina RPI1"))
     polymerase = graph.input(
         "pcr_polymerase",
         "Phusion High-Fidelity PCR Master Mix with HF buffer (11 cycles; up to 15)",
         MaterialKind.CATALYST)
+    duplex, geometry, staged_ids = establish_amplicon(
+        graph, pcr_template, forward, reverse, polymerase)
+    note(*staged_ids)
     amplified = graph.product("amplified_library", "amplified CEL-Seq2 library",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Amplify and index the sequencing library",
                 StepKind.PCR,
-                ((pcr_template, InputRole.TEMPLATE),
+                ((duplex, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=library_pcr_geometry(pcr_template.state))
+                geometry=geometry)
     note("pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
          "amplified_library")
 
@@ -297,7 +373,7 @@ def protocol_graph() -> ProtocolGraph:
          "pcr_cleanup_2_supernatant", "library")
     graph.sequence(library, SequencingPlan(
         limitation=("The published read roles are retained below, but the defining "
-                    "sources do not disclose exact sequencing-primer sites.")))
+                    "sources have not yet been used to assign the exact sequencing-primer sites.")))
     graph.annotate(SourceDiscrepancy(
         "rt_primer", "Size of the CEL-Seq2 barcode set",
         (SourceClaim(f"{PROTOCOL_FILE}, Primers paragraph (docx text line 48)",
@@ -358,7 +434,8 @@ def render_page() -> str:
               "RPI1 is a representative member, not an identified index used in the "
               "2016 experiments. This schematic follows the manual well workflow; "
               "the paper also supplies a distinct Fluidigm C1 protocol in Additional file 6. "
-              "The transcript insert and cell UMI/barcode remain variable; "
+              "The inferred PCR panels trace productive copying from the randomhexRT single strand. "
+              "The transcript insert and cell UMI/barcode remain variable. "
               "sequencing-primer placement is not yet declared.</div>")
     pcr_oligos = ("<h2>Library PCR primers</h2><seq>" +
                   oligo("Illumina RP1", [Segment("RP1", RP1)]) +

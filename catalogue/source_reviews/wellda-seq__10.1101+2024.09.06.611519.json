@@ -141,6 +141,21 @@
       "locations": "NCBI esummary PMC11418942; Crossref and bioRxiv API records for 10.1101/2024.09.06.611519; Europe PMC search; local preprint PDF header",
       "findings": "PMC11418942 is the PMC mirror of the same bioRxiv v1 preprint; no published version exists as of 2026-10-17, so the preprint stays the active authority and the exclusion rests on identity, not supersession.",
       "deferred": []
+    },
+    {
+      "round": "2026-12-03-molecular-transition-fallback",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "bioRxiv version 1 full text, Methods Step 2 (4)–(7) (index mixtures, 72.1 °C hold, shared PCR and collection) and Step 3 (pooled aliquots and modality enrichments); original media-1 supplement rendered Extended Data Fig. 1a–b on p. 2 and Supplementary Tables 5–6 primer families.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and checked the four relevant templates in Methods and the rendered figure. Existing self-tests verify each printed family by its terminal sequence and barcode width.",
+      "findings": "The four-primer on-chip reaction now uses its actual mixed gap-filled ATAC and DNA precursor state. Both supported pairs of binding windows are computed exactly and independently displayed on this one PCR. The resulting mixed pool carries both supported class structures into both off-chip aliquots. No separation or class-specific fate is assigned to cross- or same-end products.",
+      "deferred": [
+        "Cross-modality and same-adapter end classes and their amplification/recovery",
+        "Original TDE1 loaded adapter composition and complete sequencing acquisition"
+      ],
+      "scope": "Bounded repair of the on-chip PCR precursor and supported pair geometry. Preprint authority, published figure discrepancies and missing-information dispositions are unchanged.",
+      "verification": "Twelve focused checks, page build, pairing lint, source guard and source-review schema checked."
     }
   ]
 }

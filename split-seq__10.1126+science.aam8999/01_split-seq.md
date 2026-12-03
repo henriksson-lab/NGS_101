@@ -378,3 +378,17 @@ page. The published microSPLiT text was obtained instead from NCBI efetch (XML),
 The SPLiT-seq preprint PDF was fetched by hand. `scrape_primers.py` found the microSPLiT
 Table S3 first; its `--find` did not locate oligos containing a run of `N` (the round-3
 UMI), which were confirmed by grep instead.
+
+
+## Original SPLiT-seq preamplification
+
+The 2018 Table S12 explicitly labels BC_0062 and BC_0108 as
+paired PCR primers to use after template switching with BC_0127.
+🟡 A representative template-switched cDNA strand carries the
+copied BC_0127 DNA body after an unresolved junction. BC_0108
+pairs to that end. Its first copy presents the complementary
+round-3 handle for BC_0062. The model traces the copies made in
+one preamplification tube until a representative duplex can
+support inward amplification. The exact timing of template
+switching relative to capture, non-templated bases, primer
+conditions and terminal tagmentation/library geometry remain open.

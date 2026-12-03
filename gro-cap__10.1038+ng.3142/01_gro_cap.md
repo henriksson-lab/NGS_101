@@ -88,3 +88,10 @@ bead identity; the graph order (RA3 → second capture → Terminator → Antarc
 phosphatase → split/TAP → RA5 → third capture → Core2008 RT/PCR/PAGE) was
 confirmed unchanged. The no-TAP control branch remains undrawn, and the
 historical primer/index assignment remains an open model question.
+
+## Regional cDNA and primer footprint
+
+The productive first-strand view follows the RA5-derived complement through
+RNA digestion and into PCR. The adjacent Kruesi GRO-seq RP1 sequence pairs
+with that kit-reference interval. This is a compatibility drawing, with the
+actual historical GRO-cap primer pair and index assignment still open.

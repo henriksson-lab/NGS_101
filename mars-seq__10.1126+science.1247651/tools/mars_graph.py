@@ -43,9 +43,24 @@ def ivt_state(stage="intact",dnase=False):
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
+def pool_ligation_geometry():
+    """Represent the ligation-competent class shown in 2014 Supplementary Fig. S2."""
+    scene = adapter_state()
+    scene.strand("ligatable aRNA", rna_parts(), mod3="OH",
+                 label="INFERRED — tag-retaining aRNA with a ligatable 3′ end")
+    scene.ligation_end("adapter", adapter_parts()[0].name, kind="single-strand",
+                       polarity="5-prime", text="adapter 5′ phosphate")
+    scene.ligation_end("ligatable aRNA", rna_parts()[-1].name, kind="single-strand",
+                       polarity="3-prime", owner="substrate", text="RNA 3′ hydroxyl")
+    return AdapterLigationGeometry.known(
+        "single-strand", scene,
+        statement="For the joined class in Fig. S2, T4 RNA ligase seals the RNA 3′ hydroxyl "
+                  "to the Table S8 adapter's 5′ phosphate. Other fragment termini remain unassigned.")
+
+
 def ligated_state():
  sc=Scene();sc.strand("tagged RNA",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
- sc.junction("tagged RNA","antisense RNA insert; physical U",adapter_parts()[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
+ sc.junction("tagged RNA","antisense RNA insert; physical U",adapter_parts()[0].name,"RNA 3′–adapter 5′ phosphodiester")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
 def rt2_parts(): return [*rt2_head(),*rc_parts(rna_parts())]
@@ -78,7 +93,7 @@ NOTES="01_mars-seq.html"
 SOURCE="https://doi.org/10.1126/science.1247651"
 RT2="TCTAGCCTTCTCGCAGCACATC"
 READ_LIMIT="Original2014SupplementMethods:HiSeq2500 paired-end; cycle numbers/index acquisition unassigned. Canonical TruSeq sites provide only computed endpoint compatibility; loaded sequencing oligos remain unverified."
-CAVEAT="INFERRED—Original SupplementTableS7 prints RT2 TCTAGCCTTCTCGCAGCACATC, whereas Methods calls it complementary to adapterAGATCGGAAGAGCGTCGTGTAG. Its reversal CTACACGACGCTCTTCCGATCT equals the computed adapter reverse complement; possible3′→5′listing is unresolved. The printed oligo is retained without choosing its landing; the expected Read1-side PCR daughter remains inferred. Later2019RT2 does not settle the2014order. Original2014fullMethods coauthor upload is independently distinguished from the two-page table extract. ExoI follows24wellintermediatepooling, then1.2×SPRI/192cellbatches; no2019reagent/order inheritance."
+CAVEAT="The ligation panel shows the representative acceptor class in Supplementary Fig. S2. INFERRED—Original SupplementTableS7 prints RT2 TCTAGCCTTCTCGCAGCACATC, whereas Methods calls it complementary to adapterAGATCGGAAGAGCGTCGTGTAG. Its reversal CTACACGACGCTCTTCCGATCT equals the computed adapter reverse complement; possible3′→5′listing is unresolved. The printed oligo is retained without choosing its landing; the expected Read1-side PCR daughter remains inferred. Later2019RT2 does not settle the2014order. Original2014fullMethods coauthor upload is independently distinguished from the two-page table extract. ExoI follows24wellintermediatepooling, then1.2×SPRI/192cellbatches; no2019reagent/order inheritance."
 # Original2014TableS7 splits each printed PCR primer across sequence/role-label lines.
 SOURCE_OLIGO_EXCEPTIONS={"pcr_forward":"Jaitin2014TableS7: role label interrupts two printed sequence lines; assembled directly from the original table.","pcr_reverse":"Jaitin2014TableS7: role label interrupts two printed sequence lines; assembled directly from original table."}
 
@@ -152,7 +167,7 @@ def protocol_graph():
  arna=clean("fragment_cleanup","2×SPRI fragmented RNA recovery",arna)
  adapter=inp("pool_adapter","source5′phosphorylated/3′C3blocked DNA adapter",MaterialKind.ADAPTER,adapter_state())
  ligase=inp("rna_ligase","T4RNA ligase1+DMSO/ATP/PEG;22°C2h after70°C3min annealing")
- geom=AdapterLigationGeometry("unavailable","unavailable",(adapter_state(),),"Source-positive DNA donor5′phosphate/3′C3block; complete facing fragmented-RNA end geometry remains unassigned, without inferring a ligation-ready3′OH population.")
+ geom=pool_ligation_geometry()
  arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
  rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)

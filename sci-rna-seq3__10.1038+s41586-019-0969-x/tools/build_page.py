@@ -21,14 +21,14 @@ def oligos()->str:
     return "<h2>Key oligos</h2>\n<seq>\n"+"\n".join(rows)+"\n</seq>"
 
 
-def construction()->str:
+def construction(graph)->str:
     return (S.HAIRPIN_TOPOLOGY.folded_panel(
         "The published adaptor folded base by base. Its ten-base ligation barcode and "
         "reverse complement form the stem; dU plus the Read 1 handle form the loop. "
         "The six-base 5′ overhang remains outside the stem and splints ligation to the "
         "RT-primer end.")
         + '<h2>Library construction</h2>\n'
-        + protocol_graph_panels(S.protocol_graph(),cls="long"))
+        + protocol_graph_panels(graph,cls="long"))
 
 
 def sequencing()->str:
@@ -43,7 +43,8 @@ def sequencing()->str:
 
 
 def main()->None:
-    page="\n".join([head("sci-RNA-seq3 library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>sci-RNA-seq3 &mdash; three-level combinatorial indexing of nuclei</h1>',info('Defining source: <a href="https://doi.org/10.1038/s41586-019-0969-x">Cao et al., <i>Nature</i> (2019)</a>. The paper\'s Supplementary Table S11 and the <a href="https://github.com/JunyueC/sci-RNA-seq3_pipeline">author primer plate workbook</a> list the RT, ligation and PCR oligos; the author repository also maps RT barcodes to embryos.'),render_annotations(S.protocol_graph(),AnnotationSlot.INTRO),oligos(),construction(),sequencing(),'</div>'])
+    graph = S.protocol_graph()
+    page="\n".join([head("sci-RNA-seq3 library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>sci-RNA-seq3 &mdash; three-level combinatorial indexing of nuclei</h1>',info('Defining source: <a href="https://doi.org/10.1038/s41586-019-0969-x">Cao et al., <i>Nature</i> (2019)</a>. The paper\'s Supplementary Table S11 and the <a href="https://github.com/JunyueC/sci-RNA-seq3_pipeline">author primer plate workbook</a> list the RT, ligation and PCR oligos; the author repository also maps RT barcodes to embryos. INFERRED — the selected N7 end uses canonical Tn5 transfer geometry. Exact distal TDE1 assembly and second-strand extent near the hairpin remain unassigned.'),render_annotations(graph,AnnotationSlot.INTRO),oligos(),construction(graph),render_annotations(graph,AnnotationSlot.AFTER_WORKFLOW),sequencing(),'</div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

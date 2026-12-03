@@ -331,3 +331,15 @@ Inspected: Original 003236 Supplementary PDF text43–81.
 No correction identified in inspected scope: pooling, column cleanup, Exonuclease I and biotin SINGV6/P5NEXTPT5 source oligos, 300–800bp selection and17/8/34 read mask agree with the current source-specific view.
 
 Deferred: Full preprint methods; uninspected primer-family rows and variant-specific index assignment; full molecular intermediates. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## Original SCRB-seq library PCR precursor, 2026-12-03
+
+Soumillon’s Supplementary Fig. S1 shows the staggered tagmentation product
+and the filled template in its separate library-amplification panel. The
+cited Nextera XT protocol uses an opening 72 °C hold. The representative
+capture-side fragment now proceeds through that gap fill before its two PCR
+landing sites are computed. P5NEXTPT5 pairs to the preserved 33-base Read 1
+handle; N7xx pairs to the copied 15-base s7 site. The original methods
+specify the custom phosphorothioate-modified i5 replacement. The historical
+kit revision and study-specific N7xx member remain unresolved.
