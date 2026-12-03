@@ -69,6 +69,36 @@
         "locations": "Series header (title, summary, overall_design, pubmed_id, contributors); sample blocks GSM1321380-85 lines 853-1116 (extract protocols 868-869, 912-913, 956-957, 1001-1002, 1045-1046, 1088-1089; instrument, data_processing); SRA SRP036188 experiment 642770 LIBRARY_CONSTRUCTION_PROTOCOL identical",
         "finding": "Denaturing degradation to 20-40-nt fragments; ligation to RNA oligos with kinase-dead mutant tRNA ligase; RT; Ion Torrent PGM/Proton; 4-nt barcode and 3' adaptor trimmed (Cutadapt v1.2). No adapter, primer, ligase or hydrolysis-condition values."
       }
+    },
+    {
+      "id": "neb_e7330_v9",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "Printed cover v9.0_07/25, §1 and p. 20 E7330 table, 3′ SR Adapter row",
+        "finding": "Named kit and exact 3′ adapter bases and end modifications in the later manufacturer original. Historical adoption inferred for the E7330S route only."
+      },
+      "pass_2": null,
+      "discovered_from": "later_same_group"
+    },
+    {
+      "id": "liebers_2015_adapter",
+      "role": "linked_material",
+      "locator": "https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "Title page and printed p. 73 §6.24, NEBNext 3′ SR Adaptor row",
+        "finding": "Period primary source corroborates the 20-base NEB adapter body. Exact catalogue number and end modifications are not assigned by this row."
+      },
+      "pass_2": null,
+      "discovered_from": "neb_e7330_v9"
     }
   ],
   "linked_information": {
@@ -87,7 +117,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Defining Marchand2016 Methods and stated supplementary run scope have been read. Historical Birkedal2015 predecessor reviews are retained separately. Matching vendor chemistry and independent linked-source/absence-review obligations remain unresolved; no missing-information claim is accepted.",
+  "conclusion": "The original Marchand Illumina workflow shows the named E7330S 3′ adapter as inferred from later vendor chemistry and period sequence corroboration. The exact historical manual, alternative Illumina route, and independent absence review remain open.",
   "source_recovery_followup": {
     "reviewer": "audit_rna_contacts_closeout",
     "date": "2026-10-16",
@@ -178,6 +208,20 @@
       ],
       "scope": "Source-specific graph/ownership migration; bounded original-reading scope only, no full reaction validation or accepted missing-information claim. Historical independent passes retained.",
       "verification": "Native suite passes (2 explicit original-source run checks), page builds, source guard0 checked0 failed, pairing0; chemistry0 established/0 conditional/11 unresolved/0 contradictory. Source-review schema and note build checked."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Marchand 2016 PMC5027498 JATS lines 62–82 and 100–104, NEB v9.0_07/25 cover, §1 and p. 20, Liebers dissertation title page and §6.24 p. 73. The defining bundle scraper was run.",
+      "findings": "The named E7330S branch now shows the inferred 3′ adapter and local ligated RNA product. Same-named period adapter corroborates the body. Published run classes remain separate.",
+      "deferred": [
+        "Identified historical E7330S manual revision and any sample-specific assignment of the stated Illumina alternative",
+        "Historical 5′ adapter and RT/PCR oligo members and landing geometry"
+      ],
+      "scope": "Positive sequence repair only. No absence claim or analysis of public reads.",
+      "verification": "Protocol build and both focused checks passed. Direct visible-sequence gate and pairing lint passed."
     }
   ]
 }

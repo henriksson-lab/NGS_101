@@ -13,6 +13,7 @@ from page import head, info
 PAGE_FILE='qurie.html'
 SOURCE='https://doi.org/10.1016/j.crmeth.2021.100070; published STAR Methods and Supplementary Table S3'
 PE2_N6_AS_WRITTEN=il.PE_READ2_ARM+'NNNNN'
+PE2_N6_ARM = Segment('PE2-N6 arm', il.PE_READ2_ARM)
 PE2=il.P5+il.PE_READ2_PRIMER[1:23]
 PE1_TAIL=il.TRUSEQ_READ1[3:19]
 CUSTOM_READ1=il.PE_READ2_ARM[2:]
@@ -28,9 +29,18 @@ def pe1():
         Segment('PE1 annealing arm',PE1_TAIL)],name='Source PE1 index-primer pattern')
 
 def random_primer():
-    return Construct([Segment('PE2-N6 arm',il.PE_READ2_ARM),
+    return Construct([PE2_N6_ARM,
         Segment('five Ns printed in Table S3','N'*5,placeholder=True,inferred=True,note='Actual manufactured tract unresolved: five printed Ns versus randomhexamer/name and38bp column.')],
         name='PE2-N6 as printed; source name/length discrepancy unresolved')
+
+def rna_rt_product():
+    return Construct([
+        PE2_N6_ARM,
+        Segment('random priming tract, length unresolved', '[random tract]',
+                placeholder=True, inferred=True),
+        Segment('copied IVT RNA', '[cDNA insert]', placeholder=True),
+    ], name='RNA-branch cDNA with source-defined PE2-N6 arm')
+
 
 def _one(g,key,label,kind,template,reagent,role,extra=()):
     reagent_kind={R.CATALYST:K.CATALYST,R.CONDITION:K.CONDITION,R.STRUCTURAL:K.OLIGO}[role]
@@ -157,8 +167,9 @@ def protocol_graph():
     prime_nt=g.input('primescript_nt','Actual separate dNTP supply; source1uL10nM each perRT, printed wording retained',K.MOLECULAR)
     prime_buffer=g.input('primescript_buffer','Actual separate5xPrimeScriptbuffer stock,4uL perRT',K.CONDITION)
     prime_rnase=g.input('primescript_rnaseout','Actual separate RNaseOUTstock,1uL perRT',K.CATALYST)
-    rna_cdna=g.product('rna_cdna','Random-primed cDNA from amplified RNA',K.MOLECULAR)
-    g.react('rna_rt','INFERRED effective random tract — RNA-branch RT',S.REVERSE_TRANSCRIPTION,
+    rna_cdna=g.product('rna_cdna','Random-primed cDNA from amplified RNA',K.MOLECULAR,
+                       state=rna_rt_product())
+    g.react('rna_rt','INFERRED random-tract length — RNA-branch RT retains the PE2-N6 arm',S.REVERSE_TRANSCRIPTION,
         ((rna_fragment_clean,R.TEMPLATE),(random,R.STRUCTURAL),(prime,R.CATALYST),(prime_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(rna_cdna,))
     rna_rt_clean=_cleanup(g,'rna_rt_cleanup',rna_cdna,'1.2× AMPure XP')
     rna_contribution=_branch_finish(g,'rna',rna_rt_clean,p1,p2)

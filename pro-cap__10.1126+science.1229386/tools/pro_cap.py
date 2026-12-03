@@ -1,6 +1,6 @@
 """Original2013 PRO-cap source-owned graph; later chemistry is comparator only."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
 from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
@@ -12,13 +12,18 @@ NOTES = '01_pro_cap.html'
 SOURCE = '<a href="https://doi.org/10.1126/science.1229386">Kwak et al., Science (2013)</a>; original author-hosted SOM contains both PRO-seq and PRO-cap.'
 SUMMARY = 'Run-on with four biotin-NTPs marks nascent RNA. Three affinity enrichments and adapter-first AP/TAP processing preserve the capped 5-prime coordinate.'
 CAVEAT = ('The original 2013 branch omits fragmentation and PNK; Antarctic phosphatase precedes TAP. The later 2016 protocol adds an exonuclease branch and is not substituted here. '
-          'Exact historical standard Illumina oligos, selected index configuration and loaded run primers are unassigned in this model; no default eight-base index is introduced. '
+          'The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1032759">GSM1032759</a> Description identifies Small RNA Preparation v1.5. '
+           'Its shared Extraction protocol lists base hydrolysis and its Data processing field lists reverse complementation. '
+           'The PRO-cap-specific supplement omits fragmentation and maps reads without reverse complementation. The workflow follows the PRO-cap-specific instructions. '
+           'The <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm">'
+           'Illumina sequence table</a> supplies the 5-prime adapter shared by v1.5 and TruSeq Small RNA. '
+           'The 3-prime reagent, full RT/PCR oligos, index configuration and loaded run primers remain unassigned. '
           'INFERRED — possible uncapped, biotin-labelled 5-prime-OH RNA is a logical outcome class, not a physically separated fraction. Its later fate is unresolved; streptavidin selects biotin rather than cap status.')
 FINAL_LIBRARY = Construct((role('original Illumina library end; architecture unassigned'),
                            role('nascent-RNA-derived cDNA; unknown length'),
                            role('opposite library end and indexing configuration unassigned')),
                           name='original 2013 PRO-cap role-level endpoint')
-FINAL_CAPTION = 'Original 2013 library roles only. Exact standard adapter/primer identities and index width are unassigned; later comparator oligos are not asserted as historical reagents.'
+FINAL_CAPTION = 'Original 2013 library roles only. The complete historical adapter/primer architecture and index width are unassigned; later comparator oligos are not asserted as historical reagents.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'Original SOM uses the 5-prime ends of non-reverse-complemented PRO-cap reads to locate initiation sites. GenomeAnalyzer 2/HiSeq 2000 are named; acquired cycles and loaded primers are unassigned.'
 SEQUENCING_UNAVAILABLE = 'A complete original 2013 loaded sequencing-primer set and corresponding library geometry have not been declared in this model.'
@@ -31,17 +36,52 @@ RTP_2016 = 'G' + revcomp(il.TRUSEQ_SMALL_RNA_RA3)
 RP1_2016 = il.P5 + il.TRUSEQ_SMALL_RNA_RA5[:21]
 RPI_2016 = il.P7 + 'N'*6 + 'GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
 
-def _ligate_adapter(graph, end, template, state, adapter_label, ligase_label):
-    adapter = graph.input(end + '_adapter', adapter_label, MaterialKind.ADAPTER)
+# Original SOM names the standard Illumina 5′ adapter. GEO GSM1032759
+# identifies Small RNA Preparation v1.5, which shares this sequence with TruSeq.
+ADAPTER_5_SOURCE = (
+    '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1032759">GSM1032759</a>, '
+    'Description; Illumina <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm">'
+    'Small RNA v1 and v1.5 oligonucleotide sequences</a>.'
+)
+ADAPTER_5 = Segment('standard Illumina 5′ RNA adapter', il.TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), 'r1')
+NAS_CAPPED = role('nascent RNA after decapping')
+ADAPTER_3_REGION = role('3′ RNA adapter; selected reagent unassigned')
+
+
+def _cap_ligation_product():
+    scene = Scene()
+    scene.strand('ligated RNA', (ADAPTER_5, NAS_CAPPED, ADAPTER_3_REGION),
+                 label='5′-adapter-ligated RNA')
+    scene.junction('ligated RNA', ADAPTER_5.name, NAS_CAPPED.name,
+                   'sealed 5′ adapter junction')
+    return scene
+
+
+def _cap_ligation_geometry():
+    scene = Scene()
+    scene.strand('adapter', (ADAPTER_5,), mod3='OH')
+    scene.strand('substrate', (NAS_CAPPED, ADAPTER_3_REGION), mod5='P')
+    scene.ligation_end('adapter', ADAPTER_5.name, kind='single-strand',
+                       polarity='3-prime', text='adapter 3′ hydroxyl')
+    scene.ligation_end('substrate', NAS_CAPPED.name, kind='single-strand',
+                       polarity='5-prime', owner='substrate',
+                       text='decapped RNA 5′ monophosphate')
+    return AdapterLigationGeometry.known(
+        'single-strand', scene,
+        statement='The standard Illumina 5′ adapter 3′ hydroxyl joins the monophosphate at the decapped RNA 5′ end.')
+
+
+def _ligate_adapter(graph, end, template, state, adapter_label, ligase_label, geometry,
+                    *, adapter_state=None, source=None):
+    adapter = graph.input(end + '_adapter', adapter_label, MaterialKind.ADAPTER,
+                          state=adapter_state, source=source)
     ligase = graph.input(end + '_ligase', ligase_label, MaterialKind.CATALYST)
     product = graph.product(end + '_product', end + '-adapter-ligated nascent RNA',
                             MaterialKind.MOLECULAR, state=state)
-    graph.react(end + '_ligation', 'Ligate the ' + end + ' RNA adapter',
+    graph.react(end + '_ligation', 'Ligate the ' + ('5′' if end == 'five_prime' else '3′') + ' RNA adapter',
                 StepKind.LIGATION,
                 ((template, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (product,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    'Historical standard Illumina adapter selection and ligating-end geometry are unassigned in this model; later source comparators do not establish the original selected reagent.'))
+                 (ligase, InputRole.CATALYST)), (product,), geometry=geometry)
     return product
 
 
@@ -72,7 +112,9 @@ def protocol_graph():
                                        (role('capped or uncapped nascent 5-prime end'), role('nascent RNA body'),
                                         role('3-prime RNA adapter'))),
                               'standard Illumina 3-prime RNA adapter (SOM; sequence/modifications unassigned)',
-                              'T4 RNA ligase I (NEB), 6 h 20C in the SOM first-ligation passage; PRO-cap changes only the adapter')
+                              'T4 RNA ligase I (NEB), 6 h 20C in the SOM first-ligation passage; PRO-cap changes only the adapter',
+                              AdapterLigationGeometry.unavailable(
+                                  'The selected 3′ adapter and its terminal chemistry in the modified PRO-cap ligation remain unassigned.'))
     enriched3 = graph.product('enriched_three_prime_ligated_rna', 'biotin-enriched 3-prime-adapter-ligated RNA', MaterialKind.MOLECULAR, state=ligated3.state)
     rejected3 = graph.product('rejected_three_prime_ligated_rna', 'unlabelled RNA removed after 3-prime ligation', MaterialKind.WASTE)
     graph.react('enrich_three_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 3-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated3, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched3, rejected3))
@@ -88,12 +130,11 @@ def protocol_graph():
         ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected, uncapped))
     graph.mark_terminal(Terminal(uncapped.id, Disposition.UNRESOLVED,
         'Possible chemical outcome, not a physical fractionation. Biotin affinity alone does not remove all uncapped 5-prime-OH RNA; downstream recovery/amplification fate unassigned.'))
-    ligated5 = _ligate_adapter(graph, 'five_prime', cap_selected,
-                              molecule('PRO-cap RNA with both adapters',
-                                       (role('5-prime RNA adapter'), role('nascent RNA body'),
-                                        role('3-prime RNA adapter'))),
-                              'standard Illumina 5-prime RNA adapters (SOM; sequence unassigned)',
-                              '5-prime ligation enzyme; not named in the original SOM')
+    ligated5 = _ligate_adapter(graph, 'five_prime', cap_selected, _cap_ligation_product(),
+                              'standard Illumina 5′ RNA adapter',
+                              '5-prime ligation enzyme; not named in the original SOM',
+                              _cap_ligation_geometry(), adapter_state=ADAPTER_5,
+                              source=ADAPTER_5_SOURCE)
     enriched5 = graph.product('enriched_five_prime_ligated_rna', 'biotin-enriched RNA with both adapters', MaterialKind.MOLECULAR, state=ligated5.state)
     rejected5 = graph.product('rejected_five_prime_ligated_rna', 'unlabelled RNA removed after 5-prime ligation', MaterialKind.WASTE)
     graph.react('enrich_five_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 5-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated5, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched5, rejected5))

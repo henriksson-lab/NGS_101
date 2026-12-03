@@ -7,7 +7,7 @@ Dominissini_Nature_2012.pdf.txt): Methods "RNA preparation" and "m6A-seq"
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row
+from chemdraw import Construct, Row, Scene, Segment
 import seqprimers as sp
 from terminal_rna import immunoprecipitation_rows
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -18,9 +18,9 @@ TITLE="m6A-seq / MeRIP-seq — antibody enrichment of methylated RNA"
 NOTES="01_m6a-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nature11112">Dominissini et al., <i>Nature</i> (2012)</a>.'
 SUMMARY="Poly(A)-selected RNA is chemically fragmented to about 100 nt, immunoprecipitated with an anti-m6A antibody, competitively eluted with free N6-methyladenosine, and converted with an Illumina mRNA sequencing kit into a library alongside the matched input fragments."
-CAVEAT=("The Methods name only an “mRNA sequencing kit (Illumina)”, with no catalogue number, adapter, "
-        "reverse-transcription or PCR oligos. Library construction is therefore a warned kit boundary and the "
-        "final library ends are role tokens, not a reconstructed adapter shell or sample-index design.")
+CAVEAT=("The GenElute selection view shows a short A/T pairing window. Total tract "
+        "lengths remain open. The Illumina mRNA sequencing kit member, complete adapters "
+        "and primer orders are unassigned.")
 # Kit geometry is not reconstructed from the historical Illumina kit original;
 # do not assign canonical TruSeq arms or sample-index reads to this library.
 FINAL_LIBRARY=Construct([role("Illumina mRNA-seq kit adapter end"),
@@ -44,14 +44,36 @@ def sections(): return [
 ]
 
 
+def gen_elute_pairing():
+ scene = Scene()
+ tail = Segment("window into RNA poly(A)", "AAAAAA")
+ oligo = Segment("window into bead oligo(dT)", "TTTTTT")
+ scene.strand("rna", [role("transcript body"), tail], label="Polyadenylated RNA")
+ scene.anneal("bead", [oligo], to="rna", pair=(oligo.name, tail.name),
+              label="GenElute polystyrene bead–bound oligo(dT)")
+ scene.note("rna", "The A/T window shows the binding interaction; neither full tract length is assigned.")
+ return scene
+
+
 def protocol_graph():
  graph=ProtocolGraph(TITLE,authority=SOURCE)
  rna=graph.input("rna","DNase-treated total RNA (PerfectPure kits, 5 Prime)",MaterialKind.BIOLOGICAL,state=molecule("cellular RNA",(role("polyadenylated transcripts"),role("other RNA"))),primary=True)
- poly_dt=graph.input("poly_dt","GenElute mRNA miniprep kit, one round (Sigma-Aldrich)",MaterialKind.SELECTION)
- selected=graph.product("poly_a_rna","poly(A)-selected RNA",MaterialKind.MOLECULAR,state=molecule("poly(A)+ RNA",(role("polyadenylated transcripts"),)))
- depleted=graph.product("non_poly_a","non-polyadenylated RNA",MaterialKind.WASTE)
- graph.react("select_polya","Select polyadenylated RNA",StepKind.SELECTION,((rna,InputRole.TEMPLATE),(poly_dt,InputRole.SELECTION)),(selected,depleted))
- graph.discard(depleted,"is removed by poly(A) selection")
+ poly_dt=graph.input("poly_dt","GenElute oligo(dT) polystyrene beads (Sigma-Aldrich)",
+                     MaterialKind.SELECTION)
+ selected_bound=graph.product("bound_polya","GenElute bead-bound polyadenylated RNA",
+                              MaterialKind.MOLECULAR,state=gen_elute_pairing())
+ depleted=graph.product("non_poly_a","Unretained RNA and wash fractions",MaterialKind.WASTE)
+ graph.react("select_polya","Bind poly(A) RNA to bead oligo(dT) and wash",StepKind.SELECTION,
+             ((rna,InputRole.TEMPLATE),(poly_dt,InputRole.SELECTION)),(selected_bound,depleted))
+ graph.discard(depleted,"Removed in the GenElute supernatant and filter washes")
+ elution=graph.input("poly_a_elution_buffer","GenElute elution solution",MaterialKind.CONDITION)
+ selected=graph.product("poly_a_rna","Released polyadenylated RNA",
+                        MaterialKind.MOLECULAR,state=molecule("poly(A)+ RNA",(role("polyadenylated transcripts"),)))
+ spent_beads=graph.product("poly_a_spent_beads","GenElute beads retained by the spin filter",
+                          MaterialKind.WASTE)
+ graph.react("elute_polya","Elute selected RNA from the GenElute beads",StepKind.EXTRACTION,
+             ((selected_bound,InputRole.TEMPLATE),(elution,InputRole.CONDITION)),(selected,spent_beads))
+ graph.discard(spent_beads,"Retained on the spin filter after elution")
  fragmentation=graph.input("fragmentation_condition","10 mM ZnCl2, 10 mM Tris-HCl pH 7, 94 °C 5 min; EDTA stop and ethanol precipitation",MaterialKind.CONDITION)
  fragments=graph.product("fragments","approximately 100-nt poly(A)-RNA fragments",MaterialKind.MOLECULAR,state=molecule("RNA fragments",(role("~100-nt RNA fragment, with or without m6A"),)))
  graph.react("fragment","Chemically fragment poly(A)-selected RNA",StepKind.FRAGMENTATION,((selected,InputRole.TEMPLATE),(fragmentation,InputRole.CONDITION)),(fragments,))
@@ -66,7 +88,7 @@ def protocol_graph():
  free_m6a=graph.input("free_m6a","free N6-methyladenosine (Sigma-Aldrich) in IPP buffer; ethanol precipitation",MaterialKind.CONDITION)
  enriched=graph.product("enriched","competitively eluted m6A-enriched RNA",MaterialKind.MOLECULAR,state=bound.state)
  graph.react("elute","Competitively elute enriched RNA with free m6A",StepKind.EXTRACTION,((bound,InputRole.TEMPLATE),(free_m6a,InputRole.CONDITION)),(enriched,))
- reviewed=["rna","poly_dt","select_polya","fragmentation_condition","fragment","split","antibody","immunoprecipitate","free_m6a","elute"]
+ reviewed=["rna","poly_dt","select_polya","poly_a_elution_buffer","elute_polya","fragmentation_condition","fragment","split","antibody","immunoprecipitate","free_m6a","elute"]
  for prefix,template in (("ip",enriched),("input",control)):
   kit=graph.input(prefix+"_library_kit",prefix+" mRNA sequencing kit reagents (Illumina; catalogue number not given)",MaterialKind.CONDITION)
   library=graph.product(prefix+"_library",prefix+" m6A-seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,source=SOURCE+" (role-only endpoint; historical kit geometry unresolved)")

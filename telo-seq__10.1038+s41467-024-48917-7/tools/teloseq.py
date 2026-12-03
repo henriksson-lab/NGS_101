@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Segment, oligo, revcomp
+from chemdraw import Construct, Row, Scene, Segment, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -55,6 +55,19 @@ def oligos():
     return tuple(rows)
 
 
+def _s1_annealed_end():
+    """Show the telorette-core region after S1 annealing (Methods, Table 7)."""
+    core = Segment("telorette core", CORE, "r3")
+    native_end = Segment("telorette arm joined to C-rich chromosome", "[tagged chromosome]", placeholder=True)
+    paired_s1 = Segment("S1 core complement", S1[:len(CORE)], "r2")
+    s1_extension = Segment("S1 3′ extension", S1_EXTENSION, "r2")
+    scene = Scene()
+    scene.strand("tagged chromosome", (core, native_end), label="C-rich strand")
+    scene.anneal("S1", (paired_s1, s1_extension), to="tagged chromosome",
+                 pair=(paired_s1.name, core.name), unpaired=(s1_extension.name,))
+    return scene
+
+
 def _ont_geometry():
     return AdapterLigationGeometry.unavailable("The Telo-seq source identifies the ONT AMII motor adapter and the disclosed S1 recruitment splint, but ONT does not publish the motor adapter's terminal ligating bases in the cited protocol.")
 
@@ -91,7 +104,7 @@ def protocol_graph() -> ProtocolGraph:
     clean1=_cleanup(g,tailed,"ampure_1x","Purify with 1x AMPure XP; elute in 190 µL water (37 °C 15 min)",
                     "1x v/v AMPure XP (Beckman Coulter A63881)","purified dA-tailed telorette-tagged DNA")
     s1=g.input("s1_splint","S1 splint oligo (Supplementary Table 7), 100 nM, with 50 mM NaCl",MaterialKind.OLIGO,state=S1,source=TABLE7)
-    annealed=g.product("s1_annealed","S1 annealed to the telorette core",MaterialKind.MOLECULAR,state=clean1.state)
+    annealed=g.product("s1_annealed","S1 annealed to the telorette core",MaterialKind.MOLECULAR,state=_s1_annealed_end(),source=TABLE7)
     g.react("anneal_s1","Anneal the S1 splint (50 °C 1 h)",StepKind.HYBRIDIZATION,
             ((clean1,InputRole.TEMPLATE),(s1,InputRole.STRUCTURAL)),(annealed,))
     clean2=_cleanup(g,annealed,"ampure_05x","Purify with 0.5x AMPure XP; elute in 30 µL water (37 °C 15 min)",

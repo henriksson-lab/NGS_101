@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from base_conversion import BasePath
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, Segment
 from protocol_model import role
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
@@ -16,7 +16,9 @@ TITLE='SLAM-seq — thiol-linked metabolic RNA sequencing'
 NOTES='01_slam-seq.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nmeth.4435">Herzog et al., Nature Methods (2017)</a>, published Online Methods.'
 SUMMARY='Pulse-labelled total RNA is isolated, IAA-alkylated, quenched and ethanol-precipitated before QuantSeq 3′-end library preparation.'
-CAVEAT='Native QuantSeq strand ends, internal second-strand/PCR order and kit oligos remain unassigned in this source scope. No TruSeq adapter shell, index count or fixed index length is inferred. Physical IAA-s4U is an RNA modification; the T-to-C sequencing signal is a subsequent readout.'
+KIT_GUIDE='https://www.lexogen.com/wp-content/uploads/2019/12/015IM046V0140_QuantSeq-FWD_2018-06-11.pdf'
+CAVEAT=(f'<a href="{KIT_GUIDE}#page=4">Lexogen’s 2018 FWD trial-kit guide</a> supports the poly(A)/oligo(dT) geometry. The diagram shows a pairing window with full tract lengths unassigned. '
+        'Native QuantSeq strand ends, internal second-strand/PCR order and kit oligos remain unassigned in this source scope. No TruSeq adapter shell, index count or fixed index length is inferred. Physical IAA-s4U is an RNA modification; the T-to-C sequencing signal is a subsequent readout.')
 ALKYLATION={'IAA_mM':10,'DMSO_percent':50,'phosphate_mM':50,'pH':8,'temperature_C':50,'minutes':15}
 FINAL_LIBRARY=Construct([role('QuantSeq native end A; sequence unassigned'),role('3′-end DNA insert; labelled-site readout C or unconverted T'),role('QuantSeq native end B; sequence unassigned')],name='SLAM-seq source-limited QuantSeq endpoint')
 SEQ_PRIMERS=()
@@ -52,7 +54,13 @@ def protocol_graph():
  g.react('precipitate','Ethanol precipitate RNA after alkylation',StepKind.CLEANUP,((quenched,InputRole.TEMPLATE),(ethanol,InputRole.CONDITION)),(recovered,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  kit=g.input('quantseq','Lexogen QuantSeq 3′ mRNA library reagents',MaterialKind.CONDITION)
- cdna_sc=Scene(); cdna_sc.strand('RNA',[role('alkylated poly(A) RNA template')],label='RNA'); cdna_sc.strand('cDNA',[role('oligo(dT)-initiated first-strand cDNA; G can be incorporated opposite IAA-s4U, A opposite U')],label='cDNA; conversion is probabilistic')
+ cdna_sc=Scene()
+ tail=Segment('window into RNA poly(A)', 'AAAAAA')
+ primer=Segment('window into primer oligo(dT)', 'TTTTTT')
+ cdna_sc.strand('RNA', [Segment('alkylated RNA transcript body', 'XXX', placeholder=True), tail], label='RNA template')
+ cdna_sc.anneal('cDNA', [role('unassigned 5′ primer handle'), primer,
+                         Segment('first-strand cDNA', 'xxx', placeholder=True)],
+                to='RNA', pair=(primer.name, tail.name), label='First-strand cDNA; G may be incorporated opposite IAA-s4U')
  cdna=g.product('cdna','first-strand RNA/cDNA reaction',MaterialKind.MOLECULAR,state=cdna_sc)
  rtp=g.input('rt_primer','QuantSeq oligo(dT) RT primer; native ends unassigned',MaterialKind.OLIGO)
  rtenz=g.input('rt_enzyme','QuantSeq RT enzyme',MaterialKind.CATALYST)

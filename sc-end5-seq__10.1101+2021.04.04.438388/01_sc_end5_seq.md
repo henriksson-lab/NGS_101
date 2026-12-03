@@ -85,3 +85,10 @@ kit chemistry was unpublished. CG000086 Rev K remains a comparator.
 Re-read one original: bioRxiv v2 Methods lines 1381–1457; the bundle scraper was
 run and the exact primer/control distinctions checked. No new absence audit
 or source-version equivalence claim is made.
+
+## Primer retention in the first strand
+
+Both RT panels now show the published primer on the 5′ end of the nascent
+cDNA. The dT variant shows all 30 thymidines and leaves the VN anchor
+degenerate. The random-primed variant retains the six unassigned primer
+positions. Transcript sequence remains sample-dependent.

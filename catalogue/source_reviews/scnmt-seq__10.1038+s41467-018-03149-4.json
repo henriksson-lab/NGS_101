@@ -393,6 +393,19 @@
         "Residual RNA/originalDNA/copy/hydrolysate physical recovery"
       ],
       "verification": "Read-only critical implementation review except this documents0 record. Owner reports focused suites/pages/chemistry/sourceguard/pairing passed; shared/final verification remains parent-owned."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-200",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Clark PMC5823944 JATS Methods line 136; Macaulay 2015 G&T-seq accepted manuscript lines 319–324; Macaulay 2016 G&T-seq detailed protocol Reagents lines 644–645.",
+      "findings": "Both cited G&T-seq originals confirm oligo-dT30VN. Clark names bead-bound Smart-seq2 oligo-dT. The capture and wash steps show a representative inferred dT/poly(A) paired interval.",
+      "deferred": [
+        "Exact study-specific RT oligo, terminal anchor and occupied register; downstream PCR geometry."
+      ],
+      "scope": "Regional capture only. No public reads analyzed and no absence claim.",
+      "verification": "Normal page build, graph validation, pairing lint and visible-sequence gate."
     }
   ]
 }

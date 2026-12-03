@@ -32,3 +32,11 @@ Canonical sample adapters, exact T7F identity, full allele/BAC/transcript sequen
 ## Public preparation page
 
 The public page displays the source-defined preparation, known local oligos/duplexes, read setup, unresolved molecular boundaries and all material fates. Analytical fractions have the QC material type. A curator-written inventory covers external inputs and operations; repetition is parameterized only by the source-defined sample/IVT counts, without scanning the graph to manufacture coverage. Passing this workflow gate does not establish the unassembled molecular transitions or complete source review.
+
+## Visible BAC adapter reaction
+
+The defining Methods, “Biotinylated probe synthesis,” specifies the same end preparation for human BAC DNA as for the standard human genomic libraries, then substitutes its own printed T7 adapter pair. The reaction view now shows the resulting BAC 3′ dA ends, the confirmed 26-base-pair T7 adapter core with its protruding 3′ dT, and one inferred sealed BAC junction. This is a local product class. The graph leaves ordered terminal phosphorylation, ligation occupancy at both BAC ends, and the full downstream T7F-bound template open.
+
+The relevant delegated capture source is Gnirke et al. 2009, specifically “Hybrid selection” and “Catch processing and sequencing.” Its capture protocol is the antecedent for reaction assembly. Day et al. explicitly specifies its scaled assembly and its own separately prepared inline adapter sets. Gnirke's fragment-library adapters and PCR primers are not assigned to the Day study. Reference 14, DeAngelis et al., is the SPRI cleanup antecedent. The paper's own bead and buffer choices remain the domain of the CATCH-Seq model. [Gnirke et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC2663421/) · [DeAngelis et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC307455/)
+
+The matching NEBNext manuals identify the named End Repair, dA-Tailing, and Quick Ligation modules as compatible. The 2014 paper sets its own cleanup and adapter inputs. Exact lot-specific kit formulations and the custom inline orders remain open. No public sequencing reads were examined. [NEBNext modules](https://www.neb.com/faqs/what-is-the-difference-between-the-three-nebnext-ligation-modules)

@@ -91,6 +91,17 @@
   "conclusion": "Defining paper unavailable and linked vendor applicability uncertain; all original missing claims blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible human whole-genome sequencing library preparation.",
+      "locations": "Defining 2015 published Online Methods, Illumina Isaac clipping documentation, and Illumina TruSeq adapter reference.",
+      "findings": "Shows the documented blunt polishing and separate ligation with inferred common TruSeq adapter windows. The clipping motifs by themselves do not establish the installed adapter.",
+      "deferred": ["Exact kit member, indexes, adapter ligation geometry, and PCR primer assignment."],
+      "verification": "Normal page build, graph validation, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

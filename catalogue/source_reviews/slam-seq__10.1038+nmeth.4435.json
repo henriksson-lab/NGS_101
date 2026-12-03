@@ -109,6 +109,21 @@
       "pass_2": null,
       "reason": "Original archived six-page PDF p.5 states Tables 1–4 are in supplementary file section, but archive only exposes supplement2.jpg through supplement5.jpg figure attachments; table files not yet recovered. Nature DOI redirects to protocols.io migrated page and does not expose table download in accessible text.",
       "discovered_from": "protex"
+    },
+    {
+      "id": "lexogen_fwd_2018",
+      "role": "linked_material",
+      "locator": "https://www.lexogen.com/wp-content/uploads/2019/12/015IM046V0140_QuantSeq-FWD_2018-06-11.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation_bounded_2026_12_03",
+        "date": "2026-12-03",
+        "locations": "Manual 015IM046V0140, 2018-06-11, section 3 printed pp. 4–8 and Appendix D pp. 14–15",
+        "finding": "FWD trial manual documents oligo(dT) first-strand priming with an Illumina-compatible 5′ handle, then RNA removal, random-primed second-strand synthesis, bead purification and i7 PCR. The 2017 study and its archived author protocol do not identify this revision. Used the shared RT pairing geometry, with full lengths and downstream study-specific details unassigned."
+      },
+      "pass_2": null,
+      "discovered_from": "protex"
     }
   ],
   "linked_information": {
@@ -133,7 +148,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Original authored Protocol Exchange procedure independently read twice; it resolves QuantSeq FWD catalog 015 and SR100. Separate protocol tables and version-matched vendor oligos remain inaccessible; no absence claim accepted.",
+  "conclusion": "The 2017 Protocol Exchange original establishes FWD catalog 015. The 2018 vendor trial manual supports the poly(A)/oligo(dT) pairing window used in the workflow. The exact 2017 manual revision, kit oligos, study index allocation and separate protocol tables remain open. No public sequencing reads analyzed and no absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-04",
@@ -177,6 +192,18 @@
         "Native read-primer/index geometry and labelled-site conversion yield"
       ],
       "verification": "Read-only critical review except this documents0 record; snRandom owner correction checked in current code and owner-rebuilt page. Full focused verification remains parent-owned."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "locations": "Published PMC5712218 Online Methods, mESC and RNA library preparation; cited Protocol Exchange archived original 10.1038/protex.2017.105 pp. 2 and 4–5; Lexogen trial manual 015IM046V0140 sections above.",
+      "scope": "Mammalian transcriptome library route. Supplementary synthetic control oligos identified by bundle scraper are outside the route.",
+      "findings": "FWD trial manual documents oligo(dT) first-strand priming with an Illumina-compatible 5′ handle, then RNA removal, random-primed second-strand synthesis, bead purification and i7 PCR. The 2017 study and its archived author protocol do not identify this revision. Used the shared RT pairing geometry, with full lengths and downstream study-specific details unassigned.",
+      "deferred": [
+        "Version-matched 2017 QuantSeq FWD guide and archived Protocol Exchange Tables 1–4. No public reads analyzed or absence claim accepted."
+      ],
+      "reviewer": "protocol-curation",
+      "documents": 3
     }
   ]
 }

@@ -39,6 +39,8 @@ The paper names SMARTer Stranded Total RNA-Seq Pico Input with ribosomal cDNA de
 4. **Two consecutive AMPure cleanups** before ZapR/R-Probe ribosomal cDNA cleavage.
 5. PCR2 amplifies remaining intact library templates, followed by final cleanup.
 
+Figure 2 on page 5 places the P5 and P7 ends on the PCR1 product. The workflow draws those ends using [Illumina's canonical TruSeq sequences](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf#page=29). Page 7 of the Takara manual lists the available TruSeq HT index members. The bases shown in the reaction are the common flow-cell ends for this dated implementation. The study-selected indexes, the intervening adapter bases, and the complete physical PCR primers remain unassigned.
+
 These kit stages are conditional in the graph because the study's exact revision and input-dependent choice are unassigned. The unresolved input preparation is a warning-producing step with its reason attached. Exact RT/TSO/primer oligos, selected indexes and index widths are not assigned from a generic shared recipe. The manual's proprietary-mix labels are source statements, not a publication-wide absence claim.
 
 The cleaved ribosomal-cDNA products are shown as an inferred logical class with unresolved physical fate. They are not depicted as a separate fraction removed before PCR2. The graph does not establish complete depletion, quantitative amplification or conversion yields.

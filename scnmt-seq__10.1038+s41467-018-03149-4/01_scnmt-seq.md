@@ -20,6 +20,10 @@ The capped 2026-10-18 source pass inspected three originals: published PMC582394
 
 🟡 Complete native6NF strands, handles and tail widths remain unassigned. Likewise, native PE1.0/iTAG species and sequencing-primer geometry remain unassigned. Identifier metadata records sample/plate-well meaning without supplying a barcode count, sequence or cycle span. No UMI or inline cell barcode is invented.
 
+## Regional capture duplex
+
+Clark et al., Methods (PMC5823944 § scNMT-seq library preparation), identify bead-bound Smart-seq2 oligo-dT for mRNA capture. The cited G&T-seq original Methods (2015, accepted manuscript lines 319–324) and detailed protocol (2016, Reagents lines 644–645) both specify oligo-dT30VN. The workflow shows an inferred 12-base paired interval within the dT/poly(A) duplex during capture and washing. The choice of 12 bases is illustrative. The full study-specific oligo, its terminal anchor, and the occupied register remain open.
+
 ## TSO boundary
 
 Earlier model notes compared the AC linker in Picelli2013 SupplementaryTable2, rGrG+G row, with ACAT in Picelli2014 ReagentSetup. The study cites both sources, which does not choose its ordered TSO. The current model retains an unassigned native TSO role and inherits neither sequence. This removes the previous guessed ACAT declaration; historical source-review records are retained without upgrading their scope.

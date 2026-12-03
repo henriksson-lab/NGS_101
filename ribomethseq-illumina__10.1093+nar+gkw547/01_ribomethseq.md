@@ -27,7 +27,7 @@ be described by this page's construct.
   paired-end runs (JATS lines 62–78); Supplementary Table S2 gives the MiSeq runs as 2×75.
 - 🟢 The 39-nt synthetic 2′-O-methylated RNA `5′-CCUUAAGGCNmNAUAACAUACCAGAUCGCCACCCGCGCUC-3′`
   (JATS line 60) is a quantification substrate, not a library oligo.
-- 🟡 Kit adapter and primer members remain unassigned until a version-qualified manufacturer original is checked.
+- 🟡 The 3′ adapter is inferred for the named E7330S route from the evidence below. The historical revision and exact primer members remain open.
 
 ## Oligo source boundary
 
@@ -38,6 +38,12 @@ description of the undrawn original only. Do not transfer them, or the later NEB
 oligos, between the two chemistries.
 
 🟢 Marchand *et al.*'s **later Illumina implementation** uses direct 3′ and 5′ ligation with the NEBNext Small RNA Library kit after end repair (PMC5027498, “Comparison of fragmentation approaches”). Its supplementary methods also print `5′-GTTGAATTTCTTCACTTTGACATTCAGAGCACTGGGCAGAAATCACATTG-3′` as a 25S-rRNA capture oligo for the validation assay. That capture oligo is not part of the sequenced library construct.
+
+### E7330S 3′ ligation
+
+🟢 The [NEB E7330S/L manual v9.0_07/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2#page=20), cover, §1 and p. 20, prints the 3′ SR adapter as `5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′`. The [2015 Liebers dissertation](https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81), printed p. 73, independently records the same 20 bases for the named NEBNext 3′ SR adapter. The dissertation does not specify the adapter modifications.
+
+🟡 Marchand’s Library preparation names E7330S or an Illumina equivalent, and “Comparison of fragmentation approaches” identifies direct ligation at both RNA ends. The model draws the named NEB route, using the matching 3′ adapter bases and the vendor’s later end chemistry as an inference. The sealed RNA product retains the 3′ block, while the adenylate is consumed at the junction. The 2016 manual revision, per-sample kit assignments, alternative Illumina route and remaining historical oligos are open. Public reads were not analyzed.
 
 ## Construct logic
 

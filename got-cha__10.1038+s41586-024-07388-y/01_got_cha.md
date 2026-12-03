@@ -60,3 +60,9 @@ pass. Target-panel and bead junctions remain unassembled, and unavailable PCR
 geometry now uses the actual incoming target/captured state. The previously recorded
 published P5/GoT-ChA_Rev discrepancies remain visible. No full chemistry or
 source-absence review is claimed.
+
+## Conserved genotype-library ends and vendor review
+
+The published Methods, “scATAC-seq with GoT-ChA,” explicitly identifies the RPI-X binding site on the hemi-nested product as the partial TruSeq Small RNA Read 2 handle. Supplementary Table 1 and the Methods show the conserved end used here. The nested product now shows the Methods P5 sequence and the complement of the nested primer's conserved handle. The indexing reaction uses those inward binding sites to show the RPI-X extension with a symbolic eight-base user index and P7. The locus-specific sequence, full bead-to-target junction, and selected index remain unassigned.
+
+The defining paper delegates nuclei preparation to 10x CG000169 Rev D and the parent ATAC route to CG000209 Rev F (August 2021). The cited revisions were located and checked. CG000169 describes nuclei isolation before the kit workflow. CG000209 Step 2.1 gives the parent's unmodified master mix, Step 3.2 gives the SPRI cleanup, and Step 4.1 adds SI-PCR Primer B and a selected Single Index N sample index. Published GoT-ChA modifies the first two steps and retains the parent ATAC continuation for its 40 µL aliquot. The separately specified genotype on-bead PCR uses P5 and RPI-X. [10x nuclei isolation Rev D](https://assets.ctfassets.net/an68im79xiti/5g035d2ngCW1aB9DFqPphO/71445a59fb282ea273a766c26cb5d319/CG000169_DemonstratedProtocol_NucleiIsolation_ATAC_Sequencing_RevD.pdf) · [10x ATAC guide Rev F](https://assets.ctfassets.net/an68im79xiti/6Be7TWXkltEluNIaWgA0dj/37c815979660f6a718328d525914a5d5/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevF.pdf)

@@ -248,7 +248,7 @@ def render_page():
       '<h2>Insert recovery and readout</h2><p>Sorted and unsorted populations remain separate. Each supplies five genomic PCR reactions; products are pooled within each sample and AMPure-purified before PacBio RS sequencing. Selected DNA contributions and untransferred stocks are explicit. The two comparison libraries are not physically pooled together.</p>',
       PlanLimitationSection('sorted_library','YFP selected'),PlanLimitationSection('input_library','Unsorted control'),
       info('The associated manuscript prints <strong>1% w/v saline</strong> and a <strong>0.4 µm strainer</strong>. These literals are preserved; the executed strainer specification and final-publication wording remain unverified. No silent 40 µm substitution is made. Exact SMRT finishing adapters, polymerase/primer doses, barcodes and run length remain unresolved.'),
-      '<details><summary>Complete construction, selection and recovery graphs with chemistry warnings</summary>',WorkflowSection('All source-qualified preparation stages'),'</details>',
+      WorkflowSection('Construction, selection and recovery workflow'),
       '<p><a href="01_sif-seq.html">Source notes and remaining questions</a></p></div>'])
 
 if __name__=='__main__':selftest()

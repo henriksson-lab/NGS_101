@@ -1,27 +1,38 @@
 """Digenome-seq: source-owned WGS boundary with explicit version limits."""
-from chemdraw import Construct, Scene
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, revcomp
+import illumina as il
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = "Digenome-seq — digested-genome whole-genome sequencing"
 NOTES = "01_digenome_seq.html"
-SOURCE = ('<a href="https://doi.org/10.1038/nmeth.3284">Kim et al., Nature Methods (2015)</a>, published supplement; '
-          'detailed source-limited route from the authors’ <a href="https://doi.org/10.1101/gr.199588.115">2016 multiplex Digenome-seq companion</a>, Discussion and Methods (PMC4772022).')
-SUMMARY = "Cas9–sgRNA cleaves cell-free genomic DNA; unenriched whole-genome sequencing detects recurrent genomic read-start boundaries. The source-limited preparation below uses the explicitly identified2016 companion method."
-CAVEAT = ("The defining2015 main Methods were not inspected. Its published supplement and the2016 companion are distinct sources; the later route does not establish the exact2015 kit or run. "
-          "The2016 Discussion explicitly says no PCR amplification precedes WGS; its Methods names a TruSeq DNA library prep kit without a catalogue member. "
-          "End preparation, physical adapter geometry, index architecture/member/length and acquired cycle counts remain unassigned. No generic TruSeq or dA-tailed endpoint is supplied.")
+SOURCE = ('<a href="https://doi.org/10.1038/nmeth.3284">Kim et al., Nature Methods (2015)</a>, '
+          'Online Methods, Whole-genome and digenome sequencing.')
+SUMMARY = ("The human whole-genome sequencing library uses Covaris fragmentation, "
+           "blunt-end polishing, adapter ligation and HiSeq X Ten sequencing.")
+CAVEAT = ("INFERRED — the reaction view shows the common Illumina adapter stem. "
+          "The 2015 Methods gives corresponding Isaac clipping motifs, and Illumina's "
+          "methods collection identifies the TruSeq library family for this paper. "
+          "The historical adapter member, exact ligating ends and index architecture remain open.")
+WGS_INSERT = Segment("unassigned human genomic insert", "X" * 24, placeholder=True)
 FINAL_LIBRARY = Construct([
-    role("WGS adapter end; physical sequence/geometry unassigned"),
-    role("unenriched genomic insert; Cas9 and/or shear endpoints"),
-    role("opposite WGS adapter end; index architecture/width unassigned"),
-], name="Digenome source-limited WGS endpoint")
+    role("unassigned left adapter arm"),
+    Segment("left shared Illumina adapter stem", revcomp(il.STEM), inferred=True),
+    role("unassigned left junction"),
+    WGS_INSERT,
+    role("unassigned right junction"),
+    Segment("right shared Illumina adapter stem", il.STEM, inferred=True),
+    role("unassigned right adapter arm"),
+], name="Digenome-seq WGS library with inferred stem windows")
 SEQ_PRIMERS = ()
-FINAL_CAPTION = "Source-limited2016 TruSeq-family WGS boundary; this does not establish the original2015 physical library ends or index choices."
+FINAL_CAPTION = ("INFERRED adapter stem windows. Complete adapter strands, "
+                 "ligation junctions and sample index positions remain open.")
 READ_LENGTHS = None
-SEQUENCING_INTRO = "The2016 companion reports HiSeqXTen WGS at30–40× depth. Defining2015 Supplementary Note1 mentions HiSeqX10 for knockout-clone WGS, a different sample scope. Acquired biological/index cycles and exact primer sites are unassigned."
+SEQUENCING_INTRO = ("The 2015 Online Methods reports HiSeq X Ten WGS at Macrogen. "
+                    "Acquired genomic and index cycles and exact primer landing sites remain open.")
 SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = "The cleavage signal is the genomic5′ boundary distribution; no literal cut-end tag or exact historical library/run geometry is inferred."
+SEQUENCING_UNAVAILABLE = "Isaac trimming parameters do not identify the complete physical library."
 
 
 def oligos():
@@ -36,7 +47,7 @@ def fragment_populations():
 
 
 def protocol_graph():
-    source = "Kim etal.2016 companion PMC4772022 Discussion114 and Methods132–136; original2015 library details not established by this source"
+    source = "Kim et al. 2015, Online Methods; Illumina DNA Sequencing Methods Collection, Digenome-seq entry; Illumina document 1000000002694, TruSeq adapters"
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     dna = graph.input("dna", "purified cell-free genomic DNA", MaterialKind.BIOLOGICAL,
                       state=molecule("genomic DNA", (role("genomic DNA"),)), primary=True)
@@ -46,21 +57,39 @@ def protocol_graph():
                         state=molecule("digested genomic DNA", (role("genomic DNA retaining cut and uncut regions"),)))
     graph.react("cleave", "Cleave purified genomic DNA with Cas9–sgRNA", StepKind.DIGESTION,
                 ((dna,InputRole.TEMPLATE),(sgrna,InputRole.STRUCTURAL),(cas9,InputRole.CATALYST)), (cut,), source=source)
-    cleanup = graph.input("cleanup_condition", "2016 companion:RNaseA50µg/ml, then DNeasy tissue-kit repurification", MaterialKind.CONDITION)
+    cleanup = graph.input("cleanup_condition", "RNase A and DNeasy Tissue repurification (2015 Online Methods)", MaterialKind.CONDITION)
     clean = graph.product("clean", "repurified genomic DNA retaining nuclease boundaries", MaterialKind.MOLECULAR, state=cut.state)
     graph.react("cleanup", "Remove sgRNA and repurify digested DNA", StepKind.EXTRACTION,
                 ((cut,InputRole.TEMPLATE),(cleanup,InputRole.CONDITION)), (clean,), source=source)
-    shear = graph.input("shear_condition", "2016 companion:Covaris fragmentation to400–500bp", MaterialKind.CONDITION)
+    shear = graph.input("shear_condition", "Covaris fragmentation of 1 µg DNA (2015 Online Methods)", MaterialKind.CONDITION)
     fragments = graph.product("fragments", "independent Cas9/shear and shear/shear WGS fragments", MaterialKind.MOLECULAR, state=fragment_populations())
     graph.react("shear", "Shear the unenriched genomic DNA population", StepKind.FRAGMENTATION,
                 ((clean,InputRole.TEMPLATE),(shear,InputRole.CONDITION)), (fragments,), source=source)
-    kit = graph.input("truseq_library_kit", "2016 companion:TruSeq DNA library prep kit; exact member/end preparation unassigned", MaterialKind.CONDITION)
-    adapters = graph.input("truseq_adapters", "source-named TruSeq-family adapters; physical oligos/index format unassigned", MaterialKind.ADAPTER)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("prepare_wgs_library", "Prepare the source-limited TruSeq-family WGS library", StepKind.MAGIC,
-                ((fragments,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(kit,InputRole.CONDITION)), (library,), source=source,
-                reason="The2016 source states adapter ligation with a TruSeq DNA kit and no PCR before WGS, but does not assign an exact kit member. Individual repair, size-selection, dA-tail, adapter-end/index choices from the former generic recipe are unassigned; the defining2015 main Methods are not inspected.")
+    repair_mix = graph.input("end_repair_mix", "End Repair Mix (2015 Online Methods)",
+                             MaterialKind.CATALYST)
+    # The source states that polishing makes blunt ends for the WGS library.
+    polished = Scene.duplex([WGS_INSERT], label="Blunt polished genomic fragment")
+    repaired = graph.product("polished_fragments", "blunt polished human DNA fragments",
+                             MaterialKind.MOLECULAR, state=polished)
+    graph.react("polish", "Polish the sheared fragments to blunt ends",
+                StepKind.END_REPAIR, ((fragments, InputRole.TEMPLATE),
+                                      (repair_mix, InputRole.CATALYST)), (repaired,))
+    adapters = graph.input("truseq_adapters", "Illumina WGS adapters; historical member unassigned",
+                           MaterialKind.ADAPTER)
+    ligation = graph.input("adapter_ligase", "WGS adapter ligation reagent; identity unassigned",
+                           MaterialKind.CATALYST)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=FINAL_LIBRARY, inferred=True)
+    graph.react("prepare_wgs_library", "INFERRED adapter stems — ligate adapters to prepare the WGS library",
+                StepKind.LIGATION,
+                ((repaired, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                 (ligation, InputRole.CATALYST)), (library,), source=source,
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The polished input is blunt. The 2015 article does not specify whether "
+                    "there was another end-conditioning reaction before ligation. "
+                    "The adapter clipping motifs and the corroborating TruSeq family reference "
+                    "support common stem windows, while exact ligating ends remain open."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(("dna","sgrna","cas9","cleave","cleanup_condition","cleanup","shear_condition","shear",
-                                  "truseq_library_kit","truseq_adapters","prepare_wgs_library","library"), source)
+                                  "end_repair_mix","polish","truseq_adapters","adapter_ligase","prepare_wgs_library","library"), source)
     return graph.require_publishable()

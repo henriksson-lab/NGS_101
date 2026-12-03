@@ -92,6 +92,20 @@
         "Full linked-source/independent audit"
       ],
       "verification": "16focusedPASS;44steps46unresolved0contradictory; normalpublicationgate[]; pagebuild/pairing0."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published PMC9017125 STAR Methods \u201cmRNA library preparation\u201d and published mmc1 Table S3 (original PDF p. 14, printed p. 13). Defining bundle oligo scraper run.",
+      "findings": "The methods identify PE2-N6 in RNA-branch reverse transcription. The original rendered supplement confirms the 32 fixed bases followed by five printed Ns with a stated total of 38. The product diagram retains the fixed 5\u2032 primer arm and leaves effective random-tract length open.",
+      "deferred": [
+        "Klein/Zilionis original applicability for the capture bead",
+        "Protein RT primer designs and remaining library/read geometry"
+      ],
+      "scope": "RNA-branch positive sequence documentation. No absence finding or public-read analysis.",
+      "verification": "The standard build, 16 protocol checks, direct visible-sequence gate, pairing lint and review schema passed."
     }
   ],
   "linked_information": {

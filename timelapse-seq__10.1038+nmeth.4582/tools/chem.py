@@ -1,5 +1,6 @@
 """Source-owned K562 total-RNA TimeLapse route with dated-kit scope explicit."""
 from chemdraw import Construct, Scene, Segment, feature
+from illumina import P5, P7_RC
 from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -15,13 +16,15 @@ CAVEAT = ('Published pulse discrepancy: original Supplementary Protocol step 2 p
           'RNA populations and rRNA-cleavage outcomes are separate logical classes, not claimed physical fractionations or quantitative conversion yields.')
 I5 = feature('kit_i5','sample_index','unknown')
 I7 = feature('kit_i7','sample_index','unknown')
-FINAL_LIBRARY = Construct((role('kit adapter end; exact bases unassigned'),
+# Takara manual 112216 Figure 2 identifies the P5 and P7 ends on the
+# PCR1 product. Only these invariant flow-cell segments use canonical bases.
+FINAL_LIBRARY = Construct((Segment('conditional P5 flow-cell end', P5, 'p5', inferred=True),
     role('conditional kit i5 index; selected member/width unassigned',molecular_feature=I5,inferred=True),
     role('RNA-derived cDNA; sequence and length unassigned'),
     role('conditional kit i7 index; selected member/width unassigned',molecular_feature=I7,inferred=True),
-    role('opposite kit adapter end; exact bases unassigned')),
+    Segment('conditional P7 flow-cell end', P7_RC, 'p7', inferred=True)),
     name='INFERRED — dated SMARTer Pico implementation of TimeLapse library')
-FINAL_CAPTION = 'INFERRED — conditional dated-kit adapter/index roles, without a default index width. Both unlabelled transcripts and transcripts with pulse-incorporated marks can contribute; recoding is a molecular mark rather than an affinity selection.'
+FINAL_CAPTION = 'INFERRED — canonical P5/P7 flow-cell end sequences for the dated kit (Figure 2), with the intervening adapter bases and study-selected indexes unassigned. Both unlabelled transcripts and transcripts with pulse-incorporated marks can contribute; recoding is a molecular mark rather than an affinity selection.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'The original K562 four-hour total-RNA experiment used paired-end 150-base sequencing on HiSeq 4000; separate MEF and targeted assays used other runs.'
 SEQUENCING_UNAVAILABLE = 'Exact kit oligos, selected indexes and physically loaded run primers are unassigned. No complete sequencing-primer geometry is declared.'

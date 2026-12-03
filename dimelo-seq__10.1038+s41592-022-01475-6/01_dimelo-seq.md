@@ -17,8 +17,10 @@ native chromosomal DNA, then reads those marks on unamplified long molecules.
   printed as Version 2 (dx.doi.org/10.17504/protocols.io.b2u8qezw; cached as
   `protocolsio_dimelo-seq-…-n2bvjxe4wlk5.pdf`): materials list and steps 10–14 read in
   the 2026-10-17 bounded pass.
-- 🔴 Oxford Nanopore SQK-LSK109, SQK-LSK110 and EXP-NBD104/114 documentation of the
-  2021 revision cited by the Methods: not read. End geometry and adapter bases stay open.
+- 🟢 Oxford Nanopore's legacy SQK-LSK110 guide, revision Y (March 2026), and Chemistry
+  Technical Document §§10 and 15 were checked for Adapter Mix F identity and the
+  published ligation-adapter comparison. The exact study-era guide and the separate
+  LSK109/EXP-NBD104/114 branch remain open.
 
 ## 3. Molecular order
 
@@ -49,12 +51,28 @@ method (2) and names method (1) and the PacBio branch without drawing them.
 ## 4. Readout
 
 🟢 Exogenous m6A reports target proximity while endogenous CpG methylation is retained on
-the same molecule. The defining paper demonstrates Nanopore readout. 🔴 Kit-specific
-motor-adapter bases are not established by the sources checked so far; the page states pore entry
-without inventing a primer or sequence.
+the same molecule. The defining paper demonstrates Nanopore readout. A supported regional
+LSK110 adapter interval is visible in the ligation and recovery steps.
 🟢 The defining paper names different nanopore library reagents by experiment: SQK-LSK109
 with EXP-NBD104/114 native barcodes for optimization and CENP-A experiments, and
 SQK-LSK110 without that barcode step for the stated CTCF/H3K9me3 experiments. It also
 reports a separate PacBio SMRTbell/Sequel IIe experiment with a vendor binding primer.
-Those kit adapters and the PacBio primer are distinct, version-specific roles; the
-nanopore schematic does not assert an exact sequence for either platform.
+The figure follows the unbarcoded LSK110 library and reports the inferred
+adapter interval described below.
+
+## Selected SQK-LSK110 adapter interval
+
+ONT's legacy SQK-LSK110 guide, Adapter ligation and cleanup, identifies
+AMX-F, and its Chemistry Technical Document §10 confirms that AMX-F was
+introduced for LSK110. The §15 ligation-adapter sequence is a generic
+current-kit entry. Bonenfant et al. (2022), Table 1 and Fig. 2, recover a
+start-adapter motif from a separate published SQK-LSK110 fish mitochondrial
+DNA library. The displayed 24-base interval is shared by the independent
+LSK110 result and the vendor's current entry. The differing start bases
+and the rest of the adapter are outside the assignment. The figure
+keeps the adapter region and native genomic DNA in separate rows so
+it can show the bases without placing a bond at the unassigned junction.
+No DiMeLo-seq or comparator read files were sampled.
+[ONT legacy LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+[ONT Chemistry Technical Document](https://nanoporetech.com/document/chemistry-technical-document)
+[Bonenfant et al., Table 1 and Fig. 2](https://doi.org/10.1093/bioadv/vbac085)

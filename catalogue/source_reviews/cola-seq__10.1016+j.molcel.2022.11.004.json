@@ -44,6 +44,21 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Genuinelycited table unretrieved: numberedPMC assets gated/cooling, actual table-to-file mapping unresolved; no publication-absence claim."
+    },
+    {
+      "id": "zeng_dissertation_2020",
+      "role": "linked_material",
+      "locator": "https://knowledge.uchicago.edu/record/2716/files/Zeng_uchicago_0330D_15529.pdf#page=104",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "Zeng University of Chicago dissertation, printed pp. 81 and 93, CoLa-seq library prep and Table 2.2",
+        "finding": "Preadenylated N6 UMI adapter used with K227Q at 22 °C for three hours. Table 2.2 gives the phosphorylated order and terminal ddC. Matching ligation supports inferred fixed bases and ddC only. RT primer cleanup differs."
+      },
+      "pass_2": null,
+      "discovered_from": "accepted_main"
     }
   ],
   "bounded_checks": [
@@ -63,6 +78,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundle /tmp/ngs42-cola-scraper.log; preprint-onlyhits excluded/unadopted. MainbodydeclaresN6UMI butdoesnotprovidewholeoligos.",
       "verification": "22protocolchecks plus25separate neutralRNA-lariat connectivity/geometry/checker checks PASS; sourceguard0exact0fail3wholeexternaloligos unassembled. Same-kit RiboZero probes and PCR functional classes are produced/unassembled outside external-input guard. ActualCoLa40steps/41unresolved0contradictory; separateinventedexample1narrow connectivity relation, not a realreaction. Independent selected peer closed; no absence pass2/final-equivalence."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Accepted NIHMS1854138 STAR Methods and supplement links, Zeng dissertation pp. 81 and 93, Lucigen CircLigase MA222E p. 4. Defining bundle scraper run.",
+      "findings": "The matching dissertation ligation and Table 2.2 support the inferred local adapter and ligated RNA tail shown in the open workflow. Lucigen establishes 5′ phosphate and 3′ hydroxyl substrate requirements in the consulted revision.",
+      "deferred": [
+        "Accepted Table S4/S5 workbook identities and contents, with browser verification on the candidate NIHMS1854138-supplement-7.xlsx",
+        "Original historical manufacturer revisions and source-qualified RT/PCR orders"
+      ],
+      "scope": "Accepted-manuscript human library route. Positive adapter evidence only. No absence claim or public reads.",
+      "verification": "Protocol build, 22 checks, visible-sequence gate and pairing lint passed."
     }
   ],
   "linked_information": {
@@ -78,7 +107,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Source-positiveaccepted-versionprivatepartialpreparation plus independentlytypedillustrativeRNA-lariatcomponent; notfinishedschematic/final-versionproof/completechemicalorabsenceaudit.",
+  "conclusion": "The accepted-manuscript human workflow shows the 3′ adapter as inferred from the matching dissertation ligation. Final-version equivalence, Tables S4 and S5, historical manual revisions and remaining library sequence assignments are open.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round42",
     "date": "2026-10-30",

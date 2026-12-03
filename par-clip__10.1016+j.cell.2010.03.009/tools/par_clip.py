@@ -217,7 +217,7 @@ def render_page():
       '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
       '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
       info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. Target-study calibrator/marker use, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',
-      '<details><summary>Full source-qualified preparation and unresolved molecular checks</summary>',WorkflowSection('RNA front end → source RT/PCR DNA library'),'</details>',
+      '<details open><summary>Full source-qualified preparation and unresolved molecular checks</summary>',WorkflowSection('RNA front end → source RT/PCR DNA library'),'</details>',
       '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
 
 if __name__=='__main__':selftest()

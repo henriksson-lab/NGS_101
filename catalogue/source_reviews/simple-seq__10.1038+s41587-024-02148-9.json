@@ -178,6 +178,19 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scans /tmp/unlinked27-select-scraper.log and /tmp/unlinked27-simple-scraper.log; large workbook text skip handled through actual selected original ZIP/XML rows.",
       "verification": "17 focused checks pass (including3 actual-original produced-whole-oligo transcription checks that skip when source absent), publicbuild/normalgate/pairing pass. Externalguard3exact/0fail;3producedunknownclasses retained. Chemistry4established/56unresolved/0contradictory. Independent14-check same-source implementationpeer remains applicable to unchanged chemistry."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-200",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods, Barcoded Tn5 assembly, PDF text 2671–2683; original Supplementary Table 1, sheets 1_1 and 1_2.",
+      "findings": "DNA01 and pMENTs identities and annealing order agree; the Methods specify the DNA01 phosphorylation omitted in its workbook row. Opened the validated reaction workflow and clarified the annealing caption.",
+      "deferred": [
+        "Exact occupied genomic products and PCR landing geometry."
+      ],
+      "scope": "Presentation repair for an already-modelled duplex. No public reads analyzed and no absence claim.",
+      "verification": "Wrapper-free build, 17 protocol checks, pairing lint and visible-sequence gate."
     }
   ],
   "independent_implementation_recheck": [

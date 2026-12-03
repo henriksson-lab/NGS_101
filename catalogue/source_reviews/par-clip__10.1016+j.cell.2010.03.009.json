@@ -166,6 +166,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked8-parclip-scraper.log:0hits/0representations; /tmp/unlinked8-par-library-scraper.log:16hits/1representation; exact precursor whole orderings and terminal chemistry verified, not a defining-source absence claim.",
       "verification": "17focusedPASS/17steps18unresolved0contradictory. Normalpublicationgate[]; actualtyped RT→PCRDNA producer/loadedDNA checksPASS; actualpagecomplete/inferredmarkup/fullWorkflowSectionverified; pairing0; genericguard0checked0failed0exemptions, fiveinferredancestral referenceinputs pergraph deliberately outside exact-target-study guard. Fourdirectoriginalwhole-ordering fixtures perprotocolPASS."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Hafner 2010 PMC2861495 Methods PAR-CLIP and Supplementary Material index; Hafner 2008 PMC2847350 source extract Solexa table lines 1352–1399 and adapter ligation lines 1402–1463. Defining and predecessor bundle scraper checked.",
+      "findings": "The defining Methods delegate Solexa cDNA-library preparation to Hafner 2008. The predecessor documents both adapter sequences in the corresponding ligations. The sole visibility failure was the closed workflow; it now opens by default and shows both adapters as inferred for the 2010 library.",
+      "deferred": [
+        "NIHMS195398-supplement-Supplement.doc (PMC browser verification)",
+        "Target-study adapter variants and polymer occupancy, original linked tables, historical PCR/read assignments"
+      ],
+      "scope": "Human cell library only. Positive citation audit, no accepted absence or public read analysis.",
+      "verification": "The normal page build, focused protocol checks, pairing lint and direct visible-sequence gate passed."
     }
   ]
 }

@@ -11,7 +11,7 @@ The page follows the original PRO-cap branch:
 1. Four-biotin-NTP run-on, RNA extraction/desalting and first streptavidin enrichment, **without** PRO-seq fragmentation.
 2. Standard Illumina 3′ RNA-adapter ligation and second streptavidin enrichment. The SOM first-ligation passage uses T4 RNA ligase I (NEB), 6 h at 20 °C; for PRO-cap it changes only the adapter (SOM lines 121–124).
 3. Antarctic phosphatase before TAP; PNK is expressly omitted. Each enzyme reaction is followed by ethanol precipitation.
-4. Standard 5′ RNA-adapter ligation and third streptavidin enrichment. The SOM does not name the 5′-ligation enzyme.
+4. Ligate the standard Illumina 5′ RNA adapter and enrich again on streptavidin. The adapter 3′ hydroxyl joins the monophosphate at the decapped RNA 5′ end. The SOM does not name the 5′-ligation enzyme.
 5. RT with 25 pmol standard Illumina RT primer; a portion of the RT product sets the PCR cycle number by trial amplification; Phusion PCR for 12–18 cycles in which excess RT primer serves as one PCR primer; PAGE library purification (SOM lines 139–148). The second PCR primer is named only for PRO-seq (GX1 or RPI-index); the PRO-cap choice is unassigned.
 
 Round 2026-10-17-breadth-first-15 model corrections: the graph previously declared a separate PCR forward oligo and generic ligases. It now reuses the RT primer in PCR, names T4 RNA ligase I for the 3′ ligation, and labels the 5′-ligation enzyme as not named. These were repository modelling gaps, not publication errors.
@@ -22,7 +22,13 @@ The adjacent reverse PRO-seq adapters are assigned to the other branch. They are
 
 🟡 AP/TAP chemistry permits an uncapped, biotin-labelled 5′-OH outcome. The graph shows this as an inferred logical class with unresolved downstream fate, not as a physically separated fraction. Streptavidin recognizes the run-on label; capture alone does not prove that every uncapped molecule or incompletely adapter-ligated molecule was removed.
 
-The original historical standard oligo identities and sample-index configuration remain unassigned in the molecular model. A shared helper's previous eight-base index was unsupported and has been removed. The local graph declares RT, PCR and purification without importing a generic cDNA-finishing recipe. These are repository modelling corrections, not publication errors.
+The original 3′ adapter, exact RT/PCR oligos and sample-index configuration remain unassigned in the molecular model. A shared helper's previous eight-base index was unsupported and has been removed. The local graph declares RT, PCR and purification without importing a generic cDNA-finishing recipe. These are repository modelling corrections, not publication errors.
+
+## Original PRO-cap sample and 5′ adapter
+
+🟢 [GEO GSM1032759](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1032759), the Drosophila S2 PRO-cap library in GSE42117, names Illumina Small RNA Preparation v1.5 in its Description. The sample’s shared Extraction protocol mentions both v1.5 and TruSeq Small RNA. Illumina publishes the same 5′ RNA adapter for [Small RNA v1/v1.5](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm) and [TruSeq Small RNA](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm). The original supplement calls for the standard Illumina 5′ adapter, so the reaction shows the common sequence: `{{= pro_cap.ADAPTER_5.top }}`.
+
+The GSM1032759 shared extraction text lists base hydrolysis, and its Data processing field lists reverse complementation. The original supplement explicitly omits PRO-cap fragmentation (lines 112–115) and describes PRO-cap analysis on non-reverse-complemented reads (lines 364–366). The schematic follows those PRO-cap-specific statements. The reason for the differences in the GEO record remains unresolved.
 
 ## Later and dated vendor comparators
 

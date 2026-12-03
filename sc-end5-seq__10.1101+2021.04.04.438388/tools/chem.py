@@ -1,5 +1,4 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
-from chemdraw import Construct, Segment
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature
 from pcr import PCRGeometry
@@ -81,17 +80,22 @@ def protocol_graph() -> ProtocolGraph:
     reviewed = ["single_cell_rna", "split_priming_variants"]
 
     def branch(prefix: str, template, primer_label: str, primer_bases: str, label: str):
+        tail = primer_bases[len(RT_HANDLE):]
+        handle = Segment(primer_label + " handle", RT_HANDLE)
+        priming_region = (
+            (Segment("poly(dT) tract", tail[:-2]), Segment("VN anchor", tail[-2:], placeholder=True))
+            if prefix == "dt" else
+            (Segment("random hexamer", tail, placeholder=True),)
+        )
+        primer_parts = (handle, *priming_region)
         primer = graph.input(prefix + "_primer", primer_label, MaterialKind.OLIGO,
-                             state=Construct((Segment(primer_label + " handle", RT_HANDLE),
-                                              Segment(primer_label + " variable tail",
-                                                      primer_bases[len(RT_HANDLE):],
-                                                      placeholder=True))))
+                             state=Construct(primer_parts))
         rt = graph.input(prefix + "_rt_enzyme", "10x template-switching reverse transcriptase",
                          MaterialKind.CATALYST)
         first = graph.product(prefix + "_first_strand", label + " nascent first strand",
                               MaterialKind.MOLECULAR,
-                              state=molecule("nascent first strand", (
-                                  role("transcript cDNA"),)))
+                              state=molecule("nascent first strand, 5′→3′", (
+                                  *primer_parts, role("reverse-transcribed RNA sequence"))))
         graph.react(prefix + "_rt", "Prime first-strand synthesis with " + primer_label
                     + " in droplets (53 °C, 45 min)",
                     StepKind.REVERSE_TRANSCRIPTION,

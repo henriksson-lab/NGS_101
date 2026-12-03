@@ -526,6 +526,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local construction suite passes (0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory with kit_input_conditioning MAGIC warning; source guard 0 checked/0 failed/0 inputs without exact states (no exact oligo inputs); Markdown built; audit --check pass"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Schofield et al. published JATS PMC5831505 lines 94–96 (K562 mRNA, SMARTer Pico and PE150 HiSeq 4000); Takara SMARTer Stranded Total RNA-Seq Pico Input Mammalian manual 112216, catalog 635005–635007, Fig. 2 original PDF p. 5 and TruSeq HT barcode table p. 7; Illumina Adapter Sequences #1000000002694 v11 p. 29 (PDF p. 29, TruSeq Universal Adapter and Index Adapter 1, https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf#page=29).",
+      "oligo_scraper": "Ran the bundle scraper. Its targeted and IVT assay hits belong to different experimental branches. Inspected Takara’s Figure 2 and its printed HT index table directly.",
+      "findings": "Figure 2 shows the full-length P5 and P7 flow-cell ends installed by PCR1. The conditional PCR1 product now shows their canonical sequences on the P5-to-P7 strand, with P7 reverse complemented. The kit manual supplies available index members, but this drawing does not assign a study-specific member, adapter interior, physical primer, or RT/TSO sequence.",
+      "deferred": [
+        "Study-specific SMARTer revision, fragmentation choice, RT/TSO/PCR oligo sequences and selected sample indexes.",
+        "Duffy 2015 Detailed Protocol for the distinct TT-TimeLapse enrichment branch."
+      ],
+      "scope": "Visible sequence in the dated SMARTer implementation of the total-RNA branch. No missing-information claim accepted or transferred across assay branches.",
+      "verification": "Local graph suite and page build passed; 6 visible sequence steps; pairing lint 0 problems."
     }
   ]
 }

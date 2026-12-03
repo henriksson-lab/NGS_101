@@ -1,6 +1,6 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -20,12 +20,19 @@ UMI = role("inDrop-v3 UMI; length not yet declared", tag="umi",
 SAMPLE = role("inDrop-v3 library index architecture; not yet declared", tag="cbc",
               molecular_feature=feature("spindrop_library_index", "sample_index", "unknown"))
 PAYLOAD = (CELL, UMI, role("3-prime transcript insert"))
+BEAD_METHOD = "https://doi.org/10.1038/nprot.2016.154"
+BA19 = "B" + "A" * 19  # Zilionis Reagent Setup and bead synthesis step 71.
+CAPTURE_TRACT = Segment("inferred oligo(dT) tract", revcomp(BA19[1:]), inferred=True)
+CAPTURE_ANCHOR = Segment("inferred 3′ anchor (A/C/G)", "V", placeholder=True, inferred=True)
+BEAD_PRIMER = (CELL, UMI, CAPTURE_TRACT, CAPTURE_ANCHOR)
 
 TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a>.'
 SUMMARY = DEFINITION.summary
-CAVEAT = "The downstream inDrop library preparation remains summarized; IVT, adapter construction and recovery intermediates have not been mapped here. The RT primer is UV-released from the bead before picoinjection; it is not supplied by the RT mix."
+CAVEAT = (f'The bead primer’s 3′ anchoring tract is inferred from the cited <a href="{BEAD_METHOD}">Zilionis bead synthesis protocol</a>. '
+          'The whole v3 oligo and barcode arrangement remain open. UV releases the bead primer before picoinjection. '
+          'The downstream inDrop library preparation is summarized at the inherited protocol boundary.')
 FINAL_LIBRARY = Construct([role("inDrop-v3 library end; not yet declared"), *PAYLOAD,
                            SAMPLE, role("inDrop-v3 opposite library end; not yet declared")],
                           name="spinDrop inherited library endpoint roles")
@@ -44,7 +51,7 @@ def _droplet_population_state(label, cell_role, primer_label):
     """Cellular material and bead-primer species occupy separate rows."""
     sc = Scene()
     sc.strand("cellular material", [role(cell_role)], label=label+": cellular material")
-    sc.strand("barcode primer", [CELL, UMI], label=primer_label)
+    sc.strand("barcode primer", list(BEAD_PRIMER), label=primer_label)
     return sc
 
 
@@ -66,7 +73,7 @@ def protocol_graph() -> ProtocolGraph:
                                  "selected cell", "microgel-bound barcode/UMI primer"))
     rejected = graph.product("rejected_droplets", "empty, damaged or unwanted droplets",
                              MaterialKind.WASTE)
-    graph.react("sort_droplets", "Co-encapsulate and fluorescence-sort droplets",
+    graph.react("sort_droplets", "INFERRED bead primer end — co-encapsulate and fluorescence-sort droplets",
                 StepKind.SELECTION,
                 ((inputs, InputRole.TEMPLATE), (sorting, InputRole.SELECTION)),
                 (selected, rejected))
@@ -74,7 +81,7 @@ def protocol_graph() -> ProtocolGraph:
     uv = graph.input("uv_release", "7-minute UV exposure after 25-minute room-temperature lysis", MaterialKind.CONDITION)
     released = graph.product("released_primers", "selected droplets with solubilized bead primers", MaterialKind.MOLECULAR,
         state=_droplet_population_state("lysed selected droplet", "cellular lysate", "UV-released barcode/UMI primer"))
-    graph.react("release_primers", "Lyse for 25 min at 23°C, then UV-release barcode primers (7 min)", StepKind.CHEMICAL_CONVERSION,
+    graph.react("release_primers", "INFERRED bead primer end — lyse for 25 min at 23°C, then UV-release barcode primers (7 min)", StepKind.CHEMICAL_CONVERSION,
                 ((selected, InputRole.TEMPLATE), (uv, InputRole.CONDITION)), (released,))
     heat = graph.input("heat_treatment", "droplet heat-treatment condition",
                        MaterialKind.CONDITION)
@@ -93,8 +100,8 @@ def protocol_graph() -> ProtocolGraph:
     rt_primer = graph.input("library_rt_primer", "UV-released inDrop-v3 bead primer already present in the droplets", MaterialKind.OLIGO)
     rt = graph.input("library_rt_enzyme", "SuperScript III, 24 U/µL in injected solution", MaterialKind.CATALYST)
     cdna = graph.product("library_cdna", "barcoded first-strand cDNA after picoinjection", MaterialKind.MOLECULAR,
-        state=Construct([CELL, UMI, role("captured transcript cDNA")], name="spinDrop first-strand cDNA roles"))
-    graph.react("library_rt", "Reverse-transcribe 2 h at 50 °C, then 70 °C 15 min", StepKind.REVERSE_TRANSCRIPTION,
+        state=Construct([*BEAD_PRIMER, role("captured transcript cDNA")], name="spinDrop first-strand cDNA roles"))
+    graph.react("library_rt", "INFERRED capture tract — reverse-transcribe 2 h at 50 °C, then 70 °C 15 min", StepKind.REVERSE_TRANSCRIPTION,
                 ((injected, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
     graph.react("library_unmodelled", "Inherited inDrop library preparation after reverse transcription", StepKind.MAGIC,
@@ -104,7 +111,7 @@ def protocol_graph() -> ProtocolGraph:
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
     graph.sequence(library, SequencingPlan(library=final,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,
-        limitation="Published NextSeq profile: R1 61, I1 8, I2 8, R2 14 cycles. The v3 primer and identifier architecture has not been declared here; acquired index cycles do not establish index-region lengths."))
+        limitation="Published NextSeq profile: R1 61, I1 8, I2 8, R2 14 cycles. The v3 primer landing sites and identifier architecture remain open; acquired index cycles do not establish index-region lengths."))
     reviewed.extend(("rt_mix", "picoinject", "library_rt_primer", "library_rt_enzyme", "library_rt",
                      "library_unmodelled", "library_library"))
     graph.declare_reviewed_scope(reviewed, source)

@@ -4,6 +4,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chromatin_epigenetics import dimelo_mark_rows
+from chemdraw import Construct, Scene, Segment
+from protocol_model import role
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 
@@ -11,7 +13,9 @@ TITLE = "DiMeLo-seq — antibody-directed methylation on long DNA"
 NOTES = "01_dimelo-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/s41592-022-01475-6">Altemose et al., <i>Nature Methods</i> (2022)</a>.'
 SUMMARY = "An antibody recruits Protein A–Hia5 to a chromatin target; SAM activation deposits nearby m6A marks that are read directly on unamplified long DNA molecules."
-CAVEAT = "The scientific construct is the marked native DNA molecule. Oxford Nanopore library-adapter bases are kit-specific and are intentionally represented by role rather than invented sequence."
+CAVEAT = ("The selected LSK110 library shows an inferred adapter interval supported by "
+          "independent LSK110 read analysis and the vendor ligation-adapter reference. The complete "
+          "AMX-F oligos, motor linkage and ligation junction remain open.")
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
@@ -21,6 +25,20 @@ SEQUENCING_ENDING = "Extract high-molecular-weight native DNA, attach the chosen
 
 METHODS = "Altemose et al. 2022 Methods (PMC9189060 JATS 'DiMeLo-seq', 'Nanopore library preparation and sequencing')"
 PROTOCOLSIO = "author protocols.io DiMeLo-seq v2 (dx.doi.org/10.17504/protocols.io.b2u8qezw) materials list and steps 10-14"
+
+
+ADAPTER_SOURCE = ("ONT LSK110 guide, Adapter ligation; ONT Chemistry Technical Document "
+                  "§§10 and 15; Bonenfant et al. 2022, Table 1 and Fig. 2")
+AMX_F_INTERVAL = Segment("LSK110 start-adapter interval", "GTACTTCGTTCAGTTACGTATTGCT",
+                         inferred=True)
+
+
+def adapted_library():
+    scene = Scene()
+    scene.strand("adapter", [AMX_F_INTERVAL], label="Inferred AMX-F region")
+    scene.strand("native insert", [role("marked genomic DNA")],
+                 label="Native genomic DNA; molecular junction remains open")
+    return scene
 
 
 def protocol_graph():
@@ -79,27 +97,29 @@ def protocol_graph():
     graph.react("end_prep_cleanup","Pellet DNA with SRE buffer (LSK110 branch)",StepKind.CLEANUP,
                 ((prepared,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(prepared_clean,sre_waste),source=METHODS)
     graph.discard(sre_waste,"supernatant after centrifugation at 10,000 g")
-    adapter=graph.input("ont_adapter","motor-loaded Oxford Nanopore ligation adapter (SQK-LSK110; SQK-LSK109 for barcoded runs)",
-                        MaterialKind.ADAPTER,inferred=True,
-                        source=SOURCE+" (kit-specific terminal bases proprietary)")
+    adapter=graph.input("ont_adapter","SQK-LSK110 motor-loaded Adapter Mix F",
+                        MaterialKind.ADAPTER, state=Construct([AMX_F_INTERVAL]), inferred=True,
+                        source=ADAPTER_SOURCE)
     ligase=graph.input("adapter_ligase","NEBNext Quick Ligation Module (E6056S), half-volume 50 µl reaction, 1 h",
                        MaterialKind.CATALYST,source=PROTOCOLSIO+"; "+METHODS)
     library=graph.product("library","motor-adapted marked native-DNA library",
-                          MaterialKind.LIBRARY)
+                          MaterialKind.LIBRARY, state=adapted_library())
     geometry=AdapterLigationGeometry.unavailable(
-        "The chosen Oxford Nanopore kit's motor-adapter bases and ligation-facing end are proprietary and version-specific; the ONT kit documentation was not read in this audit.")
-    graph.react("attach_motor_adapter","Ligate the motor-loaded Nanopore adapter",
+        "The inferred interval is regional to the adapter. The exact termini, "
+        "sealed junction and motor-bearing strand remain open.")
+    graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,
                 ((prepared_clean,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(library,),geometry=geometry)
     lfb=graph.input("lfb_wash","centrifugal pelleting with two LFB washes",MaterialKind.SELECTION,source=METHODS)
-    library_clean=graph.product("library_clean","pelleted adapted library, resuspended in EB (48 h at 4 °C)",MaterialKind.LIBRARY)
+    library_clean=graph.product("library_clean","pelleted adapted library, resuspended in EB (48 h at 4 °C)",MaterialKind.LIBRARY,
+                                state=library.state)
     lfb_waste=graph.product("ligation_supernatant","ligation supernatant and LFB washes",MaterialKind.WASTE)
-    graph.react("library_cleanup","Pellet and wash the adapted library with LFB",StepKind.CLEANUP,
+    graph.react("library_cleanup","INFERRED adapter interval — pellet and wash the adapted library with LFB",StepKind.CLEANUP,
                 ((library,InputRole.TEMPLATE),(lfb,InputRole.SELECTION)),(library_clean,lfb_waste),source=METHODS)
     graph.discard(lfb_waste,"supernatant after centrifugation at 10,000 g")
     graph.sequence(library_clean,SequencingPlan(
-        limitation="MinION v9.4 flow cell (FLO-MIN106.1), 500 ng loaded with EXP-WSH004 wash and reload every 24 h (LSK110 branch); nanopore translocation uses a motor-loaded adapter and no sequencing primer; the proprietary adapter sequence is unavailable."))
+        limitation="MinION v9.4 flow cell (FLO-MIN106.1), 500 ng loaded with EXP-WSH004 wash and reload every 24 h (LSK110 branch); nanopore translocation uses a motor-loaded adapter and no sequencing primer; exact adapter junctions and strand structure remain open."))
     graph.annotate(Highlight("end_prep","Library branches named in the Methods",
         "The drawn path is the stated LSK110 method (2) with DNA pelleting cleanups, used for CTCF, H3K9me3 and their controls. "
         "Method (1), used for optimization and CENP-A/AlphaHOR-RES samples, follows SQK-LSK109 with EXP-NBD104/114 native barcode ligation "

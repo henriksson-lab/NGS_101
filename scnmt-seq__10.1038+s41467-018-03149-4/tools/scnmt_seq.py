@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'lib')]
-from chemdraw import Construct, Scene, feature
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
@@ -18,7 +18,8 @@ SOURCE = ('Clark et al., Nature Communications (2018), '
 SUMMARY = ('M.CviPI marks accessible GpC before RNA capture; separate Smart-seq2/Nextera XT '
            'and native 6NF-based bisulfite-DNA branches retain matching plate-well identity. '
            'This graph selects the EL16 paired125-base cohort.')
-CAVEAT = ('The source names 6NF for both DNA synthesis stages. Its native sequence, handle and '
+CAVEAT = ('The capture panel shows a representative paired oligo-dT/poly(A) interval. '
+          'Native tail length and duplex occupancy remain variable. The source names 6NF for both DNA synthesis stages. Its native sequence, handle and '
           'tail width remain unassigned; the earlier borrowed N9 scBS-seq scaffold is removed. '
           'Smart-seq2 TSO identity also remains unassigned: Picelli2013 SupplementaryTable2 '
           '(rGrG+G row) prints AC, while Picelli2014 ReagentSetup prints ACAT. These are '
@@ -77,7 +78,18 @@ def cellular_state(marked=False):
 
 def rna_state(stage):
     sc = Scene()
-    sc.strand('RNA', [role('captured poly(A) RNA')], label='RNA template')
+    if stage in ('captured', 'washed'):
+        # The paired interval is a regional example from the cited G&T-seq oligo-dT30VN designs.
+        paired_bases = 12
+        sc.strand('RNA', [role('mRNA body'),
+                          Segment('representative poly(A) interval', 'A' * paired_bases,
+                                  inferred=True)], label='RNA template')
+        sc.anneal('bead oligo', [Segment('regional oligo-dT tract', 'T' * paired_bases,
+                                        inferred=True)],
+                  to='RNA', pair=('regional oligo-dT tract', 'representative poly(A) interval'),
+                  label='bead-associated oligo-dT; only the paired interval is shown')
+    else:
+        sc.strand('RNA', [role('captured poly(A) RNA')], label='RNA template')
     if stage == 'captured':
         sc.strand('DNA carryover', [role('marked DNA carried with bead fraction before recovery washes')], label='independent DNA carryover; three washes transfer it to DNA fraction')
     if stage in ('copied', 'switched'):
@@ -141,13 +153,13 @@ def protocol_graph():
     rna = g.product('rna_bound', 'bead-bound poly(A) RNA', MaterialKind.MOLECULAR, state=rna_state('captured'))
     dna_initial = g.product('dna_lysate', 'transferred DNA-containing lysate', MaterialKind.MOLECULAR,
                             state=duplex([role('marked genomic DNA')], 'DNA fraction'))
-    g.react('capture_rna', 'Capture RNA on beads; transfer DNA-containing lysate', StepKind.AFFINITY_CAPTURE,
+    g.react('capture_rna', 'INFERRED — regional oligo-dT/poly(A) pairing during RNA capture; transfer DNA-containing lysate', StepKind.AFFINITY_CAPTURE,
             ((lysate, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (rna, dna_initial))
     wash_buffer = g.input('wash_buffer', 'three15µl bead washes', MaterialKind.CONDITION)
     washed_rna = g.product('washed_rna', 'washed bead-captured RNA', MaterialKind.MOLECULAR, state=rna_state('washed'))
     washes = g.product('dna_washes', 'three transferred DNA-recovery washes', MaterialKind.MOLECULAR,
                         state=dna_initial.state)
-    g.react('wash_capture', 'Wash beads three times; transfer all washes to DNA fraction', StepKind.PARTITION,
+    g.react('wash_capture', 'INFERRED — retained regional pairing after three washes; transfer washes to DNA fraction', StepKind.PARTITION,
             ((rna, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (washed_rna, washes))
     dna = g.product('dna_fraction', 'combined DNA lysate plus three washes', MaterialKind.MOLECULAR,
                     state=dna_initial.state)

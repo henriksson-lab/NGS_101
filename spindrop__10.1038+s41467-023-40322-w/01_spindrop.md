@@ -17,14 +17,9 @@ inDrop-v3 bead preparation, UV primer release, and RT after picoinjection.
 It states61/8/8/14 acquisition. The superseded preprint is retained as history
 and is not an active source for this migration.
 
-🟡 The spinDrop molecular model is currently role-level. To resolve its
-primer-binding geometry, the cited inDrop preparation protocol (Zilionis et
-al., doi:10.1038/nprot.2016.154, ref. 28), the cited v3 barcoding source
-(Briggs et al., doi:10.1126/science.aar5780, ref. 29), and the exact bead
-implementation used here must be compared; an inDrop sequence from another
-version cannot establish the bases of these beads. The article's available
-workbook supplements are cell counts, device fabrication and cost tables,
-not an oligo table.
+🟢 The published spinDrop methods distinguish bead preparation, delegated to [Zilionis et al.](https://doi.org/10.1038/nprot.2016.154) (ref. 28), from v3 barcoding, delegated to [Briggs et al.](https://doi.org/10.1126/science.aar5780) (ref. 29). Zilionis’ Reagent Setup prints BA19 as `5′-BAAAAAAAAAAAAAAAAAAA-3′`. Figure 3 and the bead synthesis procedure describe hybridization and extension to install the poly(dT) tract. The linked P2 workbook includes the same BA19 5′ segment.
+
+🟡 The shown oligo(dT) tract is the DNA reverse complement of the 19-A stretch. The adjacent V represents the complementary base class of B. The workflow retains that inferred 3′ end from the bead primer through UV release and into first-strand cDNA. Whole v3 bead order, cell-barcode structure and sequencing-primer geometry remain open. The detailed Briggs methods supplement was inaccessible through the tested source routes. No public reads were analyzed.
 
 ## Bounded curation round 3 (2026-10-16)
 

@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 200 distinct protocols have a recorded pass. The last pushed
-checkpoint covered 180 protocols, and the original first 40 entries all
+Status: 220 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 200 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -205,6 +205,24 @@ as did Oxford Nanopore Rapid Sequencing V14. Nick-seq's follow-up
 now shows the documented nick and its regional tail priming.
 The next parallel checks cover inverse PCR and the sequencing-library
 route of Digenome-seq.
+
+The [200-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-180.tsv)
+was pushed as `708b4319`. Its local build included 439 schematics
+and passed link checks. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47158645270)
+completed successfully.
+
+The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-200.tsv)
+starts with the Digenome-seq human sequencing library. The next
+parallel source checks covered DiMeLo-seq, CATCH-seq, and GoT-ChA.
+Digenome-seq, DiMeLo-seq, and CATCH-seq are present in the link-checked
+site build. GoT-ChA, CoLa-seq, scNMT-seq, sciTo-seq, and Telo-seq passed
+local sequence checks. RiboMethSeq (Illumina) now shows a regional
+3′ adapter ligation. SIMPLE-seq and PAR-CLIP now show their existing
+sequence-bearing workflows by default. The 220-protocol checkpoint
+ledger records 20 local publication-gate passes. The latest repairs
+cover spinDrop, SLAM-seq, PRO-cap, scEND5-seq, TCP-seq, and QuRIE-seq.
+Source limitations for the exact library geometry stay in their
+individual reviews. The next parallel check starts with TIRTL-seq.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 

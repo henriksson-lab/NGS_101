@@ -195,6 +195,34 @@
         "locations": "xls2csv first six rows and column header",
         "finding": "Differential m6A peak result table, not oligo construction."
       }
+    },
+    {
+      "id": "genelute_mrn10_mrn70",
+      "role": "vendor",
+      "locator": "Sigma GenElute mRNA Miniprep Kit Technical Bulletin MRN10/MRN70; https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/119/376/mrn10bul.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "dominissini2012",
+      "pass_1": {
+        "reviewer": "protocol-curation",
+        "date": "2026-12-03",
+        "locations": "Product Description and Procedure: bind, wash and elute",
+        "finding": "Confirms poly(A) binding to oligo(dT) polystyrene beads and subsequent separate elution. Full tracts remain unassigned."
+      }
+    },
+    {
+      "id": "illumina_2009_expression_guide",
+      "role": "vendor",
+      "locator": "Illumina 2009 Product Guide, Sequencing-based Gene Expression, pp. 140–142; https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_gene_expression_analysis.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "dominissini2012",
+      "pass_1": {
+        "reviewer": "protocol-curation",
+        "date": "2026-12-03",
+        "locations": "mRNA-Seq Reagents and Product Specifications, RS-100-0801",
+        "finding": "Compatible historical candidate describes Genome Analyzer use and random-primed library preparation. The original article does not identify this catalogue number, so its physical reagents cannot be assigned."
+      }
     }
   ],
   "linked_information": {
@@ -219,7 +247,7 @@
       "evidence": "Named Illumina kit and detailed companion protocol remain unreviewed; two independent passes have not occurred."
     }
   ],
-  "conclusion": "First pass read the original article's method online and inspected one supplement. Vendor kit and detailed protocol remain open, so absence is unconfirmed.",
+  "conclusion": "Original Methods and the GenElute original establish a sequence-bearing poly(A) selection reaction. The exact historical Illumina library kit, detailed companion methods and some supplement contents remain open. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -237,6 +265,22 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 1/1 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/7 unresolved/0 contradictory with two kit MAGIC warnings; source guard 0 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-visible-sequence-repair",
+      "reviewer": "protocol-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Dominissini 2012 author PDF text lines 957–976, ‘RNA preparation’ and ‘m6A-seq’; Sigma MRN10/MRN70 bulletin Product Description and Procedure; Illumina 2009 Product Guide mRNA-Seq kit RS-100-0801. 2013 Nature Protocols preview checked as a retrieval attempt only.",
+      "oligo_scraper": "Bundle scraper rerun. METTL3 siRNA belongs to a separate experiment, not the library. Vendor bulletin directly verifies the selection tract identity.",
+      "findings": "Represented bead-bound poly(A)/oligo(dT) pairing as a regional window and separate RNA elution in the actual graph. Current Illumina candidate does not establish an exact original kit or oligo orders.",
+      "deferred": [
+        "Exact 2012 Illumina mRNA sequencing kit and post-IP library oligos",
+        "2013 protocol full method (publisher preview only)",
+        "Remaining uninspected supplements"
+      ],
+      "scope": "Selected mammalian poly(A)-prepared route only. No public sequencing reads analysed or absence claim accepted.",
+      "verification": "Page build, graph validation, pairing lint and visible sequence gate passed."
     }
   ]
 }

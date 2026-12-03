@@ -25,6 +25,19 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library reactions.",
+      "locations": "Defining Day 2014 Methods and Table S1, cited Gnirke 2009, and DeAngelis 1995.",
+      "findings": "Shows the published T7 adapter duplex and regional inferred ligation in the actual human BAC probe preparation.",
+      "deferred": [
+        "Full adapter occupancy, T7F oligo identity, and sample-library adapter assignments."
+      ],
+      "verification": "Normal build, 33 local checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-43",
       "reviewer": "dna_owner_round43",
       "date": "2026-10-30",

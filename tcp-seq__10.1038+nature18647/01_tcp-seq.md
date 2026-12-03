@@ -10,6 +10,10 @@
 
 🟢 The authors intentionally did not impose stringent footprint size selection or remove rRNA at the RNA level in this applied route. Instead they used cDNA-based probe-directed degradation(PDD), references34/35. Observed scanning footprints approximately19–75nt describe results, not a supplied gel-selection window. Low PCR duplication is reported; whole PCR primers/cycles and ordering of finishing steps remain unassembled. These are limited source-positive statements about this selected discussion, not accepted claims that other source material omits a detail.
 
+## Regional probe binding
+
+The visible depletion workflow shows the source Table 3 probe 18S-1 annealed to an inferred complementary cDNA interval. The cited 2014 PDD original (Figure 1C and Methods) places probe annealing before duplex-directed digestion. Exact occupied TCP-seq substrates, cleavage positions and the executed nuclease formulation remain unresolved. The cited 2015 detailed PDD protocol and full TCP-seq Methods remain open.
+
 ## Source DNA probes
 
 🟢 The workbook's internal sheet name says “SI Table1 - RNA fragment reads”, but its printed heading is **Supplementary Information Data - Table3** and it identifies the listed strands as5′→3′ DNA probes used to deplete rRNA-containing library cDNA by PDD. Every sequence cell A4:D53 was independently compared with original ZIP/XML orderings; no chemical-modification token occurs in these sequence cells. No whole target cDNA strand, primer landing or PDD nuclease recipe is inferred solely from these probe sequences.

@@ -1,9 +1,9 @@
 from types import SimpleNamespace
-from chemdraw import Scene, Construct, Segment, feature
+from chemdraw import Scene, Construct, Segment, feature, revcomp
 import illumina
 import seqprimers as sp
 from multimodal_protocols import Definition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
 from rna_cell_assays import single
@@ -24,7 +24,25 @@ DEFINITION = Definition("GoT-ChA — genotyping of targeted loci with chromatin 
         "NovaSeq 6000 paired-end: Read 1N 50 cycles, i7 index 8 cycles (sample index), i5 index 16 cycles (10x cell barcode), Read 2N 50 cycles. Primers place the variant within 50 bp of the Read 1N or Read 2 handle, linking genotype to the parent accessibility profile by cell barcode.", "01_got_cha.html")
 P5 = illumina.P5  # Methods line 215 prints the 29-nt P5 primer.
 RPI_X_3PRIME = "GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"  # Methods line 215 / Supp. Table 1 row 33.
-CAVEAT = ("INFERRED — final endpoint role order; exact kit and target-panel junctions are not reconstructed. Values follow the published article (Methods “scATAC-seq with GoT-ChA”, Supplementary Table 1); the 2022 preprint is superseded. "
+NESTED_HANDLE = "CCTTGGCACCCGAGAATTCCA"
+RPI_X_INDEX = "N" * 8
+RPI_X = illumina.P7 + RPI_X_INDEX + RPI_X_3PRIME
+P5_END = Segment("P5 end", P5, "p5", inferred=True)
+TARGET_BODY = (
+    CELL,
+    role("unassigned Read 1N and genomic target region"),
+)
+NESTED_AMPLICON = Construct([
+    P5_END, *TARGET_BODY,
+    Segment("site for the 3′ end of RPI-X", revcomp(NESTED_HANDLE), "r2", inferred=True),
+], name="Genotype hemi-nested product, conserved ends")
+INDEX_PCR = PCRGeometry.exact(
+    NESTED_AMPLICON, PCRPrimer("P5", P5, len(P5)),
+    PCRPrimer("RPI-X", RPI_X, len(NESTED_HANDLE)),
+    statement="The published RPI-X primer anneals through its 3′ match to the "
+              "nested primer's conserved handle. P5 reuses the other endpoint. "
+              "The variable genomic target, full bead junction and chosen index are outside scope.")
+CAVEAT = ("INFERRED — conserved P5 and nested-handle placement derives from the two published amplification steps. The genotype target and bead junction remain open. Values follow the published article (Methods “scATAC-seq with GoT-ChA”, Supplementary Table 1); the 2022 preprint is superseded. "
           "Published discrepancies: (1) Methods (single-target) describe GoT-ChA_Rev as a plain 20–22-bp locus-specific primer and add the IS2 handle only in the multiplex section, whereas Supplementary Table 1 lists every GoT-ChA_Rev with the IS2 handle AGCAAGTGAGAAGCATCGTGTC; the drawn single-target route leaves that 5′ handle unassigned. "
           "(2) Methods print P5 as AATGATACGGCGACCACCGAGATCTACAC (29 nt); Supplementary Table 1 “Common Primers” lists p5 as AATGATACGGCGACCACCGAGA (22 nt). The model uses the Methods sequence. "
           "The polymerase for the hemi-nested and indexing PCRs is not named in that passage. The multiplex-adapted route (P5/IS2 pre-amplification, 8 cycles; hemi-nested PCR 8 cycles) and ASAP-seq integration are not drawn.")
@@ -89,15 +107,15 @@ def _gotcha_graph(d, final):
     nested_reverse = graph.input(
         "nested_reverse",
         "GoT-ChA_nested: /5BiosG/CCTTGGCACCCGAGAATTCCA-[20–22-bp locus], partial TruSeq Small RNA Read 2 handle",
-        MaterialKind.OLIGO)
+        MaterialKind.OLIGO,
+        state=single("GoT-ChA_nested", (Segment("published nested handle", NESTED_HANDLE),
+                                      role("unassigned locus-specific annealing segment"))))
     nested_polymerase = graph.input("nested_polymerase", "target PCR polymerase",
                                     MaterialKind.CATALYST)
     enriched = graph.product("enriched_target", "biotinylated variant-spanning genotype amplicon",
                              MaterialKind.MOLECULAR,
-                             state=molecule("enriched genotype amplicon", (
-                                 CELL, role("variant-spanning genomic insert"),
-                                 role("biotinylated nested end"))))
-    graph.react("nested_pcr", "Biotinylated hemi-nested PCR, P5 + GoT-ChA_nested, 15 cycles", StepKind.PCR,
+                             state=NESTED_AMPLICON, inferred=True)
+    graph.react("nested_pcr", "INFERRED end placement — hemi-nested PCR with P5 and biotinylated GoT-ChA_nested", StepKind.PCR,
                 ((target, InputRole.TEMPLATE), (nested_forward, InputRole.STRUCTURAL),
                  (nested_reverse, InputRole.STRUCTURAL),
                  (nested_polymerase, InputRole.CATALYST)), (enriched,),
@@ -132,18 +150,17 @@ def _gotcha_graph(d, final):
         "genotype_reverse", "RPI-X indexing primer", MaterialKind.OLIGO,
         state=single("RPI-X", (
             Segment("P7", illumina.P7),
-            Segment("sample index", "XXXXXXXX", "idx", placeholder=True,
+            Segment("sample index", RPI_X_INDEX, "idx", placeholder=True,
                     feature=feature("sample_index", "sample_index", "unknown")),
             Segment("RPI-X 3′ handle", RPI_X_3PRIME))))
     index_polymerase = graph.input("genotype_polymerase", "indexing PCR polymerase",
                                    MaterialKind.CATALYST)
     library = graph.product("genotype_library", "GoT-ChA genotype sequencing library",
                             MaterialKind.LIBRARY, state=final)
-    graph.react("genotype_pcr", "On-bead indexing PCR, P5 + RPI-X, 6–10 cycles", StepKind.PCR,
+    graph.react("genotype_pcr", "INFERRED end placement — on-bead indexing PCR with P5 and RPI-X, 6–10 cycles", StepKind.PCR,
                 ((captured, InputRole.TEMPLATE), (index_forward, InputRole.STRUCTURAL),
                  (index_reverse, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    captured.state, reason="Locus-specific primer bases and the user-defined sample index vary with the selected target."))
+                (library,), geometry=INDEX_PCR)
     graph.sequence(library, SequencingPlan(read_lengths=READ_LENGTHS,
                    acquired_roles=ACQUIRED_ROLES, limitation=d.endpoint))
     reviewed.extend(("genotype_forward", "genotype_reverse", "genotype_polymerase",
@@ -176,10 +193,12 @@ def _gotcha():
     ))
 
 d = DEFINITION
-FINAL_LIBRARY = Construct([role("P5 / Read 1N kit end", inferred=True), CELL,
-                           role("variant-spanning genomic insert"), SAMPLE,
-                           role("TruSeq Small RNA Read 2 / P7 end", inferred=True)],
-                          name="GoT-ChA genotype endpoint (role order inferred)")
+FINAL_LIBRARY = Construct([
+    P5_END, *TARGET_BODY,
+    Segment("copied RPI-X handle", revcomp(RPI_X_3PRIME), "r2", inferred=True),
+    SAMPLE,
+    Segment("copied P7 end", revcomp(illumina.P7), "p7", inferred=True),
+], name="GoT-ChA genotype library with conserved ends")
 SPEC = SimpleNamespace(
     TITLE=d.title,
     NOTES=d.notes,

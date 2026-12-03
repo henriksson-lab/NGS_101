@@ -113,6 +113,18 @@
         "Acquired index cycles and complete version-matched run geometry"
       ],
       "verification": "Four local source checks, page build, pairing and scoped source guard pass. Chemistry: 9 steps, 0 established/0 conditional/11 unresolved/0 contradictory; kit boundaries remain warned."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "locations": "bioRxiv published preprint v2 library preparation PDF text lines 1415–1457, verified against bundled original after running the oligo scraper. Also checked the later 10x 5′ Rev K GEM-RT oligo appendix as a comparator.",
+      "scope": "sc-end5-dT and sc-end5-rand first-strand synthesis in the mammalian experiment.",
+      "findings": "Both exact primer handles were already declared as reagent inputs. The first-strand panels now preserve actual primer material, including the 30-base fixed dT tract and the appropriate degenerate primer residues. The table and graph use one sequence declaration per primer.",
+      "deferred": [
+        "Original 10x 5′ kit revision and experiment-specific downstream steps remain open. No public sequencing reads analyzed and no new absence claim accepted."
+      ],
+      "reviewer": "protocol-curation",
+      "documents": 2
     }
   ]
 }

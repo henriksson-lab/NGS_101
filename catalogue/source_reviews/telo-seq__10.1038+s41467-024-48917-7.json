@@ -80,11 +80,16 @@
     {
       "id": "stela_tesla",
       "role": "predecessor",
-      "locator": "STELA / TeSLA telorette methods cited in article",
-      "availability": "unavailable",
+      "locator": "Lai et al., Nat Commun 2017, doi:10.1038/s41467-017-01291-z (Schmidt ref. 24); https://www.nature.com/articles/s41467-017-01291-z.pdf#page=12",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cited predecessor method source not yet retrieved for this pass.",
-      "pass_1": null,
+      "reason": "Schmidt Methods cite TeSLA for the initial ligation approach and specify local adaptations.",
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Published publisher PDF p. 12, Methods TeSLA for TL measurement",
+        "finding": "Lai et al. ligate phosphorylated phased telorette-family adapters on undigested genomic DNA with T4 DNA ligase at 35 °C, followed by 65 °C heat inactivation. Telo-seq gives the actual adapter sequences, composition and timings for the route shown."
+      },
       "pass_2": null
     }
   ],
@@ -110,7 +115,7 @@
       "evidence": "Original prints S1 complementarity but historical ONT adapter construction is not cached."
     }
   ],
-  "conclusion": "Published telorette sequences and duplicate-T3 source error are independently verified and disclosed. ONT motor-adapter and relevant predecessor sources remain unavailable; missing details stay blocked.",
+  "conclusion": "Published telorettes, S1 and duplicate T3 labels are verified. Lai et al. reference 24 establishes the initial ligation approach; the defining article supplies the Telo-seq conditions. The historical ONT kit dependency and motor-end pairing remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",
@@ -140,6 +145,21 @@
       "deferred": [],
       "scope": "Locator correction only; no source-content reading pass.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Schmidt et al. published JATS PMC11189484 Results line 61, Methods line 169 and ref. 24; Supplementary Information MOESM1 PDF text, Table 7 lines 1780–1796; Lai et al. 2017 original publisher PDF https://www.nature.com/articles/s41467-017-01291-z.pdf#page=12, Methods TeSLA for TL measurement.",
+      "oligo_scraper": "Ran the source bundle scraper. Checked the six phosphorylated Table 7 telorettes and S1 against the published supplement text.",
+      "findings": "Published Table 7 shows a shared 23-nt telorette core and a 29-nt S1 oligo. The model pairs the S1 5′ core complement and shows its 3′ extension before AMII addition. Lai et al. used terminal telorette ligation on undigested DNA with T4 DNA ligase at 35 °C, followed by 65 °C heat inactivation. Telo-seq specifies its own reaction composition, 16-hour incubation, distinct telorette sequences, and subsequent EcoRV route. No TeSLA-specific molecules or omitted steps were inherited.",
+      "deferred": [
+        "Exact historical ONT SQK-NBD111 Native Barcoding Kit instructions, remaining unresolved after kit-number/AMII searches and cache checks.",
+        "Exact S1:AMII pairing and complete adapter end."
+      ],
+      "scope": "Visible S1 annealing reaction and directly cited ligation predecessor. Source-review closure remains blocked by the historical kit dependency.",
+      "verification": "Native suite 101 checks passed; 2 visible sequence steps; pairing lint 0 problems; source guard 7 exact sequences checked, 0 failed."
     }
   ]
 }

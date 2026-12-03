@@ -87,6 +87,17 @@
   "conclusion": "First pass located published invariant handles; source-linked 10x Rev F and independent reading remain open.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible sequencing-library preparation.",
+      "locations": "Published scATAC-seq with GoT-ChA Methods and Supplementary Table 1; 10x CG000169 Rev D and CG000209 Rev F, including steps 2.1, 3.2 and 4.1.",
+      "findings": "Shows conserved PCR handles on the actual nested precursor and checks the supported index-primer footprints.",
+      "deferred": ["Complete bead-to-target junction, locus-specific sequence, and selected sample index."],
+      "verification": "Normal page build, local selftest, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

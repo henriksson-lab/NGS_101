@@ -19,7 +19,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4008384.1/PMC4008384.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedAMPMC4008384/EMS57097 Methods113\u2013145/Results82\u201386; BACcloning/Hprtcelllibrary/FACS/5PCRpool/PacBioRSactualendpoint. Nofullpublishedfinal/AMequivalence.",
+      "inspection_scope": "AssociatedAMPMC4008384/EMS57097 Methods113–145/Results82–86; BACcloning/Hprtcelllibrary/FACS/5PCRpool/PacBioRSactualendpoint. Nofullpublishedfinal/AMequivalence.",
       "pass_1": null,
       "pass_2": null
     },
@@ -29,7 +29,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2886/MediaObjects/41592_2014_BFnmeth2886_MOESM19_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI19actualFigS1p2/TableS2p9firstsixwholemodifiedorders androles; technicalNotep10\u201312 vectorrole/H19insulatorcontext, fullH19sequencepresenceidentityonly (notfullbase-mapconstruction). Actualp3Sall1resultfigureseenbutnotusedaslibraryrecipe.",
+      "inspection_scope": "PublishedSI19actualFigS1p2/TableS2p9firstsixwholemodifiedorders androles; technicalNotep10–12 vectorrole/H19insulatorcontext, fullH19sequencepresenceidentityonly (notfullbase-mapconstruction). Actualp3Sall1resultfigureseenbutnotusedaslibraryrecipe.",
       "pass_1": null,
       "pass_2": null
     }
@@ -41,8 +41,8 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Twoactualpreparationoriginalsread plusoneconservativefailedpublished-mainidentityslot, within10min/3identitycombinedcap. Sourcepassclosedbeforeimplementation.",
-      "locations": "PublishedDOI/titleidentityfromselectedledger andfailedmainidentity/bodyattempt only; notpreparationauthority.; AssociatedAMPMC4008384/EMS57097 Methods113\u2013145/Results82\u201386; BACcloning/Hprtcelllibrary/FACS/5PCRpool/PacBioRSactualendpoint. Nofullpublishedfinal/AMequivalence.; PublishedSI19actualFigS1p2/TableS2p9firstsixwholemodifiedorders androles; technicalNotep10\u201312 vectorrole/H19insulatorcontext, fullH19sequencepresenceidentityonly (notfullbase-mapconstruction). Actualp3Sall1resultfigureseenbutnotusedaslibraryrecipe.",
-      "findings": "SourceBAC\u2192PS/5PYadaptor\u2192PCR\u2192actualBP10of15/LR1ul\u2192bacterialplasmidfactory\u219210actualEStransfections/HAT/HT/pool\u2192FACSplusunsortedcontrol\u21925actualgDNAPCRs/sample/pool\u2192reportedPacBioRS. ActualDNAtemplatesallocatedBEFOREreplicatearrays, notfakeoneproductrelabel. Knownsourceoligo/reagentstatescarriedthroughaliquots; fullinitialY/PCR/genomic/NGSgeometrynotinvented.",
+      "locations": "PublishedDOI/titleidentityfromselectedledger andfailedmainidentity/bodyattempt only; notpreparationauthority.; AssociatedAMPMC4008384/EMS57097 Methods113–145/Results82–86; BACcloning/Hprtcelllibrary/FACS/5PCRpool/PacBioRSactualendpoint. Nofullpublishedfinal/AMequivalence.; PublishedSI19actualFigS1p2/TableS2p9firstsixwholemodifiedorders androles; technicalNotep10–12 vectorrole/H19insulatorcontext, fullH19sequencepresenceidentityonly (notfullbase-mapconstruction). Actualp3Sall1resultfigureseenbutnotusedaslibraryrecipe.",
+      "findings": "SourceBAC→PS/5PYadaptor→PCR→actualBP10of15/LR1ul→bacterialplasmidfactory→10actualEStransfections/HAT/HT/pool→FACSplusunsortedcontrol→5actualgDNAPCRs/sample/pool→reportedPacBioRS. ActualDNAtemplatesallocatedBEFOREreplicatearrays, notfakeoneproductrelabel. Knownsourceoligo/reagentstatescarriedthroughaliquots; fullinitialY/PCR/genomic/NGSgeometrynotinvented.",
       "deferred": [
         "ActualfullpublishedmainPDFneededforversionverification; operationalrecipequalifiedtoassociatedAM.",
         "AssociatedAMsupplement, ZIP20, Addgene51291/51292/vendor/Gateway/PacBio/differentiation/validation originals ordinaryunread, notdefaultrecipeauthority.",
@@ -57,8 +57,8 @@
       "reviewer": "targeted_publication_owner",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Boundedpublicationreadinesspass; SameassociatedAMPMC4008384Methods113\u2013145 andpublishedSI19actualTableS2p9firstsixwholeorders/FigS1p2/Notevectorroles; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
-      "locations": "SameassociatedAMPMC4008384Methods113\u2013145 andpublishedSI19actualTableS2p9firstsixwholeorders/FigS1p2/Notevectorroles; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
+      "scope": "Boundedpublicationreadinesspass; SameassociatedAMPMC4008384Methods113–145 andpublishedSI19actualTableS2p9firstsixwholeorders/FigS1p2/Notevectorroles; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
+      "locations": "SameassociatedAMPMC4008384Methods113–145 andpublishedSI19actualTableS2p9firstsixwholeorders/FigS1p2/Notevectorroles; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
       "findings": "Fixedcurator-written source-inventorygroups mapped to actualsourceparagraphs, never runtimegraph-keyreflection. Sourceversion/branchlimits andwholeunknownfinishing/readgeometry explicitlydisplayed; fullgraphandchemistrywarnings retained in collapsedWorkflowSection. No source-absence or wholechemistry-completion claim. ActualQubitanalyticalfraction nowK.QC; knownYadaptor/oligosandunresolvedSMRTfinishingdisplayed.",
       "deferred": [
         "Full final/main-manuscriptequivalence remainsunverified asbefore; no newaccessattempt.",
@@ -66,6 +66,19 @@
       ],
       "oligo_scraper": "Mandatoryexistingbundlescraper124hits/2representations; actualpublishedSI19TableS2p9 sixwholeorders/modifications rechecked; analyticalYFPprimersnotNGSrecoveryprimers.",
       "verification": "40focusedPASS; wrapperfreepagebuildPASS; publication_problems=[]; duplexlint0; sourceguardcombined4exact0failed0exemptions; 108steps/4localrelationsestablished/119unresolved/0contradictory. Regression verifiesa newunreviewedinput remainsa publicationerror."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-200",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Associated PMC4008384 Methods lines 123–125 and published supplement MOESM19 Table S2.",
+      "findings": "The Methods attach the named two oligos to the cloning-adaptor annealing step. Table S2 supplies both ordered strands. Made the already validated workflow visible.",
+      "deferred": [
+        "Exact integration junctions and PacBio finishing chemistry; full published-main text equivalence."
+      ],
+      "scope": "Presentation repair for the existing reporter route. No read analysis or absence claim.",
+      "verification": "Wrapper-free build, 40 checks, pairing lint and sequence gate."
     }
   ],
   "linked_information": {
@@ -93,10 +106,10 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 2,
-    "scope": "Same associatedAM PMC4008384/EMS57097 Methods113\u2013145; samepublishedSI19 actualFigS1p2/TableS2p9 firstsixwholeorders and SupplementaryNote1 vectorrolesp10\u201312. No finalmain/predecessor/vendor/neworiginal opened.",
+    "scope": "Same associatedAM PMC4008384/EMS57097 Methods113–145; samepublishedSI19 actualFigS1p2/TableS2p9 firstsixwholeorders and SupplementaryNote1 vectorrolesp10–12. No finalmain/predecessor/vendor/neworiginal opened.",
     "findings": [
       "Verified original43/42ntY-adaptor wholeorders,14bpduplexcore, two28ntunpairedarms, physicalterminal3T/precedingphosphorothioate and opposing5P. SourceA-tail/adapterligation interfaces remain local; initialYarms nottreatedascompletePCRduplex. ComputedattB2Rlocalbinding and defaultinferredcompletedPCRreference are separated from actualinitialPCRsubstrate.",
-      "Verified actualBACshear/size/end-repair/A-tail/Yligation\u2192PCR\u2192BP/LR/plasmidpreparation\u2192tenseparatelyallocatedlinearDNA/celltransfections\u2192HAT/HTselectedpopulations\u2192physicalpool\u2192pre-sortinputallocation versusYFPFACS. HATselection is not perfectsingle-copygenotyping; no source-unsupportedDNAbarcodes/UMIs or differentiatedPFA branch imported.",
+      "Verified actualBACshear/size/end-repair/A-tail/Yligation→PCR→BP/LR/plasmidpreparation→tenseparatelyallocatedlinearDNA/celltransfections→HAT/HTselectedpopulations→physicalpool→pre-sortinputallocation versusYFPFACS. HATselection is not perfectsingle-copygenotyping; no source-unsupportedDNAbarcodes/UMIs or differentiatedPFA branch imported.",
       "Verified actual10of15ulBPtransfer,1ulLRtransformation, mNanog/H19route, two distinct five-reactiongDNA arrays pooled onlywithinownsample afterPCR. Sameknownoligoorders/modifications preserved on actual stockallocations; PCRcopies notassumedtoinheritoriginalPS. PacBioRSpositivefinishing stays explicitunassembledinterface, not modernSMRTbell or an inventedcompleteNGSproduct; input/sortedlibraries notphysicallycombined.",
       "AM/sourceSIidentity and literal0.4umstrainer retained without silentrepair orfullfinal/AMequivalence. No sourceabsenceclaim orcompletechemicalaudit."
     ],

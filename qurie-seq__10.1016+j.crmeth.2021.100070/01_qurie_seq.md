@@ -40,8 +40,8 @@ own cleanup and yield separately represented sequencing libraries.
 `TCGGCATTCCTGCTGAACCGCTCTTCCGATCT` followed by **five** Ns. The main RNA
 Methods calls the primer a random hexamer. The printed characters total 37,
 not the stated 38. The local model preserves the five Ns as written and leaves
-its effective priming geometry unresolved. The preview identifies both source
-locations; it does not silently add a sixth N or claim which oligo was ordered.
+its effective priming geometry unresolved. The public page identifies both source
+locations; it does not silently add a sixth N or claim which oligo was ordered. The RNA-branch reverse-transcription step shows the fixed 32-base primer arm on the 5′ end of the resulting cDNA. It leaves the length and sequence of the adjacent random tract unresolved.
 
 🟢 PE1 contains canonical P7, a six-base library index and
 `CTCTTTCCCTACACGA`. PE2 and the custom sequencing primers are transcribed from
@@ -58,7 +58,7 @@ identity, UMI/cell-barcode structure, complete bead-primer/promoter geometry,
 full gene templates and per-cycle sequencing layouts remain unassigned.
 Sequence-known individual primers do not establish an entire final library.
 NextSeq500 output is source-supported; this pass does not invent read lengths
-or exact priming sites. Catalogue status remains notes.
+or exact priming sites.
 
 Deferred: remainder of article/supplement including full antibody dictionary;
 exact bead-primer and protein RT oligo designs; full inDrop protocol version and
@@ -95,3 +95,5 @@ Mandatory bundle scrapers ran during the closed read-only preflight. Literal cur
 inventory targets were updated without graph enumeration. Research notes and source
 checklists retain deferred linked originals; no accepted absence claim or complete
 chemistry/source audit is asserted.
+
+The 2026-12-03 visible-sequence recheck used the published mRNA library-preparation section and the original rendered Table S3. They agree on the named PE2-N6 primer and leave the variable tract length discrepancy open. No public reads were analyzed.

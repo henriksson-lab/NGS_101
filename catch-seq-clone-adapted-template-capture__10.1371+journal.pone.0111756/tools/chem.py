@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -17,6 +18,21 @@ def t7_duplex():
     if a[:-1]!=revcomp(b):raise ValueError('source T7 duplex core no longer pairs')
     sc=Scene();sc.strand('forward',[Segment('promoter core',a[:-1]),Segment('source3T','T')]);sc.anneal('reverse',[Segment('source reverse',b)],to='forward',pair=('source reverse','promoter core'));sc.ligation_end('forward','source3T',kind='cohesive',polarity='3-prime',owner='adapter',text='Known local3T only; source ordered5phosphate/end distributions unassigned');return sc
 
+BAC_INSERT = Segment("unassigned BAC insert", "X" * 24, placeholder=True)
+
+
+def t7_bac_junction():
+    """One local junction supported by the dA-tail and T7 adapter overhang."""
+    tail = Segment("fragment 3′ dA", "A", inferred=True)
+    core = Segment("T7 adapter core", T7_ORDERS[1], inferred=True)
+    scene = Scene.duplex([BAC_INSERT, tail, core], label="One inferred BAC–T7 junction")
+    scene.junction("top", tail.name, core.name)
+    scene.junction("bottom", BAC_INSERT.name + "'", tail.name + "'")
+    scene.note("top", "The A/T pair combines fragment dA and adapter dT. Total end occupancy "
+                      "and the opposing BAC end remain unassigned.")
+    return scene
+
+
 def unknown_scene(label='Whole source product unassembled'):
     s=Scene();s.strand('unassembled',[Segment(label,'[unassembled]',placeholder=True)]);return s
 
@@ -27,8 +43,8 @@ class T:
     def __init__(self,g,x):self.g=g;self.x=x
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return self.g.input(key,label,kind,**kw),role
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,ports=(),kind=S.MAGIC,geometry=None,product=None):
-        y=self.g.product(key+'_product',product or 'Actual source mixture; complete occupied molecules/end distribution/recovery unassembled',K.MOLECULAR);kw={}
+    def op(self,key,label,ports=(),kind=S.MAGIC,geometry=None,product=None,state=None):
+        y=self.g.product(key+'_product',product or 'Actual source mixture; complete occupied molecules/end distribution/recovery unassembled',K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source-local operation; whole occupied molecules/historical formulations/individual products and recovery unassembled, not absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -43,11 +59,12 @@ class T:
     def components(self,key,label,items):
         st=self.g.input(key+'_inventory',label,K.MOLECULAR);xs=[self.g.product(key+'_'+name,caption,kind)for name,caption,kind,role in items];self.g.react(key+'_components','Same actual aggregate supply inventory; packaging/stockcounts unassigned unless source names mix',S.GENERIC,((st,R.TEMPLATE),),tuple(xs),changes_molecule=False);return tuple((x,item[3])for x,item in zip(xs,items))
 
-def repair_tail(t,key):
+def repair_tail(t,key, *, tail_state=None):
     er=t.components(key+'_repair','ActualNEBNextEndRepairModule aggregateallocation; precisepackaging/doses/historicalformulation unassigned',(('enz','Source end-repair catalyst components',K.CATALYST,R.CATALYST),('other','Source module nucleotide/cofactor/buffer components; exactidentities/doses unassembled',K.MOLECULAR,R.STRUCTURAL)))
     t.op(key+'_end_repair','SourceNEBNextEndRepairModule',er);t.clean(key+'_repair_clean','Source1.8xSPRI afterend-repair')
     at=t.components(key+'_tail','ActualNEBNextdA-TailingModule aggregateallocation; precise stockcounts/doses unassigned',(('enz','Source dA-tailcatalyst components',K.CATALYST,R.CATALYST),('other','Source tailmodule nucleotide/cofactor/buffer components; fullformulation unassembled',K.MOLECULAR,R.STRUCTURAL)))
-    t.op(key+'_a_tail','SourceNEBNextdA-TailingModule',at);t.clean(key+'_tail_clean','Source1.8xSPRI afterdA-tail')
+    t.op(key+'_a_tail','Source NEBNext dA-Tailing Module',at,kind=S.TAILING,state=tail_state)
+    t.clean(key+'_tail_clean','Source 1.8× SPRI after dA-tailing',preserve=tail_state is not None)
 
 def ligase(t,key):
     return t.components(key,'ActualNEBNextQuickLigationModule aggregateallocation; packaging/formulation/doses unassigned',(('ligase','Source ligationcatalyst class',K.CATALYST,R.CATALYST),('other','Source ligationbuffer/cofactor components; identities/doses unassembled',K.MOLECULAR,R.STRUCTURAL)))
@@ -78,11 +95,21 @@ def protocol_graph():
     t.take('bac_identity_qc','ActualQubitHS andPCR or1ugHindIII/1.5percentgelidentityQC; exactbranch/cardinalityunassigned','ActualsourceBACstocksremainingafterQC',qc=True)
     t.take('bac_pool_shares','ActualselectedweightedBACstockcontributions; clonecardinality/individualmassallocationsunassembled','UntransferredpreparedBACsource stocks afterselectedweightedcontributions')
     t.op('bac_pool','PhysicalBACpool weightedbytargetcoverage before shearing; typical4ugtotalreference',ports=(t.cond('bac_pool_boundary','Sourcearraynumber/individualmassallocations unassembled; this interface producesactualphysicalpool, not computationalconcatenation'),))
-    t.op('bac_shear','SameCovarisprogramme as genomicDNA',ports=(t.cond('bac_shear_conditions','20percentduty/intensity5/200cyclesperburst/165s/4C'),),kind=S.FRAGMENTATION);repair_tail(t,'bac')
+    t.op('bac_shear','SameCovarisprogramme as genomicDNA',ports=(t.cond('bac_shear_conditions','20percentduty/intensity5/200cyclesperburst/165s/4C'),),kind=S.FRAGMENTATION)
+    bac_tailed = dA_tailed_scene(EndPreparedDuplex(Construct([BAC_INSERT]), five_prime_phosphate=False),
+                                 label='BAC fragment with 3′ dA ends; 5′ chemistry unassigned')
+    repair_tail(t,'bac',tail_state=bac_tailed)
     a=g.input('t7_first','ActualsourcefirstT7adapterorder; orderedendmods unassigned',K.OLIGO,state=t7_oligo(0));r=g.input('t7_second','ActualsourcesecondT7adapterorder; orderedendmods unassigned',K.OLIGO,state=t7_oligo(1));ad=g.product('t7_adapter_stock','Actual sourceannealedT7adapterstock:26bpcore/3T',K.ADAPTER,state=t7_duplex(),chemical_state={'whole_orders':T7_ORDERS,'ordered_endmods':'unassigned; no5P invented'})
     g.react('t7_adapter_anneal','Source twoorderedoligos annealed',S.HYBRIDIZATION,((a,R.TEMPLATE),(r,R.STRUCTURAL)),(ad,))
     before=t.x;t.x=ad;adpart=t.take('t7_adapter_take','ActualselectedT7adapterligationcontribution; doseunassigned','Untransferred T7adapterstock');t.x=before
-    t.op('bac_t7_ligate','SourceT7adapterligation replaces genomic inlineadapterset',((adpart,R.STRUCTURAL),)+ligase(t,'bac_ligation'),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',t7_duplex(),statement='Knownsource26bpcore/3T only; opposing5phosphate/enddistribution andsealedBACjunctions unassembled.'))
+    t.op('bac_t7_ligate','INFERRED local junction — ligate the T7 adapter to dA-tailed BAC DNA',
+         ((adpart,R.STRUCTURAL),)+ligase(t,'bac_ligation'),kind=S.LIGATION,
+         state=t7_bac_junction(),
+         geometry=AdapterLigationGeometry.known(
+             'cohesive',t7_duplex(),bac_tailed,
+             statement='The paper uses the same dA-tail preparation for BACs and gives both '
+                       'T7 adapter strands. One chemically compatible local junction is drawn. '
+                       'Phosphate state, occupancy and other product classes remain open.'))
     t.clean('bac_lig_clean','Source1.8xSPRI afterT7ligation')
     t.op('t7f_anneal','100–200pmolT7F in35ul/PCRbuffer/1ul50mMMgCl2;95C5min/50C5min/4C',ports=(t.stock('t7f','ActualsourceT7F annealingoligo; wholeorder assignment toinitialstrand notexplicitlymapped, remainsunassembled',K.OLIGO,R.STRUCTURAL,state=unknown_scene('Whole sourceT7F unassembled')),t.cond('t7f_conditions','Source35ul includes10xPCRbuffer plus1ul50mMMgCl2; exactbufferadditionvolumeunassigned')),product='Source duplexpromoter/single-strandantisenseBACtemplatepreparation; exactstrandoccupancy/orientation/genomicintervals unassembled')
     t.clean('ivt_template_clean','Sourcecleanup/elute36ulwater',selection=False)
@@ -121,7 +148,7 @@ def protocol_graph():
     declare_page_scope(g)
     g.add_source_item(SourceItem('scope',AUTHORITY,'Source-qualified partial graph; not fullmolecule/assaypurity/absence validation.'))
     g.add_source_item(SourceItem('cot1_scope','Methods40foldCot1 recipe; Results typically20:1 and2.5–20series.','SelectMethodsreference40fold, preserveResultsconditions separately, not publication-errorclaim orsilent40→20repair.'))
-    g.add_source_item(SourceItem('geometry_scope','Known27/26T7adapterorders yield26bpcore/3T.','Orderedendmods/T7Ffullorderassignment/occupiedBACorDNAjunctions unassembled; no inferred5P orwholecanonicalIlluminalibrary.'))
+    g.add_source_item(SourceItem('geometry_scope','Known27/26T7adapterorders yield26bpcore/3T.','One compatible BAC dA/T7 dT junction modelled as inferred. Ordered end modifications, end occupancy, T7F and whole sample-library adapters remain open.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
     g.cover_source_item(SourceCoverage('cot1_scope','modelled','cot1'))
     g.cover_source_item(SourceCoverage('geometry_scope','modelled','t7_adapter_anneal'))
@@ -209,7 +236,7 @@ PAGE_FILE = 'catch-seq.html'
 
 def render_page():
     from page import head,info,caveat,table
-    from chemdraw import panel
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     from chemistry_validation import check_graph,Status
     g=protocol_graph();g.require_publishable()
@@ -221,7 +248,7 @@ def render_page():
               'published Methods and Table S1. The model follows the standard 24-plex recipe; Table S1 region6 supplies a source-declared '
               '24-plex HiSeq paired-end100 acquisition example. It does not assign every generic recipe range to that historical cohort.')
         +caveat('The two T7-adapter orders and their local duplex are known. Whole inline sample adapters, later T7F oligo assignment, '
-                'standard PCR primers, genomic/transcript sequences and complete occupied junctions remain unassembled. '
+                'standard PCR primers, genomic/transcript sequences and complete end occupancy remain unassembled. '
                 'The bisulfite branch is not merged into this standard preparation. Passing the workflow gate is not complete molecular validation.')
         +'<h2>Two preparations meet at capture</h2>'
         +table(('Branch','Source-defined preparation','Actual allocation or pool'),(
@@ -233,13 +260,14 @@ def render_page():
             ('Standard release','Elute with NaOH, transfer to Tris, clean up and amplify for 18–22 cycles.','Keep the standard DNA eluate separate from residual beads and the alternative bisulfite route.'),
             ('Sequence','QC the captured library and select a final loading aliquot.','Unused library and QC fractions have explicit fates; no whole-stock loading is assumed.'),
         ))
-        +'<h2>Known T7-adapter duplex</h2>'
-        +'<p>The source orders are 27 and 26 nucleotides. Their computed 26-base-pair core leaves a 3′ T protrusion. '
-        'Ordered 5′ phosphate/end distributions are unassigned; the model does not infer them from successful ligation. '
-        'The later source-named T7F oligo remains a separately declared, whole-unassembled input.</p>'
+        +'<h2>T7-adapter ligation for BAC-derived probes</h2>'
+        +'<p>The adapter orders are 27 and 26 nucleotides. Their 26-base-pair core leaves '
+         'a 3′ T protrusion. INFERRED — the reaction shows one local A/T ligation junction '
+         'on a BAC fragment. Full end occupancy and the later T7F oligo remain open.</p>'
     )
-    molecules=''.join(panel(t7_oligo(i).rows(),caption='Whole source T7-adapter order '+str(i+1)+'.')for i in (0,1))
-    molecules+=panel(t7_duplex().rows(),caption='Computed local T7-adapter pairing and 3′ T; whole BAC junction and opposing end chemistry remain unassembled.')
+    ligation = workflow_from_protocol_graph(g, 'bac_t7_ligate_product',
+                                            stop_steps={'bac_tail_clean'})
+    molecules = workflow_panel(ligation, cls='long')
     readout=('<h2>Capture conditions and read setup</h2>'
         +table(('Item','Source-defined scope'),(
             ('Reference hybridization','24-plex standard library pool, 2 µg; nominal 104 µl reaction, 65°C for 24–60 hours.'),

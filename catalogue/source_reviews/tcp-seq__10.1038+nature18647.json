@@ -50,6 +50,19 @@
       "oligo_scraper": "Mandatorywholebundle51hits/2representations; originalTable3all50wholeDNAorders/headers verifiedZIP/XML. TheoryAAAAUGG81falseexpandedcitation not used.",
       "verification": "59focusedPASS including50originalXLSXwholeorderingfixtures; sourceguard50exact0fail0exemptions/1whole-unassembledexternalfinisholigoinventory; chemistry8unresolved0contradictory. IndependentselectedcriticalpeerCLOSEDsame3originals.",
       "counter_recording_issue": "First3-lineSIidentityheaderreadbeforecounterentry; bodyreads followed recordedentry; all3uniqueoriginalscounted."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-200",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Supplementary Discussion 2a lines 286–340, Supplementary Table 3 MOESM90 18S-1, and cited Archer et al. 2014 PDD Figure 1C and Methods (https://pmc.ncbi.nlm.nih.gov/articles/PMC4045971/).",
+      "findings": "Published TCP-seq originals place PDD after cDNA formation and give the 18S-1 probe. The cited 2014 source supports annealing before digestion. Shows the fixed probe and inferred complementary cDNA region.",
+      "deferred": [
+        "Exact occupied substrate and cleavage positions, cited 2015 detailed PDD procedure, full defining Methods."
+      ],
+      "scope": "Regional probe hybridization only. No public reads sampled or absence claim.",
+      "verification": "Wrapper-free build, all 59 checks, pairing lint and visible-sequence gate."
     }
   ],
   "linked_information": {

@@ -13,19 +13,30 @@ from rna_lariat import RNALariatTopology
 
 AUTHORITY = ('Accepted author manuscript NIHMS1854138/PMC10448999, DOI10.1016/j.molcel.2022.11.004; '
              'introduction72/workflow90–94/STARMethods216–230. Final publication equivalence unverified. '
-             'TableS4/S5 identities cited, actual oligo documents unresolved; no preprint sequence inheritance.')
+             'Table S4/S5 workbooks unresolved; adapter body inferred from Zeng dissertation Table 2.2.')
 UMI_LENGTH = 6
 READ_LENGTH = 100
 
 
-def adapter_scene():
+ADAPTER_BODY = 'AGATCGGAAGAGCACACGTCTGAA'
+THESIS = 'https://knowledge.uchicago.edu/record/2716/files/Zeng_uchicago_0330D_15529.pdf'
+
+
+def adapter_scene(*, ligated=False):
     sc = Scene()
-    sc.strand('adapter', [Segment('source UMI', 'N' * UMI_LENGTH, placeholder=True,
-                                 feature=feature('cola.umi', 'umi', 'random', note='Source six-base5prime UMI; whole oligo unassembled.')),
-                          Segment('source adapter body', '[TableS5 body unassembled]', placeholder=True)],
-              mod5='App')
-    sc.ligation_end('adapter', 'source UMI', kind='single-strand', polarity='5-prime', owner='adapter',
-                    text='Source preadenylated donor; whole body/3prime chemistry unassigned')
+    adapter = [
+        Segment('source UMI', 'N' * UMI_LENGTH, placeholder=True,
+                feature=feature('cola.umi', 'umi', 'random', note='Source six-base 5′ UMI.')),
+        Segment('dissertation adapter body', ADAPTER_BODY, inferred=True),
+    ]
+    if ligated:
+        tail = Segment('RNA tail', '[RNA tail from enriched mixture]', placeholder=True)
+        sc.strand('ligated tail', [tail, *adapter], mod3='ddC')
+        sc.note('ligated tail', 'Local RNA–adapter junction; upstream RNA topology and individual UMI unassigned.')
+    else:
+        sc.strand('adapter', adapter, mod5='App', mod3='ddC')
+        sc.ligation_end('adapter', 'source UMI', kind='single-strand', polarity='5-prime', owner='adapter',
+                        text='Source preadenylated donor; adapter body and ddC inferred from dissertation')
     return sc
 
 
@@ -66,8 +77,8 @@ class Prep:
         return self.g.input(key, label, kind, **kw), role
     def condition(self, key, label):
         return self.supply(key, label, K.CONDITION, R.CONDITION)
-    def op(self, key, label, inputs=(), *, kind=S.MAGIC, geometry=None):
-        y = self.g.product(key+'_product', label+'; occupied molecules/recovery unassembled', K.MOLECULAR)
+    def op(self, key, label, inputs=(), *, kind=S.MAGIC, geometry=None, state=None):
+        y = self.g.product(key+'_product', label+'; whole occupied molecules/recovery unassembled', K.MOLECULAR, state=state)
         kw = {'reason': 'Positive accepted-source operation; complete molecular input/output classes, historical formulations and yields unassembled.'} if kind==S.MAGIC else {}
         if kind==S.GENERIC: kw['changes_molecule']=False
         if geometry is not None: kw['geometry']=geometry
@@ -147,12 +158,12 @@ def protocol_graph():
     p.x=replace(p.x,chemical_state={'known_target_topology':'RNA lariat with2prime5prime branch and3prime tail; actual RNA sequences and branch coordinates unassigned', 'specificity':'Enrichment mixture is not exclusively lariats; background classes remain unassembled.'})
     g.materials[p.x.id]=p.x
     p.select('library_rna','Actual approximately500ng enrichedRNA library allocation','Untransferred enrichedRNA stock; source recovery0.5–1percent is empirical, not imposed yield')
-    geom=AdapterLigationGeometry.known('single-strand',adapter_scene(),statement='Source known5prime preadenylation/6baseUMI; wholeTableS5 body and3prime chemistry unassembled.')
-    p.op('adapter_ligate','Source3prime adapter ligation22C3h',
-         (p.supply('adapter','SourceTableS5 preadenylated3end adapter; whole order unknown',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
+    geom=AdapterLigationGeometry.known('single-strand',adapter_scene(),statement='Source 5′ preadenylation and six-base UMI; fixed body and ddC inferred from dissertation.')
+    p.op('adapter_ligate','INFERRED — fixed adapter bases and ddC in source 3′ adapter ligation',
+         (p.supply('adapter','Source preadenylated 3′ adapter; fixed body and ddC inferred',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
           p.supply('rnl2','ActualtruncatedK227Q T4RNA ligase2; source10U-ul'),
           p.condition('ligation_conditions','Source17.5percentPEG8000/1xligasebuffer/1uMadapter; total reaction volume unassigned')),
-         kind=S.LIGATION,geometry=geom)
+         kind=S.LIGATION,geometry=geom,state=adapter_scene(ligated=True))
     p.workup('adapter_cleanup','SourceSPRI1.6:1 beads:sample removes excess adapters',
              (p.supply('spri3','Actual adapter-cleanup bead allocation',K.SELECTION,R.SELECTION),))
     rt_inventory=g.input('rt_supplies','Actual RT functional inventory; stock count/packaging unassigned, not a claimed premix',K.MOLECULAR)
@@ -256,13 +267,13 @@ def render_page():
  g=protocol_graph()
  return assemble_page(g,[head('CoLa-seq — chromatin-associated RNA lariat enrichment'),
  '<main class="wrap" data-protocol-complete="true"><h1>CoLa-seq</h1><p>Chromatin-associated RNA is depleted of abundant transcripts and enriched for lariat species. Adapter ligation and reverse transcription turn the surviving RNA into cDNA libraries that report lariat-associated read starts.</p><p><a href="https://doi.org/10.1016/j.molcel.2022.11.004">Zeng et al., Molecular Cell</a> · <a href="01_cola-seq.html">Research note and evidence scope</a></p>',
- caveat('<strong>Accepted-manuscript preparation.</strong> This page is qualified to NIHMS1854138/PMC10448999. Full equivalence to the final publication is unverified. Actual RNA sequences, branch coordinates, occupied reaction products and whole TableS4/S5 oligos remain unassembled. Enrichment is not assumed to produce exclusively lariats.'),
+ caveat(f'<strong>Accepted-manuscript preparation.</strong> This page is qualified to NIHMS1854138/PMC10448999. Full equivalence to the final publication is unverified. The fixed adapter bases and terminal ddC are inferred from the matching ligation in <a href="{THESIS}#page=104">Zeng’s dissertation, Table 2.2</a>. Actual RNA sequences, branch coordinates, whole products and remaining Table S4/S5 oligos remain unassembled. Enrichment is not assumed to produce exclusively lariats.'),
  '<h2>Preparation</h2><ol><li>Fractionate K562 cells with cold, EDTA-containing buffers and recover chromatin-associated RNA. Keep the cytoplasmic and nucleoplasmic fractions separate, with actual QC allocations.</li><li>Remove short RNA, deplete rRNA and abundant ncRNAs, and retain the RNA supernatant after C1 capture of biotinylated depletion probes.</li><li>Apply RppH followed by Terminator 5′→3′ exonuclease, then repeat size selection. Allocate approximately 500 ng enriched RNA for library preparation.</li><li>Ligate a preadenylated adapter carrying a six-base UMI to RNA 3′ ends; reverse transcribe with SSIII. Remove excess primer and hydrolyze RNA with the source EDTA/NaOH additions.</li><li>Clean and circularize cDNA; amplify with Phusion for 15–18 cycles, select 175–750 bp DNA on a 6% TBE gel, and sequence a selected 3 nM library allocation.</li></ol>',
- '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('RNA lariat','A 2′–5′ phosphodiester branch links the intron 5′ end to an internal branch nucleotide, with a 3′ tail. Actual genomic sequence and branch position are unassigned.'),('RppH then Terminator','Source decapping/exonuclease enrichment; Terminator is not RNase R. Short-lariat loss and other surviving RNA classes remain possible.'),('Preadenylated adapter with N6 UMI','The six random bases are a source-defined molecular identifier. Whole adapter body and 3′ chemistry remain unresolved.'),('Circular cDNA','Source-positive CircLigase substrate/product class; complete circle junction, RT-primer body and PCR landing sites remain unresolved.'))),
- panel(adapter_scene().rows(),caption='Source-known adapter end: 5′ preadenylation and six-base UMI; whole body and 3′ chemistry unassembled'),
+ '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('RNA lariat','A 2′–5′ phosphodiester branch links the intron 5′ end to an internal branch nucleotide, with a 3′ tail. Actual genomic sequence and branch position are unassigned.'),('RppH then Terminator','Source decapping/exonuclease enrichment; Terminator is not RNase R. Short-lariat loss and other surviving RNA classes remain possible.'),('Preadenylated adapter with N6 UMI','The six random bases are a source-defined molecular identifier. Fixed adapter body and 3′ ddC are inferred from the dissertation.'),('Circular cDNA','Source-positive CircLigase substrate/product class; complete circle junction, RT-primer body and PCR landing sites remain unresolved.'))),
+ panel(adapter_scene().rows(),caption='INFERRED — 3′ ligation adapter; the accepted methods establish 5′ preadenylation and the six-base UMI'),
  '<h2>Read setup</h2><p>Illumina HiSeq4000, paired-end 100 bases. Sample indices are introduced by reverse PCR primers; their exact bodies, width, assignment and index-read acquisition remain unassembled. Branchpoint-adjacent read starts are a source-specific observed readout, not a generic guarantee that every reverse transcriptase stops at every RNA branch.</p>',
  '<h2>Source limits</h2><p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Actual TablesS4/S5 and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p>',
- '<details><summary>Full workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Accepted-source preparation'),'</details></main>'])
+ '<details open><summary>Full workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Accepted-source preparation'),'</details></main>'])
 
 if __name__=='__main__':
     out=Path(__file__).resolve().parents[1]/'lariat_example.svg'

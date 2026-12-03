@@ -63,3 +63,11 @@ ambiguous droplet outcomes stay unresolved physically: inability to assign a cel
 is an analysis criterion. The vendor kit primer geometry and exact selected
 handle/barcode members remain open model/source-review targets. This migration
 does not establish that original sources lack those sequences.
+
+## Conserved oligo and delegated-kit follow-up
+
+The defining “Antibody-specific hybridization design” describes the 34-base TruSeq Read 2 tract and the 22-base complement of the 10x feature-capture primer. The human antibody-tag route now shows both tracts in the splint, then the feature capture reaction between the splint and the bead primer. The exact antibody handle and joint barcode remain symbolic. The extension view stops at the documented conserved Read 2 tract.
+
+The directly delegated 3′ v3 Cell Surface Protein workflow was checked against the official 10x CG000185 Rev D manual. The defining article specifies 3′ v3 for the original workflow and names Rev D for its separate TS-C instructions. Rev D pp. 18 and 66–67 give the 16-base droplet barcode, 12-base UMI, complementary Capture Sequence 1 regions, and the primers and reaction order for feature amplification and sample-index PCR (Steps 1.5, 2.2, 4.1). Shared reagent architecture is inferred for the original route from the specified kit family and matching 28/8 reads. The TS-C-specific oligos, the initial kit revision and selected original barcode values are not assigned from this evidence. [Official 10x CG000185 Rev D](https://assets.ctfassets.net/an68im79xiti/40xc58fJNcCWipI1YIdXoS/a87092c1c1faa0f316c552a97229a268/CG000185_ChromiumSingleCell3_v3_FeatureBarcoding_CellSurfaceProtein_UG_Rev_D.pdf)
+
+The published author's code repository is linked for analysis and simulations. The inspected repository landing page did not establish the oligo ordering sequences for the original human probe panel. No public sequencing reads were examined. [Author repository](https://github.com/yelabucsf/SCITO-seq_Manuscript)

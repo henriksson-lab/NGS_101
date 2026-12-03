@@ -65,10 +65,17 @@
       "id": "zilionis_indrop",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nprot.2016.154",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original explicitly cites inDrop preparation protocol; versioned bead oligos not independently checked in this pass.",
-      "discovered_from": "published_article"
+      "reason": "Cited procedural source for bead preparation. v3 arrangement is separately delegated to Briggs.",
+      "discovered_from": "published_article",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "Zilionis Figure 3, Reagent Setup PDF text line 948, bead synthesis steps 71\u201374 (lines 1482\u20131486), and step 127 (UV release).",
+        "finding": "BA19 is an extension template in the original poly(dT) bead method. Supports the inferred anchored capture end in spinDrop, with v3 arrangement still open."
+      },
+      "pass_2": null
     },
     {
       "id": "briggs_v3",
@@ -76,7 +83,7 @@
       "locator": "https://doi.org/10.1126/science.aar5780",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original cites Briggs for inDrop v3 barcoding; exact correspondence to spinDrop beads remains to be checked.",
+      "reason": "Identity checked as PMC6038144/Science eaar5780. The v3 chemistry supplement NIHMS967693-supplement-supplemental_materials.pdf was identified, but tested publisher and PMC routes did not yield the original detailed methods.",
       "discovered_from": "published_article"
     },
     {
@@ -417,6 +424,21 @@
         "locations": "CSV header and first data row",
         "finding": "Correlation result table, not library chemistry."
       }
+    },
+    {
+      "id": "zilionis_p2",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnprot.2016.154/MediaObjects/41596_2017_BFnprot2016154_MOESM457_ESM.xlsx",
+      "discovered_from": "zilionis_indrop",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "P2=BA19-N6-bc2.n-W1rc sheet heading and A1\u2013A5 rows in published ordering workbook.",
+        "finding": "5\u2032 BA19 template segment corroborates the bead-synthesis text. Plate barcode identities are not assigned to spinDrop."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -441,7 +463,7 @@
       "evidence": "Defining article gives a v3 inherited workflow but prior bead methods and exact implementation are not yet resolved."
     }
   ],
-  "conclusion": "Defining article gives a v3 inherited workflow but prior bead methods and exact implementation are not yet resolved.",
+  "conclusion": "The visible workflow now includes the inferred bead primer capture end from cited Zilionis bead synthesis. Complete v3 bead and downstream library geometry, and independent absence review remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-03",
@@ -484,6 +506,20 @@
         "Existing source/molecular proof boundaries remain unchanged; no new chemistry conclusions."
       ],
       "verification": "Local suite passes; page builds; scoped chemistry and source guard pass; pairing 0 problems; review schema checked."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published spinDrop Methods lines 281\u2013293 and refs 28/29, Zilionis printed protocol Figure 3/Reagent Setup/steps 71\u201374 and 127, same source\u2019s P2 workbook. Defining bundle scraper run.",
+      "findings": "The named bead procedure provides the inferred 19-dT plus V capture end in actual bead release and first-strand formation. Variable barcode/UMI lengths and read geometries remain open.",
+      "deferred": [
+        "Briggs 2018 detailed v3 supplement NIHMS967693-supplement-supplemental_materials.pdf",
+        "Full bead schema and downstream recovery, IVT, adapters, and PCR"
+      ],
+      "scope": "Positive capture-end evidence only. No absence finding and no analysis of public reads.",
+      "verification": "Local page and construction suite, pairing lint, direct visible-sequence gate and review schema passed."
     }
   ]
 }
