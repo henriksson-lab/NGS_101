@@ -228,13 +228,33 @@ def protocol_graph() -> ProtocolGraph:
     ligase=g.input("ligase","adapter ligase",MaterialKind.CATALYST)
     adapted=g.product("adapted","adapter-ligated barcode-bearing V(D)J fragments",
                       MaterialKind.MOLECULAR,state=CHEM.pre_index_library())
-    g.react("ligate","Ligate the Read-2 adapter",StepKind.LIGATION,
+    ready = Scene()
+    ready.strand("fragment", [role("V(D)J fragment body"), Segment("3′ dA", "A")])
+    ready.anneal("adaptor", [role("Read 2 adaptor body"),
+                            Segment("inferred 3′ dT", "T", inferred=True)],
+                 to="fragment", pair=("inferred 3′ dT", "3′ dA"),
+                 label="INFERRED complementary adaptor end")
+    ready.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime",
+                       owner="substrate")
+    ready.ligation_end("adaptor", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
+    g.react("ligate", "INFERRED local A:T pairing for Read 2 adaptor ligation", StepKind.LIGATION,
             ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-             (ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
-                 "CG000734 Rev A §4.2 names Ligation Mix PN-2001109; its physical adaptor ends are not established by the predecessor PN-2000094 drawing. "+ADAPTER_CAVEAT))
+             (ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known(
+                 "cohesive", ready, statement="Steps 4.1 and 4.2 specify A-tailing followed by "
+                 "ligation. This representative complementary end leaves the exact "
+                 "PN-2001109 adaptor body and native geometry open."))
+    beads = g.input("post_ligation_beads", "SPRIselect cleanup stock", MaterialKind.SELECTION)
+    cleaned = g.product("cleaned_adapted", "30 μl post-ligation eluate entering index PCR",
+                        MaterialKind.MOLECULAR, state=adapted.state)
+    removed = g.product("post_ligation_removed", "Removed supernatant, washes and residual beads",
+                        MaterialKind.WASTE)
+    g.react("post_ligation_cleanup", "Clean the ligation mixture and transfer the eluate",
+            StepKind.CLEANUP, ((adapted, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (cleaned, removed))
+    g.discard(removed, "Physical fractions excluded from the guide's eluate transfer.")
     reviewed.extend(("fragmentase","fragment","end_mix","end_prep",
-                     "read2_adapter","ligase","ligate"))
-    library=_source_pcr(g,"index_pcr",adapted,CHEM.final_library(),reviewed,
+                     "read2_adapter","ligase","ligate", beads.id, "post_ligation_cleanup"))
+    library=_source_pcr(g,"index_pcr",cleaned,CHEM.final_library(),reviewed,
                          label="Select the barcode-bearing fragment by dual-index PCR",
                          library=True,geometry=CHEM.index_pcr())
     lengths={"Read 1":26 if CHEM.umi_nt==10 else 28,

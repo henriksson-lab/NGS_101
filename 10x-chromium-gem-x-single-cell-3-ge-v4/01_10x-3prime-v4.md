@@ -18,8 +18,12 @@ The current guide lists cDNA Primers **PN-2000089**. The predecessor guide print
 forward `CTACACGACGCTCTTCCGATCT` and reverse `AAGCAGTGGTATCAACGCAGAG` under that
 same part number. These catalog-linked primers are declared locally and consumed
 by cDNA PCR; assigning them to the current kit depends on formulation continuity.
-The complete current-kit intermediate ends are not established, so exact PCR
-geometry remains explicitly unresolved rather than validated from guessed ends.
+The recovered single strand supports a checked reverse-primer first copy and
+a forward-primer copy on the opposite strand, conditional on the predecessor-style
+TSO sequence and matching PN-2000089 formulation. The derived duplex preserves
+the barcode and UMI positions and gives two inward primer sites. The diagrams
+mark both copy geometry and primer assignments as inferred. The native current-kit
+TSO structure and sample-index PCR primer binding remain open.
 
 The graph no longer inherits a shared assertion that **Ligation Mix PN-2001109**
 has a known 3′-dT adapter end. Its physical oligos and ligation-ready geometry are

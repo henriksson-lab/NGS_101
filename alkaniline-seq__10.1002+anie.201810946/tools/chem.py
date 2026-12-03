@@ -29,6 +29,24 @@ def _rna(label, parts, *, mod5='', mod3=''):
     scene.strand('RNA', list(parts), label=label, mod5=mod5, mod3=mod3)
     return scene
 
+def selective_five_prime_geometry():
+    """Track the selective bond without assigning the historical adapter sequence."""
+    ends = _rna('cleavage product at N+1', [role('RNA starting at originalN+1')],
+                mod5='P', mod3='OH')
+    ends.strand('5′ adapter', [role('historical 5′ adapter')], mod3='OH',
+                label='INFERRED ligating terminus of the historical 5′ adapter')
+    ends.ligation_end('RNA', 'RNA starting at originalN+1', kind='single-strand',
+                      polarity='5-prime', owner='substrate', text='New 5′ phosphate')
+    ends.ligation_end('5′ adapter', 'historical 5′ adapter', kind='single-strand',
+                      polarity='3-prime', text='Inferred adapter 3′ hydroxyl')
+    return AdapterLigationGeometry.known(
+        'single-strand', ends,
+        statement='Figure 1a identifies selective attachment at the RNA N+1 5′ phosphate. '
+                  'The accepting adapter hydroxyl follows from that bond. '
+                  'The historical adapter bodies, opposite end and ligation order remain open.',
+    )
+
+
 def oligos():
     return ("<b>NEB manual v9.0 (July2025) comparator only; these oligos are not assigned to the 2018 native graph.</b>", 'NEBNext E7300/E7330 3′ SR adapter — 5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′', 'NEBNext E7300/E7330 5′ SR adapter — 5′-rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC-3′', 'NEBNext E7300/E7330 SR RT primer — 5′-AGACGTGTGCTCTTCCGATCT-3′', 'NEBNext E7300/E7330 SR PCR primer — 5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A-3′', "NEBNext E7300/E7330 index 1 PCR primer (kit example; experiment's index choice unstated) — 5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′")
 
@@ -65,8 +83,7 @@ def protocol_graph():
     ligated.state.junction('RNA', 'RNA beginning at N+1', 'historical 3′ adapter', '3′ adapter ligation')
     g.react('ligate', 'Install sequencing adapters through selective recognition of the new 5′ phosphate', StepKind.LIGATION,
         ((downstream, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (adapter3, InputRole.STRUCTURAL),
-         (ligases, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
-            'The 2018 article/Figure 1 establishes adapter ligation after aniline and the new 5′-phosphate substrate requirement. Exact historical adapter end sequences and individual ligation ordering have not been reconstructed; current2025 NEB oligos remain comparators.'))
+         (ligases, InputRole.CATALYST)), (ligated,), geometry=selective_five_prime_geometry())
     rt_primer = g.input('rt_primer', 'historical library RT primer; sequence/chemistry unassigned', MaterialKind.OLIGO)
     rt = g.input('rt_enzyme', 'historical reverse-transcription preparation; identity unassigned', MaterialKind.CATALYST)
     cdna = g.product('cdna', 'cleavage-selected first-strand cDNA precursor', MaterialKind.MOLECULAR,

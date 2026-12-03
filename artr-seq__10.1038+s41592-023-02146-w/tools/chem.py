@@ -12,13 +12,13 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',*,state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+    def clean(self,key,label,inputs=(),*,state=None):
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
@@ -95,14 +95,29 @@ def protocol_graph():
     portion=g.product('c1_ten_ul','Actual10ulpreblockedC1portionforenrichment',K.SELECTION);rest=g.product('c1_untransferred','AnyuntransferredpreblockedC1preparation; amountmayzero/unassigned',K.MOLECULAR);g.react('c1_allocate','Actual10ulpreblockedbeadallocation',S.SPLIT,((blocked,R.TEMPLATE),),(portion,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Preblockedstockremainderamount/fateunassigned'))
     bound=g.product('c1_bound','ActualselectedC1associatedbiotin-cDNAclasses',K.MOLECULAR);sup=g.product('c1_supernatant','Actualexcludedcaptureunboundfraction',K.WASTE);g.react('capture','Sourcebiotin-cDNAenrichment20minRT',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(portion,R.SELECTION)),(bound,sup));g.discard(sup,'Actualunboundcapturefractionexcluded; nocompleteRNAremoval/captureyieldclaim');b.x=bound
     adapter=g.input('cdna_adapter','Actualsource5uM5P/N8/SpC3cDNAadapter',K.OLIGO,state=oligo_scene('adapter'),chemical_state={'source_ordering':SOURCE_ORDERS['adapter'],'five_prime':'P','three_prime':'SpC3nonnucleotideblocker','N8meaning':'SourceUMIperdata-processingMethods'})
-    b.op('adapter_ligate','Sourcebead-associatedcDNA3adapterligation25C16h',S.LIGATION,((adapter,R.STRUCTURAL),b.cat('rnl1','ActualT4RNAligase1at1Uul'),b.stock('ligation_atp','Actual1mMATP'),b.cond('ligation_conditions','Source50mMTris7.5/10mMMg/25percentPEG8000/5uMadapter')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('adapter'),statement='Knownsourceadapter5P/N8/3SpC3localdonorend; fullcDNA3acceptor/occupiedbeadcomplexandsealedproductunassembled.'))
-    free=g.product('released_cdna','Actualformamide/heat-releasedcDNApreparation',K.MOLECULAR);res=g.product('released_bead_residual','Actualresidualbeads/retainedmaterialafterrelease',K.MOLECULAR);g.react('release','Source95percentformamide/10mMEDTA8/95C10min',S.MAGIC,((b.x,R.TEMPLATE),b.cond('release_conditions','Actualsourceformamide/EDTAheat')),(free,res),reason='PositivephysicalcDNArelease; completeelutionyield/occupiedbiotinclassesunassembled.');g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Residualbead/retainedmaterialfateunassigned'));b.x=free
-    b.clean('cdna_precip','Sourceethanolprecipitation/dissolve10ulwater')
+    precursor = Scene()
+    precursor.strand('cDNA', [
+        Segment('RT primer handle', RT_ARM),
+        Segment('random priming N10', 'N' * 10),
+        role('RNA-derived DNA copy; biotin positions open', inferred=True),
+        *[replace(part, inferred=True) for part in oligo_scene('adapter').strands['oligo'].segs],
+    ], mod3='SpC3', label='INFERRED representative adapter-ligated cDNA')
+    b.op('adapter_ligate','Sourcebead-associatedcDNA3adapterligation25C16h',S.LIGATION,((adapter,R.STRUCTURAL),b.cat('rnl1','ActualT4RNAligase1at1Uul'),b.stock('ligation_atp','Actual1mMATP'),b.cond('ligation_conditions','Source50mMTris7.5/10mMMg/25percentPEG8000/5uMadapter')),state=precursor,geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('adapter'),statement='Knownsourceadapter5P/N8/3SpC3localdonorend; fullcDNA3acceptor/occupiedbeadcomplexandsealedproductunassembled.'))
+    free = g.product('released_cdna', 'Formamide eluate carrying cDNA', K.MOLECULAR,
+                     state=b.x.state)
+    residual = g.product('released_bead_residual', 'Residual beads and retained material',
+                         K.MOLECULAR)
+    g.react('release', 'Recover cDNA in the heated formamide eluate', S.EXTRACTION,
+            ((b.x, R.TEMPLATE), b.cond('release_conditions', 'Source formamide, EDTA and heat')),
+            (free, residual))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Residual bead and retained-material fate unassigned.'))
+    b.x = free
+    b.clean('cdna_precip', 'Source ethanol precipitation and dissolution in water', state=free.state)
     pcrmaster=g.input('pcr_master','ActualNEBNextUltraIIQ5MasterMixcontribution, final1xin40ul; stockvolumeunassigned',K.MOLECULAR);enz=g.product('pcr_enzyme','SameactualQ5masterDNApolymerasecomponent',K.CATALYST);pn=g.product('pcr_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);pb=g.product('pcr_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('pcr_components','Namedactualmastercomponents, nofreshseparateenzyme/NTadditions',S.GENERIC,((pcrmaster,R.TEMPLATE),),(enz,pn,pb),changes_molecule=False)
     primer_inventory=g.input('pcr_primer_inventory','Actual.5uMIlluminasequencingprimeraggregate supplies; sourceE7335Sisexample, stockcount/packaging/wholeorders/indexvaluesunassembled',K.MOLECULAR)
     pf=g.product('pcr_forward','ActualPCRforward-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);pr=g.product('pcr_reverse','ActualPCRreverse-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);g.react('pcr_primer_components','Aggregateactualprimersuppliesdecomposedintoforward/reversefunctionalclasses; noprovenpremixornewextraaddition',S.GENERIC,((primer_inventory,R.TEMPLATE),),(pf,pr),changes_molecule=False)
-    pcr_scene=Scene();pcr_scene.strand('source_cDNA',[Segment('sourceadapterligatedcDNA','[wholeadapter-ligatedcDNAunassembled]',placeholder=True)])
-    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(pcr_scene,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),product='Sourceamplifiedlibraryclasses; originalbiotin-strands/copiedDNA/readlayoutunassembled')
+    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),product='Sourceamplifiedlibraryclasses; originalbiotin-strands/copiedDNA/readlayoutunassembled')
     b.op('library_gel','Source6percentNovexTBEgel180to400bpselection',inputs=(b.cond('gel_conditions','Actualsource180to400bpbandwindow'),))
     b.aliquot('library_band','Actual180to400bpbandexcision','Actualselected180to400bplibrarygelpiece','Unselectedgelbands/material; fateunassigned')
     b.op('gel_recovery','Sourcegelpurifiedsequencinglibrary; internalextractionconditionsunassembled',inputs=(b.stock('gel_supplies','Actualgel-purificationreagents/physicalworkupinventory; identities/amountsunassembled'),),product='Sourcegel-purifiedlibrarypreparation; fullmolecules/recoveryunassembled')

@@ -1,6 +1,6 @@
 # Molecular transition fallback audit
 
-Status: 120 distinct protocols have a recorded pass, with one sci-CAR-seq
+Status: 140 distinct protocols have a recorded pass, with one sci-CAR-seq
 recheck. The original first 40 entries all have recorded dispositions.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
@@ -307,6 +307,41 @@ using the published oligos. BotSeqS marks both terminal bases of its
 checked A:T precursor as inferred. BLISS carries the RA3/RTP complement
 through copying into the PCR input. BLESS derives the retained duplex
 regions after release and checks both P1/P3 sites before purification.
+
+The [seventeenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-seventeenth-pass.tsv)
+starts with BisMapR's second-strand mixture. It distinguishes the reported
+reaction and retained RNA-derived products from the unresolved kit stock
+composition. CAT-ATAC and CAP-seq track the recovered material through
+physical preparation and extraction. CapTrap-seq derives its PCR precursor
+from the actual template and primer in second-strand extension.
+
+The batch also distinguishes exact end or primer evidence from a
+representative ligation model. AlkAniline-seq and Chromium v1 mark the
+derived adapter ends as inferred. 4C-seq retains the printed orientation
+without assigning native circle landings, and aa-tRNA-seq separates
+three ligations with different reagent and allocation boundaries.
+
+The [eighteenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-eighteenth-pass.tsv)
+checks actual precursor identity across the PCR input boundary. GEM-X 3′ v4
+uses a predecessor-qualified primer pair for a conditional first-copy
+model. GEM-X 5′ v3 and AIRR 5′-RACE show regional precursors with open
+pairing. Abseq tracks the four independent overlap-extension products
+until their combined aqueous recovery.
+
+The [nineteenth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-nineteenth-pass.tsv)
+tracks what happens to preparations that retain multiple molecular
+classes. ARTR-seq and AP-seq distinguish chemical changes from physical
+recovery. Apt-seq carries the separate RNA/cDNA and aptamer DNA
+components into one joint PCR. GEM-X 5′ V(D)J v3 checks a representative
+ligation end and follows the actual eluate into index PCR.
+
+The [twentieth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-twentieth-pass.tsv)
+starts with the Atrandi sequencing-side ligation. The printed adapter
+end supports a local checked junction precursor independently of the
+barcode-side sequence and cassette order. BD Rhapsody follows the actual
+RPE eluate, PCR allocations and cleanup into indexing. Spatial-ATAC-Hi-C
+references the actual bead-bound PCR preparation, and ASAP-seq follows
+both retained fractions into tag PCR and checks a representative first copy.
 
 ## Review and disposition
 

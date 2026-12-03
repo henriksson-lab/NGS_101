@@ -23,3 +23,9 @@ Sections read (2026-10-17 bounded pass, `NBK586949_ch19.pdf.txt`): Introduction 
 🟡 Fig. 5 labels the linker as 4 bp, followed by an unsized “XXXXX” block, then the leader. Taken with the text's 7-base total, this suggests a 4-base linker plus a 3-base template-switch block. The example read annotation `PRIMER=GTACGGG` fits that split, but it is one example read, not a printed oligo. The model keeps only the published 7-base total. Fig. 5 also draws each adapter end as about 70 bp and the C-region primer plus 7N as 27–30 bp.
 
 🔴 The chapter says “Primers from the vendor are not available”. The dT primer, SMART UMI Oligo, PCR1/PCR2 primer bodies and adapter arms are not printed in the chapter, so the model uses named role placeholders and claims no primer-binding geometry. This is a bounded single-reader finding and not an accepted absence claim. The Takara kit user manual and the Immcantation constant-region primer files are named, unread follow-ups.
+
+
+🟡 The PCR views follow the template-switched first strand into PCR1 and
+the chapter's matching 1 µL PCR1 transfer into PCR2. Both precursors
+retain the UMI. The sample indexes first appear on the PCR2 product.
+Exact vendor primer bases and sites remain open.

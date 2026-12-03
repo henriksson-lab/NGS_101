@@ -6,8 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 
 TITLE = "Bulk UMI 5′-RACE AIRR-seq — B-cell receptor repertoires"
 NOTES = "01_airr-umi-5-race.html"
@@ -31,6 +31,9 @@ I7_INDEXES = (("D701", "ATTACTCG"), ("D702", "TCCGGAGA"), ("D703", "CGCTCATT"),
 I5_INDEXES = (("D501", "TATAGCCT"), ("D502", "ATAGAGGC"), ("D503", "CCTATCCT"),
               ("D504", "GGCTCTGA"))
 
+UMI_REGION = seg("twelve-base molecular UMI", "U" * UMI_LENGTH, "umi", placeholder=True,
+                 feature=feature("bcr_molecule_umi", "umi", "random"))
+
 FINAL_LIBRARY = Construct([
     seg("P5 arm", "[P5 arm]", "p5", placeholder=True),
     seg("eight-base i5 sample index", "J" * 8, "cbc", placeholder=True,
@@ -40,14 +43,25 @@ FINAL_LIBRARY = Construct([
     seg("C-region primer + 7N (27–30 bp, Fig. 5)", "C" * 30, placeholder=True),
     seg("constant/CDR3/V(D)J/leader region (length variable)", "V" * 300, placeholder=True),
     seg("seven-base linker + template-switch sequence", "L" * SMART_LINKER_LENGTH, placeholder=True),
-    seg("twelve-base molecular UMI", "U" * UMI_LENGTH, "umi", placeholder=True,
-        feature=feature("bcr_molecule_umi", "umi", "random")),
+    UMI_REGION,
     seg("Read 2 entry site", "[Read 2 site]", "r2", placeholder=True),
     seg("eight-base i7 sample index", "I" * 8, "cbc", placeholder=True,
         feature=feature("sample_index_i7", "sample_index", "whitelist",
                         whitelist="chapter section 2.2.2: D701-D712 on hBCR PCR2 Universal Forward 1-12")),
     seg("P7 arm", "[P7 arm]", "p7", placeholder=True),
 ], name="dual-index bulk BCR AIRR-seq library")
+SWITCHED_CDNA = Construct([
+    seg("RT primer and constant-side cDNA", "[RT primer and constant-region cDNA]", placeholder=True),
+    seg("BCR cDNA", "[BCR cDNA]", placeholder=True),
+    seg("template-switch linker", "L" * SMART_LINKER_LENGTH, placeholder=True),
+    UMI_REGION,
+    seg("SMART universal handle", "[SMART universal handle]", placeholder=True),
+], name="Template-switched first strand")
+PCR1_TEMPLATE = Construct([
+    seg("outer constant-region PCR1 end", "[outer constant-region end]", placeholder=True),
+    *list(SWITCHED_CDNA)[1:],
+], name="Chain-specific PCR1 product before indexing")
+
 SEQ_PRIMERS = ()
 FINAL_CAPTION = ("Read 1 starts in the BCR constant-region side (C-region primer + 7N, 27–30 bp in Fig. 5); Read 2 starts at the SMART end, "
                  "reads the 12-base UMI and then the seven-base linker/template-switch sequence before the leader and V region. "
@@ -62,17 +76,12 @@ INITIAL_ROWS = tuple(_initial.rows()); INITIAL_NAME = "Bulk BCR mRNA"
 
 
 def workflow():
-    cdna = Scene(); cdna.strand("cDNA", [seg("dT primer (sequence not printed)", "X" * 14, placeholder=True),
-                                         seg("BCR cDNA", "D" * 54, placeholder=True),
-                                         seg("template-switch/linker complement", "L" * SMART_LINKER_LENGTH, placeholder=True),
-                                         seg("twelve-base UMI", "U" * UMI_LENGTH, "umi", placeholder=True,
-                                             feature=feature("bcr_molecule_umi", "umi", "random")),
-                                         seg("SMART universal handle", "L" * 18, placeholder=True)], label="template-switched first-strand cDNA")
-    cdna.mark("cDNA", "twelve-base UMI", "one UMI per parental cDNA")
-    pcr1 = Scene.duplex([seg("universal SMART end", "L" * 18, placeholder=True),
-                         seg("complete V(D)J", "V" * 54, placeholder=True),
-                         seg("constant-region segment", "C" * 32, placeholder=True)], label="PCR1 BCR amplicon")
-    pcr1.mark("top", "constant-region segment", "IgG / IgM / IgK / IgL reverse primer")
+    cdna = Scene()
+    cdna.strand("cDNA", list(SWITCHED_CDNA), label=SWITCHED_CDNA.name)
+    cdna.mark("cDNA", UMI_REGION.name, "one UMI per parental cDNA")
+    pcr1 = Scene.duplex(list(PCR1_TEMPLATE), label=PCR1_TEMPLATE.name,
+                        unpaired=tuple(s.name + "'" for s in PCR1_TEMPLATE if s.is_role_token()))
+    pcr1.mark("top", "outer constant-region PCR1 end", "IgG / IgM / IgK / IgL reverse primer")
     final = Scene.duplex(list(FINAL_LIBRARY), label="semi-nested PCR2 library",
                          unpaired=tuple(s.name + "'" for s in FINAL_LIBRARY if s.is_role_token()))
     w = Workflow(MolecularState(INITIAL_NAME, INITIAL_ROWS))
@@ -103,7 +112,7 @@ def protocol_graph():
                       MaterialKind.OLIGO,inferred=True,
                       source=SOURCE+" (vendor sequence unavailable)")
     switched=graph.product("switched","UMI-tagged template-switched BCR cDNA",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=SWITCHED_CDNA)
     graph.react("template_switch","Install the UMI and universal 5-prime handle",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
@@ -117,13 +126,22 @@ def protocol_graph():
     polymerase=graph.input("pcr_polymerase","PrimeSTAR GXL DNA polymerase",
                            MaterialKind.CATALYST)
     pcr1=graph.product("pcr1_product","chain-specific complete-V(D)J PCR1 amplicons",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=PCR1_TEMPLATE)
     graph.react("pcr1","PCR1 (18 cycles, one IgG/IgM/IgK/IgL reverse primer per reaction)",
                 StepKind.PCR,
                 ((switched,InputRole.TEMPLATE),(universal,InputRole.STRUCTURAL),
                  (constant,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (pcr1,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The authoritative protocol withholds the SMART and gene-specific primer sequences."))
+                    switched.state, reason="PCR1 uses the universal SMART handle and chain-specific "
+                    "constant-region primer on the template-switched cDNA; exact sites remain open."))
+    aliquot = graph.product("pcr1_aliquot", "1 µL of the matching PCR1 product",
+                            MaterialKind.MOLECULAR, state=pcr1.state)
+    remainder = graph.product("pcr1_remainder", "Remaining chain-specific PCR1 material",
+                              MaterialKind.MOLECULAR, state=pcr1.state)
+    graph.react("allocate_pcr2", "Transfer the matching PCR1 aliquot to the PCR2 tube",
+                StepKind.SPLIT, ((pcr1, InputRole.TEMPLATE),), (aliquot, remainder))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Only the selected PCR2 transfer is represented."))
     nested_f=graph.input("nested_forward","indexed universal PCR2 forward primer",
                          MaterialKind.OLIGO,inferred=True,
                          source=SOURCE+" (vendor sequence unavailable)")
@@ -134,10 +152,10 @@ def protocol_graph():
                           state=FINAL_LIBRARY,inferred=True,
                           source=SOURCE+" (adapter/primer bases not printed)")
     graph.react("pcr2","Semi-nested PCR2 adds P7/i7 (forward) and P5/i5 (reverse); 16–25 cycles per Table 1",StepKind.PCR,
-                ((pcr1,InputRole.TEMPLATE),(nested_f,InputRole.STRUCTURAL),
+                ((aliquot,InputRole.TEMPLATE),(nested_f,InputRole.STRUCTURAL),
                  (nested_r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The chapter discloses molecular roles, lengths and index sequences but not the complete PCR2 oligo bases."))
+                    aliquot.state, reason="The chapter gives the primer roles and index strings; the complete PCR2 oligos and sites remain open."))
     beads=graph.input("nucleomag","NucleoMag NGS beads: 25 µL then 10 µL to the supernatant",
                       MaterialKind.SELECTION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
@@ -157,6 +175,6 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "bcr_mrna","oligo_dt","reverse_transcriptase","reverse_transcribe",
         "smart_umi","template_switch","universal_primer","constant_primer",
-        "pcr_polymerase","pcr1","nested_forward","nested_reverse","pcr2",
+        "pcr_polymerase","pcr1","allocate_pcr2","nested_forward","nested_reverse","pcr2",
         "pcr2_product","nucleomag","size_select","library"),SOURCE)
     return graph.require_publishable()

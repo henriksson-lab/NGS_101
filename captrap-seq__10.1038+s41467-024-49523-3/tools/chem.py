@@ -8,7 +8,7 @@ strands are reversed here (a derived reading, checked by ``Scene.anneal``).
 """
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -153,12 +153,14 @@ def second_strand_priming_scene() -> Scene:
     return sc
 
 
-LA_PCR_PRODUCT = Construct(
-    [*_umi8_segments(), Segment("cDNA (mRNA sense)", "X" * 30, placeholder=True),
-     Segment("anchor complement", "NB", placeholder=True, bottom="NV"),
-     Segment("poly(A) copy", revcomp(OLIGO_DT_16VN[:16])),
-     Segment("3′-linker-derived end", revcomp(LINKER3_LOWER), "p7")],
-    name="LA-PCR-amplified CapTrap cDNA")
+HANDLED_CDNA = Construct(handled_cdna_segments(), name="SAP/USER-treated cDNA")
+SECOND_STRAND = PrimerExtension(
+    HANDLED_CDNA, Construct(_umi8_segments(), name="second primer UMI8"),
+    len(LINKER5_LOWER),
+    "Methods show the UMI8 primer copied from the cap-side linker through the opposite handle.",
+)
+SECOND_STRAND_PRODUCT = SECOND_STRAND.product("Representative completed second strand")
+LA_PCR_PRODUCT = Construct(list(SECOND_STRAND_PRODUCT), name="LA-PCR-amplified CapTrap cDNA")
 FINAL_LIBRARY = Construct(
     [Segment("ONT adapter", "[SQK-LSK108/109 adapter]", "r2", placeholder=True, inferred=True),
      *LA_PCR_PRODUCT],
@@ -255,23 +257,25 @@ def protocol_graph():
     sap_user = g.input("sap_user", "Shrimp Alkaline Phosphatase + USER, 30 min 37 °C then 5 min 95 °C",
                        MaterialKind.CATALYST)
     handled = g.product("handled_cdna", "single-strand cDNA carrying both lower-strand handles",
-                        MaterialKind.MOLECULAR, state=second_strand_priming_scene())
+                        MaterialKind.MOLECULAR, state=HANDLED_CDNA)
     fragments = g.product("upper_strand_fragments", "U-excised upper linker strands and unligated linker",
                           MaterialKind.WASTE)
     g.react("sap_user_treatment", "Dephosphorylate and excise uracils to make single-strand handles",
             StepKind.DIGESTION, ((linked, InputRole.TEMPLATE), (sap_user, InputRole.CATALYST)),
             (handled, fragments))
     g.discard(fragments, "removed by 1.8x AMPure XP purification")
-    umi_primer = g.input("umi8_primer", "second primer UMI8", MaterialKind.OLIGO, state=UMI8_PRIMER)
+    umi_primer = g.input("umi8_primer", "second primer UMI8", MaterialKind.OLIGO, state=SECOND_STRAND.primer)
     kapa = g.input("kapa_hifi", "2x KAPA HiFi mix with DMSO (95 °C 5 min, 55 °C 5 min, 72 °C 30 min)",
                    MaterialKind.CATALYST)
-    duplex = g.product("ds_cdna", "double-stranded UMI-tagged cDNA", MaterialKind.MOLECULAR)
+    duplex = g.product("ds_cdna", "double-stranded UMI-tagged cDNA", MaterialKind.MOLECULAR,
+                       state=SECOND_STRAND_PRODUCT)
     g.react("second_strand", "Prime on the 5′-linker handle and synthesize the second strand",
             StepKind.EXTENSION, ((handled, InputRole.TEMPLATE), (umi_primer, InputRole.STRUCTURAL),
-                                 (kapa, InputRole.CATALYST)), (duplex,))
+                                 (kapa, InputRole.CATALYST)), (duplex,), geometry=SECOND_STRAND)
     exo = g.input("exonuclease_i", "Exonuclease I, 30 min 37 °C; AMPure 1.8x then 1.4x",
                   MaterialKind.CATALYST)
-    cleaned = g.product("cleaned_second_strand", "purified double-stranded cDNA", MaterialKind.MOLECULAR)
+    cleaned = g.product("cleaned_second_strand", "purified double-stranded cDNA", MaterialKind.MOLECULAR,
+                        state=duplex.state)
     spent = g.product("excess_primer", "Exo I-degraded excess single-strand primer", MaterialKind.WASTE)
     g.react("exo_cleanup", "Degrade excess primer and purify", StepKind.DIGESTION,
             ((duplex, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (cleaned, spent))
@@ -286,7 +290,7 @@ def protocol_graph():
             ((cleaned, InputRole.TEMPLATE), (la_fwd, InputRole.STRUCTURAL), (la_rev, InputRole.STRUCTURAL),
              (la_taq, InputRole.CATALYST)), (enriched,),
             geometry=PCRGeometry.exact(
-                LA_PCR_PRODUCT, PCRPrimer("forward LA-PCR primer", LA_FORWARD, anneal_nt=len(LA_FORWARD)),
+                cleaned.state, PCRPrimer("forward LA-PCR primer", LA_FORWARD, anneal_nt=len(LA_FORWARD)),
                 PCRPrimer("reverse LA-PCR primer", LA_REVERSE, anneal_nt=len(LA_REVERSE)),
                 statement="Methods print TCGTCGGCAGCGTC (the UMI8-primer 5′ end) and GTCTCGTGGGCTCGG "
                           "(the 5′ end of the derived 3′-linker lower strand)."))

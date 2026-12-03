@@ -44,15 +44,25 @@ def protocol_graph():
     g=ProtocolGraph('CAP-seq RNA proximity — published SI Fig16 route',authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Source miniSOG-expressing cells; compartment/probe/illumination conditions for exact sequencing samples unassembled',K.MOLECULAR,primary=True)
     x=op(g,'photo_label',cells,'Source miniSOG/blue-light/PA photo-oxidative RNA labeling',S.CHEMICAL_CONVERSION,reagent='Actual source PA reactiveprobe; miniSOG alreadyincells, nofreshfreephotosensitizer',molecular=True,product='Selected PA-conjugated RNA plus oxidized/unmodified/background molecules; productive polymeric adduct identity unassembled')
-    x=op(g,'extract',x,'Source Fig16 RNA extraction',S.MAGIC,reagent='original extraction reagents/partition unreviewed',reason='Preparation order established; exact extraction and remnant/physical separation fates unassembled.')
+    x=op(g,'extract',x,'Extract RNA from the labeled cells',S.EXTRACTION,
+         reagent='Fig. 16 RNA extraction conditions; reagents unassigned',
+         product='Recovered RNA preparation containing labeled and unlabeled RNA; carryover unassigned',
+         reason='The figure establishes RNA recovery before fragmentation. Remaining cellular fractions and extraction chemistry are open.')
     x=op(g,'fragment',x,'Source Fig16 RNA fragmentation BEFORE click conjugation',S.FRAGMENTATION,reagent='source RNA-fragmentation conditions unreviewed',product='Fragmented modified/unmodified RNA and reaction remnants; no exact sizes/termini assigned')
     x=op(g,'click',x,'Source biotin-azide conjugation of extracted fragmented alkynyl RNA',S.CHEMICAL_CONVERSION,reagent='Actual source biotin-azide/click molecularsupplies; exactsequencing-sampleconditions/packagingunassembled',molecular=True,product='Selected clicked-biotin RNA adducts, residual PA/unmodified RNA and free reagent/products retained')
     beads=g.input('beads','Source streptavidin-coated beads',K.SELECTION)
     bound=g.product('bound','Source biotin-associated RNA fraction plus possible nonspecific/carryover species',K.MOLECULAR);other=g.product('capture_other','Source nonselected companion fraction; exact further workup/disposal unassembled',K.MOLECULAR)
     g.react('capture','Source Fig16 streptavidin enrichment',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'No uninspected washing/disposal recipe assumed.'))
-    fa=g.input('formamide','Actual source95percentformamide eluent; time/temperatureunreviewed',K.MOLECULAR)
-    eluate=g.product('eluate','Source eluted RNA-containing preparation; exact adduct/bead/ligand partition unassembled',K.MOLECULAR);residual=g.product('residual','Companion bead-associated material after source elution; possible residual RNA/remnants',K.MOLECULAR)
-    g.react('elute','Source Fig16 formamide elution',S.MAGIC,((bound,R.TEMPLATE),(fa,R.STRUCTURAL)),(eluate,residual),reason='Reported elution and companion material; exact affinity dissociation, RNA conformation and adduct fate unassembled.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Source elution does not establish complete RNA recovery or residual disposal.'))
+    fa = g.input('formamide', '95% formamide eluent', K.CONDITION)
+    eluate = g.product('eluate', 'Recovered RNA-containing eluate', K.MOLECULAR)
+    residual = g.product('residual', 'Remaining bead-associated preparation', K.MOLECULAR)
+    g.react('elute', 'Elute enriched RNA from the beads', S.EXTRACTION,
+            ((bound, R.TEMPLATE), (fa, R.CONDITION)), (eluate, residual),
+            changes_molecule=False,
+            reason='Fig. 16 establishes the physical transfer into eluate. Adduct chemistry, '
+                   'RNA conformation and recovery are unassigned.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Residual bead material and its downstream fate are unassigned.'))
     primer=g.input('rt_primer','Source RT primer, exact body/member/end unreviewed',K.OLIGO);rt=g.input('rt_enzyme','Source RT enzyme/recipe unreviewed',K.CATALYST)
     cdna=g.product('cdna','Source RNA-derived cDNA plus original RNA/adduct/reagent remnants; copying outcomes unassigned',K.MOLECULAR)
     g.react('rt','Source Fig16 reverse transcription',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))

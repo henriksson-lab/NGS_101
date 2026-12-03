@@ -17,3 +17,11 @@
 🟡 WholeONT RTA/RLAstrands/readlanding andBenchlingrevision remainunassembled. ActualnamedSourceDataZIP overconfigured120MBdownloadcap isnotautomaticallychemistry-needed; noadditionalrequestbasedonitsabsence. No source-absence or completechemistryclaim.
 
 The private model retains whole raw modified oligos plus structured RNA/DNA sugar blocks; displayed RNA bases use T for source U only as an explicit drawing-alphabet convention. Charged and uncharged adapter arms carry fixed capture-class identifiers, not molecule or sample identities. The narrow source-text guard exceptions for the two wrapped biological adapter rows are backed by whole modified ordering fixtures and original TableS2 image inspection. The aminoacid bridge descriptor validates only the stated qualitative relation, not whole RNA geometry or an atom-balanced reaction.
+
+
+🟡 The graph identifies the acid extraction before aqueous recovery and
+tracks the three reported ligation reactions separately. The first
+enzymatic ligation presents the printed adapters while leaving their
+occupied tRNA registers open. The RNA004 RTA and RLA then enter distinct
+ligations, with the source cleanup and analytical allocations between
+them. Their historical adapter end structures remain open.

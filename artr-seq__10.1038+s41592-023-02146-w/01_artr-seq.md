@@ -38,3 +38,8 @@ Known source RT and adapter sequences are displayed. Standard PCR primer bodies,
 🟢 Re-read the published standard ARTR Methods from fixation/antibody localization through cDNA ligation and amplification. Ten visible states now distinguish the retained pAG-RTase, six nucleotide classes, imaging before extraction, RNaseH/A-T1 digestion and preblocked streptavidin capture. Prepared pAG fusion-protein manufacture remains upstream of this selected library workflow.
 
 🟡 The known N10 RT primer is random priming, while N8 on the separately ligated5P/3SpC3 adapter is the molecular UMI. The intended 3′cDNA-to-5′adapter join is inferred in an unassembled occupied context; SpC3 is nonnucleotide. Formamide/heat release is not asserted to remove biotin chemically. Whole PCR orders/index/run lengths and complete UMI read-cycle mapping remain unassembled; E7335S remains a source example, not an inherited kit recipe. This bounded presentation review does not complete source or reaction validation.
+
+🟡 The graph follows the adapter-bearing cDNA class into the heated
+formamide eluate and through precipitation to PCR. The representative
+precursor retains the adapter UMI and SpC3 block. The bead residue has
+its own unresolved fate, and the historical PCR primer sites remain open.

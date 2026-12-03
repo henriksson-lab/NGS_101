@@ -102,6 +102,22 @@ def ligation_adapter() -> Scene:
     return sc
 
 
+def sequencing_adapter_end_geometry() -> AdapterLigationGeometry:
+    """Check the sequencer-side local end independently of the barcode cassette."""
+    ready = ligation_adapter()
+    ready.anneal("prepared fragment", [_seg("barcode-proximal fragment", "[fragment DNA]", placeholder=True),
+                                      _seg("inferred dA", "A", inferred=True)],
+                 to="bottom", pair=("inferred dA", "T"),
+                 label="INFERRED representative A-tailed fragment")
+    ready.ligation_end("prepared fragment", "inferred dA", kind="cohesive",
+                       polarity="3-prime", owner="substrate")
+    ready.ligation_end("bottom", "T", kind="cohesive", polarity="3-prime")
+    return AdapterLigationGeometry.known(
+        "cohesive", ready, statement="The V3 library prep prints the sequencing adapter. "
+        "Only the local dA:dT pair is modeled; the opposite barcode end remains open.",
+    )
+
+
 def read2_arm_segments() -> list[Segment]:
     """The Read-2 / P7 landing site that the round-D cassette must present."""
     return [
@@ -307,8 +323,7 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((fs_tailed,InputRole.TEMPLATE),(lig_adapter,InputRole.STRUCTURAL),
                  (ultra_lig,InputRole.CATALYST)),(ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The ligation adapter is source-known; the opposite barcode-cassette end is not established in this model."),
+                geometry=sequencing_adapter_end_geometry(),
                 source="Atrandi DGPM02323206001 V3 section III")
     pre=graph.product("pre_pcr",pre_pcr().name,MaterialKind.MOLECULAR,state=pre_pcr(),
                       inferred=True,source=SOURCE+" (barcode-side arm inferred)")
@@ -339,7 +354,7 @@ def protocol_graph():
                 ((pre,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified_lib,),
                 geometry=PCRGeometry.unavailable(
-                    final,reason="This declaration infers part of the barcode-side landing arm; exact cassette strand evidence remains under source review."))
+                    pre.state,reason="This declaration infers part of the barcode-side landing arm; exact cassette strand evidence remains under source review."))
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,inferred=True,
                           source=SOURCE+" (barcode-side arm inferred)")
     large=graph.product("large_fraction","material bound at 0.6X (beads discarded)",MaterialKind.WASTE)

@@ -75,7 +75,9 @@ def protocol_graph():
         e=g.product(key+'_enzyme','SamepreparedKAPAHiFi enzymecomponent',K.CATALYST);nt=g.product(key+'_nt','SamepreparedReadyMix nucleotidecomponent',K.MOLECULAR);buf=g.product(key+'_buffer','SamepreparedPCRbuffer/waterconditions',K.CONDITION)
         g.react(key+'_components','OnepreparedPCRstockcomponents, not freshduplicateadditions',S.GENERIC,((bulk,R.TEMPLATE),),(f,r,e,nt,buf),changes_molecule=False)
         b.op(key,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholebead/gRNA/TSO/PCRproduct and actualsampleindexchoice/primerlandingunassembled. Whole sourceprimers/choice inventory retained.'))
-    b.op('extract_nuclei','Sourceextractnuclei accordingto linked10xcelllineprotocol',S.MAGIC,(b.stock('nuclear_preparation','Actualhistorical10xnucleuspreparationstocks, internalsunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('extract_nuclei', 'Extract nuclei using the linked 10x cell-line protocol',
+         S.EXTRACTION, (b.cond('nuclear_preparation', 'Historical 10x extraction preparation'),),
+         product='Recovered nuclei for tagmentation; exact extraction fractions are unassigned')
     b.op('tagment','Sourcetagmentnuclei accordingto historical10xMultiomeprotocol',S.MAGIC,(b.stock('tagment_preparation','ActualhistoricalTn5/loadedoligo/molecularpreparationstock, wholecompositionunassembled',K.MOLECULAR,R.STRUCTURAL),))
     nuclei=b.x
     rt=g.input('rt_primer','Sourceoligo1'+RT_ORDERING,K.OLIGO,state=rt_scene(),chemical_state={'source_ordering':RT_ORDERING,'five_prime':'P','UMI_length':12})
@@ -83,9 +85,9 @@ def protocol_graph():
     paired=g.product('rt_splint','SourcepreannealedRT/splintduplex, exactlocal15bpinterface only',K.MOLECULAR,state=duplex(),chemical_state={'source_orderings':(RT_ORDERING,SPLINT_ORDERING),'fullbindingcontexts':'unassembled'})
     g.react('anneal','Sourcepreannealoligos1/2 perlinkedIDTmethod; exactthermalprogrammeunreviewed',S.HYBRIDIZATION,((rt,R.TEMPLATE),(sp,R.STRUCTURAL),b.cond('anneal_conditions','SourceIDTannealinginstructions ordinaryunread')),(paired,))
     b.x=nuclei
-    b.op('gem','SourceGEMformationwithpreannealedduplex/HiT4 andsource64ulbarcodingmix',S.MAGIC,
+    b.op('gem', 'Form GEMs with the prepared barcoding mix', S.GENERIC,
        ((paired,R.STRUCTURAL),b.stock('barcoding_mix','Source49.5ulbarcodingreagentmix, molecularNTs/componentsunassembled',K.MOLECULAR,R.STRUCTURAL),b.stock('gem_tso','Source1.1ultemplateswitcholigo, wholeorderingunassembled; not automaticallyPCRoligo5',K.OLIGO,R.STRUCTURAL),b.stock('barcoding_enzymes','Source7.5ulbarcodingenzymemix',K.CATALYST,R.CATALYST),b.stock('hi_t4','Source3ulHiT4ligaseNEBM2622S, sameadditionthroughthermalprogramme',K.CATALYST,R.CATALYST),b.stock('bead_arms','ActualMultiomegelbeads/capturearms; wholeoligos/physicalallocationunassembled',K.MOLECULAR,R.STRUCTURAL,chemical_state={'cell_barcode_feature':feature('cat_atac.cell','cell_barcode','unknown'),'source_diagram_BC_length':16}),b.cond('gem_conditions','Source1.9ulreducingagent;1ulRTsplintdescribed0.5uM; total64ul; stock/finalconventionunassigned')),
-       reason='Positive source coencapsulation; exact capturebead/occupiedgRNA/ATACfragments/internal molecularstocks unassembled.')
+       product='GEM preparation containing the source nuclei, beads and barcoding reagents before incubation; occupancy unassigned')
     b.op('atac_preligation','Source25C30min ATACcaptureligation precedes highertemperatureRT',S.MAGIC,(b.cond('first25','Source25C30min'),),reason='Source operationorder is explicit. Full ATACend/beadligation substrates/products and competingRTfill-inclasses unassembled, not assumed frompaperhypothesis.')
     b.op('rt53','Source53C45min gRNART/templateswitching andRNAcapture',S.MAGIC,(b.cond('rt_conditions','Source53C45min; catalysts/primers/NTs retainedfromsameGEMmix, nofreshaddition'),),reason='KnownsourceRT/TSO positive; whole gRNA/RNA/bead substrates/products andquantitativeconversion unassembled.')
     b.op('post25','Source25C30min afterRT, then4Chold; HiT4availablefromsameGEMstock',S.MAGIC,(b.cond('post25_conditions','SourcepostRT25C30min then4C'),),reason='SourcepostRTcaptureligation retained; knownRT5P/LNAsplintlocalinterface represented inGEMmaterial, fullbead/occupiedcopiedgRNAjunctions and sealed products unassembled.')

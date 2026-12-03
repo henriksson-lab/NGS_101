@@ -14,8 +14,9 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (AnnotationSlot, DetailView, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
 ARTICLE = '<a href="https://doi.org/10.1038/s41587-021-00927-2">Mimitou et al., <i>Nature Biotechnology</i> (2021)</a>'
@@ -218,15 +219,39 @@ def protocol_graph():
     g.react("silane_cleanup", "Break GEMs and purify with silane beads", StepKind.CLEANUP,
             ((barcoded, InputRole.TEMPLATE), (silane, InputRole.SELECTION)), (eluate, silane_waste), changes_molecule=False)
     g.discard(silane_waste, "removed with the silane supernatant")
-    spri = g.input("spri", "1.2× SPRI; supernatant raised to 2.0× (32 µl beads)", MaterialKind.SELECTION)
-    atac = g.product("atac_branch", "1.2× SPRI-bound ATAC fragments", MaterialKind.MOLECULAR, state=atac_precursor())
-    adt = g.product("adt_branch", "2.0× supernatant fraction (+3 µl silane eluate) with short tag products",
+    set_aside = g.product("silane_tag_aliquot", "Silane eluate aliquot reserved for tag PCR",
+                          MaterialKind.MOLECULAR, state=eluate.state)
+    bulk = g.product("spri_input", "Silane eluate portion for 1.2× SPRI",
+                     MaterialKind.MOLECULAR, state=eluate.state)
+    g.react("silane_split", "Set aside the silane aliquot before SPRI",
+            StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (bulk, set_aside))
+    spri = g.input("spri", "1.2× SPRI", MaterialKind.SELECTION)
+    atac = g.product("atac_branch", "1.2× SPRI-bound ATAC fraction",
+                     MaterialKind.MOLECULAR, state=atac_precursor())
+    sup = g.product("spri_supernatant", "Saved 1.2× SPRI supernatant",
+                    MaterialKind.MOLECULAR)
+    g.react("spri_split", "Separate the ATAC bead fraction from the saved supernatant",
+            StepKind.SELECTION, ((bulk, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+            (atac, sup), changes_molecule=False)
+    add_beads = g.input("tag_spri", "Additional SPRI beads to bring the saved supernatant to 2.0×",
+                        MaterialKind.SELECTION)
+    recovered_tags = g.product("post_spri_tags", "Eluate from the 2.0× SPRI beads",
+                               MaterialKind.MOLECULAR, state=adt_precursor())
+    unretained = g.product("tag_spri_waste", "Removed supernatant and wash fractions",
+                           MaterialKind.WASTE)
+    g.react("tag_recovery", "Recover short tag products from the saved supernatant",
+            StepKind.CLEANUP, ((sup, InputRole.TEMPLATE), (add_beads, InputRole.SELECTION)),
+            (recovered_tags, unretained))
+    g.discard(unretained, "Removed during recovery and washing of the 2.0× beads.")
+    adt = g.product("adt_branch", "Combined input for tag indexing",
                     MaterialKind.MOLECULAR, state=adt_precursor())
-    g.react("spri_split", "Separate ATAC fragments from short tag products by SPRI", StepKind.SELECTION,
-            ((eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (atac, adt), changes_molecule=False)
+    g.react("pool_tags", "Combine the short-tag eluate with the reserved silane aliquot",
+            StepKind.POOL, ((recovered_tags, InputRole.TEMPLATE), (set_aside, InputRole.TEMPLATE)),
+            (adt,))
     reviewed = ["cells", "antibodies", "stain", "fixative", "fix", "lysis", "permeabilize", "transposome", "tn5",
                 "tagment", "droplets", "partition", "bridge", "bead_primer", "gem_polymerase", "gem_barcoding",
-                "silane", "silane_cleanup", "spri", "spri_split"]
+                "silane", "silane_cleanup", "silane_split", "spri", "spri_split",
+                "tag_spri", "tag_recovery", "pool_tags"]
     si_forward = PCRPrimer("SI-PCR Primer B forward", SI_PCR_B_FORWARD, anneal_nt=len(SI_PCR_B_FORWARD))
     si_reverse = PCRPrimer("Sample Index N reverse", il.P7 + "N" * 8 + SI_REVERSE_ARM, anneal_nt=len(SI_REVERSE_ARM))
     _endpoint(g, "atac", atac, ATAC, ATAC_P, reviewed,
@@ -236,12 +261,22 @@ def protocol_graph():
                                        Segment("partial Read 2N", SI_REVERSE_ARM, "r2")]),
               geometry=PCRGeometry.exact(atac.state, si_forward, si_reverse,
                                          statement="CG000209 Rev A Appendix p48 prints SI-PCR Primer B and Sample Index N primers."))
+    rpi = Construct([Segment("P7", il.P7, "p7"),
+                     Segment("i7 index", "N" * 8, "cbc", placeholder=True, feature=ADT_I7),
+                     Segment("RPI-x arm", RPI_ARM, "r2")], name="RPI-x")
+    first_copy = PrimerExtension(
+        adt.state, rpi, len(TSA_HANDLE),
+        "The printed RPI-x 3′ end matches the TSA small-RNA handle on the representative tag.",
+    )
     _endpoint(g, "adt", adt, ADT, ADT_P, reviewed, forward_state=None,
-              reverse_state=Construct([Segment("P7", il.P7, "p7"),
-                                       Segment("i7 index", "N" * 8, "cbc", placeholder=True, feature=ADT_I7),
-                                       Segment("RPI-x arm", RPI_ARM, "r2")]),
+              reverse_state=rpi,
               geometry=PCRGeometry.unavailable(adt.state, reason=(
-                  "Methods/MOESM1 print RPI-x but name the forward primer only as 'P5'; KAPA, 14–16 cycles.")),
+                  "The RPI-x 3′ footprint is checked on the representative input. The source "
+                  "names the other primer as P5; its exact sequence and site remain open.")),
               limitation=ADT_LIMITATION)
+    g.annotate(DetailView(
+        "adt_branch", "INFERRED — RPI-x primer on the TotalSeq-A indexing input",
+        first_copy.statement, state=first_copy, slot=AnnotationSlot.AFTER_WORKFLOW,
+    ))
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

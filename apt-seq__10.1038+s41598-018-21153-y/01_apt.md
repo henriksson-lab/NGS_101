@@ -40,3 +40,10 @@ The required `unassembled` source/geometry item remains uncovered. Main Methods9
 Limited private fixes preserve the actual bead primer introduced once during encapsulation as co-present components through capture and copying; no second fresh bead addition is implied. The Maxima step is now explicitly a compound source-positive RNA-dependent/DNA-dependent copying and template-switch operation, because the DNA aptamer is not an RNA template. Whole occupied products and exact nucleotide/priming relation remain unassembled. The source13-cycle joint PCR is typed as PCR using its known primer classes and functional polymerase/nucleotide components of aggregate actual supplies, without an invented enzyme identity, dose, stock recipe or thermal program. Folding, binding and dilution are physical operations, not DNA copying.
 
 A literal reviewed input/step inventory replaces runtime graph enumeration and deliberately excludes the unread downstream continuation. No captured/fluorescent or opaque molecular product is promoted to sequencing-ready DNA. Existing published main/SI scope only; no new originals, acquisition, absence claim or completed whole-library geometry. Notes status remains a source-scope hold.
+
+
+🟡 The joint Maxima reaction shows the RNA/cDNA and aptamer DNA
+components in one preparation. The PCR boundary uses those same
+components as its template reference. Nextera acts on the co-amplified
+preparation, with no physical separation of the two library classes at
+that step. Exact occupied products and downstream priming remain open.

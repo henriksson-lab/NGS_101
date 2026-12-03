@@ -90,28 +90,40 @@ def protocol_graph():
     g.react('split_four','Source physically splits mixed mother droplets into four equal PCR-stable portions BEFORE cycling',S.SPLIT,((pool,R.TEMPLATE),),daughters)
     p5=g.input('p5','Source-written 20-base P5 primer',K.OLIGO,state=Construct([Segment('P5',P5_PRIMER)]))
     p7=g.input('p7','Source-written P7 primer',K.OLIGO,state=Construct([Segment('P7',P7_PRIMER)]))
-    antibody_copy = g.product('soe_antibody', 'Antibody-tag DNA contributor class within each cycled portion', K.MOLECULAR)
-    barcode_copy = g.product('soe_cell_barcode', 'Cell-barcode DNA contributor class within each cycled portion', K.MOLECULAR)
-    g.react('soe', 'Begin the source SOE-PCR in four separate daughter portions', S.PCR,
-            tuple((x,R.TEMPLATE) for x in daughters) + ((p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
-                (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),
-            (antibody_copy, barcode_copy), geometry=PCRGeometry.unavailable(
-                identity_components(), reason='Complete contributing strand orders and primer placements remain unresolved.'))
-    linked = g.product('linked', 'Collection of linked SOE products from four separately cycled portions', K.MOLECULAR)
-    g.react('extend_soe', 'Copy across terminal homology within each separately cycled portion',
-            S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(reagent,R.CATALYST)),
-            (linked,), geometry=UnresolvedOverlapExtension(
-                antibody_copy.id, barcode_copy.id,
-                'Shahi et al., Methods and Figure 1: the tag and cell-barcode amplicons share terminal homology. '
-                'The occupied overlap and its full product geometry are unresolved.'),
-            relations=(MolecularRelation.OVERLAP_EXTENSION,))
-    g.declare_overlap_product(linked)
-    column=g.input('column','Perfluorooctanol emulsion break and Zymo DNA Clean & Concentrator',K.SELECTION)
-    recovered=g.product('recovered','Column-recovered DNA',K.MOLECULAR)
-    column_waste=g.product('column_waste','Oil and unretained recovery material',K.WASTE)
-    g.react('recover','Break emulsion and recover DNA on column',S.CLEANUP,
-        ((linked,R.TEMPLATE),(column,R.SELECTION)),(recovered,column_waste))
-    g.discard(column_waste,'Discarded during emulsion break/column purification')
+    linked_daughters = []
+    for i, daughter in enumerate(daughters, 1):
+        antibody_copy = g.product(f'soe_antibody_{i}', f'Antibody-tag contributor in daughter {i}', K.MOLECULAR)
+        barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR)
+        g.react(f'soe_{i}', f'Begin SOE-PCR within daughter {i}', S.PCR,
+                ((daughter,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
+                 (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),
+                (antibody_copy, barcode_copy), geometry=PCRGeometry.unavailable(
+                    identity_components(), reason='Complete contributing strand orders and primer placements remain unresolved.'))
+        linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR)
+        g.react(f'extend_soe_{i}', f'Copy across terminal homology within daughter {i}',
+                S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(reagent,R.CATALYST)),
+                (linked,), geometry=UnresolvedOverlapExtension(
+                    antibody_copy.id, barcode_copy.id,
+                    'Shahi et al., Results and Figure 1d: the 59 bp tag and 100 bp cell-barcode '
+                    'contributors have common homology and yield a reported 139 bp linked product. '
+                    'The exact overlap and its full product geometry are unresolved.'),
+                relations=(MolecularRelation.OVERLAP_EXTENSION,))
+        g.declare_overlap_product(linked)
+        g.declare_reviewed_scope((f'soe_{i}', f'extend_soe_{i}', linked.id), SOURCE)
+        linked_daughters.append(linked)
+    breaker = g.input('emulsion_breaker', 'Perfluorooctanol and centrifugation', K.CONDITION)
+    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break', K.MOLECULAR)
+    oil = g.product('recovery_oil', 'Separated oil and emulsion material', K.WASTE)
+    g.react('break_emulsion', 'Break the cycled droplets and collect the aqueous phase', S.EXTRACTION,
+            tuple((x,R.TEMPLATE) for x in linked_daughters) + ((breaker,R.CONDITION),),
+            (aqueous,oil), changes_molecule=False)
+    g.discard(oil,'Oil phase separated before column purification')
+    column = g.input('column','Zymo DNA Clean & Concentrator',K.SELECTION)
+    recovered = g.product('recovered','Column-recovered DNA',K.MOLECULAR)
+    column_waste = g.product('column_waste','Unretained column material',K.WASTE)
+    g.react('recover','Purify the recovered aqueous DNA on a column',S.CLEANUP,
+            ((aqueous,R.TEMPLATE),(column,R.SELECTION)),(recovered,column_waste))
+    g.discard(column_waste,'Unretained material and washes from the column')
     exo=g.input('exo','Exonuclease I',K.CATALYST)
     treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR)
     g.react('exo_digest','Digest remaining unlinked ssDNA antibody tags',S.DIGESTION,
@@ -133,7 +145,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('cells','conjugates','stain','stained','facs_buffer','washed','unbound','wash',
         'proteinase','released','proteolyse','heat','inactive','heat_inactivate','barcode_template',
         'barcode_forward','barcode_reverse','barcode_polymerase','clonal_barcode','barcode_pcr','merged','soe_reagents',
-        'droplet_merge','p5','p7','linked','soe','extend_soe','column','recovered','column_waste','recover','exo',
+        'droplet_merge','p5','p7','emulsion_breaker','break_emulsion','column','recovered','column_waste','recover','exo',
         'treated','exo_digest','library','bulk_pcr'),SOURCE)
     g.annotate(SourceDiscrepancy(target='barcode_template',title='Cell-barcode width differs within the article',
         claims=(SourceClaim('Published Results, barcode-emulsion generation and bioinformatics','Random 10-mers; cell barcodes described as 10 bp.'),
@@ -168,7 +180,13 @@ def selftest():
     else:c.skip('Source transcription','External article unavailable')
     c('Conjugates are protein/DNA complexes',g.materials['conjugates'].kind,K.MOLECULAR)
     c('Four daughter portions exist before PCR',len(g.steps['split_four'].outputs),4)
-    c('SOE consumes actual daughter templates',tuple(i.material for i in g.steps['soe'].inputs if i.role is R.TEMPLATE),tuple('daughter_'+str(i)for i in range(1,5)))
+    for i in range(1, 5):
+        c(f'SOE uses daughter {i}', g.steps[f'soe_{i}'].inputs[0].material, f'daughter_{i}')
+        c(f'Overlap stays in daughter {i}', tuple(port.material for port in g.steps[f'extend_soe_{i}'].inputs[:2]),
+          (f'soe_antibody_{i}', f'soe_barcode_{i}'))
+    c('Aqueous fractions meet at emulsion break',
+      tuple(port.material for port in g.steps['break_emulsion'].inputs if port.role is R.TEMPLATE),
+      tuple(f'linked_{i}' for i in range(1, 5)))
     c('Bulk reagents not inherited from SOE',any(i.material=='bulk_supplies_enzyme'for i in g.steps['bulk_pcr'].inputs),True)
     c('QC is separate from production',g.terminals['final_qc'].disposition,Disposition.QC)
     c('Known phenotype barcode meaning retained',g.materials['barcode_template'].chemical_state['unpositioned_identifier'].role,'cell_barcode')

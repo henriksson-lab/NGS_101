@@ -87,9 +87,10 @@ def protocol_graph():
     beads=g.product('washed_beads','physically prewashed source beads',K.SELECTION)
     bead_waste=g.product('bead_waste','removed bead prewash fractions',K.WASTE)
     g.react('wash_beads','Prepare streptavidin reagent before genomicDNA addition',S.CLEANUP,((raw,R.TEMPLATE),(buffer,R.CONDITION)),(beads,bead_waste));g.discard(bead_waste,'Source prewashing of affinity reagent; no genomicDNA present yet.')
-    arp=g.input('arp','5mMARP/PBS37C2h;source direct preparation5.7µgDNA; exact branch scaling not generalized',K.CONDITION)
+    arp=g.input('arp','Aldehyde Reactive Probe with biotin',K.MOLECULAR)
+    arp_condition=g.input('arp_condition','Source ARP tagging in PBS; exact branch scaling unassigned',K.CONDITION)
     kit=g.input('kapa','source KAPA KK8504 library preparation; historical oligos and exact recipe unassembled',K.CONDITION)
-    reviewed=['raw_beads','bead_buffer','wash_beads','arp','kapa']
+    reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa']
     for prefix,exposed in [('direct',False),('ogg',True)]:
         dna=g.input(prefix+'_dna','independently prepared source genomicDNA for '+('OGG1-AP' if exposed else 'directAP'),K.MOLECULAR,state=DamageHistory('input'),primary=True)
         current=dna
@@ -100,7 +101,7 @@ def protocol_graph():
             current=cleanup(g,'ogg_clean','Source AMPure cleanup after OGG1 treatment',treated,DamageHistory('input',True))
             reviewed.extend(('ogg_enzyme','ogg_digest','ogg_clean_condition','ogg_clean_step'))
         tagged=g.product(prefix+'_tagged','source ARP-biotin conjugated genomicDNA classes',K.MOLECULAR,state=DamageHistory('tagged',exposed))
-        g.react(prefix+'_tag','ARP tags AP aldehydes and AP beta-elimination carbonyls BEFORE shearing',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(arp,R.CONDITION)),(tagged,))
+        g.react(prefix+'_tag','ARP tags AP aldehydes and AP beta-elimination carbonyls BEFORE shearing',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(arp,R.STRUCTURAL),(arp_condition,R.CONDITION)),(tagged,))
         clean=cleanup(g,prefix+'_tag_clean','1.8xAMPure/two70%ethanol washes; do not dry beads',tagged,tagged.state)
         covaris=g.input(prefix+'_covaris','source Covaris in130µL,mean300bp',K.CONDITION)
         fragmented=g.product(prefix+'_fragmented','source tagged DNA fragments',K.MOLECULAR,state=DamageHistory('fragmented',exposed))
@@ -114,21 +115,29 @@ def protocol_graph():
         flow=g.product(prefix+'_flow','physically removed capture supernatant',K.WASTE)
         g.react(prefix+'_capture','Capture ARP-biotin DNA with prewashed beads',S.AFFINITY_CAPTURE,((enrich,R.TEMPLATE),(beads,R.SELECTION),(capture_cond,R.CONDITION)),(captured,flow));g.discard(flow,'Source capture separation; no complete purity/specificity asserted.')
         selected=cleanup(g,prefix+'_capture_wash','Three1MNaCl/TE washes;resuspend50µLTE',captured,captured.state)
-        precr=g.input(prefix+'_precr','source PreCR M0309L; exact original repair/adduct/end chemistry unreviewed',K.CONDITION)
-        soluble=g.product(prefix+'_repair_soluble','soluble PreCR-treated pulldown DNA fraction',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
-        bound=g.product(prefix+'_repair_bound','bead-associated PreCR-treated material retained',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
-        g.react(prefix+'_repair','Source PreCR treatment; retain soluble AND bead-associated material',S.MAGIC,((selected,R.TEMPLATE),(precr,R.CONDITION)),(soluble,bound),reason='Source physical handling retains both supernatant and beads. Exact PreCR/ARP tag/end mechanisms and quantitative partition unassembled; neither DNA fraction is discarded.')
+        precr = g.input(prefix + '_precr', 'Source PreCR M0309L repair enzyme mix',
+                        K.CATALYST)
+        repaired = g.product(prefix + '_repaired_pulldown', 'PreCR-treated suspension before separation',
+                             K.MOLECULAR, state=DamageHistory('precr_unknown', exposed))
+        g.react(prefix + '_repair', 'Treat the complete pulldown suspension with PreCR',
+                S.CHEMICAL_CONVERSION, ((selected, R.TEMPLATE), (precr, R.CATALYST)), (repaired,))
+        soluble = g.product(prefix + '_repair_soluble', 'Soluble PreCR-treated pulldown DNA',
+                            K.MOLECULAR, state=repaired.state)
+        bound = g.product(prefix + '_repair_bound', 'Retained bead-associated material',
+                          K.MOLECULAR, state=repaired.state)
+        g.react(prefix + '_separate_repair', 'Separate the supernatant for purification and retain the beads',
+                S.SPLIT, ((repaired, R.TEMPLATE),), (soluble, bound), changes_molecule=False)
         purified=cleanup(g,prefix+'_soluble_clean','AMPure purification of pulldown supernatant',soluble,soluble.state)
         recombined=g.product(prefix+'_recombined','purified soluble pulldownDNA recombined with source beads',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
         g.react(prefix+'_recombine','Recombine recovered supernatantDNA with bead-associated material',S.POOL,((purified,R.TEMPLATE),(bound,R.TEMPLATE)),(recombined,))
         repaired_input=g.product(prefix+'_input_repaired','source PreCR-treated matched input',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
-        g.react(prefix+'_repair_input','PreCR also treats the matched tagged input',S.MAGIC,((input_dna,R.TEMPLATE),(precr,R.CONDITION)),(repaired_input,),reason='Source names PreCR on input and pulldown; exact original repair chemistry unassembled. No lesion-specific base replacement inferred.')
+        g.react(prefix+'_repair_input','PreCR also treats the matched tagged input',S.CHEMICAL_CONVERSION,((input_dna,R.TEMPLATE),(precr,R.CATALYST)),(repaired_input,))
         clean_input=cleanup(g,prefix+'_input_clean','AMPure purification of PreCR-treated input',repaired_input,repaired_input.state)
         for suffix,x in [('',recombined),('_input',clean_input)]:
             library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
             g.react(prefix+suffix+'_kit','Historical KAPA library preparation boundary',S.MAGIC,((x,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Source kit andHiSeqPE125 named; full molecular steps, adapters/indexes/PCR and run-primer geometry not reconstructed from another kit/protocol.')
             g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq2000 PE125; full KAPA product and physical run/index geometry unassembled.'))
-        reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_capture_wash_condition','_capture_wash_step','_precr','_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
+        reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_capture_wash_condition','_capture_wash_step','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(reviewed,g.authority)
     g.add_source_item(SourceItem('historical_reagent_and_library_assembly','Historical PreCR/KAPA original reaction details and full library assembly','Published Methods181–183 names PreCR M0309L andKAPA KK8504; complete historical source/version and molecule/run geometry unreviewed.'))
     return g

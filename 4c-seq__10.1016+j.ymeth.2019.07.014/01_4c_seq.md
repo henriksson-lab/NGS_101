@@ -38,6 +38,10 @@ Krijger PHL, Geeven G, Bianchi V, Hilvering CRE, de Laat W. *4C-seq from beginni
 
 🟢 The paper describes amplified self-ligation and undigested-fragment products (note 12, extracted lines 1226–1234). These are drawn as separate possible amplicon classes. Their exclusion from analytical metrics does not demonstrate physical removal from the library.
 
+🟢 Section 4.7 specifies heat inactivation before the dilute ligation in the Csp6I example. Section 5.2 pools the first-PCR reactions, takes a 50 µL aliquot for AMPure cleanup, and stores the remainder. The model follows that allocation while showing a representative target class within the pool.
+
+🟢 Figure 2B–C identifies the outward primer directions and Table 3 prints one demultiplexing primer sequence per example. This evidence establishes the orientation. A matched non-reading oligo and both physical circle landings remain unassigned.
+
 ## 4. Open questions
 
 🟡 A concrete experiment must supply its enzyme pair, viewpoint-specific primer portions, optional spacer and selected index. These are unassigned model choices, not confirmed omissions from the publication.

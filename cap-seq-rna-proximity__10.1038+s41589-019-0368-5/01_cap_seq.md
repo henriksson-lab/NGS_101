@@ -17,4 +17,12 @@ Full main preparative conditions, original sequencing oligos/modifications, actu
 
 ## Bounded publication follow-up (2026-10-30)
 
-Bounded private correction: the PA reactive probe and biotin-azide/click supplies contribute physical molecular material, with miniSOG already expressed in cells. RNA extraction and fragmentation precede click. The95%formamide eluent and opaque downstream library supplies are molecular contributors; their formulations, packaging, occupied structures and complete library remain unassembled. The source-positive RT/qPCR-or-NGS overview does not discharge required defining main/full library/readout scope. No public promotion or absence finding.
+Bounded private correction: the PA reactive probe and biotin-azide/click supplies contribute physical molecular material, with miniSOG already expressed in cells. RNA extraction and fragmentation precede click. The downstream library supplies remain opaque. Their formulation, packaging and occupied structures remain unassembled. The source-positive RT/qPCR-or-NGS overview does not discharge required defining main/full library/readout scope. No public promotion or absence finding.
+
+
+🟡 The graph uses the Figure 16 order to trace the recovered cellular RNA
+into fragmentation and the formamide eluate into reverse transcription.
+It models 95% formamide as the physical elution condition. Residual
+bead-associated material follows a separate unresolved path. The figure
+leaves extraction reagents, fraction composition, and the adduct state
+during elution open.

@@ -31,4 +31,10 @@ Published main PMC13645645 is CC-BY-NC-ND, open access, not an author manuscript
 
 🟢 Main287 preprocessing splits originalR2 (genomicDNA+spatialbarcodes) computationally into newR1DNA/newR2barcodes and keeps originalR1 as newR3DNA. The same sourcecontact-library readout yields accessibility and contact analyses; there are no physically separate ATAC and Hi-C libraries invented here.2500pixels are computational barcode classes, not aliquots.
 
+🟡 The Klenow step leaves end-filled, biotin-labeled DNA in the reaction
+mixture for contact ligation. The PCR graph references the actual selected
+bead-bound DNA before the 72 °C hold. The representative primer orders
+identify the adapter roles. Native barcode junctions, the sample index
+choice, and exact binding positions remain open.
+
 🟡 Private partial graph preserves sourcephysicalorder/stocks/wholeROI/T1selection/PCRaliquot/readclass distinction. LocalTn5duplex pairing is computed from source wholeoligos; it is not a complete transposition, contactligation or final-library proof. Wholelinker/vendorloading/occupiedDNA/enddistributions/PCRproducts remain unassembled. Actualcontrols(in-situHiC and no-spatialbarcodeHiC), microfabrication and other specimen branches remain outside selected scope; no absence conclusion.

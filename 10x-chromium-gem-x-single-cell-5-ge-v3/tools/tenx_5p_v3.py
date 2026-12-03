@@ -99,7 +99,7 @@ def protocol_graph():
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
     graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 12–17 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(amplified.state,
+                (amplified,), geometry=PCRGeometry.unavailable(recovered.state,
                     reason="PN-2000089 primer sequences are catalog-linked; complete current-kit cDNA ends are not established in this model."))
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",
                       "cleaned_cdna", "SPRIselect-purified amplified cDNA",
@@ -117,11 +117,25 @@ def protocol_graph():
                          "size-selected A-tailed fragments")
     adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109", MaterialKind.ADAPTER)
     ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
-    adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR)
-    graph.react("ligate", "Ligate adapters at 20 °C, 15 min (§5.3)", StepKind.LIGATION,
+    ready = Scene()
+    ready.strand("fragment", [role("cDNA fragment"), Segment("3′ dA", "A")])
+    ready.anneal("adapter", [role("Ligation Mix adapter body"),
+                            Segment("inferred 3′ dT", "T", inferred=True)],
+                 to="fragment", pair=("inferred 3′ dT", "3′ dA"),
+                 label="INFERRED complementary ligating end")
+    ready.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("adapter", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
+    precursor = molecule("Representative pre-index ligated fragment", (
+        role("bead-derived Read 1 handle"), role("barcode and UMI"),
+        role("cDNA fragment"), role("ligated adapter region"),
+    ))
+    adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
+                            state=precursor, inferred=True, source=authority)
+    graph.react("ligate", "INFERRED local A:T end — ligate adapters (§5.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The current Ligation Mix PN-2001109 oligos and physical ligating ends are not established in this declaration; the final library alone does not establish reagent geometry."))
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", ready, statement="The guide specifies A-tailing before ligation. "
+                    "The representative complementary end is derived; PN-2001109 stock geometry remains open."))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§5.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
@@ -132,7 +146,7 @@ def protocol_graph():
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §5.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
-                 (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(final,
+                 (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
     library = double_sided(graph, indexed, "library_size_selection",
                            "Post-sample-index double-sided SPRIselect 0.6X/0.8X (§5.6)", "library",

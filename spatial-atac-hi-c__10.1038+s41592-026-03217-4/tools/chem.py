@@ -19,12 +19,20 @@ class B:
     def clean(self,key,label,extra=()):
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
-    def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+    def split(self,key,label,selected,remainder, *, state=None):
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
+def bead_pcr_precursor():
+    scene = Scene()
+    scene.strand("bead-retained DNA", [
+        Segment("spatially barcoded contact preparation",
+                "[biotin-captured spatial DNA after both barcode ligations]",
+                placeholder=True),
+    ])
+    scene.note("bead-retained DNA", "The reference is the selected bead-bound preparation "
+               "before the 72 °C hold. Fragment ends and exact barcode junctions vary or remain open.")
+    return scene
 
 from nextera import ME,ME_RC,ADAPTOR_S5,S5,S7
 from illumina import P5,P7
@@ -66,7 +74,7 @@ def protocol_graph():
     b.op('triton','Add30ul1percentTriton37C15min',S.GENERIC,(b.cond('triton_stock','ActualsourceTritonaddition'),))
     b.op('restriction','Source20.5ulDpnII/HinfImix37C1h',S.DIGESTION,(b.stock('dpnii','Actual8ulDpnII'),b.stock('hinfi','Actual1.5ulHinfI'),b.cond('restriction_buffer','11ul10xCutSmart/1ul10percentTriton')))
     b.clean('digest_wash','2x200ulwaterRT2–5min')
-    b.op('fill_biotin','Source50ulKlenowbiotinfillRT1h',S.MAGIC,(b.stock('klenow','Actual5ul5UulKlenowM0210L'),b.stock('fill_nt','Actual20ul.4mMbiotin14dATP+1uleach10mMdCTP/dGTP/dTTP',K.MOLECULAR,R.STRUCTURAL),b.cond('fill_buffer','5ul10xCutSmart/17ulwater')),reason='Sourcebiotin14dATP incorporation positive; wholeoccupiedrestrictionends/donor/acceptorproducts unassembled, no exactjunction claimed.')
+    b.op('fill_biotin','Source50ulKlenowbiotinfillRT1h',S.END_REPAIR,(b.stock('klenow','Actual5ul5UulKlenowM0210L'),b.stock('fill_nt','Actual20ul.4mMbiotin14dATP+1uleach10mMdCTP/dGTP/dTTP',K.MOLECULAR,R.STRUCTURAL),b.cond('fill_buffer','5ul10xCutSmart/17ulwater')),product='End-filled contact substrates with biotin-labeled DNA and reaction companions; occupied ends remain open')
     b.op('contact_ligate','Sourcecontactligation100ul16Covernight BEFORETn5',S.MAGIC,(b.stock('contact_ligase','Actual10ulT4ligaseM0202L'),b.stock('contact_bsa','Actual1ul20mgmlBSA',K.MOLECULAR,R.STRUCTURAL),b.cond('contact_buffer','10ul10xT4buffer/1ul10percentTriton/78ulwater')),reason='Physical on-slidecontactligation; complete occupied DNAends/junction classes unassembled. No HiCARfront-end recipe inherited.')
     b.clean('pre_tn5_wash','200ulpre-tagmentwashRT5min; source1MTris7.4/5MNaCl/1MMgCl2/10percentTween20/5percentBSA/water descriptors; finalformulationunassembled')
     b.op('tagment','Source100ultransposition37C1h aftercontactligation',S.MAGIC,((transposome,R.STRUCTURAL),b.cond('tagment_buffer','50ul2xtagmentbuffer/33ulDPBS/1ul10percentTween20/3.5ulwater')),reason='Sourceactual7.5ulpreparedtransposome; completevendorbuffer/enddistribution/loaded-dimerproductsunassembled, notborrowedcanonicalTn5products.')
@@ -79,7 +87,11 @@ def protocol_graph():
     b.op('reverse_crosslink','Collectlysateintube65Covernight',S.THERMAL_TREATMENT,(b.cond('reverse_program','Actualsource65Covernight'),));b.clean('dna_purify','ZymoChIPDNA/elute50ulEB')
     bound=g.product('t1_bound','ActualT1retainedbiotinDNApreparation, occupancy/purityunassigned',K.MOLECULAR);flow=g.product('t1_flow','Actualnonretainedcapturefraction',K.WASTE)
     g.react('biotin_capture','50ulDNA+50ulT1beads/2xB&W1hrotatorUU40',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1','Actual50ul10mgmlT1stock washed2x200ul1xB&W then50ul2xB&W',K.SELECTION,R.SELECTION),b.cond('capture_buffer','2xB&W10mMTris7.5/1mMEDTA/2MNaCl; actualvolumes50+50')),(bound,flow));g.discard(flow,'Actualnonretainedfraction');b.x=bound;b.clean('t1_wash','2x200ulTWB55C2minmix/magneticdiscard; resuspend30ulEB')
-    b.split('pcr_beads','Actual10ulaliquotof30ulbeadsuspension','Actual10ulPCRbeadinput','Actual20uluntransferredbeadstock, fateunassigned')
+    template = b.split(
+        'pcr_beads', 'Select 10 µL from the 30 µL bead suspension',
+        'Bead-bound DNA aliquot for PCR', 'Untransferred 20 µL bead suspension',
+        state=bead_pcr_precursor(),
+    )
     forward=g.input('p5_primer','Source listedN501 representativecustomP5candidate; actualsamplechoiceunassembled',K.OLIGO,state=pcr_primer('P5'),chemical_state={'source_ordering':N501,'actual_sample_assignment':'unassembled'})
     reverse=g.input('i7_primer','Source listedN701 representativecustomi7candidate; actualsamplechoiceunassembled',K.OLIGO,state=pcr_primer('i7'),chemical_state={'source_ordering':N701,'actual_sample_assignment':'unassembled'})
     q5stock=g.input('q5_stock','Actual one25ul2xQ5 High-Fidelity master-mix aliquot; whole historical formulation/doses unassembled',K.MOLECULAR)
@@ -87,7 +99,17 @@ def protocol_graph():
     q5nt=g.product('q5_nucleotides','Copresent dNTP component of SAME25ulmastermix, individualconcentrationsunassembled',K.MOLECULAR)
     q5buffer=g.product('q5_buffer','Copresent reactionbuffer component of SAME25ulmastermix, completeformulationunassembled',K.CONDITION)
     g.react('q5_components','Expose copresent enzyme/nucleotide/buffer in ONE25ulstock, not physical fractions or fresh additions',S.GENERIC,((q5stock,R.TEMPLATE),),(q5enzyme,q5nt,q5buffer),changes_molecule=False)
-    b.op('pcr','25ul2xQ5+2.5ul25uMP5+2.5ul25uMi7+10ulbeads+10ulwater;72C5min/98C30s/10–13cycles98C10s63C30s72C1min',S.MAGIC,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(q5enzyme,R.CATALYST),(q5nt,R.STRUCTURAL),(q5buffer,R.CONDITION)),reason='Sourcewholeprimercandidatesretained, actualsampleindexchoice/occupiedwholeprimerlanding/PCRproductsunassembled; noprimerproductproofinvented.')
+    b.op(
+        'pcr', 'Amplify the selected bead-bound DNA after the source 72 °C hold',
+        S.PCR, ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                (q5enzyme, R.CATALYST), (q5nt, R.STRUCTURAL), (q5buffer, R.CONDITION)),
+        geometry=PCRGeometry.unavailable(
+            template.state,
+            reason='The printed N501 and N701 exemplars establish primer roles. Native fragment '
+                   'ends, occupied primer registers and the actual sample index choice remain open.',
+        ),
+        product='On-bead PCR preparation with amplified DNA and remaining reaction components',
+    )
     b.clean('pcr_clean','Source1xAMPure/elute50ulwater')
     b.op('double_size','Sourceprinted0.55xthen0.15xAMPure double-size-selection',S.MAGIC,(b.stock('size_beads','ActualsourceAMPurestockallocations',K.SELECTION,R.SELECTION),),reason='Positive source double-size-selection; exactintermediatefraction/transfer schedule unassembled, notsilently interpreted as0.70xfinal.')
     lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':150,'R2':150},limitation='SourceR2containsDNA+spatialbarcodes; pipelinecomputationallysplitstoR1DNA/R2barcodes andoriginalR1→R3DNA. Exactwholelinkers/readlanding/indexmaskunassembled;2500pixels notphysicalaliquots.'))

@@ -54,9 +54,9 @@ def protocol_graph():
     lig=g.input('ligase','source T4 DNA ligase',MaterialKind.CATALYST)
     contact=g.product('contact','representative proximity-ligated 3C DNA',MaterialKind.MOLECULAR,state=contact_scene(),inferred=True)
     g.react('proximity_ligation','INFERRED — representative contact after source proximity ligation',StepKind.PROXIMITY_LIGATION,((dig,InputRole.TEMPLATE),(lig,InputRole.CATALYST)),(contact,))
-    reversal=g.input('crosslink_reversal','source Proteinase K crosslink-reversal condition',MaterialKind.CONDITION)
+    reversal=g.input('crosslink_reversal','source Proteinase K for crosslink reversal',MaterialKind.CATALYST)
     free=g.product('deproteinized','de-crosslinked 3C DNA',MaterialKind.MOLECULAR,state=contact.state)
-    g.react('reverse_crosslinks','Reverse crosslinks',StepKind.DEPROTEINIZATION,((contact,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(free,))
+    g.react('reverse_crosslinks','Reverse crosslinks',StepKind.DEPROTEINIZATION,((contact,InputRole.TEMPLATE),(reversal,InputRole.CATALYST)),(free,))
     beads=g.input('template_cleanup','source P-bead template purification',MaterialKind.SELECTION)
     clean=g.product('clean_3c','purified 3C DNA',MaterialKind.MOLECULAR,state=free.state)
     wash=g.product('template_wash','template purification wash material',MaterialKind.WASTE)
@@ -64,23 +64,40 @@ def protocol_graph():
     re2=g.input('secondary_restriction','Csp6I, representative source example',MaterialKind.CATALYST)
     trimmed=g.product('secondary_fragments','secondary-digested 3C DNA',MaterialKind.MOLECULAR,state=contact.state)
     g.react('secondary_digest','Trim 3C DNA with chosen second enzyme',StepKind.DIGESTION,((clean,InputRole.TEMPLATE),(re2,InputRole.CATALYST)),(trimmed,))
+    heat = g.input('secondary_heat_inactivation', 'Section 4.7 Csp6I heat inactivation',
+                   MaterialKind.CONDITION)
+    inactivated = g.product('secondary_inactivated', 'Secondary digest after enzyme inactivation',
+                            MaterialKind.MOLECULAR, state=trimmed.state)
+    g.react('inactivate_secondary', 'Heat-inactivate the secondary restriction enzyme',
+            StepKind.THERMAL_TREATMENT, ((trimmed, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+            (inactivated,), changes_molecule=False)
     circle_parts=Construct((role('viewpoint-side region'),role('primary contact junction'),role('reporter region'),role('secondary-ligation junction')),name='INFERRED — representative 4C circle')
     circ=g.product('circle','INFERRED — representative recircularized 4C template',MaterialKind.MOLECULAR,state=Drawing(tuple(circle_rows(circle_parts))),inferred=True)
-    g.react('recircularize','INFERRED — representative circle after dilute ligation',StepKind.CIRCULARIZATION,((trimmed,InputRole.TEMPLATE),(lig,InputRole.CATALYST)),(circ,),geometry=CircularizationGeometry.known('double-strand intramolecular ligation',statement='Source Section 4.7 dilute-ligates secondary fragments into 4C circles; genomic strand-end bases unassigned.'))
+    g.react('recircularize','INFERRED — representative circle after dilute ligation',StepKind.CIRCULARIZATION,((inactivated,InputRole.TEMPLATE),(lig,InputRole.CATALYST)),(circ,),geometry=CircularizationGeometry.known('double-strand intramolecular ligation',statement='Source Section 4.7 dilute-ligates secondary fragments into 4C circles; genomic strand-end bases unassigned.'))
     ready=g.product('clean_circle','purified 4C circle template',MaterialKind.MOLECULAR,state=circ.state,inferred=True)
     wash2=g.product('circle_wash','circle purification wash material',MaterialKind.WASTE)
     g.react('purify_circle','Purify 4C template',StepKind.CLEANUP,((circ,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(ready,wash2));g.discard(wash2,'Source Section 4.8 repeats template purification.')
     f1=g.input('reading_primer','source reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=FORWARD1)
     r1=g.input('nonreading_primer','source non-reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=REVERSE1)
     pol=g.input('polymerase','Expand Long Template Polymerase mix',MaterialKind.CATALYST)
-    amp=g.product('first_amplicon',FIRST_AMPLICON.name,MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
+    amp=g.product('first_amplicon','Pooled first-PCR product, representative target class shown',MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
     off=g.product('amplified_byproducts','source observed self-ligation/undigested amplicon classes',MaterialKind.MOLECULAR,state=separate_classes('byproduct amplicon classes',('viewpoint self-ligation amplicon','undigested-neighbor amplicon')))
-    g.react('inverse_pcr','INFERRED — outward viewpoint PCR; byproducts can also amplify',StepKind.PCR,((ready,InputRole.TEMPLATE),(f1,InputRole.STRUCTURAL),(r1,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,off),geometry=PCRGeometry.unavailable(circle_parts,reason='Actual genomic viewpoint arms/sites are unassigned; no exact outward circle binding geometry declared.'))
+    g.react('inverse_pcr','INFERRED — outward viewpoint PCR; pool the completed reactions',StepKind.PCR,((ready,InputRole.TEMPLATE),(f1,InputRole.STRUCTURAL),(r1,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,off),geometry=PCRGeometry.unavailable(circle_parts,reason='Figure 2 establishes the outward orientation. Table 3 gives one demultiplexing primer sequence per example; a matched non-reading oligo and both physical circle landings are unassigned.'))
     g.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,'Original Figure 3/note 12 and Section 7 describe amplified self-ligation/undigested products. Their analytical exclusion from metrics is not a physical discard; this representative branch does not trace their complete recovery.'))
+    # A branch through the representative target class within the actual pool.
+    # The source split allocates material by volume, not by product identity.
+    cleanup_aliquot = g.product('first_pcr_cleanup_aliquot', '50 μL first-PCR pool aliquot',
+                                MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+    stored = g.product('first_pcr_stored', 'Remaining pooled first-PCR product',
+                       MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+    g.react('allocate_first_pcr', 'Allocate an aliquot from the pooled first-PCR reactions',
+            StepKind.SPLIT, ((amp, InputRole.TEMPLATE),), (cleanup_aliquot, stored))
+    g.mark_terminal(Terminal(stored.id, Disposition.STORED,
+                             'Section 5.2 stores the remaining pooled PCR product at −20 °C.'))
     ampure=g.input('ampure','source 0.8x AMPure first-PCR cleanup',MaterialKind.SELECTION)
     ampclean=g.product('first_clean','purified first-PCR amplicon',MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
     pw=g.product('first_pcr_wash','first-PCR cleanup wash material',MaterialKind.WASTE)
-    g.react('cleanup_first_pcr','Clean first-PCR products',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(ampclean,pw));g.discard(pw,'Source Section 5.2 performs AMPure cleanup; no selective removal of every byproduct asserted.')
+    g.react('cleanup_first_pcr','Clean first-PCR products',StepKind.CLEANUP,((cleanup_aliquot,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(ampclean,pw));g.discard(pw,'Source Section 5.2 performs AMPure cleanup; no selective removal of every byproduct asserted.')
     f2=g.input('forward2','source universal second-PCR forward',MaterialKind.OLIGO,state=FORWARD2_OLIGO,inferred=True)
     r2=g.input('reverse2','source index 1–12 second-PCR reverse family',MaterialKind.OLIGO,state=REVERSE2,inferred=True)
     lib=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
@@ -91,5 +108,5 @@ def protocol_graph():
     cw=g.product('final_wash','column flow-through/washes',MaterialKind.WASTE)
     g.react('purify_library','Purify completed library',StepKind.CLEANUP,((lib,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(out,cw));g.discard(cw,'Source second-PCR purification discards column flow-through/washes.')
     g.sequence(out,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(('fixed_chromatin','primary_restriction','primary_digest','ligase','proximity_ligation','crosslink_reversal','reverse_crosslinks','template_cleanup','purify_3c','secondary_restriction','secondary_digest','recircularize','purify_circle','reading_primer','nonreading_primer','polymerase','inverse_pcr','ampure','cleanup_first_pcr','forward2','reverse2','second_pcr','library','final_cleanup','purify_library','purified_library'),g.authority)
+    g.declare_reviewed_scope(('fixed_chromatin','primary_restriction','primary_digest','ligase','proximity_ligation','crosslink_reversal','reverse_crosslinks','template_cleanup','purify_3c','secondary_restriction','secondary_digest','secondary_heat_inactivation','inactivate_secondary','recircularize','purify_circle','reading_primer','nonreading_primer','polymerase','inverse_pcr','allocate_first_pcr','ampure','cleanup_first_pcr','forward2','reverse2','second_pcr','library','final_cleanup','purify_library','purified_library'),g.authority)
     return g.require_publishable()

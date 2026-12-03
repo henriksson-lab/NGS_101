@@ -44,10 +44,17 @@ class AptamerPopulation:
         sc=Scene()
         sc.strand('aptamer',[Segment('source left flank',APT_HANDLE),Segment('TD05 affinity sequence',TD05_CORE,feature=feature('aptseq.td05','feature_barcode','fixed')),Segment('source right flank',APT_RIGHT),Segment('printed B before A tail','B',placeholder=True,note='Source IUPAC B is C/G/T;not biotin.'),Segment('source polyA tail','A'*21)],label='DNA TD05 example;source folded population' if self.folded else 'DNA TD05 source strand;fold state no longer asserted')
         sc.note('aptamer','One published panel member;other source aptamers differ. No binding specificity/yield or predicted fold supplied.')
-        if self.copied:sc.strand('copy',[Segment('copied aptamer component','[cell-labelled DNA copy;full strand unassembled]',placeholder=True)],label='DNA copy made during Maxima reaction;not RNA→DNA conversion')
+        if self.copied:
+            sc.strand('aptamer copy', [Segment('copied aptamer component',
+                      '[barcoded aptamer DNA complement]', placeholder=True)],
+                      label='DNA complement of the source aptamer')
+            sc.strand('transcript RNA', [Segment('transcript', '[mRNA]', placeholder=True)],
+                      label='RNA retained in the transcript cDNA hybrid')
+            sc.strand('transcript cDNA', [Segment('transcript copy', '[barcoded cDNA]', placeholder=True)],
+                      label='DNA copy of the captured transcript')
         sc.aptamer_population=self;return sc
 
-REVIEWED_INPUT_STEPS=('aptamers','fold_reagent','fold','cells','stain','five_washes_selection','five_washes','dilute','bead_primer','encapsulate','capture','tso','maxima','copy_supplies','copy','aptamer_primer','smart','pcr_supplies','pcr_inventory','preamplify','nextera_reagent','nextera')
+REVIEWED_INPUT_STEPS=('aptamers','fold_reagent','fold','cells','stain','five_washes_selection','five_washes','dilute','bead_primer','encapsulate','capture','tso','maxima','copy_supplies','copy','aptamer_primer','smart','pcr_supplies','pcr_inventory','preamplify','nextera_reagent','nextera_enzyme','nextera')
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
@@ -69,7 +76,10 @@ def protocol_graph():
     rt=g.input('maxima','MaximaHMinus RT;RNA-dependentandDNA-dependent copying classes distinct',K.CATALYST)
     copied=g.product('copied','Source barcoded cDNA–RNA hybrids AND double-strandedaptamerDNA;freeoligos/reagents remain',K.MOLECULAR,state=AptamerPopulation(False,True).scene())
     copy_supplies=g.input('copy_supplies','Actual source Maxima copying-reaction molecular supplies; nucleotide/primer geometry, dose and packaging unassembled',K.MOLECULAR)
-    g.react('copy','Source Maxima RNA-dependent and DNA-dependent copying with template switching',S.MAGIC,((x,R.TEMPLATE),(capture_bead,R.STRUCTURAL),(tso,R.STRUCTURAL),(rt,R.CATALYST),(copy_supplies,R.STRUCTURAL)),(copied,),reason='Source99 explicitly produces RNA/cDNA hybrids and double-stranded DNA aptamers. Compound copying/TS geometry remains unassembled; DNA aptamer copying is not relabelled ordinary RNA reverse transcription.')
+    g.react('copy', 'Maxima synthesis on RNA and DNA templates in one preparation',
+            S.EXTENSION, ((x,R.TEMPLATE), (capture_bead,R.STRUCTURAL), (tso,R.STRUCTURAL),
+                          (rt,R.CATALYST), (copy_supplies,R.STRUCTURAL)), (copied,),
+            source='Methods 99: template switching on transcript cDNA and DNA-dependent aptamer copying.')
     primer=g.input('aptamer_primer','Published TC/TD/TE Nextera-tailed aptamer primer',K.OLIGO,state=Construct([Segment('source Nextera overhang',APT_EXTENSION),Segment('source aptamer binding flank',APT_HANDLE)]))
     smart=g.input('smart','Published DropSeq smartPCRprimer',K.OLIGO,state=Construct([Segment('smartPCR',SMART)]))
     product=g.product('mixed_amp','Co-amplified transcript andaptamerDNA population;stillone physical mixture',K.MOLECULAR)
@@ -78,8 +88,12 @@ def protocol_graph():
     nucleotides=g.product('pcr_nucleotides','Nucleotide functional component ofsameactualPCRsupplies; dose/packaging unassembled',K.MOLECULAR)
     g.react('pcr_inventory','Functional components of aggregateactualPCRsupplies; no extra fresh doses',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nucleotides),changes_molecule=False)
     from pcr import PCRGeometry
-    g.react('preamplify','13cycle jointPCR;aptamer-specificprimers1:20 relative tosmartPCRprimer',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(Scene(),reason='Source13cycle mixed-library PCR and primerclasses are known; whole barcoded RNA/aptamer copy products and primer landings remain unassembled.'))
-    x=op('nextera',product,'Source Nextera tagmentation ofmixedamplifiedsample;transcripts~500bp,sourceexpectsrare aptameraction because short','Historical Nextera reagents;no perfect aptamer exclusion asserted')
+    g.react('preamplify','13cycle jointPCR;aptamer-specificprimers1:20 relative tosmartPCRprimer',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
+    transposase = g.input('nextera_enzyme', 'Source Nextera transposase component', K.CATALYST)
+    adapter = g.input('nextera_reagent', 'Source Nextera loaded adapter; exact stock open', K.ADAPTER)
+    x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR)
+    g.react('nextera', 'Treat the co-amplified preparation with Nextera', S.TAGMENTATION,
+            ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,))
     x=op('downstream',x,'Continue source-referenced Drop-seq library processing;exact later recipe unreviewed','Historical referenced Drop-seq indexing/cleanup components')
     end(g,x,'Published MiSeqReagentKitv3 paired-end;aptamersandtranscripts sequencedjointly,computationallyseparated. Exactindex/runlength/readprimerlandingsunassembled.')
     return incomplete(g)
@@ -110,5 +124,5 @@ def selftest():
     else:c.skip('PublishedSI transcription','Externaloriginalabsent')
     bead_input=next(p.material for p in g.steps['copy'].inputs if p.role is R.STRUCTURAL)
     c('Copying consumes retained bead component rather than a second stock addition',(bead_input in g.steps['capture'].outputs,g.steps['capture'].inputs[1].material in g.steps['encapsulate'].outputs),(True,True))
-    c('DNA/RNA compound copying is not falsely pure RNA RT',g.steps['copy'].kind,S.MAGIC)
+    c('One extension reaction represents both copied substrate classes',g.steps['copy'].kind,S.EXTENSION)
     c.report()

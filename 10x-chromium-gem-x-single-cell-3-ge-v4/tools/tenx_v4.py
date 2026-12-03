@@ -7,7 +7,7 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
@@ -49,6 +49,24 @@ def cdna_primers():
     return (Construct([seg("cDNA forward", CDNA_FORWARD, "r1")], name="PN-2000089 forward"),
             Construct([seg("cDNA reverse", CDNA_REVERSE, "tso")], name="PN-2000089 reverse"))
 
+def preamp_geometry(recovered_strand, forward, reverse):
+    scope = ("Conditional on PN-2000089 formulation continuity and the illustrated "
+             "predecessor-style TSO-derived end.")
+    first_copy = PrimerExtension(recovered_strand, reverse, len(reverse), scope)
+    opposite_strand = first_copy.product("Representative first PCR copy")
+    next_copy = PrimerExtension(opposite_strand, forward, len(forward), scope)
+    copied = next_copy.product("Conditional preamplification duplex reference")
+    if not PrimerExtension.matches_reference(copied, recovered_strand):
+        raise ValueError("the two representative copies must preserve the modeled cDNA and identifiers")
+    geometry = PCRGeometry.exact(
+        copied,
+        PCRPrimer(forward.name, forward.top(), anneal_nt=len(forward), inferred=True),
+        PCRPrimer(reverse.name, reverse.top(), anneal_nt=len(reverse), inferred=True),
+        statement=scope,
+    )
+    return first_copy, geometry
+
+
 def protocol_graph():
     authority = "10x Genomics CG000731 Rev A; manual singleplex GEX workflow"
     graph = ProtocolGraph("10x Chromium GEM-X Single Cell 3-prime Gene Expression v4", authority=authority)
@@ -89,12 +107,14 @@ def protocol_graph():
                      state=forward, source=authority + "; predecessor appendix with same catalog number")
     pr = graph.input("preamp_reverse", "cDNA Primers PN-2000089 reverse (catalog-linked)", MaterialKind.OLIGO,
                      state=reverse, source=authority + "; predecessor appendix with same catalog number")
+    recovered_strand = Construct(list(recovered.state.strands["switched"].segs),
+                                 name="Recovered template-switched cDNA")
+    _, preamp = preamp_geometry(recovered_strand, forward, reverse)
     pol = graph.input("preamp_polymerase", "Amp Mix PN-2000047/2000103 (not Library Amp Mix)", MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
+    amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=preamp.template, inferred=True)
     graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 11–13 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(amplified.state,
-                    reason="PN-2000089 primer sequences are catalog-linked; complete current-kit cDNA ends are not established in this model."))
+                (amplified,), geometry=preamp)
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",
                       "cleaned_cdna", "SPRIselect-purified amplified cDNA",
                       "unbound short products and PCR reagents in the 0.6X supernatant")

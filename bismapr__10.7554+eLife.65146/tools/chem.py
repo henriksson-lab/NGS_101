@@ -129,10 +129,24 @@ def protocol_graph():
     current=operation(g,'bisulfite','Non-denaturing EZDNA Methylation-GoldCTreagent25C3h; selected exposed C-to-U',S.CHEMICAL_CONVERSION,current,HybridPopulation('bisulfite'),'source10µlsample+10µlwater+130µlCTreagent')
     current=operation(g,'desulfonate','Source kit chemical desulfonation; full reactive end intermediates unassembled',S.CHEMICAL_CONVERSION,current,current.state,'source EZDNA Methylation-Gold desulfonation reagents/conditions; exact kit protocol unreviewed')
     current=cleanup(g,'desulfonation','Source kit desulfonation and column purification;20µlM-Elution',current,current.state)
-    current=operation(g,'second_strand','RNaseH/dUTP second-strand synthesis16C1h; RNA-derived fragments retained',S.MAGIC,current,HybridPopulation('second_strand'),'Aggregate actual NEBE7760 second-strand allocations:8ul ReactionBuffer,4ul EnzymeMix,48ulwater added to20ul eluate; not an invented single premix. RNAH/dUTP known from Fig1; exact component stock assignment/polymerase inventory unassembled',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
+    second_strand_buffer = g.input(
+        'second_strand_buffer', 'NEB E7760 Second-Strand Synthesis Reaction Buffer and added water',
+        K.CONDITION,
+    )
+    second_strand_enzymes = g.input(
+        'second_strand_enzymes', 'NEB E7760 Second-Strand Synthesis Enzyme Mix', K.CATALYST,
+    )
+    second_strand = g.product(
+        'second_strand_product', 'New dU-containing DNA and RNA-derived products',
+        K.MOLECULAR, state=HybridPopulation('second_strand'),
+    )
+    g.react('second_strand', 'Second-strand synthesis in the presence of RNase H and dUTP',
+            S.EXTENSION, ((current, R.TEMPLATE), (second_strand_buffer, R.CONDITION),
+                          (second_strand_enzymes, R.CATALYST)), (second_strand,))
+    current = second_strand
     current=cleanup(g,'second_cleanup','Source1.8xAMPure cleanup after second-strand synthesis',current,current.state)
-    current=operation(g,'end_repair','Source EnzymaticsEnd-RepairMix',S.MAGIC,current,current.state,'source Enzymatics End-Repair enzyme mix; exact constituent identities and end transitions unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
-    current=operation(g,'a_tail','Source Klenowexo-minus A-tailing',S.MAGIC,current,current.state,'source Klenow exonuclease-minus catalyst; A-tailing nucleotide stock assignment remains unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
+    current=operation(g,'end_repair','Source Enzymatics End-Repair Mix',S.END_REPAIR,current,current.state,'source Enzymatics End-Repair enzyme mix; exact constituent identities and end transitions unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
+    current=operation(g,'a_tail','Source Klenow exonuclease-minus A-tailing',S.TAILING,current,current.state,'source Klenow exonuclease-minus catalyst; A-tailing nucleotide stock assignment remains unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'preligation','Source MinElute purification before ligation',current,current.state)
     current=ligate(g,'adapter_ligation','Source NEBE7600 Illumina adapters/T4DNA ligation',current,'source NEBE7600 adapter; historical hairpin/ends unassembled')
     current=cleanup(g,'size_select','SourceAMPure fragments greater150bp',current,current.state)
@@ -143,6 +157,6 @@ def protocol_graph():
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
-    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_stock','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_buffer','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step'),g.authority)
     g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; ZymoD5005/NEBE7760/E7600 vendor originals unreviewed.'))
     return g

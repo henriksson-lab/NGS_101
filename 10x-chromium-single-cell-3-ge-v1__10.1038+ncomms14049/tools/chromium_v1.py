@@ -203,13 +203,26 @@ def protocol_graph():
                           MaterialKind.ADAPTER, inferred=True,
                           source="CG00026 Rev B Adaptor Ligation Mix; P5/R1/sample index added in library construction")
     ligase = graph.input("ligase", "DNA Ligase + Ligation Buffer", MaterialKind.CATALYST)
-    adapted = graph.product("adapted", "R1-adaptor-ligated cDNA fragments", MaterialKind.MOLECULAR)
-    graph.react("ligate", "Ligate the R1 Adaptor Mix at 20 °C, 15 min", StepKind.LIGATION,
+    ready = Scene()
+    ready.strand("cDNA fragment", [role("fragment DNA"), Segment("3′ dA", "A")])
+    ready.anneal("R1 adapter", [role("R1 adapter body"), Segment("inferred 3′ dT", "T", inferred=True)],
+                 to="cDNA fragment", pair=("inferred 3′ dT", "3′ dA"),
+                 label="INFERRED complementary ligating end")
+    ready.ligation_end("cDNA fragment", "3′ dA", kind="cohesive",
+                       polarity="3-prime", owner="substrate")
+    ready.ligation_end("R1 adapter", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
+    precursor = molecule("Representative pre-index ligated fragment", (
+        role("ligated R1 adapter region"), role("cDNA fragment"),
+        role("bead-derived sequencing adapter region"),
+    ))
+    adapted = graph.product("adapted", "R1-adaptor-ligated cDNA fragments",
+                            MaterialKind.MOLECULAR, state=precursor, inferred=True, source=inferred_src)
+    graph.react("ligate", "INFERRED local A:T end — ligate the R1 Adaptor Mix", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "CG00026 Rev B names the R1 Adaptor Mix but prints neither its oligos nor "
-                    "its ligating end geometry (overhang, polarity, fork)."))
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", ready, statement="The source identifies dA tailing followed by R1 adaptor ligation. "
+                    "The display derives a representative complementary end; exact stock geometry is open."))
     lig1 = _cleanup(graph, adapted, "ligation_cleanup_1", "Post-ligation SPRIselect cleanup 1 (88 µl)",
                     "ligated_1", "purified ligated fragments",
                     "unligated adaptor and ligation reagents in the supernatant")
@@ -228,8 +241,9 @@ def protocol_graph():
     graph.react("index_pcr", "Sample index PCR: 98 °C 45 s; 10 × (98/60/72 °C)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (si_primer, InputRole.STRUCTURAL),
                  (si_plate, InputRole.STRUCTURAL), (index_pol, InputRole.CATALYST)), (indexed,),
-                geometry=PCRGeometry.unavailable(final,
-                    reason="SI-PCR Primer and Sample Index Plate oligo sequences are not printed."))
+                geometry=PCRGeometry.unavailable(ligated.state,
+                    reason="Rev B names the common primer and well stock. Exact sequences and pairing "
+                           "on the post-ligation precursor remain open."))
     si1 = _cleanup(graph, indexed, "si_cleanup_1", "Post-SI-PCR SPRIselect cleanup 1 (100 µl)",
                    "si_clean_1", "purified indexed library", "PCR reagents and primers in the supernatant",
                    kind=MaterialKind.LIBRARY, state=final)

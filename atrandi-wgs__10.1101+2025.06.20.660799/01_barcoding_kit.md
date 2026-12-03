@@ -273,3 +273,10 @@ Model corrections (declaration graph and page):
 Still open: preprint read lengths on NovaSeq X are not stated in the inspected v2 Methods lines (the guide's
 128/172 is a recommendation); the custom 10-nt i7 primers versus the V3 six-base example;
 cassette strand geometry; BioSkryb ResolveDNA kit manual not inspected in this pass.
+
+
+🟡 The sequencing-side ligation view checks the printed V3 adapter's
+terminal dT against a representative dA-tailed fragment. It leaves the
+opposite barcode-cassette end unresolved. The PCR boundary references
+the cleaned pre-index product and retains the barcode-side pairing
+limitation.

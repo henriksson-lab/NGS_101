@@ -10,6 +10,12 @@
 
 🟢 Source64µlGEMmix:49.5barcodingreagentmix,1.1templateswitcholigo,1.9reducingagent,1µlRTsplintduplex describedas0.5µM,7.5barcodingenzymemix,3µlHi-T4ligase. The0.5µM descriptor is retained without silently deciding stock versus final convention.25°C30min precedes53°C45min, then25°C30min/4°Chold. Main122 states that priorATAC-fragment ligation prevents loss of capture at the higherRTtemperature; Hi-T4remains available after53°C. The source's hypothesis about RT filling ends is not asserted as a complete sideproduct prediction. Co-retained original primers/ligase are not freshly added at each thermal step.
 
+🟡 The graph distinguishes extraction of nuclei from GEM formation. GEM
+formation is a physical assembly of nuclei, beads, and the prepared barcoding
+mix. The resulting preparation enters the first incubation with these
+reagents already present. The historical extraction fractions and GEM
+occupancy remain open.
+
 🟢 PostGEMcleanup replaces1.8×beads with3.2×SPRI(160µl)+1.8×isopropanol(90µl), intended to retain single-strandedgRNAcDNA. Actual molecular recovery/classes remain unassigned. SourcestandardATAC/GEX library production is a separate opaque historical10xroute, not imported currentkitconstructors.
 
 ## CRISPR library branch

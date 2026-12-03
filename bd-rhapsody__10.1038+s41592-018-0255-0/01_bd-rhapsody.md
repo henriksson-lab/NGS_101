@@ -309,3 +309,9 @@ alpha protocol** because it is written in codon-spaced triplets (`TCA GAC GTG �
 `tools/selftest_source_oligos.py` cannot yet check the Randomer against that PDF: the
 file sits under an `upstream_data_*` name, which the guard excludes by prefix, and the
 Randomer's N₉ tail means it has no exact whole-strand state either.
+
+
+🟡 The graph follows the released RPE material through SPRIselect cleanup,
+the two RPE PCR tubes, pooling, and a second SPRIselect cleanup before
+index PCR. Each PCR view uses its incoming preparation. The primer
+sequences and their exact binding sites remain unresolved.

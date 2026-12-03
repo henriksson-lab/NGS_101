@@ -79,3 +79,17 @@ ATAC cycles 50/8/16/50 (lines 3132–3146); that is a vendor recommendation, not
 - Read the PMC author-manuscript protocol supplement for any differences from MOESM1.
 - BioLegend TotalSeq-A/-B conjugate structure; the exact P5 primer used for tag PCR.
 - Missing-information claims remain blocked (no two-reader gate in this pass).
+
+## Tag indexing input and primer landing
+
+The graph follows the reserved silane eluate aliquot separately from the
+1.2× SPRI supernatant. Additional beads recover short tag products from
+that supernatant, and the recovered eluate pools with the reserved aliquot
+for the illustrated indexing route. Methods also allow either input alone.
+
+The printed RPI-x 3′ end is checked against the small-RNA handle on the
+representative TotalSeq-A tag. The upstream tag structure remains
+inferred, and the paired PCR geometry remains open because the Methods
+and supplemental recipe name the other primer as P5 without an ordering
+sequence for this branch. The printed SI-PCR primer belongs to the
+separate DOGMA route.

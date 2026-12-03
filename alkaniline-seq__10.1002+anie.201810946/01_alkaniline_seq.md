@@ -74,3 +74,11 @@ decisions. No absence conclusion or historical-kit equivalence is established.
 Two originals inspected: the 2018 article (including Figure 1) and the 2025 NEB
 manual's printed version and oligo table, text961–1073. The whole cached-bundle
 primer scraper was run and relevant modified-oligo hits inspected.
+
+## Selective ligation boundary
+
+The ligation-ready view shows the N+1 RNA 5′ phosphate established in
+Figure 1a and the inferred 3′ hydroxyl on its historical adapter partner.
+The model marks the resulting bond on the adapter-bearing RNA that enters
+reverse transcription. Exact adapter bodies, opposite-end geometry and
+the order of attachment remain open.

@@ -27,7 +27,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct,Scene,Segment,feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,
-                            SourceDiscrepancy,StepKind)
+                            SourceDiscrepancy,StepKind,Disposition,Terminal)
 
 CELL_LABEL=feature("cell_label","cell_barcode","whitelist",whitelist="bd-rhapsody-cell-label-set")
 UMI_FEATURE=feature("umi","umi","random")
@@ -105,6 +105,17 @@ def _validate():
     capture_scene().rows();random_priming_scene().rows()
 _validate()
 
+def spri_cleanup(graph, template, key, label):
+    beads = graph.input(key + "_beads", "SPRIselect", MaterialKind.SELECTION)
+    eluate = graph.product(key + "_eluate", "Recovered DNA eluate", MaterialKind.MOLECULAR,
+                           state=template.state, inferred=template.inferred, source=template.source)
+    waste = graph.product(key + "_removed", "Separated cleanup fractions", MaterialKind.WASTE)
+    graph.react(key, label, StepKind.CLEANUP,
+                ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (eluate, waste))
+    graph.discard(waste, "The guide carries the eluate forward.")
+    return eluate
+
+
 def protocol_graph():
     source=("Chemistry authority: BD Whole Transcriptome Analysis Alpha Protocol "
             "23-21179-00 (December 2018); application paper (catalogue identity, not platform-development authority): "
@@ -146,26 +157,54 @@ def protocol_graph():
     randomer=graph.input("randomer","published BD Randomer",MaterialKind.OLIGO,
                          state=tuple(randomer_segments()))
     klenow=graph.input("klenow","Klenow exo-minus polymerase",MaterialKind.CATALYST)
-    extended=graph.product("rpe_product",rpe_product().name,MaterialKind.MOLECULAR,
+    extended=graph.product("rpe_product","RPE preparation before release from beads",MaterialKind.MOLECULAR,
                            state=rpe_product(),inferred=True,
                            source=source+" (universal bead-arm complement unresolved)")
     graph.react("random_extension","INFERRED — Extend the random primer toward the bead (the Randomer is printed; copied bead bases remain unverified)",
                 StepKind.EXTENSION,
                 ((cleaned,InputRole.TEMPLATE),(randomer,InputRole.STRUCTURAL),
                  (klenow,InputRole.CATALYST)),(extended,))
+    heat = graph.input("rpe_release_condition", "Heat release and magnetic separation",
+                       MaterialKind.CONDITION)
+    released = graph.product("released_rpe", "RPE supernatant collected from the magnet",
+                             MaterialKind.MOLECULAR, state=extended.state,
+                             inferred=True, source=extended.source)
+    beads_left = graph.product("release_beads", "Leftover capture beads", MaterialKind.MOLECULAR)
+    graph.react("rpe_release", "Heat-release RPE products and collect the supernatant",
+                StepKind.EXTRACTION, ((extended, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (released, beads_left))
+    graph.mark_terminal(Terminal(beads_left.id, Disposition.UNRESOLVED,
+                                 "The guide allows optional bead storage."))
+    purified_rpe = spri_cleanup(graph, released, "rpe_cleanup", "Purify released RPE material")
     universal=graph.input("universal_oligo","Universal Oligo (bases unverified)",MaterialKind.OLIGO,
                           inferred=True,source=source+" (sequence unresolved)")
-    rpe_reverse=graph.input("rpe_reverse","RPE reverse primer",MaterialKind.OLIGO,
+    rpe_reverse=graph.input("rpe_reverse","BD AbSeq Primer",MaterialKind.OLIGO,
                             inferred=True,source=source+" (sequence unresolved)")
     rpe_pol=graph.input("rpe_polymerase","RPE PCR polymerase",MaterialKind.CATALYST)
-    amplified=graph.product("amplified_rpe","amplified cell-labelled RPE products",
-                            MaterialKind.MOLECULAR,state=rpe_product(),inferred=True,
-                            source=source+" (primer boundaries unresolved)")
-    graph.react("rpe_pcr","INFERRED — Amplify random-primer-extension products",StepKind.PCR,
-                ((extended,InputRole.TEMPLATE),(universal,InputRole.STRUCTURAL),
-                 (rpe_reverse,InputRole.STRUCTURAL),(rpe_pol,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    rpe_product(),reason="The checked BD alpha guide does not provide the Universal Oligo or both RPE primer-binding sequences."))
+    aliquots = [
+        graph.product(f"rpe_pcr_tube_{n}", f"RPE material assigned to tube {n}",
+                      MaterialKind.MOLECULAR, state=purified_rpe.state)
+        for n in (1, 2)
+    ]
+    graph.react("split_rpe_pcr", "Allocate RPE material by splitting the prepared PCR mix",
+                StepKind.SPLIT, ((purified_rpe, InputRole.TEMPLATE),), aliquots)
+    products = []
+    for n, aliquot in enumerate(aliquots, start=1):
+        product = graph.product(f"amplified_rpe_{n}", f"Amplified RPE in tube {n}",
+                                MaterialKind.MOLECULAR, state=aliquot.state,
+                                inferred=True, source=source + " (primer boundaries unresolved)")
+        graph.react(f"rpe_pcr_{n}", f"Amplify RPE material in tube {n}", StepKind.PCR,
+                    ((aliquot, InputRole.TEMPLATE), (universal, InputRole.STRUCTURAL),
+                     (rpe_reverse, InputRole.STRUCTURAL), (rpe_pol, InputRole.CATALYST)),
+                    (product,), geometry=PCRGeometry.unavailable(
+                        aliquot.state, reason="Exact pairing of the Universal Oligo and BD AbSeq "
+                        "Primer on the recovered RPE fragment remains unresolved."))
+        products.append(product)
+    pooled = graph.product("pooled_rpe_pcr", "Combined RPE PCR products", MaterialKind.MOLECULAR,
+                           state=products[0].state, inferred=True, source=products[0].source)
+    graph.react("pool_rpe_pcr", "Combine both RPE PCR products", StepKind.POOL,
+                tuple((product, InputRole.TEMPLATE) for product in products), (pooled,))
+    amplified = spri_cleanup(graph, pooled, "rpe_pcr_cleanup", "Purify the combined RPE PCR product")
     library_forward=graph.input("library_forward","library forward primer (bases unverified)",
                                 MaterialKind.OLIGO,inferred=True,
                                 source=source+" (sequence unresolved)")
@@ -180,7 +219,7 @@ def protocol_graph():
                 ((amplified,InputRole.TEMPLATE),(library_forward,InputRole.STRUCTURAL),
                  (library_reverse,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    final,reason="The checked BD alpha guide does not provide the library-primer sequences."))
+                    amplified.state,reason="Library primers act on the purified RPE PCR product. Exact sites remain unresolved."))
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
         read_lengths={"Read 1":101,"Read 2":101},
@@ -198,6 +237,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "cells","capture_beads","microwells","partition_capture","reverse_transcriptase",
         "reverse_transcribe","exonuclease","rna_removal","cleanup","randomer","klenow",
-        "random_extension","universal_oligo","rpe_reverse","rpe_polymerase","rpe_pcr",
+        "random_extension","rpe_release_condition","rpe_release","rpe_cleanup_beads","rpe_cleanup",
+        "universal_oligo","rpe_reverse","rpe_polymerase","split_rpe_pcr",
+        "rpe_pcr_1","rpe_pcr_2","pool_rpe_pcr","rpe_pcr_cleanup_beads","rpe_pcr_cleanup",
         "library_forward","library_reverse","library_polymerase","library_pcr","library"),source)
     return graph.require_publishable()

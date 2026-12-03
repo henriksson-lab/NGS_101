@@ -96,3 +96,11 @@ shows the ONT adapter as an inferred role token and does not draw the PacBio bra
   conditions and any stated end geometry.
 - ONT SQK-LSK108/109 manual revisions used (end-prep/dA-tailing, adapter structure).
 - Whether the UMI is used in the published analysis (not checked in this pass).
+
+
+🟡 The second-strand reaction checks the full UMI8 primer footprint on the
+SAP/USER-treated cap-side linker. The copied strand preserves the UMI and
+reaches the opposite linker. The graph uses that same product, after
+Exonuclease I and cleanup, as the LA-PCR template. Both inward primer
+sites are checked on the representative duplex. Historical ONT adapter
+geometry remains open.

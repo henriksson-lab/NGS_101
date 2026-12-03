@@ -4,6 +4,7 @@ from pathlib import Path
 import re,sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene,Segment,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 
@@ -66,10 +67,9 @@ def protocol_graph():
     g=ProtocolGraph('aa-tRNA-seq selected biological yeast RNA branch',authority=AUTHORITY,representation='published_instance')
     x=g.input('source','Actual frozen yeast pellet; charged/deacylated RNA populations, aminoacid identities and occupied sequences unassembled',K.BIOLOGICAL,primary=True)
     def reagent(key,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(key,label,kind,**kw),role
-    def op(key,label,kind=S.MAGIC,inputs=(),product='Source mixture includes unreacted/off-product classes; whole occupied molecules and recovery unassigned',chemical_state=None,**kw):
+    def op(key,label,kind,inputs=(),product='Source mixture includes unreacted/off-product classes; whole occupied molecules and recovery unassigned',chemical_state=None,**kw):
         nonlocal x
         y=g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state)
-        if kind==S.MAGIC:kw.setdefault('reason','Source operation positive; full substrates/products and detailed molecular outcomes unassembled.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y;return y
     def clean(key,label,extra=()):
@@ -103,7 +103,7 @@ def protocol_graph():
     split=[]
     for suffix,label in [('chemical','Actualfivefold-excess universal5prime splint forchemicalcapture'),('enzymatic','Actualfresh9pmol universal5prime splint forlaterRNL2'),('remainder','Untransferred prepared universal stock, fateunassigned')]:split.append(g.product('universal_'+suffix,label,K.OLIGO))
     g.react('universal_allocations','Allocate actual two source splint contributions from preparedstock',S.SPLIT,((prepared['universal'],R.TEMPLATE),),tuple(split));g.mark_terminal(Terminal(split[2].id,Disposition.UNRESOLVED,'Saved universalstock'))
-    op('extract','Source400ulcoldAES+400ulacidPCI/vortex15s/ice20min/vortex5minintervals',inputs=(reagent('acid_pci','Actual400ulacidphenol/chloroform/isoamylalcohol',K.MOLECULAR,R.STRUCTURAL),reagent('aes','Actual400ul10mMNaOAc4.5/1mMEDTA/.5percentSDS')))
+    op('extract','Acidic organic extraction before aqueous recovery',S.EXTRACTION,inputs=(reagent('acid_pci','Actual400ulacidphenol/chloroform/isoamylalcohol',K.MOLECULAR,R.STRUCTURAL),reagent('aes','Actual400ul10mMNaOAc4.5/1mMEDTA/.5percentSDS')))
     clean('aqueous','Source18,000xg10min literal40C; retain aqueousphase, intendedtemperatureunresolved')
     aliquot('aqueous_transfer','Actual100ul aqueousphase selected')
     clean('ampure_supernatant','Source.4xAMPure/RT2min/magnet RETAIN SUPERNATANT',extra=(reagent('ampure04','Actual.4xAMPure beads; excluded bead fraction',K.SELECTION,R.SELECTION),))
@@ -120,20 +120,29 @@ def protocol_graph():
     aliquot('rnl2_input','Actual20pmol fromfirstligation stock')
     nselected=g.product('uncharged9','Actual9pmol uncharged3prime adapter contribution',K.OLIGO);nrest=g.product('uncharged_rest','Untransferred unchargedadapterstock',K.OLIGO)
     g.react('uncharged_allocations','Select actual9pmol frompreparedstock',S.SPLIT,((prepared['uncharged'],R.TEMPLATE),),(nselected,nrest));g.mark_terminal(Terminal(nrest.id,Disposition.UNRESOLVED,'Untransferred adapterstock'))
-    op('rnl2_capture','Source20ul10percentPEG/9pmoluncharged3adapter/FRESH9pmol5splint/2ulRNL2.74mgml/25C30min',
+    op('rnl2_capture','Join the uncharged 3′ adapter and the fresh universal 5′ adapter',S.LIGATION,
+        geometry=AdapterLigationGeometry(
+            'unavailable','unavailable',(adapter_scene('uncharged'),adapter_scene('universal')),
+            'Table S2 specifies both adapter strands. The occupied native tRNA ends and splint registers remain open.'),
         inputs=((nselected,R.STRUCTURAL),(split[1],R.STRUCTURAL),reagent('rnl2','Source homemadeT4RNAligase2 catalyst',K.CATALYST,R.CATALYST),reagent('rnl2_conditions','Source1xRNL2buffer/1ulRNaseinhibitor/10percentPEG8000')),
         product='Source conventional adapter capture ofdeacylatedRNA and5primeadapterjoining; chemicallycaptured aa-linkedRNA/free/unreacted/offproducts retained; full junctions unassembled')
     clean('rnl2_beads','Source1.8xtRNAbeads/ice4min/discardsupernatant/180ul80percentEtOH/dry/elute13ul')
     aliquot('rnl2_qc','Source quantified adapterligatedeluate analyticalaliquot',qc=True)
     aliquot('rta_input','Actual12.5ul from13ulRNAeluate')
     rta=g.input('rta','Actual1.5ulONT RNA004 RTA; wholeadapter/ends/geometryunassembled',K.ADAPTER)
-    op('rta_ligate','Source12.5sample/1.5RTA/.5inhibitor/4buffer/1.5ul600UulT4DNAligase25C30min',inputs=((rta,R.STRUCTURAL),reagent('rta_ligase','ActualT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rta_conditions','Actual4ulT4buffer/.5ulRNaseinhibitor')))
+    op('rta_ligate','Attach the source RNA004 RTA',S.LIGATION,
+       geometry=AdapterLigationGeometry.unavailable(
+           'The source names the RNA004 RTA but its native end structure and pairing remain open.'),
+       inputs=((rta,R.STRUCTURAL),reagent('rta_ligase','ActualT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rta_conditions','Actual4ulT4buffer/.5ulRNaseinhibitor')))
     clean('rta_beads','Source1.35xtRNAbeads RT cleanup/elute26ul')
     aliquot('qubit','SourceQuant-iTQubitdsDNAHS assay aliquot, retained asprinted',qc=True)
     aliquot('tapestation','SourceTapeStationHS-DNA1000 assay aliquot, retained asprinted',qc=True)
     aliquot('rla_input','Actual50–400fmol in23ul fromRTAproduct stock')
     rla=g.input('rla','Actual6ulONT RNA004 RLA; wholeadapter/geometryunassembled',K.ADAPTER)
-    op('rla_ligate','Source23sample/6RLA/8buffer/3ul600UulT4DNAligase25C30min,samesequencingday',inputs=((rla,R.STRUCTURAL),reagent('rla_ligase','Actual3ulT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rla_conditions','Actual8ulT4buffer')))
+    op('rla_ligate','Attach the source RNA004 RLA',S.LIGATION,
+       geometry=AdapterLigationGeometry.unavailable(
+           'The source names the RNA004 RLA but its native end structure and pairing remain open.'),
+       inputs=((rla,R.STRUCTURAL),reagent('rla_ligase','Actual3ulT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rla_conditions','Actual8ulT4buffer')))
     clean('final_cleanup','Source1.8xAMPure/ONTWSB washes; completeRNA004vendoroperationsunassembled')
     aliquot('loading','Actualsequencerloadingallocation fromfinishedstock')
     lib=g.product('library','Source aa-tRNA directRNA library; wholeoccupiedRNA/adapter/readgeometryunassembled',K.LIBRARY)
