@@ -5,6 +5,22 @@ not a protocol reference and does not establish scientific facts. Dates record w
 decision was adopted; revise entries when the project changes direction rather than
 letting implementation conventions become accidental policy.
 
+
+## 2026-12-03 — Validate declared overlap-extension products before publication
+
+A published graph that claims an overlap-extension product declares that product
+independently of its producing step. The producer must separately account for
+extension and its two molecular contributors. A known local overlap requires an
+annealed pair that preserves the contributors and a derived strand that retains
+the overlap once and preserves identifier positions. Symbolic flanks may surround
+the exact paired interval. A source-limited join still declares the contributors
+and explains the unresolved pairing geometry. The distinction applies within a
+single reaction as well as across separately handled preparations.
+
+The gate applies to overlap-extension product claims and the overlap-extension
+relation. It does not impose overlap geometry on ordinary PCR, ligation, or
+other polymerase extensions.
+
 ## 2026-11-16 — Visible molecular steps are the presentation standard
 
 A protocol page should primarily explain the preparation through connected,

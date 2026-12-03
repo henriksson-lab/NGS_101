@@ -80,6 +80,52 @@ def run(check):
     check('overlap relation accepts one retained copy',any(c.status is Status.ESTABLISHED for c in check_graph(g)),True)
     g.materials['product']=replace(product,state=Construct((Segment('duplicated',extended_left.top()+right.top()),)))
     check('independent overlap relation rejects duplicated junction DNA',any(c.status is Status.CONTRADICTORY for c in check_graph(g)),True)
+    regional_left = Construct((Segment('symbolic flank','[left flank]',placeholder=True),
+                               Segment('overlap',left.top()[:12])))
+    regional_right = Construct((Segment('overlap',left.top()[:12]),
+                                Segment('tag','NNNN',placeholder=True,feature=feature('fixture.uei','umi','random'))))
+    geometry = OverlapExtension('left','right',regional_left,regional_right,12,'known local overlap')
+    g = ProtocolGraph('regional overlap fixture', authority='fixture', required_output=Disposition.CONSTRUCT)
+    a = g.input('left','left',K.MOLECULAR,state=regional_left,primary=True)
+    b = g.input('right','right',K.MOLECULAR,state=regional_right,primary=True)
+    enzyme = g.input('enzyme','polymerase',K.CATALYST)
+    pair = g.product('pair','annealed pair',K.MOLECULAR,chemical_state=geometry)
+    g.react('anneal','anneal',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL)),(pair,))
+    joined = g.product('joined','linked product',K.MOLECULAR,state=geometry.product('joined'))
+    g.react('extend','extend',S.EXTENSION,((pair,R.TEMPLATE),(enzyme,R.CATALYST)),(joined,),
+                   geometry=geometry,relations=(M.OVERLAP_EXTENSION,))
+    g.declare_overlap_product(joined)
+    g.constructed(joined,'reference')
+    g.declare_reviewed_scope(('left','right','enzyme','anneal','extend','joined'),'fixture')
+    check('publication accepts exact local pairing with symbolic flanks',g.publication_problems(),[])
+    bundled = ProtocolGraph('bundled PCR fixture', authority='fixture', required_output=Disposition.CONSTRUCT)
+    template = bundled.input('template','mixed templates',K.MOLECULAR,state=regional_left,primary=True)
+    forward = bundled.input('forward','forward primer',K.OLIGO)
+    reverse = bundled.input('reverse','reverse primer',K.OLIGO)
+    polymerase = bundled.input('polymerase','polymerase',K.CATALYST)
+    bundled_product = bundled.product('joined','linked product',K.MOLECULAR,state=joined.state)
+    bundled.react('pcr','bundled PCR',S.PCR,
+                  ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),
+                  (bundled_product,),geometry=PCRGeometry.unavailable(regional_left,reason='whole PCR unresolved'))
+    bundled.constructed(bundled_product,'reference')
+    bundled.declare_reviewed_scope(('template','forward','reverse','polymerase','pcr','joined'),'fixture')
+    check('ordinary scope-limited PCR still passes',bundled.publication_problems(),[])
+    bundled.declare_overlap_product(bundled_product)
+    check('declared linked product cannot hide inside a PCR step',
+          any('lacks an explicit overlap-extension step' in p for p in bundled.publication_problems()),True)
+    anneal = g.steps['anneal']
+    g.steps['anneal'] = replace(anneal,inputs=(anneal.inputs[0],))
+    check('publication rejects a dropped pair contributor',
+          any('does not retain the declared contributing fragment' in p for p in g.publication_problems()),True)
+    g.steps['anneal'] = anneal
+    g.materials['joined'] = replace(joined,state=Construct((
+        *regional_left.segments, Segment('duplicate',left.top()[:12]), regional_right.segments[-1],
+    )))
+    check('publication rejects a duplicated junction',
+          any('product duplicates' in p for p in g.publication_problems()),True)
+    check.raises('a symbolic region cannot stand in for paired bases', lambda:replace(
+        geometry,left=Construct((Segment('fixed flank','AACG'),
+                                 Segment('unknown','N'*12,placeholder=True)))))
     f=Construct((Segment('forward','GGAT'+left.top()[:12],inferred=True),))
     r=Construct((Segment('reverse','TTCA'+revcomp(left.top()[-12:]),inferred=True),))
     geometry=PCRGeometry.exact(left,PCRPrimer('f',f.top(),12,inferred=True),PCRPrimer('r',r.top(),12,inferred=True),statement='explicit fixture primer tails')

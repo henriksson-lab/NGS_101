@@ -35,6 +35,8 @@ chain linkage, rather than separate chains associated only by a cell barcode.
 
 ## Complementary overlap tails
 
+The graph follows heavy-chain and light-chain copies from the same emulsion PCR through a paired intermediate into one derived linked strand. The check covers the local 17-base overlap. The variable and constant-region flanks remain schematic.
+
 🟢 Table 5 heavy-variable primers start with `TATTCCCATGGCGCGCC`; light-variable
 primers start with `GGCGCGCCATGGGAATA`. Their reverse-complement relationship is
 computed in the local model. Supplementary Figure 1 describes priming of first

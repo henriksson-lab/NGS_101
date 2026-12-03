@@ -3,9 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel, protocol_graph_panels
+from assembly_geometry import OverlapExtension
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel, strand_row, protocol_graph_panels
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-    SequencingPlan, Terminal, Disposition)
+    SequencingPlan, Terminal, Disposition, MolecularRelation)
 from pcr import PCRGeometry
 from page import head, info, caveat, table
 from protocol_views import assemble_page, WorkflowSection
@@ -47,18 +48,19 @@ class LinkageReference:
             Segment('VL region','[variable context]',placeholder=True,inferred=True),
             Segment('N-terminal light constant region','[constant context]',placeholder=True,inferred=True)],name='Light reference strand')
 
+    def geometry(self):
+        return OverlapExtension('heavy_copy', 'light_copy', self.heavy(), self.light(), len(self.light_tail),
+                                'Inferred pair with the source-known Table 5 primer tails; chain flanks schematic.')
+
     def product(self):
-        left,right=self.heavy(),self.light()
-        if left.segments[-1].top!=right.segments[0].top:
-            raise ValueError('The declared fragments must share the same overlap once')
-        return Construct([*left.segments,*right.segments[1:]],
-            name='VH:VL linked reference (variable regions unassigned)')
+        return self.geometry().product('VH:VL linked reference (variable regions unassigned)')
 
     def annealed(self):
         left,right=self.heavy(),self.light()
         sc=Scene();sc.strand('heavy',list(left),label='heavy active strand')
         sc.anneal('light',complement_segments(list(right)),to='heavy',
             pair=("light shared tail'",'heavy tail complement'),label='light opposite strand')
+        sc.arrow('heavy', 'Extend along the light-chain template')
         sc.note('heavy','Only the primer-derived overlap is exact; gene lengths, transcripts and amplification specificity are unassigned')
         return sc
 
@@ -99,11 +101,26 @@ def protocol_graph():
     first=g.product('first_strands','Heavy/light first-strand cDNA in bead-containing emulsion compartments',K.MOLECULAR)
     g.react('rt','Emulsify source bead-reaction stock; RT at55°C for30min then94°C for2min, actual well-array multiplicity unassigned',S.REVERSE_TRANSCRIPTION,
         ((captured,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),(rt_enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL),(g.input('emulsion_oil','Actual 9 ml mineral-oil phase with4.5% Span80/0.4% Tween80/0.05% TritonX100',K.MOLECULAR),R.STRUCTURAL),(g.input('emulsion_array','Actual 5 min low-speed agitation;100 µl emulsion per PCR well, number of wells unassigned',K.CONDITION),R.CONDITION)),(first,))
-    linked=g.product('linked','INFERRED — desired linked VH:VL context within actual emulsion products (~850bp class); not a pure preparation',K.MOLECULAR,state=LINK.product(),chemical_state=LINK)
-    byproduct=g.product('byproduct','Complementary-strand by-product drawn in published Supplementary Fig.1c',K.MOLECULAR)
-    g.react('linkage_pcr','INFERRED occupied chain contexts — source tail incorporation/annealing/extension in emulsion PCR',S.PCR,
-        ((first,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),(dna_pol,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(linked,byproduct),
-        geometry=PCRGeometry.unavailable(LINK.annealed(),reason='Primer tails are explicit, but individual V(D)J templates and full pool landing coordinates are unassigned. The checked tail complement alone does not validate whole amplicons.'))
+    geometry = LINK.geometry()
+    heavy = g.product('heavy_copy', 'INFERRED — heavy-chain copy in the emulsion', K.MOLECULAR,
+                      chemical_state=geometry.left)
+    light = g.product('light_copy', 'INFERRED — light-chain copy in the same emulsion', K.MOLECULAR,
+                      chemical_state=geometry.right)
+    g.react('linkage_pcr', 'INFERRED — copy both chains with their Table 5 tails in the emulsion', S.PCR,
+            ((first,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),
+             (dna_pol,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (heavy, light),
+            geometry=PCRGeometry.unavailable(LINK.annealed(), reason='Individual V(D)J templates and full pool landing coordinates remain unassigned.'))
+    pair = g.product('chain_pair', 'INFERRED — annealed heavy/light copies', K.MOLECULAR,
+                     state=LINK.annealed(), chemical_state=geometry)
+    g.react('anneal_chains', 'Pair the source-derived 3′ tails', S.HYBRIDIZATION,
+            ((heavy,R.TEMPLATE),(light,R.STRUCTURAL)), (pair,))
+    linked = g.product('linked', 'INFERRED — linked VH:VL class in the emulsion', K.MOLECULAR,
+                       state=geometry.product('Linked VH:VL local reference'))
+    byproduct = g.product('byproduct', 'Complementary-strand by-product in Supplementary Fig. 1c', K.MOLECULAR)
+    g.react('extend_chains', 'Extend the paired chains in the same emulsion PCR', S.EXTENSION,
+            ((pair,R.TEMPLATE),(dna_pol,R.CATALYST)), (linked, byproduct),
+            geometry=geometry, relations=(MolecularRelation.OVERLAP_EXTENSION,))
+    g.declare_overlap_product(linked)
     cleanup=g.input('cleanup','Ether emulsion extraction and silica spin-column recovery',K.SELECTION)
     recovered=g.product('recovered','Recovered cDNA mixture including linked and unresolved coproduct classes; not selectively purified by identity',K.MOLECULAR,chemical_state={'copresent_classes':'Desired linked material and source Fig1c coproduct; exact identity/amount/fates unassembled'})
     waste=g.product('emulsion_waste','Discarded oil/ether phases and unretained column material',K.WASTE)
@@ -136,7 +153,7 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':250,'Read 2':250},
         limitation='2×250 paired-end MiSeq interrogates CDR-H3/CDR-L3 at opposite outer portions. Sequencing adapters/priming sites and exact cycle coordinates remain unassigned in this pass.'))
     g.declare_reviewed_scope(('cells','lysis_buffer','lysate','lysis','poly_dt','captured','unbound','capture',
-        'ch_amplifier','cl_amplifier','linkage_primers','one_step_mix','first_strands','rt','linked','byproduct','linkage_pcr',
+        'ch_amplifier','cl_amplifier','linkage_primers','one_step_mix','first_strands','rt','linked','byproduct','linkage_pcr','anneal_chains','extend_chains',
         'cleanup','recovered','emulsion_waste','recover','heavy_nested','light_nested','taq','amplified',
         'nested_pcr','gel','selected','gel_rejected','gel_select','library','sequencing_handoff'),SOURCE)
     g.declare_reviewed_scope(('emulsion_oil','emulsion_array','blocked_membrane', 'one_step_inventory', 'nested_input', 'nested_supplies', 'nested_inventory'),'Same source Methods103–107 and publishedFig1/Table 5–6: prepared blocked membrane/2.85ml RT-PCR reaction mixture withBSA andcopresent primer components,4-of40ul cDNA nested template, actual source supply classes. No extra primer doses or pure-product separation implied.')
@@ -147,7 +164,8 @@ def render_page():
     return assemble_page(g,(head('Paired VH:VL — physical chain linkage'),'<main class="wrap" data-protocol-complete="true"><h1>Paired VH:VL</h1><p>mRNA captured from microwell-isolated cells is converted to physically linked heavy/light-chain amplicons in an emulsion. Native pairing is reported by chain linkage, not by an invented cell barcode.</p><p><a href="https://doi.org/10.1038/nbt.2492">DeKosky et al. (2013)</a> · <a href="01_paired_vh_vl.html">Research note and source scope</a></p>',
         caveat('<strong>INFERRED — occupied chain contexts.</strong> Source primer tails are known, but receptor sequences, gene lengths, occupied primer sites and complete library finishing remain unassembled. The underlying article is a final-version author manuscript, compared with the published supplement; full final/AM equivalence is not asserted. Complementary tails do not prove amplification specificity or correct single-cell pairing.'),
         '<h2>Preparation</h2><ol><li>Capture mRNA on poly(dT) beads in 125-pL microwells sealed by a BSA-blocked dialysis membrane. Recover and wash beads before emulsification.</li><li>Use the actual prepared Quanta RT-PCR reaction mixture with BSA and Table 5 primers. RT is followed by tail incorporation, annealing and overlap-extension PCR.</li><li>Break the emulsion and recover cDNA, carrying source coproduct classes with unresolved identity/fates.</li><li>Select 4 µl of 40 µl recovered cDNA for nested PCR; preserve the nominal 36 µl remaining stock. Gel-select the approximately 850 bp product population.</li><li>Retain a source-limited handoff to the actual MiSeq 2×250 endpoint. No unreviewed adapter kit or whole read-primer geometry is supplied.</li></ol>',
-        '<h2>Known primer relation</h2>',panel(LINK.annealed().rows(),caption='INFERRED — occupied heavy/light contexts with the source-known complementary 17-base tails; symbolic chain bodies have no assigned gene length'),panel(primer_pool().rows(),caption='Four exact source Table 5 representatives; remaining degenerate pool members and transcript coverage are not reconstructed'),
+        '<h2>Known primer relation</h2>',panel(g.materials['chain_pair'].state.rows(),caption='INFERRED — occupied heavy/light contexts with the source-known complementary 17-base tails; symbolic chain bodies have no assigned gene length'),
+        panel((strand_row(g.materials['linked'].state),),caption='INFERRED — linked heavy/light reference with one copy of the overlap'),panel(primer_pool().rows(),caption='Four exact source Table 5 representatives; remaining degenerate pool members and transcript coverage are not reconstructed'),
         '<h2>Read setup and source limits</h2><p>The source approximately 850 bp product places CDR-H3 and CDR-L3 near opposite outer portions for paired-end 250-base reads. Actual per-cycle coordinates, sequencing adapters/indexing and complete receptor molecules remain unassigned. Supplementary Fig1c’s coproduct remains copresent through recovery; the gel is not claimed to remove it quantitatively. Optional separate-chain amplification and antibody-expression validation are different branches and are not substituted here.</p>',
         '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('INFERRED occupied chain views — source-qualified linked-repertoire preparation'),'</details></main>'))
 

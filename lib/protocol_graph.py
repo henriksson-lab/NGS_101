@@ -378,6 +378,7 @@ class ProtocolGraph:
         self.source_items: dict[str, SourceItem] = {}
         self.source_coverage: dict[str, SourceCoverage] = {}
         self.annotations: list[GraphAnnotation] = []
+        self.overlap_products: set[str] = set()
         self.exports: dict[str, Any] = {}
         self.imports: dict[str, Any] = {}
         self.input_origins: dict[str, Any] = {}
@@ -797,11 +798,56 @@ class ProtocolGraph:
             stack.extend(p.material for p in step.inputs if p.role in _CONTRIBUTING)
         return origins
 
+    def declare_overlap_product(self, material: Material) -> None:
+        """Declare a linked product independently of the step claimed to produce it."""
+        if self.materials.get(material.id) is not material:
+            raise ValueError('overlap product must be a material already present in this graph')
+        self.overlap_products.add(material.id)
+
+    def _overlap_problems(self) -> list[str]:
+        from assembly_geometry import OverlapExtension, UnresolvedOverlapExtension
+        from chemdraw import Construct
+        from chemistry_validation import Status, check_overlap_extension
+
+        relation = MolecularRelation.OVERLAP_EXTENSION
+        problems = []
+        for output in sorted(self.overlap_products):
+            step = self.producer_of(output)
+            if step is None or relation not in step.relations:
+                problems.append(f'overlap product {output!r} lacks an explicit overlap-extension step')
+            elif isinstance(step.geometry, OverlapExtension):
+                material = self.materials[output]
+                reference = material.chemical_state if material.chemical_state is not None else material.state
+                if not isinstance(reference, Construct):
+                    problems.append(f'overlap product {output!r} lacks its derived strand reference')
+        for step in self.steps.values():
+            if relation not in step.relations:
+                continue
+            if step.kind is not StepKind.EXTENSION:
+                problems.append(f'overlap-extension step {step.id!r} must be a distinct extension')
+                continue
+            contributors = {p.material for p in step.inputs
+                            if p.role in {InputRole.TEMPLATE, InputRole.STRUCTURAL}}
+            if isinstance(step.geometry, UnresolvedOverlapExtension):
+                if contributors != {step.geometry.left_id, step.geometry.right_id}:
+                    problems.append(f'overlap-extension step {step.id!r} changes the unresolved contributor pair')
+                continue
+            if len(contributors) != 1:
+                problems.append(f'overlap-extension step {step.id!r} needs an explicit annealed pair')
+                continue
+            claim = check_overlap_extension(self, step)
+            if claim.status not in {Status.ESTABLISHED, Status.CONDITIONAL}:
+                problems.append(f'overlap-extension step {step.id!r}: {claim.reason}')
+        return problems
+
     def publication_problems(self, *, _handoff_stack=()) -> list[str]:
         """Return every reason this graph is not eligible for a finished public page."""
         if id(self) in _handoff_stack:return ["cross-protocol material dependency cycle"]
         stack=(*_handoff_stack,id(self))
         problems: list[str] = []
+        if self.overlap_products or any(MolecularRelation.OVERLAP_EXTENSION in s.relations
+                                        for s in self.steps.values()):
+            problems.extend(self._overlap_problems())
         for key,origin in self.input_origins.items():
             if key not in self.materials or self.producer_of(key)is not None:problems.append("source-named handoff is not an external input: "+key)
             if not origin.source.strip() or not origin.limitation.strip():problems.append("source-named handoff has no evidence/validation limit: "+key)

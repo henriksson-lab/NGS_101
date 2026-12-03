@@ -11,7 +11,7 @@ from enum import Enum
 
 from chemdraw import Construct, Scene, bases_pair, revcomp
 from circular import ClosedCircle, RCAProduct, rolling_circle
-from assembly_geometry import StrandRetention, BridgedAssembly, OverlapExtension, ActivatedEndTransfer, DuplexEndState, LinearFivePrimeAssembly, CircularOverlapReference, DuplexPartition, strands as cohesive_strands
+from assembly_geometry import StrandRetention, BridgedAssembly, OverlapExtension, UnresolvedOverlapExtension, ActivatedEndTransfer, DuplexEndState, LinearFivePrimeAssembly, CircularOverlapReference, DuplexPartition, strands as cohesive_strands
 from cohesive_assembly import CircularCohesiveAssembly, CohesiveFragment
 from end_combinations import EndCombinationGeometry, LoadedEndPool, validate_groups
 from pcr import PCRGeometry
@@ -203,6 +203,52 @@ def _circular_overlap_reference(graph, step) -> Claim:
         return Claim(target,"conditional circular reference",Status.CONTRADICTORY,'intended reference loses, changes or duplicates an overlap')
     return Claim(target,"conditional circular reference",Status.CONDITIONAL,'Only intended circular reference order is checked; resection, recombination, repair, closure and biological recovery remain unestablished')
 
+def check_overlap_extension(graph: ProtocolGraph, step) -> Claim:
+    """Check contributor ancestry and the derived overlap product."""
+    target = step.id
+    relation = MolecularRelation.OVERLAP_EXTENSION
+
+    def identifier_positions(construct):
+        return tuple(feature for seg in construct for feature in (seg.feature,) * len(seg))
+
+    def same_reference(actual, supplied):
+        return (isinstance(actual, Construct) and actual.top() == supplied.top()
+                and identifier_positions(actual) == identifier_positions(supplied))
+
+    geom=step.geometry
+    if isinstance(geom, UnresolvedOverlapExtension):
+        return Claim(target, relation.value, Status.UNRESOLVED, geom.statement)
+    if not isinstance(geom,OverlapExtension):
+        return Claim(target,relation.value,Status.UNRESOLVED,'explicit terminal overlap required')
+    declared=((geom.left_id,geom.left),(geom.right_id,geom.right))
+    ports={p.material for p in step.inputs if p.role in {InputRole.TEMPLATE,InputRole.STRUCTURAL}}
+    if ports!={geom.left_id,geom.right_id}:
+        # A separately drawn active pair retains its molecular parents; it is
+        # not a new covalent template or an excuse to skip their provenance.
+        if len(ports)!=1:
+            return Claim(target,relation.value,Status.CONTRADICTORY,'overlap geometry changes contributing inputs')
+        active_id=next(iter(ports));active=_chemical(graph.materials[active_id])
+        producer=graph.producer_of(active_id)
+        if (not isinstance(active,OverlapExtension) or producer is None
+                or producer.kind is not StepKind.HYBRIDIZATION
+                or {p.material for p in producer.inputs if p.role in {InputRole.TEMPLATE,InputRole.STRUCTURAL}}!={geom.left_id,geom.right_id}
+                or (active.left_id, active.right_id) != (geom.left_id, geom.right_id)
+                or not same_reference(active.left, geom.left) or not same_reference(active.right, geom.right)
+                or active.overlap_nt!=geom.overlap_nt):
+            return Claim(target,relation.value,Status.CONTRADICTORY,'active pair does not retain the declared contributing fragment geometry')
+    for identifier,con in declared:
+        actual=_chemical(graph.materials[identifier])
+        if not same_reference(actual, con):
+            return Claim(target,relation.value,Status.CONTRADICTORY,'fragment differs from declared overlap')
+    products=[_chemical(graph.materials[o]) for o in step.outputs if isinstance(_chemical(graph.materials[o]),Construct)]
+    expected = geom.product('Expected overlap product')
+    if len(products)!=1 or products[0].top()!=expected.top():
+        return Claim(target,relation.value,Status.CONTRADICTORY,'product duplicates, loses or changes the shared interval')
+    if identifier_positions(products[0]) != identifier_positions(expected):
+        return Claim(target,relation.value,Status.CONTRADICTORY,'product changes contributing identifier positions')
+    return Claim(target,relation.value,Status.CONDITIONAL if _uncertain_construct(products[0]) else Status.ESTABLISHED,'Two reference fragments share the declared overlap once; successful extension and competing products are not established')
+
+
 def _transition(graph: ProtocolGraph, step,
                 relation: MolecularRelation | None) -> Claim:
     target = step.id
@@ -272,33 +318,7 @@ def _transition(graph: ProtocolGraph, step,
             return Claim(target,relation.value,Status.CONTRADICTORY,'product changes primer tails or retained template interval')
         return Claim(target,relation.value,Status.CONDITIONAL if _uncertain_construct(actual[0]) else Status.ESTABLISHED,'Reference primer polymers and selected template interval agree; terminal additions, errors and yield are outside scope')
     if relation is MolecularRelation.OVERLAP_EXTENSION:
-        geom=step.geometry
-        if not isinstance(geom,OverlapExtension):
-            return Claim(target,relation.value,Status.UNRESOLVED,'explicit terminal overlap required')
-        declared=((geom.left_id,geom.left),(geom.right_id,geom.right))
-        ports={p.material for p in step.inputs if p.role in {InputRole.TEMPLATE,InputRole.STRUCTURAL}}
-        if ports!={geom.left_id,geom.right_id}:
-            # A separately drawn active pair retains its molecular parents; it is
-            # not a new covalent template or an excuse to skip their provenance.
-            if len(ports)!=1:
-                return Claim(target,relation.value,Status.CONTRADICTORY,'overlap geometry changes contributing inputs')
-            active_id=next(iter(ports));active=_chemical(graph.materials[active_id])
-            producer=graph.producer_of(active_id)
-            if (not isinstance(active,OverlapExtension) or producer is None
-                    or producer.kind is not StepKind.HYBRIDIZATION
-                    or {p.material for p in producer.inputs if p.role in {InputRole.TEMPLATE,InputRole.STRUCTURAL}}!={geom.left_id,geom.right_id}
-                    or active.left.top()!=geom.left.top() or active.right.top()!=geom.right.top()
-                    or active.overlap_nt!=geom.overlap_nt):
-                return Claim(target,relation.value,Status.CONTRADICTORY,'active pair does not retain the declared contributing fragment geometry')
-        for identifier,con in declared:
-            actual=_chemical(graph.materials[identifier])
-            if not isinstance(actual,Construct) or actual.top()!=con.top():
-                return Claim(target,relation.value,Status.CONTRADICTORY,'fragment differs from declared overlap')
-        products=[_chemical(graph.materials[o]) for o in step.outputs if isinstance(_chemical(graph.materials[o]),Construct)]
-        n=geom.overlap_nt
-        if geom.left.top()[-n:]!=geom.right.top()[:n] or len(products)!=1 or products[0].top()!=geom.left.top()+geom.right.top()[n:]:
-            return Claim(target,relation.value,Status.CONTRADICTORY,'product duplicates, loses or changes the shared interval')
-        return Claim(target,relation.value,Status.CONDITIONAL if _uncertain_construct(products[0]) else Status.ESTABLISHED,'Two reference fragments share the declared overlap once; successful extension and competing products are not established')
+        return check_overlap_extension(graph, step)
     if relation is MolecularRelation.DUPLEX_PARTITION:
         geom=step.geometry
         if not isinstance(geom,DuplexPartition):

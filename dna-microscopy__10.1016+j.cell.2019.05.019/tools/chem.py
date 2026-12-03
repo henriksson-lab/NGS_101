@@ -5,12 +5,13 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
+from assembly_geometry import OverlapExtension
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
 from seqprimers import TRUSEQ, locate
 from protocol_graph import (
-    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
+    Disposition, InputRole as R, MaterialKind as K, MolecularRelation, ProtocolGraph,
     SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal,
 )
 
@@ -47,10 +48,15 @@ def split(graph, key, material, labels):
     return outputs
 
 
-def pcr(graph, key, material, label, primers, product_state):
+def pcr_inputs(graph, key, primers):
     stocks = [graph.input(f'{key}_p{i}', name, K.OLIGO, state=state)
               for i, (name, state) in enumerate(primers)]
     enzyme = graph.input(key + '_enzyme', 'Polymerase and PCR mix', K.CATALYST)
+    return (*((primer, R.STRUCTURAL) for primer in stocks), (enzyme, R.CATALYST))
+
+
+def pcr(graph, key, material, label, primers, product_state):
+    inputs = pcr_inputs(graph, key, primers)
     product = graph.product(key + '_product', 'Amplified DNA with PCR mixture', K.MOLECULAR,
                             state=product_state)
     geometry = PCRGeometry.unavailable(
@@ -59,7 +65,7 @@ def pcr(graph, key, material, label, primers, product_state):
                'operational primer placement and product lengths are unresolved.',
     )
     graph.react(key, label, S.PCR,
-                ((material, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in stocks), (enzyme, R.CATALYST)),
+                ((material, R.TEMPLATE), *inputs),
                 (product,), geometry=geometry)
     return product
 
@@ -247,51 +253,47 @@ def overlap_copies():
     return beacon, target
 
 
-def overlap_scene(*, annealed):
+def overlap_geometry():
     beacon, target = overlap_copies()
-    scene = Scene()
-    for side, copy, identifier in (('beacon', beacon, BEACON_UMI), ('target', target, TARGET_UMI)):
-        parts = [
-            Segment(f'{side.capitalize()} UMI', 'N' * len(UMI_MASK), 'umi',
-                    placeholder=True, feature=identifier),
-            Segment(f'{side.capitalize()} intervening region', '[flank]', placeholder=True),
-            *copy,
-        ]
-        parts = [replace(part, inferred=True) for part in parts]
-        if side == 'target' and annealed:
-            scene.anneal(side, parts, to='beacon', pair=('3′ overlap', '3′ overlap'),
-                         label='Target copy · template')
-        else:
-            scene.strand(side, parts, rev=side == 'target', label=f'{side.capitalize()} copy')
-    scene.mark('beacon', '3′ overlap', f'{len(beacon[-1].top)} bp at the extending 3′ end')
-    if annealed:
-        scene.arrow('beacon', 'Polymerase copies target-side DNA', length=21)
-    else:
-        scene.mark('target', '3′ overlap', 'Complementary 3′ end')
-    return scene
-
-
-def junction_parts():
-    beacon, target = overlap_copies()
-    # Extend from the paired beacon 3′ end along the unpaired target template.
-    copied_target = [replace(part, top=part.top.upper()) if part.feature else part
-                     for part in complement_segments(target[:-1], suffix='')]
-    junction = beacon[-2].top + beacon[-1].top + copied_target[0].top
-    return [*beacon[:-2], Segment('Shared overlap junction', junction), *copied_target[1:]]
-
-
-def library_scene(stage):
-    sample_marker = Segment('Sample index', 'N' * INDEX_CYCLES,
-                            placeholder=True, feature=SAMPLE_INDEX)
-    layout = [
+    left = Construct([
         Segment('Beacon template regions', '[beacon-side regions]', placeholder=True),
         Segment('Beacon UMI', 'N' * len(UMI_MASK), 'umi', placeholder=True, feature=BEACON_UMI),
         Segment('Beacon flank', '[flank]', placeholder=True),
-        *junction_parts(),
+        *beacon,
+    ])
+    right = Construct([
+        *complement_segments(target, suffix=''),
         Segment('Target flank', '[flank]', placeholder=True),
         Segment('Target UMI', 'N' * len(UMI_MASK), 'umi', placeholder=True, feature=TARGET_UMI),
         Segment('Target template regions', '[target-side regions]', placeholder=True),
-    ]
+    ])
+    return OverlapExtension('beacon_copy', 'target_copy', left, right, len(beacon[-1].top),
+                            'Inferred local pair from Table S2 and Figure S1D; transcript flanks schematic.')
+
+
+def overlap_scene(*, annealed, geometry=None):
+    geometry = geometry or overlap_geometry()
+    beacon = [replace(part, inferred=True) for part in geometry.left]
+    target = [replace(part, inferred=True) for part in complement_segments(tuple(geometry.right))]
+    scene = Scene()
+    scene.strand('beacon', beacon, label='Beacon copy')
+    if annealed:
+        scene.anneal('target', target, to='beacon', pair=("3′ overlap'", '3′ overlap'),
+                     label='Target copy · template')
+        scene.arrow('beacon', 'Polymerase copies target-side DNA', length=21)
+    else:
+        scene.strand('target', target, rev=True, label='Target copy')
+        scene.mark('target', "3′ overlap'", 'Complementary 3′ end')
+    scene.mark('beacon', '3′ overlap', f'{geometry.overlap_nt} bp at the extending 3′ end')
+    return scene
+
+
+def library_scene(stage, joined=None):
+    sample_marker = Segment('Sample index', 'N' * INDEX_CYCLES,
+                            placeholder=True, feature=SAMPLE_INDEX)
+    if joined is None:
+        joined = overlap_geometry().product('Local beacon–target concatemer')
+    layout = list(joined)
     if stage == 'indexed':
         layout = [Segment('P5 extension', P5[:-4], 'p5'), Segment('SBS3 site', TRUSEQ_READ1), *layout,
                   Segment('SBS12 site', revcomp(TRUSEQ_READ2)), sample_marker,
@@ -306,12 +308,12 @@ def library_scene(stage):
     if stage != 'joined':
         bottom = complement_segments(layout)
         scene.anneal('complement', bottom, to='concatemer',
-                     pair=("Shared overlap junction'", 'Shared overlap junction'),
+                     pair=("left: 3′ overlap'", 'left: 3′ overlap'),
                      unpaired=tuple(part.name for part in bottom if part.placeholder),
                      label='Complementary PCR strand')
-    scene.mark('concatemer', 'Shared overlap junction', 'Overlap-extension join')
+    scene.mark('concatemer', 'left: 3′ overlap', 'Overlap-extension join')
     if stage == 'joined':
-        scene.mark('concatemer', 'Target UEI block 1', 'Copied from target template', through='Target UMI')
+        scene.mark('concatemer', 'right: Target UEI block 1', 'Copied from target template', through='right: Target UMI')
     if stage == 'indexed':
         region_map = Construct(layout, 'Fourplex indexed concatemer region map')
         for role, expected_site, expected_strand, label in (
@@ -365,9 +367,25 @@ def protocol_graph():
     washed = cleanup(graph, 'post_exoi_wash', digested, 'Wash three times with PBS, then rinse with water')
     gel = op(graph, 'hydrogel', washed, 'Add 20 µl PEG mix and polymerize for 1 h at room temperature',
              S.GENERIC, 'Separately mixed four-arm PEG acrylate and two-arm PEG thiol solutions')
-    amplified = pcr(graph, 'in_situ_overlap', gel,
-                    'Copy tagged cDNA in the gel, then form beacon–target joins with overlap extension',
-                    amplification_primers(), library_scene('joined'))
+    geometry = overlap_geometry()
+    beacon = graph.product('beacon_copy', 'Beacon copy in the gel', K.MOLECULAR, chemical_state=geometry.left)
+    target = graph.product('target_copy', 'Target copy in the gel', K.MOLECULAR, chemical_state=geometry.right)
+    inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers())
+    graph.react('in_situ_overlap', 'Copy tagged cDNA in the gel', S.PCR,
+                ((gel, R.TEMPLATE), *inputs), (beacon, target), geometry=PCRGeometry.unavailable(
+                    monomers(), reason='Source-derived end regions; whole-template primer placement unresolved.'))
+    pair = graph.product('overlap_pair', 'INFERRED — annealed copies', K.MOLECULAR,
+                         state=overlap_scene(annealed=True, geometry=geometry), chemical_state=geometry)
+    graph.react('anneal_copies', 'Pair the two copied 3′ ends within the same gel', S.HYBRIDIZATION,
+                ((beacon, R.TEMPLATE), (target, R.STRUCTURAL)), (pair,))
+    joined = geometry.product('Local beacon–target concatemer')
+    displayed = library_scene('joined', joined)
+    amplified = graph.product('in_situ_overlap_product', 'Beacon–target concatemer in the gel', K.MOLECULAR,
+                              state=displayed, chemical_state=joined)
+    graph.react('extend_overlap', 'Extend across the paired copies in the same thermal program', S.EXTENSION,
+                ((pair, R.TEMPLATE), ('in_situ_overlap_enzyme', R.CATALYST)), (amplified,),
+                geometry=geometry, relations=(MolecularRelation.OVERLAP_EXTENSION,))
+    graph.declare_overlap_product(amplified)
     released = op(graph, 'dissolve', amplified, 'Dissolve the gel on ice, heat at 72°C for 5 min and mix',
                   S.GENERIC, '4 µl of 460 mM KOH, 100 mM EDTA and 40 mM DTT')
     neutral = op(graph, 'neutralize', released, 'Neutralize and immediately mix',
@@ -408,7 +426,7 @@ SOURCE_TARGETS = (
      ('rt_ultramers', 'rt_reagents', 'reverse_transcription', 'post_rt_washes', 'post_rt_washes_condition',
       'exoi', 'exoi_stock', 'post_exoi_wash', 'post_exoi_wash_condition')),
     ('STAR Methods In situ preparation; Table S2; Figures 1 and S1D',
-     ('hydrogel', 'hydrogel_stock', 'in_situ_overlap', 'in_situ_overlap_enzyme',
+     ('hydrogel', 'hydrogel_stock', 'in_situ_overlap', 'in_situ_overlap_enzyme', 'anneal_copies', 'extend_overlap',
       *(f'in_situ_overlap_p{i}' for i in range(8)))),
     ('STAR Methods p. e3, Library preparation; Figure S1D re-amplification and post-amplification; Table S2',
      ('dissolve', 'dissolve_stock', 'neutralize', 'neutralize_stock', 'protease', 'protease_stock',
@@ -431,7 +449,7 @@ def cover_source(graph):
     return graph.require_publishable()
 
 
-def molecular_walkthrough():
+def molecular_walkthrough(graph):
     from chemdraw import MolecularState, Workflow
     workflow = Workflow(MolecularState('RNA in cultured cells', tuple(rt_scene('rna').rows())),
                         track_graph=False)
@@ -466,16 +484,16 @@ def molecular_walkthrough():
             '0.5 mg/ml BSA, 8% glycerol and Platinum Taq with 1× buffer. Start at 95°C for 2 min, '
             'then run 10 cycles of 95°C for 30 s and 68°C for 1 min. These cycles are designed for linear copying. '
             'The monomer views show overlap-ready strand regions made across the in situ amplification program.')
-    advance('INFERRED — expose the complementary 3′ ends', overlap_scene(annealed=False),
+    advance('INFERRED — expose the complementary 3′ ends', overlap_scene(annealed=False, geometry=graph.materials['overlap_pair'].chemical_state),
             'As amplification proceeds, copying the OE-bearing strands puts the complementary '
             'overlaps at the 3′ ends of the products. Each end has two five-base UEI blocks '
             'separated by a fixed spacer. The UMI lies on the transcript side of each copy.')
-    advance('INFERRED — anneal the copies and extend from a paired 3′ end', overlap_scene(annealed=True),
+    advance('INFERRED — anneal the copies and extend from a paired 3′ end', graph.materials['overlap_pair'].state,
             'The opposing copied ends anneal over 17 bases. The beacon 3′ end shown here acts '
             'as a primer for polymerase. Extension across the target template copies its '
             'UEI blocks, flank and UMI onto the growing strand. The arrow shows the direction '
             'of synthesis for the strand followed in the next panel.')
-    advance('Read the joined concatemer and its UEI', library_scene('joined'),
+    advance('Read the joined concatemer and its UEI', graph.materials['in_situ_overlap_product'].state,
             'The extended strand runs from the beacon UMI through the two beacon-side and two '
             'target-side random blocks to the target UMI. The four five-base blocks give the join '
             '20 randomized positions. These intermediates describe the same in-gel reaction. '
@@ -565,7 +583,7 @@ def render_page():
         'DMEM with 10% FBS, 1% NEAA and 1% penicillin–streptomycin. The paper cultures the cell lines at '
         '37°C with 5% CO₂.</p>',
         '<h2>Step-by-step preparation</h2>',
-        workflow_panel(molecular_walkthrough(), caption='From fixed-cell RNA to the indexed concatemer library'),
+        workflow_panel(molecular_walkthrough(graph), caption='From fixed-cell RNA to the indexed concatemer library'),
         '<h2>Sample 1 oligos</h2><p>Table S1 gives the RT pool. Table S2 gives the amplification primers. '
         'The lowercase stretches retain the authors’ read-parsing tolerance notation.</p>',
         table(('Oligo', 'Published 5′→3′ sequence'), oligos),

@@ -4,9 +4,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 import seqprimers as sp
+from assembly_geometry import UnresolvedOverlapExtension
 from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels
 from pcr import PCRGeometry
-from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+from protocol_graph import (MolecularRelation, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     SequencingPlan, Terminal, Disposition, SourceDiscrepancy, SourceClaim, AnnotationSlot)
 from protocol_views import render_annotations, assemble_page, WorkflowSection
 from page import head, info, caveat, table
@@ -89,10 +90,22 @@ def protocol_graph():
     g.react('split_four','Source physically splits mixed mother droplets into four equal PCR-stable portions BEFORE cycling',S.SPLIT,((pool,R.TEMPLATE),),daughters)
     p5=g.input('p5','Source-written 20-base P5 primer',K.OLIGO,state=Construct([Segment('P5',P5_PRIMER)]))
     p7=g.input('p7','Source-written P7 primer',K.OLIGO,state=Construct([Segment('P7',P7_PRIMER)]))
-    linked=g.product('linked','Actual collection of SOE products from four separately cycled daughter portions; background/coproduct classes unassembled',K.MOLECULAR)
-    g.react('soe','Actual four-portion parallel SOE-PCR interface: 11 cycles, no pooling before cycling or fresh reagent-drop addition',S.PCR,
-        tuple((x,R.TEMPLATE)for x in daughters)+((p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),(linked,),
-        geometry=PCRGeometry.unavailable(identity_components(),reason='Source states shared terminal homology and a linked product, but complete input strand order is unresolved here. No exact overlap/product geometry is claimed.'))
+    antibody_copy = g.product('soe_antibody', 'Antibody-tag DNA contributor class within each cycled portion', K.MOLECULAR)
+    barcode_copy = g.product('soe_cell_barcode', 'Cell-barcode DNA contributor class within each cycled portion', K.MOLECULAR)
+    g.react('soe', 'Begin the source SOE-PCR in four separate daughter portions', S.PCR,
+            tuple((x,R.TEMPLATE) for x in daughters) + ((p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
+                (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),
+            (antibody_copy, barcode_copy), geometry=PCRGeometry.unavailable(
+                identity_components(), reason='Complete contributing strand orders and primer placements remain unresolved.'))
+    linked = g.product('linked', 'Collection of linked SOE products from four separately cycled portions', K.MOLECULAR)
+    g.react('extend_soe', 'Copy across terminal homology within each separately cycled portion',
+            S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(reagent,R.CATALYST)),
+            (linked,), geometry=UnresolvedOverlapExtension(
+                antibody_copy.id, barcode_copy.id,
+                'Shahi et al., Methods and Figure 1: the tag and cell-barcode amplicons share terminal homology. '
+                'The occupied overlap and its full product geometry are unresolved.'),
+            relations=(MolecularRelation.OVERLAP_EXTENSION,))
+    g.declare_overlap_product(linked)
     column=g.input('column','Perfluorooctanol emulsion break and Zymo DNA Clean & Concentrator',K.SELECTION)
     recovered=g.product('recovered','Column-recovered DNA',K.MOLECULAR)
     column_waste=g.product('column_waste','Oil and unretained recovery material',K.WASTE)
@@ -120,7 +133,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('cells','conjugates','stain','stained','facs_buffer','washed','unbound','wash',
         'proteinase','released','proteolyse','heat','inactive','heat_inactivate','barcode_template',
         'barcode_forward','barcode_reverse','barcode_polymerase','clonal_barcode','barcode_pcr','merged','soe_reagents',
-        'droplet_merge','p5','p7','linked','soe','column','recovered','column_waste','recover','exo',
+        'droplet_merge','p5','p7','linked','soe','extend_soe','column','recovered','column_waste','recover','exo',
         'treated','exo_digest','library','bulk_pcr'),SOURCE)
     g.annotate(SourceDiscrepancy(target='barcode_template',title='Cell-barcode width differs within the article',
         claims=(SourceClaim('Published Results, barcode-emulsion generation and bioinformatics','Random 10-mers; cell barcodes described as 10 bp.'),

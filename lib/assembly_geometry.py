@@ -93,14 +93,19 @@ class BridgedAssembly:
         return result
 
 
-def dna_window(con: Construct, start: int, end: int, *, prefix: str) -> tuple[Segment, ...]:
-    """Slice explicit DNA coordinates while retaining component annotations."""
-    if not 0 <= start <= end <= len(con) or any(s.placeholder for s in con):
+def dna_window(con: Construct, start: int, end: int, *, prefix: str, whole_placeholders: bool = False) -> tuple[Segment, ...]:
+    """Slice a DNA reference, optionally carrying whole symbolic regions outside the cut."""
+    if not 0 <= start <= end <= len(con) or (not whole_placeholders and any(s.placeholder for s in con)):
         raise ValueError('coordinate slicing requires explicit, bounded DNA')
     result=[];pos=0
     for seg in con:
         lo=max(start-pos,0);hi=min(end-pos,len(seg));pos+=len(seg)
         if lo < hi:
+            if seg.placeholder:
+                if lo != 0 or hi != len(seg):
+                    raise ValueError('a local reference cannot slice a placeholder')
+                result.append(replace(seg, name=prefix+seg.name))
+                continue
             result.append(replace(seg,name=prefix+seg.name,top=seg.top[lo:hi],
                                   bottom=seg.bottom[lo:hi] if seg.bottom is not None else None,
                                   length_bp=hi-lo if seg.length_bp is not None else None))
@@ -136,28 +141,50 @@ class OverlapExtension:
         n=self.overlap_nt
         if not self.statement.strip() or not 0<n<min(len(self.left),len(self.right)):
             raise ValueError('overlap and scope must be explicit and bounded')
-        if self.left.top()[-n:]!=self.right.top()[:n] or set(self.left.top()+self.right.top())-set('ACGT'):
+        if self.left_id == self.right_id:
+            raise ValueError('overlap extension requires two distinct contributors')
+        left = dna_window(self.left, len(self.left)-n, len(self.left), prefix='', whole_placeholders=True)
+        right = dna_window(self.right, 0, n, prefix='', whole_placeholders=True)
+        if (self.left.top()[-n:].upper() != self.right.top()[:n].upper()
+                or any(s.placeholder for s in left + right)
+                or set(self.left.top()[-n:].upper()) - set('ACGT')):
             raise ValueError('terminal overlap requires equal explicit DNA')
-        if any(s.feature is not None for s in dna_window(self.left,len(self.left)-n,len(self.left),prefix='')+dna_window(self.right,0,n,prefix='')):
+        if any(set(s.top.upper()) - set('ACGT') for ref in (self.left, self.right)
+               for s in ref if not s.placeholder):
+            raise ValueError('non-placeholder regions must be explicit DNA')
+        if any(s.feature is not None for s in left + right):
             raise ValueError('overlapping identifier features require an explicit annotation decision')
 
     def product(self,name):
         return Construct(tuple(replace(s,name='left: '+s.name) for s in self.left)+
-                         dna_window(self.right,self.overlap_nt,len(self.right),prefix='right: '),name)
+                         dna_window(self.right,self.overlap_nt,len(self.right),prefix='right: ', whole_placeholders=True),name)
 
     def rows(self):
         n=self.overlap_nt
-        left_body=dna_window(self.left,0,len(self.left)-n,prefix='left ')
-        overlap=dna_window(self.left,len(self.left)-n,len(self.left),prefix='overlap ')
-        right_body=dna_window(self.right,n,len(self.right),prefix='right ')
+        left_body=dna_window(self.left,0,len(self.left)-n,prefix='left ', whole_placeholders=True)
+        overlap=dna_window(self.left,len(self.left)-n,len(self.left),prefix='overlap ', whole_placeholders=True)
+        right_body=dna_window(self.right,n,len(self.right),prefix='right ', whole_placeholders=True)
         from chemdraw import complement_segments
         top=left_body+overlap
         # Bottom is physical 5′→3′: right-body complement followed by overlap complement.
         bottom=tuple(complement_segments(overlap+right_body))
         sc=Scene();sc.strand('left',top,label='left fragment active strand')
         sc.anneal('right',bottom,to='left',pair=(overlap[0].name+"'",overlap[0].name),label='right fragment active strand')
+        sc.arrow('left', 'Extend from the paired 3′ end')
         sc.footer('Paired 3-prime ends can extend on the opposite template; one overlap is retained.','left')
         return sc.rows()
+
+
+@dataclass(frozen=True)
+class UnresolvedOverlapExtension:
+    """Source-supported linkage of two contributors with unassigned pairing geometry."""
+    left_id: str
+    right_id: str
+    statement: str
+
+    def __post_init__(self):
+        if not self.left_id or not self.right_id or self.left_id == self.right_id or not self.statement.strip():
+            raise ValueError('unresolved overlap extension needs two distinct contributors and a source limitation')
 
 
 @dataclass(frozen=True)

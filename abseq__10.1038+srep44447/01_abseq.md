@@ -51,7 +51,7 @@ The preview displays both source locations and the model's choice.
 
 ## Model limits and next sources
 
-The graph starts with cells and already purified antibody–DNA conjugates. It
+The graph starts with cells and already purified antibody–DNA conjugates. It follows the antibody-tag and cell-barcode DNA classes into the overlap-extension step within each of the four separately cycled portions. Their occupied pairing remains unresolved. It
 tracks washing, protease treatment/inactivation, clonal barcode PCR, droplet
 merger, SOE-PCR, recovery, Exonuclease I and bulk PCR. PCR geometry is explicitly
 unavailable from this bounded reading; no exact overlap/product relation or
