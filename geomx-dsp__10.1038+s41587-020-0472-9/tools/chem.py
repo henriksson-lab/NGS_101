@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import digital_spatial_tags as dsp
+from chemdraw import Scene
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
@@ -43,6 +44,14 @@ def oligos():
 def final_rows():
     return dsp.final_rows(FINAL_LIBRARY)
 
+
+def seqcode_template(tag):
+    scene = Scene()
+    scene.strand("tag", list(tag), label="Rehydrated photocleaved single-stranded tag")
+    for number in (1, 2):
+        scene.mark("tag", f"proprietary SPR{number} PCR handle",
+                   f"SPR{number} Seq Code primer region")
+    return scene
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
@@ -95,7 +104,8 @@ def protocol_graph():
                 ((rehydrated,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The vendor publishes region order and lengths but not proprietary Seq Code or SPR bases."))
+                    seqcode_template(rehydrated.state),
+                    reason="Manual Figure 2 identifies both terminal SPR regions on the incoming tag. Exact Seq Code sites and oligo sequences remain open."))
     beads=graph.input("ampure","AMPure XP cleanup beads",MaterialKind.SELECTION)
     library=graph.product("library","purified pooled GeoMx DSP library",
                           MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,

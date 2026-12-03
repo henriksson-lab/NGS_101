@@ -1,12 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature,complement_segments,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments,MolecularState,Workflow,workflow_panel
 from dataclasses import replace
 from protocol_model import role
 from illumina import P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 import nextera
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -26,8 +26,6 @@ class B:
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 AUTHORITY='Published2023 Chem-map PMC10497411 Methods131–159/actualFig1PDFp2; explicitly delegated ref24 publishedPMC8654944 Methods87 +actualSI1p6–7 lines143–151 for loadedpA-Tn5 component ONLY. Publishedref40Nature2015Table1MOESM36 verifiesindexedprimerfamilies in a boundedfollowup. No G4/scATACcellularrecipe inherited; actualindexmembers/occupiedgenomicproductsunassembled.'
 SOURCE_ME={'rev':'CTGTCTCTTATACACATCT','A':'TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG','B':'GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG'}
 # The three complete orders are verified in delegated ref24 SI1 p6–7;
@@ -52,6 +50,24 @@ def indexed_primer_scene(end,index=None):
                 note='Ref40 Table1 eight-base ordered primer index; Chem-map selected member and acquired index-read convention unassigned')),
         Segment('source v2Ad'+end+' foot',PRIMER_FOOT[end])],label='Source v2Ad'+end+'.x family')
     return sc
+
+
+def indexing_geometry():
+    """Compute fixed primer footprints on one conditional, filled A/B duplex."""
+    template = Construct([
+        Segment('transferred A arm', ME['A'], 'r1', inferred=True),
+        role('genomic interior unassembled', inferred=True),
+        *complement_segments([Segment('transferred B arm', ME['B'], 'r2', inferred=True)]),
+    ], 'INFERRED filled A/B fragment class')
+    primers = [
+        PCRPrimer('v2Ad'+end+'.x', ''.join(seg.top for seg in indexed_primer_scene(end).strands['v2Ad'+end].segs),
+                  anneal_nt=len(PRIMER_FOOT[end]))
+        for end in ('1','2')
+    ]
+    return PCRGeometry.exact(
+        template, *primers,
+        statement='INFERRED conditional A/B duplex after initial copying within the source PCR. The fixed v2 feet land on the transferred A and B arms. Fragment occupancy and selected index members remain unassigned.',
+    )
 
 
 def adapter(name):
@@ -121,7 +137,7 @@ def protocol_graph():
         ps=[]
         for end in ('1','2'):
             sc=indexed_primer_scene(end);ps.append(b.stock(k+'_ad'+end,'Actual2ul10uMv2Ad'+end+'.x source-defined family; selected8ntmember unassigned',K.OLIGO,R.STRUCTURAL,state=sc))
-        b.op(k+'_pcr','50ulPCR:72C5min/98C30s;10x98C10s/63C10s;72C1min',S.PCR,q5+tuple(ps),geometry=PCRGeometry.unavailable(unknown_scene(),reason='KnownsourceactualPCR inputs/cycles; Ref40 v2 constant bodies and8ntorderedindex windows verified; selectedmembers/occupiedadapter-genomegeometry andwholeamplicons unassembled.'))
+        b.op(k+'_pcr','50ulPCR:72C5min/98C30s;10x98C10s/63C10s;72C1min',S.PCR,q5+tuple(ps),geometry=indexing_geometry())
         b.clean(k+'_pcr_clean','65ul1.3xAMPure10min/two80%EtOH/elute25ul10mMTris5min')
         qc(b,k+'_qc');b.split(k+'_pool_select','Balanced selectedlibrary contribution','Actual balancedpool contribution','Untransferred QCedlibrary stock');shares.append(b.x)
     pool=g.product('balanced_pool','Actual balancedfive-library samplepool',K.MOLECULAR);g.react('balanced_pool_step','Pool actualfive selectedsamplelibrary contributions',S.POOL,tuple((x,R.TEMPLATE)for x in shares),(pool,));b.x=pool
@@ -150,6 +166,9 @@ def selftest():
     for name in ('A','B'):
         sc=duplex(name);c('Whole '+name+' transferstrand retained',''.join(x.top for x in sc.strands[name].segs),ME[name]);c('Complementary19bp core '+name,revcomp(ME['rev']),ME[name][-19:]);c('Duplex aliquot retains molecular state '+name,g.materials['me_'+name.lower()+'_take_0'].state is g.materials['me_'+name.lower()+'_duplex'].state,True)
     c('Known phosphorylation survives selected load',g.materials['loaded_take_0'].chemical_state['rev_5prime'],'phosphate')
+    c('Conditional A/B primer feet orient inward',
+      [(hit.strand, hit.free5) for hit in (indexing_geometry().forward_hit, indexing_geometry().reverse_hit)],
+      [('bottom', len(P5)+8), ('top', len(P7)+8)])
     c('Five actual PCR categories',len([s for s in g.steps.values()if s.kind==S.PCR]),5)
     c('Five allocated samples use each actual batch once',len(g.steps['primary_allocations'].outputs),6)
     c('Balanced pool uses selected fractions',[x.material for x in g.steps['balanced_pool_step'].inputs],['t'+str(i)+'_pool_select_selected'for i in range(1,6)])
@@ -228,7 +247,9 @@ def molecular_class(kind):
     if kind=='library':
         first=[replace(x,inferred=True)for x in indexed_primer_scene('1').strands['v2Ad1'].segs]
         second=[replace(x,inferred=True)for x in complement_segments(indexed_primer_scene('2').strands['v2Ad2'].segs)]
-        parts=first+[role('remaining ME / genomic interval; unassembled',inferred=True)]+second
+        a_inner=Segment('remaining A mosaic-end sequence',ME['A'][len(PRIMER_FOOT['1']):],inferred=True)
+        b_inner=Segment('remaining B mosaic-end sequence',ME['B'][len(PRIMER_FOOT['2']):],inferred=True)
+        parts=first+[a_inner,role('genomic interior unassembled',inferred=True),*complement_segments([b_inner])]+second
         sc.strand('reference',parts,label='INFERRED A/B PCR reference')
         sc.note('reference','Conditional intended primer-derived boundaries only. Complete occupied tagmentation/repair products, selected index members and read landing remain unassembled; this is not every reaction product or a source-validated whole genomic library.')
         return sc.rows()
@@ -318,6 +339,7 @@ def render_page():
     )
     primer_views='<h2>Source v2 indexing-primer families</h2><p>Chem-map directly cites <a href="https://doi.org/10.1038/nature14590">Buenrostro et al. (2015), original Supplementary Table1</a>. The published workbook defines v2Ad1 as P5 / an eight-base i5 window / its fixed priming foot, and v2Ad2 as P7 / an eight-base i7 window / its different fixed foot. N8 below is an unassigned selected fixed index, not random synthesis or a UMI.</p>'
     primer_views+=''.join(panel(indexed_primer_scene(end).rows(),caption='Verified ref40 v2Ad'+end+'.x family; actual Chem-map index member unassigned')for end in ('1','2'))
+    primer_views+=panel(indexing_geometry().rows(),caption='INFERRED — fixed v2Ad1 and v2Ad2 primer sites on one filled A/B duplex class')
     primer_views+='<p>For example, Table1 names v2_Ad1.1_TAGATCGC and orders TAGATCGC in its index window. It names v2_Ad2.1_TAAGGCGA but orders TCGCCTTA, the reverse complement, in that primer. These are ordered molecular sequences, not an automatic samplesheet convention; neither example is assigned to the five Chem-map samples.</p>'
     primer_views+=''.join(panel(indexed_primer_scene(end,index).rows(),caption='Ref40 family example only; not a selected Chem-map study index')for end,index in (('1','TAGATCGC'),('2','TCGCCTTA')))
     molecules=''.join('<h3>'+name+'</h3>'+panel(adapter(name).rows(),caption='Whole source oligo; other occupied complex/end states remain unassembled.')for name in ('rev','A','B'))

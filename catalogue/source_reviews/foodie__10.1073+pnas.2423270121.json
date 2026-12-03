@@ -39,6 +39,20 @@
         "DirectlylinkedpublishedCommentIn10.1073/pnas.2425203122; originalcontent/effectunreviewed, notclassifiedirrelevant"
       ],
       "oligo_scraper": "Mandatorywholebundlerun; relevantpublishedSITableS2pointerscheckedinoriginalrenderedtable, no preprintoligosadopted."
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Capped local repair of generic human bulk library PCR and retentate. No enzyme engineering, target selection or public reads.",
+      "locations": "Published PNAS PMC11670102 bulk Library amplification Methods line 294; published SI Table S2 (PDF p6) checked only for scope of custom single-cell oligo declarations.",
+      "findings": "The defining protocol supplies cleaned DNA to preamplification, samples an aliquot for qPCR, and continues the rest of the same reaction. The native cleaned precursor and the original-plus-copy retentate now feed the two respective PCR geometry entries. Study-specific bulk arms and whole products remain unresolved; the distinct single-cell reagent set does not establish bulk sites.",
+      "deferred": [
+        "Exact bulk transfer and PCR oligos, assignment of the supplied historical S111 stock components, precise biochemical primer-binding geometry",
+        "Whole occupied chromatin, inherited/delegated details outside bulk PCR, and comment scope remain separate review targets"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported 31 hits in 3 source representations. Published Table S2 identity supports the single-cell scope only."
     }
   ],
   "linked_information": {

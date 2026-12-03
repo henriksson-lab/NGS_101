@@ -245,6 +245,20 @@
       ],
       "scope": "Independent bounded review of the migration edits; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problem duplexes; source oligo guard 0 checked, 0 failed, 5 inputs without exact states; build_docs --check all 778 up to date"
+    },
+    {
+      "round": "2026-12-03-olink-pcr-precursors",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Wik et al. 2021 PMC8633680 JATS lines 166–176, PCR Amplification/Pooling and NGS; Olink WO2021191442A1 worked PCR1/PCR2 example lines 4135–4171 and SEQ ID 1–2.",
+      "oligo_scraper": "Reran bundle scraper and checked the two adapter fragments against the patent source.",
+      "findings": "The native reporter now enters PCR1 and the pooled pre-indexed reporter duplex enters PCR2. Both role-level template states show their corresponding primer target regions. The initial extension and PCR1 consume the same actual polymerase mix. PCR2 adds the inline sample index and P7; neither is drawn in the pre-indexed PCR1 product.",
+      "scope": "Representative 2021 assay pathway. Exact PCR primer footprints remain unassigned.",
+      "deferred": [
+        "Complete amplification-primer sequences and proprietary probe/barcode/index assignments."
+      ],
+      "verification": "Three focused checks, page, pairing lint, source guard, review schema and diff whitespace."
     }
   ]
 }

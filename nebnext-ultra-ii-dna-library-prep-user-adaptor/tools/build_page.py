@@ -39,6 +39,8 @@ def render() -> str:
             "stem; the 40-nt dU-containing interval is the loop, and the terminal 3′ T "
             "remains outside the stem as the ligating overhang."),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        panel(N.indexing_contacts().rows(), cls="long",
+              caption="INFERRED — i701 pairs across the insert dA junction. i501 pairs to a copy of the opposite opened arm."),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Dual-index library and sequencing</h2>',
         info('At least three PCR cycles are required. This concrete E7600 example adds i5 TATAGCCT and i7 CGAGTAAT; the final i7 index read is its reverse complement, ATTACTCG.'),

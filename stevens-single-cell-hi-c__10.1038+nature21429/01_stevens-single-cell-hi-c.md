@@ -73,3 +73,18 @@ Removed shared ContactWorkflow/endpoint/batchseg. Local MboI5′GATC/fill/contac
 Deferred: Complete native forked/XT strand geometry and exact study indexmembers/widths/acquisition; Component-specific original/offproduct/agarose recovery and sourcevariants beyond representedroutes; Imaging/selection predecessors, vendor originals and populationHiC route not freshly reread. This source-capped pass is not a complete protocol review or an acceptance of source absence. Historical audit paragraphs above retain their original scope; this entry states the current model.
 
 Independent implementation review retained source terminal phosphorothioate bonds on the physically incorporated forward/reverse PCR-primer footprints. Original adapter backbone modifications and biotin are not copied into daughter DNA. Native Y-ligated originals retain their own source A*T bond; this is distinct from the C*T bond supplied by a PCR primer.
+
+## Adapter-ligation PCR footprints
+
+The source 94 °C denaturation supplies the representative CAA adapter-bearing
+single strand. The reverse primer has a 33-base footprint on its native R
+arm. The inferred first copy makes the F arm complementary and provides
+the 33-base forward footprint within the same 25-cycle Platinum Pfx PCR.
+The paired region excludes primer tails that do not yet have a copied
+partner. The original phosphorothioate bond and other chemical labels stay
+with their respective physical strands.
+
+This local repair applies to the custom CAA adapter route. The separate
+Nextera XT library preparations still have unresolved native primer
+assignments and landing sites.
+[Stevens et al. article and Supplementary Methods](https://doi.org/10.1038/nature21429)

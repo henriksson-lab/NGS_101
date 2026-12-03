@@ -77,6 +77,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-560",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "HO KanMX reporter PCR preparation",
+      "locations": "Published Methods, amplification and barcode analysis; original S7 Table, HO UP/DN primer rows",
+      "findings": "Represent the published UP/DN reverse primer genomic foot on each conditional reporter fragment with the opposite site regional. Separate indexed tails from genomic substrate.",
+      "deferred": [
+        "Selected barcode, exact forward register, complete native genomic flanks and actual index"
+      ],
+      "verification": "17 checks, 10 guarded source oligos, build and pairing",
+      "oligo_scraper": "20 collapsed hits across two cached files"
     }
   ],
   "linked_information": {
@@ -92,12 +106,12 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 3,
-    "scope": "Same three published originals: PMC6059479mainMethods174/178/182 andselectedResults/Fig1; S7Tables012originalXLSXsheet1rows6\u201311whole6library/readorders; actualS1Figures001TIFF U1/U2/D1/D2 orientations. No other barcode-lookup, ADE2, predecessor/vendor or newsource acquisition.",
+    "scope": "Same three published originals: PMC6059479mainMethods174/178/182 andselectedResults/Fig1; S7Tables012originalXLSXsheet1rows6–11whole6library/readorders; actualS1Figures001TIFF U1/U2/D1/D2 orientations. No other barcode-lookup, ADE2, predecessor/vendor or newsource acquisition.",
     "findings": [
       "Independentlyverified whole6orderings mappedtonames fromoriginalXLSXcells, not onlystringmembership. ActualS1diagramUP/DNopposinggenomicorientations matcheswholeforward/readprimerrelations. Genomic20ntpairedreporters identifyclone-linkedprotein/locus, notUMI/cellbarcode; separate6ntsampleindex and actualvalues/wholeallele unassembled.",
       "Sourceactual100ulINPUT and1mlIP remain distinctthroughdeproteinization/reversecrosslink/purification, eachthenallocatedtoUP/DN templates. AllfourPCRcategories useproduceddistincttemplates, wholemodified/sourceindexwindowbodies andexplicitcatalyst/nucleotideinventory; actualequimolarselectedcontributions retainuntransferredPCRstocks. Genotype/selectedbarcode/primerlandingandPCRformulationunknown ratherthan filledwithkitdefaults.",
       "Requiredbeadprovenancefixverified: sourceIgGSepharose washedthreePBSBtimes BEFOREIP. ActualPBSBstockdecomposesBSA/PBS, prewashproduceswashedbeadsandremovedwashfraction. Onlyproducedwashedbeadsenterchromatincapture; nofreshPBSB/BSAadditionatcapture, residualBSAcarryoverunassigned.",
-      "SourceFixSolutionstock1percent/onetenthculturevolumeconvention retainedwithoutassumingfinal1percent. Crosslink/quench/lysis/sonication/IgGIP/100ulSDSelution andsourceRNaseA/PK/reversecrosslinkorder consistent. ActualfourPCRselectedpool\u2192100\u2013150bp\u2192samplemasterpool/loadingremainder; customUP/DNprimersandSE>50sourcebound preserved. Computationalnormalization/filteringnotwetchemistry. No blocking defect remains in selected scope."
+      "SourceFixSolutionstock1percent/onetenthculturevolumeconvention retainedwithoutassumingfinal1percent. Crosslink/quench/lysis/sonication/IgGIP/100ulSDSelution andsourceRNaseA/PK/reversecrosslinkorder consistent. ActualfourPCRselectedpool→100–150bp→samplemasterpool/loadingremainder; customUP/DNprimersandSE>50sourcebound preserved. Computationalnormalization/filteringnotwetchemistry. No blocking defect remains in selected scope."
     ],
     "verification": "Independently reran16focusedchecksPASS afterthreeprewashprovenance/fatechecks; whole6originalorderings verified fromoriginalZIP/XML. Sourceguard10exact/0failed/0unknownexternal; chemistry33steps37unresolved0contradictory perowner. Selectedimplementationrecheck only, notabsencepass2/fullsourceaudit."
   }

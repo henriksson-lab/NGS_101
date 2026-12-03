@@ -77,3 +77,20 @@ size selection.
 - Not inspected in this capped pass: the linked protocols.io Bench-top CUT&Tag
   (pre-purification steps), the review history PDF, and the Lake 2018 / Kaya-Okur 2019
   predecessors.
+
+## MeB-derived PCR end
+
+The second Tn5 operation transfers the single MeB adapter type onto the
+cDNA while retaining the other end's S502 site. The inferred gapped
+representative precedes the published GuHCl stripping and SPRI recovery.
+Complementary copying of the transferred MeB end within PCR yields the
+paired template shown for S502 and N701. The computed footprints are 15
+bases on each side. The publication leaves the timing of MeB-end closure
+open.
+
+The cited Buenrostro et al. PCR method supplies the qPCR approach used to
+choose cycle count. Its ATAC-seq program includes a 72 °C extension and
+separate assay aliquot. The TIP-seq Methods delegate cycle selection, with
+7–12 cycles typical for the selected sciTIP route.
+[TIP-seq defining article](https://doi.org/10.1083/jcb.202103078)
+[Buenrostro et al. PCR amplification](https://www.uth.edu/cgc/documents/nihms653929.pdf#page=4)

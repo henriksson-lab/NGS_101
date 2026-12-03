@@ -29,3 +29,7 @@ Computed local duplex for the separate single-cell TableS2 component (not the bu
 🟡 Whole occupied chromatin substrates, adapter integration/end processing, copy/readout geometry, deamination distributions and all unreacted classes remain unassembled. Naked-DNA controls and computational mapping/deduplication do not physically purify the production library. Historical kit documents and predecessor methods are ordinary unread sources; no source-absence audit was accepted. Source comparison/control branches were inspected as boundaries, not inherited recipes.
 
 The directly linked published CommentIn [10.1073/pnas.2425203122](https://doi.org/10.1073/pnas.2425203122) remains an ordinary unread original. Its content, relevance and effect on interpretation have not been assessed; identity alone does not make it a correction, an irrelevant source or a separate protocol. It is a deferred source-review target, not an access-failure request.
+
+## Bulk PCR material before and after the qPCR split
+
+The bulk PCR starts from cleaned adapter-bearing DNA. The graph shows the original DNA and preamplified copies as separate classes in the retained aliquot used for the second PCR stage. The paper names Nextera primers for this branch. Their exact bulk sequences and occupied sites remain unresolved, and the custom single-cell oligos belong to a separate branch. [Published Library Amplification Methods](https://doi.org/10.1073/pnas.2423270121)

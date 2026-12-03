@@ -52,3 +52,7 @@ Deferred: Drmanac2010 circularization precursor and complete native circle/DNB p
 ## Independent implementation correction (2026-10-18)
 
 Reviewed source selected3-prime branch route, TransposonB DNA/dU versus RNAbridge, physical BranchB11nt+terminalddG geometry, actual washedbranch PCR template and original/blocked-strand fates. Corrected physical readout representation: unknown native circle and DNB stages now retain all three structured barcode identities without assigning native strand/repeat positions or multiplicity. DNB is not represented by the readout-reference duplex. The source42position barcode architecture remains a separately labelled single-string reference panel. No source-original rereading or biological gap-filling was done.
+
+## PCR primer orientation on the selected lineage
+
+The covalent BranchT terminus contains the complete complement of PCR2. After denaturation, PCR2 can bind that strand and extend toward its bead-linked end. On a complementary daughter that reaches the bead-side common region, PCR1 can bind and generate the illustrated amplicon strand. The model computes both footprints and the copied interval from the source branch strand and workbook primers. This conditional lineage places BranchB’s ddG outside the copied strand and leaves genomic break geometry, the actual initial cycle sequence, and product yield open. [Published stLFR Methods](https://doi.org/10.1101/gr.245126.118), [branch ligation original](https://doi.org/10.1093/dnares/dsy037)

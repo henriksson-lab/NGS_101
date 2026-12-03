@@ -59,3 +59,7 @@ unsequenced ends; the patent sequence listing and kit sources are still open che
 ## Boundary with Molecular Pixelation
 
 🟢 PNA is not the same library chemistry as the earlier Molecular Pixelation (MPX) method (Karlsson *et al.*, *Nature Methods* 2024, DOI [10.1038/s41592-024-02268-9](https://doi.org/10.1038/s41592-024-02268-9)). MPX is useful lineage/context, while the PNA paper and Proxiome v2 manual define this page.
+
+## Inputs to the two PCR stages
+
+UM002 Figure 2b identifies the TruSeq R1 and Nextera R2 handle families on opposite sides of the joined link. The pre-amplification input shows one released link strand with those flanking regions. The indexing PCR input shows the cleaned pre-amplified duplex, before the sample indexes and flow-cell ends are installed. The exact handle bases and complete primer molecules remain unresolved. The v3 paper confirms the two-PCR order, and the pinned Pixelator v2 definition supplies the internal link bases used here. [UM002 manual](https://www.pixelgen.com/user-manual-v2/), [bioRxiv v3](https://www.biorxiv.org/content/10.1101/2025.06.19.660329v3)

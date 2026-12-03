@@ -7,9 +7,6 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
-def unknown(label):
- s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
-
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.TRANSCRIPTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
  st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
@@ -20,13 +17,13 @@ def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(final_rt_reference(show_primers=True), reason='The regional contacts use the printed uncaged and randomhexRT sequences; whole aRNA fragment and amplicon remain open.');g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -58,8 +55,34 @@ class SourceCagedODN:
 def pcr_reverse():
  s=Scene();s.strand('RNA PCR primer2',[Segment('source P7',P7),Segment('source sequencer-index window','CGTGAT',feature=feature('pic_pcr_sample','sample_index','fixed')),Segment('source remainder','GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA')]);return s
 
-def rt(g,key,x,label,primer):
- pr=g.input(key+'_primer',label+' source RT primer',K.OLIGO,state=primer);e=g.input(key+'_enzyme',label+' SuperscriptII/dNTP/DTT/RNaseOut/buffer stock',K.CATALYST);y=g.product(key+'_product','Source RNA/cDNA hybrids plus original RNA, unextended primers, enzyme/reagents and biological companions',K.MOLECULAR);g.react(key,label,S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(pr,R.STRUCTURAL),(e,R.CATALYST)),(y,));return y
+def final_rt_reference(*, show_primers=False):
+    """Regional PCR-eligible copies from the fragmented aRNA preparation."""
+    forward = next(PCR1[i:] for i in range(len(PCR1)) if PCR1[i:] in CAGED_WRITTEN.upper())
+    handle = RANDOM_HEX[:-6]
+    reverse = next(PCR2[i:] for i in range(len(PCR2)) if handle.endswith(PCR2[i:]))
+    scene = Scene()
+    scene.strand("RT copy", [
+        Segment("randomhexRT handle", handle),
+        Segment("randomhexRT N6", "N" * 6, placeholder=True),
+        Segment("variable aRNA copy", "[aRNA copy]", placeholder=True),
+        Segment("copied uncaged primer region", revcomp(forward), inferred=True),
+    ], label="INFERRED eligible randomhexRT product")
+    if show_primers:
+        scene.anneal("RNA PCR1", [
+            Segment("PCR1 5′ tail", PCR1[:-len(forward)]),
+            Segment("PCR1 3′ contact", forward),
+        ], to="RT copy", pair=("PCR1 3′ contact", "copied uncaged primer region"),
+           unpaired=("PCR1 5′ tail",))
+        scene.strand("daughter", [Segment("complementary RT handle", revcomp(reverse), inferred=True)],
+                     label="INFERRED first-copy RT interval")
+        scene.anneal("RNA PCR2", [
+            Segment("PCR2 3′ contact", reverse),
+        ], to="daughter", pair=("PCR2 3′ contact", "complementary RT handle"),
+           label="RNA PCR2 terminal contact")
+    return scene
+
+def rt(g,key,x,label,primer,*,state=None):
+ pr=g.input(key+'_primer',label+' source RT primer',K.OLIGO,state=primer);e=g.input(key+'_enzyme',label+' SuperscriptII/dNTP/DTT/RNaseOut/buffer stock',K.CATALYST);y=g.product(key+'_product','Source RNA/cDNA hybrids plus original RNA, unextended primers, enzyme/reagents and biological companions',K.MOLECULAR,state=state);g.react(key,label,S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(pr,R.STRUCTURAL),(e,R.CATALYST)),(y,));return y
 
 def allocated(g,key,x,label):
  used,rest=split(g,key,x,(label,'Untransferred source stock; actual remainder/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Exact source aliquot is not assumed to consume entire stock.'));return used
@@ -83,13 +106,13 @@ def protocol_graph():
  x=op(g,'fragment',x,'Source5.5ul200mMTrisacetatepH8.1/500mMKOAc/150mMMgOAc stock,94C3min;2.75ul0.5MEDTAquench',S.FRAGMENTATION)
  x=cleanup(g,'rnaclean',x,'Source RNACleanXP purification of fragmented aRNAs; H2Oelution')
  x=allocated(g,'second_rt_allocation',x,'Source5ul aRNA eluate for randomhex RT')
- x=rt(g,'randomhex_rt',x,'Source randomhexRT250ng/dNTP65C5min then4C before SSII;25C10min/42C1h',oligo_scene('source randomhexRT',RANDOM_HEX))
+ x=rt(g,'randomhex_rt',x,'Source randomhexRT250ng/dNTP65C5min then4C before SSII;25C10min/42C1h',oligo_scene('source randomhexRT',RANDOM_HEX),state=final_rt_reference())
  x=allocated(g,'pcr_allocation',x,'Source9ul RT product enters final PCR')
  x=pcr(g,'library_pcr',x,'Source RNA PCR1/2 primers1.8ul each10uM/22.5ulPhusionHFmastermix/9.9ulH2O;98C30s;11x98C10s/60C30s/72C30s;72C10min',(('Source RNA PCR1',oligo_scene('RNA PCR1',PCR1)),('Source RNA PCR2',pcr_reverse())))
  x=cleanup(g,'library_size',x,'Source AMPureXP purification/size selection250–500bp; no perfect size threshold asserted')
  x=assay(g,'bioanalyzer_qc',x,'Separate source Bioanalyzer2100 high-sensitivityDNA QC aliquot')
  x=assay(g,'quant_qc',x,'Separate source Clontech library-quantification aliquot')
- return finish(g,x,'Source IlluminaHiSeq1500; main data analysis extracts R1 pattern NNNNNNCCCCCC (6nt molecular UMI then6nt RT sample barcode), R2 gene mapping. PCR2 has sourceCGTGAT sequencer-index window; exact run/index-cycle settings and molecular landing geometry unassembled. RNA PCR/IVT products not native-RNA sequences. ROI coordinates are image selections, not assumed encoded spatial grid. Duplicate/UMI filtering computational, not physical DNA removal.')
+ return finish(g,x,'Source IlluminaHiSeq1500; main data analysis extracts R1 pattern NNNNNNCCCCCC (6nt molecular UMI then6nt RT sample barcode), R2 gene mapping. PCR2 has sourceCGTGAT sequencer-index window; exact run/index-cycle settings and complete molecular landing geometry unassembled. RNA PCR/IVT products not native-RNA sequences. ROI coordinates are image selections, not assumed encoded spatial grid. Duplicate/UMI filtering computational, not physical DNA removal.')
 
 def selftest():
  from checks import Check,Source,have

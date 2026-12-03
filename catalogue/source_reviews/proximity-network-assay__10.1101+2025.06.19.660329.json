@@ -234,6 +234,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local construction suite passes (graph publishable, 0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/14 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 6 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human cell-surface sequencing library PCR inputs, independent of upstream biological targeting. No public sequencing reads sampled.",
+      "locations": "Pixelgen UM002 v1.00 Figure 2b physical PDF p10 and Steps 5.2–5.5; Karlsson bioRxiv v3 Results lines 113–125 and Proximity Network Assay Methods lines 601–615; pinned Pixelator v2 internal assay YAML, commit 20b5e4d2f16a7bc3afb7d133fc94b575d754b6b5.",
+      "findings": "UM002 Figure 2b shows a continuous link with TruSeq R1 and Nextera R2 handle families and places the sample-index/flow-cell ends on the indexing-PCR product. The graph now uses a regional released-link strand before pre-amplification and its cleaned pre-amplified duplex before indexing. The pinned v2 file supports only the internal link bases. The v3 paper supports order without inheriting historical v1 chemistry into v2.",
+      "deferred": [
+        "Exact commercial primer and terminal adapter sequences and exact binding geometry",
+        "Detailed mixed original/daughter populations and non-PCR inherited kit reactions remain outside this repair"
+      ],
+      "oligo_scraper": "Bundle scrape ran (six hits in one source representation). PCR source scope was established by inspecting the rendered manual Figure 2b and actual Methods, not by scraper output."
     }
   ]
 }

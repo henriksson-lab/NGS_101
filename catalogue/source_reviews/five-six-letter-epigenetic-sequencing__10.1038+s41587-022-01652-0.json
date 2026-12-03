@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10567558.1/PMC10567558.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published main121/123/185\u2013195/203; selected80nggDNA five/sixbranch recipes, wholehairpin/Yorderings, controls, actualphysicalworkups and readalternatives.",
+      "source_version": "Published main121/123/185–195/203; selected80nggDNA five/sixbranch recipes, wholehairpin/Yorderings, controls, actualphysicalworkups and readalternatives.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,9 +20,17 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10567558.1/41587_2022_1652_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published SI originalFigure7p8 synthetic5hmCcontrol/colorannotations viewed; captions and Tables1\u20133 identities/resultsmetrics scope. No full extra-source or absence audit.",
+      "source_version": "Published SI originalFigure7p8 synthetic5hmCcontrol/colorannotations viewed; captions and Tables1–3 identities/resultsmetrics scope. No full extra-source or absence audit.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "abclonal_rk21624_guide",
+      "role": "vendor",
+      "locator": "https://abclonal-us.oss-us-east-1.aliyuncs.com/abclonal/Datasheet/NGS/RK21624.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "ABclonal RK21624 Set A N16F09v6.0 sections 1 and 6. The published Methods name the corresponding kit. The guide supports family bodies and window size; exact historical lot and study members remain open."
     }
   ],
   "linked_information": {
@@ -42,7 +50,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Source-positive80nggDNA five/sixletterbranchesinONEentry; exactsourcehairpin/Yinventoriesandlocalgeometry, sourcephysicalfates; wholeUSER/copy/read pathsunassembled; same2originalscombinedowner/root.",
-      "locations": "Published main121/123/185\u2013195/203; selected80nggDNA five/sixbranch recipes, wholehairpin/Yorderings, controls, actualphysicalworkups and readalternatives.; Published SI originalFigure7p8 synthetic5hmCcontrol/colorannotations viewed; captions and Tables1\u20133 identities/resultsmetrics scope. No full extra-source or absence audit.",
+      "locations": "Published main121/123/185–195/203; selected80nggDNA five/sixbranch recipes, wholehairpin/Yorderings, controls, actualphysicalworkups and readalternatives.; Published SI originalFigure7p8 synthetic5hmCcontrol/colorannotations viewed; captions and Tables1–3 identities/resultsmetrics scope. No full extra-source or absence audit.",
       "findings": "One source-owned entry with graph_for_letters(5/6): sourcegroundtruthspike/endprep/hairpinUSER/PNK-Klenowcopy/Yligation/TET2-BGT/APOBEC-UvrD/6cycle80ngPCR/PhiX;6branchearlyBGTandpostlig2DNMT5 explicit. Adapter1Uinstem/local10bp3Tcandidateinferred,Y12bp3Tcomputed;readyYandUDIpairsingle-stockprovenance.",
       "deferred": [
         "Whole source-specific molecular/reaction/read paths and linked historical originals unassembled; no recursivechase."
@@ -57,12 +65,26 @@
         "before_open_counter": "/tmp/round28-dna-original-counts.tsv",
         "source_investigation_closed": true
       }
+    },
+    {
+      "round": "2026-12-03-pcr-fallback-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Final UDI PCR for five- and six-letter 80 ng gDNA routes.",
+      "locations": "Published Methods, PMC10567558 lines 193–195 and ABclonal vendor guide N16F09v6.0 sections 1 and 6 (printed pp. 1 and 3).",
+      "findings": "Vendor primer constants and eight-base ordered index windows represented as two components of the supplied pair. The printed Y top gives the complete 33-base i5 footprint on a conditional precursor. The Y bottom covers the internal 32 bases of the 34-base reverse foot. The i7 side is regional until the terminal and junction context is established.",
+      "deferred": [
+        "Selected UDI members, complete i7 site, post-USER/copy junctions and read coordinates."
+      ],
+      "oligo_scraper": "Ran the full bundle with the validated vendor PDF and checked the exact text at section 6.",
+      "verification": "25 focused checks including both vendor constant bodies, the i5 footprint and the internal i7 tract."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round28",
     "date": "2026-10-30",
-    "scope": "Publishedmain185\u2013205; actualSIFig7p8render. Same2selectedoriginals, no reporting-summary/vendor/MASDrecipeinheritance.",
-    "finding": "Source80nggDNA/spike/endprep/Adapter1\u2192USER\u2192PNK-Klenow\u2192Adapter2\u2192protection/deamination/UDI/PhiXreadoutverified; pairedstemUsnotloopopening. SixbranchaddsBGT/UDPincopyandDNMT5afterAdapter2,postDNMTtransferunassembled. SourceallC5mC/terminalPSandlocal10/12bpstem3Tgeometry retainedwithcandidatefoldinferred. 111/8/8/111versus151/8/8/151notrounded. Selectedcriticalscopeclosed;wholeUSER/copy/junctionstatesunknown."
+    "scope": "Publishedmain185–205; actualSIFig7p8render. Same2selectedoriginals, no reporting-summary/vendor/MASDrecipeinheritance.",
+    "finding": "Source80nggDNA/spike/endprep/Adapter1→USER→PNK-Klenow→Adapter2→protection/deamination/UDI/PhiXreadoutverified; pairedstemUsnotloopopening. SixbranchaddsBGT/UDPincopyandDNMT5afterAdapter2,postDNMTtransferunassembled. SourceallC5mC/terminalPSandlocal10/12bpstem3Tgeometry retainedwithcandidatefoldinferred. 111/8/8/111versus151/8/8/151notrounded. Selectedcriticalscopeclosed;wholeUSER/copy/junctionstatesunknown."
   }
 }

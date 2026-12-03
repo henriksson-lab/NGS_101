@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13401910.1/PMC13401910.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedauthorMS PMC13401910.1/NIHMS2190436 identity/Methods246\u2013254 andanalysis264;finalpublishedbody/SIequivalencenotverified."
+      "inspection_scope": "AssociatedauthorMS PMC13401910.1/NIHMS2190436 identity/Methods246–254 andanalysis264;finalpublishedbody/SIequivalencenotverified."
     },
     {
       "id": "needed_2",
@@ -57,6 +57,14 @@
         "finding": "Relevantversion/sourceblocked;noacceptedabsence."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_primer_workbook",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1934590926002274-mmc3.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher spreadsheet headed Supplemental Table 2, primer rows 24–32 checked against the paired reagent names in associated-manuscript Methods line 254. The manuscript calls its related primer table Table S1."
     }
   ],
   "bounded_checks": [
@@ -65,8 +73,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "AssociatedauthorMS PMC13401910.1/NIHMS2190436 identity/Methods246\u2013254 andanalysis264;finalpublishedbody/SIequivalencenotverified.",
-      "locations": "AssociatedauthorMS PMC13401910.1/NIHMS2190436 identity/Methods246\u2013254 andanalysis264;finalpublishedbody/SIequivalencenotverified.",
+      "scope": "AssociatedauthorMS PMC13401910.1/NIHMS2190436 identity/Methods246–254 andanalysis264;finalpublishedbody/SIequivalencenotverified.",
+      "locations": "AssociatedauthorMS PMC13401910.1/NIHMS2190436 identity/Methods246–254 andanalysis264;finalpublishedbody/SIequivalencenotverified.",
       "findings": "Associated-manuscript-qualified puck capture and physical transcriptome/spatial-lineage cDNA split; selected Tigre nested-PCR route, known whole printed bead and within-MS layout discrepancies retained.",
       "deferred": [
         "Finalpublishedbody/versionidentityneeded;availableoriginalisassociatedauthorMS.",
@@ -75,6 +83,21 @@
       ],
       "oligo_scraper": "Mandatorybundle run: SPACE9candidates/1main;Sprox0/0,Bridge0/0. Onlyselectedreadoriginalwasauthority.",
       "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+    },
+    {
+      "round": "2026-12-03-pcr-fallback-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Selected Tigre spatial DARLIN sequencing library and its final indexing PCR.",
+      "locations": "Associated author manuscript Methods lines 246–254 and Analysis 264. Published primer workbook Supplemental Table 2, rows 24–32.",
+      "findings": "Six named PCR oligo orders checked. The second PCR’s terminal arms establish both final indexing footprints. The i7 and P7 tail extends the cleaned duplex carried through the actual half-product allocation.",
+      "deferred": [
+        "Final article body and associated-manuscript attachment identity.",
+        "Capture and pre-indexing substrate assemblies, linked methods and final spatial DARLIN interior."
+      ],
+      "oligo_scraper": "Ran against the full cached bundle after publisher workbook retrieval and checked the original named rows.",
+      "verification": "21 focused checks, including six literal publisher worksheet transcriptions and exact final indexing geometry."
     }
   ],
   "linked_information": {
@@ -99,7 +122,7 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round28",
     "date": "2026-10-30",
-    "scope": "AssociatedAM PMC13401910.1/NIHMS2190436 Methods246\u2013254/analysis264, same1original. Nofinalpublished/S1readorequivalenceclaim.",
+    "scope": "AssociatedAM PMC13401910.1/NIHMS2190436 Methods246–254/analysis264, same1original. Nofinalpublished/S1readorequivalenceclaim.",
     "finding": "Literal8N/prose7UMI and8+6J/analysis8+7Jwithin-AM discrepanciesretained; actualbeadwholeorderingchecked. Capture5P/S1gatedgeometrymanualunassembledstate, notsource-unreported. Same-stockbeadprimers/TSO, clearingstocknotfinalconcentrations, physicalbead/cDNAparallel50ulPCRallocation, transcriptomebranch, halfPCR/PhiXactualDNAprovenanceverified. Sourcecustompuckcapture/librarysplitdistinctboundarybeyondtargetpanel. Selectedcriticalscopeclosed."
   }
 }

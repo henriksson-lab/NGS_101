@@ -3,10 +3,77 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+
+INDEX_PE_SHORT = 'GATCGGAAGAGCACACGTCT'
+INDEX_FOOT = TRUSEQ_READ2[:13]
+
+
+def pcr_primer_scene(name, segments):
+    inventory = Scene()
+    inventory.strand(name, segments)
+    return inventory
+
+
+def index_primer_segments():
+    return [
+        Segment('P7 arm', P7),
+        Segment('ordered index window', 'N'*6, placeholder=True,
+                feature=feature('mtag.i7', 'sample_index', 'unknown')),
+        Segment('index primer foot', INDEX_FOOT),
+    ]
+
+
+def index_pe_adapter():
+    reference = Scene()
+    long_stem = revcomp(INDEX_PE_SHORT[:12])
+    reference.strand('Index PE long', [
+        Segment('long arm', TRUSEQ_READ1[:-13]),
+        Segment('paired stem', long_stem),
+        Segment('3′ dT overhang', TRUSEQ_READ1[-1:]),
+    ])
+    reference.anneal('Index PE short', [
+        Segment('paired stem complement', INDEX_PE_SHORT[:12]),
+        Segment('short arm', INDEX_PE_SHORT[12:]),
+    ], to='Index PE long', pair=('paired stem complement', 'paired stem'),
+        unpaired=('short arm',), mod5='phosphate')
+    return reference
+
+
+
+def multiplex_pcr_geometry():
+    """Model the two primer-site states within one PE-400-1001 tube."""
+    insert = Segment('mTAG genomic interval with possible covalent remnant',
+                     '[insert unassembled]', placeholder=True)
+    inpe1_foot = Segment('Index PE long adapter', TRUSEQ_READ1, 'r1', inferred=True)
+    inpe2_site = Segment('A-tail junction and Index PE short adapter',
+                         'A'+INDEX_PE_SHORT, 'r2', inferred=True)
+    before_copying = Construct([inpe1_foot, insert, inpe2_site],
+                               'INFERRED two-ended ligated fraction')
+    inpe1 = PCRPrimer('InPE 1.0', TRUSEQ_P5_FULL, len(TRUSEQ_READ1))
+    inpe2 = PCRPrimer('InPE 2.0', TRUSEQ_READ2, len(inpe2_site.top))
+    initial = PCRGeometry.exact(
+        before_copying, inpe1, inpe2,
+        statement='INFERRED selected double-ligated class after adapter copying. '
+                  'The fixed InPE sites derive from the two adapter orders and the dA junction.',
+    )
+    copied = Construct([
+        Segment('InPE 1.0-derived arm', inpe1.sequence, 'r1', inferred=True),
+        insert,
+        *complement_segments([Segment('InPE 2.0-derived arm', inpe2.sequence, 'r2', inferred=True)]),
+    ], 'INFERRED InPE-derived duplex within the same PCR')
+    indexed = PCRGeometry.exact(
+        copied, inpe1, PCRPrimer('PCR Primer Index family', ''.join(seg.top for seg in index_primer_segments()), len(INDEX_FOOT)),
+        statement='INFERRED second binding state within the same one-tube PCR. '
+                  'The index primer lands on the arm introduced by InPE 2.0.',
+    )
+    return initial, indexed
+
+
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -26,7 +93,7 @@ def cleanup(g,key,x,label):
 def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
-SOURCE='Published Nature ncomms3190.html fullmainMethods883–904, publishedSI MOESM598 S19lines333–366; DOI10.1038/ncomms3190. SelectedNGShighthroughputclick route, notmicroarraylibrary.'
+SOURCE='Published Nature ncomms3190.html fullmainMethods883–904, publishedSI MOESM598 S19lines333–366; DOI10.1038/ncomms3190. Illumina 2009 catalog pp. 71–72 and Cummings et al. 2010 Adapter and Primer Sequences document PE-400-1001 components for the selected NGS route.'
 @dataclass(frozen=True)
 class SelectedCpG:
     dna:str
@@ -70,14 +137,33 @@ def protocol_graph():
     g.react('collect','SourcephysicalmagneticseparationafterDTT',S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(released,waste));g.discard(waste,'Sourceactualbeadremoval; noquantitativereleaseassumption.');x=released
     x=op(g,'ngs_transfer',x,'SourcepurifiedmTAG-enrichedDNA submittedtoBGI',reagent='ExactsourceNGStransfer/workupandhistoricalkitboundary; nopropanolormicroarrayPCRdefault')
     x=op(g,'atail',x,'SourceNGS3primeadenylation perIlluminaMultiplexingkit',S.TAILING,reagent='historicalkitadenylationenzymesunreviewed',catalyst=True)
-    adapter=g.input('adapter','HistoricalIlluminaMultiplexingadapter; exactbody/endgeometryunreviewed',K.ADAPTER);ligase=g.input('ligase','SourceNGSadapterligationenzymesunreviewed',K.CATALYST);y=g.product('ligated','SourceadapterligatedDNA plusunligatedDNA/adapter/reagents; tagremnantsnoterased',K.MOLECULAR)
+    adapter=g.input('adapter','Historical PE-400-1001 Index PE adapter',K.ADAPTER,state=index_pe_adapter());ligase=g.input('ligase','SourceNGSadapterligationenzymesunreviewed',K.CATALYST);y=g.product('ligated','SourceadapterligatedDNA plusunligatedDNA/adapter/reagents; tagremnantsnoterased',K.MOLECULAR)
     g.react('ligate','SourceNGSadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=uncertain_ligation())
     beta=g.input('beta_me_reductant','Actual sourceNGS2mercaptoethanol10mM contribution; not microarray32or100mM',K.MOLECULAR)
     x=op(g,'beta_me',y,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducinglibrarymixture; originalmodifiedDNA/adapters/reagentsretained',extra_inputs=((beta,R.STRUCTURAL),))
-    f=g.input('forward','Sourceuniqueindexprimerfamilyforward; bodyunreviewed',K.OLIGO);r=g.input('reverse','Sourceuniqueindexprimerfamilyreverse; bodyunreviewed',K.OLIGO);poly=g.input('polymerase','HistoricalNGSkitpolymeraseunreviewed',K.CATALYST);y=g.product('amp','Source14cycleNGSPCRcopies plus originalmodifiedDNA/primers/reagents; newDNAdoesnotuniversallyinheritcovalentmarks',K.MOLECULAR)
-    g.react('pcr','Source14cycleNGSPCR; notmicroarraytwo-roundamplification',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Exacthistoricalkitindex/primer/fullstrandgeometryunassembled'),reason='Do notsubstituteavailablemicroarrayA25/Ad1/Ad2oligosforNGSkit.'))
+    initial, indexed = multiplex_pcr_geometry()
+    f=g.input('forward','PE-400-1001 universal PCR Primer InPE 1.0',K.OLIGO,
+              state=pcr_primer_scene('InPE 1.0',[Segment('InPE 1.0',TRUSEQ_P5_FULL)]))
+    r=g.input('reverse','PE-400-1001 universal PCR Primer InPE 2.0',K.OLIGO,
+              state=pcr_primer_scene('InPE 2.0',[Segment('InPE 2.0',TRUSEQ_READ2)]))
+    index=g.input('index_primer','PE-400-1001 selected index primer family',K.OLIGO,
+                  state=pcr_primer_scene('PCR Primer Index',index_primer_segments()))
+    poly=g.input('polymerase','Historical NGS kit polymerase unreviewed',K.CATALYST)
+    indexed_ends = Construct([
+        *indexed.template.segments,
+        *complement_segments(index_primer_segments()[:-1]),
+    ], 'INFERRED indexed copy class with selected index and genomic interval unassembled')
+    y=g.product('amp','Source 14-cycle NGS PCR copies with parental DNA and residual reagents',
+                K.MOLECULAR,state=indexed_ends)
+    g.react('pcr','Source one-tube NGS indexing PCR, 14 cycles',S.PCR,
+            ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(index,R.STRUCTURAL),(poly,R.CATALYST)),
+            (y,),geometry=initial)
+    g.add_source_item(SourceItem(
+        'indexing_kit','Illumina 2009 product guide pp. 71–72 and Cummings et al. 2010 published sequences.',
+        indexed.statement+' Selected study index and complete experimental product distribution remain unassigned.',
+    ))
     g.sequence(y,SequencingPlan(limitation='Publishedmain904actualIlluminaHiSeqpairedend90bp. NativeCpGtagging/captureisnotdirectbaseconversionorabsoluteCpGmethylationyield; mappedread-density/PCRdedupcomputational. Exactprimer/index/readgeometryunassembled.'))
-    g.add_source_item(SourceItem('pending','HistoricalIlluminaMultiplexingSamplePreparationOligonucleotidekit','ActualsourceNGSkit/versionnotreviewed; noadapter/UMI/defaultpolymeraseinvented. Inputcontrolandmicroarray/aminebranchesoutofselectedgraph.'))
+    g.add_source_item(SourceItem('pending','HistoricalIlluminaMultiplexingSamplePreparationOligonucleotidekit','PE-400-1001 family identified. Study index, exact historical lot and full genomic product distribution remain open. Input-control and microarray/amine branches are outside the selected graph.'))
     return g
 
 def selftest():
@@ -96,6 +182,19 @@ def selftest():
         t=src.path.read_text().split('mTAG-seq\n')[-1];c('publishedNGSparagraphspecifies14PCRcyclesandPE90','only 14 cycles' in t and '90' in t and 'Paired-end' in t,True)
     c('Source click reagent derives from actual5ul addition',g.steps['click_components'].inputs[0].material,'click_addition')
     c('NGS PCR predecessor consumes actual10mM reducing contributor',g.steps['beta_me'].inputs[2].material,'beta_me_reductant')
-    c('Historical NGS kit remains uncovered','pending' in g.source_coverage,False)
+    initial,indexed=multiplex_pcr_geometry()
+    c('Index is a third primer of the same PCR',[port.material for port in g.steps['pcr'].inputs
+      if port.role==R.STRUCTURAL],['forward','reverse','index_primer'])
+    c('Initial reverse footprint pairs across the A-tail junction',
+      revcomp('A'+INDEX_PE_SHORT),TRUSEQ_READ2[-initial.reverse.anneal_nt:])
+    c('Index primer lands on the copied universal reverse arm',
+      indexed.reverse_hit.end-indexed.reverse_hit.start,len(INDEX_FOOT))
+    transcriptions=src.path.with_name('PMC3012606.xml.txt')
+    if have(c,Source(transcriptions,'https://pmc.ncbi.nlm.nih.gov/articles/PMC3012606/')):
+        evidence=transcriptions.read_text().split('Multiplexing Adapters (Illumina, California, USA)')[1]
+        c('Published multiplex adapter orders','P-'+INDEX_PE_SHORT in evidence and TRUSEQ_READ1 in evidence,True)
+        c('Published multiplex universal primers',TRUSEQ_P5_FULL in evidence and TRUSEQ_READ2 in evidence,True)
+        c('Published indexed family example matches the constant arms',
+          P7+'TGGTCA'+INDEX_FOOT in evidence,True)
     c('unreviewedhistoricalgeometrypreventspromotion',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

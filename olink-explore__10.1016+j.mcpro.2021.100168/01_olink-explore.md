@@ -117,3 +117,19 @@ abundance after control normalization.
   now 🟢 only for the described mix addition, with probe carry-over 🟡; the 58 + 66
   + 24 = 148 arithmetic was confirmed as a consistency check, and the page caption no
   longer calls the derived 66-nt inline length published.
+
+
+## The two PCR precursors
+
+The [2021 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8633680/) describe
+extension and preamplification in the same PCR1 mixture. The extended reporter
+has the two assay barcodes, the copied probe-arm junction and a common
+reverse-side target. The diagram then keeps the pooled PCR1 duplex free of
+the PCR2 sample index and P7 tail. PCR2 reuses the common forward primer and
+introduces the sample index and P7 through its reverse primer.
+
+The [Olink patent worked example](https://patents.google.com/patent/WO2021191442A1/en)
+verifies the P5 fragment of the common forward primer and the P7 fragment of
+the indexed primer. It does not by itself establish the full oligomers or their
+exact annealing footprints. The diagrams mark the supported target regions and
+leave exact geometry open.

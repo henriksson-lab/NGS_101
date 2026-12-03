@@ -257,6 +257,20 @@
       ],
       "verification": "Applicable protocol suite, page build, source guard and scoped chemistry passed (zero contradictions); review schema passed. Shared 1275 and source fetcher 226 checks pass. Whole-site verification is recorded in HANDOVER-REVIEW.md.",
       "documents": 0
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-560",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published original Table 1 and steps 20–31, Supplementary Table 2 P5/P7 family arm rows",
+      "oligo_scraper": "Bundle searched; verified CL9/CL73 as well as common P5 and P7 indexing primer arms.",
+      "findings": "Preserved the released CL9/CL73 strand and showed successive primer contacts instead of the final-library surrogate.",
+      "deferred": [
+        "Exact study-specific index assignments and complete founding products"
+      ],
+      "scope": "Regional common-family contacts only",
+      "verification": "104 checks, 3 exact source oligos, build and pairing passed"
     }
   ]
 }

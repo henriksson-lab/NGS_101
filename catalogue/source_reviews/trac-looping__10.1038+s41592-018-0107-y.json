@@ -104,6 +104,20 @@
       ],
       "scope": "Capped defining-source pass only; local sequence correction does not establish complete insertion/circularization chemistry or source absence.",
       "verification": "local suite2/2/page/pairing pass; chemistry1 established/3 conditional/13 unresolved/0 contradictory with release_dna/elute_capture MAGIC warnings; source guard4 exact linker/PCR oligos checked,0 unrepresented; Markdown built/checked; review schema pass"
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human chromatin library PCR entry. No public sequencing reads sampled.",
+      "locations": "Defining Nature Methods paper Methods lines 155–159 (author-manuscript JATS); published MOESM1 Supplementary Table 2 Bio67F/67bpR and N501/N701; named GE TempliPhi 100 (25-6400-10) historical product booklet, overview and Fig. 1 pp8–10.",
+      "findings": "The defining method supplies direct RCA product to N501/N701 PCR. The kit booklet confirms multiply primed displacement and double-stranded concatemers. The two exact source PCR annealing arms partition the published 67-base linker and face inward across one copied circle closure in adjacent repeats. The actual PCR input now shares the representative RCA duplex state rather than a finished library geometry. The kit random hexamer class is an explicit structural input to RCA.",
+      "deferred": [
+        "Exact study circle junctions, individual genomic insert length, heterogeneous RCA topology and competing amplicons",
+        "Parallel MluCI branch outside selected trace"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported 29 collapsed hits in the relevant original. Exact published linker and PCR primer strings verified in Supplementary Table 2."
     }
   ]
 }

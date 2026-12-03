@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import revcomp,Scene,Segment,feature
 from illumina import P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -18,8 +18,26 @@ def inventory(name):
     parts=[Segment(name,seq(name))]if name!='barcode'else[Segment('source_P7_prefix',P7[:-2]),Segment('sample_index','N'*7,placeholder=True,feature=feature('rasl_sample','sample_index','unknown'),note='Source7ntfixedsamplecode;actualmemberunassigned,noUMI'),Segment('source_index_arm',INDEX_ARM)]
     sc.strand(name,parts,label='SourcebiotinylatedoligodT25;biotinpositionunassigned'if name=='oligodt'else'Sourcehistoricalprimer');return sc
 
-def unknown():
-    sc=Scene();sc.strand('unknown',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
+def ligated_probe_reference(*, show_primers=False):
+    """Regional ligation product inferred from the source probe design."""
+    s = Scene()
+    s.strand('ligated probes', [
+        Segment('P5-derived end', seq('p5'), inferred=True),
+        Segment('first target arm', 'N' * 20, placeholder=True),
+        Segment('second target arm', 'N' * 20, placeholder=True),
+        Segment('index primer template', revcomp(INDEX_ARM), inferred=True),
+    ], label='INFERRED ligated probe pair')
+    s.junction('ligated probes', 'first target arm', 'second target arm', 'Probe junction')
+    if show_primers:
+        s.anneal('indexed primer', inventory('barcode').strands['barcode'].segs,
+                 to='ligated probes', pair=('source_index_arm', 'index primer template'),
+                 unpaired=('source_P7_prefix', 'sample_index'))
+        s.strand('first-copy P5 interval', [
+            Segment('P5 complementary interval', revcomp(seq('p5')), inferred=True),
+        ], label='INFERRED first-copy P5 interval')
+        s.anneal('P5 primer', [Segment('P5 footprint', seq('p5'))],
+                 to='first-copy P5 interval', pair=('P5 footprint', 'P5 complementary interval'))
+    return s
 
 def probe_end_inventory():
     sc=Scene();sc.strand('donor',[Segment('source_3side_target','N'*20,placeholder=True,note='Source20nttargetarm;actualbasesunassigned'),Segment('source_index_arm','[index primer arm unassembled]',placeholder=True)],mod5='P')
@@ -32,7 +50,7 @@ def protocol_graph():
     def term(m,why,disp=Disposition.STORED):g.mark_terminal(Terminal(m.id,disp,why))
     def wash(key,label):
         nonlocal x
-        b=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyretainedbead-associatedpreparation;recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Actualaspiratedwash/supernatantmaterial',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Actualaspirationnotperfectmolecularselectivity');x=y
+        b=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyretainedbead-associatedpreparation;recovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actualaspiratedwash/supernatantmaterial',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Actualaspirationnotperfectmolecularselectivity');x=y
     cocktail=g.input('binding_cocktail','Source20ul2xbindingcocktailwithprobes5nMeach/biotin(dT)25 100nM/5ulwashedSTVbeads/TrisNaClEDTASDS;literalstocknotassumedfinalconcentrations',K.MOLECULAR)
     probes=g.product('binding_probes','DNAprobe-poolcomponentofonebindingcocktail;two20nttargetarmsperspecificpair,wholeorderingsunassigned;3sideprobe5Pperplanning45',K.OLIGO,chemical_state={'ligation_donor':'5primephosphateonsource3sidetargetprobe;noorientationinferredfromambiguousupstreamterminology'})
     dt=g.product('binding_dt','BiotinylatedoligodT25componentofsamebindingcocktail;biotinattachmentpositionunassigned',K.OLIGO,state=inventory('oligodt'),chemical_state={'biotin_position':'unassigned'})
@@ -42,14 +60,14 @@ def protocol_graph():
     wash('capture_washes','Sourcemagneticstandaspirationsleaveapproximately10ul;5x50ulwashingbufferthen1x50ulligationbuffer')
     template=g.product('retained_rna','Same-tubeRNA/oligodT/beadtemplatecomponent;notphysicalseparation',K.MOLECULAR);ret=g.product('retained_probes','Same-tubeco-retainedDNAprobecomponent;notnewfreeprobeaddition',K.OLIGO)
     g.react('retained_components','Representretainedligationtemplatesandprobes',S.GENERIC,((x,R.TEMPLATE),),(template,ret),changes_molecule=False)
-    lig=g.input('ligase','Sourceadd20ul1xligationbuffercontaining5WeissUT4DNAligase;residualwashvolumeunassigned',K.CATALYST);y=g.product('ligated','SourceRNA-templatedligatedDNAprobeproductsplusRNA/beads/unligated/randomligationcompanions',K.MOLECULAR)
+    lig=g.input('ligase','Sourceadd20ul1xligationbuffercontaining5WeissUT4DNAligase;residualwashvolumeunassigned',K.CATALYST);y=g.product('ligated','SourceRNA-templatedligatedDNAprobeproductsplusRNA/beads/unligated/randomligationcompanions',K.MOLECULAR,state=ligated_probe_reference())
     g.react('ligate','SourceT4DNAligation37C60min',S.LIGATION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(probe_end_inventory(),),'Sourceadjacent20ntDNAprobesonRNAanddonor5Pknown;actualtarget/wholeprobeorderingsandfullRNA-splintedendstateunassembled.Notasourceabsenceclaim.'));x=y
     wash('ligation_washes','Source3washingbufferwashes')
-    water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR);g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
-    selected=g.product('five_ul','Source5ulsupernatanttransferredaftermagneticstand',K.MOLECULAR);backup=g.product('backup_plate','Originalplatewithremainingmaterialincludingbeads;approximately25uluntransferredliquidif30ulretained',K.MOLECULAR);g.react('aliquot','Source5ulreleased-probeallocation',S.SPLIT,((hot,R.TEMPLATE),),(selected,backup));term(backup,'Sourceoriginalplatestoredminus20Casbackup');x=selected
+    water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR,state=x.state);g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
+    selected=g.product('five_ul','Source5ulsupernatanttransferredaftermagneticstand',K.MOLECULAR,state=hot.state);backup=g.product('backup_plate','Originalplatewithremainingmaterialincludingbeads;approximately25uluntransferredliquidif30ulretained',K.MOLECULAR);g.react('aliquot','Source5ulreleased-probeallocation',S.SPLIT,((hot,R.TEMPLATE),),(selected,backup));term(backup,'Sourceoriginalplatestoredminus20Casbackup');x=selected
     pcrmix=g.input('pcr_mix','Source10ulPCRcocktailAmpliTaqGold.45U/buffer/MgCl2/dNTP/P5.6uM/barcodedprimer.6uM;actualstock/finalconcentrationsnotreinterpreted',K.MOLECULAR)
     p5=g.product('pcr_p5','P5componentofsamePCRcocktail',K.OLIGO,state=inventory('p5'));idx=g.product('pcr_barcode','BarcodeprimercomponentofsamePCRcocktail',K.OLIGO,state=inventory('barcode'));e=g.product('pcr_enzyme','AmpliTaqGoldcomponentofsamePCRcocktail',K.CATALYST);b=g.product('pcr_buffer','Buffer/dNTPcomponentofsamePCRcocktail',K.CONDITION);g.react('pcr_components','Representoneactual10ulPCRcocktailaddition',S.GENERIC,((pcrmix,R.TEMPLATE),),(p5,idx,e,b),changes_molecule=False)
-    y=g.product('pcr_product','SourceindexedDNAampliconsplusprimer/backgroundclasses;completeproductgeometryunassembled',K.MOLECULAR);g.react('pcr','Source94C10minthen20to25cycles94C30s58C30s72C30s',S.PCR,((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(unknown(),reason='SourcePCRprimerorderingsknownbuttarget-specificDNAprobes/fulllandingandsealedproductunassembled.'));x=y
+    y=g.product('pcr_product','SourceindexedDNAampliconsplusprimer/backgroundclasses;completeproductgeometryunassembled',K.MOLECULAR);g.react('pcr','Source94C10minthen20to25cycles94C30s58C30s72C30s',S.PCR,((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(ligated_probe_reference(show_primers=True), reason='The compatible common ends are shown on the ligated probe and its complementary copy. Individual target-probe orders remain open.'));x=y
     gel=g.product('gel_sample','Sourceanalyticalgelallocationforselectedcheckedwell;volumeunassigned',K.QC);production=g.product('production','SourcePCRproductionmaterialafteranalyticalallocation',K.MOLECULAR);g.react('gel','Sourcegelcheckforselectedsubsetofwells,notallwells',S.SPLIT,((x,R.TEMPLATE),),(production,gel));term(gel,'Analyticalmaterialnotreturned',Disposition.QC);x=production
     other=g.input('other_wells','ActualotherPCRwellproductsfromsource1to4plates;samplecomposition/amountunassembled',K.MOLECULAR);pooled=g.product('pooled','ActualsourcepooledPCRproducts;selectedwellplusotherwells',K.MOLECULAR);g.react('pool','SourcePCRsamplepool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled;wash('column','SourceNucleoSpinExtractIIpurificationawayfromfreeprimers')
     q=g.product('qubit','SourceQubitanalyticalallocation;volumeunassigned',K.QC);prod=g.product('postqc','SourceproductionpoolafterQubit',K.MOLECULAR);g.react('qubit_split','SourceQubitallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));term(q,'Actualanalyticalallocation',Disposition.QC)

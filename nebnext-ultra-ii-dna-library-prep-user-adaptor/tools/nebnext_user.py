@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import reported_adapter_end
@@ -92,6 +92,29 @@ def i7_primer() -> Construct:
         seg("Read 2 arm", il.TRUSEQ_READ2, "r2")], name="NEBNext i701; terminal *T")
 
 
+def indexing_contacts() -> Scene:
+    """Check contacts on a USER-opened strand and its inferred copy."""
+    target = END_PREP.three_prime_overhang + OPENED.left_arm
+    p7, index, arm = i7_primer().segments
+    contact = arm.top[-len(target):]
+    scene = Scene()
+    scene.strand("USER-opened strand", [
+        seg("insert", "X" * 42, placeholder=True),
+        seg("insert dA + USER-opened Read 2 arm", target, "r2"),
+    ])
+    scene.anneal("i701", [
+        p7, index, seg("unpaired Read 2 extension", arm.top[:-len(target)], "r2"),
+        seg("terminal junction contact", contact, "r2"),
+    ], to="USER-opened strand", pair=("terminal junction contact", "insert dA + USER-opened Read 2 arm"), unpaired=("P7", "i701", "unpaired Read 2 extension"))
+    p5, index, arm = i5_primer().segments
+    scene.strand("Copied arm", [
+        seg("copied Read 1 arm", revcomp(OPENED.right_arm), "r1", inferred=True),
+    ], label="INFERRED copy of opposite opened arm")
+    scene.anneal("i501", [p5, index, arm], to="Copied arm",
+                 pair=("Read 1 arm", "copied Read 1 arm"), unpaired=("P5", "i501"))
+    return scene
+
+
 def final_library() -> Construct:
     lib = Construct([
         seg("P5", il.P5, "p5"),
@@ -170,7 +193,7 @@ def protocol_graph():
                 ((opened,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
-                    final,reason="The opened hairpin is represented topologically rather than as a complete PCR duplex."))
+                    indexing_contacts(), reason="The representative i701 contact crosses the dA junction. The i501 interval is complementary to the copy of the opposite opened arm. The complete founding-cycle duplex is unresolved."))
     library=_cleanup(graph,reviewed,"pcr_cleanup","Clean up the PCR reaction (0.9X beads, elute 0.1X TE)",
                      amplified,"0.9X SPRIselect or NEBNext Sample Purification Beads",
                      "PCR supernatant (primers and small products)",final.name,

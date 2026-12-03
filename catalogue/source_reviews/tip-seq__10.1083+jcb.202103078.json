@@ -180,6 +180,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 5/5 pass; page builds; pairing 0 problems; chemistry 3 established/3 conditional/8 unresolved/0 contradictory; source guard 4 exact checked, 0 failed, 4 inputs without exact states; Markdown built; audit --check pass"
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local positive sciTIP second-tagmentation and PCR precursor repair. Does not change the separate first tagmentation or the unresolved sequencing recipe discrepancy.",
+      "locations": "Published PMC8600797 JATS Methods177 and187; published Table S1 rows 8, 20 and 38; Buenrostro et al. 2015 PMC4374986 original accepted-manuscript PDF hosted by UTHealth, PCR Amplification p. 4.",
+      "oligo_scraper": "Published bundle rescanned, then used published S1 for representative full S502/N701 and ME-B orderings.",
+      "findings": "Distinguished gapped MeB transfer from inferred end-copying within indexed PCR after source explicit GuHCl/SPRI. Retained exact 15-base S502 and 15-base N701 footprints on the newly paired input. Actual qPCR precedent read for cycle choice; ATAC thermal program not imported into TIP-seq and no discrete closure timing assumed.",
+      "deferred": [
+        "Precise duration/order of MeB extension and physical fraction identity of off-products",
+        "Other preparative-method originals outside this narrow PCR pass"
+      ],
+      "verification": "5 tests, page build, pairing, direct gap/template/primer checks, chemistry, source oligo guard, Markdown, schema and diff."
     }
   ]
 }

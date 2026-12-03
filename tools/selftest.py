@@ -815,6 +815,39 @@ end_graph.react("index_pcr", "Index PCR", StepKind.PCR,
                  (end_r, InputRole.STRUCTURAL), (end_pol, InputRole.CATALYST)),
                 (end_library,), geometry=PCRGeometry.exact(
                     end_pcr_template, *end_primers, statement="synthetic test"))
+from chemdraw import workflow_from_protocol_graph
+
+pcr_workflow = workflow_from_protocol_graph(end_graph, end_library.id)
+check("graph workflow inserts PCR binding before the amplicon",
+      [reaction.action for reaction in pcr_workflow.reactions],
+      ["Attach ends", "Anneal PCR primers", "Index PCR"])
+check("graph workflow uses declared PCR geometry rows",
+      pcr_workflow.reactions[-2].after.rows,
+      tuple(end_graph.steps["index_pcr"].geometry.rows()))
+ambiguous_reverse = replace(end_primers[1], sequence="V" + end_primers[1].sequence)
+ambiguous_geometry = PCRGeometry.exact(
+    end_pcr_template, end_primers[0], ambiguous_reverse,
+    statement="synthetic degenerate 5′ tail")
+check("graph PCR geometry preserves IUPAC primer letters on the drawn bottom strand",
+      any(chunk[0].endswith("V") for row in ambiguous_geometry.rows()
+          for chunk in row.chunks), True)
+regional_geometry = PCRGeometry.regional(
+    end_pcr_template, end_primers[0], reverse_pool="synthetic pool",
+    reverse_region="s7", statement="synthetic region with a forward overhang")
+check("regional PCR span keeps its width with a forward overhang",
+      regional_geometry.rows()[-1].visual.end - regional_geometry.rows()[-1].visual.start,
+      len(nx.S7_RC))
+pcr_step = end_graph.steps["index_pcr"]
+end_graph.steps["index_pcr"] = replace(
+    pcr_step, geometry=PCRGeometry.unavailable(
+        end_pcr_template, reason="synthetic unassigned primer site"))
+pcr_workflow = workflow_from_protocol_graph(end_graph, end_library.id)
+check("graph workflow discloses unavailable PCR geometry on the reaction",
+      "synthetic unassigned primer site" in pcr_workflow.reactions[-1].note, True)
+check("unavailable PCR geometry adds no annealed state",
+      [reaction.action for reaction in pcr_workflow.reactions],
+      ["Attach ends", "Index PCR"])
+end_graph.steps["index_pcr"] = pcr_step
 check("all three Tn5 end classes follow from two loaded ends and primer sites",
       [c.status for c in check_chemistry(end_graph) if c.target == "attach"],
       [Status.ESTABLISHED])

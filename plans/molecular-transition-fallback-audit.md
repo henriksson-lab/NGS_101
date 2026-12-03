@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 560 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 540, and the original first 40 entries all
+Status: 580 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 560, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -415,6 +415,8 @@ The 500 checkpoint was pushed as `11359b3a`. [GitHub Pages CI](https://github.co
 The 520 checkpoint was pushed as `6ee344ec`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47199494776) passed while the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-520.tsv) was underway. Check the existing audit ledgers for prior passes before dispatch and preserve substantive repeat repairs in the follow-up ledger.
 
 The 540 checkpoint was pushed as `634082bb`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47201807263) passed while work continued in the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-540.tsv). For transcription-assisted preparations, trace a printed handle through transcription and first-strand copying before claiming a PCR contact. Keep independent amplification regions separate until evidence supports their connection.
+
+The 560 checkpoint was pushed as `4f2a979f`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47204104804) passed while work continued on the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-560.tsv). In PCRs that start from one released strand, check which common primer site exists on that strand and which appears only after copying.
 
 ## Rolling catalogue audit
 
@@ -864,3 +866,5 @@ Use the numbered batches below as the intake order. Assign each worker non-overl
 | 38 | [MIRACL-seq](../miracl-seq__10.1016+j.cell.2020.08.003/tools/chem.py#L136) | MAGIC, replaced for guide-supported stages | Same-catalog historical guide supports the staged path and a representative A:T join. Study revision and both PCR geometries remain open. |
 | 39 | [POINT](../point__10.1016+j.molcel.2021.02.034/tools/point.py#L128) | MAGIC, historical source blocker | Visible input and output bracket an unresolved historical kit edition and adapter set. |
 | 40 | [DNBSEQ library circularization](../dnbseq-library-circularization/tools/dnbseq.py#L94) | Circularization topology available | The regional ssDNA circle preserves adapter order; selected strand and splint register remain open. |
+
+The post-560 review exposed a graph renderer gap. Graph-backed workflows now draw declared exact and regional PCR geometry between the original substrate and the product. Unavailable geometry contributes its limitation to the reaction caption. The USER-adaptor page also draws its source-backed successive contacts explicitly, because those contacts use different copies and the full founding-cycle duplex remains unresolved.

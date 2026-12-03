@@ -42,3 +42,12 @@ All C are5mC; the top terminal phosphorothioate is retained, and source5′phosp
 🟢 Dilute1.2–1.8nM; add8%PhiX to converted libraries. NovaSeqS4 run alternatives are111/8/8/111 or151/8/8/151; the selected run remains unassigned. Source R1 is P7-primed original, R2 P5-primed copy. Full molecular primer/cycle geometry remains unassembled. Computational N masking or filtering does not physically remove DNA.
 
 Remaining work is source-qualified assembly of USER/copy/junctions, historical Abclonal primer orderings and six-letter DNMT5 transfer bookkeeping. SI Tables1–3 are results/fragment statistics in the inspected scope, not substitute primer recipes. Unreviewed historical kits and linked predecessor methods are deferred reading, not evidence that information is absent. MASD's source-documented adaptation can be curated as a scoped ancestry edge separately; matching adapter handles never authorizes shared constructor inheritance.
+
+
+### Index PCR on the converted Y-armed library
+
+🟢 The published five- and six-letter routes use ABclonal RK21624 Set A. Section 6 of the vendor guide N16F09v6.0 gives both primer families with eight-base index windows. The study-selected members remain unassigned.
+
+🟡 On the modeled Y-armed precursor, the 33-base i5 foot matches the entire printed Y top strand. The reverse complement of the printed Y bottom matches bases 2–33 of the 34-base i7 foot. This supports an i7-side region assignment. The completed junction and full i7 landing remain open, including the terminal base at the extension end. The deaminated original, linked copy and residual species remain explicit unresolved classes.
+
+[Published article](https://doi.org/10.1038/s41587-022-01652-0) · [ABclonal guide N16F09v6.0, section 6](https://abclonal-us.oss-us-east-1.aliyuncs.com/abclonal/Datasheet/NGS/RK21624.pdf)

@@ -69,6 +69,20 @@
       "deferred": [
         "ActualfullfinalmainMethods(subscriptionpreview) leavesAMapplicabilityunverified; linkedhistoricalcomponents/wholegeometrydeferred."
       ]
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Generic sequencing-library PCR representation for human genomic DNA only. No deaminase or target design work, no public sequencing reads sampled.",
+      "locations": "Published Nature landing page for source identity and attached originals; actual published MOESM1 Supplementary Note Cell Input Considerations printed pp14\u201315.",
+      "findings": "The published benchmark supplies a physical aliquot of extracted genomic DNA directly to a two-primer PCR. The selected aliquot now carries a regional duplex view and the PCR geometry directly uses that state. Exact experimental pairings, original sequence profiles and complete offspring remain unresolved.",
+      "deferred": [
+        "Exact native primer pairing on experimental genomic strands and complete PCR products",
+        "Full defining Methods and historical sequencing service preparation remain open"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported 28 hits from two source representations; inspected the published cell-input PCR orderings and narrower source scope."
     }
   ],
   "independent_implementation_recheck": {

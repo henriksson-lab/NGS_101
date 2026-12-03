@@ -1,5 +1,6 @@
 """Meers2022 single-cell MulTI-Tag: local source-owned ordered graph."""
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from dataclasses import replace
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from protocol_model import role
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan
 from pcr import PCRGeometry
@@ -8,7 +9,7 @@ TITLE='MulTI-Tag — source single-cell sequential target barcoding'
 NOTES='01_multi_tag.html'
 SOURCE='<a href="https://doi.org/10.1038/s41587-022-01522-9">Meers et al., Nature Biotechnology2022</a>, published Methods107–121 and published SupplementaryTable1 (manifest-proven byte-identical cached workbook).'
 SUMMARY='Sequential H3K4me2/H3K36me3/H3K27me3 conjugate transposomes mark target identity. Secondary-antibody i7 transposomes mark96wells, followed by pooled nuclei processing and ICELL8 indexed PCR.'
-CAVEAT='Source examples are selected family members, not universal sequences. The selected single-cell target order keeps H3K27me3 last. Exact native insertion gaps/strands, ICELL8 first-cycle extension and PCR programme remain unassigned: Methods cites predecessor62, which was not inspected in this capped pass. Bulk58°C/72°C gap-fill conditions are not assigned to microwells. Chemical DNase cleavage and nonamplification are not physical disposal. Original target lineages remain independent and original/native co-carriage is unresolved.'
+CAVEAT='Source examples are selected family members, not universal sequences. The selected single-cell target order keeps H3K27me3 last. The cited single-cell CUT&Tag microwell programme supplies the initial extension and cycling. For one conditional completed molecule the adapter-derived primer footprints are shown. Exact native gaps, occupancy, and complete precursor populations remain unassigned. Chemical DNase cleavage and nonamplification are not physical disposal. Original target lineages remain independent and original/native co-carriage is unresolved.'
 SEQ_PRIMERS=()
 TARGET=feature('target_barcode','feature_barcode','whitelist',whitelist='published target-associated P5_i5 family')
 WELL=feature('i7_transposome_well','cell_barcode','whitelist',whitelist='published96 P7_i7 wells')
@@ -61,6 +62,26 @@ def population(stage,targets=0,well=False,indexed=False):
  sc.strand('residual',[role(residual)],label='independent possible residual lineages')
  return sc
 
+def extended_pcr_precursor():
+ # Selected adapter pair, after successful copying in the initial extension.
+ target=adapter_scene(P5_I5_1,target=True).strands['transfer'].segs
+ well=adapter_scene(P7_I7_13).strands['transfer'].segs
+ if not (SCI_AD1_1.endswith(target[0].top) and SCI_AD2_1.endswith(well[0].top)):
+  raise ValueError('Selected microwell primers must use the printed transfer-adapter arms')
+ target=[replace(seg,name='target '+seg.name) for seg in target]
+ well=[replace(seg,name='well '+seg.name) for seg in well]
+ parts=[*target,role('genomic fragment in a selected completed molecule'),*complement_segments(well)]
+ sc=Scene()
+ sc.strand('selected_fragment',parts,label='Conditional completed H3K27me3 / well-adapter duplex')
+ other=complement_segments(parts)
+ sc.anneal('selected_complement',other,to='selected_fragment',
+           pair=("target native5′adapter prefix'",'target native5′adapter prefix'),
+           unpaired=tuple(seg.name for seg in other if seg.is_role_token()))
+ sc.mark('selected_complement',"target native5′adapter prefix'",'i5 primer footprint')
+ sc.mark('selected_fragment',"well native5′adapter prefix'",'i7 primer footprint')
+ sc.strand('other',[role('other native and processed lineages; recovery and occupancy unassigned')])
+ return sc
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  def inp(i,l,k=M.CONDITION,state=None):return g.input(i,l,k,state=state)
@@ -107,9 +128,11 @@ def protocol_graph():
  dispenser=inp('icell8','DAPI/ICELL8SecondDiluent;857nuclei/µl,640µl dispense');x=op('dispense','Dispense nuclei intoICELL8 nanowells',K.GENERIC,passed,((dispenser,I.CONDITION),),passed.state)
  sds=inp('sds','source microwellSDSdenaturation; conditions delegatedref62');x=op('release','SDS release native taggedDNA',K.DEPROTEINIZATION,x,((sds,I.CONDITION),),population('native released actualPCRprecursor',3,True))
  tr=inp('triton','source microwellTritonX100 neutralization');x=op('neutralize','Neutralize SDS',K.CHEMICAL_CONVERSION,x,((tr,I.CONDITION),),x.state)
- f=inp('i5_primer','source sci_Ad1.1_TAGATCGC example;72family',M.OLIGO,SCI_AD1_1);r=inp('i7_primer','source sci_Ad2.1_TAAGGCGA example;72family',M.OLIGO,SCI_AD2_1);pol=inp('polymerase','native ICELL8 PCR setup/cycling delegatedref62; unassigned',M.CATALYST)
+ f=inp('i5_primer','source sci_Ad1.1_TAGATCGC example;72family',M.OLIGO,SCI_AD1_1);r=inp('i7_primer','source sci_Ad2.1_TAAGGCGA example;72family',M.OLIGO,SCI_AD2_1);pol=inp('polymerase','KAPA HiFi PCR mix, directly cited Janssens et al. 2021 single-cell CUT&Tag',M.CATALYST)
+ x=op('initial_extension','Initial microwell extension phase of cited programme (58°C 5 min, 72°C 10 min)',
+      K.EXTENSION,x,((pol,I.CATALYST),),extended_pcr_precursor())
  lib=g.product('amplified','native microwell-indexed daughter/original mixture',M.MOLECULAR,state=population('amplified daughters/native originals unresolved',3,True,True))
- g.react('pcr','Amplify actual released nativeTaggedDNA; first-cycle repair bounded',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason='Actual native tagged strand/gap substrate; published microwell PCR delegatedref62, no bulk programme or completed endpoint substituted.'))
+ g.react('pcr','Denature and index-amplify with the cited 15-cycle single-cell programme',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason='Selected adapter-compatible template after the cited initial phase; native gap completion and physical occupancy of the mixed populations remain unresolved.'))
  collect=inp('collect_condition','reaggregate microwell contents');x=op('collect','Pool microwell products',K.GENERIC,lib,((collect,I.CONDITION),),lib.state)
  x=wash('cleanup1','First1.3×HighPrep cleanup',x);x=wash('cleanup2','Second1.3×HighPrep cleanup;20µlTris/EDTA',x)
  final=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=x.state);g.react('retain','Retain recovered libraries',K.GENERIC,((x,I.TEMPLATE),),(final,),changes_molecule=False)
@@ -118,6 +141,6 @@ def protocol_graph():
  return g.require_publishable()
 
 # Explicit curator-written source targets, including all3 selected target rounds.
-REVIEWED=('nuclei','wga_beads','bind_wga','target1_oligo','target1_me','target1_anneal','target1_antibody','target1_conjugate','target1_free','target1_tn5','target1_bind','target1_bindwash','target1_bindwash_selection','target1_mg','target1_tagment','target1_edta','target1_edta_selection','target2_oligo','target2_me','target2_anneal','target2_antibody','target2_conjugate','target2_free','target2_tn5','target2_bind','target2_bindwash','target2_bindwash_selection','target2_mg','target2_tagment','target2_edta','target2_edta_selection','target3_oligo','target3_me','target3_anneal','target3_antibody','target3_conjugate','target3_free','target3_tn5','target3_bind','target3_bindwash','target3_bindwash_selection','secondary','secondary_bind','secondary_wash','secondary_wash_selection','well_adapter','well_tn5','well_partition','distribute','well_bind','well_wash','well_wash_selection','well_mg','well_tag','pooling','pool','pre_dnase_wash','pre_dnase_wash_selection','dnase_enzyme','dnase','dnase_wash','dnase_wash_selection','strainers','strain','icell8','dispense','sds','release','triton','neutralize','i5_primer','i7_primer','polymerase','pcr','collect_condition','collect','cleanup1','cleanup1_selection','cleanup2','cleanup2_selection','retain','library')
+REVIEWED=('nuclei','wga_beads','bind_wga','target1_oligo','target1_me','target1_anneal','target1_antibody','target1_conjugate','target1_free','target1_tn5','target1_bind','target1_bindwash','target1_bindwash_selection','target1_mg','target1_tagment','target1_edta','target1_edta_selection','target2_oligo','target2_me','target2_anneal','target2_antibody','target2_conjugate','target2_free','target2_tn5','target2_bind','target2_bindwash','target2_bindwash_selection','target2_mg','target2_tagment','target2_edta','target2_edta_selection','target3_oligo','target3_me','target3_anneal','target3_antibody','target3_conjugate','target3_free','target3_tn5','target3_bind','target3_bindwash','target3_bindwash_selection','secondary','secondary_bind','secondary_wash','secondary_wash_selection','well_adapter','well_tn5','well_partition','distribute','well_bind','well_wash','well_wash_selection','well_mg','well_tag','pooling','pool','pre_dnase_wash','pre_dnase_wash_selection','dnase_enzyme','dnase','dnase_wash','dnase_wash_selection','strainers','strain','icell8','dispense','sds','release','triton','neutralize','i5_primer','i7_primer','polymerase','initial_extension','pcr','collect_condition','collect','cleanup1','cleanup1_selection','cleanup2','cleanup2_selection','retain','library')
 def oligos():
  return ('Tn5MErev —5′-/5Phos/'+TN5MEREV+'-3′',)+tuple(name+' —5′-'+seq+'-3′' for name,seq in (('P5_i5_1 amino H3K27me3',P5_I5_1),('P5_i5_3 amino H3K4me2',P5_I5_3),('P5_i5_6 amino H3K36me3',P5_I5_6),('P7_i7_13',P7_I7_13),('sciAd1.1',SCI_AD1_1),('sciAd2.1',SCI_AD2_1)))

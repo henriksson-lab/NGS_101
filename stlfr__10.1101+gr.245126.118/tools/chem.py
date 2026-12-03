@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 import seqprimers as sp
 import stlfr_chem as S
@@ -59,6 +59,8 @@ def native_state(stage):
  sc.strand('barcoded',parts,label='source-ordered barcoded lineage reference; native opposite/gap extent unassigned',mod5='dual-biotin')
  if stage=='branch':
   sc.anneal('BranchB',[Segment('BranchB DNA',S.BRANCH_B),Segment('terminal3′ddG','G',note='Source /3′dd/G is a physical terminal dideoxyG; not copied as an added internalG')],'barcoded',pair=('terminal3′ddG','BranchT paired region'),label='source blocked opposite adapter strand',mod3='ddG')
+  sc.mark('barcoded','BranchT paired region','PCR2 target after denaturation',through='BranchT3′tail')
+  sc.note('barcoded','The bead-side PCR1 sequence is on this strand. PCR1 can bind a complementary copy.')
  else:sc.strand('other',[role('native opposite donor/DNA/RNA-splint populations; post-digestion/wash survival unassigned')],label='independent molecular classes')
  return sc
 
@@ -66,6 +68,17 @@ def branch_scene():
  sc=Scene();sc.strand('BranchT',[Segment('BranchT paired region',S.BRANCH_T[:12]),Segment('BranchT3′tail',S.BRANCH_T[12:])],label='source BranchT',mod5='p')
  sc.anneal('BranchB',[Segment('BranchB DNA',S.BRANCH_B),Segment('terminal3′ddG','G',note='Physical dideoxyG terminal residue')],'BranchT',pair=('terminal3′ddG','BranchT paired region'),label='source BranchB',mod3='ddG')
  return sc
+
+def selected_amplified_copy(native, pcr1, pcr2):
+ # One viable strand lineage. It establishes orientation and copy boundaries,
+ # while the original preparation's first-cycle order and yield remain open.
+ template=Construct(native.strands['barcoded'].segs,name='Native branch-ligated strand')
+ branch_copy=PrimerExtension(
+     template,pcr2,len(S.PCR2),'PCR2 pairs to the full covalent BranchT sequence after denaturation.'
+ ).product('Selected complementary strand copied from PCR2')
+ return PrimerExtension(
+     branch_copy,pcr1,len(S.PCR1),'PCR1 pairs to the copied workbook common-primer region.'
+ ).product('stLFR amplified lineage reference')
 
 def wash(g,key,template,label):
  reagent=g.input(key+'_condition',label,MaterialKind.SELECTION)
@@ -118,10 +131,10 @@ def protocol_graph():
     p1=g.input('pcr1','sourceworkbook PCR1',MaterialKind.OLIGO,state=Construct([Segment('PCR1',S.PCR1)],name='PCR1'))
     p2=g.input('pcr2','sourcebranch PCR2',MaterialKind.OLIGO,state=Construct([Segment('PCR2',S.PCR2)],name='PCR2'))
     pol=g.input('polymerase','sourcePfuCx; programme variants disclosed separately',MaterialKind.CATALYST)
-    amplicon=Construct([Segment('PCR1 copied boundary',S.PCR1),*S.assembled_bead_oligo().segments[1:],Segment('sourcecapture donor',S.TRANSPOSON_1_T),role('native genomic subfragment'),Segment('ligatedBranchT',S.BRANCH_T)],name='stLFR amplified lineage reference')
+    amplicon=selected_amplified_copy(current.state,p1.state,p2.state)
     amplified=g.product('amplified','source co-barcoded PCR products',MaterialKind.MOLECULAR,state=amplicon)
     originals=g.product('originals','bead-tethered originals/RNAbridge/blockedBranchB and other unassigned polymers',MaterialKind.MOLECULAR,state=current.state)
-    g.react('pcr','Amplify actual native3′branch-ligated lineage withPCR1/PCR2',StepKind.PCR,((current,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,originals),geometry=PCRGeometry.unavailable(current.state,reason='Actual source branch-ligated native state; complete genomicbreak/gap andfirst-cycle duplex proof unassigned. Physical BranchB3′ddG is not an insertedinternal base.'))
+    g.react('pcr','Amplify actual native3′branch-ligated lineage withPCR1/PCR2',StepKind.PCR,((current,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,originals),geometry=PCRGeometry.unavailable(current.state,reason='PCR2 can bind the full covalent BranchT end after denaturation. PCR1 can bind the copied bead-side common region. Genomic break and gap geometry and the actual sequence of first-cycle events remain unassigned.'))
     g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCRcopies do not establish disposal ofbiotin-tethered originals orblocked/ribose strands; physical recovery unassigned.'))
     amplified=wash(g,'pcr_cleanup',amplified,'Originalstep81→59–60:AgencourtXPpurification; source no barcode-ambiguity rejection')
     circle=g.product('native_circle','reportedBGIcircle; native strand/closure geometry unassigned',MaterialKind.MOLECULAR,state=native_readout_state('BGIcircle'))

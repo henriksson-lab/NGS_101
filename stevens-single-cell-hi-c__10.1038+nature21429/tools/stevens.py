@@ -8,7 +8,7 @@ import seqprimers as sp
 from restriction import MBOI
 from chemdraw import Construct, Scene, Segment, revcomp, complement_segments, feature
 from endprep import dA_tailed_scene, EndPreparedDuplex
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from adapter_ligation import AdapterLigationGeometry
@@ -108,6 +108,20 @@ def primer_scene(name, sequence):
     sc.strand(name, [Segment(name, sequence)], mod3="terminal phosphorothioate")
     return sc
 
+def native_indexing_reference(ligated_state):
+    native = Construct(ligated_state.strands["ligated strand"].segs,
+                       name="Representative denatured CAA adapter-bearing strand")
+    reverse = Construct([Segment("source reverse primer", PCR_REVERSE,
+                                 note="source terminal phosphorothioate bond")],
+                        name="Source reverse primer")
+    footprint = max(n for n in range(1,len(PCR_REVERSE)+1)
+                    if revcomp(PCR_REVERSE[-n:]) in native.top())
+    first_copy = PrimerExtension(
+        native,reverse,footprint,
+        "The reverse primer lands on the native R arm before the copied F arm can bind the forward primer.")
+    return native, reverse, first_copy
+
+
 def final_library():
     lib=Construct([Segment("P5",il.P5,"p5"),Segment("historical Read1 arm",il.TRUSEQ_READ1[4:],"r1",note="Forward daughter strand retains the source PCR primer terminal C*T phosphorothioate bond. Complementary copies do not inherit this backbone modification."),
         Segment("inline identification tag","CAA","cbc",feature=INLINE_A),Segment("source adapter dT junction","T"),
@@ -198,16 +212,45 @@ def protocol_graph() -> ProtocolGraph:
              (adapter_ligase, InputRole.CATALYST)), (ligated,),
             geometry=adapter_geometry())
     ligated=physical_wash(g,"adapter_wash",ligated,"Source washes after adapter ligation and into Pfx buffer")
-    forward = g.input("pcr_forward", "source-printed PCR forward primer", MaterialKind.OLIGO, state=primer_scene("PCR forward", PCR_FORWARD))
-    reverse = g.input("pcr_reverse", "source-printed PCR reverse primer", MaterialKind.OLIGO, state=primer_scene("PCR reverse", PCR_REVERSE))
+    native,reverse_reference,first_copy = native_indexing_reference(ligated.state)
+    initial_heat = g.input("pcr_initial_heat", "Source initial PCR denaturation at 94 °C",
+                           MaterialKind.CONDITION)
+    native_scene = Scene()
+    native_scene.strand("ligated strand", list(native))
+    denatured = g.product("pcr_native_strand", native.name, MaterialKind.MOLECULAR,
+                           state=native_scene, chemical_state=native, inferred=True)
+    g.react("pcr_denature", "Select the representative native strand after initial denaturation",
+            StepKind.THERMAL_TREATMENT, ((ligated, InputRole.TEMPLATE),(initial_heat, InputRole.CONDITION)),
+            (denatured,))
+    forward = g.input("pcr_forward", "source-printed PCR forward primer", MaterialKind.OLIGO,
+                      state=primer_scene("PCR forward", PCR_FORWARD))
+    reverse_scene = primer_scene("PCR reverse", PCR_REVERSE)
+    reverse = g.input("pcr_reverse", "source-printed PCR reverse primer", MaterialKind.OLIGO,
+                      state=reverse_scene, chemical_state=reverse_reference)
+    initiating = g.product("pcr_first_reverse", "Reverse primer contribution to the representative first extension",
+                           MaterialKind.OLIGO, state=reverse_scene, chemical_state=reverse_reference)
+    remaining = g.product("pcr_remaining_reverse", "Reverse primer remaining in the same PCR",
+                          MaterialKind.OLIGO, state=reverse_scene, chemical_state=reverse_reference)
+    g.react("pcr_reverse_allocation", "Account for reverse primer contributions within the source PCR",
+            StepKind.SPLIT, ((reverse, InputRole.TEMPLATE),), (initiating, remaining))
     pcr = g.input("pcr_polymerase", "Platinum Pfx DNA polymerase", MaterialKind.CATALYST)
+    copy = first_copy.product("Representative reverse-primer copy")
+    pairedup = g.product("pcr_paired_region", "Inferred paired native region after the first reverse copy",
+                         MaterialKind.MOLECULAR, state=native, chemical_state=copy, inferred=True)
+    g.react("pcr_first_copy", "INFERRED — extend the reverse primer on the native R arm",
+            StepKind.EXTENSION, ((denatured, InputRole.TEMPLATE), (initiating, InputRole.STRUCTURAL),
+                                 (pcr, InputRole.CATALYST)), (pairedup,), geometry=first_copy)
     final = final_library()
     library = g.product("amplified", final.name, MaterialKind.MOLECULAR, state=amplified_scene())
-    g.react("library_pcr", "Amplify adapter-ligated contacts for 25 cycles with Platinum Pfx", StepKind.PCR,
-            ((ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
-            (library,), geometry=PCRGeometry.unavailable(
-                ligated.state, reason="Actual native Y-adapter/contact strands; complete first-cycle alignment bounded."))
+    g.react("library_pcr", "INFERRED — amplify from the paired CAA adapter region in the same 25-cycle PCR",
+            StepKind.PCR,
+            ((pairedup, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+             (remaining, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
+            (library,), geometry=PCRGeometry.exact(
+                native, PCRPrimer("Source forward", PCR_FORWARD, len(il.TRUSEQ_READ1)),
+                PCRPrimer("Source reverse", PCR_REVERSE, first_copy.anneal_nt),
+                statement="Both local footprints are paired after the representative reverse-primer copy. "
+                          "The original Y-adapter arms are not a pre-existing fully duplex PCR template."))
     ampure = g.input("ampure", "AMPure XP beads, 0.7x post-PCR recovery", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "AMPure-purified single-cell library", MaterialKind.MOLECULAR, state=amplified_scene())
     waste = g.product("cleanup_waste", "material not recovered in post-PCR cleanup", MaterialKind.WASTE)
@@ -222,11 +265,11 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(offsize, "outside recovered size interval")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_wash', 'alui_wash_selection', 'end_prep', 'agarose', 'tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'size_selection', 'recover_size_window', 'library'), CITATION)
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_wash', 'alui_wash_selection', 'end_prep', 'agarose', 'tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_reverse_allocation', 'pcr_first_reverse', 'pcr_remaining_reverse', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'size_selection', 'recover_size_window', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION
-CAVEAT="Source-owned adapter-ligation route. The CAA member is a source example;3nt inline cell identification tags are not an assigned index-read cycle mask. Original biotin/methylation and adapter backbone modifications are not copied into daughter DNA; physically incorporated PCR primers retain their own source terminal phosphorothioate bonds. Native Y forks and first-cycle PCR alignment remain bounded despite exact source component strands. Read4 includes the adapter dT/A junction before genomic sequence."
+CAVEAT="Source-owned adapter-ligation route. The CAA member is a source example;3nt inline cell identification tags are not an assigned index-read cycle mask. Original biotin/methylation and adapter backbone modifications are not copied into daughter DNA; physically incorporated PCR primers retain their own source terminal phosphorothioate bonds. Local PCR geometry follows inferred first reverse copying on the native R arm. Full original Y-fork occupancy remains open. Read4 includes the adapter dT/A junction before genomic sequence."
 FINAL_LIBRARY=final_library()
 FINAL_CAPTION=LIBRARY_CAPTION
 SEQUENCING_INTRO=READOUT

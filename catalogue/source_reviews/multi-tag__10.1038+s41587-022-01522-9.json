@@ -269,6 +269,20 @@
       ],
       "scope": "Independent critical implementation review of released code and supplied frozen source bounds;0originals inspected. Automated source suites/guards run. Does not supply independent original-source absence evidence, promote source status, or claim complete protocol chemistry validation.",
       "verification": "Suites7pass; pagebuild; chemistry36steps0contradictions; sharedguard22checked0failed7unassigned across3; pairing0; staticOUTsyntax/diagram_out and whitespace checked."
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human single-cell chromatin PCR precursor. No public sequencing reads sampled.",
+      "locations": "Published Meers et al. PMC10188359 Methods lines 115–121 and bibliography 611–615; published Supplementary Table 1 identity verified by manifest MD5, selected P5/P7 and sciAd1/2 rows; cited Janssens et al. PMC8571097 Single-cell CUT&Tag Methods lines 387–396 (web).",
+      "findings": "The defining method delegates the microwell release, neutralization and amplification scope to Janssens. Its single-cell programme names KAPA HiFi and begins with two temperatures before denaturation and 15 amplification cycles. The graph now represents the initial phase and validates both selected index-primer arms against transfer-adapter regions on a conditional completed precursor. No exact native gap or actual completion across original classes assigned.",
+      "deferred": [
+        "Exact native gap completion and actual original/daughter occupancy and physical recovery",
+        "Sequence-read landing and barcode acquisition remain out of scope"
+      ],
+      "oligo_scraper": "Bundle scrape ran (53 collapsed hits in six representations). Relevant printed oligo components verified via published Supplementary Table 1 identity and local fixture."
     }
   ]
 }

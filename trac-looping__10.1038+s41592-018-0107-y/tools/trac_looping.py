@@ -44,17 +44,29 @@ CONTACT_CIRCLE = ClosedCircle(CONTACT_LINEAR,
                               CONTACT_LINEAR.segments[0].name)
 
 
-def rca_rows():
-    """Three model-derived traversals of the random-primed contact circle."""
-    repeats = []
-    for number in range(1, 4):
-        repeats.extend(Segment(f"copy {number}: {part.name}", part.top, part.tag,
-                               placeholder=part.placeholder, inferred=part.inferred,
-                               length_bp=part.length_bp)
-                       for part in CONTACT_LINEAR)
-    sc = Scene(); sc.strand("concatemer", repeats,
-                            label="TempliPhi rolling-circle concatemer")
-    return sc.rows()
+def rca_scene():
+    """Representative full duplex traversal within the heterogeneous RCA material."""
+    n701_site = revcomp(nx.READ2_PRIMER)
+    if n701_site + nx.READ1_PRIMER != BIO67F:
+        raise ValueError("the two indexing primer footprints must partition the source linker")
+    repeat = (
+        CONTACT_LINEAR.segments[0],
+        Segment("N701 binding region", n701_site, inferred=True),
+        Segment("N501 arm", nx.READ1_PRIMER, inferred=True),
+        CONTACT_LINEAR.segments[-1],
+    )
+    repeats = [
+        Segment(f"repeat {number}: {part.name}", part.top, part.tag,
+                placeholder=part.placeholder, inferred=True, length_bp=part.length_bp)
+        for number in range(1, 4)
+        for part in repeat
+    ]
+    sc = Scene.duplex(repeats, label="INFERRED — representative TempliPhi concatemer duplex")
+    sc.mark("bottom", "repeat 1: N501 arm'", "N501: extension toward the next repeat")
+    sc.mark("top", "repeat 2: N701 binding region", "N701: extension toward the previous repeat")
+    sc.junction("top", "repeat 1: contact locus B", "repeat 2: contact locus A",
+                "copied circle closure")
+    return sc
 
 
 def bridge_scene():
@@ -93,7 +105,7 @@ def workflow():
              bridge_scene().rows(), note="The bridge, not proximity ligation, records the contact.")
     wf.react("Intramolecular circularization with T7 DNA ligase", bridge_scene().rows(),
              note="Dilute ligation closes each enriched contact molecule into a circle.")
-    wf.react("Rolling-circle amplification", bridge_scene().rows(),
+    wf.react("Rolling-circle amplification", rca_scene().rows(),
              note="TempliPhi amplification copies the circle before indexed library PCR.")
     wf.react("N501/N701 indexed PCR", final_rows(),
              note="The printed primers complete canonical Nextera-compatible P5 and P7 ends.")
@@ -107,7 +119,7 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41592-018-0107-y">
 SUMMARY = ("A tetrameric Tn5 complex inserts a biotinylated two-ME linker across two nearby "
            "accessible chromatin regions. Restriction digestion, affinity capture, circle formation "
            "and rolling-circle amplification recover the linked pair without Hi-C proximity ligation.")
-CAVEAT = ("The local linker duplex follows printed Bio67F/67bpR; the former repeated-ME orientation was a repository error. This graph traces the NlaIII aliquot; the source's parallel MluCI aliquot is not reconstructed. Contact-circle flanks and RCA traversal are schematic, not exact heterogeneous experimental products.")
+CAVEAT = ("The local linker duplex follows printed Bio67F/67bpR; the former repeated-ME orientation was a repository error. This graph traces the NlaIII aliquot; the source's parallel MluCI aliquot is not reconstructed. INFERRED — contact-circle flanks and RCA traversal represent a selected path through the heterogeneous experimental products.")
 FINAL_CAPTION = "PCR-completed Nextera-compatible molecule copied from a circularized TrAC contact product."
 SEQUENCING_INTRO = "Paired reads enter the two genomic ends represented in the amplified circle; dual indexes come from N5xx/N7xx PCR primers."
 
@@ -196,10 +208,12 @@ def protocol_graph():
                     statement="The defining protocol dilute-ligates captured contact molecules with T7 DNA ligase."))
     phi29 = graph.input("phi29", "TempliPhi phi29 DNA polymerase",
                         MaterialKind.CATALYST)
+    hexamers = graph.input("rca_hexamers", "TempliPhi kit random hexamer primer pool",
+                           MaterialKind.OLIGO)
     rca = graph.product("rca_product", "rolling-circle-amplified TrAC contact DNA",
-                        MaterialKind.MOLECULAR, state=tuple(rca_rows()))
+                        MaterialKind.MOLECULAR, state=rca_scene(), inferred=True)
     graph.react("rca", "Rolling-circle amplify the contact circles", StepKind.EXTENSION,
-                ((circles, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)), (rca,))
+                ((circles, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL), (phi29, InputRole.CATALYST)), (rca,))
     n501 = graph.input("n501", "published N501 indexed PCR primer",
                        MaterialKind.OLIGO, state=Construct([Segment("N501", N501)]))
     n701 = graph.input("n701", "published N701 indexed PCR primer",
@@ -213,8 +227,8 @@ def protocol_graph():
                 ((rca, InputRole.TEMPLATE), (n501, InputRole.STRUCTURAL),
                  (n701, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,
-                    reason="The paper establishes the indexed Nextera components, but the variable RCA traversal is not represented as one exact pre-PCR construct."))
+                    rca.state,
+                    reason="N501 and N701 face inward across the copied closure between adjacent linker repeats. The selected duplex represents one path through the heterogeneous RCA material."))
     gel = graph.input("size_gel", "E-gel 250–650 bp recovery interval", MaterialKind.SELECTION)
     final = graph.product("sequencing_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     offsize = graph.product("offsize", "products outside recovered E-gel interval", MaterialKind.WASTE)
@@ -227,7 +241,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "chromatin", "bivalent_linker", "tetrameric_tn5", "bivalent_tagmentation",
         "four_base_cutter", "digest", "streptavidin", "capture", "t7_ligase",
-        "circularize", "phi29", "rca", "n501", "n701", "pcr_polymerase",
+        "circularize", "phi29", "rca_hexamers", "rca", "n501", "n701", "pcr_polymerase",
         "indexed_pcr", "sequencing_library", "proteinase", "release_dna", "gap_polymerase", "gap_repair",
         "ampure", "initial_size_selection", "split_digests", "capture_elution", "elute_capture", "size_gel", "final_size_selection"), SOURCE)
     return graph.require_publishable()

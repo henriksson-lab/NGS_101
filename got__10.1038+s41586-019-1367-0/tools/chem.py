@@ -3,7 +3,7 @@ from protocol_handoff import declare_input_origin
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 import seqprimers as sp
 SEQ_PRIMERS=()
 SEQUENCING_INTRO=''
@@ -16,12 +16,12 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
+def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False,geometry=None):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry or PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
@@ -64,6 +64,24 @@ def targeted(indexed=False):
  parts=((Segment('P5generic',P5) if indexed else role('native SI-PCR-derived end; exactstrand unassigned')),role('native partialRead1 sequence/identifier geometry unassigned'),role('cellbarcode',molecular_feature=CELL),role('UMI',molecular_feature=UMI),role('variant-containing nativecDNA'),Segment('selected zero-base-stagger handle reverse complement',revcomp(STAGGER)))
  if indexed:parts=(*parts,Segment('sample index','N'*8,placeholder=True,feature=INDEX),Segment('P7 reverse complement',revcomp(illumina.P7)))
  return mol('expected linear PCR daughter; junction/pairedstrand geometry unassigned',*parts)
+def indexing_geometry():
+    # Orient the duplex along the locus-specific daughter that carries the RPI handle.
+    template = Construct([
+        Segment("incorporated zero-stagger handle", STAGGER, "r2", inferred=True),
+        role("variant-containing cDNA"),
+        role("UMI", molecular_feature=UMI),
+        role("cell barcode", molecular_feature=CELL),
+        role("native SI-PCR-derived end"),
+    ], name="INFERRED selected targeted PCR duplex")
+    rpi = PCRPrimer("RPI-X", illumina.P7 + "N" * 8 + RPI, len(STAGGER))
+    return PCRGeometry.regional(
+        template, rpi, reverse_pool="P5generic",
+        reverse_region="native SI-PCR-derived end",
+        statement="INFERRED — the source RPI-X 3′ end matches the selected zero-stagger handle. "
+                  "P5generic acts at the opposite end after target PCR. "
+                  "The native 10x/SI-PCR-derived footprint remains unassigned.")
+
+
 SEQUENCING_ENDING='Selected linear3′v2 GoT: sourceRead1=26,Read2=98or130,index=8; source expression allocation follows unread native10x recipe.'
 CAVEAT+=' CircularGoT is a separate native experiment: targetPCR#1 (optional SF3B1 pre-enrichment),1.3XSPRI,USERII37C1h/65C10min,T4ligation16Covernight/70C15min,lambdaexonuclease37C30min/65C20min,1.3XSPRI;PCR#2 repeats those recoveries/conversion/ligation/digestion;PCR#3 linearizes,SPRI thenP5/RPIindexPCR andPE150MiSeq. Gibson variant substitutes complementary handles/KAPAHiFiReadyMix and50C1hGibson assembly for the U-overhang closure. Lambda digestion makes molecular products; laterSPRI is physical recovery. Native circular junction/topology/ordered source-disputed primer assignment is outside selectedlinear graph. Methods assigns PCR2Fw AGGUCAGTCU/Rv AGACUGACCU; Table5 reverses those labels. MethodsPCR1Rv lacks Table5terminalPS (…CCGATC*T). No molecular choice is asserted for the undrawn circular variants.'
 READ_SPECS=(sp.read_spec('Read 1',26,'Native3′v2 cellbarcode+UMI; selected native individual widths unassigned','extract'),sp.read_spec('Read 2','98 or130','targeted variant','include'),sp.read_spec('Index 1 (i7)',8,'sourceRPI library index','demultiplex'))
@@ -95,7 +113,7 @@ def protocol_graph():
  x=recover(g,'target_cleanup',x,'SourceSPRI recovery removes unincorporated-primer fraction; complete depletion notasserted')
  fp=g.input('p5','sourceP5generic',M.OLIGO,state=P5)
  rp=g.input('rpi','sourceRPI-X; selected8baseindex member unassigned',M.OLIGO,state=mol('RPI-X',Segment('P7',illumina.P7),Segment('index','N'*8,placeholder=True,feature=INDEX),Segment('RPI3prime',RPI)))
- x=pcr(g,'index_pcr',x,targeted(True),'Second sourcePCR completesP7/index; cyclecount unassigned',fp,rp,pol)
+ x=pcr(g,'index_pcr',x,targeted(True),'Second sourcePCR completesP7/index; cyclecount unassigned',fp,rp,pol,geometry=indexing_geometry())
  finish(g,x,'genotype_library','native linearGoT genotyping library',{'acquired_roles':('Read 1','Read 2','Index 1 (i7)'),'read_lengths':{'Read 1':26,'Index 1 (i7)':8}})
  declare_input_origin(g,'first_cdna',protocol='10x-chromium-single-cell-3-ge-v2',stage='Recovered first-strand cDNA after emulsion breakage, before bulk amplification',page='10x-3prime-v2.html',source='Nam et al. 2019, associated author manuscript PMC6782071 Methods, GoT 3′ v2 (text196).',limitation='The inspected associated author manuscript names 3′ v2 recovered cDNA; final-publication equivalence is not established here. Exact guide revision and complete native first-strand/end compatibility with the linked reference model are not established; its state is not silently imported.')
  return manual_scope(g)

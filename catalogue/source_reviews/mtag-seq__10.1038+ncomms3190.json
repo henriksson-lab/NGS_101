@@ -33,6 +33,22 @@
         "finding": "Positive source identity/order/chemistry scoped in note; no absence accepted."
       },
       "pass_2": null
+    },
+    {
+      "id": "historical_illumina_multiplex_kit",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed pp. 71–72. Exact historical kit name, catalog PE-400-1001, two universal PCR primers and single selected six-base index primer."
+    },
+    {
+      "id": "cummings_multiplex_oligos",
+      "role": "other",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3012606.1/PMC3012606.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Contemporaneous primary sequence cross-check: Adapter and Primer Sequences, published text lines 221–253. Illumina proprietary multiplex adapter and InPE primer orders only. No target-capture procedure imported."
     }
   ],
   "linked_information": {
@@ -75,6 +91,20 @@
         "Separateinputcontrol fullNGSlibrary finish and actualstudyphysicalsamplepool/readgeometry; notmicroarrayadapter inheritance."
       ],
       "oligo_scraper": "Wholebundle14hits/2files; verifiedselectedsourcebranch ratherthan allmicroarrayoligos"
+    },
+    {
+      "round": "2026-12-03-pcr-fallback-audit",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Historical NGS adapter indexing and primer binding in the selected mTAG-seq route.",
+      "locations": "Published mTAG-seq NGS Methods, Illumina 2009 catalog printed pp. 71–72, and Cummings et al. Adapter and Primer Sequences.",
+      "findings": "One physical PE-400-1001 PCR with two universal primers and one selected six-base index primer. Reference geometries compute the original InPE footprints and the index landing on the copied InPE 2.0 arm. The modeled product carries the conditional indexed ends.",
+      "deferred": [
+        "Selected specimen index, exact historical lot, actual full junction/product distributions and full read geometry."
+      ],
+      "oligo_scraper": "Ran complete source bundle and verified literal primary-source sequences.",
+      "verification": "15 focused tests, source oligo guard 5 checked and 0 failed, and zero pairing lint errors."
     }
   ]
 }

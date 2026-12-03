@@ -170,6 +170,21 @@
       ],
       "scope": "Independent implementation-only review; no original sources read and no missing-information acceptance or historical status upgrade.",
       "verification": "Owner focused suites/pages/chemistry/sourceguard/pairing/schema passed; parent affected checks follow source PS-footprint annotations."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Local positive first-copy and paired PCR geometry for the custom ligation route only. Native Nextera XT route remains separate.",
+      "locations": "Published PMC5385134 defining article and published Supplementary Methods DOCX lines 1119\u20131120, CAA adapter lines 1128\u20131131, amplification primers and modifications 1165\u20131170.",
+      "oligo_scraper": "Published source bundle rescanned. Verified the printed CAA F/R and two modified PCR orderings in Supplementary Methods.",
+      "findings": "Typed first reverse copy on the source 94 C-denatured CAA adapter-bearing strand uses a 33-base R-arm footprint. Its complementary F region supports the local 33-base forward site in the paired reference, within the same source 25-cycle Platinum Pfx reaction. Custom oligos are printed directly in the supplement, so no standard XT or other I5/P5 scheme is imported.",
+      "deferred": [
+        "Native Nextera XT kit primer members and full adapter-specific geometry",
+        "Original Y-fork occupancy, actual unrepresented genomic insert lengths and read-cycle details"
+      ],
+      "verification": "4 source fixtures, build and pairing, 4 source oligos, 33/33 direct graph checks, chemistry, notes, schema, diff."
     }
   ]
 }

@@ -4,8 +4,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import illumina as il
-from chemdraw import Construct, Segment, feature, revcomp
-from isothermal import proximity_extension_pair, proximity_extension_product
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from isothermal import proximity_extension_pair
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
@@ -51,6 +51,38 @@ if not OLINK_P5_TO_RD1_LINKER:
 OLINK_INLINE_BP = OLINK_PRODUCT_BP - len(il.TRUSEQ_P5_FULL) - len(OLINK_P7_ADAPTER)
 if OLINK_INLINE_BP != OLINK_READ_CYCLES:
     raise ValueError("published Olink product length and Read 1 length are inconsistent")
+
+
+def preindex_parts():
+    """The reporter has both assay barcodes before a sample index is introduced."""
+    return (
+        Segment("P5 portion (patent SEQ ID 1)", OLINK_P5_ADAPTER, "p5"),
+        role("Read 1 primer-binding region", tag="r1"),
+        role("forward assay barcode", tag="cbc", molecular_feature=OLINK_FBC),
+        role("copied probe-arm junction"),
+        role("reverse assay barcode", tag="cbc", molecular_feature=OLINK_RBC),
+        role("common reverse-side amplification region"),
+    )
+
+
+def reporter_precursor() -> Scene:
+    scene = molecule("extended reporter before PCR1", preindex_parts())
+    scene.mark("molecule", "P5 portion (patent SEQ ID 1)",
+               "Common forward end; a complementary copy supplies a primer template")
+    scene.mark("molecule", "common reverse-side amplification region",
+               "PCR1 reverse primer targets the common region of the connected oligo")
+    return scene
+
+
+def pcr1_duplex() -> Scene:
+    parts = preindex_parts()
+    scene = Scene.duplex(parts, label="PCR1 product before sample indexing",
+                         unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()))
+    scene.mark("bottom", "P5 portion (patent SEQ ID 1)'",
+               "Common forward area reused in PCR2")
+    scene.mark("top", "common reverse-side amplification region",
+               "Reverse-side target area for the sample-indexed primer")
+    return scene
 
 OLINK_LIBRARY = Construct([
     Segment("P5 adapter (patent SEQ ID 1)", OLINK_P5_ADAPTER, "p5"),
@@ -109,25 +141,25 @@ def _olink_graph(source: str) -> ProtocolGraph:
     # JATS line 168: the PCR1 mix (Olink PCR1 solution, enhancer, PCR1 Enzyme and the
     # universal primers) is added and an initial 50 C, 20 min extension precedes PCR1.
     polymerase = g.input("extension_polymerase",
-                         "polymerase in the Olink PCR1 mix (initial extension 50 °C, 20 min)",
+                         "polymerase in the shared Olink PCR1 mix (extension and preamplification)",
                          MaterialKind.CATALYST)
     reporter = g.product("reporter", "proximity-extension reporter",
-                         MaterialKind.MOLECULAR, state=proximity_extension_product())
+                         MaterialKind.MOLECULAR, state=reporter_precursor())
     g.react("extend", "Extend across the hybridized probe arms",
             StepKind.EXTENSION,
             ((bound, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (reporter,))
 
     pcr1_f = g.input("pcr1_f", "universal PCR1 forward primer", MaterialKind.OLIGO)
     pcr1_r = g.input("pcr1_r", "universal PCR1 reverse primer", MaterialKind.OLIGO)
-    pcr1_enzyme = g.input("pcr1_enzyme", "Olink PCR1 enzyme", MaterialKind.CATALYST)
     preamp = g.product("preamp", "25-cycle preamplified PEA reporters",
-                       MaterialKind.MOLECULAR, state=reporter.state)
+                       MaterialKind.MOLECULAR, state=pcr1_duplex())
     g.react("pcr1", "Preamplify every extended reporter with universal primers",
             StepKind.PCR,
             ((reporter, InputRole.TEMPLATE), (pcr1_f, InputRole.STRUCTURAL),
-             (pcr1_r, InputRole.STRUCTURAL), (pcr1_enzyme, InputRole.CATALYST)),
+             (pcr1_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (preamp,), geometry=PCRGeometry.unavailable(
-                OLINK_LIBRARY, reason="Olink publishes primer roles but not PCR1 oligo bases."))
+                reporter.state, reason="The original specifies the common forward and reverse regions. "
+                                       "The patent P5 fragment is not the complete PCR1 primer footprint."))
 
     pool_rule = g.input("block_pooling", "equal-volume abundance-block pooling rule",
                         MaterialKind.CONDITION)
@@ -149,7 +181,9 @@ def _olink_graph(source: str) -> ProtocolGraph:
             ((pooled, InputRole.TEMPLATE), (pcr2_f, InputRole.STRUCTURAL),
              (pcr2_r, InputRole.STRUCTURAL), (pcr2_enzyme, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.unavailable(
-                OLINK_LIBRARY, reason="Olink publishes PCR2 architecture but not index-primer bases."))
+                pooled.state, reason="PCR2 reuses the forward primer and adds the index and P7 "
+                                     "from its reverse primer. Exact annealing boundaries and full "
+                                     "primer bodies remain unassigned."))
     panel_rule = g.input("panel_pooling", "pool all PCR2 samples of one panel (epMotion)",
                          MaterialKind.CONDITION)
     panel_pool = g.product("panel_pool", "unpurified panel library pool",
@@ -176,7 +210,7 @@ def _olink_graph(source: str) -> ProtocolGraph:
         {"Read 1": "extract_and_demultiplex"}))
     g.declare_reviewed_scope((
         "sample", "antibody_probes", "probe_oligos", "bind",
-        "extension_polymerase", "extend", "pcr1_f", "pcr1_r", "pcr1_enzyme",
+        "extension_polymerase", "extend", "pcr1_f", "pcr1_r",
         "pcr1", "block_pooling", "pool_blocks", "pcr2_f", "pcr2_r",
         "pcr2_enzyme", "pcr2", "library", "immuno_incubation", "panel_pooling",
         "panel_pool", "pool_panel", "ampure", "purified_library", "bead_supernatant",
@@ -217,7 +251,8 @@ spec = SimpleNamespace(
             "printed in Olink's patent, while the linker and Rd1SP bases following P5 "
             "are INFERRED as the standard Illumina TruSeq P5 end (consistent with the "
             "published 148-bp length and 66-cycle read, but not printed by Olink). The "
-            "other regions remain structured roles."),
+            "other regions remain structured roles. The PCR1 view shows the extended reporter; "
+            "the PCR2 view shows its preamplified duplex before the P7 and sample-index addition."),
     TOPOLOGY_PANELS=ProximityExtensionTopology().panels(),
     oligos=lambda: (), FINAL_LIBRARY=OLINK_LIBRARY,
     FINAL_CAPTION=("INFERRED — linker and Rd1SP bases taken from Illumina's standard "

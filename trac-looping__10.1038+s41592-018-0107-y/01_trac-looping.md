@@ -55,3 +55,7 @@ and insertion geometries, MluCI path, exact restriction/circle/RCA traversal,
 individual recoveries and acquired run mask. Existing generic circle flanks
 are schematic. This capped pass does not validate full experimental chemistry
 or accept any missing-information claim.
+
+## PCR entry from rolling-circle amplification
+
+The Phusion PCR takes the TempliPhi product directly. The TempliPhi 100 booklet describes random-hexamer priming, strand displacement and double-stranded concatemers. The PCR input shows a representative duplex with adjacent repeats of the biotinylated-linker sequence. The N501 and N701 annealing arms partition that linker. They face outward within one repeat and face inward across a copied circle closure on neighboring repeats. Exact genomic arms, size and competing products are unresolved. [Published Methods](https://doi.org/10.1038/s41592-018-0107-y), [TempliPhi 100 booklet](https://cytiva.yilimart.com/Assets/Images/doc/file/25640010_INSTRUCTION_01.PDF)

@@ -325,6 +325,20 @@
       ],
       "scope": "Independent critical implementation-only peer review. Automated source checks do not constitute an independent original-source absence pass; no status upgrade.",
       "verification": "Suites4/1/3pass; pagesbuild; sourceguard7checked0failed9unassigned0exemptions; pairing0problems; chemistry5established57unresolved0contradictory; schema checked."
+    },
+    {
+      "round": "molecular-audit-580",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of generic human stLFR first-primer orientation and conditional copied strand. No public sequencing reads sampled.",
+      "locations": "Published Genome Research PMC6499310 Methods 208–212 and ligation description line 138; original Cheng order workbook 324392-2.xlsx, BGI PCR1/PCR2/BranchT/BranchB and bead common rows; directly cited Wang DNA Research PMC6379041 Fig. 1 caption and §3.1 recessed DNA acceptor and partially duplex donor.",
+      "findings": "The original ordered PCR2 is complementary to the entire ligated BranchT. PCR1 has the same polarity as the bead common region on that strand and can bind a complementary copy. The graph derives both primer footprints and the selected amplified strand from the native ligand-joined strand rather than constructing the amplification reference independently. The DNA Research comparison supports donor orientation rather than proof of a study genomic break or actual initial cycle.",
+      "deferred": [
+        "Exact native genomic break/gap architecture, actual first-cycle sequence and branch PCR program discrepancy remain open",
+        "Circle/DNB native sampling and source route remain outside this repair"
+      ],
+      "oligo_scraper": "Bundle scrape ran and returned 91 hits across 5 representations; verified matching components against the original ordered workbook."
     }
   ]
 }

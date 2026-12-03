@@ -143,6 +143,21 @@
       ],
       "scope": "Independent critical implementation review, documents0; does not satisfy a second original-source reading or upgrade absence status.",
       "verification": "Focused suites/pages/chemistry/sourceguard/review schema pass; parent whole-site integration pending."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-560",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Selected linear GoT indexing PCR",
+      "locations": "Associated manuscript Methods line 196 and Supplementary Table 5 universal primers and staggered handles",
+      "findings": "The zero-stagger handle establishes the exact terminal RPI-X contact on a representative prior PCR duplex. P5generic is regional.",
+      "deferred": [
+        "Exact native SI-PCR-derived P5 footprint and relevant 10x guide revisions",
+        "Other routes and study library index"
+      ],
+      "verification": "3 source checks, 2 direct source-guard matches, build and pairing",
+      "oligo_scraper": "22 collapsed hits across four cached files"
     }
   ]
 }

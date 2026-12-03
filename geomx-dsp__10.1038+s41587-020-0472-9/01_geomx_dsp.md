@@ -120,3 +120,7 @@ Still open: the master-mix composition and UDG substrate (the article names only
 PCR Master Mix"), the proprietary SPR1/SPR2, RTS-ID, Seq Code primer and UDI bases, the
 article's index-read lengths, and the NTC/positive-control QC branches. No
 missing-information claim is accepted by this capped pass.
+
+## Seq Code PCR input
+
+Manual Figure 2 identifies SPR1 and SPR2 at opposite ends of the released 66-base single strand as the Seq Code primer regions. The graph now shows those regions on the rehydrated tag entering PCR. The UMI and RTS remain between them, and the AOI indexes first appear in the amplified product. Exact SPR and Seq Code sequences remain open.

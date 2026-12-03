@@ -5,17 +5,56 @@ One protocol, two explicit preparation branches. No MASD constructor inheritance
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
-from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 TITLE='Five- and six-letter epigenetic sequencing'
 AUTHORITY='Published PMC10567558 main121/123/185–195/203; published SI Figure7 original p8/control and Tables1–3 identities; two originals. Selected80ng genomicDNA route; cfDNA/comparator preparations separate.'
 ADAPTER1='ATGACGATGCGTTCGAGCATCGUCAUT'
 Y_TOP=TRUSEQ_READ1
 Y_BOTTOM=NEBNEXT_ARM_READ2+'A'
+UDI_GUIDE='https://abclonal-us.oss-us-east-1.aliyuncs.com/abclonal/Datasheet/NGS/RK21624.pdf'
+UDI_FAMILIES = {'i5': (P5, TRUSEQ_READ1), 'i7': (P7, TRUSEQ_READ2)}
+
+
+def udi_primer_segments(index):
+    platform_arm, foot = UDI_FAMILIES[index]
+    return [
+        Segment(index+' platform arm', platform_arm),
+        Segment(index+' ordered window', 'N'*8, placeholder=True,
+                feature=feature('five_six_letter.'+index, 'sample_index', 'unknown')),
+        Segment(index+' priming foot', foot),
+    ]
+
+
+def udi_primer_scene(index):
+    scene = Scene()
+    scene.strand(index, udi_primer_segments(index))
+    return scene
+
+
+def indexing_geometry():
+    """Conditional Y-armed PCR precursor with an unresolved converted interior."""
+    precursor = Construct([
+        Segment('i5-side Y strand', Y_TOP, inferred=True),
+        Segment('converted original, hairpin and copy', '[interior unassembled]', placeholder=True, inferred=True),
+        Segment('i7-side Y strand', Y_BOTTOM, inferred=True),
+    ], 'INFERRED converted library end classes')
+    forward = PCRPrimer('RK21624 i5 primer family',
+                        ''.join(part.top for part in udi_primer_segments('i5')),
+                        anneal_nt=len(Y_TOP))
+    return PCRGeometry.regional(
+        precursor, forward, reverse_pool='RK21624 i7 primer family',
+        reverse_region='i7-side Y strand',
+        statement='INFERRED terminal geometry. The i5 foot matches the entire printed Y top. '
+                  'The printed Y bottom corresponds to an internal tract of the i7 foot. '
+                  'The junction and complete i7 footprint remain unassembled.',
+    )
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[source whole molecule/end geometry unassembled]',placeholder=True)]);return sc
 def methylation(seq):return tuple((i,'5mC')for i,b in enumerate(seq)if b=='C')
@@ -82,17 +121,17 @@ def graph_for_letters(letters=5):
     clean('protect_clean','Source SPRI after protection; elute31ul')
     op('deaminate','Source31ulDNA+12.75water+17.5ul4xbuffer+1.75ul100mMATP+3.5ul100mMMgCl2+2ulA3A+2.5ulUvrD,37C1.5h',S.CHEMICAL_CONVERSION,(stock('apobec','Source APOBEC-A3A'),stock('uvrd','Source UvrD helicase'),cond('deam_condition','Source4xbuffer200mMBisTris6.1/0.4percentTween stock')),product='Source C-to-U and protected original/copy strand classes with residual unprocessed DNA; chemicalU is distinct from PCR-reportedT')
     clean('deam_clean','Source SPRI after deamination; elute20ul')
-    pair=g.input('udi_pair','Source5ul Abclonal UDI primer-pair stock RK21624SetA; whole orderings/selected indexes unassigned',K.OLIGO,chemical_state={'identifier_role':'unique dual sample indexes','sequence_status':'unassembled; no invented canonical full primers'})
-    forward=g.product('udi_forward','Forward primer component of same5ul supplied UDI pair',K.OLIGO);reverse=g.product('udi_reverse','Reverse primer component of same5ul supplied UDI pair',K.OLIGO)
+    pair=g.input('udi_pair','Source 5 µl ABclonal RK21624 Set A UDI primer pair; selected member unassigned',K.OLIGO,chemical_state={'identifier_role':'unique dual sample indexes','sequence_status':'Vendor-documented family bodies with unassigned 8-base study indexes'})
+    forward=g.product('udi_forward','i5 primer component of the supplied pair',K.OLIGO,state=udi_primer_scene('i5'));reverse=g.product('udi_reverse','i7 primer component of the supplied pair',K.OLIGO,state=udi_primer_scene('i7'))
     g.react('udi_components','Represent two co-supplied primer components of ONE stock, no physical split or extra additions',S.GENERIC,((pair,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
-    op('pcr','Source20ulDNA+5ulUDIprimerpair+25ul2xKAPAHiFiU+KK2802;98C30s,6x98C10s/62C30s/65C60s,65C5min for80nggDNA',S.PCR,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),stock('pcr_kapa','Source KAPA HiFi UracilPlus master mix')),product='Source amplified original/copy-encoded products and off-products; source six-cycle80ng route, cfDNA7/8cycles separate',geometry=PCRGeometry.unavailable(unknown_scene(),reason='Source UDI primers/hairpin-copy whole geometry unassembled; no source absence claim.'))
+    op('pcr','Source20ulDNA+5ulUDIprimerpair+25ul2xKAPAHiFiU+KK2802;98C30s,6x98C10s/62C30s/65C60s,65C5min for80nggDNA',S.PCR,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),stock('pcr_kapa','Source KAPA HiFi UracilPlus master mix')),product='Source amplified original/copy-encoded products and off-products; source six-cycle80ng route, cfDNA7/8cycles separate',geometry=indexing_geometry())
     clean('pcr_clean','Source SPRI after PCR; elute15ul10mMTris8')
     split('tapestation','Production library retained','Source TapeStationD5000 QC aliquot, allocation unassigned',Disposition.QC)
     op('dilute','Source dilute library1.2–1.8nM forNovaSeqS4; pool allocation unassigned',S.GENERIC,(cond('loading_condition','Source NovaSeqS4 loading preparation'),))
     op('phix','Source add8percentPhiX to all converted sequencing libraries',S.GENERIC,(stock('phix_stock','Source PhiX stock',K.MOLECULAR,R.SPIKE_IN),))
     lib=g.product('library','Source converted NovaSeqS4 sequencing preparation',K.LIBRARY);g.react('load','Source sequencing loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Source111/8/8/111 or151/8/8/151 run alternatives; selected run unassigned. R1 P7-primed original; R2 P5-primed newly synthesized copy. Whole primer/cycle geometry unassembled. ComputationalNmask/filtering is not physical DNA loss; chemicalU vs reportedT distinct.'))
-    g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, exact historical AbclonalUDI orderings and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
+    g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
     return g
 def protocol_graph():return graph_for_letters(5)
 
@@ -114,6 +153,8 @@ def selftest():
     c('Ready Y retains both full strands',(b.materials['adapter2'].chemical_state['source_top'],b.materials['adapter2'].chemical_state['source_bottom']),(Y_TOP,Y_BOTTOM))
     c('Top terminal PS retained',b.materials['adapter2'].chemical_state['top_phosphorothioate_after'],(len(Y_TOP)-2,))
     c('Protection BGT is separate fresh addition',[(st.id,p.material)for st in b.steps.values()for p in st.inputs if p.material in{'early_bgt','protect_bgt'}],[('copy','early_bgt'),('protect','protect_bgt')])
+    c('Reference i5 site uses the entire printed Y arm',indexing_geometry().forward_hit.end-indexing_geometry().forward_hit.start,len(Y_TOP))
+    c('The printed Y bottom accounts for the i7 internal tract',revcomp(Y_BOTTOM),TRUSEQ_READ2[1:-1])
     c('Physical clean before PCR',b.steps['pcr'].inputs[0].material,'deam_clean_kept')
     c('PCR consumes same-stock produced UDI components',[p.material for p in b.steps['pcr'].inputs if p.role==R.STRUCTURAL],['udi_forward','udi_reverse'])
     c('PhiX added after source loading dilution',a.steps['phix'].inputs[0].material,'dilute_product')
@@ -123,6 +164,11 @@ def selftest():
         c('Whole source adapter1 ordering',ADAPTER1 in compact,True)
         c('Whole source Y top with terminalPS',Y_TOP[:-1]+'*'+Y_TOP[-1]in compact,True)
         c('Whole source Y bottom ordering',Y_BOTTOM in compact,True)
+    guide=path.with_name('abclonal_RK21624_N16F09v6.0.pdf.txt')
+    if have(c,Source(guide,UDI_GUIDE)):
+        guide_text=''.join(guide.read_text().split())
+        for index,(arm,foot) in UDI_FAMILIES.items():
+            c(f'Vendor section 6 {index} constant arms',f"5'-{arm}[{index}index]{foot}-3'" in guide_text,True)
     c('Both branch graphs stay private/incomplete',all(g.publication_problems()for g in(a,b)),True)
     c.report()
 if __name__=='__main__':selftest()

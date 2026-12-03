@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3325489.1/PMC3325489.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45\u201347/materials63\u201385/basicprotocol95\u2013197;finalpublishedbodyequivalencenotverified."
+      "inspection_scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified."
     }
   ],
   "bounded_checks": [
@@ -17,14 +17,29 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45\u201347/materials63\u201385/basicprotocol95\u2013197;finalpublishedbodyequivalencenotverified.",
-      "locations": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45\u201347/materials63\u201385/basicprotocol95\u2013197;finalpublishedbodyequivalencenotverified.",
+      "scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified.",
+      "locations": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified.",
       "findings": "RNA-templated ligation of adjacent DNA probes after bead-based poly(A) capture; indexed limited PCR and pooled historical Solexa readout. Associated-manuscript-qualified selected purified-RNA route; no reverse transcription, target sequences or modern kit endpoints invented.",
       "deferred": [
         "Wholeprobe/ligation/readgeometryandlinkedprecursor/vendorversionreviewremainopen."
       ],
       "oligo_scraper": "Mandatorysourcebundle scraper run;RASL4candidates/1main;PhoTag1candidate/1SI,sourceoligorolesnotinferredfromhitabsence.",
       "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-560",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Associated protocol manuscript probe planning lines 43–47 and PCR oligos 83–85, and the Basic Protocol wash and release",
+      "oligo_scraper": "Bundle searched; verified common PCR oligos against the inspected Methods.",
+      "findings": "Preserved regional ligated probe pair through heat release and checked the two contacts on successive strands.",
+      "deferred": [
+        "Exact per-target probe orders and complete products",
+        "Version-of-record applicability"
+      ],
+      "scope": "Private regional PCR model of purified-RNA route",
+      "verification": "15 checks, scene continuity and source schema passed"
     }
   ],
   "linked_information": {
@@ -36,7 +51,7 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round28",
     "date": "2026-10-30",
-    "scope": "AssociatedAM PMC3325489.1/NIHMS368182 planning43\u201348/materials79\u201388/basicprotocol95\u2013197, same1selectedoriginal. No final-body/linked-vendor/everytargetprobeaudit.",
+    "scope": "AssociatedAM PMC3325489.1/NIHMS368182 planning43–48/materials79–88/basicprotocol95–197, same1selectedoriginal. No final-body/linked-vendor/everytargetprobeaudit.",
     "finding": "RNA-templatedadjacentDNAprobe5Pdonor/source20ntarms,purifiedRNAroute(noRT),actualcocktailcomponents, retainedprobe/5ultransfer/backupplate, source23ntP5/22ntP7prefixand7ntbarcodeprimer/indexarmverified. Otherphysicalpoolmembersand40ntthenindexreadretained. Sourcegene-specificwholeprobe/junctionsremainunassembled,ordinaryunverifiedfinalequivalenceisnotaccessblock. Selectedcriticalscopeclosed."
   }
 }

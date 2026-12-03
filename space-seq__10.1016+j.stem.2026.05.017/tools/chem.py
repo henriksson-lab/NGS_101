@@ -2,17 +2,50 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from illumina import TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 TITLE='SPACE-seq: associated-manuscript selected Tigre spatial library'
-AUTHORITY='PMC13401910.1/NIHMS2190436 associated-author-manuscript Methods246–254/analysis264, DOI10.1016/j.stem.2026.05.017. Final published body/SI not verified; no complete-version equivalence. One selected original.'
+AUTHORITY='PMC13401910.1/NIHMS2190436 associated-author-manuscript Methods246–254/analysis264, DOI10.1016/j.stem.2026.05.017. Publisher Supplemental Table 2 supplies named PCR oligos. Final article body and full version equivalence remain unverified.'
 PRINTED_BEAD='TTT_PC_GCCGGTAATACGACTCACTATAGGGCTACACGACGCTCTTCCGATCTJJJJJJJJTCTTCAGCGTTCCCGAGAJJJJJJNNNNNNNNVT30'
 PREFIX='GCCGGTAATACGACTCACTATAGGG'+TRUSEQ_READ1[11:]
 SPACER='TCTTCAGCGTTCCCGAGA'
 NOTICE='WITHIN ASSOCIATED AUTHOR MANUSCRIPT: Methods246 printed bead has8N but prose says7nt UMI; Methods246 prints8+6J, while analysis264 prints8+7J. Local inventory preserves Methods246 literal8N/8+6J. Final-body/SI identity not verified; this is not a claim of a final-publication error.'
+
+PRIMER_TABLE = '1-s2.0-S1934590926002274-mmc3.xlsx.txt'
+PCR_ORDERS = {
+    'P5-CARLIN-F1': 'ACACTCTTTCCCTACACGACGCTCTTCCGAT',
+    'TA-RA-Spatial-PCR1-F': 'GACGAGTCGGATCTCCCTTT',
+    'P5-PR1': 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC',
+    'Tigre_Bulk_PCR2_R': 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCTGCTCGGTACCTCGCGAAT',
+    'P5': 'AATGATACGGCGACCACCGA',
+    'Spatial_Lib_Prep_i7_index': 'CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGT',
+}
+INDEX_PARTS = (
+    Segment('P7 arm', PCR_ORDERS['Spatial_Lib_Prep_i7_index'][:-28], 'p7'),
+    Segment('i7 sample index', 'N'*8, 'i7', placeholder=True,
+            feature=feature('space_i7', 'sample_index', 'unknown')),
+    Segment('Read 2 landing', PCR_ORDERS['Spatial_Lib_Prep_i7_index'][-20:], 'r2'),
+)
+
+
+def indexing_states():
+    precursor = Construct([
+        Segment('P5-PR1 arm', PCR_ORDERS['P5-PR1'], 'r1'),
+        Segment('internal spatial DARLIN sequence', '[interior unassembled]', placeholder=True),
+        *complement_segments([Segment('Tigre PCR2 reverse arm', PCR_ORDERS['Tigre_Bulk_PCR2_R'], 'r2')]),
+    ], 'Representative cleaned Tigre PCR2 duplex')
+    geometry = PCRGeometry.exact(
+        precursor, PCRPrimer('P5', PCR_ORDERS['P5'], len(PCR_ORDERS['P5'])),
+        PCRPrimer('Spatial_Lib_Prep_i7_index', PCR_ORDERS['Spatial_Lib_Prep_i7_index'], len(INDEX_PARTS[-1].top)),
+        statement='Publisher primer table supports two exact terminal sites on the cleaned Tigre PCR2 duplex.',
+    )
+    product = Construct([*precursor.segments, *complement_segments(INDEX_PARTS[:-1])],
+                        'Indexed Tigre duplex with unassembled interior')
+    return precursor, geometry, product
+
 
 def inventory():
     sc=Scene();sc.strand('bead',[Segment('source_start','TTT'),Segment('photocleavable_linker','[PC]',placeholder=True),Segment('source_handle',PREFIX),Segment('spatial_barcode_first','J'*8,placeholder=True,feature=feature('space_bead','spatial_barcode','unknown')),Segment('source_split_barcode_spacer',SPACER),Segment('spatial_barcode_second','J'*6,placeholder=True,feature=feature('space_bead','spatial_barcode','unknown')),Segment('printed_UMI','N'*8,placeholder=True,feature=feature('space_umi','umi','random'),note='Literal8N; prose7nt conflictingwithinassociatedMS'),Segment('pre_polyT_anchor','V',placeholder=True,note='PrintedVprecedesT30;notaddedtoUMI'),Segment('polyT','T'*30)],mod5='bead attachment; detailed linker chemistry unassembled')
@@ -31,18 +64,31 @@ def protocol_graph():
     def terminal(m,why,disp=Disposition.STORED):g.mark_terminal(Terminal(m.id,disp,why))
     def clean(key,label):
         nonlocal x
-        b=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyretainedmaterial;recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Actualsourcewash/cleanupunretainedfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalfractionnotperfectmolecularselection');x=y
+        b=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyretainedmaterial;recovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actualsourcewash/cleanupunretainedfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalfractionnotperfectmolecularselection');x=y
     def mix(key,label,primers=(),enz=True):
         stock=g.input(key+'_bulk',label,K.MOLECULAR);b=g.product(key+'_buffer','Buffercomponentofsamebulkaddition',K.CONDITION);parts=[b];ps=[];cat=None
         for i,p in enumerate(primers):
-            m=g.product(key+'_primer_'+str(i),p+';samebulkcomponent;wholeorderingunassembled',K.OLIGO);parts.append(m);ps.append(m)
+            state = None
+            if p in PCR_ORDERS:
+                state = Scene()
+                segments = INDEX_PARTS if p == 'Spatial_Lib_Prep_i7_index' else [Segment(p, PCR_ORDERS[p])]
+                state.strand(p, segments)
+            m=g.product(key+'_primer_'+str(i),p+'; same bulk component',K.OLIGO,state=state)
+            parts.append(m);ps.append(m)
         if enz:cat=g.product(key+'_enzyme','Enzymecomponentofsamebulkaddition;sourceidentityinbulklabel',K.CATALYST);parts.append(cat)
         g.react(key+'_components','Representonebulkadditioncomponents;notphysicalseparation',S.GENERIC,((stock,R.TEMPLATE),),parts,changes_molecule=False)
         return b,ps,cat
-    def pcr(key,label,primernames):
+    def pcr(key,label,primernames,*,state=None,geometry=None):
         nonlocal x
         b,ps,e=mix(key,'SourceKAPAHiFiHotStartReadyMix079589350001/actualPCRprimerpair',primernames)
-        y=g.product(key+'_product','Sourceampliconreaction;wholecovalentproduct/primerlandingunassembled',K.MOLECULAR);g.react(key,label,S.PCR,((x,R.TEMPLATE),(b,R.CONDITION),(e,R.CATALYST),*((p,R.STRUCTURAL)for p in ps)),(y,),geometry=PCRGeometry.unavailable(unknown(),reason='Sourcepairnamesknown;TableS1gated,wholeordering/landingunassembled.'));x=y
+        if geometry is None:
+            geometry = PCRGeometry.unavailable(
+                x.state or unknown(),
+                reason='Publisher primer orders reviewed. Substrate landing and internal strands remain unassembled.',
+            )
+        y=g.product(key+'_product','Source amplicon with explicitly scoped assembled ends',K.MOLECULAR,state=state)
+        g.react(key,label,S.PCR,((x,R.TEMPLATE),(b,R.CONDITION),(e,R.CATALYST),*((p,R.STRUCTURAL)for p in ps)),(y,),geometry=geometry)
+        x=y
     puck=g.input('puck','SourcepredecodedSlide-seqbarcodedbeadpuck;fullpuckassembly/versionunassembled',K.MOLECULAR,state=inventory(),chemical_state={'literal_ordering':PRINTED_BEAD,'PC_after_first_bases':3,'scope':NOTICE})
     cs=g.input('capture_oligos','Source5primephosphorylatedCS1/CS2/CS2Lmixture;wholeorderingunassembled',K.OLIGO,chemical_state={'five_prime':'P'})
     spl=g.input('splint','SourceSplintOligo;wholeorderingunassembled',K.OLIGO);lig=g.input('capture_ligase','SourceT4DNAligase37C1hM0202',K.CATALYST);targetpuck=g.product('targeted_puck','Sourcecapture-modifiedpuckwithretainedpolyTandtarget-specificcapturepopulation;fractionunassigned',K.MOLECULAR)
@@ -61,9 +107,10 @@ def protocol_graph():
     y=g.product('amp_product','SourceamplifiedcDNA;wholeamplicon/retainedreagentsunassembled',K.MOLECULAR);g.react('amplify','SourceTerraamplification;cycleprogrammeunassignedinthisselectedscope',S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Source50ulaliquotalreadycontainsactualenzymeandbothprimers;program/wholeproductunassembled,noextraenzymeaddition.');x=y;clean('amp_clean','Source1.2xSPRIselect')
     target=g.product('target10ng','Source10ngcDNAallocatedtoselectedTigreDARLINroute',K.MOLECULAR);rna=g.product('transcriptome_allocation','SourceallocationforwholetranscriptomeSlide-seqV2library;amountunassigned',K.MOLECULAR);rem=g.product('other_cdna','Otherlocus/libraryallocationsorstock;amount/fatesunexpanded',K.MOLECULAR);g.react('split_libraries','SourcepostcleanupcDNAsplit',S.SPLIT,((x,R.TEMPLATE),),(target,rna,rem));terminal(rna,'Transcriptomebranchdelegated23;actualfullrouteunassembled',Disposition.UNRESOLVED);terminal(rem,'Otheractualallocationsnotfabricated',Disposition.UNRESOLVED);x=target
     pcr('darlin1','Source10cyclefirstspatialDARLINPCR',('P5-CARLIN-F1','TA-RA-Spatial-PCR1-F'));clean('darlin1_clean','Source1.2xSPRIselect')
-    pcr('darlin2','SourceTigresecondDARLINPCR;cyclecountunassigned',('P5-PR1','Tigre_Bulk_PCR2_R'));clean('darlin2_clean','Source1.2xSPRIselect')
-    half=g.product('final_half','SourcehalfpurifiedsecondPCRproduct',K.MOLECULAR);other=g.product('other_half','Sourceotherhalfpurifiedproduct',K.MOLECULAR);g.react('half_for_index','Sourcehalfproductallocation',S.SPLIT,((x,R.TEMPLATE),),(half,other));terminal(other,'Untransferredhalf;lateruseunassigned');x=half
-    pcr('index','Source10cyclefinalindexPCR',('P5','Spatial_Lib_Prep_i7_index;8ntsamplecode'));clean('size_select','Source.5x/1.2xdouble-sidedSPRIselect;retainedfraction/sideclassesnotsequence-assigned')
+    precursor, index_geometry, indexed = indexing_states()
+    pcr('darlin2','SourceTigresecondDARLINPCR;cyclecountunassigned',('P5-PR1','Tigre_Bulk_PCR2_R'),state=precursor);clean('darlin2_clean','Source1.2xSPRIselect')
+    half=g.product('final_half','SourcehalfpurifiedsecondPCRproduct',K.MOLECULAR,state=x.state);other=g.product('other_half','Sourceotherhalfpurifiedproduct',K.MOLECULAR,state=x.state);g.react('half_for_index','Sourcehalfproductallocation',S.SPLIT,((x,R.TEMPLATE),),(half,other));terminal(other,'Untransferredhalf;lateruseunassigned');x=half
+    pcr('index','Source10cyclefinalindexPCR',('P5','Spatial_Lib_Prep_i7_index'),state=indexed,geometry=index_geometry);clean('size_select','Source.5x/1.2xdouble-sidedSPRIselect;retainedfraction/sideclassesnotsequence-assigned')
     qc=g.product('qc','SourceQubit/BioAnalyzeranalyticalallocations;volumesunassigned',K.QC);prod=g.product('production','Sourceproductionlibraryafteranalyticalallocations',K.MOLECULAR);g.react('qc_split','Actualsourceanalyticalallocations',S.SPLIT,((x,R.TEMPLATE),),(prod,qc));terminal(qc,'Actualanalyticalmaterialnotreturned',Disposition.QC);x=prod
     phix=g.input('phix','SourcePhiXControlv3DNAsequencing-libraryspike10percent;normalizationvolumeunassigned',K.MOLECULAR);lib=g.product('library','SourceDARLINlibraryplusPhiX;wholeDNA/readlandinggeometryunassembled',K.LIBRARY);g.react('sequence_mix','SourcephysicalPhiXspike',S.GENERIC,((x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='AssociatedMS254selectedspatialDARLIN: R1=50/I1i7=8/R2=350;MiSeqv2500orNextSeq1k/2kP1600;10percentPhiX. Transcriptome50/8/50andbulk250/8/2505percentPhiXareseparatebranches. '+NOTICE))
     g.add_source_item(SourceItem('selected',AUTHORITY,NOTICE));return g
@@ -87,5 +134,12 @@ def selftest():
     from storage import sources_root
     source=Source(sources_root()/'space-seq__10.1016+j.stem.2026.05.017'/'j.stem.2026.05.017_PMC13401910.xml.txt','https://pmc-oa-opendata.s3.amazonaws.com/PMC13401910.1/PMC13401910.1.xml via tools/get_sources.py; Methods246')
     if have(c,source):c('Wholeprintedbeadagainstselectedoriginal',PRINTED_BEAD in source.path.read_text(),True)
+    table=Source(source.path.with_name(PRIMER_TABLE), 'Elsevier published primer workbook')
+    if have(c,table):
+        rows={fields[0]:fields[2] for line in table.path.read_text().splitlines()
+              if len(fields := line.split('\t')) >= 3}
+        for name, order in PCR_ORDERS.items():
+            c(f'Publisher workbook order for {name}', rows.get(name), order)
+    c('Both indexing sites computed on retained duplex',g.steps['index'].geometry.availability,'exact')
     c('Privatepartialgraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

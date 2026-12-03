@@ -88,3 +88,5 @@ The input link now carries that manuscript/version qualification; no exact histo
 guide revision or complete input state is inherited. Mandatory bundle scraper:
 55 sequences across four files. The published method's full-recipe equivalence
 was not established by this bounded reading.
+
+🟡 In the selected zero-stagger linear route, the purified locus-PCR product carries a copy complementary to the 15-base terminal interval of RPI-X. The indexing reaction shows that binding site on a representative duplex. P5generic acts at the opposite end, where the full native SI-PCR-derived target remains unresolved.

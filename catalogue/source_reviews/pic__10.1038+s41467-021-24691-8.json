@@ -43,6 +43,21 @@
       ],
       "verification": "17 focused pass (Rapture5/PIC6/HyPR6),2 source-dependent groupsskip; sourceguard4exact/0failed/2missinglocalbundles/4unassembled inputs across3graphs; chemistry0established/66unresolved/0contradictory. Not complete chemical validation.",
       "oligo_scraper": "Mandatoryscrapers: Rapture0/0localfiles;PIC11candidates/1sequence-positivefile;HyPR0/0localfiles. Browserreadmain does not produce a false local match or confirmed absence."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-560",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Final randomhexRT to library PCR",
+      "locations": "Published Methods, amplified RNA preparation and library PCR; MOESM1 supplementary oligo table p. 7",
+      "findings": "Conditional RNA PCR1 and RNA PCR2 terminal contacts on successive copies from published oligos. Preserve the RT aliquot handoff.",
+      "deferred": [
+        "Whole aRNA fragment and amplicon geometry",
+        "Relevant delegated methods and historical kit review"
+      ],
+      "verification": "6 self-checks, 4 source oligos, and direct Scene rendering",
+      "oligo_scraper": "11 hits; checked the printed oligo rows"
     }
   ],
   "linked_information": {

@@ -118,3 +118,7 @@ P5, P7 or index windows, and the CL53 strand is not ligated.
 Released original template strands travel with the supernatant into PCR. The source-supported absence of amplification sites is distinguished from physical discard; later recovery remains unresolved.
 
 Inspected scope: Existing source-qualified Introduction and Procedure Steps 24–25 declarations; no new reaction-source assertion. This bounded correction does not complete the linked-source or two-reader absence audit.
+
+## Released strand and founding PCR contacts
+
+After heat release, the CL9-primed copy carries CL73 at its 3′ end. The P5-family primer arm matches a region of CL73, and the P7-family arm matches a complementary copy of the CL9 interval. The diagram shows these contacts before the final flow-cell arms and indexes are installed. Individual index members and the complete founding products remain open.

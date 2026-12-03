@@ -54,6 +54,8 @@ independently from the intact adaptor.
 
 ## 5. PCR-completed library
 
+🟡 The terminal i701 footprint spans the insert-derived dA and the contiguous Read 2 arm of the USER-opened adapter. The modeled i501 footprint lands on the complementary copy of the opposite Read 1 arm. The two regional views represent successive copies. The complete founding-cycle duplex remains unresolved.
+
 🟢 The ligated adaptor has a deliberately truncated design, so NEB requires at least three
 PCR cycles. The concrete E7600 example uses i501 (`P5 + TATAGCCT + TruSeq Read 1`) and
 i701 (`P7 + CGAGTAAT + TruSeq Read 2`).

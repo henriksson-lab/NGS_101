@@ -9,10 +9,10 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, oligo
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, oligo, complement_segments
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from tagmentation import loaded_tn5_adapter
 
 TITLE = "TIP-seq — targeted insertion of promoters"
@@ -33,7 +33,7 @@ CAVEAT = ("The workflow draws the published representative sciTIP r5001/S502/N70
           "reverse-complement-workflow Index 2 primer, which places r5 at 1-6 and i5 at 22-29; "
           "the printed 21-29 span (9 positions for an 8-bp index) and the role of the Table S1 "
           "P5-sequence primer remain unexplained. "
-          "SPRI cleanups, GuHCl Tn5 stripping and the final 0.85x size selection are not drawn.")
+          "The MeB-end closure is inferred within PCR. The source does not assign that extension a separate timing.")
 
 ME_T7_BULK = "GAATTTAATACGACTCACTATAGGGTAGATCGCTCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
 ME_SC_R5001 = "GAATTTAATACGACTCACTATAGGGAGATCCACGCGCTCTAATTCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
@@ -113,6 +113,22 @@ PRE_PCR = Construct([
     seg("right mosaic end reverse complement", nx.ME_RC, "me"),
     seg("S7 reverse complement", nx.S7_RC, "s7"),
 ], name="twice-tagmented sciTIP cDNA")
+
+def meb_tagged_fragment():
+    """Representative MeB transfer before copying the terminal gap."""
+    prefix = list(PRE_PCR.segments[:-3])
+    insert = PRE_PCR.segments[-3].top
+    shared = seg("paired target-proximal cDNA", insert[:-nx.TAGMENTATION_GAP], placeholder=True)
+    gap_facing = seg("MeB gap-facing cDNA", insert[-nx.TAGMENTATION_GAP:], placeholder=True)
+    sc = Scene()
+    sc.strand("retained cDNA", [*prefix, shared], label="Recessed 3′ end opposite the MeB transfer")
+    sc.anneal("MeB-transferred strand",
+              complement_segments([*prefix, shared, gap_facing, *PRE_PCR.segments[-2:]]),
+              to="retained cDNA", pair=("left mosaic end'", "left mosaic end"),
+              label="Continuous strand carrying the transferred MeB end")
+    sc.mark("MeB-transferred strand", "MeB gap-facing cDNA'", "9-base gap on the opposite strand")
+    return sc
+
 
 FINAL_LIBRARY = Construct([
     seg("P5", il.P5, "p5"),
@@ -212,8 +228,10 @@ def workflow():
     w.react("Anneal ME-B to ME-rev and load a MeB-only Tn5",
             loaded_me_b().rows(), name="MeB-only transposome")
     w.react("Fragment cDNA and install the opposite MeB end",
-            Scene.duplex(list(PRE_PCR), label="PCR-ready sciTIP cDNA").rows(),
-            name="twice-tagmented cDNA")
+            meb_tagged_fragment().rows(), name="MeB-tagged cDNA")
+    w.react("INFERRED — copy the transferred MeB end within PCR",
+            Scene.duplex(list(PRE_PCR), label="Gap-extended sciTIP cDNA").rows(),
+            name="representative PCR-ready sciTIP cDNA")
     geometry = PCRGeometry.exact(
         PRE_PCR, PCRPrimer("sciTIP S502", S502, anneal_nt=len(SSS_SCI)),
         PCRPrimer("N701", N701, anneal_nt=len(nx.S7)),
@@ -299,25 +317,49 @@ def protocol_graph():
     meb = graph.input("meb_transposome", "loaded MeB-only Tn5 transposome",
                       MaterialKind.ADAPTER, state=loaded_me_b())
     tn5 = graph.input("second_tn5", "MeB-only Tn5 transposase", MaterialKind.CATALYST)
-    pre_pcr = graph.product("pre_pcr", "twice-tagmented sciTIP cDNA",
-                            MaterialKind.MOLECULAR, state=PRE_PCR)
-    second_losses = graph.product("second_tn5_losses", "non-amplifiable second-Tn5 products",
-                                  MaterialKind.WASTE)
+    meb_tagged = graph.product("meb_tagged_cdna", "selected Tn5 MeB-tagged cDNA before gap closure",
+                               MaterialKind.MOLECULAR, state=meb_tagged_fragment(), inferred=True)
+    second_losses = graph.product("second_tn5_losses", "candidate non-amplifiable second-Tn5 products",
+                                  MaterialKind.MOLECULAR)
     graph.react("second_tagmentation", "Fragment cDNA and install the opposite MeB end",
                 StepKind.TAGMENTATION,
                 ((double, InputRole.TEMPLATE), (meb, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (pre_pcr, second_losses))
-    graph.discard(second_losses, "does not retain the amplifiable two-ended sciTIP configuration")
-    s502 = graph.input("s502", "published sciTIP S502 indexed primer", MaterialKind.OLIGO)
-    n701 = graph.input("n701", "published N701 indexed primer", MaterialKind.OLIGO)
+                 (tn5, InputRole.CATALYST)), (meb_tagged, second_losses))
+    graph.mark_terminal(Terminal(second_losses.id, Disposition.UNRESOLVED,
+                                 "Candidate product classes without assigned physical partition."))
+    strip = graph.input("meb_strip_condition", "GuHCl and vortexing to strip MeB-loaded Tn5",
+                        MaterialKind.CONDITION)
+    stripped = graph.product("meb_stripped", "MeB-tagged cDNA after Tn5 stripping",
+                              MaterialKind.MOLECULAR, state=meb_tagged.state)
+    graph.react("meb_strip", "Strip MeB-loaded Tn5 with GuHCl", StepKind.DEPROTEINIZATION,
+                ((meb_tagged, InputRole.TEMPLATE), (strip, InputRole.CONDITION)),
+                (stripped,), changes_molecule=False)
+    beads = graph.input("meb_cleanup_beads", "2× SPRI binding buffer and washes", MaterialKind.SELECTION)
+    cleaned = graph.product("meb_cleaned", "Eluted MeB-tagged cDNA", MaterialKind.MOLECULAR,
+                             state=stripped.state)
+    waste = graph.product("meb_cleanup_waste", "SPRI beads and removed wash fractions", MaterialKind.WASTE)
+    graph.react("meb_cleanup", "Recover MeB-tagged cDNA by SPRI", StepKind.CLEANUP,
+                ((stripped, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (cleaned, waste))
+    graph.discard(waste, "Source physical bead and wash separation; molecular carryover unquantified")
+    s502 = graph.input("s502", "published sciTIP S502 indexed primer", MaterialKind.OLIGO,
+                       state=Construct([seg("S502",S502)]))
+    n701 = graph.input("n701", "published N701 indexed primer", MaterialKind.OLIGO,
+                       state=Construct([seg("N701",N701)]))
     pcr_polymerase = graph.input("pcr_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix",
                                  MaterialKind.CATALYST)
+    pre_pcr = graph.product("pre_pcr", "Inferred complementary MeB end during indexed PCR",
+                            MaterialKind.MOLECULAR, state=PRE_PCR, inferred=True)
+    graph.react("meb_gap_extension", "INFERRED — copy the transferred MeB end within PCR",
+                StepKind.EXTENSION, ((cleaned, InputRole.TEMPLATE),
+                                     (pcr_polymerase, InputRole.CATALYST)), (pre_pcr,),
+                reason="The N701 landing requires a complementary duplex end. The main Methods "
+                       "does not assign a separate phase or timing to this closure.")
     library = graph.product("sequencing_library", "sciTIP sequencing library",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     geometry = PCRGeometry.exact(
         PRE_PCR, PCRPrimer("sciTIP S502", S502, anneal_nt=len(SSS_SCI)),
         PCRPrimer("N701", N701, anneal_nt=len(nx.S7)),
-        statement="Table S1 prints both representative index primers and annealing regions.")
+        statement="The S502 and N701 footprints use the two retained arms after the inferred MeB complement is copied.")
     graph.react("indexed_pcr", "Amplify with S502 and N701 indexed primers",
                 StepKind.PCR,
                 ((pre_pcr, InputRole.TEMPLATE), (s502, InputRole.STRUCTURAL),
@@ -334,6 +376,7 @@ def protocol_graph():
         "random_hexamer", "mmlv", "reverse_transcription", "rna_removal", "remove_rna",
         "second_strand_primer", "second_strand_polymerase", "second_strand",
         "meb_transposome", "second_tn5", "second_tagmentation", "s502", "n701",
+        "meb_strip_condition", "meb_strip", "meb_cleanup_beads", "meb_cleanup", "meb_gap_extension",
         "pcr_polymerase", "indexed_pcr", "sequencing_library",
     ), source)
     return graph.require_publishable()

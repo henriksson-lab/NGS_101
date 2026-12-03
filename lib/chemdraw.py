@@ -801,9 +801,18 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                 workflow.reactions.append(Reaction("Anneal the primer", workflow.current, ready,
                                                    geometry.statement))
                 workflow.current = ready
+        if (step.kind is StepKind.PCR
+                and getattr(geometry, "availability", None) in ("exact", "regional")):
+            bound = MolecularState("PCR primer binding", tuple(geometry.rows()))
+            workflow.reactions.append(Reaction("Anneal PCR primers", workflow.current,
+                                               bound, geometry.statement))
+            workflow.current = bound
         reagents = [graph.materials[p.material].label for p in step.inputs
                     if p.role is not InputRole.TEMPLATE]
         notes = [("Inputs: " + "; ".join(reagents))] if reagents else []
+        if (step.kind is StepKind.PCR
+                and getattr(geometry, "availability", None) == "unavailable"):
+            notes.append("PCR geometry limitation: " + geometry.statement)
         other_templates = [graph.materials[p.material].label for p in step.inputs
                            if p.role is InputRole.TEMPLATE
                            and p.material != spine_template]

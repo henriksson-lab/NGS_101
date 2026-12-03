@@ -2,10 +2,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Scene,Segment,feature,revcomp,complement_segments,
-                     MolecularState,Workflow,workflow_panel)
+                     MolecularState,Workflow,workflow_panel,Construct)
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL,state=None):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True,state=state)
@@ -47,6 +47,27 @@ def qc(b,key,label):
 def genomic_reporter():
     sc=Scene();sc.strand('HO reporter partial context',[Segment('BC_UP20','[20-base-BC_UP]',placeholder=True,feature=feature('epidecoder.ho.up','feature_barcode','unknown',note='Clone-linked tagged-protein reporter identity, not cell/UMI')),Segment('Intervening KanMX genomic context','[unassembled HO/KanMX interval]',placeholder=True),Segment('BC_DN20','[20-base-BC_DN]',placeholder=True,feature=feature('epidecoder.ho.dn','feature_barcode','unknown',note='Paired clone-linked locus reporter; exact barcode lookup deferred'))]);return sc
 
+def reporter_pcr_geometry(locus):
+    reverse_name = "2B_" + locus + "_Rv_all"
+    reverse = ORDERS[reverse_name]
+    foot = reverse.split("N" * 6)[1]
+    reporter = genomic_reporter().strands["HO reporter partial context"]
+    barcode = reporter.segs[0 if locus == "UP" else 2]
+    template = Construct([
+        Segment("reverse genomic foot", foot, inferred=True),
+        role("reporter flank"),
+        barcode,
+        role("opposite reporter flank"),
+    ], name="INFERRED selected " + locus + " reporter fragment")
+    return PCRGeometry.regional(
+        template, PCRPrimer(reverse_name, reverse, len(foot)),
+        reverse_pool="2B_" + locus + "_Fw",
+        reverse_region="opposite reporter flank",
+        statement="INFERRED — the printed reverse genomic foot specifies a "
+                  "conditional contact on a selected reporter fragment. The "
+                  "forward primer region is shown without a founding register.")
+
+
 def protocol_graph():
     b=B('Epi-Decoder HO reporter: input and TAP-ChIP barcode libraries',AUTHORITY,'Actual pool of yeast clones: paired HO/KanMX genomic barcodes and one endogenous TAP-tagged protein per clone',state=genomic_reporter());g=b.g
     b.op('crosslink','One-tenth culture volume FixSolution, 20min; source stock1% formaldehyde/50mMHEPES/100mMNaCl/1mMEDTA',S.MAGIC,(b.stock('fix','Actual freshly prepared FixSolution allocation containing formaldehyde and buffer; source final-concentration convention unassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('fix_conditions','Log culture OD660~0.4; actual volume ratio retained without silently interpreting source1% as finalculture concentration')))
@@ -81,7 +102,7 @@ def protocol_graph():
             k=fate+'_'+locus.lower();b.x=x
             primers=[b.stock(k+'_'+end,'Actual '+name,K.OLIGO,R.STRUCTURAL,state=oligo(name)) for end,name in [('fw','2B_'+locus+'_Fw'),('rv','2B_'+locus+'_Rv_all')]]
             supplies=(b.stock(k+'_pol','Actual PCR polymerase functional allocation; identity/dose/packaging unassigned'),b.stock(k+'_supplies','Actual PCR nucleotide/buffer supplies aggregate; identities/packaging unassigned',K.MOLECULAR,R.STRUCTURAL))
-            b.op(k+'_pcr','Separate '+fate+' BC_'+locus+' PCR; plate-specific six-base index',S.PCR,tuple(primers)+supplies,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole source primers declared, but selected genomic barcode/flanking allele and occupied binding/junction states unassembled; no canonical genome or actual index value borrowed.'))
+            b.op(k+'_pcr','Separate '+fate+' BC_'+locus+' PCR; plate-specific six-base index',S.PCR,tuple(primers)+supplies,geometry=reporter_pcr_geometry(locus))
             b.split(k+'_pool_select','Actual equimolar contribution selected from this PCR','Selected PCR pool contribution','Untransferred PCR stock');products.append(b.x)
     pool=g.product('amplicon_pool','Actual equimolar pool of four input/IP UP/DN PCR contributions',K.MOLECULAR);g.react('equimolar_pool','Actual source equimolar PCR pooling',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
     b.clean('gel','Source100–150bp agarose fraction; recovery/other molecular classes unassigned')
@@ -197,6 +218,10 @@ def molecular_walkthroughs():
                 note='Prewash IgG-Sepharose6 FastFlow three times in PBS/BSA. Capture from the separate 1 ml chromatin aliquot for 6 h at 4°C with rotation. Wash twice FA, twice high-salt FA, twice RIPA and once TE; elute in 100 µl SDS-containing buffer, 65°C 10 min. Reporter enrichment reflects protein association and background; this is not DNA barcode ligation or perfect occupancy selection.')
         w.react('4'+fate+' · Recover de-crosslinked DNA independently',reporter(),
             note='For '+fate+': add 0.5 µl RNaseA (10 mg/ml) and 10 µl ProteinaseK (10 mg/ml) in 70 µl TE; 50°C 1 h, then 65°C overnight. QIAquick-purify DNA. INPUT and IP are not pooled at this stage. Crosslink reversal/proteolysis release DNA; no new barcode is generated.')
+        w.react("INFERRED — show the two separately allocated PCR primer contacts",
+                [row for locus in ("UP", "DN") for row in reporter_pcr_geometry(locus).rows()],
+                note="Each panel shows a selected barcode-bearing reporter fragment. "
+                     "The index tail does not belong to the incoming genomic template.")
         w.react('5'+fate+' · INFERRED — separate UP and DN PCRs with indexed reverse primers',amplicon_rows(),
             note='Allocate '+fate+' DNA to two separate PCRs: 2B_UP_Fw + 2B_UP_Rv_all and 2B_DN_Fw + 2B_DN_Rv_all. A six-base sample index distinguishes the source input/IP plate. Exact source polymerase, cycle schedule, selected barcode/index members and full genomic amplicons remain unassembled. Intended PCR-reference classes show primer-derived boundaries, not validated whole molecules.')
         branches.append(w)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -86,11 +86,21 @@ PAPER_V1_AMPLICON = Construct((
     Segment("type-2 protein ID", "N" * 10, "cbc", feature=PID2),
     Segment("type-2 UMI", "N" * 28, "umi", feature=UMI2),
 ), name="paper-era Proxiome v1 internal amplicon")
-PREAMP_LIBRARY = Construct([
-    seg("left pre-amplification handle", "[left pre-amp handle]", "r1"),
+LINK_WITH_HANDLES = (
+    seg("TruSeq R1-side handle region", "[TruSeq R1-side region]", "r1"),
     *AMPLICON_SEGMENTS,
-    seg("right pre-amplification handle", "[right pre-amp handle]", "r2"),
-], name="pre-amplified proximity link")
+    seg("Nextera R2-side handle region", "[Nextera R2-side region]", "r2"),
+)
+PREAMP_LIBRARY = Construct(LINK_WITH_HANDLES, name="pre-amplified proximity-link duplex")
+
+
+def released_link_scene():
+    """One released proximity-link strand, as depicted in UM002 Figure 2b."""
+    scene = Scene()
+    scene.strand("released proximity link", LINK_WITH_HANDLES,
+                 label="Selected continuous proximity-link strand before pre-amplification")
+    return scene
+
 
 FINAL_LIBRARY = Construct([
     seg("P5-side flow-cell end", "[P5-side end]", "p5"),
@@ -263,7 +273,7 @@ def protocol_graph():
 
     digest = g.input("digest_enzyme", "cell/RCP digestion enzymes", MaterialKind.CATALYST)
     released = g.product("released", "released proximity-link templates",
-                         MaterialKind.MOLECULAR, state=INTERNAL_AMPLICON)
+                         MaterialKind.MOLECULAR, state=released_link_scene())
     debris = g.product("debris", "digested cell and RCP material", MaterialKind.WASTE)
     g.react("digest", "Digest 8,000 counted cells and RCP scaffolds (kit Digestion program) to release link templates",
             StepKind.DIGESTION,
@@ -280,8 +290,8 @@ def protocol_graph():
     g.react("preamp_pcr", "Pre-amplify released proximity links (4 cycles)", StepKind.PCR,
             ((released, InputRole.TEMPLATE), (pre_f, InputRole.STRUCTURAL),
              (pre_r, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (preamp,),
-            geometry=PCRGeometry.unavailable(PREAMP_LIBRARY,
-                reason="Pixelgen names the pre-amplification primer mix; its bases have not yet been verified from an original source."))
+            geometry=PCRGeometry.unavailable(released.state,
+                reason="UM002 Figure 2b shows the joined link and identifies the flanking handle families. Exact pre-amplification primer molecules and occupied sites remain unresolved."))
 
     preamp_spri = g.input("preamp_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",
                           MaterialKind.SELECTION)
@@ -302,8 +312,8 @@ def protocol_graph():
     g.react("index_pcr", "Add unique dual indexes by PCR (5, 6 or 8 cycles for 8,000, 4,000 or 1,000 cells)", StepKind.PCR,
             ((preamp_clean, InputRole.TEMPLATE), (idx_f, InputRole.STRUCTURAL),
              (idx_r, InputRole.STRUCTURAL), (idx_pol, InputRole.CATALYST)), (indexed,),
-            geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                reason="The v2 manual prints index values but not the complete primer molecules or binding sites."))
+            geometry=PCRGeometry.unavailable(preamp_clean.state,
+                reason="The cleaned pre-amplified link supplies the indexing PCR template. UM002 gives the index values and handle families. Full primer molecules and their exact binding sites remain unresolved."))
     final_spri = g.input("final_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",
                          MaterialKind.SELECTION)
     library = g.product("library", "dual-indexed PNA sequencing library (~271 bp)",

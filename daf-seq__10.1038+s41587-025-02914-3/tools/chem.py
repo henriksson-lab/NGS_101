@@ -21,8 +21,18 @@ def primer_scene(seq):
             parts.append(Segment('source_purine_'+str(i),'R',placeholder=True,note='Source constrained primer pool R=A/G, not N or a molecular identifier'));start=i+1
     if start<len(seq):parts.append(Segment('fixed_'+str(start),seq[start:]))
     sc.strand('primer',parts);return sc
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled','[source target/product geometry unassembled]',placeholder=True)]);return sc
+def selected_pcr_precursor():
+    """Regional view of the genomic duplex entering the published targeted PCR."""
+    parts=[
+        Segment('upstream target region','[upstream target region]',placeholder=True),
+        Segment('selected genomic interval','[selected genomic interval]',placeholder=True),
+        Segment('downstream target region','[downstream target region]',placeholder=True),
+    ]
+    duplex=Scene.duplex(parts,label='Representative original genomic template',
+                        unpaired=tuple(part.name+"'" for part in parts))
+    duplex.note('top','Binding and conversion profiles vary across the original template population.')
+    return duplex
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('nuclei','Selected source100000 permeabilized cells/nuclei; particularbenchmarkspecimen unassigned; upstreampermeabilization outside selected publishedSIrecipe',K.BIOLOGICAL,primary=True)
@@ -41,10 +51,10 @@ def protocol_graph():
     op('quench','Source20percentSDSstockaddedto5percentfinal',S.QUENCHING,(input('sds','SourceSDS',K.CONDITION,R.CONDITION),))
     clean('extract','SourceMonarchSpinGenomicDNAExtractionT3010 afterquench; historicalinternalfractionrecipeunassembled')
     production=g.product('qubit_kept','ProductionDNAretained',K.MOLECULAR);qc=g.product('qubit_sample','SourceQubit1xdsDNAHS analyticalaliquot;allocationunassigned',K.QC);g.react('qubit','SourceDNAquantificationseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(production,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'SourceQubitQC'));x=production
-    chosen=g.product('pcr_input','Source15–70ngDddA-treatedgDNAselectedforPCR',K.MOLECULAR);rest=g.product('dna_remainder','UntransferredsourceDNAstock;amount/laterfateunassigned',K.MOLECULAR);g.react('pcr_aliquot','SourceDNAaliquotforselectedtargetedPCR',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'SourceDNAstocknotentirelyconsumedbyPCR.'));x=chosen
+    chosen=g.product('pcr_input','Source15–70ngDddA-treatedgDNAselectedforPCR',K.MOLECULAR,state=selected_pcr_precursor());rest=g.product('dna_remainder','UntransferredsourceDNAstock;amount/laterfateunassigned',K.MOLECULAR);g.react('pcr_aliquot','SourceDNAaliquotforselectedtargetedPCR',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'SourceDNAstocknotentirelyconsumedbyPCR.'));x=chosen
     f=input('forward','Source1.5ul10uMforwardprimer',K.OLIGO,R.STRUCTURAL,state=primer_scene(FORWARD),chemical_state={'polymer':'DNA','source_ordering':FORWARD})
     r=input('reverse','Source1.5ul10uMreverseprimer;R=A/G',K.OLIGO,R.STRUCTURAL,state=primer_scene(REVERSE),chemical_state={'polymer':'DNA','source_ordering':REVERSE,'degenerate_base_classes':{'R':'A/G'},'purpose':'priming convertedDNA, not UMI'})
-    op('pcr','PublishedSI50ul:25ulrepliQaHiFiToughMix95200,1.5uleach10uMprimer,15–70ngDNA;98C30s,30x98C10s53C5s68C25s,68C1min',S.PCR,(f,r,input('repliqa','SourcefreshrepliQaHiFiToughMix')),product='Source targeted '+TARGET+' ampliconpopulations plus off-target/truncated/chimericproducts and residualoriginalDNA/freeprimers; UreadasT aftercopying, not perfectchemicalconversion',geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholeconvertedtargetpopulation and bothstrandprimerlanding unassembled; no exactreferenceamplicon or absenceclaim.'))
+    op('pcr','PublishedSI50ul:25ulrepliQaHiFiToughMix95200,1.5uleach10uMprimer,15–70ngDNA;98C30s,30x98C10s53C5s68C25s,68C1min',S.PCR,(f,r,input('repliqa','SourcefreshrepliQaHiFiToughMix')),product='Source targeted '+TARGET+' ampliconpopulations plus off-target/truncated/chimericproducts and residualoriginalDNA/freeprimers; UreadasT aftercopying, not perfectchemicalconversion',geometry=PCRGeometry.unavailable(x.state,reason='The actual extracted genomic DNA aliquot carries the selected target interval. Exact primer binding across variable original strands remains unresolved.'))
     clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130')
     op('service','Source standardPremiumPCRservicePlasmidsaurus; historicallibraryadapters/indexes/runconditionsunassembled',S.MAGIC)
     lib=g.product('library','Source long-readservice sequencing preparation',K.LIBRARY);g.react('loading','Source service loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

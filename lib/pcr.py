@@ -12,7 +12,7 @@ from typing import Sequence
 
 import seqprimers
 from chemdraw import (ArrowVisual, Construct, Row, Scene, Segment, SpanVisual, StrandVisual,
-                      revcomp, strand_row)
+                      is_real_dna, iupac_complement, revcomp, strand_row)
 from circular import ClosedCircle
 
 
@@ -56,7 +56,9 @@ def _primer_row(template: Construct, primer: PCRPrimer, hit: seqprimers.Landing,
                 *, gutter: int) -> Row:
     tag = "r1" if hit.strand == "bottom" else "r2"
     if hit.strand == "bottom":
-        shown = Construct([Segment(primer.name, primer.sequence, tag, inferred=primer.inferred)], primer.name)
+        shown = Construct([Segment(primer.name, primer.sequence, tag,
+                                   placeholder=not is_real_dna(primer.sequence),
+                                   inferred=primer.inferred)], primer.name)
         row = strand_row(shown, "top", indent=gutter + hit.start - hit.free5,
                          prefix="5'- ", suffix=" -3'")
         strand = row.visual
@@ -65,7 +67,11 @@ def _primer_row(template: Construct, primer: PCRPrimer, hit: seqprimers.Landing,
                                           strand.end + len(row.suffix) + 10,
                                           "right", primer.name))
         return row
-    shown = Construct([Segment(primer.name, revcomp(primer.sequence), tag, inferred=primer.inferred)], primer.name)
+    reference = iupac_complement(primer.sequence)[::-1]
+    shown = Construct([Segment(primer.name, reference, tag,
+                               placeholder=not is_real_dna(reference),
+                               bottom=primer.sequence[::-1],
+                               inferred=primer.inferred)], primer.name)
     row = strand_row(shown, "bottom", indent=gutter + hit.start,
                      prefix="3'- ", suffix=" -5'")
     strand = row.visual
@@ -195,7 +201,7 @@ class PCRGeometry:
             rows.append(Row(chunks=[(" " * base + " " * max(1, end - start)
                                       + " exact transcript coordinates not reported",
                                       None, False)],
-                            visual=SpanVisual(base, gutter + len("5'- ") + end,
+                            visual=SpanVisual(base, base + (end - start),
                                               "reverse primer pool region")))
         else:
             rows.append(Row(chunks=[("reverse primer site unavailable — " + self.statement,

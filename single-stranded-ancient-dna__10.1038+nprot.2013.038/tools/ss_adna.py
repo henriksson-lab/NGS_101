@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import revcomp, Construct, Scene, feature
+from chemdraw import revcomp, Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -94,6 +94,28 @@ def _cl53_cl73_geometry():
     sc.ligation_end("CL73","CL73 paired region",kind="blunt",owner="adapter",
                     text="blunt end: CL73 5′-p, CL53 3′-ddC")
     return AdapterLigationGeometry.known("blunt",sc,statement="Reagent setup hybridizes CL53 and CL73 (95 °C 10 s, 0.1 °C/s to 14 °C); CL53 pairs with the 5′ end of 5′-phosphorylated CL73 (computed), giving a blunt end. The article states that only one adapter strand is ligatable while the other is blocked by a 3′ dideoxy modification, so CL73 is joined to the newly synthesized strand.")
+
+def released_copy(*, show_primers=False):
+    """Native released first copy and conditional indexing primer contacts."""
+    left, site, right = CL73.partition(revcomp(P5_INDEX_ARM))
+    if not site or not CL9.startswith(P7_INDEX_ARM):
+        raise ValueError("Index-primer family arms must match CL73 and CL9")
+    fragments = [Segment("CL9", CL9), Segment("ancient DNA copy", "X" * 34, placeholder=True)]
+    if left:
+        fragments.append(Segment("CL73 leading bases", left))
+    fragments.append(Segment("CL73 P5-primer site", site))
+    if right:
+        fragments.append(Segment("CL73 terminal bases", right, note="Source terminal phosphorothioate bonds"))
+    sc = Scene()
+    sc.strand("released", fragments, label="Released CL9-primed copy with CL73")
+    if show_primers:
+        sc.anneal("P5 family arm", [Segment("P5 family footprint", P5_INDEX_ARM)],
+                  to="released", pair=("P5 family footprint", "CL73 P5-primer site"))
+        sc.strand("daughter", [Segment("copied CL9 interval", revcomp(P7_INDEX_ARM), inferred=True)],
+                  label="INFERRED first-copy CL9 interval")
+        sc.anneal("P7 family arm", [Segment("P7 family footprint", P7_INDEX_ARM)],
+                  to="daughter", pair=("P7 family footprint", "copied CL9 interval"))
+    return sc
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
@@ -195,7 +217,7 @@ def protocol_graph():
     release_heat=graph.input("release_heat","95 °C for 1 min in 25 µl TET buffer",MaterialKind.CONDITION,
                              source=PROCEDURE+" Steps 24–25")
     released=graph.product("released_library","released library strands (CL9-primed copy carrying CL73)",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=released_copy())
     released_templates=graph.product("released_templates","released fraction of biotinylated molecules, including original template strands",
                                      MaterialKind.MOLECULAR)
     retained=graph.product("bead_retained","biotinylated molecules remaining on the beads",MaterialKind.WASTE)
@@ -218,7 +240,7 @@ def protocol_graph():
                 ((released,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The page models the exact sequencing endpoint, but does not assign one index-primer member as a universal PCR reagent."),
+                    released_copy(show_primers=True),reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),
                 source=PROCEDURE+" Steps 30–31")
     purifier=graph.input("pcr_cleanup","MinElute PCR purification kit or AMPure XP beads (20 µl TE elution)",
                          MaterialKind.SELECTION,source=PROCEDURE+" Step 32")
