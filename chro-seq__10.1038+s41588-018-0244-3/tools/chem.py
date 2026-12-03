@@ -1,7 +1,7 @@
 """Source-owned ChRO-seq route; leChRO and adapter variants are explicit boundaries."""
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, Segment
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -9,16 +9,22 @@ from protocol_model import molecule, role
 
 TITLE = "ChRO-seq — chromatin run-on sequencing"
 NOTES = "01_chro-seq.html"
-SOURCE = ('<a href="https://doi.org/10.1038/s41588-018-0244-3">Chu et al., Nature Genetics (2018)</a>; '
-          'cited library predecessor: <a href="https://doi.org/10.1038/nprot.2016.086">Mahat et al. (2016), Table 1</a>.')
+SOURCE = ('<a href="https://doi.org/10.1038/s41588-018-0244-3">Chu et al., Nature Genetics (2018)</a>. '
+          'Jurkat sample records <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956">GSM3309956</a> '
+          'and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957">GSM3309957</a> cite '
+          '<a href="https://doi.org/10.1126/science.1229386">Kwak et al. (2013)</a>. '
+          '<a href="https://doi.org/10.1038/nprot.2016.086">Mahat et al. (2016), Table 1</a> corroborates VRA3.')
 SUMMARY = ("Isolated chromatin retains engaged polymerases. ATP/GTP plus biotin-CTP/biotin-UTP "
            "support run-on, followed by RNA recovery, base hydrolysis, three streptavidin captures, "
            "two RNA-adapter ligations, reverse transcription and PCR. This graph shows the ChRO branch.")
-CAVEAT = ("The cited PRO-seq protocol prints VRA3/VRA5 and RP1/RPI-n; those source oligos are listed "
-          "as predecessor reagents. They are not assigned unchanged to every ChRO library. The article "
-          "and Supplementary Table 1 identify sample-specific six-base UMI variants. Exact study "
-          "oligo orders and run masks remain open model questions. The biotin run-on label is a "
-          "chemical affinity label, not a barcode or an eight-base UMI.")
+CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the common PRO-seq 3′ adapter "
+          "in the library preparation expressly cited by the two Jurkat ChRO sample records. "
+          "The selected ordered stock and 5′ adapter option remain open. Other samples include "
+          "documented six-base UMI variants. The biotin run-on label is a chemical affinity label.")
+VRA3 = "GAUCGUCGGACUGUAGAACUCUGAAC"
+VRA3_SOURCE = ("GEO GSM3309956 and GSM3309957 delegate library preparation to Kwak et al. 2013, "
+               "Supporting Online Material pp. 2–3, first PRO-seq ligation; "
+               "Mahat et al. 2016, Table 1 corroborates the body and terminal groups.")
 FINAL_LIBRARY = Construct([role("Illumina-compatible left end"),
                            role("nascent-RNA-derived cDNA"),
                            role("Illumina-compatible right end")], name="ChRO-seq library")
@@ -67,6 +73,17 @@ def _capture_release(graph, prefix, template):
     return released
 
 
+def _rna_product(*, ligated5=False):
+    sc = Scene()
+    nascent_rna = role("nascent run-on RNA with biotin near its 3′ end")
+    parts = [nascent_rna, Segment("VRA3", VRA3, inferred=True)]
+    if ligated5:
+        parts.insert(0, role("study 5′ adapter"))
+    sc.strand("ligated RNA", parts, mod3="inverted dT", label="INFERRED — Jurkat VRA3 branch")
+    sc.junction("ligated RNA", nascent_rna.name, "VRA3")
+    return sc
+
+
 def rna_adapter_end_geometry(end):
     """Regional acceptor and donor roles for the inherited RNA ligations."""
     adapter_is_donor = end == "3′"
@@ -74,12 +91,12 @@ def rna_adapter_end_geometry(end):
     scene.strand("nascent RNA", [role("captured run-on RNA")],
                  mod3="OH" if adapter_is_donor else "",
                  mod5="" if adapter_is_donor else "phosphate")
-    scene.strand("adapter", [role("study adapter body")],
-                 mod5="inferred phosphate" if adapter_is_donor else "",
-                 mod3="" if adapter_is_donor else "inferred OH")
+    adapter = Segment("VRA3", VRA3, inferred=True) if adapter_is_donor else role("study adapter body")
+    scene.strand("adapter", [adapter], mod5="inferred phosphate" if adapter_is_donor else "",
+                 mod3="inverted dT" if adapter_is_donor else "inferred OH")
     scene.ligation_end("nascent RNA", "captured run-on RNA", kind="single-strand",
                        polarity="3-prime" if adapter_is_donor else "5-prime", owner="substrate")
-    scene.ligation_end("adapter", "study adapter body", kind="single-strand",
+    scene.ligation_end("adapter", adapter.name, kind="single-strand",
                        polarity="5-prime" if adapter_is_donor else "3-prime")
     return AdapterLigationGeometry.known(
         "single-strand", scene,
@@ -91,8 +108,8 @@ def rna_adapter_end_geometry(end):
 def protocol_graph():
     source = "Chu et al.2018, original Methods chromatin isolation and ChRO library preparation; doi:10.1038/s41588-018-0244-3"
     graph = ProtocolGraph("ChRO-seq", authority=source)
-    sample = graph.input("sample", "cultured cells or prepared tissue", MaterialKind.BIOLOGICAL,
-                         state=_state("source specimen", "chromatin containing engaged polymerases and nascent RNA"), primary=True)
+    sample = graph.input("sample", "Jurkat chromatin (GSM3309956 and GSM3309957)", MaterialKind.BIOLOGICAL,
+                         state=_state("Jurkat ChRO specimen", "chromatin containing engaged polymerases and nascent RNA"), primary=True)
     nun = graph.input("nun", "NUN isolation and wash conditions with RNase inhibitor", MaterialKind.CONDITION)
     chromatin = graph.product("chromatin", "washed chromatin pellet", MaterialKind.MOLECULAR,
                               state=sample.state)
@@ -124,13 +141,14 @@ def protocol_graph():
     graph.react("hydrolyse", "Fragment RNA by base hydrolysis (ChRO branch)", StepKind.FRAGMENTATION,
                 ((recovered, InputRole.TEMPLATE), (base, InputRole.CONDITION)), (fragments,))
     first = _capture_release(graph, "first", fragments)
-    adapter3 = graph.input("adapter3", "study 3′ RNA adapter (variant under review)", MaterialKind.ADAPTER)
+    adapter3 = graph.input("adapter3", "inferred VRA3, common 3′ adapter of the GEO-cited PRO-seq method",
+                           MaterialKind.ADAPTER, source=VRA3_SOURCE)
     ligase3 = graph.input("ligase3", "T4 RNA ligase I, source M0204L", MaterialKind.CATALYST)
     ligated3 = graph.product("ligated3", "3′-adapter-ligated RNA", MaterialKind.MOLECULAR,
-                            state=_state("3′-adapted RNA", "nascent RNA with internal biotin near run-on 3′ end", "3′ RNA adapter"))
-    graph.react("ligate3", "Ligate the 3′ RNA adapter", StepKind.LIGATION,
+                            state=_rna_product())
+    graph.react("ligate3", "INFERRED — ligate the common VRA3 3′ adapter", StepKind.LIGATION,
                 ((first, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-                (ligated3,), geometry=rna_adapter_end_geometry("3′"))
+                (ligated3,), geometry=rna_adapter_end_geometry("3′"), source=source + "; " + VRA3_SOURCE)
     second = _capture_release(graph, "second", ligated3)
     rpph = graph.input("rpph", "RppH, source M0356S", MaterialKind.CATALYST)
     decapped = graph.product("decapped", "5′-decapped RNA pool", MaterialKind.MOLECULAR, state=second.state)
@@ -149,7 +167,7 @@ def protocol_graph():
     adapter5 = graph.input("adapter5", "study 5′ RNA adapter (variant under review)", MaterialKind.ADAPTER)
     ligase5 = graph.input("ligase5", "RNA ligase for inherited 5′-adapter step", MaterialKind.CATALYST)
     ligated5 = graph.product("ligated5", "RNA bearing both adapters", MaterialKind.MOLECULAR,
-                            state=_state("doubly adapted RNA", "5′ RNA adapter", "biotin-containing nascent RNA", "3′ RNA adapter"))
+                            state=_rna_product(ligated5=True))
     graph.react("ligate5", "Ligate the 5′ RNA adapter", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
                 (ligated5,), geometry=rna_adapter_end_geometry("5′"))

@@ -7,8 +7,16 @@ from chemdraw import Scene, Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Marchand et al. 2020 doi:10.1093/nar/gkaa769, published Methods and Supplementary Figure S1'
-BOUNDARY=('SourceNEBNextSmallRNAkit identity/revision and exact adapter/RT/PCR/read geometry remain unreviewed; actualsource libraryconstruction is represented as an opaque interface, with no modern kit substitution.')
+BOUNDARY=('The historical NEBNext Small RNA Library kit revision and study-specific adapter, RT, PCR and read geometry remain open. The current NEB manual was checked as a reference.')
 PAGE_FILE='hydrapsiseq.html'
+
+# Published Fig. 1C/D x-axis labels 89–105, rendered as RNA.
+# U98 is an unmodified site in the figure, upstream of Ψ106.
+REFERENCE_WINDOW = "GCGAAUGGCUCAUUAAA"
+CUT_OFFSET = 98 - 89
+UPSTREAM = Segment("yeast 18S rRNA positions 89–97", REFERENCE_WINDOW[:CUT_OFFSET])
+DOWNSTREAM = Segment("yeast 18S rRNA positions 99–105", REFERENCE_WINDOW[CUT_OFFSET + 1:])
+REFERENCE_U = REFERENCE_WINDOW[CUT_OFFSET]
 
 @dataclass(frozen=True)
 class CleavageEvent:
@@ -18,7 +26,7 @@ class CleavageEvent:
     removed_residue: str='U'
     debris: str='released residue-derived molecular products present'
     def __post_init__(self):
-        if self.removed_residue!='U':
+        if self.removed_residue != REFERENCE_U or REFERENCE_U != 'U':
             raise ValueError('only a selected U-cleavage event is modelled; Ψ is relatively protected')
         if self.upstream_three_prime not in {'phosphate','OH'} or self.downstream_five_prime!='phosphate':
             raise ValueError('event must retain the source-specified downstream 5-prime phosphate')
@@ -26,18 +34,21 @@ class CleavageEvent:
         return replace(self,upstream_three_prime='OH')
     def scene(self):
         sc=Scene()
-        sc.strand('upstream',[Segment('RNA through N−1','[upstream RNA]',placeholder=True)],
+        sc.strand('upstream', [role('earlier RNA omitted'), UPSTREAM],
                   label='N−1 fragment',mod3=self.upstream_three_prime)
-        sc.strand('downstream',[Segment('RNA from N+1','[downstream RNA]',placeholder=True)],
+        sc.strand('downstream', [DOWNSTREAM, role('later RNA omitted')],
                   label='N+1 fragment',mod5=self.downstream_five_prime)
         sc.note('downstream','The excised U is absent from both RNA fragments; '+self.debris+'.')
         return sc
 
 
 def selected_substrate(*,abasic=False):
-    sc=Scene();sc.strand('rna',[role('upstream RNA N−1',inferred=True),
-        role('abasic ribose/backbone site',inferred=True,length_bp=1) if abasic else Segment('selected susceptible U','U',inferred=True),
-        role('downstream RNA N+1',inferred=True)],label='INFERRED — one selected U-site class')
+    residue = (role('abasic ribose/backbone site', inferred=True, length_bp=1)
+               if abasic else Segment('selected yeast 18S U98', REFERENCE_U))
+    sc = Scene()
+    sc.strand('rna', [role('earlier RNA omitted'), UPSTREAM, residue, DOWNSTREAM,
+                      role('later RNA omitted')],
+              label='INFERRED — representative yeast 18S U98 event')
     if abasic:sc.note('rna','Released base-derived products remain copresent')
     return sc
 
@@ -86,13 +97,14 @@ def protocol_graph():
     g=ProtocolGraph('HydraPsiSeq — hydrazine/aniline cleavage and end repair',authority=SOURCE,
                     representation='published_instance')
     rna=g.input('rna','Source50–300ngRNA population: Ucleavage stochastic; Ψ relatively protected',
-                MaterialKind.MOLECULAR,primary=True)
+                MaterialKind.MOLECULAR,state=selected_substrate(),primary=True)
     hydrazine=g.input('hydrazine','Actualhydrazine supply, source50percentfinal',MaterialKind.MOLECULAR)
     hydro_program=g.input('hydrazine_program','Sourceice30–60min; selectedtime/sampleorigin unassigned',MaterialKind.CONDITION)
-    abasic=g.product('abasic_mixture','RNA abasic sites plus released base-derived molecular products',MaterialKind.MOLECULAR)
+    abasic=g.product('abasic_mixture','RNA abasic sites plus released base-derived molecular products',MaterialKind.MOLECULAR,
+                     state=selected_substrate(abasic=True))
     g.react('hydrazinolysis','Hydrazine ring opening/abasic-site formation at susceptible U sites',
             StepKind.CHEMICAL_CONVERSION,((rna,InputRole.TEMPLATE),(hydrazine,InputRole.STRUCTURAL),(hydro_program,InputRole.CONDITION)),(abasic,))
-    precip=g.product('hydrazine_pellet','RNA-containing ethanol precipitate; exact debris partition unquantified',MaterialKind.MOLECULAR)
+    precip=g.product('hydrazine_pellet','RNA-containing ethanol precipitate; exact debris partition unquantified',MaterialKind.MOLECULAR,state=abasic.state)
     waste=g.product('hydrazine_supernatant','ethanol supernatant and washes',MaterialKind.WASTE)
     glycoblue=g.input('glycoblue','ActualGlycoblue carrier supply for sourcehydrazine/aniline precipitations; allocationsunassigned',MaterialKind.MOLECULAR)
     precipitation=g.input('precipitation_program','Source0.3MNaOAc,pH5.2/ethanol;−80C30min;centrifuge/two80percentEtOHwashes',MaterialKind.CONDITION)
@@ -162,11 +174,11 @@ def render_page():
     from protocol_views import assemble_page,WorkflowSection
     return assemble_page(protocol_graph(),(head('HydraPsiSeq — pseudouridine protection from cleavage'),'<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
       '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and SupplementaryFigureS1</a>'),
-      info('INFERRED — the visible reference follows one susceptible U site with unassigned RNA flanks; it does not predict a whole RNA population, stoichiometry or a Ψ cleavage event.'),
+      info('INFERRED — molecular events are illustrated around yeast 18S U98 using the sequence printed in Figure 1C/D. The example represents a selected cleavage event at an unmodified site.'),
       '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
       '<h2>Read chemical cleavage protection</h2>',
       '<p>Hydrazine acts on susceptible U residues; subsequent aniline treatment breaks the RNA chain at abasic sites. Pseudouridine is relatively protected. The selected cleavage event removes the central U and produces an upstream3′phosphate and downstream5′phosphate. ATP-freePNK removes the3′phosphate while retaining the downstream5′phosphate.</p>',
-      panel(CleavageEvent().scene().rows(),caption='One source-described U-cleavage event, not a deterministic RNA population or a Ψ cleavage prediction. Genomic/transcript sequence and conversion fractions remain unassigned.'),
+      panel(CleavageEvent().scene().rows(),caption='One source-described U-cleavage event, not a deterministic RNA population or a Ψ cleavage prediction. The illustrated local U98 context comes from Figure 1C/D. Distal fragment ends and conversion fractions remain unassigned.'),
       '<h2>Keep molecular debris until physical recovery</h2>',
       '<p>The source uses50–300ngRNA,50%hydrazine on ice30–60min, NaOAc/Glycoblue ethanol precipitation, then1Maniline at60°C15min. The second precipitation retains RNA fragments. T4PNK is10U,37°C6h, followed by65°C20min inactivation and phenol/chloroform/ethanol recovery. Released products stay molecular material until actual separations; exact debris/carrier partition and recovery are not predicted.</p>',
       '<h2>Actual library finishing with unknown kit geometry</h2>',

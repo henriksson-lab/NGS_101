@@ -242,6 +242,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible nicking and labeling in the mammalian route.",
+      "locations": "Defining Results and Methods, GEO GSM2579632 sample metadata for R0626S, and NEB R0626 product specification.",
+      "findings": "Shows a representative CCA duplex, a nick on one strand, and the regional possibility of incorporating biotin-labeled bases. The footprint and occupancy remain unassigned.",
+      "deferred": ["Historical library kit and adapter oligos, USER applicability, and primer sites."],
+      "verification": "Normal page build, all five local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

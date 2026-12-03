@@ -6,7 +6,7 @@ He, Johnston and Zeitlinger2015, *ChIP-nexus enables improved detection of in vi
 
 🟢 PublishedMOESM434 SupplementaryProtocol1, datedDecember2014, PartsC–E and oligos-table originalp17 inspected; associatedAMNIHMS647911/PMC4390430 Methods qualified comparison only. The publishedXLSMOESM435 header identifies sample/sequencing results, not an adapter source; only header scope inspected. These are the three originals within cap. Mandatory scraper20candidates/4convertedfiles; source table rendered when checking modifications. No current2019/2021 updated protocol substituted.
 
-PublishedSI controls this preparation: dATP37°C tailing,95°C5min initial denaturation before CircLigase,95°C1min cut-oligo anneal,15–18cyclePCR. AssociatedAM prints ATP for the tailing reaction,95°C5min cut-oligo anneal,80% postcutethanolwash and18cyclePCR; the publishedSI uses cold70% wash. it is not merged into the operative publishedSI recipe or asserted to be a published erratum. Final-main applicability remains unreviewed; its HiSeqSE50 acquisition is qualified explicitly.
+PublishedSI controls this preparation: dATP37°C tailing,95°C5min initial denaturation before CircLigase,95°C1min cut-oligo anneal,15–18cyclePCR. AssociatedAM prints ATP for the tailing reaction,95°C5min cut-oligo anneal,80% postcutethanolwash and18cyclePCR; the publishedSI uses cold70% wash. it is not merged into the operative publishedSI recipe or asserted to be a published erratum. Published Supplementary Protocol 1, Part E, p. 12 independently specifies HiSeq single-end 50 cycles and a five-base UMI followed by CTGA in Read 1.
 
 ## Source components
 
@@ -18,11 +18,18 @@ PublishedSI controls this preparation: dATP37°C tailing,95°C5min initial denat
 
 🟢 Enter crosslinked chromatin already immunoprecipitated onDynabeads; sourcePartA/B full cell/antibody branches are outside selected scope. WashA–D/Tris, endrepairT4polymerase/Klenow/PNK12°C30min, wash, Klenowexo−/dATP37°C30min, wash, adapterligation25°C60min, wash, Klenowfill37°C30min, wash, T4polymeraseendtrim12°C5min, wash, lambda37°C60min, wash, RecJf37°C60min and threeRIPAwashes. Digestion fragments persist until these actual washes.
 
-🟢 Elute65°C20min and collectsupernatant; reversecrosslinks65°C6h; RNaseA37°C2h; PK55°C2h; phenol/phenolchloroform extraction and ethanol precipitation. Split12µl into1µl analyticalqPCR and11µl library. Denature95°C5min/ice, CircLigase60°C1h, annealcutoligo95°C1min→25°C30min, BamHI37°C30min and ethanol precipitate. Circle/relinearization are selected physical classes, not perfect yields; originalDNA, uncutcircles, cutoligo fragments and enzymes are retained until source workup. Phusion15–18cycles,2%gel/MinElute (gel dissolved atRT), Bioanalyzer analyticalallocation and qualifiedHiSeqSE50 readout follow. Computational9nt trimming/deduplication does not remove physicalDNA.
+🟢 Elute65°C20min and collectsupernatant; reversecrosslinks65°C6h; RNaseA37°C2h; PK55°C2h; phenol/phenolchloroform extraction and ethanol precipitation. Split12µl into1µl analyticalqPCR and11µl library. Denature95°C5min/ice, CircLigase60°C1h, annealcutoligo95°C1min→25°C30min, BamHI37°C30min and ethanol precipitate. Circle/relinearization are selected physical classes, not perfect yields; originalDNA, uncutcircles, cutoligo fragments and enzymes are retained until source workup. Phusion15–18cycles,2%gel/MinElute (gel dissolved atRT), Bioanalyzer analyticalallocation and published HiSeq single-end 50-cycle readout follow. Computational9nt trimming/deduplication does not remove physicalDNA.
 
 ## Boundaries and lineage
 
-PublishedSI PartC explicitly invokes Rhee/Pugh2012 detailedChIP-exo (reference1), while the main also cites original2011ChIP-exo; exact detailed-version scope remains a component ancestry target, not proven complete2011recipe equality. PartE explicitly derives initial library preparation from iCLIP2010 (reference2): ssDNA self-circularization/cut-oligo strategy only, **no RNA or RT substrate inherited**. Native genomic ends, alternative occupied molecules, exact read geometry and the directly cited historical originals remain open. Private incomplete graph, no full-source or accepted missing-information audit.
+PublishedSI PartC explicitly invokes Rhee/Pugh2012 detailedChIP-exo (reference1), while the main also cites original2011ChIP-exo; exact detailed-version scope remains a component ancestry target, not proven complete2011recipe equality. PartE explicitly derives initial library preparation from iCLIP2010 (reference2): ssDNA self-circularization/cut-oligo strategy only, **no RNA or RT substrate inherited**. The schematic starts at the bead-bound chromatin handoff into Part C and uses the published Parts C–E through Read 1. Native genomic ends, alternative occupied molecules, index acquisition and the full Part C predecessor comparison remain open.
+
+The original iCLIP Supplementary Methods pp. 3–4 were checked for the
+sequence of events: CircLigase II closes the strand, an oligo anneals
+across the BamHI site, and BamHI reopens the circle before PCR. This
+supports the strategy in ChIP-nexus Part E. Its strand sequence and
+readout come from ChIP-nexus's own supplementary protocol.
+[iCLIP Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)
 
 ## Representative closure, cleavage and first PCR copy
 
@@ -33,5 +40,7 @@ to a window spanning the complete BamHI site. Cleavage rotates the entire
 selected circular strand into the PCR precursor without dropping sequence or
 the UMI. The derived first B01 copy uses a 22-base footprint, including an
 inferred retained dA. The reciprocal universal primer uses a 19-base footprint.
-The checks apply to this representative species. Exact genomic ends, other
-occupancy classes and the acquired read geometry remain open.
+The checks apply to this representative species. The published PCR-primer
+product places the canonical TruSeq Read 1 landing immediately before the
+five-base UMI and CTGA. The diagram shows one illustrative insert span.
+Exact native genomic ends and other occupied species remain open.

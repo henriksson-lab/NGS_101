@@ -8,7 +8,7 @@ Defining source: Fang *et al.*, [10.1038/cr.2016.137](https://doi.org/10.1038/cr
 - 🟢 Crosslinked nuclei undergo restriction digestion, biotin fill-in and proximity ligation before chromatin shearing.
 - 🟢 Immunoprecipitation after ligation enriches contacts anchored at the chosen protein or histone mark; biotin selects contact junctions for paired-end library construction.
 - 🟢 An [original PLAC-seq GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2295907) describes end repair, dA addition and Illumina adapter ligation after fragmentation, without naming a custom contact-specific oligonucleotide. The contact junction is created by restriction-end fill-in and proximity ligation, rather than an oligo bridge.
-- 🟡 Adapter and index identities remain unassigned within the inspected source scope. The current endpoint records adapter roles without selecting a canonical TruSeq shell; the cited in situ Hi-C library method and run metadata remain deferred. This is not a confirmed absence claim.
+- 🟡 Adapter and index identities remain unassigned within the inspected source scope. The current endpoint records adapter roles without selecting a canonical TruSeq shell; the historical Illumina PCR guide and run metadata remain open. This is not a confirmed absence claim.
 
 ## Published Data S1 (round 2026-10-17-breadth-first-15)
 
@@ -35,8 +35,7 @@ was not used for this pass.
 - 🟢 Biotin pull-down and library construction follow the in situ Hi-C protocol except
   20 µL MyOne Streptavidin T1 beads (instead of 150 µL) and a qPCR-chosen minimal
   PCR cycle number. No adapter or index oligo is printed in Data S1; the end-processing
-  and adapter steps live in the cited Rao et al. 2014 protocol, which this pass did not
-  inspect. The page shows that step as a warned boundary.
+  and adapter steps live in the cited Rao et al. 2014 protocol. The follow-up below records what that original establishes.
 - 🟢 Read processing: paired-end reads, each end mapped separately with BWA-MEM (mm9),
   uniquely mapped (MAPQ > 10) cis pairs kept, ends within 500 bp of an MboI site,
   Picard duplicate removal. Read lengths are not stated in Data S1.
@@ -46,7 +45,7 @@ was not used for this pass.
 ## Open questions
 
 - Library construction after pull-down (end repair, dA-tailing, adapters, index PCR):
-  in the cited Rao et al. 2014 in situ Hi-C protocol, not inspected in this pass.
+  kit stock, primer sites and exact index assignments remain open after checking the cited Rao et al. procedure.
 - Read lengths and adapter/index identities: not in Data S1; GEO GSE86150 run
   metadata not re-read in this pass.
 
@@ -75,3 +74,26 @@ ownership; it does not complete source review or establish published absence.
 ## Molecular population display correction (2026-10-18)
 
 The two filled locus ends now occupy separate Scene rows before proximity ligation. The true ligated A–B product and later library segment order remain intact. This implementation-only correction reuses the original migration source scope; no additional originals were read and no new chemistry or missing-information conclusion is asserted.
+
+
+## Delegated library construction and visible reaction sequence
+
+Re-read Fang et al. Data S1, lines 18–30 and 57–61, and the original
+[Rao et al. Extended Experimental Procedures](https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf),
+section I.a.1 steps 37–60 (local text lines 6724–6788). The scope is
+biotin capture and subsequent library preparation, with Fang's own bead
+volume and qPCR-selected cycle count. Rao specifies on-bead end repair
+with T4 PNK, T4 DNA polymerase and Klenow; 3′ dA-tailing with Klenow
+exo-minus; and ligation of an indexed Illumina adapter with Quick Ligase.
+The schematic records these transitions separately. Rao step 60 references
+Illumina's 2007 *Genomic DNA Sample Prep Oligo Only Kit* guide, part 1003492
+Rev. A. The exact original revision remains open, as do the study's adapter
+stock, index assignments, PCR binding sites and read lengths. No public reads
+were sampled for this pass.
+
+The defining Data S1 specifies MboI, biotin-14-dATP during fill-in, and T4
+proximity ligation. The fill-in diagram draws two separate blunt duplex
+ends. The next step draws the representative derived `GATCGATC` junction
+and marks the biotin-dA on opposite strands around the seal. The genomic
+flanks are paired placeholders. These are restriction-derived bases rather
+than an assigned library adapter sequence.

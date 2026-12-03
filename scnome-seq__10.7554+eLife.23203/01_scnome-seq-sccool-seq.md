@@ -336,3 +336,26 @@ The graph still begins at a summarized DNA input rather than representing the
 source's bulk-nuclei-to-single-nucleus handling. Internal primer identities
 are unresolved in this bounded pass, not accepted as absent from all sources.
 This pass does not establish a complete protocol review or a new two-reader gate.
+
+
+## scNOMe-seq indexed PCR and historical Pico kit
+
+The [Zymo Pico Methyl-Seq manual, D5455/D5456 v1.2.0](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf)
+distinguishes PrepAmp random priming (section 2), column recovery
+(section 3), LibraryAmp amplification (section 4) and final index
+amplification (section 5). Its Appendix gives ten LibraryAmp cycles
+for the lowest input range. The workflow applies the study’s own
+1:2 dilution and ten first-amplification cycles, and uses the article’s
+EZ DNA Methylation Direct conversion and IDT-ordered indexing primers.
+The kit’s identity at the lot level, internal primer bodies and exact
+first-copy PCR geometry remain open.
+
+Supplementary file 1 Table 1 assigns INDEX16 to GM12878 library GM_3.
+Table 2 gives the full forward_p5 and INDEX16 primers, including
+the written six-base index {{= nomecool.NOME_GM3_INDEX16 }}. The workflow
+draws that source-assigned pair and the resulting outer arms. The
+read-layout panel covers the general library family. Prior to indexed
+PCR, the graph shows the actual Pico LibraryAmp precursor with
+symbolic ends. The visible workflow follows bulk GpC marking, G1
+single-nucleus sorting, lysis, conversion recovery, separate Pico
+stages and post-PCR QC. No public reads were sampled.

@@ -92,6 +92,17 @@
   "conclusion": "Manufacturer adapter/index subsets recovered; exact circle splint and sequencing primer guide remain blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair for one regional MGIEasy UDB example.",
+      "locations": "Circularization Kit Manual 7.0 sections 1.1–1.2 and 3.1–3.4; UDB Universal Library Prep Set manual 4.0; Dual Barcode Adapter & Barcode Sequences guide v3 pp. 3–4.",
+      "findings": "Shows the published trimming motifs in an inferred forward-read orientation and carries the same local sequence through closure and repeat synthesis. Residual linear DNA enters the digest and its products remain in the mixture until cleanup.",
+      "deferred": ["Exact splint, selected physical strand, enzyme activity identity, and Platform Sequencing Primer Reference Guide."],
+      "verification": "Normal page build, all 98 checks, visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -113,6 +113,17 @@
   "conclusion": "Later detailed protocol resolves P5/P7 primer bases, while adapter choice remains pending. Independent pass 2 pending; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible priming and the upstream eluate handoff.",
+      "locations": "Defining Methods, Ginno 2012 DRIP Methods, and Bio-Rad iScript Supermix bulletin 10020178.",
+      "findings": "Shows the sourced oligo(dT) window and random hexamer class in the same RT setup and restores elution before DNase treatment.",
+      "deferred": ["Defining supplement, exact stock length and binding site, adapter and PCR identities, and acquired read geometry."],
+      "verification": "Normal page build, both checks, visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

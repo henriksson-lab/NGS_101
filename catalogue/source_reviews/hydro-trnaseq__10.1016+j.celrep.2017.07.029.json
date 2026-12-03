@@ -133,6 +133,17 @@
   "conclusion": "Source-qualified common-core DNA-library schematic ready under normal gate; individual-study ancestral reagent/reference applicability inferred and source/version/control/readout limits visible. No whole chemical completeness or missing-information acceptance.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible small-RNA adapter ligation.",
+      "locations": "Defining accepted manuscript Methods 122–124; cited Hafner 2012 accepted manuscript adapter table 92–148 and ligation and recovery procedures 302–392.",
+      "findings": "Shows the successive sealed 3′ and 5′ adapter junctions and preserves the same intermediate through recovery. Fixed predecessor oligo blocks are inferred for the study.",
+      "deferred": ["Published-version comparison, exact study barcode, and acquired read geometry."],
+      "verification": "Normal page build, all 16 checks, the visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-03",
       "reviewer": "rna_round03_capped_reader",
       "date": "2026-10-28",

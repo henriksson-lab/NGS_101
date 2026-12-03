@@ -43,10 +43,15 @@
     {
       "id": "predecessor_supp",
       "role": "linked_material",
-      "locator": "Skene et al. 2010 Supplemental Data / Solexa library protocol",
-      "availability": "unavailable",
+      "locator": "Skene et al. 2010 publisher Supplemental Information, 1-s2.0-S1097276510001103-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor JATS line 121 points to Supplemental Data; not obtained locally.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-03",
+        "locations": "Publisher supplement text lines 149–174, MAP DNA and Illumina library preparation",
+        "finding": "Supplies end preparation, A-tailing, Illumina PE adapter stock, and PCR and gel selection after affinity recovery. Exact historical adapter and primer assignments remain open."
+      },
       "discovered_from": "predecessor"
     },
     {
@@ -108,11 +113,22 @@
     {
       "claim": "CAP-seq sequencing adapter bases and exact primer sites are unavailable.",
       "disposition": "blocked",
-      "evidence": "Two independent reads of the 2010 paper, its supplements, and the cited MAP predecessor article find no exact adapter bases there. The predecessor's own Supplemental Data is unavailable and could contain them."
+      "evidence": "The recovered predecessor supplement was inspected in a bounded follow-up. The historical Illumina stock and exact oligo assignments still require review."
     }
   ],
-  "conclusion": "Both reads locate a predecessor supplement controlling the library-prep detail. Missing adapter-bases claim remains blocked.",
+  "conclusion": "The Skene supplement now supports end geometry and library reaction order. Exact oligo sequences remain open and the schematic still fails the visible-sequence gate.",
   "bounded_checks": [
+    {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Bounded repair of the delegated library preparation.",
+      "locations": "Skene et al. 2010 publisher Supplemental Information, lines 149–174.",
+      "findings": "Shows end preparation and opposed 3′ dA tails before adapter ligation, and PCR and gel selection after affinity recovery.",
+      "deferred": ["Applicable historical Illumina PE stock instructions and exact adapter and primer assignments."],
+      "verification": "The local page builds, both checks pass, and pairing lint finds zero violations. The visible-sequence gate still fails and CAP-seq is disabled."
+    },
     {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",

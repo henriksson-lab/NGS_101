@@ -258,8 +258,8 @@ the site.
   publication checks, and its molecular/readout limits remain visible.
 
 
-  A title opens its schematic when one exists; entries without one remain listed by name
-  rather than exposing their working notes. The index is JSON embedded in the page and
+  Only eligible schematics appear in public navigation and search. Notes-only and
+  disabled entries remain available in the maintainer catalogue. The index is JSON embedded in the page and
   filtered by vanilla JavaScript: no library or network, so it works from `file://` too,
   and without JavaScript the full list is still shown. Reference-note bodies are never
   embedded.

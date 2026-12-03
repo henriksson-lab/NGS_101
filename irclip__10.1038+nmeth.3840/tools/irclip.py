@@ -13,8 +13,8 @@ from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 from protocol_graph import SequencingPlan,AnnotationSlot
 from spacer_backbone import DNA, VariableDNA, C18, Backbone, StopHypothesis, bind_suffix, extend_to_linker
-SOURCE=('Zarnegar et al.2016 doi:10.1038/nmeth.3840, accepted manuscript PMC5477425 '
-        'Online Methods JATS55,63,67,71–77; final-VOR procedural applicability unverified')
+SOURCE=('Zarnegar et al. 2016, doi:10.1038/nmeth.3840, published Online Methods '
+        'adapter construction and RNA-to-library preparation; PMC5477425 manuscript comparison')
 ARM='AGATCGGAAGAGCGGTTCAG'
 ADAPTER_WRITTEN='5′-OH-AGATCGGAAGAGCGGTTCAGAAAAAAAAAAAA/iAzideN/AAAAAAAAAAAA/3Bio/-3′'
 RT_WRITTEN='/5phos/WWWNNNATCACGNNNNNTACCCTTCGCTTCACACACAAG/iSp18/GGATCC/iSp18/TACTGAACCGC'
@@ -120,14 +120,27 @@ class Adapter:
     def click(self):
         if self.internal!='azide': raise ValueError('azide conjugation requires unreacted azide')
         return replace(self,internal='IR800CW conjugate')
-    def scene(self):
-        sc=Scene()
-        sc.strand('adapter', [Segment('L3 DNA arm',ARM),Segment('A12 upstream','A'*12)],
-                  label='irCLIP adapter; first nucleotide tract',mod5=self.five_prime)
-        sc.strand('adapter_after_site',[Segment('A12 downstream','A'*12)],
-                  label='same covalent adapter; tract after internal '+self.internal,mod3=self.three_prime)
-        sc.note('adapter','ONE covalent source oligo: tracts linked through /iAzideN/ chemistry ('+self.internal+'). No direct nucleotide adjacency or extra base is invented at that modification. Source calls the site nucleotide position32; atom map/sugar convention unassembled.')
-        sc.ligation_end('adapter','L3 DNA arm',kind='single-strand',polarity='5-prime',owner='adapter')
+    def scene(self, *, ligated=False):
+        if ligated and (self.five_prime != 'App' or self.internal != 'IR800CW conjugate'):
+            raise ValueError('the irCLIP RNA ligation uses the activated dye-conjugated adapter')
+        sc = Scene()
+        arm = Segment('L3 DNA arm', ARM)
+        first_tract = [arm, Segment('A12 upstream', 'A' * 12)]
+        if ligated:
+            insert = Segment('crosslinked RNA fragment', '[variable RNA]', placeholder=True)
+            sc.strand('adapter', [insert, *first_tract],
+                      label='RNA 3′ end joined to irCLIP adapter 5′ end')
+            sc.junction('adapter', insert.name, arm.name, 'sealed RNA–DNA junction')
+        else:
+            sc.strand('adapter', first_tract,
+                      label='irCLIP adapter; first nucleotide tract', mod5=self.five_prime)
+            sc.ligation_end('adapter', arm.name, kind='single-strand', polarity='5-prime',
+                            owner='adapter')
+        sc.strand('adapter_after_site', [Segment('A12 downstream', 'A' * 12)],
+                  label='same covalent adapter; tract after internal ' + self.internal,
+                  mod3=self.three_prime)
+        sc.note('adapter', 'The two DNA tracts belong to one covalent adapter linked through '
+                '/iAzideN/ chemistry (' + self.internal + '). The source calls this site position 32.')
         return sc
 
 def protocol_graph():
@@ -167,7 +180,7 @@ def protocol_graph():
         product=g.product(ident+'_adapter',label,MaterialKind.ADAPTER,state=tuple(state.scene().rows()),chemical_state=state)
         ports=[(prior,R.TEMPLATE),(reagent,role)]
         if ident=='click':
-            click_condition=g.input('click_conditions','SourcePBS,37C2h; AMscope, publisherFigS1a1hr comparison retained',K.CONDITION)
+            click_condition=g.input('click_conditions','Published Online Methods: PBS, 37 °C, 2 h; Figure S1a: 1 h',K.CONDITION)
             ports.append((click_condition,R.CONDITION))
         if ident!='click':
             atp=g.input(ident+'_atp',('Source1mMATP in0.2ml phosphorylation' if ident=='phosphorylate' else 'Source75µl1mMATP added for adenylation'),K.MOLECULAR)
@@ -176,7 +189,7 @@ def protocol_graph():
         prior=product
         if ident=='phosphorylate':prior=clean('phospho_precipitation',prior,'Entire source phosphorylated stock acetate/ethanol recovery;0.5mlwater')
         elif ident=='adenylate':
-            prior=select('preadapter_half',prior,'Source half0.375ml preadenylated reaction; other half stock retained')
+            prior=select('preadapter_half',prior,'Source half of the preadenylated reaction (published 0.37 mL); other half retained')
             prior=clean('preadapter_precipitation',prior,'Source half-reaction acetate/ethanol recovery;0.18mlPBS')
         else:prior=clean('adapter_columns',prior,'Source200µlclick+4.8mlPNI→20columns250µleach→50µleluates pooled',compound=True)
     prior=select('adapter_ligation_aliquot',prior,'Source1pmol prepared adapter selected for ligation; parent working stock retained')
@@ -185,14 +198,14 @@ def protocol_graph():
                 state=Construct([Segment('crosslinked RNA','[variable RNA]',placeholder=True)]))
     ligase=g.input('t4_rnl1','T4 RNA ligase 1',MaterialKind.CATALYST)
     joined=g.product('ligated_rna','RNA–adapter junction with internal IR800CW and 3-prime biotin retained',
-                     MaterialKind.MOLECULAR)
+                     MaterialKind.MOLECULAR,state=state.scene(ligated=True))
     g.react('ligate','Ligate preadenylated DNA adapter to RNA (16 °C overnight, PEG400)',
             StepKind.LIGATION,((rna,InputRole.TEMPLATE),(prior,InputRole.STRUCTURAL),
                                (ligase,InputRole.CATALYST)),(joined,),
             geometry=AdapterLigationGeometry.known('single-strand',state.scene(),
                          statement='Online Methods55 and63: activated adapter 5-prime end ligates RNA 3-prime OH.'))
     pk=g.input('proteinase_k','proteinase K / SDS recovery',MaterialKind.CATALYST)
-    recovered=g.product('recovered_rna','gel/membrane-recovered peptide-bearing RNA–adapter',MaterialKind.MOLECULAR)
+    recovered=g.product('recovered_rna','gel/membrane-recovered peptide-bearing RNA–adapter',MaterialKind.MOLECULAR,state=joined.state)
     g.react('recover_rna','SDS-PAGE/nitrocellulose and proteinase K recovery/extraction',
             StepKind.DEPROTEINIZATION,((joined,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(recovered,))
     recovered=qc('proteinase_qc',recovered,'Source1µlproteinase reaction dot-blot check')
@@ -299,12 +312,12 @@ def protocol_graph():
                             SOURCE+'; printed reagents/operations; derived backbone/landing mechanisms explicitly inferred')
     g.declare_reviewed_scope(('adapter_oh','phosphorylate_reagent','phosphorylate','adenylate_reagent',
                              'adenylate','click_reagent','click','rna_3oh','t4_rnl1','ligate'),SOURCE)
-    g.annotate(SourceDiscrepancy('click', 'Click timing across inspected source versions',
-        (SourceClaim('Accepted manuscript Online Methods JATS55', '2 h at 37 °C'),
-         SourceClaim('Publisher Supplementary Figure1a, PDFp1', 'click 1 hr')),
-        'This source-qualified model represents the inspected accepted-manuscript procedure (2 h); publisher Figure S1a prints 1 h.',
-        'These are different source versions. The final published procedural text has not been reconciled.',
-        'Revision differences or figure shorthand remain possible; no publication-error claim is established.'))
+    g.annotate(SourceDiscrepancy('click', 'Published click-conjugation timing',
+        (SourceClaim('Published Online Methods, irCLIP adaptor construction', '2 h at 37 °C'),
+         SourceClaim('Published Supplementary Figure S1a, PDF p. 1', 'click 1 hr')),
+        'The model uses 2 h at 37 °C.',
+        'The published Methods specify the reaction conditions and identify the reagent and cleanup.',
+        'The reason for the shorter time in the figure is unresolved.'))
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,SOURCE+'; actual named supplies/fractions/downstreamMethods77; C18analytical reference explicitly inferred')
     return g.require_publishable()
 
@@ -360,19 +373,18 @@ def render_page():
     primer=rt_primer_backbone();circle=linear_cdna_backbone().close();first=conditional_first_extension(circle)
     p6_site, p3_site = conditional_pcr1_landings(circle,first)
     return assemble_page(g,(head('irCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>irCLIP</h1>',
-      AnnotationSlot.INTRO,info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>. This preparation is qualified to the associated accepted manuscript PMC5477425; full final-procedure equivalence has not been verified.'),
+      AnnotationSlot.INTRO,info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>. The adapter, ligation and library sections were checked in the publisher-formatted Online Methods and compared with PMC5477425.'),
       '<p>A preadenylated, infrared-dye/biotin DNA adapter makes crosslinked RNA complexes visible and supports streptavidin capture after TGIRT reverse transcription. Source cDNA circularization and two PCR stages produce sequencing libraries. The graph starts from actual trimmed, dephosphorylated post-IP RNA; it does not invent an upstream RBP preparation.</p>',
       info('INFERRED — RT landing and the conditional C18-stop calculation are sequence-derived hypotheses. The whole occupied cDNA, PCR populations, linker readthrough and exact acquired run geometry remain unassembled. The source describes the actual PCR finish; it does not establish a unique nucleotide-by-nucleotide product or the displayed first-extension mechanism.'),
-      '<h2>Activated adapter and known oligos</h2>',panel(Adapter().phosphorylate().adenylate().click().scene().rows(),caption='Source preadenylated adapter with covalently attached IR800CW and terminal biotin; iAzideN conjugation-site chemistry unassembled; no extra nucleotide invented.'),
+      WorkflowSection('Adapter activation, RNA ligation and cDNA library construction'),AnnotationSlot.AFTER_WORKFLOW,
+      '<h2>Source oligos</h2>',
       panel(primer.rows(),caption='Source barcode1 RT primer: both non-nucleotide C18 linkers retained; they are not DNA bases.'),
       '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq></p>',
       '<h2>Read setup and identifiers</h2><p>Source custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq>. Acquired read cycles, read-end count, final primer landing and sample pooling/loading amounts are unassigned in this model. ATCACG is the source barcode1 sample identifier; it is inline in the RT primer, not a separately asserted index read. The W3/N3/N5 composite molecular-identifier role is inferred from the source degenerate-barcode/duplicate-processing context and remains labelled as such.</p>',
-      info('Source-version comparison: accepted-manuscript Methods prints the IR800CW–DBCO click step as 2 h at 37 °C; publisher Supplementary Figure S1a prints click 1 hr. This graph follows the inspected manuscript, retaining both locations. A revision difference or schematic shorthand is possible; no publication error or full final-version equivalence is asserted.'),
       '<p>PCR1 is monitored in real time and stopped at the exponential-growth knee within the programmed 15 cycles. Two bead size selections precede elution into the actual PCR2 primer mix, addition of fresh master mix and three PCR2 cycles. The conditional first-copy panel below is an analytical reference, not an extra physical aliquot or PCR reaction.</p>',
       panel(p6_site.rows(),caption='INFERRED PCR1 footprint — P6tall lands on the circle.'),
       panel(p3_site.rows(),caption='INFERRED PCR1 footprint — P3tall lands across the copied '
             'adapter-arm and RT-tail boundary on the conditional P6tall copy. This match '
             'depends on the C18-stop hypothesis.'),
       '<details><summary>Conditional C18 topology reference</summary>',panel(circle.rows(),caption='INFERRED — circle opened only for display; both source C18 nodes remain.'),panel(first.product.rows(),caption='INFERRED analytical reference only — first P6 extension under explicit stop hypothesis; not the unique actual PCR1 product.'),'</details>',
-      '<details><summary>Full selected workflow and unresolved molecular checks</summary>',WorkflowSection('Activated adapter → RNA capture → circular cDNA → actual two-PCR finish'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
       '<p><a href="01_irclip.html">Source notes and limitations</a></p></div>'))

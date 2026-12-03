@@ -1,6 +1,6 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, Segment, complement_segments
 from pcr import PCRGeometry
 import seqprimers as sp
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -33,6 +33,9 @@ CAVEAT = ("<b>Published article/deposit differences.</b> The article Methods spe
           "and 0.005%, respectively. The model retains the shared operations without "
           "assigning universal amounts, duration or detergent concentration. Whether "
           "these differences reflect run variants or transcription errors remains unresolved. "
+          "<b>INFERRED accessible-site example.</b> The CCA motif illustrates the documented "
+          "Nt.CviPII nick and possible nick-translation tract. The genomic coordinates, "
+          "tract length and biotin occupancy remain open. "
           "<b>Oligo identity under review.</b> The article names E7370S. The available "
           "E7370 manual is Version 9.1_1/23 and requires separate oligo kits; it does "
           "not establish the study's historical oligo choice. The endpoint therefore "
@@ -45,10 +48,36 @@ SEQUENCING_UNAVAILABLE = ''
 def oligos():
     return ()
 
-def sample_state(label):
-    sc=Scene();sc.strand("dna",[role(label)],label="native original DNA; pairing/ends unassigned")
+def cellular_residuals(sc):
     sc.strand("rna",[role("independent cellularRNA orstage-dependenthydrolysates")],label="RNA-derived population")
     sc.strand("protein",[role("independent associatedproteins orproteolysisproducts")],label="protein-derived population")
+
+
+def sample_state(label):
+    sc=Scene();sc.strand("dna",[role(label)],label="native original DNA; pairing/ends unassigned")
+    cellular_residuals(sc)
+    return sc
+
+
+def accessible_site(*, stage):
+    """Regional CCA example for the source Nt.CviPII / Pol I labeling reaction."""
+    left = Segment("upstream genomic DNA", "X" * 11, placeholder=True)
+    site = Segment("representative Nt.CviPII CCA site", "CCA", inferred=True)
+    right = Segment("downstream genomic DNA", "X" * 11, placeholder=True)
+    if stage == "nicked":
+        sc = Scene()
+        sc.strand("upstream", [left], label="INFERRED nick upstream terminus", mod3="OH")
+        sc.anneal("template", complement_segments([left, site, right]), to="upstream",
+                  pair=(left.name + "'", left.name), label="intact complementary DNA strand")
+        sc.anneal("downstream", [site, right], to="template", pair=(site.name, site.name + "'"),
+                  above=True, label="INFERRED nick downstream terminus", mod5="P")
+        sc.note("downstream", "Nt.CviPII cuts immediately before this CCA; the opposite strand stays intact.")
+    else:
+        sc = Scene.duplex([left, site, right], label="INFERRED representative accessible duplex")
+        if stage == "translated":
+            sc.mark("top", site.name, "new C/A bases can carry biotin")
+            sc.note("top", "Pol I can copy this interval from the nick. Label occupancy and the final nick position are open.")
+    cellular_residuals(sc)
     return sc
 
 def native_fragment(label):
@@ -72,16 +101,16 @@ def protocol_graph() -> ProtocolGraph:
     nuclei = graph.product(
         "nuclei", "intact nuclei with accessible chromatin exposed",
         MaterialKind.MOLECULAR,
-        state=sample_state("native nuclear DNA; accessible and occluded populations"))
+        state=accessible_site(stage="intact"))
     graph.react("isolate_nuclei", "Isolate nuclei with NP-40", StepKind.EXTRACTION,
                 ((cells, InputRole.TEMPLATE), (isolation, InputRole.CONDITION)), (nuclei,))
     nickase = graph.input("nickase", "Nt.CviPII nicking endonuclease",
-                          MaterialKind.CATALYST)
+                          MaterialKind.CATALYST, source="NEB R0626: top-strand cut 5′ of CCD")
     nicked = graph.product(
         "nicked_chromatin", "accessible CCD sites carrying single-strand nicks",
         MaterialKind.MOLECULAR,
-        state=sample_state("DNA nicked at accessible CCD; native nick geometry unassigned"))
-    graph.react("nick", "Nick exposed CCD sites", StepKind.DIGESTION,
+        state=accessible_site(stage="nicked"))
+    graph.react("nick", "INFERRED CCA example — nick exposed CCD sites", StepKind.DIGESTION,
                 ((nuclei, InputRole.TEMPLATE), (nickase, InputRole.CATALYST)), (nicked,))
     biotin_dntps = graph.input("biotin_dntps", "dNTPs including biotin-14-dATP and biotin-16-dCTP",
                                MaterialKind.MOLECULAR)
@@ -90,8 +119,8 @@ def protocol_graph() -> ProtocolGraph:
     labelled = graph.product(
         "labelled_chromatin", "internally biotin-labelled open chromatin",
         MaterialKind.MOLECULAR,
-        state=sample_state("nick-translated DNA containing internalbiotin-dA/biotin-dC replacement tracts; native coordinates unassigned"))
-    graph.react("nick_translation", "Perform biotin nick translation (same source labelling reaction)",
+        state=accessible_site(stage="translated"))
+    graph.react("nick_translation", "INFERRED CCA example — perform biotin nick translation in the same reaction",
                 StepKind.EXTENSION,
                 ((nicked, InputRole.TEMPLATE), (biotin_dntps, InputRole.STRUCTURAL),
                  (polymerase_i, InputRole.CATALYST)), (labelled,))

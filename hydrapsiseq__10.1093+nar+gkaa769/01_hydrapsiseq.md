@@ -80,3 +80,24 @@ separately. Read-start/protection scoring is computational and does not further
 remove RNA residues. Downstream kit edition/oligos and full occupied molecules
 remain unassembled; this is a presentation improvement, not gold-complete chemistry
 or a confirmed missing-information audit.
+
+## Visible selected cleavage at yeast 18S U98
+
+Visually checked defining PDF p. 5, Figure 1C and 1D. Both panels print
+the yeast 18S reference bases under the cleavage profiles. The model
+uses positions 89–105 marked on that axis, with thymine labels written
+as uracil for RNA. It follows one selected event at unmodified U98,
+upstream of Ψ106. The displayed window retains positions 89–97 and
+99–105 across abasic-site formation, backbone scission, physical recovery,
+and 3′ end repair. Distal fragment boundaries and cleavage fractions
+remain unassigned.
+
+The defining Library Preparation subsection delegates to NEB's instructions
+without a catalog number or revision. The
+[NEBNext Multiplex Small RNA Library Prep manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=1924b6d968114d8290cb772f3d85f13c)
+covers E7300/E7330/E7560/E7580 and documents RNA end requirements and adapter,
+RT primer and index-primer variants (protocol and oligo appendix, pp. 8–17).
+That currently posted revision cannot establish which historical stock, exact
+oligos, or indexes this study used. The article's cited Trimmomatic and Bowtie2
+methods are computational steps. The historical NEB kit assignment is still
+open, so no public sequencing reads were sampled.

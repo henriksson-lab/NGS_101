@@ -89,3 +89,28 @@ The native local graph now selects the original TruSeq DNA HT route. Its Pippin3
 The source30bp WGA4 adapter extents remain, but their bases and physical primer species are unassigned. Genomic molecular extent is no longer set to a30kb analysis-bin size. Profile regions remain separate molecular rows; no contact junction is created. The source Table1 provides8base HT NP index metadata, represented as an inventory with unknown native placement, not as an acquired8cycle index run. The source100bp single-end statement and first30 dark cycles retain their unresolved relationship, rather than assuming70 or100 imaged genomic bases. Other section/profile material has unresolved later disposition instead of an unsupported physical discard. The published positive-control species discrepancy remains visible.
 
 This capped pass read two originals: published PMC5366070 JATS Methods183–197 (WGA4, MinElute, HT/Nano alternatives, pooling and dark cycles) and published SupplementaryTable1 NP/library/index columns. Mandatory bundle scraper ran; the large derived Table2 was not scanned or used. WGA native oligos/attachment chemistry, exact HT end processing/PCR and dark-cycle recipe remain deferred. Earlier evidence supports the retained nuclear-profile sampling/control labels; it was not comprehensively re-read. No publication-absence claim is accepted.
+
+## Visible TruSeq HT library of nuclear profile F5C2
+
+Re-read the defining Methods “Whole genome amplification” and
+“Preparation of libraries for high-throughput sequencing” (JATS lines
+183–197), and Supplementary Table 1, Sheet1. Row F5C2 is one nuclear
+profile prepared with TruSeq HT. The recorded Index 1 and Index 2
+sequences are TCCGGAGA and CCTATCCT. The
+[Illumina TruSeq DNA Sample Preparation Guide, 15026486 Rev. C](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)
+identifies the pair as D702 and D503 (Table 15) and documents end repair,
+dA addition, adapter ligation and enrichment (chapter 4). The
+[2012 Illumina adapter sequence sheet, p. 5](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=5)
+gives the physical arms and index orientations. The visible library step
+combines that architecture with the recorded index pair. The exact kit
+revision, retained WGA ends per fragment, and occupied PCR geometry
+remain open. The study's custom dark-cycle recipe also remains open.
+
+The directly cited [Baslan et al. 2012 protocol](https://wigler.cshl.edu/lib/exe/fetch.php?media=baslan_et_al_nature_protocols_2012.pdf)
+describes the WGA4 steps (steps 9–17) and 30-nt WGA ends. Its subsequent
+sonication (steps 31–35) intentionally removes WGA adapters. GAM cites
+Baslan for WGA and explicitly describes retaining the 30-base regions in
+its sequencing libraries, so the model retains them in the illustrated
+product. The [Sigma WGA4 bulletin, pp. 1–2](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf)
+supports universal priming on the prepared termini but does not print the
+kit's primer bases. No public sequencing reads were sampled.

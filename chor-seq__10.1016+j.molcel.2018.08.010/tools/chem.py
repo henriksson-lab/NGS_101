@@ -1,9 +1,10 @@
-"""Private ChOR selected publishedEdU/qChOR capturetiming andphysicalstocks."""
+"""Source-qualified EdU/qChOR H3K4me3 preparation and sequencing handoff."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene,Segment,feature,revcomp
+from illumina import P5,P7
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -11,9 +12,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',state=None):
         y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
-        if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -21,40 +21,104 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-AUTHORITY='PublishedPMC6202308main381–399 andpublishedSI1actualFigS1p2/FigS2p3. Two originals; notAMorlater2021recipe.'
+AUTHORITY = "Published ChOR-seq, DOI 10.1016/j.molcel.2018.08.010, PMC6202308."
+PAGE_FILE = "chor-seq.html"
+# Only outer 20-base windows of the TruSeq flow-cell intervals are assigned.
+P5_WINDOW = Segment("P5 outer interval", revcomp(P5[:20]), inferred=True)
+P7_WINDOW = Segment("P7 outer interval", P7[:20], inferred=True)
+PCR_SOURCE = ("Illumina TruSeq adapter sequences; KAPA HyperPrep KR0961 (June 2016), "
+              "library amplification; Petryk et al. 2021, ChOR-seq step 134")
+
+# The inventories follow the selected published branch and exclude parallel assays.
+REVIEWED_SCOPE = (
+    ("Methods 381: synchronization and EdU pulse", (
+        "source", "edu_pulse", "edu", "pulse_conditions",
+    )),
+    ("Methods 385 and 389: reference chromatin and chromatin preparation", (
+        "s2_chromatin", "fix_t0", "formaldehyde", "quench", "glycine", "lyse",
+        "lysis_preparation", "lysis_conditions", "sonicate", "sonication",
+        "clarify", "clarify_conditions", "spike_mix",
+    )),
+    ("Methods 391 and 393: histone immunoprecipitation and DNA recovery", (
+        "chip_input", "preclear", "preclear_beads", "preclear_conditions",
+        "antibody", "h3k4me3_ab", "antibody_conditions", "chip_capture",
+        "protein_a_blocked", "capture_conditions", "chip_wash", "chip_wash_condition",
+        "rnase", "rnase_a", "rnase_conditions", "proteinase", "proteinase_k",
+        "pk_conditions", "reverse_crosslink", "reverse_conditions", "minelute",
+        "minelute_condition",
+    )),
+    ("Methods 393: library end preparation, indexed ligation and pooling", (
+        "library_input", "kapa_end_preparation", "repair_ends", "end_a",
+        "indexed_adapters", "indexed_ligate", "kapa_ligase", "ligation_conditions",
+        "postligation", "postligation_condition", "own_pool_input",
+        "other_indexed_timepoints", "pool_timepoints",
+    )),
+    ("Methods 393: click reaction, size selection and affinity capture", (
+        "click_input", "click", "biotin_teg_azide", "click_copper", "click_conditions",
+        "postclick_size", "postclick_size_condition", "t1_capture", "t1_beads",
+        "bw_conditions", "t1_wash", "t1_wash_condition",
+    )),
+    ("Methods 393: bead-bound PCR and cleanup", (
+        "pcr_stock", "pcr_components", "onbead_pcr", "postpcr_magnet",
+        "final_ampure", "final_ampure_condition",
+    )),
+    ("Methods 399: library loading and single-end sequencing", (
+        "load_aliquot", "load", "library",
+    )),
+)
+
+def indexed_fragment(index, *, clicked=False, copied=False):
+    """Regional library view with symbolic arms and an unplaced sample index."""
+    label = "PCR copy of selected library DNA" if copied else "Representative indexed DNA fragment"
+    insert = "genomic DNA copy" if copied else "EdU-labeled genomic DNA"
+    s = Scene()
+    regions = [
+        Segment("indexed end", "[indexed adapter]", placeholder=True, feature=index),
+        Segment("insert", f"[{insert}]", placeholder=True),
+        Segment("opposite end", "[adapter region]", placeholder=True),
+    ]
+    if copied:
+        regions = [P7_WINDOW, *regions, P5_WINDOW]
+    s.strand("indexed DNA", regions, label=label)
+    s.junction('indexed DNA', 'indexed end', 'insert')
+    if clicked:
+        s.note("indexed DNA", "A representative EdU residue carries the biotin click label. "
+               "Its position within the genomic insert remains unassigned.")
+    return s
+
 def source_a_end():
     s=Scene();s.strand('top',[Segment('unknownbody','XXXX',placeholder=True),Segment('source3A','A')],mod3='OH')
     s.anneal('bottom',[Segment('samebodycomplement','xxxx',placeholder=True)],to='top',pair=('samebodycomplement','unknownbody'))
     s.overhang('top','source3A',polarity='3-prime',owner='substrate',text='SourceA-tailedDNA localendonly; fullindexedadapter/wholefragmentunassembled');return s
 
 def protocol_graph():
-    b=B('ChOR-seq published EdU/qChOR representativeH3K4me3T0 preparation',AUTHORITY,'SourceHeLaS3released2h15minafter2mM17hthymidineblock; upstreamsynchronization/outsideboundary');g=b.g
-    b.op('edu_pulse','Source10uMEdU10min earlySpulse',S.MAGIC,(b.stock('edu','Actual10uMEdUnucleoside supply, notfresh invitroEdUTP',K.MOLECULAR,R.STRUCTURAL),b.cond('pulse_conditions','SourceearlyS2h15afterrelease, medium24uMdeoxycytidine')),
-       reason='Positive cellularpulse; metabolicnucleotideactivation/incorporation/wholechromatinclassesunassembled. SelectednascentT0fixsimmediatelyafterpulse, no maturitychaseborrowed.')
-    b.op('fix_t0','Sourceimmediate1percentformaldehydefixnascentT0; durationunassigned',S.CROSS_LINKING,(b.cond('formaldehyde','Source1percentformaldehyde'),))
-    b.op('quench','Source.125Mglycine5minRT',S.QUENCHING,(b.cond('glycine','Source.125Mglycine'),))
-    b.op('lyse','Sourceicecoldlysis20min/21Gneedle',S.EXTRACTION,(b.stock('lysis_preparation','Actualsource100mMNaCl/66mMTris8/5mMEDTA/.3percentSDS/1.6percentTriton/proteaseinhibitorstock, wholemixtureunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('lysis_conditions','20minonice/21Gneedle')))
-    b.op('sonicate','SourceBioruptor20cycles30sON/30sOFFhigh',S.FRAGMENTATION,(b.cond('sonication','Actualsourcephysicalshearing'),))
-    clear=g.product('hela_chromatin','SourceclarifiedHeLachromatinsupernatant',K.MOLECULAR);pel=g.product('hela_pellet','Actualclarificationpellet, laterfateunassigned',K.MOLECULAR)
-    g.react('clarify','Source14000rpm4C10min, retainsupernatant',S.SPLIT,((b.x,R.TEMPLATE),b.cond('clarify_conditions','Sourcerpmretained, nogconversionwithoutrotor')),(clear,pel));g.mark_terminal(Terminal(pel.id,Disposition.UNRESOLVED,'Nonretainedinsolublefraction.'))
-    s2=g.input('s2_chromatin','ActualasynchronousDrosophilaS2chromatinlabeled10uMEdU39h,separatelyfixed/lysed/sonicated; wholefactoryunassembled',K.MOLECULAR,primary=True,chemical_state={'source_role':'physicalexogenousreferencespike','species':'DrosophilaS2','EdU':'10uM39h'})
-    mix=g.product('mixed_chromatin','ActualHeLa/S2mixedchromatin, S2.025–2.5percenttotal; sample-specificratio unassigned',K.MOLECULAR)
-    g.react('spike_mix','SourcephysicalDrosophilaspike-inAFTERsonicationandBEFOREhistoneChIP',S.POOL,((clear,R.TEMPLATE),(s2,R.TEMPLATE)),(mix,));b.x=mix
-    b.split('chip_input','Source30ugtotalmixedchromatinselectedforChIP','Actual30ugChIPinput','Otherpreparedchromatinstock, amount/fateunassigned')
-    sn=g.product('preclear_sn','ActualProteinApreclearsupernatantkeptforantibodycapture',K.MOLECULAR);pc=g.product('preclear_bound','ActualpreclearProteinAfractionremoved; specificityunassigned',K.MOLECULAR)
-    g.react('preclear','SourceProteinAagarose1h4Cpreclear',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('preclear_beads','SourceProteinAagarosepreclearpreparation',K.SELECTION,R.SELECTION),b.cond('preclear_conditions','Source4C1h;500uldialysisbuffer+400ulincubationbufferwithsourceproteaseinhibitors, exactfinalvolumebasisunassembled')),(pc,sn));g.mark_terminal(Terminal(pc.id,Disposition.UNRESOLVED,'Preclearboundfractionexcluded, notassumednonspecificpureclass.'));b.x=sn
-    b.op('antibody','SourceH3K4me3C42D8antibodyovernight4C',S.BINDING,(b.stock('h3k4me3_ab','Actualsourcehistone-antibodymolecularpreparation, doseunassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Overnight4C')))
-    bound=g.product('chip_bound','SourceProteinA/antibody-boundchromatinpreparation',K.MOLECULAR);flow=g.product('chip_unbound','ActualhistoneChIPnonretainedfraction',K.MOLECULAR)
-    g.react('chip_capture','SourcepreblockedProteinAagarose3hcapture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('protein_a_blocked','ActualsourceProteinAagarosepreblocked1mgmlBSAinRIPAovernight, sameblockedbeadstocknotfreshBSAaddition',K.SELECTION,R.SELECTION,chemical_state={'co_present_carrier':'Source1mgmlBSAovernightpreblocking; notjustacondition'}),b.cond('capture_conditions','Source3hincubation')),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'UnboundChIPmaterialnotsequencedinselectedroute.'));b.x=bound
-    b.clean('chip_wash','SourceRIPA3x/RIPA.5MNaClonce/LiClonce/TEtwice')
-    b.op('rnase','SourceRNaseA37C30min',S.DIGESTION,(b.stock('rnase_a','ActualsourceRNaseA, doseunassigned',K.CATALYST,R.CATALYST),b.cond('rnase_conditions','37C30min')))
-    b.op('proteinase','Source.5percentSDS/ProteinaseK1mgml37C10h',S.DEPROTEINIZATION,(b.stock('proteinase_k','Actualsource1mgmlProteinaseK',K.CATALYST,R.CATALYST),b.cond('pk_conditions','Source.5percentSDS37C10h')))
-    b.op('reverse_crosslink','Source65C6hdecrosslink',S.THERMAL_TREATMENT,(b.cond('reverse_conditions','Source65C6h'),))
-    b.clean('minelute','SourceMinElutePCRDNAPurification')
-    b.split('library_input','Source100ngimmunoprecipitatedDNAselectedforindexedlibrary','Actual100ngpurifiedChIPDNA','UntransferredChIPDNAstock, mass/fateunassigned')
+    b=B('ChOR-seq — EdU/qChOR H3K4me3 time course',AUTHORITY,'Synchronized HeLa S3 cells, 2 h 15 min after release from thymidine block');g=b.g
+    b.op('edu_pulse','Label nascent DNA with an EdU pulse',S.CHEMICAL_CONVERSION,(b.stock('edu','EdU nucleoside, 10 µM in the medium',K.MOLECULAR,R.STRUCTURAL),b.cond('pulse_conditions','Early S phase, 10 min pulse in medium with 24 µM deoxycytidine')),
+       product='Cells with nascent EdU-labeled DNA and other cellular material')
+    b.op('fix_t0','Fix the nascent T0 sample immediately with formaldehyde',S.CROSS_LINKING,(b.cond('formaldehyde','1% formaldehyde'),))
+    b.op('quench','Quench with glycine for 5 min at room temperature',S.QUENCHING,(b.cond('glycine','0.125 M glycine'),))
+    b.op('lyse','Lyse on ice, then pass the lysate through a 21G needle',S.EXTRACTION,(b.stock('lysis_preparation','Lysis buffer with NaCl, Tris, EDTA, SDS, Triton X-100 and protease inhibitors',K.MOLECULAR,R.STRUCTURAL),b.cond('lysis_conditions','20 min on ice, followed by 21G needle passage')))
+    b.op('sonicate','Sonicate chromatin using 20 cycles of 30 s on and 30 s off',S.FRAGMENTATION,(b.cond('sonication','Bioruptor high-intensity shearing'),))
+    clear=g.product('hela_chromatin','Clarified HeLa chromatin supernatant',K.MOLECULAR);pel=g.product('hela_pellet','Clarification pellet, subsequent fate unassigned',K.MOLECULAR)
+    g.react('clarify','Centrifuge and retain the chromatin supernatant',S.SPLIT,((b.x,R.TEMPLATE),b.cond('clarify_conditions','14,000 rpm, 4 °C, 10 min')),(clear,pel));g.mark_terminal(Terminal(pel.id,Disposition.UNRESOLVED,'Nonretainedinsolublefraction.'))
+    s2=g.input('s2_chromatin','Separately prepared Drosophila S2 reference chromatin, labeled with 10 µM EdU for 39 h',K.MOLECULAR,primary=True,chemical_state={'source_role':'physicalexogenousreferencespike','species':'DrosophilaS2','EdU':'10uM39h'})
+    mix=g.product('mixed_chromatin','HeLa and S2 chromatin mixture',K.MOLECULAR)
+    g.react('spike_mix','Add the S2 reference to the sonicated HeLa chromatin',S.POOL,((clear,R.TEMPLATE),(s2,R.TEMPLATE)),(mix,));b.x=mix
+    b.split('chip_input','Allocate 30 µg of mixed chromatin to ChIP','30 µg of mixed chromatin for ChIP','Remaining chromatin stock, with amount and fate unassigned')
+    sn=g.product('preclear_sn','Precleared chromatin supernatant',K.MOLECULAR);pc=g.product('preclear_bound','Material retained by the preclear beads',K.MOLECULAR)
+    g.react('preclear','Preclear with Protein A agarose',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('preclear_beads','Protein A agarose for preclearing',K.SELECTION,R.SELECTION),b.cond('preclear_conditions','Dialysis buffer and incubation buffer with protease inhibitors, 4 °C for 1 h')),(pc,sn));g.mark_terminal(Terminal(pc.id,Disposition.UNRESOLVED,'Preclearboundfractionexcluded, notassumednonspecificpureclass.'));b.x=sn
+    b.op('antibody','Incubate with H3K4me3 antibody overnight at 4 °C',S.BINDING,(b.stock('h3k4me3_ab','Anti-H3K4me3 antibody C42D8',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Overnight at 4 °C')))
+    bound=g.product('chip_bound','Protein A and antibody-bound chromatin',K.MOLECULAR);flow=g.product('chip_unbound','Unbound ChIP fraction',K.MOLECULAR)
+    g.react('chip_capture','Capture antibody-bound chromatin with Protein A agarose',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('protein_a_blocked','Protein A agarose preblocked overnight with 1 mg/mL BSA in RIPA',K.SELECTION,R.SELECTION,chemical_state={'co_present_carrier':'Source1mgmlBSAovernightpreblocking; notjustacondition'}),b.cond('capture_conditions','3 h capture incubation')),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'UnboundChIPmaterialnotsequencedinselectedroute.'));b.x=bound
+    b.clean('chip_wash','Wash the captured chromatin with RIPA, then high-salt RIPA, LiCl and TE')
+    b.op('rnase','Digest RNA with RNase A',S.DIGESTION,(b.stock('rnase_a','RNase A',K.CATALYST,R.CATALYST),b.cond('rnase_conditions','37 °C for 30 min')))
+    b.op('proteinase','Digest protein with Proteinase K in SDS',S.DEPROTEINIZATION,(b.stock('proteinase_k','1 mg/mL Proteinase K',K.CATALYST,R.CATALYST),b.cond('pk_conditions','0.5% SDS, 37 °C for 10 h')))
+    b.op('reverse_crosslink','Reverse crosslinks before DNA purification',S.CHEMICAL_CONVERSION,(b.cond('reverse_conditions','65 °C for 6 h'),))
+    b.clean('minelute','Purify the recovered ChIP DNA with MinElute')
+    b.split('library_input','Allocate 100 ng of ChIP DNA to library preparation','100 ng of purified ChIP DNA','Remaining purified ChIP DNA')
     end_prep=b.stock('kapa_end_preparation','Source KAPA HyperPrep end-prep enzyme mix')
     b.op('repair_ends', 'Repair the purified ChIP DNA ends', S.END_REPAIR, (end_prep,))
     b.op('end_a', 'Add dA in the same HyperPrep end-prep reaction', S.TAILING,
@@ -72,35 +136,37 @@ def protocol_graph():
     geom = AdapterLigationGeometry.known(
         'cohesive', ready, statement='Representative dA:dT end of the source A-tailing '
         'and indexed-adapter ligation route. Exact Pentabase adapter geometry remains open.')
-    b.op('indexed_ligate','Sourceindexedadapterligation20C60min',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','ActualsourceKAPAligationcatalystcomponent, doseunassigned',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','Source20C60min/1.25uMadapter')),geometry=geom)
-    b.clean('postligation','SourceAMPureXPcleanupbeforeqChORpool')
-    own=b.split('own_pool_input','ActualselectedT0indexedDNAcontributionforqChORtimecoursepool','SelectedT0indexedDNAaliquot','OtherT0indexedDNAstock, amount/fateunassigned')
-    others=g.input('other_indexed_timepoints','ActualotherindexedDNAfromT1/T6/T12sameH3K4me3timecourse; eachseparateupstreampreparation, amounts/molecularstatesunassembled',K.MOLECULAR)
-    pool=g.product('indexed_timecourse_pool','ActualsourceqChORindexedtimecourseDNApool BEFOREclick',K.MOLECULAR);g.react('pool_timepoints','SourcephysicalindexedDNApoolacrosssametimecoursebeforeEdUclick',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
-    b.split('click_input','Source200ngindexedmixedDNAselectedforclick','Actual200ngpooledindexedDNA','Otherindexedtimecoursepoolstock, mass/fateunassigned')
-    b.op('click','SourceClickITRT30minonALREADYindexedmixedDNA',S.CHEMICAL_CONVERSION,(b.stock('biotin_teg_azide','Actual.5mMbiotinTEGazidemolecularreactant',K.MOLECULAR,R.STRUCTURAL),b.stock('click_copper','Actual.1mMCuSO4catalyst',K.CATALYST,R.CATALYST),b.cond('click_conditions','Source1xClickITbuffer/.5mMTHPTA/5mMaminoguanidine/10mMsodiumascorbate')),
-       product='SourcebiotinTEG-taggedEdUandunreactedDNA/adapter/free-labelpopulations; nativechemicalEdUnotconvertedtoordinaryT')
-    b.clean('postclick_size','SourceAMPureXP200–700bpselection/resuspendTE')
-    on_bead = Scene()
-    on_bead.strand('T1-bound indexed DNA', [
-        Segment('indexed adapter region', '[indexed adapter]', placeholder=True, feature=index),
-        Segment('captured DNA', '[biotin-linked EdU DNA]', placeholder=True),
-        Segment('opposite adapter region', '[adapter region]', placeholder=True),
-    ], label='Representative T1-bound PCR precursor')
-    captured=g.product('t1_bound','SourceT1-retainedindexedEdUDNApreparation',K.MOLECULAR,state=on_bead);unbound=g.product('t1_unbound','ActualT1nonretainedfraction',K.MOLECULAR)
-    g.react('t1_capture','SourceMyOneT1equilibratedB&W/equalvolume2xB&W,RT30minrotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1_beads','ActualsourceMyOneStreptavidinT1beads',K.SELECTION,R.SELECTION),b.cond('bw_conditions','Source1xB&W5mMTris7.5/.5mMEDTA/1MNaCl/.05percentTween; equalvolume2xstock')),(captured,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'NonretainedDNAisnotcopiedintoselectedlibrarybyassumption.'));b.x=captured
-    b.clean('t1_wash','Source1xB&W4x/TE.05percentTween2x/10mMTrisonce; resuspendactualbeadsinwater',state=on_bead)
-    bulk=g.input('pcr_stock','ActualsourceKAPAHyperprep10–15cyclepreparedPCRstock; fullprimers/NTs/catalystidentitydosesunassembled',K.MOLECULAR)
-    e=g.product('pcr_enzyme','SamepreparedPCRenzymecomponent',K.CATALYST);nt=g.product('pcr_nt','SamepreparedPCRnucleotidecomponent',K.MOLECULAR);f=g.product('pcr_forward','Samepreparedsourceforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_reverse','Samepreparedsourcereverseprimercomponent, wholeorderingunassembled',K.OLIGO);buf=g.product('pcr_buffer','SamepreparedPCRbuffer',K.CONDITION)
-    g.react('pcr_components','Representactualpreparedstockcomponents, nofreshduplicateadditions',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
-    b.op('onbead_pcr','SourceKAPA10–15cyclesusingACTUALstreptavidinbeadsuspensionastemplate',S.PCR,((e,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='The washed bead suspension supplies the captured indexed DNA. Exact primer landings and occupied products remain open.'))
-    sup=g.product('pcr_supernatant','ActualPCRsupernatant retainedaftermagneticbeadseparation; carryover/yieldunassigned',K.MOLECULAR);beads=g.product('pcr_beads','Actualmagneticallyretainedbeadresidue/originaltemplateclasses; laterfateunassigned',K.MOLECULAR)
-    g.react('postpcr_magnet','SourcepostPCRmagneticseparation keepsSUPERNATANTforcleanup',S.SPLIT,((b.x,R.TEMPLATE),),(sup,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Retainedbeadresiduenotimplicitlysequenced; originaltemplatefatesnotquantified.'));b.x=sup
-    b.clean('final_ampure','SourceAMPureXPcleanuponactualPCRsupernatant')
-    b.split('load_aliquot','Actualsequencingloadallocation, amountunassigned','SelectedqChORloadingaliquot','Othercleanedlibrarypoolstock, amount/fateunassigned')
-    lib=g.product('library','SourceqChORH3K4me3indexedtimecoursepool',K.LIBRARY);g.react('load','SourceHiSeq4000SE50orNextSeq500SE75',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    b.op('indexed_ligate','Ligate the indexed Pentabase adapter',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','KAPA HyperPrep ligation enzyme component',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','1.25 µM indexed adapters, 20 °C for 60 min')),geometry=geom,state=indexed_fragment(index))
+    b.clean('postligation','Purify indexed DNA before pooling',state=b.x.state)
+    own=b.split('own_pool_input','Allocate the indexed nascent sample to the time-course pool','Indexed T0 library aliquot','Remaining T0 library stock')
+    others=g.input('other_indexed_timepoints','Separately prepared indexed T1, T6 and T12 samples',K.MOLECULAR)
+    pool=g.product('indexed_timecourse_pool','Indexed time-course DNA pool before click labeling',K.MOLECULAR,state=own.state);g.react('pool_timepoints','Pool the indexed libraries before the click reaction',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
+    b.split('click_input','Allocate 200 ng of pooled indexed DNA to click labeling','200 ng of pooled indexed DNA','Remaining indexed DNA pool')
+    b.op('click','Click-label EdU in the indexed DNA pool',S.CHEMICAL_CONVERSION,(b.stock('biotin_teg_azide','0.5 mM biotin-TEG azide',K.MOLECULAR,R.STRUCTURAL),b.stock('click_copper','0.1 mM CuSO₄ catalyst',K.CATALYST,R.CATALYST),b.cond('click_conditions','Click-iT buffer with THPTA, aminoguanidine and sodium ascorbate, 30 min at room temperature')),
+       product='Biotin-tagged EdU DNA and unreacted companion material',state=indexed_fragment(index,clicked=True))
+    b.clean('postclick_size','Select 200–700 bp DNA fragments',state=b.x.state)
+    on_bead = b.x.state
+    captured=g.product('t1_bound','Indexed EdU DNA captured on T1 beads',K.MOLECULAR,state=on_bead);unbound=g.product('t1_unbound','Unbound streptavidin capture fraction',K.MOLECULAR)
+    g.react('t1_capture','Capture biotin-labeled DNA on streptavidin T1 beads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1_beads','MyOne streptavidin T1 beads',K.SELECTION,R.SELECTION),b.cond('bw_conditions','Binding and wash buffer, equal-volume 2× stock, 30 min rotation')),(captured,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'NonretainedDNAisnotcopiedintoselectedlibrarybyassumption.'));b.x=captured
+    b.clean('t1_wash','Wash the captured beads with B&W buffer, TE and Tris, then resuspend in water',state=on_bead)
+    bulk=g.input('pcr_stock','KAPA HyperPrep PCR preparation, 10–15 cycles',K.MOLECULAR)
+    e=g.product('pcr_enzyme','PCR enzyme in the prepared mixture',K.CATALYST);nt=g.product('pcr_nt','Nucleotide component of the prepared mixture',K.MOLECULAR);f=g.product('pcr_forward','Forward primer in the prepared mixture',K.OLIGO);r=g.product('pcr_reverse','Reverse primer in the prepared mixture',K.OLIGO);buf=g.product('pcr_buffer','PCR buffer in the prepared mixture',K.CONDITION)
+    g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
+    b.op('onbead_pcr','INFERRED P5/P7 intervals — amplify captured DNA from the washed beads',S.PCR,((e,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='The washed bead suspension supplies the captured indexed DNA. The amplified strand shows inferred outer P5/P7 intervals. Stock primer sequences, exact landings and junctions remain open. ' + PCR_SOURCE),state=indexed_fragment(index,copied=True))
+    sup=g.product('pcr_supernatant','PCR supernatant retained after magnetic separation',K.MOLECULAR,state=b.x.state);beads=g.product('pcr_beads','Bead residue with retained template material',K.MOLECULAR)
+    g.react('postpcr_magnet','Remove the beads and retain the PCR supernatant',S.SPLIT,((b.x,R.TEMPLATE),),(sup,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Retainedbeadresiduenotimplicitlysequenced; originaltemplatefatesnotquantified.'));b.x=sup
+    b.clean('final_ampure','Purify the retained PCR supernatant',state=b.x.state)
+    b.split('load_aliquot','Allocate a portion of the cleaned library for sequencing','qChOR loading aliquot','Remaining cleaned library stock')
+    lib=g.product('library','Indexed qChOR H3K4me3 library',K.LIBRARY,state=b.x.state);g.react('load','Allocate the library for single-end sequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='SourceHiSeq4000SE50/NextSeq500SE75; per-samplemachine/indexmask/wholeadapter/primerlandingunassembled. S2referencespeciescountsusedcomputationallyafteritsactualphysicalspike-in. PCRduplicateremovaldoesnotimplyUMIs. Directbiotin-dUTPchromatinpull-downbeforedecrosslinkingandotherhistone/timebranchesnotmerged.'))
-    g.add_source_item(SourceItem('selected_route','PublishedEdU/qChORChIPDNA indexing→timecoursepool→click/T1→onbeadPCR→PCRsupernatant; directbiotin-dUTPchromatincapturehasdifferentorder.','SourceS1p2timepointsandS2p3sizeQC; linkedChIP/click/vendororiginalsordinaryunread. No fullsource/reaction/absenceaudit.'));return g
+    g.add_source_item(SourceItem(
+        'selected_route', 'The EdU-labeled qChOR H3K4me3 preparation through sequencing',
+        AUTHORITY + ' Methods 381–399 and Supplementary Figures S1 and S2.',
+    ))
+    g.cover_source_item(SourceCoverage('selected_route', 'modelled', 'library'))
+    for location, targets in REVIEWED_SCOPE:
+        g.declare_reviewed_scope(targets, AUTHORITY + ' ' + location)
+    return g.require_publishable()
 
 def selftest():
     from checks import Check,Source,have
@@ -117,5 +183,39 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2018.08.010_PMC6202308.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2018.08.010')):
         t=p.read_text();c('Publishedpoolbeforeclicksequence','indexed DNA from all time points in the same time course were then mixed together. Then, Click-IT' in t,True);c('PublishedpostPCRsupernatant','the supernatant was cleaned-up with Agencourt AMPure XP beads' in t,True)
-    c('Privatepartialremainsunready',bool(g.publication_problems()),True);c.report()
+    c('Selected source scope satisfies publication requirements',g.publication_problems(),[]);c.report()
+def render_page():
+    from page import head, info
+    from protocol_views import assemble_page, PlanLimitationSection, WorkflowSection
+
+    graph = protocol_graph()
+    return assemble_page(graph, [
+        head("ChOR-seq — chromatin occupancy after DNA replication"),
+        '<main class="wrap" data-protocol-complete="true"><h1>ChOR-seq</h1>',
+        '<p>ChOR-seq measures histone marks on newly replicated DNA. This schematic '
+        'follows the published EdU-based qChOR H3K4me3 time course, with the nascent '
+        'T0 sample traced explicitly and the other indexed time points entering as '
+        'separate contributions to the pool.</p>',
+        info('Source: <a href="https://doi.org/10.1016/j.molcel.2018.08.010">Reverón-Gómez et al. '
+             '(2018)</a>, Methods and Supplementary Figures S1 and S2. '
+             'The authors also report a direct biotin-dUTP capture route with a different '
+             'order of library preparation and capture.'),
+        '<p>The Drosophila S2 reference joins the HeLa chromatin before histone capture. '
+        'Each sample is indexed before pooling and before the EdU click reaction. The '
+        'washed streptavidin beads supply the PCR templates, and final cleanup uses '
+        'the PCR supernatant recovered after magnetic separation.</p>',
+        info('<strong>INFERRED — regional adapter-end view.</strong> The representative dA:dT '
+             'pair is compatible with the source-stated A-tailing and ligation. '
+             'Exact Pentabase stock geometry, index sequences and PCR primer sites remain open. '
+              'The amplified copy shows inferred outer P5/P7 intervals based on the historical KAPA kit and '
+             'the authors’ detailed ChOR workflow. The index position and the primer bodies remain open.' ),
+        WorkflowSection("EdU-based qChOR preparation"),
+        '<h2>Sequencing</h2>',
+        '<p>The authors report 50-base single-end reads on HiSeq 4000 or 75-base '
+        'single-end reads on NextSeq 500. Drosophila reads provide the normalization reference.</p>',
+        PlanLimitationSection('library'),
+        '<p><a href="01_chor-seq.html">Research notes and source scope</a></p></main>',
+    ])
+
+
 if __name__=='__main__':selftest()

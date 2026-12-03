@@ -5,8 +5,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, circle_rows, feature
+from chemdraw import Construct, Row, Scene, circle_rows, feature, revcomp, strand_row
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
+from protocol_model import Drawing
 from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 
@@ -15,26 +16,40 @@ NOTES = "01_dnbseq.html"
 SOURCE = ('Commercial protocol: MGI <a href="https://global-mgitech.com/wp-content/uploads/Documents/SOP-013-B02-185-7.0-MGIEasy-Dual-Barcode-Circularization-Kit-User-Manual-2.pdf">MGIEasy Dual Barcode Circularization Kit User Manual 7.0</a> (part SOP-013-B02-185, kit version V1.0, Sep. 2024) and '
           '<a href="https://en.mgi-tech.com/Uploads/Temp/file/20240530/66583952cae5b.pdf">DNBSEQ Dual Barcode Adapter &amp; Barcode Sequences 3.0</a>.')
 SUMMARY = "An indexed double-stranded library is denatured, one strand is splint-ligated into a single-stranded circle, remaining linear DNA is digested, and rolling-circle replication compacts tandem copies into a DNA nanoball for patterned-array sequencing."
-CAVEAT = "MGI publishes adapter trimming arms and index choices for its UDB/UMI library-prep family, but the circularization kit accepts any MGI dual-barcode library (Duplex UMI, UDB or &ldquo;MGI Dual-barcode standard product&rdquo;; the manual states it is <i>not</i> suitable for single-barcode libraries). The checked manual supplies reaction volumes, temperatures and QC but names its reagents only as Dual Barcode Splint Buffer, DNA Rapid Ligase, Digestion Buffer and Digestion Enzyme: no splint bases, no enzyme identities and no adapter junction. Its own endpoint is the purified ssCir library; DNA-nanoball formation is drawn here from the platform architecture, not from this manual, and a separate sequencing-primer reference remains unread. The circle topology below therefore uses placeholders."
+CAVEAT = "INFERRED — the displayed strand is a representative MGIEasy UDB input. MGI prints both trimming motifs; their placement in the strand follows the forward and reverse read directions. The distal termini, index assignment, selected strand and splint register remain open. The circularization kit also accepts other MGI dual-barcode inputs. Its endpoint is purified ssCir DNA; DNA-nanoball formation belongs to the downstream DNBSEQ platform."
 SEQ_PRIMERS = ()
 FINAL_LIBRARY = None
 SEQUENCING_ENDING = "A DNBSEQ sequencing primer anneals to the repeated adapter site within each DNA nanoball. Because rolling-circle replication creates many tandem copies of the same ssDNA circle, every repeat presents the same primer site and insert boundary to cPAS sequencing. The checked manuals do not give the sequencing-primer bases, so the binding geometry uses a placeholder."
 
+FORWARD_FILTER = "AAGTCGGAGGCCAAGCGGTCTTAGGAAGACAA"
+REVERSE_FILTER = "AAGTCGGATCGTAGCCATGTCGTTCTGTGAGCCAAGGAGTTG"
+
+
 def oligos():
     return [
         "MGI UDB/UMI prep-family adapter trimming arms (manufacturer reference 3.0; not a complete circularization input):",
-        "Forward: 5′-AAGTCGGAGGCCAAGCGGTCTTAGGAAGACAA-3′",
-        "Reverse: 5′-AAGTCGGATCGTAGCCATGTCGTTCTGTGAGCCAAGGAGTTG-3′",
+        f"Forward: 5′-{FORWARD_FILTER}-3′",
+        f"Reverse: 5′-{REVERSE_FILTER}-3′",
     ]
 
-LINEAR = Construct([seg("adapter A / primer site", "X" * 16, "r1", placeholder=True,
-                        inferred=True),
-                    seg("insert", "N" * 30, placeholder=True),
-                    seg("adapter B / barcode", "Y" * 16, "cbc", placeholder=True,
-                        inferred=True, feature=feature("sample_barcode_region", "sample_index", "unknown",
-                                                       note="barcode sub-boundary depends on the selected input kit"))], name="denatured DNBSEQ library strand")
+LINEAR = Construct([
+    seg("unassigned 5′ terminal region", "X" * 16, placeholder=True, inferred=True),
+    seg("near 5′ barcode region", "N" * 10, "cbc", placeholder=True, inferred=True,
+        feature=feature("udb_near", "sample_index", "unknown")),
+    seg("reverse filter in forward-read orientation", revcomp(REVERSE_FILTER), "r2", inferred=True),
+    seg("unnamed insert", "N" * 30, placeholder=True),
+    seg("forward filter in forward-read orientation", FORWARD_FILTER, "r1", inferred=True),
+    seg("near 3′ barcode region", "N" * 10, "cbc", placeholder=True, inferred=True,
+        feature=feature("udb_far", "sample_index", "unknown")),
+    seg("unassigned 3′ terminal region", "Y" * 16, placeholder=True, inferred=True),
+], name="INFERRED regional MGIEasy UDB library strand")
 CIRCLE = circularize_ssdna(LINEAR, five_prime_phosphate=True)
+# A unique symbolic register derives the repeat order without assigning a physical primer.
 RCA = rolling_circle(CIRCLE, "X" * 16, copies=3)
+RCA_VIEW = Drawing((strand_row(Construct([
+    seg(f"derived circle complement {i}", RCA.unit, "r3", placeholder=True, inferred=True)
+    for i in range(1, RCA.copies + 1)
+]), prefix="INFERRED regional DNB repeat 5′-", suffix="-3′"),))
 
 def closure_components():
     scene = Scene()
@@ -83,7 +98,7 @@ def protocol_graph():
                            source=SOURCE + " (input-kit-specific adapter structure unresolved)")
     opposite = graph.product("opposite_strand", "complementary library strand",
                              MaterialKind.MOLECULAR)
-    graph.react("denature", "Denature the indexed double-stranded library",
+    graph.react("denature", "INFERRED UDB view — denature the indexed duplex",
                 StepKind.STRAND_SEPARATION,
                 ((ds_library, InputRole.TEMPLATE), (denaturant, InputRole.CONDITION)),
                 (strand, opposite))
@@ -98,10 +113,12 @@ def protocol_graph():
     circle = graph.product("ss_circle", "splint-ligated ssDNA library circle",
                            MaterialKind.MOLECULAR, state=CIRCLE, inferred=True,
                            source=SOURCE + " (input-kit-specific closure sequences unresolved)")
-    graph.react("circularize", "Splint-ligate the library strand into a closed circle",
+    unclosed = graph.product("unclosed_library", "Residual linear library strands, if present",
+                             MaterialKind.MOLECULAR, state=LINEAR, inferred=True)
+    graph.react("circularize", "INFERRED UDB view — splint-ligate the library strand",
                 StepKind.CIRCULARIZATION,
                 ((strand, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (circle,),
+                 (ligase, InputRole.CATALYST)), (circle, unclosed),
                 geometry=CircularizationGeometry.known(
                     "splinted single-strand ligation",
                     statement="Manual 7.0 §3.1 combines a denatured dual-barcode PCR product, "
@@ -111,20 +128,18 @@ def protocol_graph():
     graph.annotate(DetailView(strand.id, "Regional closure inputs",
                               "Kit-specific base pairing remains unassigned.",
                               state=closure_components()))
-    exonuclease = graph.input("digestion_enzyme",
+    digestion = graph.input("digestion_enzyme",
                               "kit Digestion Enzyme (2.6 µL) in Digestion Buffer (1.4 µL); 37 °C for 30 min, stopped with Digestion Stop Buffer",
                               MaterialKind.CATALYST, inferred=True,
                               source=SOURCE + " (enzyme identity and activity not disclosed)")
-    selected = graph.product("purified_circle", "exonuclease-purified ssDNA circle",
+    selected = graph.product("digested_mixture_circle", "ssDNA circle in the digestion mixture",
                              MaterialKind.MOLECULAR, state=CIRCLE, inferred=True,
                              source=SOURCE + " (input-kit-specific circle bases unresolved)")
-    linear_waste = graph.product("linear_waste", "digested non-circular library molecules",
-                                 MaterialKind.WASTE)
-    graph.react("digest_linear", "Digest the molecules that did not circularize",
-                StepKind.DIGESTION,
-                ((circle, InputRole.TEMPLATE), (exonuclease, InputRole.CATALYST)),
-                (selected, linear_waste))
-    graph.discard(linear_waste, "is not a covalently closed library circle; the kit's bead cleanup then removes the digestion products")
+    residual = graph.product("digestion_products", "Digestion products and any residual linear material",
+                             MaterialKind.MOLECULAR)
+    graph.react("digest_linear", "Digest the circularization mixture before bead cleanup",
+                StepKind.DIGESTION, ((circle, InputRole.TEMPLATE), (unclosed, InputRole.TEMPLATE),
+                                     (digestion, InputRole.CATALYST)), (selected, residual))
     beads = graph.input("clean_beads",
                         "MGIEasy DNA Clean Beads, 170 µL, two 80% ethanol washes, eluted in 22 µL TE (20 µL recovered)",
                         MaterialKind.SELECTION)
@@ -134,15 +149,16 @@ def protocol_graph():
     bead_waste = graph.product("cleanup_waste", "digestion reagents and short products in the discarded supernatant and washes",
                                MaterialKind.WASTE)
     graph.react("clean_up", "Bead-clean the digestion product", StepKind.CLEANUP,
-                ((selected, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                ((selected, InputRole.TEMPLATE), (residual, InputRole.TEMPLATE),
+                 (beads, InputRole.SELECTION)),
                 (pure_circle, bead_waste))
     graph.discard(bead_waste, "is removed with the supernatant and ethanol washes")
     phi29 = graph.input("phi29", "rolling-circle replication polymerase (DNB-preparation reagent; not part of the circularization kit)",
                         MaterialKind.CATALYST)
     dnb = graph.product("dna_nanoball", "DNA nanoball sequencing library",
-                        MaterialKind.LIBRARY, state=RCA, inferred=True,
+                        MaterialKind.LIBRARY, state=RCA_VIEW, chemical_state=RCA, inferred=True,
                              source=SOURCE + " (the circularization manual stops at the purified ssCir library; rolling-circle replication and nanoball loading come from the DNBSEQ platform architecture, not from this manual)")
-    graph.react("rolling_circle", "Copy and compact the circle into a DNA nanoball",
+    graph.react("rolling_circle", "INFERRED UDB view — copy and compact the circle",
                 StepKind.EXTENSION,
                 ((pure_circle, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)), (dnb,))
     graph.sequence(dnb, SequencingPlan(

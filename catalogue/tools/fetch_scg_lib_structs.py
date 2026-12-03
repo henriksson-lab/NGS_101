@@ -568,7 +568,7 @@ RESOLVED = ("doi", "pmid", "pmcid", "title", "first_author", "journal", "year")
 # (published protocols, searchable; or wip, our own unpublished work) -- it is not
 # copied into the scraped table, but a bad value stops the build here rather than later.
 OURS_COLUMNS = ["dir", "protocol", "doi", "status", "section", "modality", "representation", "note"]
-OURS_VOCAB = {"status": ("documented", "construct", "assay", "draft", "notes"),
+OURS_VOCAB = {"status": ("documented", "construct", "assay", "draft", "notes", "disabled"),
               "section": ("published", "wip"),
               "modality": ("DNA", "RNA", "multi"),
               "representation": ("unspecified", "published_instance", "illustrative_example", "own_design")}

@@ -4,6 +4,14 @@
 
 🟢 ActualpublishedmainPMC6202308 (CCBY/openaccess,author-manuscriptFalse), Methods381–399 andpublishedSI1FigureS1p2/FigureS2p3(originalrenderedpages). The combinedarticlemmc2header is an alternative representation of the samepublishedmain; its addedSIbody was not read as an extra source. Mandatorybundle scraper returnedzero oligos; sourcekits/adapterorderings remainunassembled, not confirmedabsent. No2021ChOR/SCARprotocol or genericChIPconstructor is inherited.
 
+The schematic follows the published EdU-based qChOR H3K4me3 branch. It
+traces the nascent T0 sample into the time-course pool and shows the
+index-bearing DNA before and after click capture, followed by a
+representative PCR copy. The published methods specify single-end
+sequencing on two instruments. They do not assign the primer sequences
+or a run configuration to each represented sample. The inferred local
+ligation view and the regional library views retain those limits.
+
 ## Selected EdU/qChOR branch
 
 🟢 H3K4me3timecourse: HeLaS3singlethymidineblock2mM17h, release infresh24µMdeoxycytidinemedium. After2h15min, label10µMEdU10min. NascentT0 is collectedimmediately; afterPBSwash, remainingcells grow infresh24µMdCmedium37°C forsourceT1/T6/T12maturationpoints (SI1FigS1A). SourceH3K27me3 uses20minmid-Spulse anddifferenttimes; it is not merged into this selectedroute. AsynchronousDrosophilaS2spike-in is10µMEdU39h, separatelyfixed/lysed/sonicated; its chromatin0.025–2.5%total is added toHeLachromatin aftersonication. It is actualphysicalreferenceDNA, not merely a computational normalization label.
@@ -23,3 +31,23 @@ HyperPrep reaction. The ligation view checks a representative dA:dT pair
 with the adapter dT marked inferred. The bound indexed-DNA view follows
 the washed beads into PCR. The exact Pentabase adapter structure and
 PCR primer sites remain open.
+
+
+The KAPA Hyper Prep data sheet effective June 2016 was checked for the
+end-repair, dA-tailing and ligation mechanism. It supports the regional
+A:T-compatible end model. The selected lot and Pentabase adapter
+sequence remain open.
+[KAPA Hyper Prep technical data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+
+🟡 The published 2021 detailed ChOR protocol calls the indexed pre-pool
+adapters TruSeq in its library-preparation overview, specifies PentAdapters
+SKU 316 and HyperPrep KK8504 in Materials, and uses KAPA library
+amplification primer mix with the adapter-ligated bead suspension at step
+134. The period HyperPrep manual identifies P5 and P7 as the target
+adapter regions. This supports representative outer 20-base windows from
+Illumina's canonical TruSeq arms in the PCR product of the selected 2018
+route. The windows are not complete stock primers. The exact menu of
+2018 index sequences, their positions, full adapter junctions and first-copy
+pairing remain open. No public sequencing reads were inspected in this pass.
+[Detailed ChOR protocol](https://curis.ku.dk/ws/files/275991048/s41596_021_00585_3.pdf)
+[Illumina TruSeq oligo sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)

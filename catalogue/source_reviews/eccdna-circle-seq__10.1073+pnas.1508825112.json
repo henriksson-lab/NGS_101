@@ -192,6 +192,19 @@
         "Declared native molecular-proof, historical reagent/version and read-acquisition limits remain as recorded in the preceding migration check."
       ],
       "verification": "Code/state/fate/source-flag review completed; parent owns focused runtime verification. Review schema checked."
+    },
+    {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "scope": "Bounded publication repair; no public reads sampled.",
+      "documents": 3,
+      "locations": "Defining Methods PDF lines 759–787, FastDigest NotI product sheet MAN0012478, and IntegenX Apollo 324 500002 Rev B.",
+      "findings": "The yeast depletion reaction now displays a representative NotI site and derived cohesive ends, with the surviving circular populations kept separate. The Apollo comparator does not establish a study kit assignment.",
+      "deferred": [
+        "Exact Apollo kit revision, adapter and index oligos, and PCR geometry."
+      ],
+      "verification": "The local check passed. The page builds and passes the visible-sequence gate and pairing lint."
     }
   ]
 }

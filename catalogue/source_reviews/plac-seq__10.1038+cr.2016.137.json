@@ -185,7 +185,7 @@
       "evidence": "The defining article and preprint establish steps, but publisher supplements and inherited in situ Hi-C method remain unresolved."
     }
   ],
-  "conclusion": "The defining article and preprint establish steps, but publisher supplements and inherited in situ Hi-C method remain unresolved.",
+  "conclusion": "Published Data S1 and the cited Rao extended procedure support the displayed proximity junction and library-preparation stages. Exact historical Illumina adapter and primer assignments remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-15",
@@ -232,6 +232,17 @@
         "Original migration evidence limits and deferred targets remain unchanged."
       ],
       "verification": "Local suite and page build pass; scoped chemistry total across four protocols:1established5conditional44unresolved0contradictory (limited coverage). Source guard8exact strands checked0failed,1existing cross-bundle exemption,11inputs without exact states. Pairing0problems. Source-review schema and focused note builds pass. Independent population rows checked directly; legacy DISCOVER workflow also constructs successfully."
+    },
+    {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded review of the visible proximity junction and delegated library preparation.",
+      "locations": "Published Data S1 lines 18–30; Rao et al. 2014 extended experimental procedures I.a.1 steps 37–60.",
+      "findings": "Shows independent filled MboI ends and their sealed junction. The cited procedure supports bead-bound end repair, A-tailing, and adapter ligation as separate stages.",
+      "deferred": ["Historical Illumina Oligo Only Guide 1003492 Rev. A and study-specific oligo assignments."],
+      "verification": "The page builds, passes the visible-sequence gate, and has zero pairing violations."
     }
   ]
 }

@@ -26,7 +26,7 @@ SOURCE_PAGES = "https://teichlab.github.io/scg_lib_structs/"
 
 # ours.tsv's columns, and the closed vocabularies of three of them.
 OURS_COLUMNS = ["dir", "protocol", "doi", "status", "section", "modality", "representation", "note"]
-STATUSES = ("documented", "construct", "assay", "draft", "notes")
+STATUSES = ("documented", "construct", "assay", "draft", "notes", "disabled")
 # Which part of the website a directory is listed in: `published` protocols go into the
 # searchable list, `wip` (our own unpublished designs) into a separate section.
 SECTIONS = ("published", "wip")
@@ -113,7 +113,7 @@ def untackled() -> list[dict]:
 
 
 def n_ours() -> int:
-    return len(ours())
+    return sum(r["status"] != "disabled" for r in ours())
 
 
 def n_ours_documented() -> int:

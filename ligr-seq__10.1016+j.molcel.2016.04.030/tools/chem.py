@@ -4,18 +4,18 @@ Order follows the Sharma et al. (2016) Experimental Procedures and Supplemental
 Experimental Procedures: in vivo AMT/365 nm crosslinking, RNA extraction and DNase,
 Ribo-Zero Gold depletion, limited S1 nuclease digestion, circRNA-ligase proximity
 ligation (85 C denaturation, 60 C ligation), RNase R enrichment, 254 nm crosslink
-reversal, then a SMARTer stranded library.  Ligation precedes RNase R.  The SMARTer
-kit oligos are not printed in the inspected sources, so the library is a role
-endpoint rather than an inferred TruSeq shell.
+reversal, then a SMARTer stranded library. Ligation precedes RNase R. Historical
+vendor evidence supports an inferred universal PCR primer in the single-index kit.
 """
 from __future__ import annotations
 
 from types import SimpleNamespace
 import seqprimers as sp
-from chemdraw import Construct, Scene, feature
+from illumina import TRUSEQ_P5_FULL
+from chemdraw import Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Disposition, Terminal, SourceClaim, SourceDiscrepancy)
+                            StepKind, Disposition, Highlight, Terminal, SourceClaim, SourceDiscrepancy)
 from protocol_model import molecule, role
 
 RANDOM_BARCODE = feature("ligr.random_barcode", "inline_barcode", "random",
@@ -24,13 +24,22 @@ RANDOM_BARCODE = feature("ligr.random_barcode", "inline_barcode", "random",
 INDEX = feature("ligr.index", "sample_index", "unknown",
                 note="barcode index carried by the kit reverse PCR primer; selected index not stated")
 
+SMARTER_MANUAL = "https://doczz.net/doc/6546668/smarter%C2%AE-stranded-rna-seq-kit-user-manual"
+TAKARA_FAQ = "https://www.takara.co.kr/web01/product/productList.asp?lcode=D190704"
+ILLUMINA_OLIGOS = (
+    "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/"
+    "illumina-adapter-sequences_1000000002694-00.pdf"
+)
+P5_PRIMER = Segment("SMARTer universal forward PCR primer", TRUSEQ_P5_FULL, inferred=True)
+
 FINAL_LIBRARY = Construct([
-    role("SMARTer forward-primer end; unassigned", inferred=True),
+    P5_PRIMER,
+    role("Unresolved transition to the inline barcode"),
     role("5-prime random barcode", molecular_feature=RANDOM_BARCODE),
     role("RNA partner A-derived cDNA"),
     role("RNA partner B-derived cDNA"),
     role("indexed SMARTer reverse-primer end; internal index position unassigned", molecular_feature=INDEX, inferred=True),
-], name="LIGR-seq SMARTer stranded library (role endpoint)")
+], name="LIGR-seq SMARTer stranded library with inferred forward primer")
 
 SEQUENCING = ("Single-end, strand-specific reads; the 5-prime random barcode is trimmed "
               "before Aligater chimera detection. Read length, platform primer sequences "
@@ -40,9 +49,23 @@ SEQUENCING = ("Single-end, strand-specific reads; the 5-prime random barcode is 
 
 TITLE = "LIGR-seq — ligation of interacting RNA"
 NOTES = "01_ligr_seq.html"
-SOURCE = '<a href="https://doi.org/10.1016/j.molcel.2016.04.030">Sharma et al., Molecular Cell (2016)</a>, Experimental Procedures and Supplemental Experimental Procedures.'
-SUMMARY = "AMT holds RNA partners through S1 trimming and proximity ligation; RNase R enrichment precedes photoreversal and SMARTer stranded library construction."
-CAVEAT = "INFERRED ends — the native SMARTer kit version, molecular ends and primer species remain unassigned in this bounded model. RNA partner lengths and crosslinked pairing extent are unassigned. Linear and circular ligation classes may coexist; their proportions and RT products are not fixed. The 5′ random barcode is source-reported read content, not a proven UMI."
+SOURCE = (
+    '<a href="https://doi.org/10.1016/j.molcel.2016.04.030">Sharma et al. (2016)</a>, '
+    'Experimental Procedures and Supplemental Experimental Procedures. '
+    f'<a href="{SMARTER_MANUAL}">Clontech SMARTer Stranded user manual 050714</a>, pp. 4–8. '
+    f'<a href="{TAKARA_FAQ}">Takara indexing FAQ 17</a> and '
+    f'<a href="{ILLUMINA_OLIGOS}">Illumina Adapter Sequences v00</a>.'
+)
+SUMMARY = (
+    "AMT holds RNA partners through S1 trimming and proximity ligation. RNase R enrichment "
+    "precedes photoreversal and SMARTer stranded library construction."
+)
+CAVEAT = (
+    "The universal forward PCR primer is inferred for the historical single-index SMARTer kit. "
+    "The 2016 paper reports an index on the reverse PCR primer and leaves the exact stock "
+    "and index open. RNA partner lengths, crosslinked pairing extent, and the 5′ random "
+    "barcode’s molecular origin remain open."
+)
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 ACQUIRED_ROLES = ("Read 1",)
@@ -50,7 +73,7 @@ READ_SPECS = (sp.read_spec("Read 1", "unassigned", "Source-reported 5′ random 
 SEQUENCING_INTRO = SEQUENCING
 SEQUENCING_ENDING = SEQUENCING
 SEQUENCING_UNAVAILABLE = "Kit version, primer sites, read length and actual index acquisition remain unassigned; a compatible later kit does not establish them."
-FINAL_CAPTION = "INFERRED ends — role-level SMARTer endpoint; no fixed partner lengths, index length or primer geometry is assigned."
+FINAL_CAPTION = "INFERRED — universal forward primer body in the historical SMARTer endpoint; the exact index and junctions are open."
 
 
 def crosslinked_state():
@@ -181,17 +204,19 @@ def protocol_graph():
                 ((double, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (cleaned, sup))
     graph.discard(sup, "unbound material removed with the bead supernatant")
 
-    pcr_f = graph.input("pcr_forward", "SMARTer forward PCR primer (sequence not printed)", MaterialKind.OLIGO)
+    pcr_f = graph.input("pcr_forward", "Inferred single-index SMARTer universal forward PCR primer",
+                        MaterialKind.OLIGO, state=Construct([P5_PRIMER]), inferred=True,
+                        source=TAKARA_FAQ + " (FAQ 17; TruSeq Universal Adapter); " + ILLUMINA_OLIGOS)
     pcr_r = graph.input("pcr_reverse", "SMARTer indexed reverse PCR primer (index not stated)", MaterialKind.OLIGO)
     pol = graph.input("pcr_polymerase", "SMARTer kit PCR polymerase (20 cycles rep 1, 17 cycles rep 2)",
                       MaterialKind.CATALYST)
     amplified = graph.product("amplified", "indexed SMARTer amplicons", MaterialKind.MOLECULAR,
                               state=molecule("amplified library", tuple(FINAL_LIBRARY)))
-    graph.react("library_pcr", "INFERRED ends — amplify and index the library", StepKind.PCR,
+    graph.react("library_pcr", "INFERRED — amplify and index with the historical SMARTer primer family", StepKind.PCR,
                 ((cleaned, InputRole.TEMPLATE), (pcr_f, InputRole.STRUCTURAL),
                  (pcr_r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    cleaned.state, reason="Actual preceding cDNA state; native kit primer strands and first-cycle copying remain unassigned, not a completed library template."))
+                    cleaned.state, reason="The shown cDNA is the physical PCR target. The single-index kit supports the inferred forward primer body; the reverse primer and first-copy pairing remain open."))
 
     gel = graph.input("page_select", "AMPure 1:2, then 6% TBE PAGE; excise >200 nt, elute overnight",
                       MaterialKind.SELECTION)
@@ -210,6 +235,13 @@ def protocol_graph():
         "Use the printed 1:2 bead ratio without assigning a SPRI size cutoff; retain the explicit final PAGE threshold above200nt.",
         "Both statements appear in the same published library-preparation paragraph; the model keeps their different scopes visible.",
         "The retained-versus-excluded meaning of the <100bp wording is unresolved; it is not silently corrected."))
+    graph.annotate(Highlight(
+        "second_strand", "Source wording and vendor switching description",
+        "The 2016 modified method calls this second-strand synthesis from a universal primer. "
+        "Clontech manual 050714 pp. 4–5 instead describes the SMARTer oligonucleotide as the "
+        "template copied by extension of first-strand cDNA. The paper’s 2016 wording is retained. "
+        "The proprietary switch junction and exact relationship to the vendor workflow remain open."
+    ))
     graph.declare_reviewed_scope(("rna", "crosslinker", "crosslink", "tri_dnase", "extract", "ribozero", "deplete_rrna", "s1_nuclease", "s1_digest", "proximity_ligase", "proximity_ligation", "rnase_r", "rnase_r_digest", "photoreversal", "photoreverse", "rt_primer", "rt_enzyme", "reverse_transcribe", "universal_forward", "second_strand", "ampure_rt", "cleanup_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "page_select", "size_select", "library"), source)
     return graph.require_publishable()
 
@@ -219,4 +251,5 @@ SPEC = SimpleNamespace(TITLE=TITLE, NOTES=NOTES, SOURCE=SOURCE, SUMMARY=SUMMARY,
     READ_LENGTHS=READ_LENGTHS, ACQUIRED_ROLES=ACQUIRED_ROLES, READ_SPECS=READ_SPECS,
     SEQUENCING_INTRO=SEQUENCING_INTRO, SEQUENCING_ENDING=SEQUENCING_ENDING,
     SEQUENCING_UNAVAILABLE=SEQUENCING_UNAVAILABLE, FINAL_CAPTION=FINAL_CAPTION,
-    oligos=lambda: (), protocol_graph=protocol_graph)
+    oligos=lambda: ("Inferred SMARTer universal forward PCR primer — 5′-" + P5_PRIMER.top + "-3′",),
+    protocol_graph=protocol_graph)

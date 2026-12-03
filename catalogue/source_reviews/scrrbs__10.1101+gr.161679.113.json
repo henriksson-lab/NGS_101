@@ -148,6 +148,19 @@
       ],
       "scope": "Bounded source-owned native graph migration; not fullreview or either independentabsencepass. Existing missing-information audit status unchanged; no absent-information claim accepted.",
       "verification": "Local4checks andpagebuild pass; pairing0problems; chemistry0contradictions12unresolved over10steps with1inter-roundtransfer warning; sourceguard0checked0failed5unrepresented nativeinputs; review-schema pass."
+    },
+    {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "scope": "Bounded publication repair; no public reads sampled.",
+      "documents": 3,
+      "locations": "Defining paper Figure 1 and Methods line 105; Invitrogen MethylCode 2007 vA pp. 6–7; Gu et al. 2011 doi:10.1038/nprot.2010.190.",
+      "findings": "The MspI and Klenow views show representative genomic and lambda DNA, complementary restriction ends, and dA tails. Gu applies to the bulk-cell comparison.",
+      "deferred": [
+        "Full published body of the 2015 detailed successor doi:10.1038/nprot.2015.039."
+      ],
+      "verification": "The page built, four local self-checks passed, the sequence gate passed, and pairing lint found zero violations."
     }
   ]
 }

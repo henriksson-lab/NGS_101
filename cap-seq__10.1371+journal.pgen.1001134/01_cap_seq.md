@@ -1,31 +1,27 @@
 # CAP-seq — CXXC affinity purification sequencing
 
-## Current native graph scope — 2026-10-18 batch11
+## Review of the delegated MAP and Solexa preparation
 
-Two originals were inspected: published defining PMC2944787 JATS, DNAchromatography
-and library Methods218–226, and the directly cited Skene2010 author-manuscript
-PMC4338610, Methods109–121. The predecessor points to SupplementalData; those
-detailed preparation sections were not inspected. Mandatory scraper:35hits in2files.
-No additional originals were opened after the capped investigation.
+The defining paper’s Methods (JATS lines 218, 224–226) delegates input
+preparation and Solexa library construction to Skene et al. (reference 57).
+The publisher’s [Skene supplemental experimental procedures](https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf)
+were reviewed in “Methyl-Specific DNA Chromatography” and “Library Preparation
+and Illumina Solexa Sequencing” (extracted lines 149–174).
 
-🟢 Solexa adapter ligation precedes CAP purification. DNaseI treats the recombinant
-CXXC reagent preparation, not the sample genomicDNA. CXXC is immobilized on nickel
-Sepharose; sampleDNA binds in0.1MNaCl, is washed at600mM for the selected human
-route, eluted in1MNaCl, pooled, concentrated and precipitated. Mouse560mM is a
-separate source condition. Affinity enriches native unmethylatedCpG clusters; it
-does not change a methylatedC into unmethylatedC, nor prove population purity.
-
-🟡 The native graph owns independent originalDNA/opposite-strand/residual classes
-and adapter roles, without the old shared endpoint/affinity recipes. Exact input
-preparation and postCAP Solexa construction remain scoped predecessor boundaries;
-no PCR/size-selection order or canonical adapter/index shell is invented. Single-end
-sequencing and mapping-score≥30 are separate physical/computational stages.
-
-Deferred: cited Skene2010 SupplementalData preparation/library sections and any
-applicable native adapter/primer/end/run identities; exact class-specific retention.
-Historical audits remain history. This capped pass is not a full source review or
-accepted missing-information claim.
-
+- 🟢 Skene’s MAP input preparation specifies sonication, phosphorylation and
+  end repair, then dATP-dependent 3′ tailing and ligation of Illumina paired-end
+  adapters. The CAP paper explicitly uses this preparation before CXXC enrichment.
+- 🟢 The delegated Solexa workflow specifies PCR of adapter-ligated DNA followed
+  by gel selection. The CAP paper independently specifies single-end acquisition.
+- 🟡 The schematic depicts one dA on each 3′ end, with opposite-strand
+  polarity retained and the insert symbolic. The cited Skene study’s
+  fragment and gel-selection sizes and 37-base run are kept as predecessor
+  settings. The CAP study’s versions of those values remain open.
+- The Illumina paired-end stock is named without a kit identifier or strand
+  sequences. Exact ligation junctions, PCR oligos and the sequencing primer
+  remain open. The cited supplement refers to the standard Illumina sequencing
+  protocol without identifying a revision. The historical vendor procedure
+  still needs to be identified before any sampling of public reads.
 
 ## Name boundary
 
@@ -36,31 +32,19 @@ This page covers **CXXC Affinity Purification plus sequencing**, the named DNA m
 - 🟢 Illingworth *et al.*, “Orphan CpG islands identify numerous conserved promoters in the mammalian genome,” *PLOS Genetics* (2010), DOI `10.1371/journal.pgen.1001134`, PMCID `PMC2944787` (defining paper and methods).
 - 🟢 Earlier MAP/CAP preparation methods cited by the defining paper were used only to interpret the named chromatography steps; no unprinted oligo was imported from them.
 
-- Round 2026-10-17-breadth-first-07 re-read PMC2944787 JATS Methods lines 218 (CAP) and
-  224–226 (library preparation and Solexa sequencing), Results line 79 (600→560 mM wash
-  optimisation), Table S1 (s010) header rows, and the predecessor PMC4338610 JATS lines
-  113–135 (its Supplemental Data pointer; `NIHMS62106-supplement-01.pdf` is listed in the
-  XML but is absent from PMC Cloud and the PMC page returns HTML, so it stays unread).
-  The cached bioRxiv `2024.09.10.612220_v3` file in the source bundle is an unrelated
-  2025 long-read microbiome method and is not used.
-
 ## Molecular interpretation
 
 - 🟢 CAP enriches genomic fragments containing clusters of **unmethylated CpGs** by binding them to recombinant CXXC immobilized on nickel-charged Sepharose.
 - 🟢 The sequencing adapters are ligated to input DNA **before** affinity purification. This matters: selection acts on an already sequenceable library rather than on naked DNA followed by a separate library build.
 - 🟢 Binding occurs in column buffer containing 0.1 M NaCl. Human libraries are washed at 600 mM NaCl; the optimized mouse workflow uses 560 mM because mouse CpG islands are, on average, less CpG-dense. Bound material is eluted at 1 M NaCl.
 - 🟢 Recombinant CXXC (expressed as in reference 7) was pretreated with DNaseI to remove bacterial DNA and bound to nickel-charged Sepharose at 50 mg/ml bead volume (Methods line 218).
-- 🟢 Input DNA was "prepared as for MAP-seq" (reference 57). The page shows this as a warned delegated step; fragmentation and fragment ends are not assigned.
-- 🟢 Eluted fractions were pooled, concentrated and precipitated as for MAP; CAP was performed once per sample, with at least two technical replicates per DNA sample. Whether any amplification or size selection followed elution is delegated to reference 57 and not drawn.
-- 🟢 The enriched libraries were sequenced single-end on the Solexa platform at the Wellcome Trust Sanger Institute; reads were mapped with MAQ and retained at mapping score ≥30 (a computational filter). Read length is not stated in the inspected Methods.
-- 🔴 The defining paper's “Library preparation and Illumina Solexa sequencing”
-  section delegates the library recipe to its reference 57, Skene *et al.*,
-  *Molecular Cell* (2010), PMCID `PMC4338610`. That open author manuscript
-  itself defers detailed Solexa protocols to Supplemental Data, which were
-  absent from the PMC Cloud archive checked here. Neither accessible article
-  prints CAP-seq's ordered adapters or sequencing primer, so the diagram
-  labels these ends by role. A contemporary generic Solexa adapter would be
-  an inference, not a transcription of this experiment.
+- 🟢 Input DNA preparation and post-capture library construction follow the
+  cited MAP and Solexa preparations summarized above. Eluted fractions were
+  pooled, concentrated and precipitated as for MAP. CAP was performed once per
+  sample, with at least two technical replicates per DNA sample.
+- 🟢 The enriched libraries were sequenced single-end on the Solexa platform
+  at the Wellcome Trust Sanger Institute. Reads were mapped with MAQ and retained
+  at mapping score ≥30, a computational filter.
 
 ## Final readout
 

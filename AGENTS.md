@@ -152,6 +152,36 @@ migration. Later follow-up rounds stop at directly linked originals, depth one.
 A completed capped pass is not a complete protocol review. The missing-information
 gate below remains unchanged.
 
+**Follow delegated methods to their originals.** When a defining source directs the
+reader to another paper, supplement, detailed protocol, or kit manual for a step,
+include the relevant sections of that original in the protocol's source review.
+Check the cited version, the specific material or reaction it supplies, and every
+local exception before using its details. Record the locator, revision, sections
+checked, applicability, and disposition in the round ledger or source-review
+record. If the delegate itself points elsewhere for a necessary specification,
+record that dependency and review it in a follow-up round. The per-round source
+cap controls scheduling. A relevant original that remains unread or inaccessible
+leaves the affected step open and blocks closing the protocol audit. A finished
+schematic must cover all procedural sources it relies on for the route shown.
+Citations supplied for background or attribution do not establish procedural
+inheritance; record the reason if a cited source is outside the procedural scope.
+
+**Review cited NGS methods before analyzing public reads.** Before sampling
+or analyzing a public sequencing deposit, complete and record the review of
+the original papers and other procedural sources that the defining article or
+its supplements cite for the library preparation or sequencing method in
+question. A relevant citation that remains unread or inaccessible blocks read
+analysis for that preparation. Once those sources have been checked, look for
+a matching public sequencing deposit if an adapter, primer, index, or junction
+relevant to the schematic remains unresolved.
+Check sample identity, read layout, and any trimming before sampling. If
+suitable reads are available, make a bounded attempt to find reproducible
+sequence evidence and record the accession, read subset, method, and result.
+Record the concrete blocker when matching reads are unavailable, inaccessible,
+or unsuitable. A recurring read motif can support a sequenced interval; assign
+a complete oligo or physical junction only when the evidence establishes it.
+Keep downloaded reads and derived data outside the repository.
+
 **Missing-information audit gate.** Do not call a protocol's missing sequence,
 reagent, reaction detail, or read layout confirmed absent merely because a source
 bundle or scraper returned no hit. Keep a checklist of the defining article,
@@ -220,8 +250,7 @@ distinction does not waive source checks or establish that information is absent
    (or `wip` for our own unpublished work; the catalogue self-test pins the wip set, so
    update its `WIP` too) and `modality` `DNA` / `RNA` / `multi`. Re-run
    `python3 catalogue/tools/fetch_scg_lib_structs.py` (cheap: reuses resolved papers),
-   `python3 build_docs.py`, and the self-tests. The protocol is listed by name on the public
-   front page, but its notes remain maintainer-facing. A `tools/` module, self-test and
+   `python3 build_docs.py`, and the self-tests. The entry and notes remain maintainer-facing until its schematic passes publication checks. A `tools/` module, self-test and
    finished schematic page (status `draft` → `documented`) come later; only then does its
    title link to a public page — see MAINTAINERS.md "Adding a protocol".
 
@@ -278,13 +307,20 @@ distinction does not waive source checks or establish that information is absent
   and search; never publish `_data/`, `pdf/`, caches or `ref/` data files.
   Broken relative links fail the build. A diagram page whose build needs a missing source
   is omitted (a stand-in page explains why). `index.html` is a searchable list of the
-  published protocol names from `catalogue/ours.tsv`; names link only to successfully built
-  schematics, never to working notes.
+  eligible schematics from `catalogue/ours.tsv`. Notes-only and disabled entries
+  remain in the maintainer catalogue.
 - **`ref/concepts/`** — recurring chemistry (Tn5, template switching, small-RNA ligation,
   RT, padlock) written once; most new protocols are a new front end on one of these.
 
 ## Rules that are easy to break
 
+- **A finished schematic needs sequence in a visible reaction step.** The site
+  verifier checks sequence-bearing workflow diagrams before publication.
+  Final-library panels, closed details and placeholder-only reactions do not
+  satisfy this check. Use reviewed source evidence for the displayed sequence.
+  Set catalogue status `disabled` to skip a known-broken protocol in the normal
+  site build and omit it from the public list and search. Keep the directory
+  and source notes available for local repair.
 - **Never hand-type sequence columns.** Any multi-strand panel is a `chemdraw.Scene`:
   give strands 5'→3' and place them with `sc.anneal(..., pair=(segA, segB))`; the Scene
   computes columns and raises if bases don't pair. Anchor marks/arrows to segments.
@@ -293,6 +329,10 @@ distinction does not waive source checks or establish that information is absent
   `MolecularState` and call `react()` for each operation; it automatically uses the prior
   output as the next input. Render it once with `workflow_panel()`. Reserve `panel()` for
   a molecular state such as a final library or primer-binding view.
+- **Unknown sequence can have known geometry.** Use a paired placeholder region
+  for a duplex whose insert bases are unknown. Preserve known ends and strand
+  polarity in the drawing. For example, end-repaired DNA can be blunt, and a
+  dA-tailed duplex has one 3′ dA overhang on each strand at opposite ends.
 - **Adapter ends are part of the ligation-ready state.** Use
   `AdapterLigationGeometry` with `Workflow.ligate_adapter()`: draw source-known cohesive,
   blunt, splinted or single-strand end geometry (including polarity and bases when known),

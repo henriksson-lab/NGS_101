@@ -1,16 +1,17 @@
 """GAM: independent nuclear-profile DNA with source-owned WGA/HT boundaries."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, feature
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import molecule, role
 from pcr import PCRGeometry
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
+from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
 import seqprimers as sp
 
 TITLE="GAM — Genome Architecture Mapping by nuclear-profile co-segregation"
 NOTES="01_gam.html"
 SOURCE='<a href="https://doi.org/10.1038/nature21411">Beagrie et al., Nature (2017)</a>; Methods WGA/library preparation and Supplementary Table1.'
 SUMMARY="One220nm nuclear profile is microdissected and amplified as its own library. Association is statistical co-segregation across profiles; independent loci are never a covalent contact chimera."
-CAVEAT=("Selected route: original TruSeq DNA HT preparation, including Pippin300–500nt selection. The source’s Nano route uses a different350nt bead-selection branch and is not silently merged. WGA4 end adapters occupy30bp; their sequences, native attachment geometry and PCR primer species remain unassigned. The printed single-end100bp run includes30 dark cycles whose relation to the100 is unresolved; no imaged genomic span is inferred. Published positive-control discrepancy: Isolation names E14mESC DNA, while WGA names human genomic DNA in an empty lid. Neither value changes the NP libraries.")
+CAVEAT=("Selected route: original TruSeq DNA HT preparation, including Pippin300–500nt selection. The source’s Nano route uses a different350nt bead-selection branch. INFERRED — the displayed outer arms and junctions combine the vendor's HT architecture with the recorded F5C2 index pair. The source describes 30-base WGA4 adapters at both ends; precise bases, retention across individual fragments, attachment geometry and PCR primer species remain open. The relation between 100 reported single-end bases and the first 30 dark cycles is unresolved. Published positive-control discrepancy: Isolation names E14mESC DNA, while WGA names human genomic DNA in an empty lid.")
 
 
 def nuclear_profile_scene(label, *, amplified=False):
@@ -24,15 +25,30 @@ def nuclear_profile_scene(label, *, amplified=False):
  return sc
 
 
+# Supplementary Table 1, F5C2 (one nuclear profile, TruSeq HT).
+# Illumina 15026486 Rev. C Table 15 identifies these as D702 and D503.
+I7 = Segment("F5C2 i7 / D702", "TCCGGAGA", "cbc", inferred=True,
+             feature=feature("gam_i7", "sample_index", "fixed"))
+I5 = Segment("F5C2 i5 / D503", "CCTATCCT", "cbc", inferred=True,
+             feature=feature("gam_i5", "sample_index", "fixed"))
+P5_ARM = (
+ Segment("TruSeq HT P5", P5, "p5", inferred=True), I5,
+ Segment("TruSeq HT Read 1 arm", TRUSEQ_READ1, "r1", inferred=True),
+)
+P7_ARM = (
+ Segment("TruSeq HT opposite arm", CANONICAL_ARM_READ2, "r2", inferred=True), I7,
+ Segment("TruSeq HT P7 complement", P7_RC, "p7", inferred=True),
+)
 FINAL_LIBRARY=Construct([
- role("TruSeq HT outer end; native geometry unassigned"),
+ *P5_ARM,
  role("5-prime WGA4 adapter",length_bp=30),
  role("one profile-derived genomic interval; length unassigned"),
  role("3-prime WGA4 adapter",length_bp=30),
- role("opposite TruSeq HT end; native geometry unassigned")],name="GAM source-limited TruSeq HT endpoint")
+ Segment("DNA 3′ dA ligation junction", "A", inferred=True),
+ *P7_ARM],name="INFERRED F5C2 TruSeq HT representative library")
 SEQ_PRIMERS=()
 READ_LENGTHS=None
-FINAL_CAPTION="One independent profile-derived molecular species; WGA4 adapters are30bp, but native TruSeq ends/index placement remain unassigned. No contact junction exists."
+FINAL_CAPTION="INFERRED — representative F5C2 nuclear-profile library with the reported D702/D503 pair, vendor HT arms and symbolic WGA4 and genomic regions."
 SEQUENCING_INTRO="Methods reports single-end100bp HiSeq rapid-run with the first30bp not imaged. Whether those dark cycles are inside or additional to the100 is unresolved. Table1 gives8-base i7/i5 index sequences for selected NP HT libraries; acquired index cycles remain unassigned."
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE="Exact physical sequencing-primer sites and imaged genomic coverage are unassigned."
@@ -72,11 +88,11 @@ def protocol_graph():
  g.react("purify_wga","Purify WGA DNA before sequencing-library preparation",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),(clean,wash));g.discard(wash,"Excluded by the source column transfer; component partition remains unassigned.")
  kit=g.input("ht_kit","TruSeq DNA HT Sample Prep Kit;whole WGA yield up to1.1µg in55µl",MaterialKind.CONDITION)
  index_inventory=Scene()
- for name in ("i7","i5"):
-  index_inventory.strand(name,[role(name+" sample-index oligo inventory",length_bp=8,molecular_feature=feature("gam_"+name,"sample_index","unknown"))],label="source HT NP index inventory; native placement unassigned")
- indexes=g.input("ht_indexes","HT NP indexes;8base i7/i5 sequences in SupplementaryTable1",MaterialKind.OLIGO,state=index_inventory)
+ for name, arm in (("i5", P5_ARM), ("i7", P7_ARM)):
+  index_inventory.strand(name,arm,label="INFERRED F5C2 indexed arm from source kit")
+ indexes=g.input("ht_indexes","HT indexed adapters for the published F5C2 D702/D503 example",MaterialKind.OLIGO,state=index_inventory)
  product=g.product("ht_product","TruSeq HT profile library before size selection",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- g.react("ht_library","Build the selected TruSeq DNA HT profile library",StepKind.MAGIC,((clean,InputRole.TEMPLATE),(kit,InputRole.CONDITION),(indexes,InputRole.STRUCTURAL)),(product,),reason="The source delegates native end processing, ligation and internal PCR to the HT manufacturer protocol; no generic outer shell or terminal PCR on WGA input is substituted.")
+ g.react("ht_library","INFERRED — build the F5C2 TruSeq DNA HT profile library",StepKind.MAGIC,((clean,InputRole.TEMPLATE),(kit,InputRole.CONDITION),(indexes,InputRole.STRUCTURAL)),(product,),reason="The defining article delegates end processing, ligation and internal PCR to the HT manufacturer protocol. Illumina's documented arms and Supplementary Table 1 identify this example. The exact study revision, fragmentation outcome and PCR trajectories remain open.")
  pippin=g.input("pippin","Pippin Prep300–500nt,EtBr-free1.5%agarose cassette",MaterialKind.SELECTION)
  library=g.product("library","size-selected indexed HT profile library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  offsize=g.product("off_size","library products outside selected Pippin window",MaterialKind.WASTE)

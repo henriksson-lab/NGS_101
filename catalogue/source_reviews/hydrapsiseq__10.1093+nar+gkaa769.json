@@ -60,6 +60,17 @@
   "conclusion": "Eligible for source-qualified public preparation: actual source-positive DNA-library finishing and analyticalQC/multiplexing/loadingfates are represented, with wholekitproducts/geometry unassembled. No sequence-exact final molecule, performance or acceptedmissing-information claim.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of the visible cleavage and end-repair steps.",
+      "locations": "Defining PDF p. 5, Figure 1C/D; NEBNext Multiplex Small RNA Library Prep manual for E7300/E7330/E7560/E7580.",
+      "findings": "Shows the yeast 18S rRNA interval printed in Figure 1 through cleavage at U98 and end repair. The current guide establishes kit-family workflow only.",
+      "deferred": ["Applicable historical NEBNext kit identifier, revision, and exact library oligos."],
+      "verification": "The page builds, all 11 local checks pass, and the sequence gate and pairing lint pass."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-03",
       "reviewer": "rna_round03_capped_reader",
       "date": "2026-10-28",

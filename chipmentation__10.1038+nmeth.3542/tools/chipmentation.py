@@ -2,20 +2,31 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,feature
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan
 import seqprimers as sp
+import nextera as nx
 TITLE='ChIPmentation — bead-bound ChIP DNA tagmentation'
 NOTES='01_chipmentation.html'
 SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods2015</a>, Methods ChIPmentation/amplification and published SupplementaryTable2.'
 SUMMARY='Antibody-selected bead-bound chromatin is tagmented37°C10min. Physical washes and source ChIP recovery precede native nick-translation/indexPCR; a separate qPCR aliquot chooses enrichment cycles.'
-CAVEAT='Selected bead-bound route is distinct from55°C5min purified-ChIP-DNA tagmentation. Native Nextera loaded strands, gaps and exact customATAC primer member/width remain unassigned; no canonical endpoint is substituted. Main Methods explicitly preactivates KAPA98°C45s for successful first-step nick translation. This establishes the operation, not a9nt gap or complete native extension geometry. The24-cycleqPCR assay is not final enrichment cycle count. Source sequencingTable2 contains differing SR/PE runs; no universal index mask inferred.'
+CAVEAT='Selected bead-bound route is distinct from55°C5min purified-ChIP-DNA tagmentation. Native Nextera loaded strands, gaps and exact customATAC primer member/width remain unassigned; The cited ATAC-seq primer table supports the two common 3′ primer-borne segments shown in the representative amplified product. Exact index members and native first-copy pairing remain open. Main Methods explicitly preactivates KAPA98°C45s for successful first-step nick translation. This establishes the operation, not a9nt gap or complete native extension geometry. The24-cycleqPCR assay is not final enrichment cycle count. Source sequencingTable2 contains differing SR/PE runs; no universal index mask inferred.'
 SAMPLE=feature('chipmentation_sample','sample_index','unknown',note='Native customNextera index count/member/width unassigned')
-FINAL_LIBRARY=Construct([role('native primer-derived end A'),role('ChIP-selected DNA copy'),role('native index-bearing end B',molecular_feature=SAMPLE)],name='source-bounded ChIPmentation daughter library')
+# The cited ATAC table prints these common terminal primer segments.
+# Their placement represents one compatible product of the cited primer family.
+ATAC_FORWARD_END = nx.S5 + nx.ME[:7]
+ATAC_REVERSE_END = nx.S7 + nx.ME[:6]
+FINAL_LIBRARY=Construct([
+    role('forward primer upstream region'),
+    Segment('ATAC forward primer-derived region', ATAC_FORWARD_END, inferred=True),
+    role('ChIP-selected DNA copy'),
+    Segment('opposite ATAC reverse primer-derived region', revcomp(ATAC_REVERSE_END), inferred=True),
+    role('native index-bearing end', molecular_feature=SAMPLE),
+],name='representative ChIPmentation daughter library')
 SEQ_PRIMERS=()
-FINAL_CAPTION='Source-native library end roles; loaded transposon/custom primer sequences not assigned.'
+FINAL_CAPTION='INFERRED — representative daughter with the common regions of the cited ATAC-seq primers and unresolved study index assignments.'
 SEQUENCING_INTRO='Published SupplementaryTable2 rows25/26: the same listed K562 ChIPmentation sample has HiSeq2000 SR50 and PE100 runs; other rows remain separate study runs. Index acquisition remains unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
@@ -34,7 +45,7 @@ def chromatin_scene(tagged=False,extended=False):
  return sc
 
 def daughter_scene():
- sc=Scene.duplex(list(FINAL_LIBRARY),label='normal daughter library DNA',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY))
+ sc=Scene.duplex(list(FINAL_LIBRARY),label='INFERRED representative daughter library',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
  sc.strand('residuals',[role('possible original tagged DNA and other co-carried molecules; physical recovery unresolved')],label='independent original/background lineage');return sc
 
 def protocol_graph():

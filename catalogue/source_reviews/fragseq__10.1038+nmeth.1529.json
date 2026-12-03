@@ -81,11 +81,15 @@
     {
       "id": "abi_kit_guide",
       "role": "vendor",
-      "locator": "ABI SOLiD Small RNA Expression Kit guide, original linked URL https://www3.appliedbiosystems.com/cms/groups/mcb_marketing/documents/generaldocuments/cms_054973.pdf",
-      "availability": "unavailable",
+      "locator": "ABI SOLiD Small RNA Expression Kit guide, PN 4399434 Rev C, April 2009, https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_054973.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Methods link did not resolve via web; full ligation oligos and sequencing primer unverified.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-03",
+        "locations": "Manufacturer successor-host original, pp. 11–12 and Appendix A p. 21.",
+        "finding": "The guide supplies the RT workflow and physical PCR primer family. The physical kit primers differ from the study's computational filters, as disclosed on the schematic."
+      },
       "pass_2": null,
       "discovered_from": "online_methods"
     }
@@ -114,6 +118,17 @@
   ],
   "conclusion": "First pass found source barcode filters and an unavailable exact kit-guide link; second pass pending.",
   "bounded_checks": [
+    {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of the visible SOLiD library workflow.",
+      "locations": "Defining Online Methods and ABI SOLiD Small RNA Expression Kit guide PN 4399434 Rev C, pp. 11–12 and Appendix A p. 21.",
+      "findings": "Shows the manual's physical P1/P2 primer family as an inferred kit assignment and reports its differences from the study's computational filters.",
+      "deferred": ["Exact ordered ligation oligos, study primer lot and barcode assignments, and SOLiD run cycles."],
+      "verification": "Three local checks, normal page build, visible-sequence gate, and pairing lint passed."
+    },
     {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",

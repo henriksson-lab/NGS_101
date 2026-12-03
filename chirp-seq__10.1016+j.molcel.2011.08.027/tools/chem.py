@@ -1,9 +1,12 @@
-"""Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+"""Source-scoped ChIRP-seq workflow for the deposited TERC odd-pool sample."""
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, protocol_graph_panels, revcomp
+from illumina import P5, TRUSEQ_READ1
+from page import head, caveat
+from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -39,6 +42,94 @@ def qc_split(g,key,x,label):
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='PublishedMolCell44pp667–678 author-labPDF source_pdf_87b24b6fe07e40b97170.pdf, Methods1143–1275; printedDOI/title/dateverifiedoriginalp1. AssociatedMSPMC3249421selectedcomparisononly. DOI10.1016/j.molcel.2011.08.027.'
+TITLE = "ChIRP-seq — RNA-associated chromatin"
+PAGE_FILE = "chirp-seq.html"
+NOTES = "01_chem.html"
+SAMPLE = "Author-deposited GSE31332 GSM820431 (HeLa_Terc_odd), Extraction protocol"
+KIT = "Illumina Sample Preparation for ChIP, v1.0, pp. 1, 5 (genomic DNA kit 0801-0303)"
+KIT_OLIGOS = "Illumina Adapter Sequences 1000000002694 v00, p. 29 (Genomic DNA)"
+PCR_1_1 = Segment("PCR primer 1.1", P5 + TRUSEQ_READ1, inferred=True)
+PCR_2_1 = Segment("PCR primer 2.1", "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT", inferred=True)
+PCR_1_1_STOCK = Construct([PCR_1_1])
+PCR_2_1_STOCK = Construct([PCR_2_1])
+
+READOUT = ("The article reports 36-base reads on the Illumina Genome Analyzer IIx. "
+           "GSM820431 uses the broader Genome Analyzer II label. The historical "
+           "sequencing primer site and any index acquisition remain open.")
+
+
+def add_library(graph, dna):
+    repair = graph.input("end_repair_enzymes",
+                         "T4 DNA polymerase, Klenow fragment and T4 polynucleotide kinase",
+                         K.CATALYST, source=SAMPLE)
+    blunt = graph.product("blunt_dna", "Blunt, 5′-phosphorylated DNA class", K.MOLECULAR)
+    graph.react("end_repair", "Repair and phosphorylate the fragment ends", S.END_REPAIR,
+                ((dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,), source=SAMPLE)
+    enzyme = graph.input("tailing_enzyme", "Klenow exo-minus", K.CATALYST, source=SAMPLE)
+    datp = graph.input("tailing_datp", "dATP", K.MOLECULAR, source=SAMPLE)
+    tailed = graph.product("tailed_dna", "DNA class with 3′ dA overhangs", K.MOLECULAR)
+    graph.react("a_tail", "Add 3′ dA overhangs", S.TAILING,
+                ((blunt, R.TEMPLATE), (enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
+                (tailed,), source=SAMPLE)
+    ready = Scene()
+    ready.strand("fragment", [role("recovered genomic DNA"), Segment("dA", "A")])
+    ready.anneal("adapter", [role("Illumina adapter body"), Segment("dT", "T")],
+                 to="fragment", pair=("dT", "dA"), label="Source-reported adapter end")
+    ready.ligation_end("fragment", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+    adapter = graph.input("illumina_adapter", "Illumina 0801-0303 adapter with 3′ dT",
+                          K.ADAPTER, source=SAMPLE)
+    ligase = graph.input("ligation_catalyst", "Library ligation catalyst, kit identity open",
+                          K.CATALYST, source=SAMPLE)
+    adapted = graph.product(
+        "adapted_dna", "Ligation mixture containing adapter-flanked DNA",
+        K.MOLECULAR, state=molecule("PCR precursor", (
+            role("adapter region"), role("captured genomic insert"), role("opposite adapter region"),
+        )))
+    graph.react("adapter_ligation", "Ligate the library adapters", S.LIGATION,
+                ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (adapted,), source=SAMPLE, geometry=AdapterLigationGeometry.known(
+                    "cohesive", ready, statement="GSM820431 reports both complementary termini. "
+                    "The local check leaves the stock strand arrangement and both sealed links open."))
+    polymerase = graph.input("library_polymerase", "Library PCR enzyme, identity open",
+                             K.CATALYST, source=SAMPLE)
+    forward = graph.input("library_forward", "Inferred genomic DNA PCR primer 1.1",
+                          K.OLIGO, source=KIT + "; " + KIT_OLIGOS,
+                          state=PCR_1_1_STOCK, inferred=True)
+    reverse = graph.input("library_reverse", "Inferred genomic DNA PCR primer 2.1",
+                          K.OLIGO, source=KIT + "; " + KIT_OLIGOS,
+                          state=PCR_2_1_STOCK, inferred=True)
+    amplified = graph.product(
+        "amplified_library", "Amplified library with residual reaction components",
+        K.MOLECULAR, state=molecule("Representative amplified DNA", (
+            PCR_1_1, role("captured genomic insert and unassigned junctions"),
+            Segment("Opposite primer-derived arm", revcomp(PCR_2_1.top), inferred=True),
+        )))
+    graph.react("library_pcr", "INFERRED — Amplify with genomic DNA kit primers for 15 cycles", S.PCR,
+                ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (polymerase, R.CATALYST)), (amplified,), source=SAMPLE,
+                geometry=PCRGeometry.unavailable(adapted.state,
+                    reason="The historical kit identifies the primer bodies. Native binding "
+                           "sites, modifications and first-copy pairing remain open."))
+    gel = graph.input("library_gel", "Agarose gel band recovery around 250 bp",
+                      K.SELECTION, source=SAMPLE)
+    library = graph.product("library", "Gel-recovered ChIRP DNA library", K.LIBRARY,
+                            state=amplified.state)
+    excluded = graph.product("gel_excluded", "Material outside the recovered gel band", K.WASTE)
+    graph.react("library_size_selection", "INFERRED arms — recover the approximately 250 bp library band",
+                S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (library, excluded),
+                source=SAMPLE)
+    graph.discard(excluded, "Excluded by the reported gel-band recovery.")
+    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1",),
+                                          read_lengths={"Read 1": 36}, limitation=READOUT))
+    graph.declare_reviewed_scope((
+        "end_repair_enzymes", "end_repair", "tailing_enzyme", "tailing_datp", "a_tail",
+        "illumina_adapter", "ligation_catalyst", "adapter_ligation", "library_polymerase",
+        "library_forward", "library_reverse", "library_pcr", "library_gel",
+        "library_size_selection", "library",
+    ), SAMPLE)
+
+
 @dataclass(frozen=True)
 class ProbeBackbone:
     nodes:tuple=('target-complementary DNA region (sequence unreviewed)','18-carbon spacer arm (internal composition unreviewed)','biotin')
@@ -52,7 +143,8 @@ class ProbeBackbone:
 def graph_for_scope(pool='odd',crosslinker='glutaraldehyde'):
     if pool not in {'odd','even'} or crosslinker not in {'glutaraldehyde','formaldehyde'}:raise ValueError('Sourceprobesplitpool/crosslinkbranchrequired')
     g=ProtocolGraph('ChIRP-seq — '+pool+'/'+crosslinker,authority=SOURCE,representation='published_instance')
-    x=g.input('cells','SourceHOTAIR/TERC/roX2cellpreparation; exacttargetcontextunassigned',K.MOLECULAR,primary=True)
+    selected = pool == 'odd' and crosslinker == 'glutaraldehyde'
+    x=g.input('cells','HeLa S3 cells overexpressing human telomerase and TERC' if selected else 'Alternative ChIRP source cell preparation',K.MOLECULAR,primary=True)
     x=op(g,'crosslink',x,'Source1%'+crosslinker+'PBS10minRT',S.CROSS_LINKING,reagent='Source'+crosslinker)
     x=op(g,'quench',x,'Source0.125Mglycine5min',S.QUENCHING,reagent='Sourceglycine')
     x=clean(g,'pellet',x,'SourcePBSwash/scrape/pellet;800gFAor2500gGA')
@@ -92,12 +184,47 @@ def graph_for_scope(pool='odd',crosslinker='glutaraldehyde'):
             ((x,R.TEMPLATE), (organic,R.CONDITION)), (aqueous, other_phase))
     g.discard(other_phase, 'Excluded during aqueous phase transfer; exact carryover open.')
     x = clean(g, 'organic_recover', aqueous, 'Recover DNA by ethanol precipitation')
+    if selected:
+        add_library(g, x)
+        graph_scope = (
+            "cells", "crosslink_reagent", "crosslink", "quench_reagent", "quench",
+            "pellet_condition", "pellet", "swell_reagent", "swell", "nuclei_condition",
+            "nuclei", "nuclear_lysis_reagent", "nuclear_lysis", "sonicate_reagent",
+            "sonicate", "probe_pool", "hyb_conditions", "hybridize", "blocked_beads",
+            "capture", "wash_condition", "wash", "rna_elution_1_buffer",
+            "rna_elution_1_rnase_a", "rna_elution_1_rnase_h", "rna_elution_1",
+            "rna_elution_1_collect", "rna_elution_2_buffer", "rna_elution_2_rnase_a",
+            "rna_elution_2_rnase_h", "rna_elution_2", "rna_elution_2_collect",
+            "combine_eluents", "proteinase_reagent", "proteinase", "organic_extraction_mix",
+            "organic_extract", "organic_recover_condition", "organic_recover",
+        )
+        g.declare_reviewed_scope(graph_scope, SOURCE)
+        return g
     x=op(g,'dna_library',x,'SourcecitedJohnson2007ChIP-seqDNA-libraryconstructioninterface',reagent='ActualcitedpredecessorDNAendrepair/adapters/PCR/readgeometryunreviewed; no modernChIPkit substituted')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='PublishedGenomeAnalyzerIIx36bpreads; exactlibraryprimers/index/endsunassembled. Odd/evenconcordanceiscomputedcomparison, notphysicalmixingofcapturepools. RNA/proteinvalidationelutionsareseparateassaybranches.'))
     g.add_source_item(SourceItem('pending','ActualpublishedSI/probeTableS4andcitedJohnson2007DNA-libraryoriginal','Mainfinalsourceknownoperationsmodelled; probesequences/fullspacercomposition/end/librarygeometryunreviewed, noabsenceclaim.'))
     return g
 
-def protocol_graph():return graph_for_scope()
+def protocol_graph():
+    return graph_for_scope().require_publishable()
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
+        '<p><a href="https://doi.org/10.1016/j.molcel.2011.08.027">Chu et al. (2011)</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM820431">Deposited TERC odd sample</a> · '
+        '<a href="01_chem.html">Research notes</a></p>',
+        '<p>TERC-complementary probes retrieve chromatin via RNA. RNase elution releases '
+        'associated DNA into an Illumina DNA-library workflow.</p>',
+        caveat("The displayed preparation is the glutaraldehyde-crosslinked TERC odd-pool sample. "
+               "The historical 0801-0303 kit documents the primer family and supports the inferred primer bodies. "
+               "Probe pool members, exact native adapter junctions and first-copy pairing remain open. "
+               "The even pool was captured independently and compared after sequencing."),
+        protocol_graph_panels(graph),
+        f"<p>{READOUT}</p>", "</main>",
+    ))
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

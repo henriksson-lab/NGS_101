@@ -55,3 +55,25 @@ The normal public graph now has an actual DNA-producing path: inherited RNA-adap
 PNK ATP is a molecular phosphate donor, not merely a condition. The source 50 µl CIP→20 µl PNK interface is explicitly unassembled; no whole-stock transfer, new cleanup or aliquot quantity is fabricated. Residual end classes and material remain unresolved. The source 19–35 nt statement does not create a fictitious separate preligation PAGE step. Guide adapter-product recovery is qualified to the common inherited route; exact selection/pooling schedule and accessory-buffer additives/carryover are not claimed complete.
 
 The full graph, uncertain reference polymers and unresolved molecular checks remain visible under an expandable section. Existing legacy selftest entry points remain; a single wrapper-free page declaration was added to the existing protocol module. No source acquisition or source-obligation exclusion occurred.
+
+## Visible inherited ligation products
+
+Re-read Gogakos et al., accepted manuscript Methods lines 122–124, and its
+directly cited Hafner et al. accepted manuscript, adapter table lines 92–148,
+3′ ligation and pooling lines 302–326, 5′ ligation and product recovery
+lines 338–392, and Figure 1. The workflow now shows the two sequential
+ligation products in the main page. The 3′ product joins the eligible RNA
+fragment to the family’s fixed DNA body via the unassigned pentamer; the
+5′ product also joins the source oligoribonucleotide adapter. Recovery
+carries forward the same representative product. The activated 5′
+adenylate is shown on the incoming reagent, and the 3′ aminohexyl block
+remains on the ligated product. Fixed predecessor bases are labelled
+inferred in this study. The fragment sequence, selected barcode member,
+exact RT and PCR occupancy, and acquired primer/cycle geometry remain open.
+
+[GSE95683](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE95683) lists
+the four Hydro-tRNAseq samples separately from the PAR-CLIP comparison.
+The deposited [replicate 4 sample methods](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2521598)
+corroborate the fragment treatment and library route. This is sample metadata.
+Final publisher Methods/supplement comparison remains open and no public
+sequencing reads were sampled.

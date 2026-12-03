@@ -11,6 +11,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -201,26 +202,28 @@ def _chia_graph(spec):
     graph.discard(excluded, "Material outside the retained DNA purification fraction; composition open.")
     end_reagents = graph.input("end_repair_reagents", "commercial end-repair reagents",
                                MaterialKind.CATALYST)
-    repaired = graph.product("repaired", "end-repaired barcoded DNA", MaterialKind.MOLECULAR,
-                             state=molecule("end-repaired copies", (role("independent barcoded DNA; exact ends unresolved"),)))
-    graph.react("end_repair", "End-repair purified barcoded DNA", StepKind.END_REPAIR,
+    insert = Construct([Segment("unknown barcoded DNA fragment", "XXX...XXX", placeholder=True)],
+                       name="Barcoded duplex with unknown insert sequence")
+    repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex", MaterialKind.MOLECULAR,
+                             state=Scene.duplex(list(insert), label="Blunt-ended barcoded duplex"))
+    graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)), (repaired,))
     tail_reagents = graph.input("tail_reagents", "commercial A-tailing reagents", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "A-tailed barcoded DNA", MaterialKind.MOLECULAR,
-                           state=molecule("A-tailed copies", (role("barcoded DNA after source-stated A-tailing; exact ends unresolved"),)))
+    duplex = EndPreparedDuplex(insert, five_prime_phosphate=False)
+    tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
+                           MaterialKind.MOLECULAR,
+                           state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
     graph.react("a_tail", "A-tail end-repaired DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)), (tailed,))
     adapter = graph.input("multiplex_adapter", "Chromium Multiplex PN-120262 adapter", MaterialKind.ADAPTER)
     ligase = graph.input("multiplex_ligase", "commercial adapter-ligation reagents", MaterialKind.CATALYST)
     ligated = graph.product("ligated", "adapter-ligated barcoded DNA", MaterialKind.MOLECULAR,
                             state=molecule("ligated copies", (role("one genomic copy bearing barcode and commercial adapter; exact junction unresolved"),)))
-    ready = Scene()
-    ready.strand("barcoded copy", [role("independent barcoded DNA"), Segment("dA", "A")])
+    ready = dA_tailed_scene(duplex, label=insert.name)
     ready.anneal("PN-120262 adapter", [role("commercial adapter body"),
                                       Segment("inferred dT", "T", inferred=True)],
-                 to="barcoded copy", pair=("inferred dT", "dA"),
+                 to="top", pair=("inferred dT", "top 3-prime dA"),
                  label="INFERRED complementary ligating end")
-    ready.ligation_end("barcoded copy", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
     ready.ligation_end("PN-120262 adapter", "inferred dT", kind="cohesive", polarity="3-prime")
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
                 StepKind.LIGATION,

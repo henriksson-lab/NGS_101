@@ -15,21 +15,26 @@ currently returns HTTP 403 to the source fetcher.
 - 🟢 Antarctic phosphatase removes all existing 5′ and 3′ phosphates before aniline.
 - 🟢 Treatment with 1 M aniline, pH 4.5, for 15 min at 60 °C cleaves abasic sites and
   creates a new 5′ phosphate at N+1.
-- 🟢 NEBNext Small RNA 5′-adapter ligation positively selects those new phosphates;
-  RT, indexed PCR and SR50 Illumina sequencing follow.
-- 🟢 The later author protocol, Marchand *et al.*, *Methods in Enzymology* (2021),
-  doi:10.1016/bs.mie.2021.06.001, specifies the NEBNext Multiplex Small RNA kit
-  family (Sets 1/2 or E7330). NEB's manual, p. 20, publishes the 3′ and 5′
-  adapters, the SR RT primer, the SR PCR primer and indexed PCR primers, including
-  rApp, terminal amine, RNA bases and phosphorothioate bonds. The public page now
-  carries those ordered oligos; its index 1 primer is a kit example, because the
-  original experiment's index selections were not specified.
-- 🟢 [NEB's sequencing FAQ](https://www.neb.com/en/faqs/do-i-have-to-use-custom-sequencing-primers-for-my-libraries-generated-with-nebnext-small-rna-library-prep-kit-for-illumina)
-  says this kit family uses standard Illumina sequencing reagents without a custom
-  sequencing primer.
-- 🟡 The manual's 2025 version identifies the current kit formulation, while the
-  2018 Supporting Information remains unavailable. Exact historical lot equivalence
-  is not established by the accessible sources.
+- 🟢 Figure 1a of the 2018 article places the newly exposed RNA 5′
+  phosphate at N+1 and establishes it as the substrate for selective
+  5′ ligation. The main text describes Illumina sequencing of the
+  resulting DNA library with Read 1 starting at N+1.
+- 🟢 The same group’s [2021 Methods in Enzymology chapter](https://doi.org/10.1016/bs.mie.2021.06.001),
+  §5.4 Steps 4.1–4.14, names the NEBNext Multiplex Small RNA Prep kit family
+  and describes 3′ ligation, SR RT-primer annealing, 5′ ligation, RT and
+  indexing PCR. Its timing, reagent formulations, recommended read lengths
+  and index settings describe that later implementation.
+- 🟡 The [May 2018 E7300S/L vendor manual v5.0](https://s3.amazonaws.com/pr-journal/77pfw26.pdf),
+  p. 18 oligo table and pp. 19–20 checklist, identifies the matching
+  library stage order and the 3′ adapter and SR RT-primer pair. This
+  supports drawing 5′-rApp{{= chem.ADAPTER_3.top }}-NH₂-3′ and
+  5′-{{= chem.RT_PRIMER.top }}-3′ as inferred physical assignments for
+  the historical kit route. The dated 2025 manual corroborates that pair
+  across the named product family.
+- The 2018 paper deposits its reads under ENA PRJEB26005. The original
+  Supporting Information link still returned an access error, and the
+  exact 2018 catalogue, 5′ adapter and PCR/index assignments remain
+  open. No public reads were sampled.
 
 ## Construct logic
 
@@ -77,8 +82,11 @@ primer scraper was run and relevant modified-oligo hits inspected.
 
 ## Selective ligation boundary
 
-The ligation-ready view shows the N+1 RNA 5′ phosphate established in
-Figure 1a and the inferred 3′ hydroxyl on its historical adapter partner.
-The model marks the resulting bond on the adapter-bearing RNA that enters
-reverse transcription. Exact adapter bodies, opposite-end geometry and
-the order of attachment remain open.
+The 3′ reaction can ligate RNA that has a 3′ hydroxyl without a newly
+exposed 5′ phosphate. The diagram then shows the SR RT primer bound to
+both ligated and excess free 3′ adapter. The next step selects RNA
+with a new N+1 5′ phosphate, joined to the 5′ adapter’s accepting
+3′ hydroxyl. RNA species lacking the selective attachment may still
+be in the reaction mixture. The retained primer feeds first-strand
+synthesis, and the PCR precursor preserves that region while leaving
+the exact PCR primer landing sites open.

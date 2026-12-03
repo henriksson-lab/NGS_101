@@ -50,3 +50,31 @@ second round. The transfer procedure, exact carried classes and native
 primer landings remain unassigned. The first PCR creates ordinary copies
 of the converted templates; surviving originals stay a separate class in
 the representative view.
+
+## Visible MspI and fill-in geometry
+
+Re-read Guo et al. 2013, Figure 1 and Methods “Construction of single-cell
+RRBS sequencing libraries” (JATS lines 103–105), and checked the bundle
+scraper's scope. The diagram now shows representative mouse and lambda
+duplexes bounded by two MspI cuts, with paired placeholders for the
+genomic interior. The same cut coordinates derive the two 5′ CG overhangs
+and the recessed fills. The end-prepared products show new fill-in on
+each strand and opposed 3′ dA tails. Fill-in C is unmodified. Native
+genomic methylation and exact flank sequence remain unassigned.
+
+The [Invitrogen MethylCode kit manual](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/methylcode_bisulfite_man.pdf),
+version A (6 March 2007), pp. 6–7, corroborates the conversion program and
+on-column desulfonation. The graph follows the article's Zymo-Spin
+and tRNA recovery and study-specific 30 µl elution. The manual's 10 µl
+elution is the vendor procedure; the paper reports its actual conditions.
+
+The article's last sentence in Methods line 105 limits the
+[Gu et al. 2011 reference](https://doi.org/10.1038/nprot.2010.190) to
+the separate bulk-cell RRBS libraries. The 2011 publisher overview and
+Figure 4 title corroborate the scope of its bulk adapter diagram, which
+does not identify the single-cell reagents. The
+[2015 same-team detailed scRRBS protocol](https://www.nature.com/articles/nprot.2015.039)
+identifies the 2013 article as its predecessor (reference 17). The publisher
+PDF route returned a subscription preview, so the detailed reagent setup
+and applicability to the original study remain open. No public sequencing
+reads were sampled.

@@ -4,22 +4,39 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct
+from chemdraw import Construct, Scene, Segment, revcomp
+from illumina import TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
-from protocol_model import role
+from protocol_model import molecule, role
 
 TITLE="Start-seq — start-site-associated RNA sequencing"
 NOTES="01_start_seq.html"
 SOURCE=('Defining source: <a href="https://doi.org/10.1126/science.1181421">Nechaev et al., Science (2010)</a>; '
         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298">original 5′-read deposit</a> and '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463301">original 3′-read deposit</a>.')
+         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463301">original 3′-read deposit</a>. '
+        '<a href="https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/11251913_smallrna_sample_prep.pdf">'
+        'Illumina 11251913 Rev. A</a> and '
+        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/">contemporary SRA kit preparation</a> '
+        'support the inferred 5′ linker body for the standard branch.')
 SUMMARY=("Short nuclear RNA is size-selected and enriched for capped species by sequential polyphosphatase and exonuclease treatment. "
          "The two source deposits use different library adapters to read the RNA 5′ or 3′ end in separate preparations.")
-CAVEAT=("The displayed branches correspond to the untreated 5′-read deposit and LacZ-depleted 3′-read deposit; they are independent source samples. "
-        "The original Science supporting methods remain route-blocked. Ordered adapter/RT/PCR strands, historical kit assignment and acquisition masks "
-        "remain unassigned model data. The dated August 2010 manufacturer guide is a comparator, not the demonstrated experimental revision. "
-        "No publication absence, exact complete depletion or shared index/RT-PCR recipe is asserted.")
+CAVEAT = (
+    "The untreated 5′-read and LacZ-depleted 3′-read deposits represent independent "
+    "samples. The standard branch's 5′ linker body is inferred from historical "
+    "Illumina reagent continuity and a contemporary preparation. Its exact kit "
+    "revision, 3′ linker, primers, and acquisition masks remain open. The original "
+    "Science supporting methods remain inaccessible. The custom branch retains "
+    "its own linker and primer roles."
+)
+# Rev. A and Rev. D both identify the original SRA 5′ stock as part 1000595.
+# The historical RNA body is printed in the contemporary miRNA Methods.
+STANDARD_LINKER_5 = Segment(
+    "Standard Illumina 5′ RNA linker", TRUSEQ_SMALL_RNA_RA5.replace("T", "U"), inferred=True
+)
+STANDARD_LINKER_5_CDNA = Segment(
+    "cDNA copy of standard 5′ linker", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True
+)
 RNA_RANGE=(25,100)
 SEQ_PRIMERS=()
 FINAL_LIBRARY=None
@@ -35,11 +52,16 @@ def state(name,*parts):
     return Construct([role(p) for p in parts],name=name)
 
 
-FIVE_LIBRARY=state("5′-read Start-seq library — ordered ends unassembled","standard-library outer primer/adapter region",
-                   "variable cDNA encoding the RNA 5-prime end","opposite standard-library primer/adapter region")
+FIVE_LIBRARY = Construct(
+    [role("standard-library outer primer region"),
+     Segment("Standard 5′ linker-derived DNA", TRUSEQ_SMALL_RNA_RA5, inferred=True),
+     role("variable cDNA encoding the RNA 5′ end"),
+     role("opposite standard-library primer/adapter region")],
+    name="5′-read Start-seq library",
+)
 THREE_LIBRARY=state("3′-read Start-seq library — ordered ends unassembled","custom-library outer primer/adapter region",
                     "variable cDNA encoding the RNA 3-prime end","opposite custom-library primer/adapter region")
-EXTRA_MOLECULAR_STATES=(("5′-read library",FIVE_LIBRARY,"Source-known roles from the standard Illumina small-RNA linker branch; exact bases and run assignment unassembled."),
+EXTRA_MOLECULAR_STATES=(("5′-read library",FIVE_LIBRARY,"The standard Illumina 5′ linker body is inferred; opposite adapter and run assignments remain open."),
                         ("3′-read library",THREE_LIBRARY,"Source-known roles from the custom-linker/custom-RT branch; no standard kit sequence is substituted."))
 
 
@@ -54,8 +76,9 @@ def protocol_graph():
             m=g.input(mid(name),label,material_kind)
             reviewed.append(m.id)
             return m
-        def product(name,label,material_kind=MaterialKind.MOLECULAR,parts=()):
-            return g.product(mid(name),label,material_kind,state=state(label,*parts) if parts else None)
+        def product(name, label, material_kind=MaterialKind.MOLECULAR, parts=(), *, scene=None):
+            drawing = scene if scene is not None else state(label, *parts) if parts else None
+            return g.product(mid(name), label, material_kind, state=drawing)
         def react(name,label,step_kind,inputs,outputs,**kw):
             reviewed.append(mid(name))
             g.react(mid(name),label,step_kind,inputs,outputs,**kw)
@@ -99,16 +122,48 @@ def protocol_graph():
         decapped=product('decapped','TAP-treated linked RNA ready for 5-prime-linker ligation')
         react('decap','Remove the cap with tobacco acid pyrophosphatase',StepKind.CHEMICAL_CONVERSION,
               ((dephos,InputRole.TEMPLATE),(tap,InputRole.CATALYST)),(decapped,))
-        adapter5=reagent('adapter5',kind+' 5-prime small-RNA linker; actual ordered strand unassigned',MaterialKind.ADAPTER)
-        ligase5=reagent('ligase5','source kit 5-prime-linker ligase; actual formulation unassigned',MaterialKind.CATALYST)
-        linked5=product('linked5','two-linker RNA',parts=('branch-specific 5-prime linker','variable source RNA','branch-specific 3-prime linker'))
-        react('ligate5','Ligate the branch-specific 5′ linker',StepKind.LIGATION,
-              ((decapped,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(linked5,),
-              geometry=AdapterLigationGeometry.unavailable('The ordered 5-prime linker and end geometry remain unassembled; no neighboring protocol supplies them.'))
+        if prefix == "five":
+            linker5 = STANDARD_LINKER_5
+            linker5_label = "Standard Illumina 5′ linker, historical body inferred"
+            insert = role("Variable source RNA")
+            linker3 = role("Standard Illumina 3′ linker")
+            ready = Scene()
+            ready.strand("adapter", [linker5], label="Historical 5′ RNA linker")
+            ready.strand("substrate", [insert, linker3], label="TAP-treated linked RNA", mod5="P")
+            ready.ligation_end("adapter", linker5.name, kind="single-strand",
+                               polarity="3-prime", owner="adapter", text="3′ OH")
+            ready.ligation_end("substrate", insert.name, kind="single-strand",
+                               polarity="5-prime", owner="substrate", text="5′ phosphate")
+            geometry5 = AdapterLigationGeometry.known(
+                "single-strand", ready,
+                statement="The kit linker 3′ hydroxyl joins the TAP-exposed RNA 5′ phosphate. "
+                          "The 5′ linker body is inferred from historical kit evidence.")
+            linked = molecule("Standard two-linker RNA", (linker5, insert, linker3),
+                              junctions=((linker5.name, insert.name, "ligation"),
+                                         (insert.name, linker3.name, "ligation")))
+            ligation_label = "INFERRED — standard 5′ linker body at ligation"
+            cdna_state = molecule("Standard first-strand cDNA", (
+                role("3′ linker-derived tract"), role("Variable RNA-derived cDNA"),
+                STANDARD_LINKER_5_CDNA))
+        else:
+            linker5_label = "Custom 5′ linker, ordered strand unassigned"
+            geometry5 = AdapterLigationGeometry.unavailable(
+                "The defining supplement and exact custom 5′ linker remain open.")
+            linked = state("Custom two-linker RNA", "custom 5′ linker", "source RNA", "custom 3′ linker")
+            ligation_label = "Ligate the custom 5′ linker"
+            cdna_state = state("Custom first-strand cDNA", "custom linker-derived tract",
+                               "variable RNA-derived cDNA", "opposite linker-derived tract")
+        adapter5 = reagent("adapter5", linker5_label, MaterialKind.ADAPTER)
+        ligase5 = reagent("ligase5", "5′-linker ligase; actual formulation unassigned",
+                          MaterialKind.CATALYST)
+        linked5 = product("linked5", "two-linker RNA", scene=linked)
+        react("ligate5", ligation_label, StepKind.LIGATION,
+              ((decapped, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
+               (ligase5, InputRole.CATALYST)), (linked5,), geometry=geometry5)
         rt_label='custom 3-prime-read RT primer' if prefix=='three' else 'standard Illumina small-RNA kit RT primer'
         primer=reagent('rt_primer',rt_label+'; ordered strand unassigned',MaterialKind.OLIGO)
         rt=reagent('rt_enzyme','source kit reverse transcriptase; actual experimental identity unassigned',MaterialKind.CATALYST)
-        cdna=product('cdna','branch-specific first-strand cDNA',parts=('linker-derived tract','variable RNA-derived cDNA','opposite linker-derived tract'))
+        cdna = product('cdna', 'branch-specific first-strand cDNA', scene=cdna_state)
         react('reverse_transcribe','Reverse-transcribe with the branch-specific primer',StepKind.REVERSE_TRANSCRIPTION,
               ((linked5,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
         forward=reagent('pcr_forward','source kit PCR forward strand; actual ordered oligo unassigned',MaterialKind.OLIGO)

@@ -51,3 +51,11 @@ SYBR Green. Both nick-translation products remain on their respective
 PCR paths. The original specifies the ATAC-derived primer family.
 Study-specific primer members, native nick-translated strand ends, and
 inward landing sites remain open.
+
+
+🟡 The defining library Methods directly delegate the custom Nextera
+primers to Buenrostro et al. (2013). Its original Supplementary Table 1
+supports the common forward and reverse terminal regions used in the
+representative amplification view. This assigns neither study-specific
+index member nor a native first-copy register.
+[ATAC-seq original and supplement](https://doi.org/10.1038/nmeth.2688)

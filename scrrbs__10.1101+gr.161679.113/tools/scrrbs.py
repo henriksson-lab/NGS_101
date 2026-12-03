@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Scene, Segment, feature
+from chemdraw import Scene, Segment, complement_segments, feature
+from restriction import Digest, MSPI
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as I, MaterialKind as M, ProtocolGraph,
@@ -12,7 +13,7 @@ import seqprimers as sp
 TITLE="scRRBS — single-cell reduced-representation bisulfite sequencing"
 NOTES="01_scrrbs.html"
 AUTHORITY="Guo et al., Genome Research2013, doi:10.1101/gr.161679.113; PMC3847781 Methods103–105 and data processing111–113"
-SOURCE='<a href="https://doi.org/10.1101/gr.161679.113">Guo et al., Genome Research (2013)</a>, Methods: Construction of single-cell RRBS sequencing libraries.'
+SOURCE='<a href="https://doi.org/10.1101/gr.161679.113">Guo et al., Genome Research (2013)</a>, Figure 1 and Methods: Construction of single-cell RRBS sequencing libraries.'
 SUMMARY="Single-cell and unmethylated lambda DNA are MspI-digested, filled and A-tailed, ligated to premethylated indexed Illumina adaptors, bisulfite-converted and amplified with PfuTurbo Cx then Phusion. A 200–500-bp native-PAGE fraction enters paired-end HiSeq2000 sequencing."
 CAVEAT="Native adaptor strands, protection positions, index member/width, library primers, first-cycle geometry and transfer between PCR rounds remain unassigned in this bounded scope. Original U-bearing DNA and methylated adaptor molecules are distinct from ordinary PCR daughters. No canonical TruSeq fork or six-base index is substituted; component-specific column and gel recovery remains unresolved."
 FINAL_LIBRARY=None
@@ -26,16 +27,50 @@ def role(name,*,indexed=False):
     return Segment(name,"["+name+"]",placeholder=True,feature=INDEX if indexed else None)
 
 
+def add_mspi_duplex(scene, species, *, prepared):
+    """Illustrate a fragment bounded by two sites, with unassigned genomic interior."""
+    digest = Digest(MSPI, "X" * 16, "X" * 16)
+    filled = digest.fill_in()
+    middle = Segment("unknown genomic interior", digest.right_flank, placeholder=True)
+    overhang = Segment("MspI 5′ cohesive end", MSPI.overhang)
+    left_pair = Segment("retained left genomic base", MSPI.site[MSPI.bottom_cut:])
+    right_pair = Segment("retained right genomic base", MSPI.site[:MSPI.top_cut])
+    center = [left_pair, middle, right_pair]
+    bottom_center = complement_segments(center)
+    if prepared:
+        addition = Segment("Klenow fill-in (ordinary dCTP)", filled.left_new_top)
+        opposite_addition = Segment("Klenow fill-in (ordinary dCTP)", filled.right_new_bottom)
+        tail = Segment("new 3′ dA tail", "A")
+        top = [overhang, *center, addition, tail]
+        bottom = [overhang, *bottom_center, opposite_addition, tail]
+        label = "representative filled and dA-tailed " + species + " duplex"
+    else:
+        top = [overhang, *center]
+        bottom = [overhang, *bottom_center]
+        label = "representative MspI-cut " + species + " duplex"
+    top_key = species + " a"
+    bottom_key = species + " b"
+    scene.strand(top_key, top, label=label)
+    scene.anneal(bottom_key, bottom, to=top_key,
+                 pair=(middle.name + "'", middle.name), label=label)
+    for key in (top_key, bottom_key):
+        if prepared:
+            scene.mark(key, addition.name, "new fill")
+            scene.overhang(key, tail.name, polarity="3-prime", owner="substrate", text="new 3′ dA")
+        else:
+            scene.overhang(key, overhang.name, polarity="5-prime", owner="substrate",
+                           text="MspI cohesive end")
+
+
 def population(stage,*,carrier=False):
     """Each row is an independent polymer class, not a covalent species mixture."""
     sc=Scene()
     for species in ("mouse genomic","unmethylated lambda spike-in"):
-        if stage in {"released","digested","prepared"}:
-            for strand in ("a","b"):
-                parts=[role(species+" "+strand+" strand; "+("MspI C^CGG-bounded fragment / native5′CG overhang" if stage!="released" else "released genomic DNA"))]
-                if stage=="prepared":
-                    parts=[role(species+" "+strand+" fragment; native methylation and unmodified-dCTP fill-in distinguished"),Segment("extra3′A","A")]
-                sc.strand(species+strand,parts,label=("source3′A-tailed strand; exact genome/end lengths unassigned" if stage=="prepared" else "independent strand population; partner relationship not base-resolved"))
+        if stage == "released":
+            sc.strand(species, [role(species + " released dsDNA")],
+                      label="independent genomic DNA source")
+        elif stage in {"digested", "prepared"}:
+            add_mspi_duplex(sc, species, prepared=stage == "prepared")
         elif stage in {"ligated","sulfonated","converted"}:
             for strand in ("a","b"):
                 text=(species+" "+strand+" native premethylated-indexed-adaptor-ligated DNA; strands/junctions/index coordinate unassigned")
@@ -54,7 +89,7 @@ def population(stage,*,carrier=False):
     if stage in {"first_pcr","second_pcr"}:
         sc.note("mouse genomic daughters","Polymerase copying does not reproduce 5mC protection or U chemistry in ordinary DNA daughters. Original modified molecules can remain; their survival and native primer selection are unresolved.")
     if stage=="prepared":
-        sc.note("mouse genomica","Source unmodified dCTP supplies fill-in C, distinct from native genomic methylation. Exact base-resolved duplex assembly is not supplied.")
+        sc.note("mouse genomic a", "New fill-in C comes from ordinary dCTP. Native cytosine methylation and exact flank sequence are unassigned.")
     return sc
 
 

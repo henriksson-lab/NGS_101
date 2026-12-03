@@ -6,7 +6,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'lib')]
 from checks import Check
-from presentation_audit import measure,priority
+from presentation_audit import has_sequence_step,measure,priority
 from model_completeness import SIGNALS
 
 c=Check()
@@ -32,6 +32,11 @@ c('Nucleotide-resolved individual tspans still count',measure('<svg class="chem-
 c('Descriptive text in tooltip cannot invent fixed sequence',measure(workflow(('[unknown]','[unknown]')).replace('primer 100 nt','ACGTACGTACGT'))['visible_sequence_steps'],0)
 c('Hidden long sequences cannot improve visible sequence coverage',measure(hidden)['visible_sequence_steps'],0)
 c('Inline-hidden diagrams are separate from visible ones',measure('<div style="display:none">'+visible+'</div>')['visible_steps'],0)
+c('Publication requires a sequence in a visible reaction step',has_sequence_step(visible),True)
+c('Final state cannot satisfy the publication check',has_sequence_step('<svg>'+row()+'</svg>'),False)
+c('Hidden sequence cannot satisfy the publication check',has_sequence_step(hidden),False)
+c('A placeholder-only workflow cannot satisfy the publication check',
+  has_sequence_step(workflow(('[unassembled product]',)*4)),False)
 c('A visible molecular walkthrough ranks ahead of a hidden one',priority(measure(visible))['score']<priority(measure(hidden))['score'],True)
 c('Many empty reaction arrows do not earn a low score',priority(empty)['score']>priority(measure(visible))['score'],True)
 report={'version':1,'signals':{s:0 for s in SIGNALS}}

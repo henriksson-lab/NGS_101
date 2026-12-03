@@ -8,17 +8,24 @@ from protocol_model import molecule, role
 
 TITLE = "DRIPc-seq — strand-specific sequencing of R-loop RNA"
 NOTES = "01_dripc_seq.html"
-SOURCE = ('<a href="https://doi.org/10.1016/j.molcel.2016.05.032">'
-          'Sanz et al., Molecular Cell (2016)</a>, Experimental Procedures, '
-          'DRIP-seq and DRIPc-seq (PMC4955522, paragraph 137).')
+GINNO = "https://doi.org/10.1016/j.molcel.2012.01.017"
+BIORAD = "https://www.bio-rad.com/webroot/web/pdf/lsr/literature/10020178.pdf"
+SOURCE = (
+    '<a href="https://doi.org/10.1016/j.molcel.2016.05.032">Sanz et al. (2016)</a>, '
+    'Experimental Procedures. '
+    f'<a href="{GINNO}">Ginno et al. (2012)</a>, genome-wide R-loop profiling. '
+    f'<a href="{BIORAD}">Bio-Rad iScript Supermix</a>, bulletin 10020178.'
+)
 SUMMARY = ("After S9.6 immunoprecipitation, DNase treatment and RNA recovery precede "
            "reverse transcription and dUTP second-strand synthesis. UDG treatment before "
            "PCR provides strand specificity without establishing physical disposal of the second strand.")
-CAVEAT = ("INFERRED — the 2016 molecular end sequences, adapter implementation and read acquisition "
-          "remain unassigned. The graph follows the defining 2016 method; detailed end-repair, "
-          "ligation, primer and selection choices from the later 2019 protocol are not substituted. "
-          "The 2019 primers below are comparator inventory only. UDG excises uracil bases; "
-          "the subsequent physical integrity and recovery of the affected strand are unresolved.")
+CAVEAT = (
+    "The 2016 manuscript reports oligo(dT) and random hexamers in its first-strand "
+    "reaction. The oligo(dT) drawing shows a representative local sequence window. "
+    "Stock length, primer occupancy, 2016 library adapters and sequencing acquisition remain open. "
+    "The 2019 PCR primers are comparison inventory. UDG affects the uracil-containing "
+    "strand; its physical recovery remains unassigned."
+)
 PCR_PRIMER_P5 = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGA"
 PCR_PRIMER_P7 = "CAAGCAGAAGACGGCATACGAGAT"
 FINAL_LIBRARY = Construct([
@@ -60,10 +67,24 @@ def rloop_state():
     return scene
 
 
+def rt_setup():
+    scene = Scene()
+    scene.strand("RNA template", [role("Recovered R-loop RNA")], label="RNA entering first-strand synthesis")
+    scene.strand("oligo-dT", [
+        role("Oligo(dT) sequence beyond the displayed window"),
+        Segment("Representative oligo(dT) sequence interval", "T" * 6),
+    ], label="Oligo(dT), stock length and landing open")
+    scene.strand("random primer", [
+        Segment("Random hexamer positions", "NNNNNN", placeholder=True),
+    ], label="Random-hexamer primer class")
+    return scene
+
+
 def first_strand_state():
     scene = Scene()
     scene.strand("RNA template", [role("recovered R-loop RNA")], label="RNA template population")
-    scene.strand("first cDNA", [role("first-strand cDNA")], label="reverse-transcribed DNA; paired extent unassigned")
+    scene.strand("first cDNA", [role("first-strand cDNA")],
+                 label="Reverse-transcribed DNA; incorporated primer identity and paired extent open")
     return scene
 
 
@@ -85,11 +106,11 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     sample = g.input("rloop_chromatin", "R-loop-containing cellular nucleic acid", MaterialKind.BIOLOGICAL,
                      state=rloop_state(), primary=True)
-    extraction = g.input("extraction_condition", "DRIP extraction per the cited Ginno 2012 method; current detailed conditions unassigned", MaterialKind.CONDITION)
+    extraction = g.input("extraction_condition", "Ginno 2012 DRIP extraction basis: proteinase K, organic extraction and precipitation", MaterialKind.CONDITION)
     extracted = g.product("extracted", "extracted R-loop material", MaterialKind.MOLECULAR, state=rloop_state())
     g.react("extract", "Prepare nucleic acid for DRIP", StepKind.EXTRACTION,
             ((sample, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (extracted,))
-    restriction = g.input("restriction_mix", "referenced DRIP fragmentation preparation; 2016 enzyme assignment unassigned", MaterialKind.CATALYST)
+    restriction = g.input("restriction_mix", "Ginno 2012 DRIP restriction-fragmentation basis; exact 2016 cocktail open", MaterialKind.CATALYST)
     fragments = g.product("fragments", "R-loop material for immunoprecipitation", MaterialKind.MOLECULAR, state=rloop_state())
     g.react("restriction_digest", "Prepare DRIP fragments under the referenced method", StepKind.DIGESTION,
             ((extracted, InputRole.TEMPLATE), (restriction, InputRole.CATALYST)), (fragments,))
@@ -100,23 +121,40 @@ def protocol_graph():
     g.react("immunoprecipitate", "Capture hybrids by the referenced DRIP method", StepKind.AFFINITY_CAPTURE,
             ((fragments, InputRole.TEMPLATE), (antibody, InputRole.SELECTION), (support, InputRole.SELECTION)), (captured, unbound))
     g.discard(unbound, "non-retained material is separated in immunoprecipitation; detailed washes remain unassigned")
+    elution = g.input("drip_eluent", "DRIP elution before DNase; exact 2016 conditions open",
+                     MaterialKind.CONDITION)
+    eluate = g.product("drip_eluate", "Eluted DRIP hybrid material", MaterialKind.MOLECULAR,
+                       state=captured.state)
+    spent = g.product("capture_residual", "Capture matrix after eluate recovery", MaterialKind.WASTE)
+    g.react("elute", "Recover the DRIP eluate before removing DNA", StepKind.EXTRACTION,
+            ((captured, InputRole.TEMPLATE), (elution, InputRole.CONDITION)), (eluate, spent))
+    g.discard(spent, "The recovered eluate leaves capture support behind.")
     dnase = g.input("dnase", "2016: 4 U DNase I, 35 min at 37 °C", MaterialKind.CATALYST)
     rna = g.product("released_rna", "R-loop RNA after DNA digestion", MaterialKind.MOLECULAR,
                     state=molecule("released RNA", (role("R-loop RNA"),)))
     degraded = g.product("digested_dna", "DNA digestion products in the reaction", MaterialKind.MOLECULAR)
     g.react("digest_dna", "Digest the captured DNA component", StepKind.DIGESTION,
-            ((captured, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna, degraded))
+            ((eluate, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna, degraded))
     g.mark_terminal(Terminal(degraded.id, Disposition.UNRESOLVED,
         "Hydrolysis does not physically discard DNA-derived material. Its recovery through the later precipitation is unassigned."))
     precipitation = g.input("rna_recovery", "ethanol precipitation", MaterialKind.SELECTION)
     recovered = g.product("recovered_rna", "ethanol-recovered R-loop RNA", MaterialKind.MOLECULAR, state=rna.state)
     g.react("recover_rna", "Recover the RNA by ethanol precipitation", StepKind.GENERIC,
             ((rna, InputRole.TEMPLATE), (precipitation, InputRole.SELECTION)), (recovered,), changes_molecule=False)
-    primers = g.input("rt_primers", "poly(T) and random hexamers in iScript RT supermix", MaterialKind.OLIGO)
-    rt = g.input("reverse_transcriptase", "iScript reverse transcription supermix (Bio-Rad)", MaterialKind.CATALYST)
-    first = g.product("first_cdna", "RNA/first-cDNA products", MaterialKind.MOLECULAR, state=first_strand_state())
-    g.react("reverse_transcription", "Reverse-transcribe recovered R-loop RNA", StepKind.REVERSE_TRANSCRIPTION,
-            ((recovered, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
+    primers = g.input("rt_primers", "Oligo(dT) and random hexamers in the Bio-Rad iScript supermix",
+                      MaterialKind.OLIGO, source=BIORAD)
+    rt = g.input("reverse_transcriptase", "Reverse transcriptase in the same iScript supermix",
+                 MaterialKind.CATALYST, source=BIORAD)
+    setup = g.product("rt_setup", "Recovered RNA with the iScript RT-primer mixture",
+                      MaterialKind.MOLECULAR, state=rt_setup())
+    g.react("prepare_rt", "Set up the recovered RNA with one iScript supermix addition", StepKind.GENERIC,
+            ((recovered, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+            (setup,), changes_molecule=False)
+    first = g.product("first_cdna", "RNA and first-cDNA products", MaterialKind.MOLECULAR,
+                      state=first_strand_state())
+    g.react("reverse_transcription", "Reverse-transcribe with the primers and enzyme already in the mixture",
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((setup, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     second_mix = g.input("second_strand_mix", "2016 second-strand synthesis preparation; enzyme identities unassigned", MaterialKind.CATALYST)
     dutp = g.input("dutp", "dUTP replaces dTTP in second-strand synthesis", MaterialKind.CONDITION)
     duplex = g.product("marked_duplex", "first cDNA paired to dUTP-containing second DNA", MaterialKind.MOLECULAR, state=marked_duplex())
@@ -160,8 +198,8 @@ def protocol_graph():
     g.annotate(Highlight("digest_dna", "Separate protocol versions",
         "The 2016 graph uses its source value: 4 U DNase I for 35 min. The later 2019 protocol states 6 U for 45 min; that later procedure and its exact P5/P7 primers are comparators, not a conflict or substitutes for the 2016 implementation."))
     g.declare_reviewed_scope(("rloop_chromatin", "extraction_condition", "extract", "restriction_mix", "restriction_digest",
-        "s96", "capture_support", "immunoprecipitate", "dnase", "digest_dna", "rna_recovery", "recover_rna",
-        "rt_primers", "reverse_transcriptase", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
+        "s96", "capture_support", "immunoprecipitate", "drip_eluent", "elute", "dnase", "digest_dna", "rna_recovery", "recover_rna",
+        "rt_primers", "reverse_transcriptase", "prepare_rt", "rt_setup", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
         "qc_sampling", "sample_qc", "sonication", "fragment_cdna", "construction_reagents", "library_construction",
         "udg", "udg_treatment", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "library"), SOURCE)
     return g.require_publishable()

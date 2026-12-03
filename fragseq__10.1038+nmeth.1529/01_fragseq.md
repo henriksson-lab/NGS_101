@@ -11,7 +11,45 @@ doi:10.1038/nmeth.1529. The article and method overview were read.
 - 🟢 Digested and undigested-control fragments are converted with a small-RNA sequencing
   workflow and compared computationally.
 - 🟢 The supplementary library methods specify ABI SOLiD Small RNA Expression Kit adapters ligated to fragments with 5′ phosphate and 3′ hydroxyl, then one sample-specific 3′ PCR primer (Supplementary Methods, “Library generation and high-throughput sequencing”). Supplementary Data File 4 is the authors' actual read-filter FASTA. Its named `P1` pattern is `NNNNNCCACTACGCCTCCGTTTCCTCTCTATGGGCAGTCGGTGATNNNNN`; `adaptor_bc1_P2` is `NNNNNGCGGAACCGGCATGTCGTCCCCGAATCTCTTACTCCTTGGGCCCCGTCNNNNN`. It also lists 15 other six-base barcode variants. The flanking `N` characters are filter-context wildcards, not claimed synthesized bases.
-- 🟡 Those filter patterns establish adapter-associated sequence used by the read-processing pipeline, but do not establish the complete ordered, modified ligation oligos or the SOLiD sequencing primer. The schematic's unresolved oligo roles remain warranted.
+- 🟡 The filter FASTA gives study-specific sequence masks used for read
+  processing. The ordered PCR primer family comes from the cited ABI
+  manufacturer manual. Its relationship to the study-specific filter
+  is described below.
+
+## Cited SOLiD library preparation
+
+The FragSeq Supplementary Methods pp. 21–22 names document
+`cms_054973.pdf`. The current manufacturer host supplies the same document
+as [ABI 4399434 Rev. C, April 2009](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_054973.pdf).
+Its pp. 4–5 and 9 describe a hybridizing adapter mix with degenerate ends,
+then ligation to 5′ monophosphate and 3′ hydroxyl termini. Appendix A
+(p. 21) prints the common P1 PCR primer and ten reverse primers with
+sample-specific six-base barcodes. The FragSeq supplementary mapping
+method locates its seed at the 5′ end of the cloned RNA, consistent
+with the kit’s Mix A read orientation.
+
+The kit pp. 11–12 assigns the priming strand to the adapter preparation:
+the RT master mix adds ArrayScript, buffer, dNTPs and water. The model
+carries the adapter-mix priming component into RT and uses the kit’s
+subsequent RNase H treatment before PCR. The exact adapter and priming
+strand sequences, their pairing registers, and the study’s actual
+PCR primer-to-sample assignments remain open.
+
+### Kit P1 and FragSeq filter differ
+
+ABI Appendix A p. 21 gives `{{= chem.P1_KIT }}`. FragSeq Supplementary
+Data File 4 gives `{{= chem.P1_FILTER }}` for the P1 filter after removing
+its masking Ns. The study filter lacks one C relative to the manufacturer’s
+physical primer. The diagrams show the cited kit primer and tag the
+resulting physical PCR end as inferred for this study.
+
+Data File 4 also has 16 P2 masks with fixed outer regions that differ
+from the ten physical reverse primers in the manufacturer table. The
+filter’s `adaptor_primer` motif is the reverse complement of the kit
+reverse-primer annealing region. The complete filter records do not
+establish the manufactured PCR barcodes or the actual physical P1/P2
+variants. The selected barcode remains symbolic. No public sequencing
+reads were sampled.
 
 ## Construct logic
 

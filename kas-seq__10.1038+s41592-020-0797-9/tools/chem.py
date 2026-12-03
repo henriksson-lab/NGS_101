@@ -9,6 +9,7 @@ from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal, Disposition
 import seqprimers as sp
+from illumina import TRUSEQ_READ1
 PAGE_FILE='kas-seq.html'
 TITLE='KAS-seq — reversible guanine tagging and DNA enrichment'
 NOTES='01_kas-seq.html'
@@ -19,7 +20,7 @@ CAVEAT=('INFERRED — the displayed guanine represents a possible accessible sit
 'The graph follows the published Supplementary Protocol: bulk click input2µg and RNaseA15min; low-input D4074 and Tn5 15027865. '
 'The associated accepted-manuscript Methods instead describes1µg/5min, D4068 and10527865. Those source/version differences are not silently merged. '
 'The published correction changes the synthetic-oligo characterization concentration from100mM to100µM; live-cell5mM N3-kethoxal is unchanged. '
-'Exact historical kit internals and adapters are unassembled; the bulk kit remains an explicit unvalidated boundary.')
+'The bulk completion view shows an inferred P5-side arm from Swift v2.0. Exact historical kit internals, index assignments and low-input adapters remain open.')
 
 @dataclass(frozen=True)
 class TaggedDNA:
@@ -50,7 +51,13 @@ class TaggedDNA:
         if self.guanine_state=='heat-deprotected DNA':sc.note('dna','95 C treatment removes the reversible label operationally; released tag chemistry and conversion yield are not assigned.')
         return sc.rows()
 
-BULK_LIBRARY=Construct((role('unassembled Swift30024 library end'),role('genomic DNA from selected fraction'),role('unassembled opposite Swift library end')),name='bulk KAS library; kit architecture unresolved')
+BULK_LIBRARY = Construct((
+    role('outer P5 region; indexing configuration unassigned', inferred=True),
+    Segment('fixed P5-side arm shared by Swift v2.0 LT and HT', TRUSEQ_READ1, inferred=True),
+    role('human genomic DNA from selected fraction', inferred=True),
+    role('Adaptase-added tail; sequence and length unassigned', inferred=True),
+    role('opposite Swift library end; index sequence unassigned', inferred=True),
+), name='INFERRED bulk KAS library arm; regional Swift 30024 reference')
 LOW_LIBRARY=Construct((role('unassembled Tn5/i5-primer-derived arm'),Segment('i5 index; length and bases unassigned','[i5 index]',placeholder=True,feature=feature('kas_low_i5','sample_index','unknown')),role('genomic DNA from selected fraction'),Segment('i7 index; length and bases unassigned','[i7 index]',placeholder=True,feature=feature('kas_low_i7','sample_index','unknown')),role('unassembled i7-primer-derived arm')),name='low-input KAS library; adapter/index members unresolved')
 FINAL_LIBRARY=Construct((role('branch-specific unassembled library end'),role('genomic DNA from input or enriched fraction'),role('branch-specific unassembled opposite end')),name='role-only KAS library overview')
 FINAL_CAPTION='Role-only overview; bulk Swift and low-input Tn5 endpoints are kept separate in the graph. No shared adapter architecture is asserted.'
@@ -122,8 +129,8 @@ def _bulk_library(g,prefix,dna,cycles):
  other=g.product(prefix+'_kit_other','Other actual kit supplies; identities/packaging unassembled',K.MOLECULAR)
  g.react(prefix+'_kit_inventory','Bookkeeping actual kit supply classes, not a premix factory or new independent doses',S.GENERIC,((kit,R.TEMPLATE),),(ol,enzyme,nts,other),changes_molecule=False)
  library=g.product(prefix+'_library','bulk library; source '+cycles+'PCR cycles;200–500bp',K.LIBRARY,state=BULK_LIBRARY)
- g.react(prefix+'_library_prep','UNRESOLVED KIT BOUNDARY — Swift30024 library construction;'+cycles+'PCR cycles',S.MAGIC,((dna,R.TEMPLATE),(ol,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL)),(library,),reason='Source names kit30024 and resulting sequencing library; exact historical adapter/end-processing/PCR geometry not reconstructed in this capped pass. No bisulfite or Adaptase recipe imported.')
- g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=BULK_LIBRARY,limitation='Bulk kit boundary unresolved; exact run primers and index mask unassigned. Associated accepted manuscript specifies NextSeq500 SE80; publisher protocol specifies single-end.',read_lengths={'Read 1':80},acquired_roles=('Read 1',)))
+ g.react(prefix+'_library_prep','UNRESOLVED KIT BOUNDARY — Swift30024 library construction;'+cycles+'PCR cycles',S.MAGIC,((dna,R.TEMPLATE),(ol,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL)),(library,),reason='Source names Swift 30024. The v2.0 guide supplies the regional P5-side output reference and a staged Adaptase pathway; exact study revision, occupied junctions and primer landings remain open. No bisulfite conversion is assigned.')
+ g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=BULK_LIBRARY,limitation='Bulk completed arm is a vendor-supported inference; exact run primers and index mask are unassigned. Associated accepted manuscript specifies NextSeq500 SE80; publisher protocol specifies single-end.',read_lengths={'Read 1':80},acquired_roles=('Read 1',)))
 
 
 def _low_library(g,prefix,dna,i5,i7):
@@ -215,9 +222,9 @@ def walkthrough(g,branch):
   add('7 · Heat-elute enriched DNA; heat the input in parallel','bulk_enriched_heated',
       'INFERRED — genomic DNA released after reversible tag removal',
       'Resuspend retained beads in 15 µl water, heat 95°C for 10 min, magnetically separate and transfer the supernatant. Heat the separately saved input under the same conditions; immediately ice both. Residual beads and untransferred stocks are retained separately in the reaction graph. This heat-elution step belongs to the bulk branch.')
-  add('8 · Swift30024 library preparation and PCR','bulk_enriched_library',
-      'Unassembled historical-kit arms remain explicit',
-      'The source names Accel-NGS Methyl-seq30024: 7–8 PCR cycles for input and 12–14 for enriched DNA; library range 200–500 bp. The kit name does not add an unreported bisulfite conversion to KAS-seq. Exact historical end processing, adapter polymers and PCR geometry are not supplied by a modern kit or from another protocol.')
+  add('8 · INFERRED — complete Swift 30024 library arms in indexing PCR','bulk_enriched_library',
+      'INFERRED — common P5-side arm of the published human bulk library',
+      'The Swift v2.0 guide shows Adaptase tailing and truncated-adapter attachment, extension, opposite-strand adapter ligation, then indexing PCR. Its LT and HT outcomes share the displayed P5-side arm. The published KAS protocol specifies 7–8 PCR cycles for input and 12–14 for enriched DNA. Kit revision, index set, full primer sites and occupancy remain unassigned.')
   add('9 · Sequence input and enriched libraries separately','bulk_enriched_library',
       'Genomic sequence of enriched fragments, not direct adduct calls',
       'The published protocol specifies single-end Illumina sequencing, aiming at 30 million reads per sample. The associated manuscript specifies NextSeq500 single-end80 bp; that qualified context is not inherited by the low-input branch. Actual loaded run primers/index masks remain unassembled. Extending aligned reads to 150 bp during analysis does not mean 150 sequenced bases.')
@@ -246,14 +253,14 @@ def render_page():
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_kas-seq.html">Research note and detailed source differences</a></p>',
- caveat('<strong>INFERRED — representative genomic site.</strong> Every guanine-bearing drawing is a possible accessible site, not a known genomic coordinate or complete labeling of all guanines. Reads report the genomic sequence of enriched fragments; they do not directly locate the adduct. Capture is not assumed exclusive to transcription or PolII. Exact bulk-kit and loaded-Tn5/index oligos remain unassembled.'),
+ caveat('<strong>INFERRED — representative genomic site.</strong> Every guanine-bearing drawing is a possible accessible site, not a known genomic coordinate or complete labeling of all guanines. Reads report the genomic sequence of enriched fragments; they do not directly locate the adduct. Capture is not assumed exclusive to transcription or PolII. The bulk library step shows the inferred fixed arm common to the Swift indexing options. Exact bulk index assignments and low-input loaded-Tn5/index oligos remain unassembled.'),
  '<h2 id="preparation">Bulk preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g,'bulk')),
  '<h2>Low-input preparation: tagmentation and on-bead amplification</h2>',workflow_panel(walkthrough(g,'low')),
  '<h2>Distinct library branches</h2>',table(('Branch','Physical preparation and read setup'),(('Bulk input and enriched DNA','Heat both at 95°C for 10 min; enriched DNA is transferred as supernatant while residual C1 beads remain separate. Use Swift30024: 7–8 PCR cycles for input, 12–14 for enriched DNA; 200–500 bp library. Associated accepted-manuscript readout: NextSeq500, single-end 80 bp.'),('Low-input input and enriched DNA','Carry retained beads directly to the source PCR; do not insert bulk heat elution. Each reaction uses 25 µl UltraIIQ5 master mix with its co-present polymerase/nucleotide/buffer components, plus source i5/i7 primer allocations. Fifteen cycles follow the initial 72°C/95°C steps. Remove beads after PCR; MinElute cleanup gives a 200–600 bp library. Published protocol: single-end sequencing, cycle count unassigned.'))),
  '<p>Input controls and enriched libraries remain separate. Selected DNA transfers and sequencing portions retain explicit stock remainders; no physical pooling is invented.</p>',
  '<h2>Correction and source-version differences</h2><p>The published correction replaces 100 mM with 100 µM for a synthetic DNA oligo in an in-vitro characterization assay. It does not change the live-cell 5 mM labeling condition. The preparation below follows the published Supplementary Protocol; complete equivalence to the article-associated accepted manuscript is not asserted.</p>',
  table(('Item','Published Supplementary Protocol','Associated accepted manuscript'),(('Bulk click input / RNase A','2 µg /15 min','1 µg /5 min'),('Low-input extraction kit','D4074','D4068'),('Low-input Tn5 identifier','15027865; buffer15027866','10527865'),('Low-input input/capture allocation','5 µl of55 µl /50 µl','No separate volume assignment in the inspected paragraph'))),
- '<p>The Swift kit name does not imply bisulfite conversion. Historical finishing recipes, exact loaded adapters, primer/index members and sequencing-primer landing sites remain unassembled. The source’s analysis extension to 150 bp is not a 150-base sequencing read.</p>',
+ '<p>The bulk workflow uses heat-deprotected genomic DNA and the named Swift kit. The displayed fixed arm comes from the kit guide. Full historical adapter stocks, primer/index members and sequencing-primer landing sites remain unassembled. The source’s analysis extension to 150 bp is not a 150-base sequencing read.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('INFERRED representative-site views — source-qualified bulk and low-input workflows'),'</details></main>'))
 
 
@@ -275,7 +282,4 @@ def selftest():
  for prefix in ('bulk_input','bulk_enriched','low_input','low_enriched'):
   c(prefix+' library stock remainder',prefix+'_library_stock'in g.terminals,True)
  c('Publication source gate',g.publication_problems(),[])
- # This model contains no source-exact oligo polymer claims. Graph construction
- # checks branch connectivity and explicit source coverage; source details are
- # source-qualified declarations, not checks that merely restate prose.
  c.report()

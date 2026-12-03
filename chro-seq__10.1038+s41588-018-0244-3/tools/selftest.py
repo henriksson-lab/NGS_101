@@ -30,6 +30,7 @@ if have(check, predecessor, label="Original PRO-seq Table1"):
         check("predecessor " + name + " agrees with original ordered sequence/modifications", value in displayed)
     check("VRA3 source end protection/phosphate remains explicit",
           "The 5′ end is phosphorylated" in table and "p" + values[0] in chem.OLIGOS[0])
+    check("modeled VRA3 body agrees with original Table 1", chem.VRA3, values[0].split("-/", 1)[0])
 
 article = Source(bundle / "s41588-018-0244-3_PMC6204104.xml.txt", "Original ChRO2018 Methods154–158")
 if have(check, article, label="Original ChRO reaction order"):

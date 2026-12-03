@@ -68,13 +68,22 @@ def rel(p: Path) -> str:
 
 
 # ----------------------------------------------------------------- 1. build
+NO_SEQUENCE_STEP = "No sequence is shown in a visible reaction step"
+
+
 def build_pages() -> dict[str, tuple[bool, str]]:
-    """Build every protocol page; {dir: (ok, last line of its output)}."""
+    """Build enabled protocol pages; {dir: (ok, last line of its output)}."""
     out = {}
+    rows = build_index.cat.ours()
+    disabled = {r["dir"] for r in rows if r["status"] == "disabled"}
     directories = {bp.parents[1].name for bp in ROOT.glob("*/tools/build_page.py")}
-    directories.update(r["dir"] for r in build_index.cat.ours()
-                       if page_module(ROOT / r["dir"]) is not None)
-    for d in sorted(directories):
+    directories.update(r["dir"] for r in rows
+                       if r["dir"] not in disabled
+                       and page_module(ROOT / r["dir"]) is not None)
+    finished = {r["dir"] for r in rows
+                if r["section"] == "published"
+                and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES}
+    for d in sorted(directories - disabled):
         bp = ROOT / d / "tools" / "build_page.py"
         command = ([sys.executable, str(bp)] if bp.exists() else
                    [sys.executable, str(ROOT / "tools" / "protocol.py"), "build", d])
@@ -86,6 +95,11 @@ def build_pages() -> dict[str, tuple[bool, str]]:
             page_out = build_index.diagram_out(d)
             if page_out is not None and page_out.exists():
                 rendered = page_out.read_text(encoding="utf-8")
+                if d in finished and not build_index.has_sequence_step(rendered):
+                    last = NO_SEQUENCE_STEP
+                    out[d] = (False, last)
+                    print(f"  FAIL  {d}: {last}")
+                    continue
                 rendered = ensure_read_content(
                     rendered,
                     "this protocol builder has not declared sequencing primers or a "
@@ -219,6 +233,7 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
     files["assets/restriction_worker.js"] = ROOT / "assets" / "restriction_worker.js"
 
     skipped = []
+    disabled = {r["dir"] for r in build_index.cat.ours() if r["status"] == "disabled"}
     public_dirs = {r["dir"] for r in build_index.cat.ours()
                    if r["section"] == "published"
                    and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES}
@@ -239,7 +254,8 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
             files[rel(out)] = page
         else:
             skipped.append(d)
-            files[rel(out)] = placeholder(d, out, why or "build failed")
+            if why != NO_SEQUENCE_STEP:
+                files[rel(out)] = placeholder(d, out, why or "build failed")
 
     # the files those pages link to, if they are ours and may be published
     pending = [k for k in files if k.endswith(".html")]
@@ -255,7 +271,7 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
             if not loc or not loc[0]:
                 continue
             target = resolve(page, loc[0])
-            if target in files or target.startswith("../"):
+            if target in files or target.startswith("../") or target.split("/", 1)[0] in disabled:
                 continue
             p = ROOT / target
             if p.is_file() and p.suffix in ASSET_TYPES and published(p):
@@ -270,7 +286,7 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
         if k.endswith(".html"):
             text = src if isinstance(src, str) else src.read_text(encoding="utf-8")
             text = MD_SOURCE.sub("", text)
-            dst.write_text(unlink_unpublished(k, text, files), encoding="utf-8")
+            dst.write_text(unlink_unpublished(k, text, files, disabled), encoding="utf-8")
         else:
             shutil.copyfile(src, dst)
     return skipped
@@ -282,7 +298,7 @@ MD_SOURCE = re.compile(r' &nbsp;&middot;&nbsp; <a href="[^"/]*\.md">Markdown sou
 A_TAG = re.compile(r'<a href="([^"]*)"([^>]*)>(.*?)</a>', re.S)
 
 
-def unlink_unpublished(page: str, text: str, files: dict) -> str:
+def unlink_unpublished(page: str, text: str, files: dict, disabled: set[str] = frozenset()) -> str:
     """Turn a link to something that exists in the repository but is deliberately not
     published (a debug log, a ref/ data file, a bare directory) into plain text with a
     tooltip. A link to something that does not exist at all is left alone, so that the
@@ -294,7 +310,8 @@ def unlink_unpublished(page: str, text: str, files: dict) -> str:
         target = resolve(page, loc[0])
         if target in files or target.rstrip("/") + "/index.html" in files:
             return m.group(0)
-        if target.startswith("../") or not (ROOT / target).exists():
+        if target.startswith("../") or (target.split("/", 1)[0] not in disabled
+                                        and not (ROOT / target).exists()):
             return m.group(0)
         return (f'<span class="unpub" title="in the repository, not published on the '
                 f'website: {html.escape(target)}" style="border-bottom:1px dotted '
@@ -424,7 +441,7 @@ def main() -> int:
         print(f"  BROKEN  {b}")
     print(f"\n{built} of {len(results)} diagram pages built; "
           f"{public_built} finished published schematics included"
-          + (f"; left out (stand-in page instead): {', '.join(skipped)}" if skipped else ""))
+          + (f"; left out: {', '.join(skipped)}" if skipped else ""))
     print(f"{len(graph_complete & ngs_dirs)} of {len(ngs_built)} built documented NGS "
           "schematics satisfy the typed protocol-graph completeness contract; "
           f"{sum(r['status'] == 'assay' for r in public_rows)} non-sequencing assay pages are explicit; "

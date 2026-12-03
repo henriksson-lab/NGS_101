@@ -4,13 +4,25 @@
 
 - 🟢 Sanz et al., *Molecular Cell* (2016), DOI `10.1016/j.molcel.2016.05.032`, author manuscript PMC4955522. The current migration re-read Experimental Procedures, “DRIP-seq and DRIPc-seq” (JATS 137).
 - 🟢 Sanz and Chédin, *Nature Protocols* (2019), DOI `10.1038/s41596-019-0159-1`, PMC6615061. Reagent/primer passage 610–623 and second-strand setup 1098–1124 were inspected as a **later procedure/comparator**, not as assignments for the 2016 experiment.
-- The mandatory bundle scraper returned 20 hits in the 2019 document. Its two PCR primers were verified in that original. Their presence does not establish the 2016 primer identities. The 2016 Supplemental Experimental Procedures, NIHMS800865 supplement-1, is a named original absent from the local bundle; its manual locator and the existing blocked source-review status remain.
+- The mandatory bundle scraper found candidate sequences in the later 2019 document. Its two PCR primers were verified in that original. Their presence does not establish the 2016 primer identities. The 2016 Supplemental Experimental Procedures, NIHMS800865 supplement-1, is a named original absent from the local bundle; its manual locator and the existing blocked source-review status remain.
+
+- 🟢 [Ginno et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/),
+  “Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq,” supplies
+  the cited restriction-fragmentation and hybrid capture basis for DRIP.
+  It fragments nucleic acid with HindIII, EcoRI, BsrGI, XbaI and SspI and
+  uses S9.6 capture without denaturation. The 2016 article uses this
+  method essentially as described and separately specifies the subsequent
+  cDNA route. The exact 2016 DRIP conditions and adaptor formulation remain open.
+- 🟢 [Bio-Rad iScript Supermix bulletin 10020178](https://www.bio-rad.com/webroot/web/pdf/lsr/literature/10020178.pdf),
+  “Primer design flexibility,” corroborates the oligo(dT) plus random
+  primer mix named in the 2016 manuscript. It does not specify the dT
+  stock length. The 2016 paper reports random hexamers.
 
 ## Current 2016 molecular path
 
-1. 🟢 The defining method says DRIP followed Ginno et al. 2012. Extraction, fragmentation and hybrid capture are represented locally with the detailed 2016 conditions unassigned; no family constructor supplies a reagent mixture. S9.6 capture retains the RNA:DNA hybrid and displaced DNA, rather than prematurely removing DNA.
+1. 🟢 The defining method says DRIP followed Ginno et al. 2012. The model follows extraction, fragmentation, S9.6 capture and elution in that order. Detailed 2016 conditions remain open. S9.6 capture retains the RNA:DNA hybrid and displaced DNA until DNA digestion.
 2. 🟢 The eluted material receives **4 U DNase I, 35 min at 37 °C**. The RNA is then ethanol-precipitated. DNA hydrolysis products remain an unresolved molecular fraction; degradation is not physical discard, and their recovery during precipitation is unassigned.
-3. 🟢 iScript reverse transcription supermix (Bio-Rad), containing poly(T) and random hexamers, makes first cDNA. RNA/template and cDNA remain distinct molecular populations in the model.
+3. 🟢 iScript reverse transcription supermix (Bio-Rad), containing poly(T) and random hexamers, makes first cDNA. The one-pot setup shows a representative six-base dT window from the documented primer class, plus the degenerate hexamer class. The window does not give the total dT stock length or assert a landing on captured RNA. RNA and cDNA remain distinct molecular populations in the model.
 4. 🟢 Second-strand synthesis substitutes dUTP for dTTP. The marked strand is opposite the first cDNA, not an extra contiguous segment of that strand. Specific 2016 enzyme preparations and subsequent RNA fate are unassigned.
 5. 🟢 Enrichment at R-loop-positive versus negative loci is checked by qPCR on newly synthesized cDNA. The graph separates an unassigned-volume QC aliquot from material retained for library preparation.
 6. 🟢 cDNA is sonicated to approximately 200 bp before library construction. The 2016 method mentions size selection but does not supply an inspected order or complete end-construction implementation; these remain an explicit boundary rather than importing the later 2019 route.
@@ -32,4 +44,4 @@ They are not molecular inputs to the 2016 graph. The later SE100 example is not 
 
 ## Remaining questions
 
-The named 2016 supplemental methods and Table S1, exact referenced DRIP preparation, original adapter/primer implementation, second-strand/UDG physical transformations and recovery, and GSE70189 run metadata remain deferred. Later vendor or laboratory revisions do not fill these values. This capped two-original migration is not a complete chemistry review or confirmation of missing published information.
+The 2016 supplemental methods and Table S1 remain inaccessible through the PubMed Central route. Exact 2016 adapter and PCR primer implementation, second-strand/UDG transformations and recovery, and GSE70189 run metadata remain open. No public sequencing reads were sampled, and no absence claim is made.

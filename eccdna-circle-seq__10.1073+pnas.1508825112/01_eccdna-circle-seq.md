@@ -108,3 +108,28 @@ scopes. Six-base barcode oligos do not prove a six-cycle index acquisition. The
 published100Mb versus40–100million-read depth discrepancy remains visible on the
 page; it does not select a molecular endpoint. This is not a full source audit or
 an accepted publication-absence claim.
+
+## Visible NotI reaction and reagent-document follow-up
+
+Re-read the defining article, Methods “Digestion of remaining linear DNA”,
+“Amplification of eccDNA” and “Sequencing” (PDF text lines 759–787), and
+checked the primer-scraper pointers against the defining manuscript and
+supporting information. The printed ACT1 and inverse-PCR oligos belong to
+validation. The actual NotI depletion reaction has fixed sequence information:
+the [FastDigest NotI product sheet](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012478_FastDigest_NotI_50uL_UG.pdf)
+specifies the recognition site and staggered cuts. The diagram shows one
+representative susceptible chromosomal duplex with symbolic genomic flanks and
+the two derived 5′ GGCC cohesive ends. Surviving native and spike-in circles
+are separate classes in the same treated mixture. The example makes no claim
+about the sequence or cutting frequency of those circles.
+
+[Qiagen's REPLI-g product documentation](https://www.qiagen.com/fr-hm/products/discovery-and-translational-research/pcr-qpcr-dpcr/preamplification/repli-g-kits)
+describes random DNA hexamers with two terminal phosphorothioate linkages;
+individual annealing sequences and the study's kit revision remain open.
+The [IntegenX Apollo 324 System User Guide, 500002 Rev. B](https://genome.med.harvard.edu/documents/illumina/IntegenX_Apollo324_PrepX_1_8_Genomic-Seq_Protocol_10012012.pdf),
+Chapter 1, pp. 4–5, describes end repair, A-tailing, ligation and bead cleanup
+for its PrepX DNA workflow. The paper names the Apollo 324 platform and six-base
+index oligos but gives no matching kit identifier or workflow revision. The
+vendor guide therefore documents a candidate workflow; it does not establish
+the study-specific adapter sequences, joining chemistry, or PCR. No public
+reads were sampled while that assignment remains open.

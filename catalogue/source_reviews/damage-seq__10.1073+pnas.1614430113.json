@@ -46,6 +46,17 @@
   "conclusion": "Cappedsource-qualifiedmodelpass,notcompleteindependentreviewormissing-informationacceptance.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded positive-evidence search for the original human Damage-seq preparation.",
+      "locations": "Defining published Methods; later human HS–Damage-seq library Methods; later mouse cisplatin library Methods.",
+      "findings": "The original Methods delegate the Damage-seq branch to its supplement and the cited UV-XR-seq method to the separate Pt-XR-seq branch. Later primer assignments apply to their own preparations.",
+      "deferred": ["Defining supplement and source-qualified original primer identity."],
+      "verification": "Normal page build and four local checks pass. The sequence gate still fails and the catalogue entry is disabled."
+    },
+    {
       "round": "2026-10-28-expansion-round04",
       "reviewer": "expansion_dna_round04",
       "date": "2026-10-28",

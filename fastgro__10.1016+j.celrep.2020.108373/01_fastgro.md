@@ -46,3 +46,33 @@ The public page follows the selected published standard preparation and displays
 🟢 Re-read the published Cell Reports Results492–508 and Methods2218–2240 (printed page e3) for standard run-on, HPDP-biotin affinity capture and reductive release. Standard and low-input DNase/biotin chemistry remain distinct; source/export differences are retained.
 
 🟡 Nine visible connected class-level states distinguish resident transcription polymerase from an added enzyme, RNA spike from nuclei spike, reversible disulfide labeling from streptavidin affinity and DTT release from backbone degradation. Unknown biological sequences, label occupancy and the historical library continuation remain explicitly unassembled. No source or absence review is completed by this presentation change.
+
+## Listed NEBNext oligo kits and local library junctions
+
+Re-read the published Key Resources Table (PDF p. 14) and standard
+library paragraph (PDF p. 16 / e3). The table identifies **E7760S**
+directional RNA preparation, **E7335S** multiplex oligos set 1, and
+**E7500S** set 2. The standard [protocols.io export](https://doi.org/10.17504/protocols.io.bbmgik3w)
+permits alternative kits in its final library step; the illustrated
+preparation follows the kits named by the published study. Supplementary
+Table 2's iPSC/NPC qPCR primers remain outside the sequencing library.
+
+The [E7760/E7765 manual, §§1A.5–1A.9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+documents directional cDNA synthesis, end preparation, adapter ligation,
+USER treatment and indexing PCR. The
+[E7335/E7500 oligo manual, p. 3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
+identifies a single dU-containing hairpin family for the indexed sets,
+with ligation to 3′ dA-tailed DNA. The
+[archived NEB ordering sheet](https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs)
+prints the adapter with the 5′ phosphate, internal dU and terminal
+phosphorothioate-linked dT. The pairing stem is also corroborated by
+[published patent WO2017162754A1, SEQ ID 8](https://patents.google.com/patent/WO2017162754A1/en),
+which prints the commercial adapter sequence without the terminal
+phosphorothioate notation.
+
+The visible workflow derives the terminal stem and representative
+dA/dT junctions from this named family. The projection omits distal
+adapter loops and leaves the exact historical reagent revision, sample
+index assignment and full PCR/read geometry open. The detailed graph
+still represents kit finishing as a combined interface. No public
+reads were sampled.

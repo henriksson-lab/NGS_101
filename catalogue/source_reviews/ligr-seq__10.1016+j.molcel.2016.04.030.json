@@ -138,6 +138,17 @@
   "conclusion": "Two readers inspected the article, component list and manual transcripts, but the paper only names a generic SMARTer kit. Original vendor PDF and exact kit generation/selected index remain unverified; both missing claims stay blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible indexing PCR for the human 293T route.",
+      "locations": "Defining Methods, original Clontech 050714 manual pp. 6–8, and Takara SMARTer FAQ 17.",
+      "findings": "Shows the inferred universal forward PCR primer and its carried amplicon sequence. The Illumina component reference corroborates the exact body.",
+      "deferred": ["Exact switch oligo, selected index, and checked first-cycle binding geometry."],
+      "verification": "Normal page build, graph validation, visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-12",
       "reviewer": "root",
       "date": "2026-10-17",

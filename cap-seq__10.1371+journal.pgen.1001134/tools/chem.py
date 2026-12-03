@@ -1,14 +1,29 @@
 """Source-owned2010 CAP-seq affinity chemistry and bounded predecessor stages."""
-from chemdraw import Construct,Scene,Segment,complement_segments
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 import seqprimers as sp
 TITLE="CAP-seq — native CXXC affinity purification"
 NOTES="01_cap_seq.html"
-SOURCE='<a href="https://doi.org/10.1371/journal.pgen.1001134">Illingworth et al.,PLOS Genetics2010</a>; Methods DNAchromatography and Solexasequencing.'
+SOURCE = (
+    '<a href="https://doi.org/10.1371/journal.pgen.1001134">Illingworth et al. (2010)</a>, '
+    'DNA chromatography and Solexa sequencing Methods. '
+    '<a href="https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf">'
+    'Skene et al. (2010) Supplemental Experimental Procedures</a>, '
+    'Methyl-Specific DNA Chromatography and Library Preparation and Illumina Solexa Sequencing.'
+)
 SUMMARY="Solexa adapters precede CXXC enrichment of native genomic DNA. Salt washes and elution enrich clustered unmethylated CpGs without converting DNA bases."
-CAVEAT="Selected human600mM wash route; mouse560mM is a separate experimental setting. Defining2010Methods delegates input preparation, adapters and final library construction to Skene2010MAP-seq. The directly cited Skene author-manuscript Methods points to SupplementalData, which was not inspected in this capped pass. Native fragment ends, adapter/PCR/loadedprimer identities and cycles remain unassigned; no canonical Solexa shell or postcapture PCR order is supplied."
+CAVEAT = (
+    "Selected human 600 mM wash route. The defining Methods cites Skene 2010 for "
+    "MAP-seq input and Solexa library preparation. The cited supplement supports "
+    "end repair, 3′ dA tailing, paired-end adapter stock, and post-capture PCR and "
+    "gel selection. One dA per 3′ end is a representative ligation-ready geometry. "
+    "CAP-specific fragment lengths and exact adapter and primer strands "
+    "remain unassigned."
+)
 CAP_HUMAN_WASH_MM=600
 CAP_MOUSE_WASH_MM=560
 SEQ_PRIMERS=()
@@ -26,15 +41,34 @@ def dna_state(adapted=False,enriched=False):
  return sc
 
 def protocol_graph():
- source='https://doi.org/10.1371/journal.pgen.1001134; Methods218/226; Skene2010PMC4338610Methods113/121'
+ source = ('https://doi.org/10.1371/journal.pgen.1001134, Methods 218/226; '
+           'Skene 2010 Supplemental Experimental Procedures, lines 149–174')
  g=ProtocolGraph(TITLE,authority=source)
  raw=g.input('genomic_dna','original genomicDNA sample',M.BIOLOGICAL,state=dna_state(),primary=True)
- prep=g.input('map_prep','cited Skene2010MAP inputDNApreparation',M.CONDITION)
- prepared=g.product('prepared','native preparedDNA; fragment ends/geometry unassigned',M.MOLECULAR,state=dna_state())
- g.react('prepare','Native MAP-seq inputDNApreparation boundary',K.MAGIC,((raw,I.TEMPLATE),(prep,I.CONDITION)),(prepared,),reason='DefiningMethods delegates preparation to Skene2010. Inspected predecessor mainMethods refers to SupplementalData; those detailed chemistry sections were not inspected. No fragmenting/repair defaults supplied.')
- adapters=g.input('adapters','native Solexa adapters from citedMAP preparation',M.ADAPTER)
- adapted=g.product('adapted','adapter-ligated genomicDNA before CAP',M.MOLECULAR,state=dna_state(True))
- g.react('ligate','Sourcepositive Solexa adapter ligation beforeCXXCpurification',K.LIGATION,((prepared,I.TEMPLATE),(adapters,I.STRUCTURAL)),(adapted,),geometry=AdapterLigationGeometry.unavailable('PublishedMethods226 gives operation order; specific adapterstrands/endgeometry/ligationreagents delegated to unread predecessorSupplementalData.'))
+ insert = Construct([Segment("Genomic insert", "XXX...XXX", placeholder=True)])
+ sonication = g.input("sonication", "Sonication as in the cited MAP preparation", M.CONDITION)
+ fragments = g.product("fragments", "Sonicated CAP input DNA", M.MOLECULAR, state=dna_state())
+ g.react("fragment", "Sonicate the input genomic DNA", K.FRAGMENTATION,
+         ((raw, I.TEMPLATE), (sonication, I.CONDITION)), (fragments,))
+ repair = g.input("repair", "Cited MAP polynucleotide kinase and end-repair polymerases", M.CATALYST)
+ blunt = g.product("blunt", "Blunt phosphorylated duplex after end repair", M.MOLECULAR,
+                   state=Scene.duplex(list(insert), label="Blunt phosphorylated duplex", mod5="p"))
+ g.react("repair_ends", "Phosphorylate and repair fragment ends", K.END_REPAIR,
+         ((fragments, I.TEMPLATE), (repair, I.CATALYST)), (blunt,))
+ klenow = g.input("klenow", "Klenow fragment (3′–5′ exo−) with dATP", M.CATALYST)
+ duplex = EndPreparedDuplex(insert, overhang_inferred=True)
+ tailed = g.product("tailed", "Duplex with opposed 3′ dA overhangs", M.MOLECULAR,
+                    state=dA_tailed_scene(duplex), chemical_state=duplex)
+ g.react("a_tail", "INFERRED — representative 3′ dA-tailed duplex before ligation", K.TAILING,
+         ((blunt, I.TEMPLATE), (klenow, I.CATALYST)), (tailed,))
+ adapters = g.input("adapters", "Illumina paired-end adapters named in the cited MAP preparation", M.ADAPTER)
+ ligase = g.input("ligase", "T4 DNA ligase named in the cited MAP preparation", M.CATALYST)
+ adapted = g.product("adapted", "Adapter-ligated genomic DNA before CAP", M.MOLECULAR,
+                     state=dna_state(True))
+ g.react("ligate", "Ligate Solexa adapters before CXXC purification", K.LIGATION,
+         ((tailed, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST)), (adapted,),
+         geometry=AdapterLigationGeometry.unavailable(
+             "The cited MAP supplement names the adapter stock. Exact adapter strands and junctions remain open."))
  protein_state=Scene();protein_state.strand('protein',[role('purified recombinantCXXC protein')]);protein_state.strand('bacterialDNA',[role('possible contaminatingbacterialDNA targetedbyDNaseI')])
  protein=g.input('cxxc_protein','CXXC reagentpreparation withpossiblebacterialDNA;100mg source amount',M.MOLECULAR,state=protein_state)
  dnase=g.input('dnase','DNaseI700U;roomtemperature90min; acts on CXXC preparation, not sampleDNA',M.CATALYST)
@@ -56,9 +90,26 @@ def protocol_graph():
  precip=g.input('concentration_precipitation','concentrate andprecipitate as citedMAP; detailedconditionsunassigned',M.SELECTION)
  recovered=g.product('recovered','recovered CAPDNA',M.MOLECULAR,state=eluate.state);sup=g.product('precip_supernatant','physically unretained precipitationfraction',M.WASTE)
  g.react('precipitate','Concentrate andprecipitate pooledeluates',K.CLEANUP,((eluate,I.TEMPLATE),(precip,I.SELECTION)),(recovered,sup));g.discard(sup,'Precipitation supernatant; classspecificpurity/recovery unassigned.')
- native=g.input('native_library_reagents','citedSkeneMAP libraryconstruction; detailedSupplementalDataunread',M.CONDITION)
- lib=g.product('library','native CAP Solexalibrary; exactpostenrichmentoperationsunassigned',M.LIBRARY,state=recovered.state)
- g.react('native_library_boundary','PostCAP nativeSolexalibrary handoff',K.MAGIC,((recovered,I.TEMPLATE),(native,I.CONDITION)),(lib,),reason='DefiningMethods states CAP libraries prepared as previouslydescribed forMAP. Genuine unread predecessorSupplementalData boundary: no PCR/gel/ligationrounds invented aftercapture.')
- g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('genomic_dna','map_prep','prepare','adapters','ligate','cxxc_protein','dnase','clean_cxxc','nickel','immobilize','binding_buffer','bind','wash_buffer','wash','elution','elute','concentration_precipitation','precipitate','native_library_reagents','native_library_boundary','library'),source)
+ primer_a = g.input("primer_a", "Adapter-complementary PCR primer at end A", M.OLIGO)
+ primer_b = g.input("primer_b", "Adapter-complementary PCR primer at end B", M.OLIGO)
+ polymerase = g.input("polymerase", "Phusion PCR premix from the cited Solexa preparation", M.CATALYST)
+ amplified = g.product("amplified", "Amplified CAP library", M.MOLECULAR, state=recovered.state)
+ g.react("library_pcr", "Amplify the recovered adapter-ligated DNA", K.PCR,
+         ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
+          (polymerase, I.CATALYST)), (amplified,),
+         geometry=PCRGeometry.unavailable(recovered.state,
+                                          reason="Exact PCR oligos and their binding sites remain open."))
+ gel = g.input("gel", "Gel extraction in the cited Solexa preparation", M.SELECTION)
+ lib = g.product("library", "Size-selected CAP Solexa library", M.LIBRARY, state=amplified.state)
+ excluded = g.product("gel_excluded", "Library material outside the recovered gel slice", M.WASTE)
+ g.react("gel_select", "Select the amplified library by gel extraction", K.CLEANUP,
+         ((amplified, I.TEMPLATE), (gel, I.SELECTION)), (lib, excluded))
+ g.discard(excluded, "Only the selected gel fraction is carried into sequencing.")
+ g.sequence(lib, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
+ g.declare_reviewed_scope((
+     "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail",
+     "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
+     "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
+     "concentration_precipitation", "precipitate", "primer_a", "primer_b", "polymerase",
+     "library_pcr", "gel", "gel_select", "library"), source)
  return g.require_publishable()

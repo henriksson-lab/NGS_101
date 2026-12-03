@@ -2,7 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,MolecularState,Workflow,workflow_panel,complement_segments
+from chemdraw import Construct, Scene, Segment, bases_pair, feature, MolecularState, Workflow, workflow_panel, complement_segments
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from illumina import NEBNEXT_HAIRPIN_MODEL
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 class B:
@@ -75,8 +77,8 @@ def protocol_graph():
     b.clean('column_wash_elute','Source column purification/water elution after DNase')
     b.aliquot('enriched_qubit','Actual Qubit RNAHS analytical allocation',qc=True)
     b.aliquot('library_rna','Actual enriched RNA allocation for NEBNext UltraII Directional library; amount unassigned')
-    kit=g.input('library_supplies','Aggregate source historical NEBNext UltraII Directional RNA-library supplies; packaging/stock count/internal order unassigned',K.MOLECULAR)
-    ol=g.product('kit_oligos','Actual kit oligo inventory contributing to source barcoded library; whole bodies/index values and functional partition unassembled',K.OLIGO,chemical_state={'sample_index':feature('fastgro.sample','sample_index','unknown',note='Published barcoded library; whole oligo, index width/value/coordinate and layout unassembled')})
+    kit=g.input('library_supplies','NEBNext Ultra II Directional E7760S and separately supplied E7335S/E7500S oligos from the Key Resources Table',K.MOLECULAR)
+    ol=g.product('kit_oligos','E7335S/E7500S family oligos supplying the historical hairpin adapter and PCR index primers; exact member and revision open',K.OLIGO,chemical_state={'sample_index':feature('fastgro.sample','sample_index','unknown',note='Published barcoded library; whole oligo, index width/value/coordinate and layout unassembled')})
     other=g.product('kit_other','Other actual kit molecular supplies; exact source stock identities and internal order unassembled',K.MOLECULAR)
     g.react('library_components','Inventory bookkeeping, not claim of one prepared kit mix or extra fresh stock',S.GENERIC,((kit,R.TEMPLATE),),(ol,other),changes_molecule=False)
     b.op('library_finish','Source NEBNext UltraII Directional barcoded RNA-library preparation; internal molecular recipe unassembled',inputs=((ol,R.STRUCTURAL),(other,R.STRUCTURAL)))
@@ -132,6 +134,29 @@ def declare_page_scope(g):
         'loading','load_library','library',
     ), AUTHORITY)
 
+def nebnext_join_views():
+    """Regional comparison for the oligo kits listed in the paper."""
+    insert = Segment('enriched RNA first/second-strand cDNA interior', 'X' * 24,
+                     placeholder=True)
+    ready = EndPreparedDuplex(Construct([insert]), overhang_inferred=True)
+    substrate = dA_tailed_scene(ready, label='INFERRED end-prepared cDNA')
+    hairpin = NEBNEXT_HAIRPIN_MODEL
+    if not bases_pair(ready.three_prime_overhang, hairpin.overhang_3):
+        raise ValueError('NEBNext hairpin and cDNA termini must pair')
+    # Only the stems and their ligating termini are displayed in this local
+    # product. The adapter loops and the later PCR-borne sample index are distal.
+    regional_product = Construct([
+        Segment('left hairpin stem', hairpin.right_stem, inferred=True),
+        Segment('left adapter ligating dT', hairpin.overhang_3, inferred=True),
+        insert,
+        Segment('right substrate 3′ dA', ready.three_prime_overhang, inferred=True),
+        Segment('right hairpin stem', hairpin.left_stem, inferred=True),
+    ])
+    joined = ligation_product_scene(regional_product, insert.name, 'right substrate 3′ dA',
+                                    label='INFERRED NEBNext junction region; loops omitted')
+    return substrate, joined
+
+
 def molecular_class(kind):
     sc=Scene()
     if kind in {'engaged','runon'}:
@@ -185,8 +210,15 @@ def molecular_walkthrough():
          'Use source 100 mM DTT. Reduction removes the biotin-associated disulfide adduct and releases RNA from the affinity support; it does not cleave a covalent biotin–streptavidin bond or establish conversion to ordinary unmodified uridine. Residual bead material remains a distinct outcome. The cited export’s self-referential second-release instruction is not silently reconstructed.')
     step('8 · Column-bind, digest DNA on column, wash and elute RNA','clean',
          'The standard route uses Zymo RNA Clean and Purification with in-column DNase before final wash/elution. Quantify recovered RNA by Qubit and allocate it to library preparation. This differs from assigning the low-input route’s earlier TURBO DNase step to the standard workflow.')
-    step('9 · Make a barcoded directional cDNA library; sequence on NextSeq500','library',
-         'The paper names NEBNext Ultra II Directional RNA preparation. Its historical whole oligos, internal fragmentation/RT/strand-marking schedule, index width/values, primer landing and run lengths remain unassembled. The diagram marks those ends as inferred roles and does not fill them with a modern kit recipe. Loading and untransferred library stock remain separate physical fates.')
+    prep, joined = nebnext_join_views()
+    w.react('9 · INFERRED — synthesize directional cDNA and prepare its ends', prep.rows(),
+            name='INFERRED — end-prepared cDNA duplex',
+            note='Published Key Resources names E7760S, E7335S and E7500S. The E7760 manual describes directional cDNA synthesis and end preparation before adapter ligation. The representative cDNA has opposed 3′ dA ends. Exact transcript sequence and historical reaction conditions remain open.')
+    w.react('10 · INFERRED — ligate the NEBNext hairpin adapter', joined.rows(),
+            name='INFERRED — regional cDNA–adapter junctions',
+            note='The listed oligo-kit family supplies a dT-ended hairpin. The diagram shows the fixed stem and compatible dA/dT junctions. The distal loops, exact kit revision, and sample index member remain open.')
+    step('11 · Open hairpins, amplify the indexed library and sequence on NextSeq500','library',
+         'The NEB kit documents USER loop opening and indexing PCR after ligation. No exact index value, completed amplicon, run cycles or primer landing is assigned. Loading and untransferred library stock remain separate physical fates.')
     return w
 
 PAGE_FILE = 'fastgro.html'
@@ -222,7 +254,7 @@ def render_page():
             ('Other listed components','10 mM Tris pH8, 5 mM MgCl₂, 300 mM KCl, 1 mM DTT and 1% Sarkosyl.'),
         ))
         +info('These describe the added buffer before equal-volume mixing with nuclei. They are not labelled as final mixed reaction concentrations. '
-              'Whole source-library oligo sequences are unassembled; no canonical Illumina shell is substituted.')
+              'The named oligo-kit family supplies the inferred junction view. Exact historical stock and completed library oligos remain unassigned.')
         +'<h2>Read setup</h2>'
         +table(('Item','Current declaration'),(
             ('Instrument','Published NextSeq500 endpoint.'),('Library','Source barcoded NEBNext Ultra II Directional RNA library.'),

@@ -86,6 +86,17 @@
   "conclusion": "Defining article and author primer supplement independently read; internal-kit chemistry remains blocked by unavailable historical Zymo guide and linked predecessor.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Bounded repair of visible indexing PCR for the published GM12878 GM_3 well.",
+      "locations": "Defining eLife Supplementary file 1 Tables 1–2 and Zymo D5455/D5456 Pico Methyl-Seq manual v1.2.0 sections 2–5 and appendix.",
+      "findings": "Shows the published well-specific primer pair and uses the purified LibraryAmp precursor at indexing PCR. The kit sources support separate PrepAmp and LibraryAmp stages.",
+      "deferred": ["Exact first-cycle primer landing, historical conversion-kit revision, and upstream Kelly and Miranda sources."],
+      "verification": "Both scNOMe-seq and scCOOL-seq built and passed local checks. scNOMe-seq also passed the visible-sequence gate and pairing lint."
+    },
+    {
       "round": "2026-10-16-breadth-first-05",
       "reviewer": "root",
       "date": "2026-10-17",

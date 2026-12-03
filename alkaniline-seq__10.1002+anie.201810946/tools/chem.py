@@ -1,6 +1,7 @@
 """Source-owned AlkAniline cleavage selection; historical kit geometry stays explicit."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, revcomp
+import illumina as il
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -8,15 +9,33 @@ from protocol_model import molecule, role
 
 TITLE = 'AlkAniline-Seq — positive selection of modification-derived RNA cleavage'
 NOTES = '01_alkaniline_seq.html'
-SOURCE = 'Marchand et al., Angewandte Chemie (2018), <a href="https://doi.org/10.1002/anie.201810946">doi:10.1002/anie.201810946</a>, Figure 1 and main-text cleavage/ligation explanation.'
+METHOD_SOURCE = "https://doi.org/10.1016/bs.mie.2021.06.001"
+KIT_SOURCE = "https://s3.amazonaws.com/pr-journal/77pfw26.pdf"
+KIT_AUTHORITY = "Marchand et al. 2021 §5.4; NEB E7300S/L vendor manual v5.0 (May 2018), pp. 18–20"
+SOURCE = (
+    '<a href="https://doi.org/10.1002/anie.201810946">Marchand et al. (2018)</a>, Figure 1. '
+    f'<a href="{METHOD_SOURCE}">Marchand et al. (2021)</a>, §5.4. '
+    f'<a href="{KIT_SOURCE}">NEB E7300 v5.0 (May 2018)</a>, pp. 18–20.'
+)
 SUMMARY = 'Alkaline treatment creates abasic sites at susceptible RNA modifications; background dephosphorylation precedes aniline cleavage, whose new 5′ phosphates select RNA beginning at N+1 for library conversion.'
-CAVEAT = ('The native graph follows the 2018 article and Figure 1. Its detailed Supporting Information and historical kit implementation are not reconstructed here. '
-          'The exact oligos listed below belong to a later NEB manual v9.0 (July2025), shown as comparator inventory only. '
-          'Neither their current formulation nor a current index member is substituted for the 2018 experiment. '
-          'The chemistry also responds to dihydrouridine and other abasic-site-forming lesions; the signal is not unique to one modification.')
-FINAL_LIBRARY = Construct([role('historical Illumina left library end; not reconstructed'),
-                           role('cDNA/read beginning at N+1 after aniline-sensitive position'),
-                           role('historical Illumina right library end; not reconstructed')], name='AlkAniline source-limited library endpoint')
+CAVEAT = (
+    "Figure 1 of the 2018 article establishes selective 5′ attachment at N+1. "
+    "The authors’ detailed 2021 protocol and a 2018 NEB kit manual support the inferred "
+    "3′ adapter and RT-primer body and the order of the library steps. The original "
+    "Supporting Information remains inaccessible. Exact historical catalogue choice, "
+    "5′ adapter and PCR primers remain open. Other abasic-site-forming lesions can also produce signal."
+)
+RNA = role("RNA starting at N+1")
+BACKGROUND = role("RNA without a newly exposed 5′ phosphate")
+ADAPTER_5 = role("Historical 5′ RNA adapter; body open")
+ADAPTER_3 = Segment("NEBNext 3′ SR adapter", il.TRIM_SEEN_IN_READ1[:21], inferred=True)
+RT_PRIMER = Segment("NEBNext SR RT primer", revcomp(ADAPTER_3.top), inferred=True)
+FINAL_LIBRARY = Construct([
+    role("Historical Illumina left library end"),
+    role("cDNA beginning at N+1"),
+    ADAPTER_3,
+    role("Historical index and outer PCR end"),
+], name="AlkAniline source-qualified library endpoint")
 FINAL_CAPTION = 'The informative read 5′ coordinate is one nucleotide downstream of the susceptible position.'
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
@@ -29,26 +48,58 @@ def _rna(label, parts, *, mod5='', mod3=''):
     scene.strand('RNA', list(parts), label=label, mod5=mod5, mod3=mod3)
     return scene
 
-def selective_five_prime_geometry():
-    """Track the selective bond without assigning the historical adapter sequence."""
-    ends = _rna('cleavage product at N+1', [role('RNA starting at originalN+1')],
-                mod5='P', mod3='OH')
-    ends.strand('5′ adapter', [role('historical 5′ adapter')], mod3='OH',
-                label='INFERRED ligating terminus of the historical 5′ adapter')
-    ends.ligation_end('RNA', 'RNA starting at originalN+1', kind='single-strand',
-                      polarity='5-prime', owner='substrate', text='New 5′ phosphate')
-    ends.ligation_end('5′ adapter', 'historical 5′ adapter', kind='single-strand',
-                      polarity='3-prime', text='Inferred adapter 3′ hydroxyl')
+def three_prime_geometry():
+    ends = _rna("Cleavage-product RNA", [RNA], mod3="OH")
+    ends.strand("adapter", [ADAPTER_3], label="Inferred NEBNext 3′ adapter", mod5="rApp", mod3="NH2")
+    ends.ligation_end("RNA", RNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
+    ends.ligation_end("adapter", ADAPTER_3.name, kind="single-strand", polarity="5-prime", owner="adapter")
     return AdapterLigationGeometry.known(
-        'single-strand', ends,
-        statement='Figure 1a identifies selective attachment at the RNA N+1 5′ phosphate. '
-                  'The accepting adapter hydroxyl follows from that bond. '
-                  'The historical adapter bodies, opposite end and ligation order remain open.',
+        "single-strand", ends, statement="The kit adapter 5′ adenylate supports ligation to RNA 3′ hydroxyl. "
+                                        "A new RNA 5′ phosphate is unnecessary at this stage.",
     )
 
 
+def selective_five_prime_geometry():
+    ends = _rna("Cleavage product at N+1 bearing the 3′ adapter", [RNA, ADAPTER_3],
+                mod5="P", mod3="NH2")
+    ends.strand("5′ adapter", [ADAPTER_5], mod3="OH",
+                label="Ligating terminus of the historical 5′ adapter")
+    ends.ligation_end("RNA", RNA.name, kind="single-strand", polarity="5-prime",
+                      owner="substrate", text="New 5′ phosphate")
+    ends.ligation_end("5′ adapter", ADAPTER_5.name, kind="single-strand",
+                      owner="adapter", polarity="3-prime", text="Adapter 3′ hydroxyl")
+    return AdapterLigationGeometry.known(
+        "single-strand", ends,
+        statement="Figure 1a identifies selective attachment at the RNA N+1 5′ phosphate. "
+                  "The accepting adapter hydroxyl follows from that bond.",
+    )
+
+
+def adapter_state(*, primed=False, five_prime=False):
+    parts = [ADAPTER_5, RNA, ADAPTER_3] if five_prime else [RNA, ADAPTER_3]
+    scene = _rna("Cleavage-selected RNA" if five_prime else "Cleavage-product RNA",
+                 parts, mod5="" if five_prime else "P", mod3="NH2")
+    scene.junction("RNA", RNA.name, ADAPTER_3.name, "3′ adapter ligation")
+    if five_prime:
+        scene.junction("RNA", ADAPTER_5.name, RNA.name, "5′ adapter ligation")
+    if primed:
+        scene.anneal("retained primer", [RT_PRIMER], to="RNA",
+                     pair=(RT_PRIMER.name, ADAPTER_3.name))
+    scene.strand("free adapter", [ADAPTER_3], label="Excess 3′ adapter", mod5="rApp", mod3="NH2")
+    if primed:
+        scene.anneal("blocking primer", [RT_PRIMER], to="free adapter",
+                     pair=(RT_PRIMER.name, ADAPTER_3.name))
+    if not five_prime:
+        scene.strand("background", [BACKGROUND, ADAPTER_3],
+                     label="Potential 3′-adapted RNA still lacking 5′ phosphate", mod5="OH", mod3="NH2")
+    return scene
+
+
 def oligos():
-    return ("<b>NEB manual v9.0 (July2025) comparator only; these oligos are not assigned to the 2018 native graph.</b>", 'NEBNext E7300/E7330 3′ SR adapter — 5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′', 'NEBNext E7300/E7330 5′ SR adapter — 5′-rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC-3′', 'NEBNext E7300/E7330 SR RT primer — 5′-AGACGTGTGCTCTTCCGATCT-3′', 'NEBNext E7300/E7330 SR PCR primer — 5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A-3′', "NEBNext E7300/E7330 index 1 PCR primer (kit example; experiment's index choice unstated) — 5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′")
+    return (
+        "Inferred NEBNext 3′ SR adapter — 5′-rApp" + ADAPTER_3.top + "-NH2-3′",
+        "Inferred NEBNext SR RT primer — 5′-" + RT_PRIMER.top + "-3′",
+    )
 
 
 def protocol_graph():
@@ -72,26 +123,43 @@ def protocol_graph():
         state=_rna('other RNA outcomes', [role('upstream or uncleaved RNA; separate molecules')], mod5='OH'))
     g.react('aniline', 'Cleave abasic sites and expose the N+1 fragment 5′ phosphate', StepKind.CHEMICAL_CONVERSION,
         ((reset, InputRole.TEMPLATE), (aniline, InputRole.CONDITION)), (downstream, other))
-    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
-        'Fragments without the new 5′ phosphate do not meet the selective 5′-ligation substrate rule. This does not demonstrate physical discard or resolve their later recovery.'))
-    adapter5 = g.input('adapter5', 'historical 5′ sequencing adapter (ordered identity unassigned)', MaterialKind.ADAPTER)
-    adapter3 = g.input('adapter3', 'historical 3′ sequencing adapter (ordered identity unassigned)', MaterialKind.ADAPTER)
-    ligases = g.input('adapter_ligases', 'historical adapter-ligation enzyme preparation(s); not assigned from the 2025 comparator', MaterialKind.CATALYST)
-    ligated = g.product('selected_rna', 'adapter-ligated RNA beginning at the N+1 cleavage coordinate', MaterialKind.MOLECULAR,
-        state=_rna('selected adapter-bearing RNA', [role('historical 5′ adapter'), role('RNA beginning at N+1'), role('historical 3′ adapter')]))
-    ligated.state.junction('RNA', 'historical 5′ adapter', 'RNA beginning at N+1', '5′ adapter ligation')
-    ligated.state.junction('RNA', 'RNA beginning at N+1', 'historical 3′ adapter', '3′ adapter ligation')
-    g.react('ligate', 'Install sequencing adapters through selective recognition of the new 5′ phosphate', StepKind.LIGATION,
-        ((downstream, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (adapter3, InputRole.STRUCTURAL),
-         (ligases, InputRole.CATALYST)), (ligated,), geometry=selective_five_prime_geometry())
-    rt_primer = g.input('rt_primer', 'historical library RT primer; sequence/chemistry unassigned', MaterialKind.OLIGO)
-    rt = g.input('rt_enzyme', 'historical reverse-transcription preparation; identity unassigned', MaterialKind.CATALYST)
-    cdna = g.product('cdna', 'cleavage-selected first-strand cDNA precursor', MaterialKind.MOLECULAR,
-        state=molecule('cDNA strand entering amplification', (role('historical RT-derived end'),
-            role('cleavage-selected cDNA'), role('opposite adapter-derived cDNA end'))))
-    g.react('rt', 'Convert the selected RNA to a cDNA precursor', StepKind.REVERSE_TRANSCRIPTION,
-        ((ligated, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,),
-        reason='The 2018 main text identifies RNA inputs and dsDNA amplicons; this is the RNA-to-cDNA phase of that conversion. Its reagent identities and finer intermediates are not imported from a later kit.')
+    adapter3 = g.input("adapter3", "Inferred NEBNext 3′ SR adapter, 5′ rApp and 3′ amine",
+                       MaterialKind.ADAPTER, inferred=True, source=KIT_AUTHORITY)
+    ligase3 = g.input("ligase3", "NEBNext 3′ ligation enzyme mix", MaterialKind.CATALYST)
+    ligated3 = g.product("ligated3", "3′-adapted RNA and co-present adapter material",
+                         MaterialKind.MOLECULAR, state=adapter_state())
+    g.react("ligate3", "INFERRED — attach the 3′ adapter before selective 5′ ligation",
+            StepKind.LIGATION, ((downstream, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
+                                (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
+            (ligated3,), geometry=three_prime_geometry(), source=KIT_AUTHORITY)
+    rt_primer = g.input("rt_primer", "Inferred NEBNext SR RT primer", MaterialKind.OLIGO,
+                        state=Construct([RT_PRIMER]), inferred=True, source=KIT_AUTHORITY)
+    primed = g.product("primed", "Primer-bound 3′-adapted RNA and blocked excess adapter",
+                       MaterialKind.MOLECULAR, state=adapter_state(primed=True))
+    g.react("prime", "INFERRED — anneal RT primer and block excess 3′ adapter", StepKind.HYBRIDIZATION,
+            ((ligated3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)), (primed,),
+            source=KIT_AUTHORITY)
+    adapter5 = g.input("adapter5", "Historical 5′ RNA adapter, ordered sequence open", MaterialKind.ADAPTER)
+    ligase5 = g.input("ligase5", "NEBNext 5′ ligation enzyme mix", MaterialKind.CATALYST)
+    ligated = g.product("selected_rna", "Primer-bound RNA carrying both adapters", MaterialKind.MOLECULAR,
+                        state=adapter_state(primed=True, five_prime=True))
+    other_ligation = g.product("other_ligation", "Background RNA without selective 5′ attachment",
+                               MaterialKind.MOLECULAR)
+    g.react("ligate", "Select the N+1 5′ phosphate by ligating the 5′ adapter", StepKind.LIGATION,
+            ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
+            (ligated, other_ligation), geometry=selective_five_prime_geometry())
+    g.mark_terminal(Terminal(other_ligation.id, Disposition.UNRESOLVED,
+                             "Background molecules can remain in the tube. Failure to acquire the 5′ adapter "
+                             "does not establish physical removal."))
+    rt = g.input("rt_enzyme", "NEBNext kit reverse transcriptase, exact 2018 formulation open",
+                 MaterialKind.CATALYST)
+    cdna = g.product("cdna", "Cleavage-selected first-strand cDNA", MaterialKind.MOLECULAR,
+                     state=molecule("cDNA strand entering amplification", (
+                         RT_PRIMER, role("Cleavage-selected cDNA"), role("Copy of 5′ RNA adapter"))))
+    g.react("rt", "INFERRED — extend the retained adapter-bound RT primer",
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((ligated, InputRole.TEMPLATE), (ligated, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)),
+            (cdna,), source=KIT_AUTHORITY)
     forward = g.input('library_forward', 'historical library forward primer; identity unassigned', MaterialKind.OLIGO)
     reverse = g.input('library_reverse', 'historical library opposite-end primer; identity unassigned', MaterialKind.OLIGO)
     pol = g.input('library_polymerase', 'historical library PCR preparation; identity unassigned', MaterialKind.CATALYST)
@@ -99,10 +167,10 @@ def protocol_graph():
     g.react('library_pcr', 'Amplify cleavage-selected cDNA into the source dsDNA library', StepKind.PCR,
         ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
         (library,), geometry=PCRGeometry.unavailable(cdna.state, reason=
-            'The actual precursor is the cDNA strand shown. Historical primer sequences, copied adapter ends and initial complementary-strand formation are not reconstructed; neither a current NEB primer nor the output duplex can supply this missing model state.'))
+            'The shown precursor includes the RT-primer region. Actual 2018 PCR primer sequences and first-copy pairing remain open.'))
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
         limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(('input','alkaline_condition','hydrolyse','phosphatase','dephosphorylate',
-        'aniline_condition','aniline','adapter5','adapter3','adapter_ligases','ligate','rt_primer','rt_enzyme','rt',
+        'aniline_condition','aniline','adapter5','adapter3','ligase3','ligate3','ligated3','rt_primer','prime','primed','ligase5','ligate','rt_enzyme','rt',
         'library_forward','library_reverse','library_polymerase','library_pcr','library'), SOURCE)
     return g.require_publishable()

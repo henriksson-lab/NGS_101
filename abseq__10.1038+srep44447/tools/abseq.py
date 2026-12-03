@@ -65,11 +65,13 @@ def protocol_graph():
         ((stained,R.TEMPLATE),(wash,R.STRUCTURAL)),(washed,unbound))
     g.discard(unbound,'Removed with cell-staining washes')
     pk=g.input('proteinase','Actual proteinase K contribution at 1.5 µg/µl in source lysis stream',K.CATALYST)
-    released=g.product('released','Antibody DNA tags released in single-cell lysate droplets',K.MOLECULAR)
+    released=g.product('released','Antibody DNA tags released in single-cell lysate droplets',
+                       K.MOLECULAR,state=identity_components())
     g.react('proteolyse','Protease lysis/tag release at 55°C for 30 min',S.DEPROTEINIZATION,
         ((washed,R.TEMPLATE),(pk,R.CATALYST),(g.input('lysis_environment','Source 100 mM Tris/2% Tween20; cell stream resuspended in 100 µl FACS buffer with 17% Optiprep; coflow droplet interface unassembled',K.CONDITION),R.CONDITION),(g.input('droplet_oil','Actual HFE7500/PEG-PFPE oil/surfactant contributions for cell droplets; no genome-derived material implied',K.MOLECULAR),R.STRUCTURAL)),(released,))
     heat=g.input('heat','95°C for 15 min',K.CONDITION)
-    inactive=g.product('inactive','Cell-lysate droplets with protease heat-inactivated',K.MOLECULAR)
+    inactive=g.product('inactive','Cell-lysate droplets with protease heat-inactivated',
+                       K.MOLECULAR,state=released.state)
     g.react('heat_inactivate','Inactivate proteinase K before PCR',S.THERMAL_TREATMENT,
         ((released,R.TEMPLATE),(heat,R.CONDITION)),(inactive,))
     randomer=g.input('barcode_template','Actual dilute random cell-barcode templates with flanks; ~1 template per10 droplets, blank/multiple-template classes not quantified here',K.OLIGO,chemical_state={'unpositioned_identifier':feature('abseq.cell','cell_barcode','random',note='Source10mer versus8N notation unresolved; no exact width or full strand assigned')})
@@ -164,7 +166,7 @@ def render_page():
         '<h2>Preparation</h2><ol><li>Block and stain Jurkat/Raji cells with purified antibody–DNA complexes, then wash away unbound material.</li><li>Lyse in proteinase-K droplets, heat-inactivate the protease and separately prepare a dilute clonal-barcode emulsion.</li><li>Merge lysate, barcode and reagent droplets; mix and split each mother droplet into four actual portions before 11 cycles of SOE-PCR.</li><li>Break the emulsion, recover DNA, digest unlinked ssDNA with ExoI and carry out source-positive bulk PCR with its detailed supplies left unassigned.</li><li>Allocate Qubit/Bioanalyzer/qPCR material and sequence a 15 pM library contribution on MiSeq v2: single-read 50 cycles.</li></ol>',
         '<h2>Known components</h2>',panel(identity_components().rows(),caption='Source identity components displayed separately; CD3/CD19 alternatives and random eight-base UMI do not reconstruct full tag order'),panel(primer_scene().rows(),caption='Source-written20-base P5 and P7 primers for SOE analysis; no full library or bulk-PCR primer identity is inferred'),
         '<h2>Read and source limits</h2><p>The single 50-cycle read carries antibody/cell/UMI information, but exact cycle spans and full primer landing remain unresolved. The FAM 3Taq1 probe and bioinformatic filtering motif are different reported sequences; neither is silently used to reconstruct a shared overlap. PCR/NGS barcode clustering is computational filtering, not a physical molecular separation.</p>',
-        AnnotationSlot.BEFORE_WORKFLOW,'<details><summary>Full source workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Source-qualified productive-lineage preparation'),'</details></main>'))
+        AnnotationSlot.BEFORE_WORKFLOW,WorkflowSection('Source-qualified productive-lineage preparation'),'</main>'))
 
 def selftest():
     from checks import Check

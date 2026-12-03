@@ -1,24 +1,54 @@
 """FragSeq owns its three RNA-end branches and historical SOLiD boundary."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
+from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
 from protocol_model import molecule, role
 TITLE='FragSeq — nuclease accessibility profiling of RNA'
 NOTES='01_fragseq.html'
-SOURCE='Underwood et al., Nature Methods (2010), <a href="https://doi.org/10.1038/nmeth.1529">doi:10.1038/nmeth.1529</a>.'
-SUMMARY='Nuclease P1 generates5′monophosphate/3′OH RNA ends; parallel untreated and PNK controls distinguish accessible cuts from endogenous breaks.'
-CAVEAT=('Purified refolded nuclear RNA reports in-vitro nuclease accessibility. Historical SOLiD adapter/RT/PCR species and exact run cycles are not reconstructed. '
-        'The published software filter FASTA contains computational masking patterns, including padded Ns; those entries are not physical ordered adapters.')
-SAMPLE=feature('fragseq_sample_index','sample_index','unknown')
-FINAL_LIBRARY=Construct([role('SOLiD P1-derived library end; physical geometry unassigned'),role('RNA-fragment-derived cDNA'),
-    role('SOLiD P2/PCR barcode-derived end; selected barcode geometry unassigned',molecular_feature=SAMPLE)],name='FragSeq source-limited SOLiD endpoint')
+KIT_MANUAL = "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_054973.pdf"
+SOURCE = (
+    '<a href="https://doi.org/10.1038/nmeth.1529">Underwood et al., Nature Methods (2010)</a>, '
+    'Supplementary Methods and Data File 4. '
+    f'<a href="{KIT_MANUAL}">ABI SOLiD Small RNA Expression Kit 4399434 Rev. C</a>, '
+    'pp. 4–5, 9–12 and Appendix A p. 21.'
+)
+SUMMARY = (
+    "Nuclease P1 generates 5′ monophosphate and 3′ hydroxyl RNA ends. Parallel untreated "
+    "and PNK controls distinguish accessible cuts from endogenous breaks."
+)
+CAVEAT = (
+    "The model uses the cited ABI kit manual for the physical PCR-primer family. "
+    "The study's computational P1 filter differs by one C, and its P2 filter has "
+    "distinct fixed regions and 16 barcode masks. The physical product ends shown "
+    "are inferred from the kit. Sample assignments, complete ligation oligos, "
+    "and SOLiD sequencing cycles remain open."
+)
+SAMPLE = feature("fragseq_sample_index", "sample_index", "unknown")
+P1_KIT = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
+P1_FILTER = "CCACTACGCCTCCGTTTCCTCTCTATGGGCAGTCGGTGAT"
+P2_KIT_OUTER = "CTGCCCCGGGTTCCTCATTCTCT"
+P2_KIT_ANNEAL = "CTGCTGTACGGCCAAGGCG"
+P1_STOCK = Construct([Segment("Kit P1 forward primer", P1_KIT)])
+P2_STOCK = Construct([
+    Segment("Kit P2 outer sequence", P2_KIT_OUTER),
+    Segment("Sample-specific PCR barcode", "XXXXXX", placeholder=True, feature=SAMPLE),
+    Segment("Kit reverse primer annealing region", P2_KIT_ANNEAL),
+])
+FINAL_LIBRARY = Construct([
+    Segment("Kit P1-derived end", P1_KIT, inferred=True),
+    role("RNA-fragment-derived cDNA"),
+    Segment("Kit internal adapter region", revcomp(P2_KIT_ANNEAL), inferred=True),
+    Segment("Sample-specific barcode copy", "XXXXXX", placeholder=True, feature=SAMPLE),
+    Segment("Kit P2-derived end", revcomp(P2_KIT_OUTER), inferred=True),
+], name="FragSeq representative ABI-kit PCR product")
 SEQ_PRIMERS=()
 READ_LENGTHS={'Read 1':50}
 FINAL_CAPTION='Mapped RNA fragment termini define cutting scores; size selection and end-compatible ligation select which termini are represented.'
 SEQUENCING_INTRO='Published study uses ABI SOLiD3 and individually PCR-barcoded libraries.'
 SEQUENCING_ENDING='Only reads reaching the3′adapter establish both fragment ends; other reads establish the sampled5′end.'
-SEQUENCING_UNAVAILABLE='Historical SOLiD sequencing-primer species, color-space ligation-cycle recipe and selected barcodes remain unassigned; the published biological read length is50bp.'
+SEQUENCING_UNAVAILABLE = ('Historical SOLiD sequencing-primer species, color-space ligation-cycle '
+                          'recipe and selected barcodes remain unassigned. The biological read length is 50 bp.')
 def oligos(): return ()
 
 def rna_ends(label, *, ready, selected=True):
@@ -53,21 +83,54 @@ def protocol_graph():
         reviewed.extend((prefix+'_gel',prefix+'_size_select'))
         adapter=g.input(prefix+'_adapters','historical SOLiD small-RNA adapters; physical species unassigned',MaterialKind.ADAPTER)
         ligase=g.input(prefix+'_ligase','small-RNA library ligation reagents; identities unassigned',MaterialKind.CATALYST)
-        ligated=g.product(prefix+'_ligated',label+' adapter-ligated RNA',MaterialKind.MOLECULAR,state=molecule('adapter-ligated RNA',(role('5′RNA adapter; native strand/end unassigned'),role('compatible5′P/3′OH RNA fragment'),role('3′RNA adapter; native strand/end unassigned'))))
-        not_ligated=g.product(prefix+'_unligated',label+' molecules not entering adapter-positive library',MaterialKind.MOLECULAR)
-        g.react(prefix+'_ligate','Ligate adapters to end-compatible '+label+' RNA',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,not_ligated),geometry=AdapterLigationGeometry.unavailable('Article requires5′P and3′OH on RNA. Physical adapter strands/modifications and native ligating geometry remain undeclared; software filter motifs are not ordered reagents.'))
-        g.mark_terminal(Terminal(not_ligated.id,Disposition.UNRESOLVED,'End incompatibility/non-ligation prevents library entry; it does not establish physical removal. Exact molecular recovery is unassigned.'))
-        rtprimer=g.input(prefix+'_rt_primer','SOLiD small-RNA RT primer; physical species unassigned',MaterialKind.OLIGO)
-        rt=g.input(prefix+'_rt_enzyme','source-delegated reverse-transcription reagents',MaterialKind.CATALYST)
-        cdna=g.product(prefix+'_cdna',label+' first-strand cDNA',MaterialKind.MOLECULAR,state=molecule('actual first-strand cDNA',(role('3′RNA-adapter-derived RT-primer end'),role('RNA-fragment cDNA'),role('copied5′RNA-adapter end'))))
-        residual_rna=g.product(prefix+'_rt_template_rna',label+' RNA templates after RT; physical fate unresolved',MaterialKind.MOLECULAR,state=ligated.state)
-        g.react(prefix+'_rt','Reverse-transcribe '+label+' adapter-ligated RNA',StepKind.REVERSE_TRANSCRIPTION,((ligated,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual_rna))
-        g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RT produces cDNA but does not physically remove template RNA. This graph follows the cDNA target; RNA recovery or degradation through later preparation is unassigned.'))
-        f=g.input(prefix+'_forward','SOLiD library forward PCR primer; species unassigned',MaterialKind.OLIGO)
-        r=g.input(prefix+'_reverse','sample-barcoding SOLiD PCR primer; selected member unassigned',MaterialKind.OLIGO)
+        assembly = Scene()
+        rna_parts = (role("ABI 5′ adapter"), role("Compatible 5′P/3′OH RNA fragment"), role("ABI 3′ adapter"))
+        assembly.strand("ligated RNA", rna_parts, label="Adapter-ligated RNA")
+        assembly.strand("retained primer", [role("Adapter-mix priming strand")],
+                        label="Priming component carried from ligation")
+        ligated = g.product(prefix + "_ligated", label + " adapter-ligated RNA assembly",
+                            MaterialKind.MOLECULAR, state=assembly)
+        not_ligated = g.product(prefix + "_unligated", label + " molecules not entering adapter-positive library",
+                                MaterialKind.MOLECULAR)
+        g.react(prefix + "_ligate", "Ligate adapters to end-compatible " + label + " RNA",
+                StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                                    (ligase, InputRole.CATALYST)), (ligated, not_ligated),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The manual specifies hybridizing adapter pairs with degenerate ends "
+                    "for 5′P/3′OH RNA. Individual ligation oligo sequences remain open."))
+        g.mark_terminal(Terminal(not_ligated.id, Disposition.UNRESOLVED,
+                                 "End incompatibility or failed ligation precludes library entry. "
+                                 "Physical recovery is open."))
+        rt = g.input(prefix + "_rt_enzyme", "ABI kit ArrayScript reverse transcriptase", MaterialKind.CATALYST)
+        cdna_parts = (
+            role("Adapter-mix priming strand"), role("RNA-fragment cDNA"), role("Copied distal adapter"),
+        )
+        cdna_state = molecule("First-strand cDNA", cdna_parts)
+        hybrid_state = Scene()
+        hybrid_state.strand("cDNA", cdna_parts, label="First-strand cDNA")
+        hybrid_state.strand("RNA template", rna_parts, label="Adapter-ligated RNA template")
+        hybrid = g.product(prefix + "_rt_product", label + " RNA/cDNA after RT", MaterialKind.MOLECULAR,
+                           state=hybrid_state)
+        g.react(prefix + "_rt", "Reverse-transcribe the adapter-primed " + label + " RNA",
+                StepKind.REVERSE_TRANSCRIPTION, ((ligated, InputRole.TEMPLATE), (ligated, InputRole.SELF_PRIMER),
+                                                (rt, InputRole.CATALYST)), (hybrid,))
+        rnase = g.input(prefix + "_rnase_h", "RNase H from the cited ABI protocol", MaterialKind.CATALYST)
+        cdna = g.product(prefix + "_cdna", label + " cDNA after kit RNase H treatment",
+                         MaterialKind.MOLECULAR, state=cdna_state)
+        residual_rna = g.product(prefix + "_rt_template_rna", label + " RNA and hydrolysis products",
+                                 MaterialKind.MOLECULAR)
+        g.react(prefix + "_digest_rt_rna", "Digest template RNA after reverse transcription", StepKind.DIGESTION,
+                ((hybrid, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (cdna, residual_rna))
+        g.mark_terminal(Terminal(residual_rna.id, Disposition.UNRESOLVED,
+                                 "RNase H digests RNA in the RNA/cDNA hybrid. Recovery of RNA or "
+                                 "hydrolysis products is unassigned."))
+        f = g.input(prefix + "_forward", "Common P1 primer printed in the ABI kit manual",
+                    MaterialKind.OLIGO, state=P1_STOCK, source=KIT_MANUAL)
+        r = g.input(prefix + "_reverse", "Sample-barcoding P2 kit primer, selected member unassigned",
+                    MaterialKind.OLIGO, state=P2_STOCK, source=KIT_MANUAL)
         pol=g.input(prefix+'_polymerase','source-delegated SOLiD PCR reagents',MaterialKind.CATALYST)
         library=g.product(prefix+'_pcr_product',label+' barcoded PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-        g.react(prefix+'_pcr','PCR-barcode '+label+' library',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason='Tracked first-strand cDNA is the PCR target; remaining RNA material is separately unresolved. Historical primers, first-copy geometry and completed SOLiD endpoint remain undeclared.'))
+        g.react(prefix+'_pcr','INFERRED — PCR-barcoded '+label+' product with kit primer ends',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason='Tracked first-strand cDNA is the PCR target; remaining RNA material is separately unresolved. Vendor primer bodies are shown. Sample assignments and first-copy PCR pairing remain open.'))
         gel_after=g.input(prefix+'_pcr_gel','6%nativeTBEgel;25–100nt insert window',MaterialKind.SELECTION)
         gel_library=g.product(prefix+'_library',label+' barcoded gel-selected library',MaterialKind.MOLECULAR,state=library.state)
         gel_waste=g.product(prefix+'_pcr_gel_waste','material outside the excised nativegel window',MaterialKind.WASTE)
@@ -75,11 +138,11 @@ def protocol_graph():
         g.discard(gel_waste,'published SupplementaryMethods selects25–100nt inserts afterPCR; excluded gel material is not sequenced')
         library_species.append((prefix,gel_library))
         reviewed.extend((prefix+'_pcr_gel',prefix+'_pcr_gel_select'))
-        reviewed.extend((prefix+'_adapters',prefix+'_ligase',prefix+'_ligate',prefix+'_rt_primer',prefix+'_rt_enzyme',prefix+'_rt',prefix+'_forward',prefix+'_reverse',prefix+'_polymerase',prefix+'_pcr',prefix+'_library'))
+        reviewed.extend((prefix+'_adapters',prefix+'_ligase',prefix+'_ligate',prefix+'_rt_enzyme',prefix+'_rt',prefix+'_rnase_h',prefix+'_digest_rt_rna',prefix+'_forward',prefix+'_reverse',prefix+'_polymerase',prefix+'_pcr',prefix+'_library'))
     pooling=g.input('equimolar_pooling','equimolar pooling of separately barcoded libraries',MaterialKind.CONDITION)
     pooled_scene=Scene()
     for prefix,library in library_species:
-        pooled_scene.strand(prefix,[role(prefix+' separately barcoded library species; native outer geometry unassigned')],label=prefix+' species in one physical pool')
+        pooled_scene.strand(prefix, list(library.state), label=prefix+' species in one physical pool')
     pool=g.product('pooled_libraries','equimolar pool of independent barcoded libraries',MaterialKind.MOLECULAR,state=pooled_scene)
     g.react('pool_libraries','Pool individually barcoded gel-selected libraries equimolarly',StepKind.POOL,tuple((library,InputRole.TEMPLATE) for _,library in library_species)+((pooling,InputRole.CONDITION),),(pool,),changes_molecule=False)
     emulsion=g.input('solid_emulsion_pcr','source SOLiD emulsionPCR; native bead/primer geometry unassigned',MaterialKind.CONDITION)
@@ -87,5 +150,14 @@ def protocol_graph():
     g.react('solid_emulsion','Prepare the source SOLiD emulsionPCR pool',StepKind.MAGIC,((pool,InputRole.TEMPLATE),(emulsion,InputRole.CONDITION)),(sequenced,),reason='Published SupplementaryMethods names emulsionPCR before SOLiD3 sequencing; native physical bead/primer/product geometry is not reconstructed here.')
     g.sequence(sequenced,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},limitation='Published SupplementaryMethods reports ABI SOLiD3 50bp reads. This states biological read length, not a reconstructed color-space ligation-cycle recipe or index acquisition. '+SEQUENCING_ENDING))
     reviewed.extend(('equimolar_pooling','pool_libraries','solid_emulsion_pcr','solid_emulsion','solid_library'))
+    g.annotate(Highlight(
+        "treated_pcr", "Physical kit primers and study filter discrepancy",
+        f"ABI kit Appendix A p. 21 prints {P1_KIT}. FragSeq Supplementary Data File 4 "
+        f"names {P1_FILTER} as its P1 filter after removing context wildcards. The filter "
+        "omits one C relative to the kit. Its origin in the actual study primer or "
+        "computational mask remains open. The diagram uses the vendor physical primer "
+        "and leaves the six-base sample barcode unassigned. The study also lists "
+        "16 P2 masks with distinct fixed flanks, whereas Rev. C lists ten reverse primers."
+    ))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

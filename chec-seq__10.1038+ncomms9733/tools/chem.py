@@ -1,13 +1,13 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel
+from chemdraw import Construct, Scene, Segment, bases_pair, feature, panel
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import Disposition, Terminal
 
 CHEC_UNIVERSAL_ADAPTER = il.P5[:-4] + il.TRUSEQ_READ1
@@ -104,6 +104,33 @@ def native_library_state(label, *, carrier=False):
     if carrier:sc.strand("rna_residual",[role("possible co-carried RNAhydrolysates; class-specific recovery unassigned")],label="independent RNA-derived residuals")
     return sc
 
+def historical_join():
+    """Regional, inferred join for the directly cited 2013 TruSeq workflow."""
+    insert = Segment("short ChEC DNA interior", "X" * 22, placeholder=True)
+    ready = EndPreparedDuplex(Construct([insert]), overhang_inferred=True)
+    target = dA_tailed_scene(ready, label="INFERRED dA-tailed ChEC substrate")
+    stem = Segment("TruSeq universal stem", il.TRUSEQ_READ1[-13:-1], inferred=True)
+    opposite = Segment("TruSeq indexed stem", il.CANONICAL_ARM_READ2[:12], inferred=True)
+    tail = Segment("adapter 3′ dT", il.TRUSEQ_READ1[-1], inferred=True)
+    if not bases_pair(tail.top, ready.three_prime_overhang):
+        raise ValueError("representative TruSeq adapter and ChEC substrate ends do not pair")
+    adapter = Scene()
+    adapter.strand("universal", [stem, tail], label="INFERRED regional TruSeq universal adapter")
+    adapter.anneal("indexed", [opposite], to="universal", pair=(opposite.name, stem.name),
+                   label="INFERRED regional TruSeq indexed adapter")
+    adapter.overhang("universal", tail.name, polarity="3-prime", owner="adapter", text="3′ dT")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", target, adapter,
+        statement="Regional inference from the cited 2013 TruSeq substitution and Illumina adapter references. Exact historical stock, outer arms and index scheme remain open.")
+    top = [
+        stem, tail, insert, Segment("insert 3′ dA", ready.three_prime_overhang, inferred=True),
+        opposite,
+    ]
+    sealed = ligation_product_scene(Construct(top), insert.name, "insert 3′ dA",
+                                    label="INFERRED local TruSeq joins; outer arms omitted")
+    return target, geometry, sealed
+
+
 def protocol_graph() -> ProtocolGraph:
     final = FINAL_LIBRARY
     primers = SEQ_PRIMERS
@@ -187,10 +214,11 @@ def protocol_graph() -> ProtocolGraph:
                 ((selected, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (recovered, removed))
     graph.discard(removed, "Physical source recovery removes RNase/reagents; complete species-specific depletion is not asserted.")
     predecessor = "ChEC Methods and cited Henikoff 2011 and Zentner 2013 library preparation"
+    ready_state, ligation_geometry, joined_state = historical_join()
     preparation = graph.input("native_end_reagents", "Historical Illumina end-preparation enzymes",
                               MaterialKind.CATALYST, inferred=True, source=predecessor)
     ready = graph.product("native_ready", "Representative ligation-ready ChEC fragments",
-                          MaterialKind.MOLECULAR, inferred=True, source=predecessor)
+                          MaterialKind.MOLECULAR, state=ready_state, inferred=True, source=predecessor)
     graph.react("native_end_prepare", "INFERRED — prepare fragment ends for adapter ligation",
                 StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (preparation, InputRole.CATALYST)), (ready,))
@@ -198,17 +226,19 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.ADAPTER, inferred=True, source=predecessor)
     ligase = graph.input("native_ligase", "Historical adapter ligation enzyme",
                          MaterialKind.CATALYST, inferred=True, source=predecessor)
+    joined_state.strand("carrier", [role("possible co-carried GlycoBlue; recovery unassigned")],
+                        label="independent carrier")
+    joined_state.strand("rna_residual", [role("possible co-carried RNA hydrolysates; recovery unassigned")],
+                        label="independent RNA-derived residuals")
     adapted = graph.product("native_ligated", "Representative native adapter-ligated DNA",
                             MaterialKind.MOLECULAR,
-                            state=native_library_state("adapter-ligated native molecules", carrier=True),
+                            state=joined_state,
                             inferred=True, source=predecessor)
     graph.react("native_ligate", "INFERRED — ligate library adapters",
                 StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The cited methods support adapter ligation. Study-specific adapter "
-                    "revision, termini and occupied junctions remain open."))
+                geometry=ligation_geometry)
     cleanup = graph.input("native_ligation_beads", "Post-ligation AMPure cleanup",
                           MaterialKind.SELECTION, inferred=True, source=predecessor)
     prepared = graph.product("native_prepared", "Recovered adapter-ligated library-PCR precursor",
@@ -226,10 +256,10 @@ def protocol_graph() -> ProtocolGraph:
     library=graph.product("native_library", "INFERRED — native ChEC amplified library", MaterialKind.LIBRARY,
                           state=native_library_state("native amplified DNA; end/index scheme unassigned", carrier=True), inferred=True)
     residual=graph.product("native_residual", "original pre-PCR molecules/carrier after copying", MaterialKind.MOLECULAR, state=prepared.state)
-    graph.react("native_pcr", "INFERRED boundaries — KAPA library amplification", StepKind.PCR,
+    graph.react("native_pcr", "Reported KAPA library PCR — primer sites unresolved", StepKind.PCR,
                 ((prepared,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,residual), geometry=PCRGeometry.unavailable(prepared.state,
-                    reason="Actual native prepared molecules are the input. Opposing primer roles are unassigned, not two verified source oligos; first-cycle chemistry and ends remain unresolved."))
+                    reason="The defining Methods report KAPA amplification of the adapter-prepared DNA. Study-specific primer sequences, binding sites and first-copy strand geometry remain unresolved."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Copying does not erase original templates or carrier; source-specific final recovery is unassigned."))
     graph.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
     reviewed.extend(("postselect_recovery","recover_selected","native_end_reagents","native_end_prepare",
@@ -264,4 +294,4 @@ READ_SPECS=(sp.read_spec("Read 1",25,"Defining source paired-end genomic boundar
             sp.read_spec("Index 2 (i5)",None,"Native historical index scheme/acquisition unassigned","undetermined"))
 SEQUENCING_ENDING="Defining source25-cycle paired-end sequencing. Native adapter/index identity, acquired index cycles and run-primer landing remain unassigned in this capped pass."
 SEQUENCING_INTRO=""
-CAVEAT += " INFERRED — native library ends and opposing primer roles are unassigned. The exact Orsi oligos are a separate2015 reference and do not assign historical native index geometry or sequencing cycles."
+CAVEAT += " INFERRED — the cited 2013 TruSeq workflow supports the regional adapter stem and dA/dT join. Exact historical adapter stocks, outer arms, primer identities, and index sequencing cycles remain open."

@@ -95,7 +95,7 @@ FACETS = OrderedDict([
 
 # Notes can precede the source reading needed to assign every molecular facet.
 # This value records curation state, never that a publication omitted a detail.
-# It is rejected for every status other than notes when loading the table.
+# It is rejected for every status other than notes and disabled when loading the table.
 UNASSIGNED = "not yet curated"
 MODEL_UNASSIGNED = "unassigned in model"
 # Reviewed protocol scope may retain explicit molecular/metadata limits.
@@ -320,8 +320,8 @@ def load(expected_dirs: set[str] | None = None, path: Path = TSV) -> dict[str, d
         if any(UNASSIGNED in values for values in rec.values()):
             from catalogue import ours
             status = next((item["status"] for item in ours() if item["dir"] == d), None)
-            if status != "notes":
-                raise ValueError(f"{path}:{line}: {d}: unassigned facets require notes status")
+            if status not in {"notes", "disabled"}:
+                raise ValueError(f"{path}:{line}: {d}: unassigned facets require notes or disabled status")
         partitioning = set(rec["partitioning"])
         scales = []
         if "bulk" in partitioning:

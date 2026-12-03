@@ -41,6 +41,20 @@
       }
     },
     {
+      "id": "rnapolii_chia_pet_ref26",
+      "role": "linked_material",
+      "locator": "Li et al. 2017, DOI 10.1038/nprot.2017.012, PMC5537732",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "methods_supp",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-03",
+        "locations": "ChIA-Drop Supplementary Methods p. 6, RNAPII ChIA-PET methods; Li Reagents and Procedure, proximity ligation through indexed PCR",
+        "finding": "Reference 26 supplies the RNAPII ChIA-PET comparator workflow. The HindIII ChIA-Drop GEM workflow has separate Chromium kit dependencies."
+      }
+    },
+    {
       "id": "10x_genome_v2_guide",
       "role": "linked_material",
       "locator": "10x Chromium Genome v2 Library & Gel Bead Kit PN-120258 original guide",

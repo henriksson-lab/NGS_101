@@ -328,6 +328,19 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of the visible adapter-ligation reaction.",
+      "locations": "Defining Methods line 135, cited Zentner and Henikoff 2013 Deep Sequencing, and Illumina 2013 TruSeq training p. 9.",
+      "findings": "The cited multiplex workflow and vendor stem diagram support an inferred local paired stem and A:T junction.",
+      "deferred": [
+        "Henikoff 2011 original supporting information; exact study stock, index scheme, and primer sites."
+      ],
+      "verification": "Page build, both local self-checks, visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

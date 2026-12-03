@@ -4,7 +4,7 @@
 Nothing about an individual protocol is typed here. The list comes from
 `catalogue/ours.tsv` (one row per directory; its `section` column says whether it is a
 published protocol or our own work in progress), joined to the scraped catalogue for
-category, family members, papers and year. Every published protocol is listed by name; its
+category, family members, papers and year. Eligible published schematics are listed by name; each
 name becomes a link only with a finished catalogue status and a generated diagram. Notes and work in progress
 stay out of the public index.
 
@@ -47,6 +47,7 @@ from mdfacts import expand  # noqa: E402
 from mdrender import render  # noqa: E402
 from page import head, info, site_header  # noqa: E402
 from protocol_pages import page_module  # noqa: E402
+from presentation_audit import has_sequence_step
 from model_completeness import LEVELS as MODEL_LEVELS, page_level  # noqa: E402
 
 OUT = ROOT / "index.html"
@@ -254,11 +255,13 @@ def entry(r: dict, properties: dict, citation: cites.Citation | None,
         has_page = 'data-protocol-complete="true"' in page_html
         if has_page and r["status"] == "construct":
             has_page = 'data-protocol-output="constructed DNA"' in page_html
+    if has_page and r["section"] == "published":
+        has_page = has_sequence_step(page_html)
     if has_page and r.get("representation") == "illustrative_example":
         if 'data-protocol-representation="illustrative_example"' not in page_html:
             raise ValueError(f"{d}: illustrative example page omits its representation label")
     model_level = page_level(page_html) if has_page else "none"
-    n, ok = checks(d) if run_checks else (0, False)
+    n, ok = checks(d) if run_checks and r["status"] != "disabled" else (0, False)
     category = crows[0]["category"] if crows else ""
     commercial = "commercial kit" in properties["availability"]
     if r["doi"]:
@@ -790,12 +793,8 @@ data-sort="platform">Target sequencer</button></th></tr></thead>
 
 def build(omit: set[str] = frozenset(), run_checks: bool = True) -> tuple[str, int]:
     every = collect(omit, run_checks)
-    # Keep the complete published catalogue visible. Reference notes and work in progress
-    # remain out of the reader-facing index; entries without a finished schematic are
-    # listed by name but do not send readers into the notes.
-    # Keep the non-JavaScript table in the same explicit A-Z order as the interactive
-    # default. JavaScript may subsequently apply a sort encoded in the URL.
-    pub = sorted((p for p in every if p["section"] == "published"),
+    # Only eligible schematics appear in public navigation and search.
+    pub = sorted((p for p in every if p["section"] == "published" and p["page"]),
                  key=lambda p: p["name"].casefold())
     total = (sum(p["checks"] for p in every)
              + (sum(checks(d)[0] for d in EXTRA_SUITES) if run_checks else 0))

@@ -1,7 +1,7 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Workflow, feature
-from endprep import ligation_product_scene
+from chemdraw import Construct, Scene, Segment, Workflow, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -27,8 +27,8 @@ def workflow() -> Workflow:
     damaged = molecule("damaged or nicked DNA duplex", (role("damaged duplex with ragged ends"),))
     excised = molecule("lesion-excised duplex", (role("short gaps"), role("trimmed overhangs")))
     blunt = molecule("blunt repaired duplex", (role("restricted fill-in"), role("remaining nicks")))
-    sealed = molecule("nick-sealed duplex", (role("original duplex interior"),))
-    ata = molecule("dA-tailed duplex", (role("original duplex interior"), role("3′ dA", length_bp=1)))
+    sealed = Scene.duplex(list(REPAIRED_INSERT), label="nick-sealed duplex")
+    ata = dA_tailed_scene(EndPreparedDuplex(REPAIRED_INSERT), label="dA-tailed duplex")
     adapted_construct = Construct((
         role("custom duplex UMI adapter A", tag="umi",
              molecular_feature=_umi("a")),
@@ -63,14 +63,18 @@ TITLE = 'Duplex-Repair — damage-aware end repair for duplex sequencing'
 NOTES = '01_duplex_repair.html'
 SOURCE = '<a href="https://doi.org/10.1093/nar/gkab855">Xiong et al., <i>Nucleic Acids Research</i> (2022)</a>.'
 SUMMARY = 'Lesion excision, controlled blunting, nick sealing and dATP-only tailing are separated to minimize copying of one-strand damage into an apparent duplex mutation.'
-CAVEAT = 'The paper identifies custom dual-index duplex-UMI adapters but does not publish their sequences; adapter geometry and primer landing positions therefore remain unspecified.'
+CAVEAT = 'The repaired duplex has paired unknown insert bases and one 3′ dA tail at each end. The clinical adapter orders, UMI positions and library-PCR binding sites remain open.'
 FINAL_CAPTION = 'Published roles of the custom duplex-UMI library; exact adapter bases are unavailable.'
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
 SEQUENCING_ENDING = 'After two rounds of hybrid selection and amplification, the authors sequenced custom duplex-UMI libraries on a HiSeq 2500 rapid run (100 bp paired-end) or HiSeq X (151 bp paired-end).'
-SEQUENCING_UNAVAILABLE = 'The custom dual-index duplex-UMI adapter and primer oligos are not given in the accessible paper or supplement.'
+SEQUENCING_UNAVAILABLE = 'The custom dual-index duplex-UMI adapter and clinical-library primer orders remain unresolved.'
 def oligos():
     return ()
+
+REPAIRED_INSERT = Construct([Segment("unassigned repaired duplex interior", "X" * 24,
+                                     placeholder=True)])
+
 
 def _cleanup(graph, ident, label, material, kept_label, reviewed, *, state=None):
     """A source-named AMPure cleanup; the article does not itemize removed species."""
@@ -125,7 +129,7 @@ def protocol_graph():
                               MaterialKind.CATALYST)
     sealed = graph.product(
         "sealed_dna", "nick-sealed repaired duplex", MaterialKind.MOLECULAR,
-        state=molecule("nick-sealed duplex", (role("original duplex interior"),)))
+        state=Scene.duplex(list(REPAIRED_INSERT), label="nick-sealed repaired duplex"))
     graph.react("seal_nicks", "Step 3: seal nicks before tailing", StepKind.NICK_SEALING,
                 ((blunt, InputRole.TEMPLATE), (nick_ligase, InputRole.CATALYST)),
                 (sealed,))
@@ -135,15 +139,15 @@ def protocol_graph():
         "restricted_tailing_enzyme", "Klenow fragment exo-minus and Taq polymerase in NEBuffer 2",
         MaterialKind.CATALYST)
     datp = graph.input("datp_only", "0.2 mM dATP as the only nucleotide; RT 30 min then 65°C 30 min",
-                       MaterialKind.CONDITION)
+                       MaterialKind.MOLECULAR)
     tailed = graph.product(
         "tailed_dna", "restricted dA-tailed repaired duplex",
         MaterialKind.MOLECULAR,
-        state=molecule("dA-tailed duplex", (
-            role("original duplex interior"), role("3-prime dA", length_bp=1))))
+        state=dA_tailed_scene(EndPreparedDuplex(REPAIRED_INSERT),
+                              label="repaired DNA with opposed 3′ dA tails"))
     graph.react("restricted_a_tail", "Step 4: restricted dA-tail with dATP only",
                 StepKind.TAILING,
-                ((sealed_clean, InputRole.TEMPLATE), (datp, InputRole.CONDITION),
+                ((sealed_clean, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tailing, InputRole.CATALYST)), (tailed,))
     adapters = graph.input("duplex_umi_adapters", "custom dual-index duplex-UMI adapters (IDT)",
                            MaterialKind.ADAPTER)
@@ -158,12 +162,12 @@ def protocol_graph():
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST), (peg, InputRole.CONDITION)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The paper identifies custom duplex-UMI adapters but does not publish their ligating-end sequences."))
+                    "The ligating ends of the reported custom duplex-UMI adapters remain unassigned."))
     adapted_clean = _cleanup(graph, "ligation_cleanup", "1.2X Ampure cleanup after ligation",
                              adapted, "purified adapter-ligated DNA", reviewed)
-    forward = graph.input("pcr_forward", "custom duplex-library PCR forward primer (sequence not published)",
+    forward = graph.input("pcr_forward", "custom duplex-library PCR forward primer (sequence unassigned)",
                           MaterialKind.OLIGO)
-    reverse = graph.input("pcr_reverse", "custom duplex-library PCR reverse primer (sequence not published)",
+    reverse = graph.input("pcr_reverse", "custom duplex-library PCR reverse primer (sequence unassigned)",
                           MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase (not specified in this article)",
                              MaterialKind.CATALYST)
@@ -174,7 +178,7 @@ def protocol_graph():
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     final,
-                    reason="The accessible source does not disclose the custom duplex-library primer sequences."))
+                    reason="The custom duplex-library primer sequences remain unassigned."))
     panel = graph.input("capture_panel", "IDT pan-cancer hybrid-selection panel; xGen hybridization and wash kit with xGen Universal blockers",
                         MaterialKind.SELECTION)
     captured = graph.product("captured_library", "library after two rounds of hybrid selection",

@@ -1,4 +1,4 @@
-"""Source transcription of WGA end lengths and selected NP index widths."""
+"""Source transcription of WGA end lengths and selected NP indexes."""
 from pathlib import Path
 import csv,re,sys
 H=Path(__file__).resolve().parent
@@ -18,4 +18,7 @@ if have(c,table,label="source selected HT NP index widths"):
  selected=[r for r in rows if r.get('Type')=='1NP' and r.get('Library prep kit')=='TruSeq HT']
  widths={len(r['Index 1 sequence']) for r in selected}|{len(r['Index 2 sequence']) for r in selected}
  c("selected HT NP index widths",widths,{8})
+ pair=next(r for r in selected if r['Sample ID']=='F5C2')
+ c("displayed F5C2 index pair",(chem.I7.top,chem.I5.top),
+   (pair['Index 1 sequence'],pair['Index 2 sequence']))
 c.report()

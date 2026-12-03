@@ -6,12 +6,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            StepKind, Terminal)
+from protocol_model import molecule, role
 
 SCNOME = "scNOMe-seq"
 SCCOOL = "scCOOL-seq"
@@ -25,6 +26,10 @@ INDEX_NT_COOL = 8       # standard indexed-primer-shaped model; exact NEB set no
 
 SOURCE_FORWARD_P5 = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 SOURCE_COOL_P1 = "CTACACGACGCTCTTCCGATCTNNNNNNNNN"
+NOME_GM3_INDEX16 = "GGACGG"  # Supplementary file 1, Tables 1 and 2, library GM_3.
+PICO_MANUAL = "https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf"
+PICO_AUTHORITY = f"Zymo Pico Methyl-Seq D5455/D5456 v1.2.0, pp. 4–8, {PICO_MANUAL}"
+
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -53,18 +58,19 @@ SCNOME_READ_LENGTHS = {"Read 1": 100, "Index 1 (i7)": 6, "Read 2": 100}
 SCNOME_READ_USES = {"Read 1": "include", "Read 2": "include"}
 
 
-def nome_library() -> Construct:
+def nome_library(*, index_in_primer: str | None = None, junction: str = "?") -> Construct:
     """Outer published primer arms with one explicit unknown kit-derived junction each."""
     con = Construct([
         seg("P5", il.P5, "p5"), seg("Read 1 remainder", il.TRUSEQ_READ1[4:], "r1"),
-        seg("kit remnant", "?", inferred=True, placeholder=True,
+        seg("kit remnant", junction, inferred=True, placeholder=True,
             note="Pico Methyl-Seq internal primer sequence and length unresolved in this source pass"),
         seg("bisulfite insert", "XXXXXXXX...XXXXXXXX", placeholder=True),
-        seg("kit remnant'", "?", inferred=True, placeholder=True,
+        seg("kit remnant'", junction, inferred=True, placeholder=True,
             note="Pico Methyl-Seq internal primer sequence and length unresolved in this source pass"),
         seg("Read 2 arm'", revcomp(il.TRUSEQ_READ2), "r2"),
-        seg("i7'", "I" * INDEX_NT_NOME, "cbc", placeholder=True,
-            feature=feature("sample_i7", "sample_index", "unknown")),
+        seg("i7'", revcomp(index_in_primer) if index_in_primer else "I" * INDEX_NT_NOME,
+            "cbc", placeholder=index_in_primer is None,
+            feature=feature("sample_i7", "sample_index", "fixed" if index_in_primer else "unknown")),
         seg("P7'", il.P7_RC, "p7"),
     ], name="scNOMe-seq library")
     _validate(con)
@@ -109,15 +115,40 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     doi = "10.7554/eLife.23203" if protocol == SCNOME else "10.1038/cr.2017.82"
     source = f"Defining source: https://doi.org/{doi}"
     graph = ProtocolGraph(protocol, authority=source)
-    genome = graph.input("genome", "single-cell genomic DNA",
-                         MaterialKind.BIOLOGICAL, primary=True)
-    mcvi = graph.input("mcvi", "M.CviPI GpC methyltransferase",
-                       MaterialKind.CATALYST)
-    marked = graph.product("gpc_marked_dna", "accessibility-marked genomic DNA",
-                           MaterialKind.MOLECULAR)
+    if protocol == SCNOME:
+        cells = graph.input("cells", "GM12878 cells; selected library GM_3", MaterialKind.BIOLOGICAL, primary=True)
+        lysis = graph.input("bulk_lysis", "Cold lysis and Dounce homogenization", MaterialKind.CONDITION)
+        genome = graph.product("genome", "Recovered population of intact nuclei", MaterialKind.MOLECULAR)
+        debris = graph.product("cell_lysis_removed", "Removed cell debris and supernatant", MaterialKind.WASTE)
+        graph.react("isolate_nuclei", "Release and wash nuclei", StepKind.EXTRACTION,
+                    ((cells, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)), (genome, debris))
+        graph.discard(debris, "Nuclei are collected for GpC marking.")
+    else:
+        genome = graph.input("genome", "single-cell genomic DNA",
+                             MaterialKind.BIOLOGICAL, primary=True)
+    mcvi = graph.input("mcvi", "M.CviPI GpC methyltransferase", MaterialKind.CATALYST)
+    marked = graph.product("gpc_marked_dna", "accessibility-marked genomic DNA", MaterialKind.MOLECULAR)
     graph.react("gpc_marking", "Methylate accessible GpC sites",
                 StepKind.CHEMICAL_CONVERSION,
                 ((genome, InputRole.TEMPLATE), (mcvi, InputRole.CATALYST)), (marked,))
+    prefix_reviewed = ()
+    if protocol == SCNOME:
+        sorting_rule = graph.input("g1_gate", "Intact single-nucleus and G1 FACS gates", MaterialKind.SELECTION)
+        selected = graph.product("sorted_nucleus", "One marked G1 nucleus in the selected well",
+                                 MaterialKind.MOLECULAR)
+        outside = graph.product("unsorted_nuclei", "Nuclei outside the selected well", MaterialKind.MOLECULAR)
+        graph.react("sort", "Dilute to stop marking, collect nuclei and sort single G1 nuclei",
+                    StepKind.SELECTION, ((marked, InputRole.TEMPLATE), (sorting_rule, InputRole.SELECTION)),
+                    (selected, outside))
+        graph.mark_terminal(Terminal(outside.id, Disposition.UNRESOLVED,
+                                     "Material outside the illustrated well has an independent fate."))
+        proteinase = graph.input("proteinase", "Proteinase K in EZ DNA Methylation Direct digestion buffer",
+                                 MaterialKind.CONDITION)
+        marked = graph.product("lysed_nucleus", "Marked DNA released from the selected nucleus",
+                               MaterialKind.MOLECULAR)
+        graph.react("lyse", "Lyse the single nucleus in its well", StepKind.EXTRACTION,
+                    ((selected, InputRole.TEMPLATE), (proteinase, InputRole.CONDITION)), (marked,))
+        prefix_reviewed = ("cells", "bulk_lysis", "isolate_nuclei", "g1_gate", "sort", "proteinase", "lyse")
     bisulfite = graph.input("bisulfite", "bisulfite-conversion conditions",
                             MaterialKind.CONDITION)
     converted = graph.product("converted_dna", "bisulfite-converted marked DNA",
@@ -128,29 +159,83 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 (converted,))
 
     if protocol == SCNOME:
-        kit = graph.input("pico_kit_primers", "Pico Methyl-Seq internal primers",
-                          MaterialKind.OLIGO, inferred=True,
-                          source=source + " (proprietary internal oligos unavailable)")
-        polymerase = graph.input("kit_polymerase", "Pico Methyl-Seq polymerase",
+        column = graph.input("conversion_column", "EZ DNA Methylation Direct isolation column",
+                             MaterialKind.SELECTION)
+        converted_clean = graph.product("converted_recovered", "Recovered converted DNA, 8 µL elution",
+                                        MaterialKind.MOLECULAR)
+        discarded = graph.product("conversion_flowthrough", "Removed conversion-column flowthrough",
+                                  MaterialKind.WASTE)
+        graph.react("recover_converted", "Isolate the bisulfite-converted DNA", StepKind.CLEANUP,
+                    ((converted, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                    (converted_clean, discarded))
+        graph.discard(discarded, "Column flowthrough remains outside the recovered DNA.")
+        kit = graph.input("pico_kit_primers", "Pico Methyl-Seq PrepAmp random primer, diluted 1:2",
+                          MaterialKind.OLIGO, source=PICO_AUTHORITY)
+        polymerase = graph.input("kit_polymerase", "Pico Methyl-Seq PrepAmp polymerase",
                                  MaterialKind.CATALYST)
-        preamp = graph.product("pico_products", "Pico Methyl-Seq preamplified products",
-                               MaterialKind.MOLECULAR, inferred=True,
-                               source=source + " (internal junction bases unavailable)")
-        graph.react("pico_library_generation", "Pico Methyl-Seq low-input preparation: 1:2 random-primer dilution, 10 first-amplification cycles",
+        primed = graph.product("prepamp_products", "Random-primed copies of converted DNA",
+                               MaterialKind.MOLECULAR, state=molecule("PrepAmp products", (
+                                   role("PrepAmp-derived region with unassigned sequence"),
+                                   role("Copy of converted DNA"))))
+        graph.react("pico_library_generation", "Random-prime the converted DNA with the diluted PrepAmp stock",
                     StepKind.EXTENSION,
-                    ((converted, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL),
-                     (polymerase, InputRole.CATALYST)), (preamp,))
-        forward = graph.input("forward_p5", "published P5 forward primer",
-                              MaterialKind.OLIGO,
+                    ((converted_clean, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL),
+                     (polymerase, InputRole.CATALYST)), (primed,), source=PICO_AUTHORITY)
+        prep_column = graph.input("prepamp_column", "Pico DNA Clean & Concentrator column",
+                                  MaterialKind.SELECTION)
+        prepared = graph.product("prepamp_clean", "Purified PrepAmp products",
+                                 MaterialKind.MOLECULAR, state=primed.state)
+        prep_waste = graph.product("prepamp_waste", "Removed PrepAmp cleanup fractions", MaterialKind.WASTE)
+        graph.react("prepamp_cleanup", "Purify the random-primed products", StepKind.CLEANUP,
+                    ((primed, InputRole.TEMPLATE), (prep_column, InputRole.SELECTION)),
+                    (prepared, prep_waste), source=PICO_AUTHORITY)
+        graph.discard(prep_waste, "Column flowthrough stays outside recovered PrepAmp products.")
+        libraryamp_forward = graph.input(
+            "libraryamp_forward", "Left-end priming component of the supplied LibraryAmp mix",
+            MaterialKind.OLIGO, source=PICO_AUTHORITY)
+        libraryamp_reverse = graph.input(
+            "libraryamp_reverse", "Right-end priming component of the same LibraryAmp mix",
+            MaterialKind.OLIGO, source=PICO_AUTHORITY)
+        libraryamp_pol = graph.input("libraryamp_polymerase", "Pico LibraryAmp Master Mix",
+                                     MaterialKind.CATALYST, source=PICO_AUTHORITY)
+        libraryamp_state = Scene.duplex([
+            seg("LibraryAmp left end", "XXX...XXX", placeholder=True),
+            seg("Converted DNA copy", "XXX...XXX", placeholder=True),
+            seg("LibraryAmp right end", "XXX...XXX", placeholder=True),
+        ], label="LibraryAmp precursor before sample indexing")
+        preamp = graph.product("pico_products", "Pico Methyl-Seq LibraryAmp products",
+                               MaterialKind.MOLECULAR, state=libraryamp_state)
+        graph.react("libraryamp", "First amplification with the LibraryAmp primer mix (10 cycles)",
+                    StepKind.PCR, ((prepared, InputRole.TEMPLATE), (libraryamp_forward, InputRole.STRUCTURAL),
+                                  (libraryamp_reverse, InputRole.STRUCTURAL),
+                                  (libraryamp_pol, InputRole.CATALYST)), (preamp,),
+                    geometry=PCRGeometry.unavailable(prepared.state,
+                        reason="The guide places priming regions at both ends of this product. "
+                               "Their ordered bodies and binding sites remain open."),
+                    source=source + "; " + PICO_AUTHORITY + " (low-input Appendix and section 4)")
+        inner_clean = graph.product("libraryamp_clean", "Purified LibraryAmp DNA products",
+                                    MaterialKind.MOLECULAR, state=libraryamp_state)
+        inner_waste = graph.product("libraryamp_waste", "Removed LibraryAmp cleanup fractions",
+                                    MaterialKind.WASTE)
+        graph.react("libraryamp_cleanup", "Purify LibraryAmp products before indexing", StepKind.CLEANUP,
+                    ((preamp, InputRole.TEMPLATE), (prep_column, InputRole.SELECTION)),
+                    (inner_clean, inner_waste), source=PICO_AUTHORITY)
+        graph.discard(inner_waste, "The recovered LibraryAmp products carry forward.")
+        forward = graph.input("forward_p5", "Published forward_p5 primer", MaterialKind.OLIGO,
                               state=Construct([seg("forward_p5", FORWARD_P5)]))
-        reverse = graph.input("indexed_p7", "published indexed P7 primer",
-                              MaterialKind.OLIGO)
-        pcr_template = preamp
+        reverse = graph.input("indexed_p7", "Published INDEX16 reverse primer for GM_3", MaterialKind.OLIGO,
+                              state=Construct([
+                                  seg("P7", il.P7), seg("INDEX16", NOME_GM3_INDEX16),
+                                  seg("Read 2 arm", il.TRUSEQ_READ2),
+                              ]))
+        pcr_template = inner_clean
         pcr_id = "indexed_pcr"
-        pcr_label = "Add published P5 and indexed P7 arms by PCR"
-        reviewed = ("genome", "mcvi", "gpc_marking", "bisulfite",
-                    "bisulfite_conversion", "pico_kit_primers", "kit_polymerase",
-                    "pico_library_generation", "forward_p5", "indexed_p7")
+        pcr_label = "Amplify with published forward_p5 and GM_3 INDEX16 primers"
+        reviewed = (*prefix_reviewed, "genome", "mcvi", "gpc_marking", "bisulfite",
+                    "bisulfite_conversion", "conversion_column", "recover_converted", "pico_kit_primers",
+                    "kit_polymerase", "pico_library_generation", "prepamp_column", "prepamp_cleanup",
+                    "libraryamp_forward", "libraryamp_reverse", "libraryamp_polymerase", "libraryamp", "libraryamp_cleanup",
+                    "forward_p5", "indexed_p7")
     else:
         p1 = graph.input("random_primer1", "biotinylated random primer 1",
                          MaterialKind.OLIGO, state=tuple(primer1_segments()))
@@ -196,11 +281,12 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     "second_priming", "forward_pe1", "indexed_reverse")
     pcr_pol = graph.input("pcr_polymerase", "library PCR polymerase",
                           MaterialKind.CATALYST)
-    final = library(protocol)
-    # The scNOMe construct deliberately contains literal question-mark junctions; keep
-    # those in the dedicated final panel rather than asking the graph renderer to invent
-    # a complementary base for them.
-    graph_state = None if protocol == SCNOME else final
+    if protocol == SCNOME:
+        final = nome_library(index_in_primer=NOME_GM3_INDEX16, junction="XXX...XXX")
+        graph_state = Scene.duplex(list(final), label="GM_3 indexed example")
+    else:
+        final = library(protocol)
+        graph_state = final
     out = graph.product("library", final.name,
                         MaterialKind.MOLECULAR if protocol == SCNOME else MaterialKind.LIBRARY, state=graph_state,
                         inferred=protocol == SCCOOL,
@@ -210,21 +296,31 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
                 (out,), geometry=PCRGeometry.unavailable(
-                    final, reason="The low-input intermediate does not disclose enough sequence to locate both PCR sites exactly."))
+                    pcr_template.state if protocol == SCNOME else final,
+                    reason="The low-input intermediate leaves exact primer landing sites open."))
     extra_reviewed = ()
     if protocol == SCNOME:
         ampure = graph.input("ampure", "Agencourt AMPureXP beads, 1:1 beads:library ratio",
                              MaterialKind.SELECTION)
         cleaned = graph.product("cleaned_library", "AMPure-purified scNOMe-seq library",
-                                MaterialKind.LIBRARY)
+                                MaterialKind.LIBRARY, state=graph_state)
         waste = graph.product("ampure_waste", "unrecovered material from AMPure library purification",
                               MaterialKind.WASTE)
         graph.react("ampure_cleanup", "Purify amplified libraries with AMPureXP before Bioanalyzer QC and pooling",
                     StepKind.CLEANUP,
                     ((out, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (cleaned, waste))
         graph.discard(waste, "not recovered in the library eluate; no exact composition assigned")
-        out = cleaned
-        extra_reviewed = ("ampure", "ampure_cleanup", "cleaned_library")
+        qc_reagent = graph.input("bioanalyzer", "Bioanalyzer concentration and size-distribution assay",
+                                 MaterialKind.CONDITION)
+        retained = graph.product("library_stock", "Indexed library retained for pooling",
+                                 MaterialKind.LIBRARY, state=graph_state)
+        qc = graph.product("bioanalyzer_aliquot", "Separate analytical library allocation", MaterialKind.QC)
+        graph.react("qc_allocate", "Measure concentration and fragment size on a library aliquot",
+                    StepKind.SAMPLING, ((cleaned, InputRole.TEMPLATE), (qc_reagent, InputRole.CONDITION)),
+                    (retained, qc), changes_molecule=False)
+        graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical material stays outside sequencing."))
+        out = retained
+        extra_reviewed = ("ampure", "ampure_cleanup", "cleaned_library", "bioanalyzer", "qc_allocate", "library_stock")
     graph.sequence(out, SequencingPlan(
         library=final, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

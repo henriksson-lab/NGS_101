@@ -1,9 +1,12 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
-from chemdraw import Segment, oligo
+from chemdraw import Segment, feature, oligo
 from base_conversion import BasePath
 from protocol_model import role
+from adapter_ligation import AdapterLigationGeometry
+from illumina import TRUSEQ_P5_FULL
+from pcr import PCRGeometry
 
 
 def _conversion_scene(states, label):
@@ -43,23 +46,29 @@ DEFINITION = SimpleNamespace(
         doi="10.1038/nbt.4204", source="Schutsky et al., Nature Biotechnology (2018)",
         summary="β-GT protects 5hmC before APOBEC3A deaminates C and 5mC, giving a bisulfite-free readout in which only original 5hmC remains C.",
         sequencing="The defining experiment used single-end NextSeq sequencing of Accel Methyl-NGS libraries.", notes="01_ace_seq.html",
-        caveat="INFERRED — exact Accel-NGS Methyl-Seq adapter and sequencing-primer assignments remain unresolved in this model; vendor originals are deferred. The supplement publishes four spike-in QC primers, shown below; these assay conversion controls and do not construct the library. The main Methods specify single-end NextSeq 500 using a 150-cycle kit; the actual acquisition mask is unassigned. Deamination leaves U at original C/5mC positions; T is the PCR readout.")
+        caveat="INFERRED — exact Accel-NGS Methyl-Seq adapter and sequencing-primer assignments remain unresolved in this model; Swift guide v2.0 supplies the staged Accel workflow and the fixed Set A P5 arm. The study revision and occupied intermediate ends are unassigned. The supplement publishes four spike-in QC primers, shown below; these assay conversion controls and do not construct the library. The main Methods specify single-end NextSeq 500 using a 150-cycle kit; the actual acquisition mask is unassigned. Deamination leaves U at original C/5mC positions; T is the PCR readout.")
+
+SWIFT_MANUAL = (
+    "Swift Accel-NGS Methyl-Seq DNA Library Kit v2.0, pp. 2 and 18–20; "
+    "catalogues 30024 and 36024; study revision unassigned"
+)
 
 FINAL_LIBRARY = Construct([
-    role("Accel left adapter, assignment unresolved", inferred=True),
+    Segment("Set A P5 arm", TRUSEQ_P5_FULL, inferred=True),
     role("PCR copy of ACE-treated insert", inferred=True),
-    role("Accel right adapter, assignment unresolved", inferred=True),
-], name="ACE-seq final library (role-level model)")
+    role("Set A P7 and unassigned study index", inferred=True,
+         molecular_feature=feature("ace_sample_index", "sample_index", "unknown")),
+], name="ACE-seq Set A library (representative model)")
 SEQ_PRIMERS = ()
 SPEC = SimpleNamespace(
     TITLE=DEFINITION.title, NOTES=DEFINITION.notes,
     SOURCE=f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source}</a>. Publisher Supplementary Protocol 2 (MOESM6).',
     SUMMARY=DEFINITION.summary, CAVEAT=DEFINITION.caveat,
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS,
-    FINAL_CAPTION="INFERRED — role-level Accel library; exact adapters and insert length are unassigned.",
+    FINAL_CAPTION="INFERRED — representative Set A library with the kit guide’s P5 arm; native adapter assignments and insert length remain open.",
     SEQUENCING_INTRO=DEFINITION.sequencing, READ_LENGTHS=None,
     SEQUENCING_ENDING=DEFINITION.sequencing,
-    SEQUENCING_UNAVAILABLE="Exact kit oligos, sequencing-primer binding and acquisition mask remain unassigned pending vendor-original review.",
+    SEQUENCING_UNAVAILABLE="Exact study kit revision, index member, occupied primer footprints and acquisition mask remain open.",
     oligos=_ace_oligos,
 )
 
@@ -101,19 +110,77 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     recovered = graph.product('recovered_converted_dna', 'purified converted DNA', MaterialKind.MOLECULAR, state=treated_state)
     graph.react('conversion_cleanup', 'Purify converted DNA before library construction (recovery boundary)', StepKind.GENERIC,
                 ((treated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (recovered,), changes_molecule=False)
-    kit = graph.input('accel_kit', 'Accel-NGS Methyl-Seq 30024 and indexing kit 36024', MaterialKind.CONDITION)
-    library = graph.product('sequencing_library', 'purified ACE-seq sequencing library', MaterialKind.LIBRARY, state=final, inferred=True)
-    graph.react('accel_library_construction', 'INFERRED — delegated Accel library construction, qPCR-chosen amplification and final purification', StepKind.MAGIC,
-                ((recovered, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (library,),
-                reason='Supplementary Protocol 2 delegates library construction to the named Swift procedure. Exact intermediate strands, adapter ends and PCR primers await the applicable vendor originals; no ligation-ready or PCR-template geometry is assigned here.')
+    adaptase = graph.input('adaptase', 'Adaptase reagent and truncated adapter 1',
+                           MaterialKind.CONDITION, source=SWIFT_MANUAL)
+    adapted = graph.product('adapted_dna', 'Single-stranded DNA with a tailed 3′ handle',
+                            MaterialKind.MOLECULAR)
+    graph.react('adaptase_attach', 'Attach a 3′ tail and truncated adapter 1',
+                StepKind.CHEMICAL_CONVERSION,
+                ((recovered, InputRole.TEMPLATE), (adaptase, InputRole.CONDITION)),
+                (adapted,), source=SWIFT_MANUAL)
+    extension_primer = graph.input('extension_primer', 'Truncated adapter 1 extension primer',
+                                  MaterialKind.OLIGO, source=SWIFT_MANUAL)
+    extension_enzyme = graph.input('extension_enzyme', 'Swift extension enzyme',
+                                  MaterialKind.CATALYST, source=SWIFT_MANUAL)
+    extended = graph.product('extended_dna', 'Adapter 1 primer extension product',
+                             MaterialKind.MOLECULAR)
+    graph.react('adapter_extension', 'Extend from the truncated adapter 1 primer',
+                StepKind.EXTENSION,
+                ((adapted, InputRole.TEMPLATE), (extension_primer, InputRole.STRUCTURAL),
+                 (extension_enzyme, InputRole.CATALYST)), (extended,), source=SWIFT_MANUAL)
+    adapter2 = graph.input('adapter2', 'Truncated adapter 2', MaterialKind.ADAPTER, source=SWIFT_MANUAL)
+    ligase = graph.input('ligation_enzyme', 'Swift adapter ligation enzyme',
+                         MaterialKind.CATALYST, source=SWIFT_MANUAL)
+    precursor = Construct([
+        role('truncated adapter 1'),
+        role('ACE-treated DNA'),
+        role('truncated adapter 2 on the newly copied strand'),
+    ], name='Pre-index Accel library')
+    ligated = graph.product('ligated_dna', 'Copied strand with truncated adapter 2',
+                            MaterialKind.MOLECULAR, state=precursor)
+    graph.react('bottom_strand_ligation', 'Ligate truncated adapter 2 to the copied strand',
+                StepKind.LIGATION,
+                ((extended, InputRole.TEMPLATE), (adapter2, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The Swift guide gives the strand and stage but does not establish a native '
+                    'ligating register for these study molecules.'), source=SWIFT_MANUAL)
+    p5 = graph.input('p5_primer', 'Unindexed Set A P5 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
+    p7 = graph.input('p7_primer', 'Indexed Set A P7 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
+    pcr_enzyme = graph.input('pcr_enzyme', 'Swift indexing PCR enzyme',
+                            MaterialKind.CATALYST, source=SWIFT_MANUAL)
+    amplified = graph.product('amplified_library', 'Indexed ACE-seq PCR mixture',
+                              MaterialKind.MOLECULAR, state=final, inferred=True)
+    graph.react('index_pcr', 'INFERRED — representative Set A indexed PCR product',
+                StepKind.PCR,
+                ((ligated, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    precursor, reason='The guide prints the completed P5 arm. The first-cycle '
+                    'primer footprints on these study molecules remain unresolved.'),
+                source=SWIFT_MANUAL)
+    beads = graph.input('library_cleanup', 'Post-PCR bead purification', MaterialKind.SELECTION,
+                        source=SWIFT_MANUAL)
+    library = graph.product('sequencing_library', 'Purified ACE-seq sequencing library',
+                            MaterialKind.LIBRARY, state=final, inferred=True)
+    excluded = graph.product('library_cleanup_residue', 'Post-PCR cleanup residue', MaterialKind.WASTE)
+    graph.react('purify_library', 'Purify indexed library', StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (library, excluded), source=SWIFT_MANUAL)
+    graph.discard(excluded, 'Physical cleanup fraction outside the recovered library.')
     graph.sequence(library, SequencingPlan(acquired_roles=('Read 1',), limitation=SPEC.SEQUENCING_UNAVAILABLE + ' Single-end NextSeq 500 with a 150-cycle kit does not establish a 150-cycle acquisition mask.'))
     graph.declare_reviewed_scope((
         'genomic_dna', 'conversion_controls', 'shearing_condition', 'fragment',
         'beta_gt', 'udp_glucose', 'glucosylate_5hmc', 'denaturing_condition',
         'denature', 'apobec3a', 'a3a_conditions', 'apobec_deamination',
-        'conversion_cleanup_kit', 'conversion_cleanup', 'accel_kit',
-        'accel_library_construction', 'sequencing_library',
+        'conversion_cleanup_kit', 'conversion_cleanup',
     ), source)
+    graph.declare_reviewed_scope((
+        'adaptase', 'adaptase_attach', 'extension_primer', 'extension_enzyme',
+        'adapter_extension', 'adapter2', 'ligation_enzyme', 'bottom_strand_ligation',
+        'p5_primer', 'p7_primer', 'pcr_enzyme', 'index_pcr', 'library_cleanup',
+        'purify_library', 'sequencing_library',
+    ), SWIFT_MANUAL)
     return graph.require_publishable()
 
 

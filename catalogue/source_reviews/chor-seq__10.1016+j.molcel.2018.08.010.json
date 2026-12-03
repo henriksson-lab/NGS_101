@@ -25,6 +25,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible on-bead PCR product geometry.",
+      "locations": "Defining 2018 Methods; KAPA HyperPrep 2016 technical data sheet; authors' 2021 detailed protocol, Materials, Library preparation p. 10 and step 134.",
+      "findings": "Shows inferred outer P5 and P7 sequence windows for the reported kit and adapter route. The published sources leave exact stocks and first-copy pairing open.",
+      "deferred": ["Exact Pentabase adapter, selected index, and KAPA primer bodies and binding sites."],
+      "verification": "Normal page and notes built, all 11 local checks passed, and pairing lint and the visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-35",
       "reviewer": "dna_owner_round35",
       "date": "2026-10-30",

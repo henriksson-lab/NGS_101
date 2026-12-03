@@ -11,6 +11,26 @@ Zheng et al., *Nature* (2019),
 - 🟢 Primary read metadata in GEO series GSE109355, including GSM3347523 and
   GSM3347525.
 
+## RNAPII ChIA-PET comparator
+
+The Supplementary Methods, p. 6, cites Li et al. (2017) as reference 26
+for the RNAPII ChIA-PET comparator's library construction. In the cited
+original, **Reagents** specifies the biotinylated bridge linker, and the
+**Procedure** describes linker-mediated proximity ligation, reverse
+crosslinking and DNA purification, Nextera Tn5 tagmentation, streptavidin
+capture, and indexed PCR. The ChIA-Drop paper describes sonication and
+RNAPII immunoprecipitation for its standard comparator, in situ
+restriction digestion for its in situ variant, and MiSeq 2 × 150 bp
+sequencing for the standard comparator.
+[Li et al., Nature Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/).
+
+The HindIII ChIA-Drop route has its own Supplementary Methods section
+and uses GEM barcoding followed by the Chromium Multiplex Kit. The
+ChIA-PET reference supplies the comparator's workflow. The original
+Chromium kit instructions remain open for the HindIII ChIA-Drop
+adapter and indexing steps, so public-read analysis of that
+preparation is pending.
+
 ## Protocol boundary
 
 ChIA-Drop is a ligation-free chromatin-conformation assay. It must not be drawn as Hi-C:
@@ -92,6 +112,8 @@ review or confirmation of missing information.
 
 
 🟡 Barcoded copies pass through GEM release and a separate purification
-before end repair. The ligation view checks the reported dA-tail against
-an inferred complementary adapter dT. The full PN-120262 stock, sealed
+before end repair. The end-repaired state is blunt double-stranded DNA
+with a symbolic insert. A-tailing adds one dA to each 3′ end on opposite
+strands. The ligation view checks one of those ends against an inferred
+complementary adapter dT. The full PN-120262 stock, sealed
 junctions, and indexing sites remain open.

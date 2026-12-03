@@ -1,9 +1,9 @@
-"""Protocol-owned source-qualified incomplete graph; no publication marker."""
+"""ChIP-nexus library preparation from the published bead-bound chromatin handoff."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,panel,protocol_graph_panels
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -29,7 +29,7 @@ def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailab
 
 
 def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
+    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 def unknown_pcr(g,key,x,label,reagent):
@@ -37,6 +37,13 @@ def unknown_pcr(g,key,x,label,reagent):
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
 
 import illumina as il
+import seqprimers as sp
+from page import head, caveat
+
+PAGE_FILE = "chip-nexus.html"
+TITLE = "ChIP-nexus"
+READ_PRIMERS = (sp.TRUSEQ["R1"],)
+READ_LENGTHS = {"Read 1": 50}
 from chemdraw import Construct,feature,revcomp
 SOURCE='PublishedMOESM434 SupplementaryProtocol1 December2014 PartsC–E/oligotable(originalp17rendered),DOI10.1038/nbt.3121. AssociatedAMNIHMS647911 Methodsqualifiedcomparison;not2019/2021updatedprotocol.'
 U='GATCGGAAGAGCACACGTCTGGATCCACGACGCTCTTCC'
@@ -69,7 +76,7 @@ def adapter_duplex():
 def reverse_primer():return Construct([Segment('sourceP7',il.P7),Segment('sourceB01physicalindex','CGTGAT',feature=INDEX),Segment('sourceannealingarm',il.TRUSEQ_READ2)])
 def selected_relinearization():
     """Follow one adapter-bearing strand through fill, closure and G^GATCC cleavage."""
-    insert = Segment("protected genomic DNA", "[insert]", placeholder=True)
+    insert = Segment("protected genomic DNA", "X" * 50, placeholder=True)
     tail = Segment("retained dA", "A", inferred=True)
     fill = (
         Segment("copied adapter extension", revcomp("AGATC")),
@@ -141,7 +148,17 @@ def protocol_graph():
     u=g.input('adapter_u','SourceNexadapterUBamHI5phosphate',K.OLIGO,state=adapter_u());b=g.input('adapter_b','SourceNexadapterBN5BamHI5phosphate/5randomUMI',K.OLIGO,state=adapter_b())
     duplex=g.product('adapter','SourcepairedNexadapterwith5primebarcodeoverhangand3primeT',K.MOLECULAR,state=adapter_duplex());g.react('anneal_adapter','Source95C5mincoolto25C/hold30min',S.HYBRIDIZATION,((u,R.TEMPLATE),(b,R.STRUCTURAL)),(duplex,))
     lig=g.input('ligase','SourceQuickT4ligase25C60min',K.CATALYST);y=g.product('ligated','Sourceadapter-bearingchromatinplusfreeadapters/unligatedDNA/carryover;success/yieldunpredicted',K.MOLECULAR)
-    geom=AdapterLigationGeometry.known('cohesive',adapter_duplex(),scene('SourcegenomicA-tailedend/fulljunctiongeometryunassembled'),statement='Sourceadapter3primeTendknown;sealedgenomicproductnotassembled.')
+    ready = adapter_duplex()
+    ready.anneal("prepared DNA", [Segment("genomic flank", "[DNA]", placeholder=True),
+                                  Segment("inferred dA", "A", inferred=True)],
+                 to="b", pair=("inferred dA", "source3primeT"),
+                 label="INFERRED representative A-tailed DNA")
+    ready.ligation_end("prepared DNA", "inferred dA", kind="cohesive",
+                       polarity="3-prime", owner="substrate")
+    geom = AdapterLigationGeometry.known(
+        "cohesive", ready, statement="The printed adapter has a 3′ dT overhang. "
+        "This view checks the pairing to an inferred dA-tailed genomic end.",
+    )
     g.react('adapter_ligate','SourceNexadapterligationtoA-tailedDNA',S.LIGATION,((x,R.TEMPLATE),(duplex,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geom);x=cleanup(g,'wash_ligate',y,'SourcewashA–D/TrispH8afterligation')
     for key,label,reagent in [('fill','SourceKlenowexo-/dNTP37C30minadapteroverhangfill','Klenowexo-/dNTP'),('trim','SourceT4DNApolymerase12C5minendtrim','T4DNApolymerase/dNTP'),('lambda','Sourcelambda37C60min5primeexonucleaseresection','Lambda/DMSO/Triton'),('recj','SourceRecJf37C60minssDNAexonuclease','RecJf/DMSO/Triton')]:
         x=op(g,key,x,label,S.EXTENSION if key=='fill' else S.DIGESTION,reagent=reagent,catalyst=True,product='SourceprocessedDNAclassesplusoriginalDNA,removedDNA/adapterproducts,proteins/beads/reagents;noinstantperfectdepletion')
@@ -179,12 +196,60 @@ def protocol_graph():
     pcr_geometry, amplified = library_pcr_geometry(x.state)
     f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','SourcePhusion/HFbuffer/dNTP',K.CATALYST);xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
     g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(xout,),geometry=pcr_geometry)
-    x=cleanup(g,'gel',xout,'Source2%gel/MinEluteRTdissolution/elute12ul;excludeprimer/adapterdimers')
+    x=cleanup(g,'gel',xout,'Select 150–300 bp products by gel and purify with MinElute',state=xout.state)
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzeranalyticalallocationandretainedproductionlibrary')
-    lib=g.product('library','Sourcephysicalsequencinglibrary;fullmolecular/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='AssociatedmainreportsIlluminaHiSeqSE50;publishedSIactivepreparation,fullreadprimerlanding/indexgeometryunassembled. Selectedreadprefix5UMI+CTGA9nt;computationalfilter/trim/dedupdoesnotdeleteDNAorconstituteperfectmoleculeclassification.'))
-    g.add_source_item(SourceItem('pending','Finalmainapplicability,unreviewedPartA/B/fulllibrarygeometryanddirectsourceprotocols','Published2014SupplementaryProtocolactive;AMonlyqualifiedcomparison. No2019/2021updatedrecipeorSOLiDsourceimport.'))
-    return g
+    lib = g.product('library', 'Gel-selected ChIP-nexus library', K.LIBRARY, state=x.state)
+    g.react('library_identity', 'Retain the production library for sequencing', S.GENERIC,
+            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        library=x.state, primers=READ_PRIMERS, read_lengths=READ_LENGTHS,
+        limitation='Published Supplementary Protocol 1 specifies HiSeq single-end 50 cycles. '
+                   'TruSeq Read 1 pairing is derived from the printed PCR primer. B01 is a '
+                   'representative index component. Index acquisition is outside this view.',
+    ))
+    g.declare_reviewed_scope((
+        'chromatin', 'initial_wash_condition', 'initial_wash',
+        'end_repair_stock', 'end_repair', 'wash_repair_condition', 'wash_repair',
+        'a_tail_stock', 'a_tail', 'wash_tail_condition', 'wash_tail',
+        'adapter_u', 'adapter_b', 'anneal_adapter', 'ligase', 'adapter_ligate',
+        'wash_ligate_condition', 'wash_ligate',
+        'fill_stock', 'fill', 'wash_fill_condition', 'wash_fill',
+        'trim_stock', 'trim', 'wash_trim_condition', 'wash_trim',
+        'lambda_stock', 'lambda', 'wash_lambda_condition', 'wash_lambda',
+        'recj_stock', 'recj', 'wash_recj_condition', 'wash_recj',
+        'elution_stock', 'elution', 'collect_supernatant_condition', 'collect_supernatant',
+        'reverse_crosslink_stock', 'reverse_crosslink', 'rnase_stock', 'rnase',
+        'pk_stock', 'pk', 'phenol_condition', 'phenol', 'ethanol_condition', 'ethanol',
+        'allocate_qpcr', 'denature_stock', 'denature', 'circle_stock', 'circle_conditions',
+        'circle', 'cut_oligo', 'anneal_cut', 'bamhi_stock', 'bamhi',
+        'postcut_ethanol_condition', 'postcut_ethanol', 'forward', 'reverse', 'phusion',
+        'pcr', 'gel_condition', 'gel', 'bioanalyzer', 'library_identity', 'library',
+    ), SOURCE)
+    return g.require_publishable()
+
+
+def render_page():
+    graph = protocol_graph()
+    geometry = graph.steps['pcr'].geometry
+    library = graph.materials['library'].state
+    return '\n'.join((
+        head(TITLE), '<main class="wrap" data-protocol-complete="true">', '<h1>ChIP-nexus</h1>',
+        '<p><a href="https://doi.org/10.1038/nbt.3121">He et al. (2015)</a> · '
+        '<a href="01_chemistry.html">Research notes</a></p>',
+        '<p>Part C of the published December 2014 protocol starts with bead-bound ChIP '
+        'chromatin. This page follows one selected library strand through exonuclease '
+        'treatment, circularization, BamHI reopening, and amplification.</p>',
+        caveat('INFERRED: the retained dA and selected first-copy register are derived '
+               'from the printed oligos. The B01 index is a table example. Native genomic '
+               'bases and alternative product classes remain variable.'),
+        protocol_graph_panels(graph),
+        '<h2>Primer binding after BamHI reopening</h2>',
+        panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
+        sp.section(library, READ_PRIMERS, required_roles=("Read 1",), read_lengths=READ_LENGTHS),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph();c('sourcebarcodepairedcorebuildsvalidduplex',len(adapter_duplex().strands),2)
@@ -197,5 +262,9 @@ def selftest():
     c('sourceqPCRdoesnotfeedcircle',g.steps['denature'].inputs[0].material,'library_11ul')
     c('cutdebrisreachessourceethanolcleanup',g.steps['postcut_ethanol'].inputs[0].material,'bamhi_product')
     c('noRNA-templateassumptionfromiCLIPancestry','reverse_transcription' not in g.steps,True)
-    c('geometrylimitsremainprivate',bool(g.publication_problems()),True);c.report()
+    c('Selected publication scope passes the graph gate',g.publication_problems(),[])
+    spans = sp.feature_spans(g.materials['library'].state, READ_PRIMERS, READ_LENGTHS)
+    c('Published Read 1 starts with the five-base UMI',
+      [(span.cycle_start, span.cycle_end) for span in spans if span.feature == UMI], [(1, 5)])
+    c.report()
 if __name__=='__main__':selftest()

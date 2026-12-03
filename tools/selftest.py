@@ -131,7 +131,7 @@ with TemporaryDirectory() as _prop_temp:
             try:
                 properties.load(path=_prop_file)
             except ValueError as _prop_error:
-                _rejected_unassigned = "unassigned facets require notes status" in str(_prop_error)
+                _rejected_unassigned = "unassigned facets require notes or disabled status" in str(_prop_error)
             else:
                 _rejected_unassigned = False
             check(f"{_prop_status} protocols cannot use unknown source-review facets",
@@ -155,22 +155,34 @@ with TemporaryDirectory() as _prop_temp:
 check.section("unfinished schematic publication")
 import build_site
 import json as _publication_json
+with TemporaryDirectory() as _disabled_root, \
+        patch.object(build_site, "ROOT", Path(_disabled_root)), \
+        patch.object(build_index.cat, "ours", return_value=[
+            {"dir": "disabled", "status": "disabled", "section": "published"}
+        ]), patch.object(build_site, "page_module") as _discover_disabled:
+    check("disabled protocols produce no build result", build_site.build_pages(), {})
+    check("disabled protocols skip module discovery", _discover_disabled.call_count, 0)
 _notes_record = build_index.cat.ours()[0]
 _notes_properties = build_index.props.load()[_notes_record["dir"]]
 with TemporaryDirectory() as _publication_temp:
     _publication_root = Path(_publication_temp)
     _existing_draft = _publication_root / "diagram.html"
-    _existing_draft.write_text('<h1>Draft</h1><div data-protocol-complete="true"></div>')
+    _existing_draft.write_text(
+        '<h1>Draft</h1><div data-protocol-complete="true"></div>'
+        '<svg class="chem-workflow"><text class="chem-reaction-label">Copy</text>'
+        '<polygon class="chem-strand-box"/><text class="chem-strand-text">'
+        '<tspan>ACTGACTG</tspan></text></svg>')
     with patch.object(build_index, "ROOT", _publication_root), \
             patch.object(build_index, "diagram_out", return_value=_existing_draft):
-        for _publication_status in ("notes", "draft", "documented"):
+        for _publication_status in ("notes", "draft", "disabled", "documented"):
             _record = _notes_record | {"status": _publication_status}
             _entry = build_index.entry(_record, _notes_properties, None, set(), False)
             check(f"index links an existing {_publication_status} diagram only when finished",
                   bool(_entry["page"]), _publication_status == "documented")
     _publication_rows = [dict(dir=name, protocol=name, status=status, section=section)
         for name, status, section in (("notes", "notes", "published"), ("draft", "draft", "published"),
-                                     ("finished", "documented", "published"), ("private", "documented", "wip"))]
+                                     ("finished", "documented", "published"), ("private", "documented", "wip"),
+                                     ("disabled", "disabled", "published"), ("sequence-free", "documented", "published"))]
     for _row in _publication_rows:
         _directory = _publication_root / _row["dir"]
         _directory.mkdir()
@@ -185,6 +197,7 @@ with TemporaryDirectory() as _publication_temp:
         if script == "tools/build_sequence_index.py":
             _eligibility.extend(_publication_json.loads(Path(args[-1]).read_text()))
     _results = {r["dir"]: (True, "fixture built") for r in _publication_rows}
+    _results["sequence-free"] = (False, build_site.NO_SEQUENCE_STEP)
     with patch.object(build_site, "ROOT", _publication_root), \
             patch.object(build_site, "SITE", _publication_root / "_site"), \
             patch.object(build_index.cat, "ours", return_value=_publication_rows), \
@@ -192,7 +205,7 @@ with TemporaryDirectory() as _publication_temp:
             patch.object(build_site, "run", side_effect=_capture_publication_run):
         build_site.build_annotation(_results)
         build_site.assemble(_results)
-        check("sequence tools exclude built notes, drafts and private work",
+        check("sequence tools exclude ineligible diagrams even when their HTML exists",
               [r["id"] for r in _eligibility], ["finished"])
         check("site assembly publishes only the finished public diagram",
               [r["dir"] for r in _publication_rows
@@ -1138,8 +1151,8 @@ from selftest_protocol_lineage import run as check_protocol_lineage
 check_protocol_lineage(check)
 
 _front, _ = build_index.build(run_checks=False)
-_public = [p for p in build_index.collect(run_checks=False) if p["section"] == "published"]
-check("the public index retains the complete published catalogue",
+_public = [p for p in build_index.collect(run_checks=False) if p["section"] == "published" and p["page"]]
+check("the public index lists exactly the eligible published schematics",
       _front.count('<tr class="pr"'), len(_public))
 check("a protocol title opens its schematic, not its first reference note",
       ('href="smart-seq2__10.1038+nmeth.2639/smart-seq2.html">SMART-seq2</a>' in _front,

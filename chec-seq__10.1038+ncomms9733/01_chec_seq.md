@@ -50,8 +50,12 @@ Zentner et al., *Nature Communications* (2015),
   cites Henikoff 2011 (reference 46, PMC3215028) and Zentner/Henikoff 2013
   (reference 58, PMC3889552). Orsi 2015 is a separate same-laboratory protocol,
   linked by the later detailed ChEC procedure, and must not silently substitute
-  for those two directly cited implementations. Their original comparison remains
-  open in the source checklist.
+  for those two directly cited implementations. The original Methods of both references were checked. Reference 46 names
+  Illumina PE-930-1001 and delegates its detailed procedure to its supplement.
+  Reference 58 specifies TruSeq adapters for multiplexing and a changed AMPure
+  ratio. The linked reference 46 supplement was inaccessible through the
+  PMC and PNAS routes checked in this pass. Its contents and the historical
+  vendor oligo specifications remain open in the source checklist.
 - 🟢 Actual GSE67453 family metadata contains 56 ChEC samples with the same
   extraction/library description and HiSeq 2500, plus a separate ChIP comparator
   using HiSeq 2000. The ChEC metadata confirms 25-base paired-end mapping and the
@@ -121,3 +125,28 @@ Inspected: Published original PMC4618392 JATS119–135.
 Added proteinase K deproteinization before extraction. Recorded2.5:1 negative AMPure selection retains short-DNA supernatant, followed by repeated extraction/precipitation; existing model agrees on25-cycle paired reads.
 
 Deferred: Cited original library procedures and oligos; second extraction/precipitation graph state and actual sample-index acquisition; detailed kinetic control validation. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Cited ChEC library workflow — regional sequence review
+
+Checked the defining article, JATS Methods “Library preparation and
+sequencing” line 135, [Henikoff et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)
+“Library Preparation” (local text line 1232) and
+[Zentner and Henikoff 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3889552/)
+“Deep Sequencing” (local line 1217). The older implementation uses Illumina
+PE-930-1001 and delegates its detailed reaction to its Supplementary
+Experimental Procedures, which the PMC and PNAS routes still did not
+retrieve. The 2013 implementation explicitly replaces the older adapters
+with TruSeq adapters for multiplexing. ChEC names both sources and
+specifies KAPA for amplification.
+
+The archived [Illumina TruSeq DNA Sample Preparation Guide, 15026486 Rev. C](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)
+describes 3′ adenylation before adapter ligation in the LT and HT routes.
+Illumina's [2013 TruSeq training, p. 9](https://jp.illumina.com/content/dam/illumina-marketing/apac/japan/documents/pdf/2013_illumina_techsupport_session17.pdf#page=9)
+draws the terminal T and paired stem in a dual-index example. Illumina's
+[TruSeq Single Indexes sequence reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
+lists the same fixed stem at the ligating end of its adapters. The ChEC
+workflow now displays that regional stem and the opposed dA/dT joins as
+an inference based on the directly cited 2013 TruSeq route. The model
+leaves the historical stock, outer arms, index scheme and primer sites
+unassigned. Orsi's exact ordering forms remain a separate reference.
+No public reads were analyzed.

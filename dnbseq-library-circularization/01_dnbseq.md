@@ -38,3 +38,31 @@ circularization, and the named splint and ligase reagents. The model
 preserves the selected representative strand's adapter–insert–adapter
 order through ring closure. The sequence of the splint, its paired
 register, and which denatured strand enters the circle remain unassigned.
+
+## Visible UDB-family sequence example
+
+Re-read the Dual Barcode Circularization Kit User Manual 7.0,
+sections 1.1–1.2 and 3.1–3.4, and the MGI
+[UDB Universal Library Prep Set manual 4.0](https://en.mgi-tech.com/Download/download_file_new/id/513),
+including its circularization module and workflow. That manual confirms
+UDB PCR products as one concrete input family. The MGI
+[Dual Barcode Adapter & Barcode Sequences guide, v3.0](https://en.mgi-tech.com/Download/download_file_new/id/515),
+printed pp. 3–4, supplies the forward and reverse trimming motifs and
+the two barcode regions, with 10-base barcode members listed in Table 1.
+
+The example follows an inferred forward-read reference orientation,
+showing the forward filter in its reported orientation and the reverse
+filter as its reverse complement around a symbolic insert. The flanks
+and barcode windows are schematic. This is a representative regional
+view, with the exact distance between motifs, terminal bases, selected
+circle strand, and splint pairing still open. The same regional sequence
+is carried into the circle and its downstream complementary repeats.
+
+The graph carries digestion products with the circle until bead cleanup.
+The manufacturer names a digestion enzyme and the recovery procedure;
+the displayed enzyme class remains unassigned. MGI's separate
+[BGISEQ/DNBSEQ/MGISEQ oligos and primers sheet](https://en.mgi-tech.com/Uploads/Temp/file/20210122/600a95a858ddd.pdf)
+lists an Ad153 splint and primers for that design. That listing does
+not identify the Dual Barcode Splint Buffer's contents. The adapter
+guide's specifically linked DNBSEQ Platform Sequencing Primer Reference
+Guide remains open. No public sequencing reads were sampled.

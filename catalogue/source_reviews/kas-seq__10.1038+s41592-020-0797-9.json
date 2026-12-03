@@ -96,6 +96,17 @@
   "conclusion": "Capped first pass builds a source-qualified partial graph, not a chemically validated complete library. No two-reader review or missing-information acceptance claimed.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of indexing PCR for the bulk human chromatin route.",
+      "locations": "Published MOESM1 bulk protocol lines 30–79; associated manuscript p. 10; Swift Accel-NGS Methyl-Seq v2.0 guide pp. 2 and 10–12 and Appendices D and E.",
+      "findings": "Shows the shared P5-side arm as an inference for the named Swift 30024 kit. The deposited study does not assign the historical indexing option or exact primer sites.",
+      "deferred": ["Cited Protocol Exchange v1, historical kit revision and lot, selected indexes, and exact PCR binding sites."],
+      "verification": "Normal page build, all 17 local checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-28-expansion-first-pass",
       "reviewer": "expansion_dna_kas_first_pass",
       "date": "2026-10-28",

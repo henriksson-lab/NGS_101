@@ -80,7 +80,7 @@ def cool_priming() -> str:
 
 def nome_library_steps() -> str:
     return f'''<h2>Library generation</h2>
-<h3>(3) Build the bisulfite library with Pico Methyl-Seq</h3>{info('The low-input kit random-primes converted single-stranded DNA and pre-amplifies it. The article specifies a 1:2 random-primer dilution and ten first-amplification cycles. Internal oligo identities remain unresolved here; amplified libraries undergo AMPureXP purification at a 1:1 bead ratio before QC and pooling.')}
+<h3>(3) Build the bisulfite library with Pico Methyl-Seq</h3>{info('The low-input kit random-primes converted single-stranded DNA before LibraryAmp amplification. The workflow uses the article’s 1:2 random-primer dilution and ten first-amplification cycles. It shows GM_3 with the exact INDEX16 primer from Supplementary file 1. Internal primer bodies and landing sites remain open.')}
 <h3>(4) Add the published P5 and 6-nt indexed P7 primers</h3>{final_panel(N.SCNOME)}'''
 
 

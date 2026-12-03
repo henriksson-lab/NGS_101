@@ -2,16 +2,18 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from dumbbell import Dumbbell, OpenedDumbbell
+import illumina as il
 from endprep import repair_and_dA_tail, dA_tailed_scene
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from protocol_graph import InputRole
 from protocol_graph import MaterialKind
 from protocol_graph import ProtocolGraph
 from protocol_graph import StepKind
 from pcr import PCRGeometry
-from protocol_graph import Disposition, SequencingPlan, Terminal
-from protocol_model import molecule, role
+from protocol_graph import Disposition, Highlight, SequencingPlan, Terminal
+from protocol_model import role
 
 DEFINITION = SimpleNamespace(
     title='cfMeDIP-seq — cell-free DNA methylome enrichment',
@@ -19,16 +21,44 @@ DEFINITION = SimpleNamespace(
     source_label='Shen et al., Nature Protocols (2019)',
     summary='Adapter-ligated low-input cfDNA is supplemented with controls and filler, denatured, and enriched with a 5mC antibody without bisulfite conversion.',
     sequencing="Illumina reads report the sequence of immunoprecipitated cfDNA fragments. Procedure Step 158 sequences IP libraries paired-end 75 bp with at least 30 million reads (input-control libraries optionally); the 'Sequencing' section reports HiSeq and NextSeq runs with single-end or paired-end 50–125-bp reads (≥30–35 million per sample), paired-end when fragment size is wanted.",
-    caveat='Native NEBNext kit architecture remains unassigned; independent filler and controls are not covalently joined to the cfDNA library.')
+    caveat='Selected E7335L branch. Independent filler and controls are separate molecular populations.')
 
 TITLE = DEFINITION.title
 NOTES = "01_cfmedip_seq.html"
-SOURCE = f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>.'
+NEB_MANUAL = (
+    "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf"
+    "?rev=4bf1622b342b4d73a2b01443068ed2c5"
+)
+SOURCE = (
+    f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>, Steps 26–45 and 124–131. '
+    f'<a href="{NEB_MANUAL}">NEB E7335L manual v8.0_6/24</a>, adaptor overview and Set 1 table.'
+)
 SUMMARY = DEFINITION.summary
-CAVEAT = ("The protocol names NEBNext Multiplex Oligos E7335L or equivalent non-methylated adapters. "
-          "Study-specific kit revision, physical adapter and primer sequences/sites remain unassigned here. "
-          "A generic dual-index TruSeq shell cannot establish those molecules. Filler and spike-in controls "
-          "remain independent populations; source PCR enriches adapter-bearing templates.")
+CAVEAT = (
+    "The diagram selects the named E7335L non-methylated adapter option, using the "
+    "hairpin published in the corresponding NEB manual. The study also permits "
+    "equivalent adapters. Its precise kit revision and assigned sample indexes "
+    "remain open. Filler and spike-in controls are separate molecular populations."
+)
+CFDNA_INSERT = Construct([Segment("cfDNA insert", "XXX...XXX", placeholder=True)])
+TAILED = repair_and_dA_tail(CFDNA_INSERT)
+HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
+CLOSED = Dumbbell(
+    CFDNA_INSERT, HAIRPIN.sequence, HAIRPIN.sequence,
+    name="E7335L hairpin-ligated cfDNA",
+    left_stem_length=HAIRPIN.stem_len, right_stem_length=HAIRPIN.stem_len,
+)
+OPENED = OpenedDumbbell(CLOSED, il.NEBNEXT_USER_OPENED, il.NEBNEXT_USER_OPENED,
+                       name="USER-opened E7335L cfDNA")
+# Table 1, 20SCpG row. PCR incorporates both sequences into the unmethylated filler.
+FILLER_SHORT_FORWARD = "CGATGGGTTAATTCGCTCGTTGTGG"
+FILLER_SHORT_REVERSE = "GCACAACGGAAAGAGCACTG"
+FILLER_SHORT = Construct(
+    [Segment("20SCpG forward-primer-derived end", FILLER_SHORT_FORWARD),
+     Segment("20SCpG internal λ sequence", "XXX...XXX", placeholder=True),
+     Segment("20SCpG reverse-primer-derived end", revcomp(FILLER_SHORT_REVERSE))],
+    name="Source-defined unmethylated 20SCpG filler",
+)
 FINAL_LIBRARY = Construct([role("NEB universal-primer-derived end; physical sequence unassigned", inferred=True),
     role("cfDNA insert from IP library"),
     role("NEB unique index-primer-derived end; physical sequence unassigned", inferred=True,
@@ -45,9 +75,33 @@ def oligos():
     return ()
 
 def library_mixture(label, *, controls=False, single=False, enriched=False):
-    sc=Scene()
-    populations=[("cfDNA library", "5mC-enriched adapter-bearing cfDNA" if enriched else "adapter-bearing cfDNA"),
-                 ("filler", "methylated/unmethylated lambda filler; not adapter-ligated")]
+    sc = Scene()
+    populations = [("methylated λ filler", "M.SssI-treated λ filler amplicons")]
+    if single:
+        for polarity in ("one polarity", "complementary polarity"):
+            description = "5mC-enriched cfDNA" if enriched else "adapter-bearing cfDNA"
+            sc.strand("cfDNA " + polarity, [
+                Segment("NEBNext 3′-side opened arm", il.NEBNEXT_ARM_READ1),
+                Segment("cfDNA insert", "XXX...XXX", placeholder=True),
+                Segment("cfDNA terminal dA", TAILED.three_prime_overhang),
+                Segment("NEBNext 5′-side opened arm", il.NEBNEXT_ARM_READ2),
+            ], label=f"{description}, {polarity}")
+        sc.strand("20SCpG plus", list(FILLER_SHORT), label=f"{label}: unmethylated 20SCpG")
+        sc.strand(
+            "20SCpG minus",
+            [Segment("20SCpG reverse-primer-derived end", FILLER_SHORT_REVERSE),
+             Segment("20SCpG internal λ sequence", "XXX...XXX", placeholder=True),
+             Segment("20SCpG forward-primer-derived end", revcomp(FILLER_SHORT_FORWARD))],
+            label=f"{label}: complementary unmethylated 20SCpG strand",
+        )
+    else:
+        sc.strand("cfDNA library", [role("USER-opened cfDNA duplex as above")], label=label)
+        body = list(FILLER_SHORT)
+        sc.strand("20SCpG plus", body, label=f"{label}: unmethylated 20SCpG")
+        complement = complement_segments(body)
+        sc.anneal("20SCpG minus", complement, to="20SCpG plus",
+                  pair=(complement[-1].name, body[0].name),
+                  label=f"{label}: unmethylated 20SCpG duplex")
     if controls: populations.extend((("methylated control","methylated A. thaliana spike-in"),
                                      ("unmethylated control","unmethylated A. thaliana spike-in")))
     for key,description in populations:
@@ -61,10 +115,10 @@ def library_mixture(label, *, controls=False, single=False, enriched=False):
 
 def _local_graph(d, final, primers):
     source = f"{d.source_label}; doi:{d.doi}"
-    graph = ProtocolGraph(d.title, authority=source)
+    graph = ProtocolGraph(d.title, authority=SOURCE)
     dna = graph.input("cfdna", "naturally fragmented plasma cell-free DNA",
                       MaterialKind.BIOLOGICAL,
-                      state=Scene.duplex([role("naturally fragmented cfDNA")],unpaired=("naturally fragmented cfDNA'",)), primary=True)
+                      state=Scene.duplex(list(CFDNA_INSERT)), primary=True)
     repair = graph.input("repair_mix", "cfDNA end-repair enzyme mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "end-repaired cfDNA", MaterialKind.MOLECULAR,
                              state=dna.state)
@@ -72,21 +126,23 @@ def _local_graph(d, final, primers):
                 ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
     tailing = graph.input("tailing_enzyme", "dA-tailing enzyme", MaterialKind.CATALYST)
     tailed = graph.product("tailed", "3-prime-dA-tailed cfDNA", MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(repair_and_dA_tail(Construct([role("cfDNA")])) ))
+                           state=dA_tailed_scene(TAILED), chemical_state=TAILED)
     graph.react("tail", "Add one 3-prime dA to each fragment end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
-    adapters = graph.input("adapters", "NEBNext Multiplex Oligos for Illumina adaptor (sequence and end geometry not printed)",
-                           MaterialKind.ADAPTER, inferred=True,
-                           source=source + " (Procedure Step 28 names the kit; sequences not printed)")
+    adapters = graph.input("adapters", "E7335L NEBNext hairpin adaptor E7337AA",
+                           MaterialKind.ADAPTER, source=NEB_MANUAL)
     ligase = graph.input("ligase", "adapter DNA ligase", MaterialKind.CATALYST)
-    adapted = graph.product("adapted", "adapter-ligated cfDNA", MaterialKind.MOLECULAR,
-                            state=molecule("adapter-ligated cfDNA; native geometry unresolved", (
-                                role("NEBNext adapter-bearing cfDNA; ligating strands and branches unassigned", inferred=True),)))
-    graph.react("ligate", "INFERRED adaptor sequence — ligate the NEBNext adaptor to dA-tailed cfDNA", StepKind.LIGATION,
+    adapted = graph.product("adapted", "cfDNA sealed to two NEBNext hairpin adaptors",
+                            MaterialKind.MOLECULAR, state=CLOSED)
+    graph.react("ligate", "Ligate the E7335L hairpin adaptors to dA-tailed cfDNA", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The article names the NEBNext Multiplex Oligos adaptor (Step 28) but prints neither its sequence nor its end geometry, and the kit revision is not stated. dA/dT ligation is the summary-level description."))
+                geometry=reported_adapter_end(
+                    "E7335L hairpin adaptor", kind="cohesive", polarity="3-prime",
+                    terminal_sequence=HAIRPIN.overhang_3, body_sequence=HAIRPIN.sequence[:-1],
+                    substrate_scenes=(dA_tailed_scene(TAILED),),
+                    statement="The named vendor-route adaptor has a phosphorothioate-protected "
+                              "3′ dT and 5′ phosphate. The terminal dT pairs with the cfDNA dA."))
     lig_beads=graph.input("ligation_beads","88µL AMPure XP into110µL ligation; two80%ethanol washes;27µL elution",MaterialKind.SELECTION)
     lig_clean=graph.product("ligation_clean","purified adapter-ligated cfDNA before USER",MaterialKind.MOLECULAR,state=adapted.state)
     lig_waste=graph.product("ligation_waste","post-ligation bead supernatant and ethanol washes",MaterialKind.WASTE)
@@ -95,11 +151,11 @@ def _local_graph(d, final, primers):
     graph.discard(lig_waste,"Steps35–38 supernatant/ethanol physically removed")
     # Procedure Step 42: the NEBNext adaptor "must be cleaved with USER enzyme, in order
     # to ensure proper separation of the DNA strand under denaturation conditions";
-    # 37 C 15 min, then MinElute purification. The adaptor bases stay unprinted.
+    # 37 C 15 min, then MinElute purification.
     user = graph.input("user_enzyme", "USER enzyme (NEBNext Multiplex Oligos kit) with T4 DNA ligase buffer",
                        MaterialKind.CATALYST, source=source + " (Procedure Step 42)")
     opened = graph.product("user_opened", "USER-cleaved adapter-ligated cfDNA", MaterialKind.MOLECULAR,
-                           state=adapted.state)
+                           state=OPENED)
     graph.react("user_cleave", "Cleave the NEBNext adaptor with USER enzyme (37 °C, 15 min)",
                 StepKind.DIGESTION, ((lig_clean, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
                 (opened,), source=source + " (Procedure Step 42)")
@@ -114,12 +170,20 @@ def _local_graph(d, final, primers):
     # DNA up to 100 ng. Filler is not adapter-ligated and yields no reads.
     filler = graph.input("filler", "λ filler DNA: M.SssI-methylated and unmethylated λ PCR amplicons, 50:50 w/w, to 100 ng total (not adapter-ligated)",
                          MaterialKind.MOLECULAR,
+                         state=Scene.duplex(list(FILLER_SHORT), label="Unmethylated 20SCpG filler representative"),
                          source=source + " (Procedure Step 45; Table 1; 'Filler DNA generation')")
     with_filler = graph.product("with_filler", "adapter-ligated cfDNA topped up with λ filler",
                                 MaterialKind.MOLECULAR,
                                 state=library_mixture("library and filler"))
     graph.react("add_filler", "Top up to 100 ng with λ filler DNA", StepKind.POOL,
                 ((opened_clean, InputRole.TEMPLATE), (filler, InputRole.TEMPLATE)), (with_filler,))
+    graph.annotate(Highlight(
+        "add_filler", "20SCpG length differs between sources",
+        "Shen 2019 Table 1 gives 274 bp. Taiwo 2012 Table 2 prints 403 bp for the "
+        "same primer pair, alongside reference coordinates 44,589–44,863 "
+        "(275 bases inclusive). The 2019 preparation defines this route. Its diagram "
+        "shows the published primer-derived ends and leaves the internal span symbolic."
+    ))
     # Procedure Step 48: 1.5 ul each of methylated and unmethylated A. thaliana control
     # DNA (0.2 ng/ul; MagMeDIP kit) with MagBuffer A and B, before heat denaturation.
     controls = graph.input("controls", "methylated and unmethylated A. thaliana spike-in DNA, 0.3 ng each (Diagenode MagMeDIP kit)",
@@ -190,10 +254,18 @@ def _local_graph(d, final, primers):
                 "depleted", "immunoprecipitate", "ipure", "eluted", "ipure_waste", "elute_purify"]
     # Steps 124-131: PCR (inlined so the source post-PCR cleanups can follow it).
     primer_source = source + " (Procedure Steps 124–131)"
-    forward = graph.input("library_forward", "NEB universal primer (NEBNext Multiplex Oligos for Illumina; sequence not printed)",
-                          MaterialKind.OLIGO, source=primer_source, inferred=True)
-    reverse = graph.input("library_reverse", "NEB index primer, one unique index per sample (NEBNext Multiplex Oligos; sequence not printed)",
-                          MaterialKind.OLIGO, source=primer_source, inferred=True)
+    forward = graph.input(
+        "library_forward", "NEBNext E6861AA universal PCR primer; terminal phosphorothioate bond",
+        MaterialKind.OLIGO, state=Construct([Segment("Universal primer", il.NEBNEXT_UNIVERSAL_PRIMER)]),
+        source=NEB_MANUAL)
+    reverse = graph.input(
+        "library_reverse", "One E7335L Set 1 index primer per sample; selected index unassigned",
+        MaterialKind.OLIGO, state=Construct([
+            Segment("P7", il.P7),
+            role("Selected Set 1 index", molecular_feature=feature(
+                "cfmedip_sample_index", "sample_index", "unknown")),
+            Segment("Read 2 arm; terminal phosphorothioate bond", il.TRUSEQ_READ2),
+        ]), source=NEB_MANUAL)
     polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
     water = graph.input("pcr_water", "Molecular-grade water for the PCR mix", MaterialKind.CONDITION)
     mixed = graph.product("pcr_mix", "110 µL of mixed production PCR reagents and IP eluate",
@@ -222,7 +294,7 @@ def _local_graph(d, final, primers):
                     (tube_product,), source=source + " (Procedure Step 131)",
                     geometry=PCRGeometry.unavailable(tube.state, reason=
                         "Each tube receives the recovered single-stranded IP mixture. "
-                        "Native primer sites and first-copy geometry remain undeclared."))
+                        "The named primer families are present; per-sample assignment and checked first-copy geometry remain open."))
         amplicons.append(tube_product)
     amplified = graph.product("amplified", "Pooled PCR products with co-carried nonlibrary material",
                               MaterialKind.MOLECULAR, state=final)

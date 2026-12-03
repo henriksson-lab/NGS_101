@@ -4,6 +4,36 @@ Zarnegar et al., *Nature Methods* (2016), [doi:10.1038/nmeth.3840](https://doi.o
 
 The first source pass records the printed oligo inventory. A targeted local follow-up now represents the C18-bearing RT primer, circular cDNA and one conditional first-extension path. The source-described two-PCR finish is now declared at a coarse occupied-product class level. Exact full PCR populations/read geometry and applicability to the final published procedure remain unresolved.
 
+
+## Published workflow follow-up
+
+Checked the [publisher-formatted irCLIP article PDF](https://static1.squarespace.com/static/545670d1e4b00fca3d64d933/t/573503fd40261dc8813e85e4/1463092226169/irCLIP.pdf)
+Online Methods, PDF pp. 5–7, against the cached accepted manuscript for
+adapter construction, ligation, oligonucleotide sequences and library
+construction. The printed barcode1, P3/P6 oligos and custom sequencing
+primer agree with the model's transcriptions. The final Methods report
+2 h at 37 °C for click conjugation, and the published Supplementary
+Figure S1a, visually rechecked on PDF p. 1, shows 1 h. This is a
+discrepancy within the published material. The workflow uses the
+explicit Methods conditions. The published reaction aliquot is printed
+as 0.37 mL and described as half.
+
+The main workflow now shows the activated adapter, the sealed junction
+between the RNA 3′ end and the adapter 5′ end, and recovery of that
+adapter-bearing RNA. The two DNA tracts remain linked through the
+conjugation site; the activated 5′ App is consumed in ligation, and
+the internal dye and terminal biotin remain on the product.
+
+The original [König et al. iCLIP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/#sec14)
+and Figure 1 support circular recovery of truncated cDNAs. Its BamHI
+opening and primer structures belong to that predecessor. The defining
+irCLIP Online Methods specify their own wet library steps and cite
+FAST-iCLIP for computational processing. The conditional C18 stop
+remains a hypothesis, and acquired run geometry stays open. No public
+reads were sampled.
+
+The sections below retain the earlier accepted-manuscript audit history.
+
 ## Sources inspected
 
 - Accepted author-manuscript JATS associated with the published article `nmeth.3840_PMC5477425.xml.txt`: introduction and methodological comparisons 31–45; adapter preparation 53–55; crosslink/IP/nuclease/ligation 61–63; proteinase recovery 65–67; all library and custom sequencing oligos 69–73; RT, streptavidin capture, RNA degradation/elution, circularization and two PCR stages 75–77; computational processing 79–81; citations 137–159.

@@ -141,6 +141,21 @@ def three_reference(*,inferred=True):
     parts.append(Segment('ancestral adapterDNA body',COMMON3,inferred=inferred))
     return Construct(parts,name='INFERRED ancestral adapter family, not assigned actual study member')
 
+def ligated_rna_scene(*, five_prime_adapter=False):
+    """Show the covalent reference order for an eligible source fragment."""
+    insert = role('hydrolyzed tRNA insert; exact fragment unassigned')
+    three_prime = list(three_reference())
+    five_prime = list(reagent_reference('RNA5 adapter', RA5)) if five_prime_adapter else []
+    scene = Scene()
+    scene.strand('ligated', [*five_prime, insert, *three_prime],
+                 label='INFERRED eligible ligated RNA reference',
+                 mod5='OH' if five_prime_adapter else 'P', mod3='L (blocked)')
+    scene.junction('ligated', insert.name, three_prime[0].name, '3′ adapter ligation')
+    if five_prime:
+        scene.junction('ligated', five_prime[-1].name, insert.name, '5′ adapter ligation')
+    return scene
+
+
 def inherited_library_trace(g,source_rna):
     """Actual source-positive DNA producer; inherited core, not whole-recipe identity."""
     def mixed(label):
@@ -149,7 +164,7 @@ def inherited_library_trace(g,source_rna):
         return sc
     def recover(i,x,label,carrier=None):
         c=g.input(i+'_conditions',label,K.CONDITION)
-        y=g.product(i+'_rna','Recovered source adapter-bearing RNA class; yield/carryover unassigned',K.MOLECULAR)
+        y=g.product(i+'_rna','Recovered source adapter-bearing RNA class; yield/carryover unassigned',K.MOLECULAR,state=x.state)
         waste=g.product(i+'_removed','Source physical recovery rejects; composition unassigned',K.WASTE)
         ports=[(x,R.TEMPLATE),(c,R.CONDITION)]
         if carrier:ports.append((carrier,R.STRUCTURAL))
@@ -162,15 +177,15 @@ def inherited_library_trace(g,source_rna):
     adapter=g.input('three_adapter','INFERRED inherited preadenylated blockedDNA3adapter reference; study member/variant unassigned',K.ADAPTER,state=three_reference(),chemical_state={'5prime':'source App activating group','3prime':'source L blocker; 2012 aminohexyl, 2008 aminolinker/blocker'},inferred=True)
     ligase3=g.input('ligase3',('Source2012 Rnl2(1–249)K227Q reference; target-study exact enzyme/dose applicability unassigned' if BARCODED else 'Source2008 truncatedRnl2 orK227Q alternatives; target-study choice unassigned'),K.CATALYST)
     buffer3=g.input('ligase3_buffer','Source-guide ATP-free ligation buffer/DMSO; source-study stock volumes unassigned',K.CONDITION)
-    a3=g.product('rna_three_adapter','RNA with source3adapter-bearing eligible class; all occupied products unassembled',K.MOLECULAR)
+    a3=g.product('rna_three_adapter','Representative source3adapter-bearing eligible class; actual fragment/member unassigned',K.MOLECULAR,state=ligated_rna_scene(),inferred=True)
     g.react('ligate_three','INFERRED reagent reference — source-inherited RNA3adapter ligation',S.LIGATION,((source_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase3,R.CATALYST),(buffer3,R.CONDITION)),(a3,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(),statement='Ancestral AppDNA5donor/blocked3end and eligible RNA3OH class; full target-study polymer/member/end distribution unresolved.'))
     a3=recover('recover_three',a3,'Source inherited adapter-product gel/ethanol recovery; actual barcode-pool composition and19–35nt selection placement unassigned')
     five=g.input('five_adapter','INFERRED ancestral RNA5adapter reference; no modern tail extension',K.ADAPTER,state=reagent_reference('RNA5 adapter',RA5),inferred=True)
     ligase5=g.input('ligase5','Source-guide T4RNA ligase1; target-study dose/variant applicability unassigned',K.CATALYST)
     atp5=g.input('five_atp','Actual ATP-containing molecular donor supply for inherited RNA5ligation; study dose unassigned',K.MOLECULAR)
     buffer5=g.input('five_buffer','Source-guide RNA5ligation buffer/DMSO; stock formulation unassigned here',K.CONDITION)
-    a5=g.product('rna_two_adapters','Two-adapter-bearing sourceRNA class, not yet DNA',K.MOLECULAR)
-    g.react('ligate_five','INFERRED reagent reference — source-inherited RNA5adapter ligation',S.LIGATION,((a3,R.TEMPLATE),(five,R.STRUCTURAL),(ligase5,R.CATALYST),(atp5,R.STRUCTURAL),(buffer5,R.CONDITION)),(a5,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(False),statement='Ancestral RNA5adapter3OH accepts eligible RNA5P; exact target-study occupied junction unassembled.'))
+    a5=g.product('rna_two_adapters','Representative two-adapter-bearing sourceRNA class',K.MOLECULAR,state=ligated_rna_scene(five_prime_adapter=True),inferred=True)
+    g.react('ligate_five','INFERRED reagent reference — source-inherited RNA5adapter ligation',S.LIGATION,((a3,R.TEMPLATE),(five,R.STRUCTURAL),(ligase5,R.CATALYST),(atp5,R.STRUCTURAL),(buffer5,R.CONDITION)),(a5,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(False),statement='Ancestral RNA5adapter3OH accepts eligible RNA5P; representative covalent order is shown with an unassigned insert and barcode member.'))
     carrier=g.input('reverse_carrier','INFERRED inherited reverse-PCR-primer carrier reference added during RNA-product gel elution; actual study amount unassigned',K.OLIGO,state=reagent_reference('reverse primer',REVERSE),inferred=True)
     recovered=recover('recover_five',a5,'Source-guide RNA5ligation-product gel elution/ethanol recovery with reverse primer carrier; retained components same tube',carrier)
     rt=g.input('library_rt_enzyme','Source-inherited reverse-transcriptase supplies; cited guides use SuperScriptIII, exact target-study dose/variant unassigned',K.CATALYST)
@@ -208,12 +223,12 @@ LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recove
 def render_page():
     g=protocol_graph().require_publishable()
     return assemble_page(g,(head(PAGE_TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+PAGE_TITLE+'</h1>',info(PAGE_SOURCE),'<p>'+PAGE_SUMMARY+'</p>',
-      info('INFERRED — exact target-study adapter members/variants and historical primer applicability remain unassigned. Displayed ancestral reagent polymers are source-verified references, inferred by constructor, not established individual-study orders. Whole occupied RNA/DNA strands, yield and read geometry remain unassembled. All inspected defining/predecessor sources are author manuscripts; full final-version equivalence is not asserted.'),
+      info('INFERRED — exact target-study adapter members/variants and historical primer applicability remain unassigned. Displayed ancestral reagent polymers are source-verified references, inferred by constructor, not established individual-study orders. The ligation steps show representative covalent RNA–adapter order. Exact fragment sequence, full cDNA geometry and read setup remain unassembled. All inspected defining/predecessor sources are author manuscripts; full final-version equivalence is not asserted.'),
       '<h2>Inherited component references</h2><p>INFERRED source-family 3DNA adapter: '+('unassigned pentamer + ' if BARCODED else '')+COMMON3+'; 5′App and terminal L block retained. '+('The family has twenty pentamer sample identifiers; no Ad01 is assigned to this study. ' if BARCODED else 'Specific 2010 adapter/ligase alternatives remain unassigned. ')+'</p>',
       '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
       '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
       info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. Target-study calibrator/marker use, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',
-      '<details><summary>Full source-qualified preparation and unresolved molecular checks</summary>',WorkflowSection('RNA front end → source RT/PCR DNA library'),'</details>',
+      WorkflowSection('RNA preparation and DNA library construction'),
       '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
 
 if __name__=='__main__':selftest()

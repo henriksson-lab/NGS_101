@@ -20,7 +20,7 @@ Core, Waterfall and Lis, *Science* (2008),
 381–410 and Methods lines 629–714 re-read against the local graph; article JATS lines
 28–32 re-checked for the read layout; the scraper over the whole bundle returned four
 hits, all in the later PMC5880289 implementation (NTI223/200/201/202) and none in the
-2008 originals, confirming that no 2008 oligo bases are printed in the available text.
+2008 originals. This scraper result is an aid to source review.
 
 Mandatory oligo scraping preceded source reading. The original supplement's former
 “unavailable” record describes a gated PMC route, not the availability of every original
@@ -55,8 +55,7 @@ copy. That history is retained in the source ledger; it no longer blocks reading
 complexity of 1 × 10⁹ molecules estimated by re-amplifying a known aliquot, and 50
 molecules were conventionally cloned and sequenced as quality control before the
 Illumina 1G Genome Analyzer run. The ~90-base adapter contribution **bounds** the
-combined length of the unassigned historical 5′/3′ adapter and primer bases; it does
-not identify them, so the model still leaves those bases unassigned.
+combined adapter contribution, leaving the individual oligo assignments open.
 
 🟢 SOM Methods lines 654–657: the run-on reaction buffer supplies 500 µM ATP, GTP and
 BrUTP with 2 µM CTP plus 0.33 µM α-32P-CTP, mixed with an equal volume of nuclei and run
@@ -70,10 +69,26 @@ implements only this protocol's own repeated source recipe.
 
 ## Historical adapter boundary
 
-The SOM names **Illumina Small RNA Isolation Kit** 5′/3′ adapters, RT primer and PCR primers.
-The current model leaves exact ordered bases, modifications, kit revision and primer sites
-unassigned pending historical source reconciliation. This is an open model question, not
-an accepted claim that these details were never published.
+The SOM names the Illumina Small RNA Isolation Kit and reports 5′ ligation
+followed by 3′ ligation (Methods pp. 18–19, Figure S1). The original study
+deposit, GSE13518 sample records GSM340901 and GSM340902, independently
+describes the same order and the standard Illumina adapters. This check
+used deposit metadata.
+
+The 2007 [Illumina guide 11251913 Rev. A](https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/11251913_smallrna_sample_prep.pdf)
+identifies SRA adapter stocks 1000595 and 1000596 (pp. 4–5) and likewise
+specifies 5′ ligation before 3′ ligation (pp. 9–12). An
+[independent 2008-era experiment](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)
+prints the RNA 5′ adapter body in “Illumina miRNA sequencing,” with the
+same ligation order, SRA RT primer, GX1/GX2 PCR primers, and Genome Analyzer
+readout. The report dates its library sequencing to May and December 2008.
+
+🟡 This combination supports the 5′ adapter sequence
+{{= chem.ADAPTER_5_RNA.top }}
+as an inferred study assignment. The schematic carries it through first
+ligation and the derived cDNA. Exact GRO-seq kit revision, distal adapter
+modifications, 3′ adapter and primer assignments remain open. No public
+reads were sampled.
 
 The later PMC5880289 method uses poly(A) tailing, oligo(dT)-containing NTI223, circularization
 and abasic-spacer cleavage. Those operations and oligos are not a reconstruction of the
@@ -93,9 +108,14 @@ post-sequencing analysis operations and do not physically trim or discard librar
 
 ## Remaining original-source scope
 
-The source checklist remains in progress. Actual obligations include the article-linked
-GSE13518 metadata, nuclei-isolation predecessor Strobl and Eick (1992; SOM reference 39),
-PNK 3′-phosphatase provenance Cameron and Uhlenbeck (1977; reference 21), and identification
-of the historical kit guide. Full result-figure/table and remaining linked-reference scope
+The source checklist remains in progress. Remaining obligations include the
+nuclei-isolation predecessor Strobl and Eick (1992; SOM reference 39),
+PNK 3′-phosphatase provenance Cameron and Uhlenbeck (1977; reference 21), and
+exact historical kit revision and component applicability. Full result-figure/table and remaining linked-reference scope
 is not claimed from the bounded original Methods/Figure S1 reading. No missing-information
 claim is accepted at this checkpoint.
+
+[Illumina’s Small RNA v1 and v1.5 component reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+independently lists the same 5′ RNA adapter body used in the model.
+It lists a different 3′ adapter for each kit revision, so the common
+5′ sequence leaves the study-specific 3′ stock unassigned.

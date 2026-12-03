@@ -75,6 +75,17 @@
   "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible adapter ligation, recovery, and source discrepancy display.",
+      "locations": "Defining publisher-formatted Online Methods pp. 5–7, Supplementary Figure S1a, and König iCLIP Methods.",
+      "findings": "Shows the sealed RNA-to-adapter junction with the reported labels retained through recovery. The schematic displays the one-hour versus two-hour source discrepancy and follows final Methods.",
+      "deferred": ["Exact acquired read geometry and the C18 recovery mechanism."],
+      "verification": "Normal page build, all 50 local checks, the sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-28-ngs-expansion",
       "reviewer": "rna_bounded_curation",
       "date": "2026-10-28",

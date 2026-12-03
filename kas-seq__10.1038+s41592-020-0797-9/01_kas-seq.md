@@ -78,3 +78,28 @@ Native genomic ends, full historical kit/Tn5/primer polymers, capture yields and
 study-specific index allocations remain unassigned. Source-already-declared i5/i7
 roles are retained; they are not fabricated fixed indexes. This is a bounded
 positive-source presentation pass, not a complete source or absence audit.
+
+## Bulk human KAS-seq library arm
+
+Re-read the published MOESM1 Supplementary Protocol, bulk steps 1–3
+(local lines 30–79), and the associated manuscript bulk library paragraph
+(PMC7205578, PDF p. 10). Both name Swift 30024 for the heat-recovered
+human DNA and its matched input. The [Swift Accel-NGS Methyl-Seq v2.0
+guide](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)
+identifies that catalog number and documents Adaptase, extension, opposite-strand
+ligation and indexing PCR (workflow, p. 2; protocol, pp. 10–12).
+Appendix D, pp. 18–19, prints the same fixed insert-facing P5-side arm
+for the LT and HT indexing options. Appendix E describes the Adaptase
+tail at the original 3′ end.
+
+The indexing-PCR diagram displays that shared arm as an inference for
+the published bulk human preparation. The substrate remains
+heat-deprotected genomic DNA. The exact study revision, outer index
+configuration, Adaptase-tail sequence and PCR sites remain open.
+The separate low-input route retains its original model.
+The cited [Protocol Exchange revision 1](https://doi.org/10.21203/rs.2.24141/v1)
+did not resolve in this pass. A later KAS-seq protocol also names Swift
+30024 for the bulk library, with other options for later experiments.
+[Later protocol, step 14](https://pmc.ncbi.nlm.nih.gov/articles/PMC8923001/)
+
+No public reads were sampled.

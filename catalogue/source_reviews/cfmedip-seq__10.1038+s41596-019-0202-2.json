@@ -168,6 +168,17 @@
   "conclusion": "The recovered Butcher/Beck Nano-MeDIP author draft was incorrectly labeled Taiwo 2012; its title and reference 11 establish the distinction. Two readers independently checked the actual Taiwo 2012 original, which prints its own PE adapter and PCR primer sequences. The 2019 defining full protocol and 2018 cfMeDIP article remain unavailable. No cfMeDIP adapter, selected index, or exact kit claim is accepted missing or inherited.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of the named non-methylated adapter option and independently prepared filler.",
+      "locations": "Defining protocol Table 1 and Procedure Steps 2, 8, 20–21, 28–29 and 42; NEB E7335L manual v8.0_6/24, kit-components table, Adaptor for Illumina Overview and Set 1 primer table; Taiwo 2012 Table 2 and Box 4.",
+      "findings": "Shows the named hairpin adapter option through ligation and USER cleavage and the published 20SCpG filler ends in their own duplex. Taiwo reports 403 bp and gives coordinates spanning 275 bases inclusive; Shen reports 274 bp. The schematic discloses the discrepancy and follows Shen's selected preparation.",
+      "deferred": ["Exact study revision and lot, selected index, first-copy PCR geometry, and the 2018 cfMeDIP predecessor."],
+      "verification": "Three local checks, normal page build, visible-sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

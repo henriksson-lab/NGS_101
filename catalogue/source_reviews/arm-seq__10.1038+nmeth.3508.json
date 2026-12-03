@@ -71,6 +71,17 @@
   },
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible small-RNA library reactions.",
+      "locations": "NEB E7300 guide v1.2 pp. 4–6; authors' detailed ARM-seq procedure sections 2.5 and 3.6; NEB E7300 guide v5.0 p. 18.",
+      "findings": "Shows successive adapter ligation, primer annealing and reverse transcription, and indexing PCR. The 3′ adapter and RT-primer bodies are inferred study assignments.",
+      "deferred": ["Exact 2015 kit edition, 5′ adapter, PCR and index assignments, and acquired read cycles."],
+      "verification": "The page builds, all 13 local checks pass, and the visible-sequence gate and pairing lint pass."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-01",
       "reviewer": "rna_first_capped_pass",
       "date": "2026-10-28",

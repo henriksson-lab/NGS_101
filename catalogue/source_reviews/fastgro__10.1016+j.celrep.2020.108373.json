@@ -35,6 +35,17 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible library end preparation and adapter ligation.",
+      "locations": "Published Key Resources Table p. 14 and library Methods p. 16; NEB E7760/E7765 manual sections 1A.5–1A.9; E7335/E7500 oligo manual p. 3.",
+      "findings": "Shows the regional hairpin stem and its junctions with dA-tailed cDNA for the named kit route. The historical adapter member is inferred.",
+      "deferred": ["Exact historical lots, index assignment, and acquired read geometry."],
+      "verification": "Normal page build, all 19 local checks, sequence gate, and pairing lint passed."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-42",
       "reviewer": "targeted_owner_round42",
       "date": "2026-10-30",

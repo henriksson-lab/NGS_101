@@ -124,6 +124,17 @@
   "conclusion": "Source-positive private incomplete operational graph through selected source-known acquisition; notes status, no public promotion.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible library PCR for the HeLa TERC odd-pool sample.",
+      "locations": "GSM820431 library preparation, historical Illumina v1.0 protocol pp. 1 and 5, and Illumina Adapter Sequences v00 p. 29.",
+      "findings": "Sources tie the sample's named kit to the two PCR primers now shown as inferred study assignments.",
+      "deferred": ["Defining probe Table S4, Johnson supplementary methods, exact capture probes and adapter junctions."],
+      "verification": "Normal page and notes built, seven local checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-18",
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",

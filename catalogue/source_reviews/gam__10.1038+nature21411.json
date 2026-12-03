@@ -131,6 +131,17 @@
   "conclusion": "Blocked at original-source retrieval. No published-absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of the visible TruSeq HT library for mouse profile F5C2.",
+      "locations": "Defining Supplementary Table 1, Illumina 15026486 Rev. C Table 15, and directly cited Baslan WGA procedure steps 9–17 and 31–35.",
+      "findings": "Shows the published F5C2 pair in representative indexed arms. The defining method retains the 30-base WGA4 regions, while Baslan removes the corresponding adapters by later sonication.",
+      "deferred": ["Exact WGA4 primer sequences and dark-cycle acquisition geometry."],
+      "verification": "Normal page build, three source checks, pairing lint, and visible-sequence gate passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

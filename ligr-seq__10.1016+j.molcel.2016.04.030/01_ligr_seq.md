@@ -16,11 +16,41 @@ Defining source: Sharma *et al.*, [10.1016/j.molcel.2016.04.030](https://doi.org
 - 🟢 An online transcript of the 2014 Clontech *SMARTer Stranded RNA-Seq Kit User Manual* (revision 050714, pp. 6–8) marks its SMARTer Stranded Oligonucleotide and N6 primer as proprietary sequences. It prints the twelve six-base Illumina Indexing Primer Set barcode values, including `ATCACG` for index 1. The original vendor PDF is unavailable in this source bundle. A 2019 Takara revision confirms the same kit family and lists a distinct HT index set; neither revision identifies which kit generation or index the LIGR-seq study used.
 - 🔴 Model-unassigned: full native SMARTer/N6 oligos, the selected historical index primer and internal junctions. This is not a confirmed disclosure-absence finding; linked original vendor scopes remain unresolved.
 
+## Historical universal PCR primer
+
+Sharma’s Supplemental Experimental Procedures, lines 838–853, names
+the Clontech SMARTer stranded kit and describes indexing on the reverse
+PCR primer. The 2013 components list (catalogue 634836–634839, p. 1)
+identifies its Illumina Indexing Primer Set. The
+[2014 Clontech manual 050714](https://doczz.net/doc/6546668/smarter%C2%AE-stranded-rna-seq-kit-user-manual),
+pp. 6–8, lists a universal forward PCR primer and twelve indexed
+reverse primers in this set. [Takara indexing FAQ 17](https://www.takara.co.kr/web01/product/productList.asp?lcode=D190704)
+specifies that the universal forward PCR primer in the single-index
+634836–634861 family matches the Illumina TruSeq Universal Adapter.
+The [contemporaneous Illumina oligo document](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+(v00, “TruSeq Single Indexes”) prints its sequence.
+
+🟡 The scheme draws 5′-{{= chem.P5_PRIMER.top }}-3′ as the inferred
+universal forward **PCR** primer and carries its sequence into the
+amplicon. The single-index vendor family matches the source’s reported
+reverse-primer indexing. Exact study catalogue number, kit revision,
+selected index, and the primer’s first-cycle binding site remain open.
+
+The earlier universal oligo is a separate reagent. Sharma describes it
+as an annealed primer for second-strand cDNA synthesis. The 2014 kit
+manual pp. 4–5 instead depicts the reverse transcriptase copying the
+SMARTer oligonucleotide into first-strand cDNA. Sharma reports using
+the kit with modifications. The model preserves the paper’s step
+description and leaves the proprietary switch and priming strands open.
+The study’s [GSE80167 record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE80167)
+lists HiSeq/NextSeq platforms and distinguishes the human 293T libraries
+by treatment. No public reads were sampled.
+
 ## Protocol boundary
 
 The page retains LIGR-seq's RNase R selection rather than presenting a generic RNA-duplex family schematic.
 
-The schematic shows the library by role: SMARTer forward-primer end, the paper-reported 5′ random barcode, the two chimera partners, and the indexed reverse-primer end. Exact kit priming junctions, random-barcode length/origin, the selected index and the acquired read length remain unresolved; the scraper's only sequence hits in the article PDF (lines 1068–1090) are RNase-protection and RT-qPCR validation primers, not library oligos.
+The schematic shows the inferred SMARTer forward-primer body, the paper-reported 5′ random barcode, the two chimera partners and the role of the indexed reverse-primer end. Exact kit priming junctions, random-barcode length/origin, the selected index and the acquired read length remain unresolved; the scraper's only sequence hits in the article PDF (lines 1068–1090) are RNase-protection and RT-qPCR validation primers, not library oligos.
 
 ## Bounded source pass 2026-10-17 (round breadth-first-12)
 

@@ -1,7 +1,8 @@
 """Original Core2008 GRO-seq chemistry, owned by its defining source."""
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct
+from chemdraw import Construct, Scene, Segment, revcomp
+from illumina import TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -10,28 +11,49 @@ import seqprimers as sp
 
 TITLE = "GRO-seq — global run-on sequencing"
 NOTES = "01_gro-seq.html"
-SOURCE = ('<a href="https://doi.org/10.1126/science.1162228">Core, Waterfall and Lis, Science (2008)</a>; '
-          'original Supporting Online Material, Methods pp.17–19 and Figure S1.')
+SOURCE = (
+    '<a href="https://doi.org/10.1126/science.1162228">Core, Waterfall and Lis, Science (2008)</a>, '
+    'Supporting Online Material, Methods pp. 17–19 and Figure S1. '
+    '<a href="https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/11251913_smallrna_sample_prep.pdf">'
+    'Illumina 11251913 Rev. A</a>, pp. 4–5, 9–12. '
+    '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/">Independent 2008-era kit use</a>, '
+    'Illumina miRNA sequencing Methods.'
+)
 SUMMARY = ("Already-engaged polymerases incorporate BrUTP during nuclear run-on. After RNA recovery, "
            "base hydrolysis and end repair, the original method ligates the 5′ adapter before the 3′ "
            "adapter, with three anti-BrU capture/elution rounds in total. Reverse transcription, "
            "RNA digestion, PCR and PAGE yield the sequencing library.")
-CAVEAT = ("The original 2008 supplement has been recovered and specifies the historical reaction order. "
-          "It names Illumina Small RNA Isolation Kit adapters and primers; exact ordered bases and kit "
-          "revision remain open source questions in this model. The later poly(A)-primed/circularized "
-          "GRO-seq implementation is a separate route. BrU is an affinity label, not an eight-base UMI.")
-FINAL_LIBRARY = Construct([role("historical library end derived from the 5′ RNA adapter"),
-                           role("nascent-RNA-derived insert"),
-                           role("historical library end derived from the 3′ RNA adapter")], name="GRO-seq 2008 library")
+CAVEAT = (
+    "The 5′ RNA adapter body is inferred from the 2007 Illumina guide and a "
+    "contemporaneous implementation that prints its sequence. The GRO-seq paper "
+    "identifies the historical kit by name. Its exact revision, adapter terminal "
+    "modifications, 3′ adapter and primer assignments remain open."
+)
+# Historical sequence evidence is the miRNA Methods, not the name of the shared constant.
+ADAPTER_5_RNA = Segment(
+    "5′ RNA adapter body", TRUSEQ_SMALL_RNA_RA5.replace("T", "U"), inferred=True
+)
+ADAPTER_5_CDNA = Segment(
+    "cDNA copy of 5′ RNA adapter", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True
+)
+RNA_INSERT = role("BrU-containing RNA")
+ADAPTER_3_RNA = role("3′ RNA adapter")
+FINAL_LIBRARY = Construct(
+    [Segment("5′ adapter-derived DNA", TRUSEQ_SMALL_RNA_RA5, inferred=True),
+     role("nascent-RNA-derived insert"),
+     role("historical library end derived from the 3′ RNA adapter")],
+    name="GRO-seq 2008 library",
+)
 SEQ_PRIMERS = ()
 READ_LENGTHS = {"Read 1": 33}
 ACQUIRED_ROLES = tuple(READ_LENGTHS)
 READ_SPECS = (sp.read_spec("Read 1", READ_LENGTHS["Read 1"],
                            "5′ end of fragmented BrU-containing RNA; historical primer site unassigned", "include"),)
-FINAL_CAPTION = ("Role-level amplified historical library. No modern canonical arms, sample index or fixed insert "
-                 "length are selected. The original supplement reports the amplified library averaging about 100 bases "
-                 "(~190-base product minus ~90 bases of adapter), which bounds but does not identify the unassigned "
-                 "historical adapter bases.")
+FINAL_CAPTION = (
+    "Historical library with the inferred 5′ adapter-derived DNA body. "
+    "The combined adapter contribution reported by the original supplement "
+    "leaves the exact remaining adapter and primer bases open."
+)
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = ("The original study obtained 33-base reads on the Illumina 1G Genome Analyzer, "
                      "sequencing from the 5′ end of fragmented BrU-containing RNA. The read 5′ coordinate "
@@ -137,31 +159,49 @@ def protocol_graph():
     graph.react("repair5", "Add RNA 5′ phosphate", StepKind.PHOSPHORYLATION,
                 ((oh, InputRole.TEMPLATE), (pnk_high, InputRole.CATALYST)), (p,))
     ready = _extract(graph, "repair_extract", p, "Extract and precipitate end-repaired RNA")
-    adapter5 = graph.input("adapter5", "5′ adapter, historical Illumina Small RNA Isolation Kit", MaterialKind.ADAPTER)
+    geometry5 = Scene()
+    geometry5.strand("adapter", [ADAPTER_5_RNA], label="Historical 5′ adapter, inferred body")
+    geometry5.strand("substrate", [RNA_INSERT], label="PNK-treated RNA", mod5="P", mod3="OH")
+    geometry5.ligation_end("adapter", ADAPTER_5_RNA.name, kind="single-strand",
+                           polarity="3-prime", owner="adapter", text="3′ OH")
+    geometry5.ligation_end("substrate", RNA_INSERT.name, kind="single-strand",
+                           polarity="5-prime", owner="substrate", text="5′ phosphate")
+    adapter5 = graph.input("adapter5", "5′ adapter, historical Illumina Small RNA Isolation Kit",
+                           MaterialKind.ADAPTER)
     ligase5 = graph.input("ligase5", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     ligated5 = graph.product("ligated5", "5′-adapter-ligated RNA", MaterialKind.MOLECULAR,
-                            state=_state("5′-adapted RNA", "5′ RNA adapter", "BrU-containing RNA", "3′ hydroxyl"))
-    graph.react("ligate5", "Ligate the 5′ RNA adapter FIRST", StepKind.LIGATION,
+                            state=molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
+                                           junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),)))
+    graph.react("ligate5", "INFERRED — historical 5′ adapter body at the first ligation", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
-                (ligated5,), geometry=AdapterLigationGeometry.unavailable("Source RNA end repair is specified, but exact historical adapter identity/end geometry is not assigned by this model."))
+                (ligated5,), geometry=AdapterLigationGeometry.known(
+                    "single-strand", geometry5,
+                    statement="T4 RNA ligase joins the adapter 3′ hydroxyl to the prepared RNA 5′ phosphate. "
+                              "The donor body is assigned by historical kit inference; its distal end is unassigned."))
     second = _capture_elute(graph, "second", ligated5)
     adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit", MaterialKind.ADAPTER)
     ligase3 = graph.input("ligase3", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     ligated3 = graph.product("ligated3", "RNA bearing both adapters", MaterialKind.MOLECULAR,
-                            state=_state("doubly adapted RNA", "5′ RNA adapter", "BrU-containing RNA", "3′ RNA adapter"))
+                            state=molecule("Doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA),
+                                           junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),
+                                                      (RNA_INSERT.name, ADAPTER_3_RNA.name, "ligation"))))
     graph.react("ligate3", "Ligate the 3′ RNA adapter SECOND", StepKind.LIGATION,
                 ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
                 (ligated3,), geometry=AdapterLigationGeometry.unavailable("Historical 3′ adapter sequence/modifications remain open source questions."))
     third = _capture_elute(graph, "third", ligated3)
     rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
+    cdna_parts = (role("3′ adapter-derived end"), role("Nascent-RNA-derived cDNA"), ADAPTER_5_CDNA)
+    rt_state = Scene()
+    rt_state.strand("cdna", cdna_parts, label="Adapter-primed cDNA")
+    rt_state.strand("rna", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA), label="RNA template")
     cdna = graph.product("cdna", "RNA/cDNA after reverse transcription", MaterialKind.MOLECULAR,
-                         state=_state("reverse transcription products", "adapter-primed nascent-RNA-derived cDNA", "RNA template"))
+                         state=rt_state)
     graph.react("reverse_transcribe", "Reverse-transcribe in two separate 10-µL reactions", StepKind.REVERSE_TRANSCRIPTION,
                 ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
     rnases = graph.input("rnases", "RNase cocktail and RNase H", MaterialKind.CATALYST)
     template = graph.product("pcr_template", "cDNA after RNA digestion", MaterialKind.MOLECULAR,
-                             state=_state("cDNA mixture", "adapter-derived handle", "nascent-RNA-derived cDNA", "adapter-derived handle at opposite end"))
+                             state=molecule("cDNA after RNA digestion", cdna_parts))
     graph.react("digest_rna", "Digest RNA before PCR", StepKind.DIGESTION,
                 ((cdna, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)), (template,))
     forward = graph.input("pcr_forward", "PCR forward primer specified by historical Illumina kit", MaterialKind.OLIGO)
@@ -170,7 +210,7 @@ def protocol_graph():
     amplified = graph.product("amplified", "amplified cDNA library pool", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("pcr", "Amplify the source library for 15 cycles", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                 (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
+                 (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(template.state,
                     reason="Historical primer sequences and initial cDNA priming geometry remain unassigned; later 2018 primers are not substituted."))
     gel = graph.input("gel", "native 8% TBE PAGE; excise cDNA greater than 90 nt", MaterialKind.SELECTION)
     library = graph.product("library", "GRO-seq 2008 sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)

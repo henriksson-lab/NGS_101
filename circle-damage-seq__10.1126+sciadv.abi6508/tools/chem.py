@@ -1,18 +1,22 @@
-"""Published selected preparation; private partial molecular model, not a complete audit."""
+"""Circle-damage-seq, published genomic CPD branch and regional library model."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
+from chemdraw import Scene,Segment,feature,protocol_graph_panels
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
+from page import head, info
+from protocol_model import Drawing, closed_circle, molecule, role
+
+PAGE_FILE = 'circle-damage-seq.html'
+NOTES = '01_circle-damage-seq.html'
 
 TITLE='Circle-damage-seq — selected genomic CPD route'
 AUTHORITY='Published Science Advances2021 PMC8324051 main Methods139–185; original PDF p11 adapters inspected. Deaminated branch documented in note, not silently merged.'
 INITIAL='Selected 1ug genomic DNA from UVB1000J/m2 fibroblasts, isolated immediately; genomic CPD route'
-READOUT='Source HiSeq2500 PE150. Separate computational 2x80 hard clipping and divergent alignment analysis do not remove physical molecules. Source historical i5/i7 exact inventories and whole read geometry unassembled.'
-DEFERRED='Published supplementary materials not in fetched figure-only zip; historical NEB adapter/primer originals; deaminated CPD and E.coli DpnI pilot variants remain distinct.'
+READOUT=('HiSeq 2500 paired-end 150 bp. Computational 2 × 80 bp clipping and divergent alignment analysis follow acquisition. Exact sequencing primer positions and acquired index-cycle lengths remain open.')
 
 from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
 
@@ -52,13 +56,51 @@ def adapter_end_geometry():
     )
 
 
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
+def duplex_region(label, *regions):
+    """Show one selected molecule while leaving the native insert symbolic."""
+    return Scene.duplex([role(region) for region in regions], label=label,
+                        unpaired=tuple(region + "'" for region in regions))
+
+
+def circular_region():
+    first = closed_circle("Lesion-bearing strand", (role("genomic interval"), role("CPD")))
+    second = closed_circle("Complementary strand", (role("complementary genomic interval"),))
+    return Drawing((*first.rows(), *second.rows()))
+
+
+def opened_adapter_region():
+    """Track only the printed flanks of the removed deoxyuridine."""
+    left, right = adapter_sequences()[0].split("U")
+    scene = Scene()
+    scene.strand("left flank", [Segment("printed 5′ adapter flank", left)],
+                 label="Printed left flank of the excised dU")
+    scene.strand("right flank", [Segment("printed 3′ adapter flank, T variant", right)],
+                 label="Printed right flank of the excised dU, T variant")
+    scene.note("right flank", "Regional adapter view based on NEB manual v6.1 Figure 1. Occupied arm pairing and C-ended product remain open.")
+    return scene
+
+
+def indexed_region():
+    scene = Scene()
+    scene.strand("indexed product", [
+        role("i5-side flow-cell arm"),
+        Segment("i5 sample index", "[i5]", placeholder=True,
+                feature=feature("circle_damage_i5", "sample_index", "unknown")),
+        role("adaptor-derived end"),
+        role("lesion-opened genomic DNA"),
+        role("opposite adaptor-derived end"),
+        Segment("i7 sample index", "[i7]", placeholder=True,
+                feature=feature("circle_damage_i7", "sample_index", "unknown")),
+        role("i7-side flow-cell arm"),
+    ], label="Regional indexed sequencing strand")
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
-    x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    x=g.input('input',INITIAL,K.MOLECULAR,primary=True,
+              state=duplex_region("Genomic DNA", "genomic DNA including CPD sites"))
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -75,45 +117,98 @@ def protocol_graph():
                           'Genomic endpoints and molecule-specific closure remain open.',
             )
         if kind==S.LIGATION:kw['geometry']=adapter_end_geometry()
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='The Methods identify the i5 and i7 primer classes, but the selected kit, exact primers and occupied sites remain open.')
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
-    op('shear','CovarisE220 4C to300–400bp',S.FRAGMENTATION,'Source sonication','Genomic fragments, lesions and unfragmented DNA')
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+    op('shear','CovarisE220 4C to300–400bp',S.FRAGMENTATION,'Source sonication','Genomic fragments, lesions and unfragmented DNA',
+       state=duplex_region('Selected sheared fragment', 'symbolic genomic DNA'))
     clean('shear_clean','DCC5 cleanup/elute42ul')
-    op('repair','50ul repair24C30min/70C20min',S.END_REPAIR,'RNaseH2U/T4DNApolymerase3U/T4PNK10U/dNTPs/T4ligasebuffer','End-repair mixture including repaired/unprocessed DNA and RNA fragments')
+    op('repair','50ul repair24C30min/70C20min',S.END_REPAIR,'RNaseH2U/T4DNApolymerase3U/T4PNK10U/dNTPs/T4ligasebuffer','End-repair mixture including repaired/unprocessed DNA and RNA fragments',
+       state=duplex_region('Blunt end-repaired fragment', 'symbolic genomic DNA'))
     clean('repair_clean','DCC5 elute100ul')
     qc('dna_quant','Source NanoDrop concentration assay; allocation unspecified')
-    op('circle','Selected1ug blunt DNA;200ul16Covernight',S.CIRCULARIZATION,'T4ligase1600U','Circularized dsDNA and residual linear/unclosed DNA; exact distribution unassigned')
+    op('circle','Selected1ug blunt DNA;200ul16Covernight',S.CIRCULARIZATION,'T4ligase1600U','Circularized dsDNA and residual linear/unclosed DNA; exact distribution unassigned',
+       state=circular_region())
     clean('circle_clean','DCC5 elute42ul')
-    op('linear_digest','50ul37C30min/70C20min',S.DIGESTION,'PlasmidSafeATPDependentDNase20U','Source circle-enriched mixture plus linear cleavage products; no perfect digestion asserted')
+    op('linear_digest','50ul37C30min/70C20min',S.DIGESTION,'PlasmidSafeATPDependentDNase20U','Source circle-enriched mixture plus linear cleavage products; no perfect digestion asserted',
+       state=circular_region())
     clean('linear_clean','1.8xAMPure90ul/elute35ul')
-    op('lesion_open','Selected CPD circles40ul37C20min',S.DIGESTION,'T4PDG10U/APE110U/NEBuffer4/BSA','CPD-opened circular DNA and other processed/unprocessed species; cleavage coordinates unassembled')
+    op('lesion_open','Selected CPD circles40ul37C20min',S.DIGESTION,'T4PDG10U/APE110U/NEBuffer4/BSA','CPD-incised circular DNA and other processed/unprocessed species; cleavage coordinates unassembled',
+       state=molecule('CPD-bearing strand after local incision', (role('genomic DNA'), role('incised CPD boundary'))))
     clean('open_clean','1.8xAMPure72ul/elute25ul')
-    op('photorepair','50ul;365nmUVA15cm90minRT',S.CHEMICAL_CONVERSION,'E.coliphrBphotolyase0.75ug/UVA','Source photolyase repair mixture; no quantitative lesion-removal guarantee')
+    op('photorepair','50ul;365nmUVA15cm90minRT',S.CHEMICAL_CONVERSION,'E.coliphrBphotolyase0.75ug/UVA','Source photolyase repair mixture; no quantitative lesion-removal guarantee',
+       state=molecule('Photorepaired incised strand', (role('photorepaired DNA'), role('incision retained'))))
     clean('photo_clean','1.8xAMPure90ul/elute32ul')
-    op('s1','40ul4minRT',S.DIGESTION,'S1nuclease5U','Source gap-cleaved DNA plus fragments and remaining substrates')
-    op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture')
+    op('s1','40ul4minRT',S.DIGESTION,'S1nuclease5U','Source gap-cleaved DNA plus fragments and remaining substrates',
+       state=duplex_region('Representative linear lesion-opened fragment', 'genomic DNA'))
+    op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture',state=x.state)
     clean('s1_clean','Source1.8xAMPure72ul/elute48ul; stated volume retained without reinterpretation')
-    op('atail','55ul37C30min/70C30min',S.TAILING,'Klenowexo-minus10U/dATP0.2mM/NEBNextbuffer','Source dA-tailed DNA mixture')
-    op('adapter','20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',))
-    op('user','USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates')
+    op('atail','55ul37C30min/70C30min',S.TAILING,'Klenowexo-minus10U/dATP0.2mM/NEBNextbuffer','Source dA-tailed DNA mixture',
+       state=molecule('Representative dA-tailed strand', (role('lesion-opened DNA'), Segment('terminal dA', 'A'))))
+    op('adapter','20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',),
+       state=molecule('Adapter-bearing fragment', (role('adapter region'), role('lesion-opened DNA'), role('opposite adapter region'))))
+    op('user','USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
+       state=opened_adapter_region())
     clean('size','1xAMPure96ul then0.5x300–1000bp selection/elute25ul')
-    op('pcr','12cycles98C10s/65C75s;98C30s initial/65C5min final; stated50ul but listed55ul',S.PCR,'SourceQ5MasterMix25ul','Source amplified library mixture',('Sourcei5primer2.5ul, exact historical identity unassembled','Sourcei7primer2.5ul, exact historical identity unassembled'))
+    op('pcr','12cycles98C10s/65C75s;98C30s initial/65C5min final; stated50ul but listed55ul',S.PCR,'SourceQ5MasterMix25ul','Source amplified library mixture',('Sourcei5primer2.5ul, exact historical identity unassembled','Sourcei7primer2.5ul, exact historical identity unassembled'),state=indexed_region())
     clean('pcr_clean','1xAMPure50ul/elute20ul')
     qc('qubit','SourceQubit3QC')
     qc('bioanalyzer','SourceBioanalyzerQC')
     qc('kapa','SourceKAPAlibraryquantificationQC')
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
+    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))
-    g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
-    return g
+    g.declare_reviewed_scope((
+        'input', 'shear_stock', 'shear', 'shear_clean_condition', 'shear_clean',
+        'repair_stock', 'repair', 'repair_clean_condition', 'repair_clean', 'dna_quant',
+        'circle_stock', 'circle', 'circle_clean_condition', 'circle_clean',
+        'linear_digest_stock', 'linear_digest', 'linear_clean_condition', 'linear_clean',
+        'lesion_open_stock', 'lesion_open', 'open_clean_condition', 'open_clean',
+        'photorepair_stock', 'photorepair', 'photo_clean_condition', 'photo_clean',
+        's1_stock', 's1', 'quench_stock', 'quench', 's1_clean_condition', 's1_clean',
+        'atail_stock', 'atail', 'adapter_stock', 'adapter_oligo_0', 'adapter',
+        'user_stock', 'user', 'size_condition', 'size',
+        'pcr_stock', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr',
+        'pcr_clean_condition', 'pcr_clean', 'qubit', 'bioanalyzer', 'kapa', 'loading', 'library',
+    ), AUTHORITY)
+    g.annotate(SourceDiscrepancy(
+        'adapter', 'Published ligation total differs from its listed additions',
+        (SourceClaim('Published Methods, Adapter ligation', '93 µL total'),
+         SourceClaim('Same paragraph, listed components', '55 + 30 + 1 + 3 = 89 µL')),
+        'Show the listed inputs and retain the stated total separately.',
+        'Both values occur in the same published paragraph.',
+        'The remaining 4 µL is unassigned.',
+    ))
+    g.annotate(SourceDiscrepancy(
+        'pcr', 'Published PCR total differs from its listed additions',
+        (SourceClaim('Published Methods, Library amplification and sequencing', '50 µL total'),
+         SourceClaim('Same paragraph, listed components', '25 + 25 + 2.5 + 2.5 = 55 µL')),
+        'Show the listed inputs and retain the stated total separately.',
+        'Both values occur in the same published paragraph.',
+        'The intended input or total volume remains open.',
+    ))
+    return g.require_publishable()
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap" data-protocol-complete="true">', f'<h1>{TITLE}</h1>',
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1126/sciadv.abi6508">Jin et al., Science Advances (2021)</a>. '
+             'Selected human genomic CPD route. The separate deaminated-CPD and DpnI '
+             'pilot routes are described in the notes. Native genomic positions and occupied '
+             'adapter and index primer geometry remain open. Both printed adapter variants are retained.'),
+        protocol_graph_panels(graph, annotations=True),
+        info(READOUT), '</main>',
+    ))
+
 
 def selftest():
     from checks import Check
@@ -126,6 +221,6 @@ def selftest():
     c('Printed T adapter transcription',adapter_sequences()[0],'GATCGGAAGAGCACACGTCTGAACTCCAGTCUACACTCTTTCCTACACGACGCTCTTCCGATCT')
     c('Printed C adapter alternative retained',adapter_sequences()[1][-1],'C')
     c('Internal DNA uracil retained',adapter_sequences()[0].count('U'),1)
-    c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
+    c('Public page has a source-covered sequencing endpoint',g.publishable,True)
     c.report()
 if __name__=='__main__':selftest()

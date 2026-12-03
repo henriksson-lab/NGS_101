@@ -6,6 +6,28 @@ decision was adopted; revise entries when the project changes direction rather t
 letting implementation conventions become accidental policy.
 
 
+## 2026-12-03 — Follow delegated methods before closing a protocol audit
+
+A paper can specify a reaction by directing readers to another original.
+The audit follows that instruction to the applicable paper, supplement,
+protocol revision, or kit manual, and records the relevant sections and
+any exceptions stated by the defining source. When the original is
+inaccessible or leaves another procedural reference to follow, the
+affected step stays open. Source caps govern the work in each round.
+A finished schematic relies on inspected procedural sources for the route
+it displays. Background citations and method ancestry are evaluated
+according to their stated scope.
+
+Public-read analysis starts only after the applicable cited NGS methods
+have been checked in their original sources and the review is recorded.
+If a relevant original is inaccessible, the analysis stays pending.
+When the reviewed sources leave a sequence or junction unresolved, check
+the matching public sequencing deposit. Use a bounded read sample where
+the run and read layout are applicable, and record a reproducible result
+or a concrete access or coverage limit. A motif observed in reads supports
+only the interval those reads cover.
+
+
 ## 2026-12-03 — Validate declared overlap-extension products before publication
 
 A published graph that claims an overlap-extension product declares that product
@@ -42,7 +64,13 @@ Inference and variable barcode/insert regions are not faults by themselves.
 Build gaps and source-review blockers are reported separately. The historical
 `molecular_state_audit.tsv` remains a work queue, not current visual certification.
 Presentation scores do not change chemistry completeness, source-review outcomes
-or public catalogue eligibility. No minimum-score CI or publication gate is added.
+or public catalogue eligibility. The presentation score remains advisory. Published schematics must display
+a sequence in at least one visible reaction step. The publication check
+uses the sequence-bearing step detection from the presentation audit.
+The public index and search list only schematics that pass. A catalogue
+entry can be marked `disabled` while a known issue is being repaired.
+The normal site build skips its diagram builder and omits the entry
+and its pages from the public site. Maintainers retain the entry and source notes.
 
 ## 2026-11-04 — Share reaction trajectories between definitions and animations
 

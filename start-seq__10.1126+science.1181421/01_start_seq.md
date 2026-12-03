@@ -26,7 +26,23 @@ The article's observed promoter-proximal pause-position interval is not an RNA g
 
 ## Historical kit and successor boundaries
 
-The recovered [Illumina Small RNA Sample Preparation Guide 1004239 Rev. D](https://sapac.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNA_SamplePrep_Guide_1004239_D.pdf) is dated **August 2010**, after the experiment. It identifies SRA adapters, RT primer and GX1/GX2 PCR components by part number and describes a standard 5′-then-3′ ligation workflow. The author-deposited Start-seq order is explicitly modified. This positive manufacturer original does not identify the exact experimental kit edition, custom oligos or selected enzyme formulation.
+The [2007 Illumina Small RNA guide 11251913 Rev. A](https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/11251913_smallrna_sample_prep.pdf)
+and [August 2010 guide 1004239 Rev. D](https://sapac.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNA_SamplePrep_Guide_1004239_D.pdf)
+list the 5′ SRA linker under the same part number, 1000595 (Rev. A pp. 4–5,
+Rev. D kit inventory). An [independent 2008-era implementation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)
+prints the 5′ RNA linker body in “Illumina miRNA sequencing” and reports using
+SRA RT and GX1/GX2 PCR primers, also named in the vendor guides. Its samples
+were sequenced in May and December 2008, before the Start-seq deposit.
+
+🟡 The standard-linker assignment on GSM463298 is inferred from that stock
+continuity, its published body, and the depositor’s explicit use of the
+standard Illumina small-RNA linkers. The inferred RNA body is
+{{= chem.STANDARD_LINKER_5.top }}. The depositor reverses the manufacturer’s
+ligation order, so the model keeps the study’s 3′-first order and uses the
+standard 5′ linker only after TAP. The exact kit revision, distal adapter
+chemistry, 3′ linker, and primers remain open. The custom branch in
+GSM463301 supplies independent linker and primer roles. No public reads
+were sampled.
 
 [Henriques et al., Molecular Cell (2013)](https://doi.org/10.1016/j.molcel.2013.10.001) is a later study: its scRNA-seq section delegates the 3′ library method to Nechaev 2010 and adds synthetic capped spike-ins for selected experiments. Its short-RNA qPCR uses a distinct poly(A)/RT procedure; that is not assigned to the 2010 sequencing library. Its extended-methods original remains access-blocked.
 
@@ -34,9 +50,14 @@ The recovered [Illumina Small RNA Sample Preparation Guide 1004239 Rev. D](https
 
 The exact defining original is `NIHMS401007-supplement-supp_material.pdf`, identified by the PMC JATS. Current PMC download routes return a gate; the TDM Cloud record provides no attachment. The original published article also identifies the Science DC1 landing; its registered retrieval returned HTTP 403. The identified author ResearchGate SOM record currently offers request-only access, not the original file. No speculative PDF filename is counted as another original document.
 
-The missing source remains an access blocker, not confirmed scientific absence. The remaining seven GEO samples, linked processing README, experiment metadata and other chemistry-relevant source children remain explicit obligations in the review. Ordered 2010 library reagents and run assignments stay unassembled model data; no missing-information claim is accepted.
+The missing source remains an access blocker, not confirmed scientific absence. The remaining seven GEO samples, linked processing README, experiment metadata and other chemistry-relevant source children remain explicit obligations in the review. The above 5′ linker inference leaves the other ordered library reagents and run assignments open. No missing-information claim is accepted.
 
 ## Bounded pass 2026-10-17 (round breadth-first-19)
 
-Re-read the defining PMC3435875 JATS main text (`science.1181421_PMC3435875.xml.txt` lines 36–60) and both displayed GEO sample records (GSM463298 and GSM463301 SOFT lines 1–43, extraction line 21, processing line 22); the full-bundle scraper found no oligo sequences (0 hits), so linkers, RT and PCR strands stay unassigned. Two supported refinements were made. The GEO extraction fields give the input as **10 µg nuclear RNA** extracted with Trizol from nuclei prepared by hypotonic lysis and centrifugation through a 2 M sucrose cushion; the graph inputs now say so. The article states that its 3′-read libraries were "prepared from the same RNA samples" as its 5′-read libraries (JATS line 44). That is an article-level statement; the displayed GEO pair (untreated 5′, LacZ-dsRNA 3′) differ in condition, so the graph keeps two independent inputs and the page highlight now cites the article statement. GSM463298 is titled `rep1+rep2`: the deposit merges two biological replicates. The original supplement (NIHMS401007) and the seven unread GEO samples remain the named deferrals.
+Re-read the defining PMC3435875 JATS main text (`science.1181421_PMC3435875.xml.txt` lines 36–60) and both displayed GEO sample records (GSM463298 and GSM463301 SOFT lines 1–43, extraction line 21, processing line 22); the full-bundle scraper found no oligo sequences (0 hits), and the model at that checkpoint left linkers, RT and PCR strands unassigned. Two supported refinements were made. The GEO extraction fields give the input as **10 µg nuclear RNA** extracted with Trizol from nuclei prepared by hypotonic lysis and centrifugation through a 2 M sucrose cushion; the graph inputs now say so. The article states that its 3′-read libraries were "prepared from the same RNA samples" as its 5′-read libraries (JATS line 44). That is an article-level statement; the displayed GEO pair (untreated 5′, LacZ-dsRNA 3′) differ in condition, so the graph keeps two independent inputs and the page highlight now cites the article statement. GSM463298 is titled `rep1+rep2`: the deposit merges two biological replicates. The original supplement (NIHMS401007) and the seven unread GEO samples remain the named deferrals.
 
+
+[Illumina’s Small RNA v1 and v1.5 component reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+independently lists the same 5′ RNA adapter body used in the model.
+It lists a different 3′ adapter for each kit revision, so the common
+5′ sequence leaves the study-specific 3′ stock unassigned.

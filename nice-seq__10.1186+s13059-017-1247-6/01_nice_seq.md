@@ -119,3 +119,27 @@ Inspected: Published original PMC5488340 JATS160–170.
 No correction identified in inspected scope:150bp sonication, NEB E7370S adapters before immediate streptavidin capture,4µL aliquot of40µL beads and usually10 PCR cycles agree with current graph.25-cell branch remains separately qualified.
 
 Deferred: Remaining original Methods/supplements, reagent-specific kinetics and vendor adapter identities; existing article/deposit discrepancy evidence was not independently re-reviewed. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Visible Nt.CviPII sequence and nick-translation review
+
+Re-read defining Results and Methods (PMC5488340 JATS lines 60–64,
+140, and 157–170) and the original GSE97889 sample record GSM2579632 in
+the deposited family metadata. The study specifies CCD recognition
+(D = A, G or T) and names Nt.CviPII R0626S. The
+[manufacturer's R0626 documentation](https://www.neb.com/en-us/products/r0626-ntcvipii)
+places the nick immediately 5′ of the first C on the motif-containing
+strand. The diagram shows one representative CCA motif in chromatin
+DNA, the opposing intact strand, and the exposed upstream 3′ hydroxyl
+and downstream 5′ phosphate. The next view shows the region Pol I can
+copy using the source's biotin-dCTP and biotin-dATP inputs. The motif
+instance and copy footprint are illustrative. The genomic flanks, the
+final nick position, replacement length and biotin occupancy remain
+unassigned.
+
+Re-checked the [E7370 kit manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf)
+version 9.1_1/23, Figure 1 and §2. It documents dA-tailing and the choice
+of separately supplied oligos. The defining article specifies direct
+capture of the ligation product and does not identify a matching
+historical oligo kit or USER treatment. Adapter and PCR landing
+uncertainty therefore remain explicit. No public sequencing reads
+were sampled.

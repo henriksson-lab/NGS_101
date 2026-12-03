@@ -106,3 +106,21 @@ first pairs the RNA 3′ hydroxyl role with the inferred adapter phosphate
 role. The second uses the RNA 5′ phosphate installed by PNK and the
 inferred adapter hydroxyl role. PCR references the resulting incoming
 cDNA. Exact study adapter and primer identities remain open.
+
+## Jurkat source linkage and representative 3′ adapter
+
+🟢 The original study GEO family export records Jurkat chromatin run-on replicates
+GSM3309956 and GSM3309957 as ChRO-seq. Their extraction-protocol fields delegate
+PRO-seq library preparation to Kwak et al. (2013). That paper’s original Supporting
+Online Material, pp. 2–3, gives the reverse 3′ adapter for the first PRO-seq
+ligation as 5′-phosphorylated VRA3 with an inverted dT at 3′. It gives two
+choices for the later 5′ adapter, both downstream of that common first ligation.
+Mahat et al. (2016), Table 1, prints the same VRA3 sequence and modifications.
+[GEO Jurkat record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956)
+[Kwak et al. original supplement](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
+
+🟡 The schematic selects the Jurkat ChRO branch and displays that inherited
+adapter as an inferred regional product. Exact stock, the selected 5′ adapter
+and primer options, and application to clinical or UMI-bearing libraries remain
+open. The defining ChRO RNA end-repair steps take precedence over the cited
+predecessor’s reagent choices.

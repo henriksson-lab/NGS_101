@@ -2,7 +2,7 @@
 
 Cozen et al., *Nature Methods* (2015), [doi:10.1038/nmeth.3508](https://doi.org/10.1038/nmeth.3508).
 
-This capped source pass establishes the pretreatment and reported sequencing readout. The local graph now traces actual matched preparations through a source-qualified historical-kit RNA-to-DNA-library handoff, selection, analytical QC and sequencing allocation. Internal kit chemistry remains explicitly unassembled. Adapter identity and kit revision remain unreviewed, not confirmed absent.
+The graph traces matched pretreatments through the named NEBNext small-RNA library workflow, size selection, analytical QC and MiSeq loading. The vendor-family 3′ adapter and RT-primer bodies are inferred study assignments.
 
 ## Source reading
 
@@ -10,7 +10,7 @@ This capped source pass establishes the pretreatment and reported sequencing rea
 - Published Springer figure supplement `nmeth.3508_41592_2015_BFnmeth3508_MOESM407_ESM.pdf.txt`: Supplementary Figure 1, lines 1–13, AlkB activity and fresh cofactors; Figures 2–5 captions, lines 15–65, fragment/modification interpretation. The author-manuscript DOC counterpart starts with the same figure captions; it is not an independent chemistry method. Remaining figure panels/captions were not fully inspected.
 - Published workbook `nmeth.3508_41592_2015_BFnmeth3508_MOESM408_ESM.xlsx.txt`: first sheet heading and opening rows only; this is an expression/count result table, not an inspected library oligo table. Other sheets and MOESM409/410 workbooks are deferred. Supplementary Table 5, explicitly cited for primer-extension oligos, remains uninspected.
 
-The full bundle oligo scraper returned zero hits. This is a retrieval aid result, not evidence that the original tables disclose no oligos. No image table was declared inspected based on empty extracted text.
+The latest bundle scraper identifies published substrate fragments in the result tables. These sequences describe recovered RNA, with separate evidence needed for library oligos. Supplementary Table 5 is cited for the primer-extension validation assay.
 
 ## Chemical distinction
 
@@ -30,7 +30,30 @@ The source-qualified graph retains physically rejected extraction and small-RNA 
 
 ## Inventory and read layout
 
-The source names a commercial kit but the applicable historical catalogue number, edition and its exact oligos have not been established in this pass. No current NEBNext Low-bias or modern small-RNA manual is substituted. Named primer-extension oligos belong to the separate radiolabeled validation assay; they do not establish library primers.
+The 2015 Methods names NEBNext Small RNA Library Prep for Illumina.
+The same group’s [2017 detailed protocol](https://escholarship.org/uc/item/5h07t9bb)
+§§2.5 and 3.6 names the NEBNext Multiplex Small RNA Library Prep Set and
+delegates library preparation to kit instructions. It also reports a
+60 °C RT modification and 15 PCR cycles for that later protocol. Those
+settings are scoped to that source.
+
+The [NEB E7300S/L vendor manual v1.2, January 2013](https://www.yumpu.com/en/document/view/11511314/manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-)
+pp. 4–6 gives 3′ ligation, annealing of the SR RT primer to excess 3′
+adapter, 5′ ligation, reverse transcription and indexing PCR, in that order.
+The [E7300S/L manual v5.0, May 2018](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+oligo table gives the 5′-adenylated and 3′-amine-blocked 3′ adapter and its
+SR RT primer. The current [NEB E7300/E7580/E7560/E7330 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2)
+lists both bodies for all four product entries. A
+[later author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4154322)
+that cites the 2017 method reports a trimming motif matching the 3′
+adapter through its first 20 bases.
+
+🟡 The schematic uses 5′-rApp{{= arm_seq.ADAPTER_3.top }}-NH₂-3′
+and 5′-{{= arm_seq.RT_PRIMER.top }}-3′ as inferred 2015 assignments
+from those sources. The primer anneals to both ligated and excess
+free adapter. Its retained copy primes RT. The historical 5′ adapter
+body, kit catalogue choice and revision, exact PCR primers, and
+first-copy PCR geometry remain open. No reads were sampled.
 
 🟢 MiSeq paired-end reads are reported. 🟡 Their analyzed content is overlapping RNA-insert sequence after adapter and barcode removal. Exact cycle counts, index read(s), barcode width, native end requirements and run-primer identities are deferred. No exact molecular library or cut-and-paste sample-sheet index is exposed by this partial model.
 
@@ -40,14 +63,12 @@ No direct ancestry relation to DM-tRNA-seq is asserted: shared AlkB use and rela
 
 Candidate `arm-seq__10.1038+nmeth.3508` → `pandora-seq__10.1038+s41556-021-00652-7` is plausible only for demethylation-enabled small-RNA recovery. Existing PANDORA notes support the comparison but the defining PANDORA original's citation and inheritance statement were not re-read here, so this is an inferred candidate awaiting original-source review, with no exact buffer/enzyme/kit inheritance established.
 
-Deferred: identify and retrieve the applicable historical kit original; inspect Supplementary Table 5 and remaining linked materials; inspect source-specific kit reactions and molecular states; declare actual read priming when justified. The matched control and actual physical preparation are now modeled with the internal kit handoff explicitly unresolved. No confirmed-absence claim follows from this capped pass.
+Deferred: identify the specific 2015 kit edition and selected index primers, inspect remaining linked materials and validation-only Table 5, and assign actual sequencing priming when justified. No confirmed-absence claim follows from this capped pass.
 
 ## Bounded source-qualified public preparation
 
 The implementation uses the same closed associated author manuscript
-(Methods 340–402) and selected publisher Figure 1 caption. No historical kit
-guide, current kit export, predecessor recipe or whole final-version/manuscript
-equivalence was added. The source's separate radiolabeled primer-extension
+(Methods 340–402) and selected publisher Figure 1 caption. The earlier preparation pass did not establish whole final-version/manuscript equivalence. The source's separate radiolabeled primer-extension
 assay remains excluded from the NGS recipe.
 
 Actual matched 50 µg RNA allocations precede AlkB treatment or storage-buffer
@@ -57,11 +78,9 @@ fates are explicit. The source describes a 25 µg concentrated RNA stock, a
 10 µg DNase allocation and a 1 µg kit input. Nominal untransferred stocks are
 retained without inventing cleanup yields, mass normalization or disposal.
 
-The named historical NEBNext kit is an explicit source-positive RNA-to-DNA
-library operation with unassembled inner reactions. This is more than labeling
-RNA as a sequencing library, but does not establish adapter/primer bodies,
-ligation ends, RT/PCR recipes, kit edition or packaging. No such recipe is
-supplied by a shared constructor or current vendor default. Both actual DNA
+The named historical NEBNext kit is expanded through the documented
+ligation, primer annealing, RT and PCR stages, with the sequence scope
+described above. Both actual DNA
 library paths then undergo source 2% E-Gel selection, column cleanup, analytical
 BioAnalyzer dilution and separate sequencing-loading/stock allocations.
 

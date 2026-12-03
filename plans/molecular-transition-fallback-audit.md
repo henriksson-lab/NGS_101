@@ -1,7 +1,167 @@
 # Molecular transition fallback audit
 
-Status: 160 distinct protocols have a recorded pass, with one sci-CAR-seq
-recheck. The original first 40 entries all have recorded dispositions. A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as a recorded audit pass while that protocol stays broken.
+Status: 180 distinct protocols have a recorded pass. The last pushed
+checkpoint covered 160 protocols, and the original first 40 entries all
+have recorded dispositions. A notes-only model is broken as a protocol
+deliverable until it has a finished schematic. A local fix can count as
+a recorded audit pass while that protocol stays broken.
+
+A recorded pass is an audit milestone. The completion target for every
+catalogue entry is a finished schematic that passes the ordinary
+publication checks, including visible sequence in a reaction step,
+or an explicit `disabled` disposition. Review the defining originals
+and delegated source materials for missing sequence evidence before
+deciding which outcome is supported. Preserve the exact sections and
+source blockers. Keep disabled protocols in the repair inventory.
+They do not render in the normal site build or count toward protocol
+totals. Prioritize existing broken and notes-only entries. A follow-up
+publication pass does not increment the distinct-protocol audit count.
+
+### Publication-gate follow-up
+
+The [publication repair ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-publication-repairs.tsv)
+records twenty first audit passes for protocols outside the earlier ledgers.
+
+The rendered restoration checks passed for ACE-seq, ChRO-seq, and CLiPPR-seq.
+Pairing lint found zero problematic duplexes across the three pages.
+ACE-seq shows the Swift manual's Set A P5 arm with study kit revision open.
+ChRO-seq shows the common Kwak PRO-seq VRA3 adapter for the Jurkat route,
+with the study assignment inferred and the 5′ choice open. CLiPPR-seq shows
+the NEB bead-bound dT25 capture interval. Its cited RNase R method was checked,
+and the exact Collibri kit revision and index remain open.
+
+Review CAP-seq and PLAC-seq in parallel after the site build identified
+both as lacking visible sequence in a reaction step. For CAP-seq, trace
+the Solexa preparation and its applicability to the affinity-selected
+library. For PLAC-seq, check the original ligation and library-preparation
+references for a sequence or local junction that can be shown at the
+reaction where it is used. Record each source disposition before any
+public-read analysis. Recheck pairing and the site publication gate for
+any restored schematic.
+
+CAP-seq's cited Skene supplement supports end preparation and reaction
+order. Its two local checks and pairing lint passed. The visible-sequence
+gate still fails, so CAP-seq is disabled pending historical Illumina
+adapter and primer evidence. PLAC-seq's Data S1 supports the filled and
+joined MboI ends, and the original Rao procedure supplies the library
+preparation stages. PLAC-seq builds and passes the sequence gate and
+pairing lint. The study's exact Illumina oligo assignments remain open.
+
+Next, review GRO-seq and yeast eccDNA Circle-seq in parallel. For GRO-seq,
+trace the historical Illumina small-RNA kit and verify which adapter
+families apply to the study's 5′-first route. For Circle-seq, inspect the
+Apollo 324 and REPLI-g procedure sources for evidence that applies to
+the sequenced library. Keep validation-only primers out of its library
+workflow. Both pages currently fail the sequence gate.
+
+The local pages now pass the sequence gate and pairing lint. GRO-seq's
+historical Illumina guide and comparison experiment support an inferred
+5′ adapter assignment. Its exact kit revision, 3′ adapter, and primer
+assignments remain open. Yeast eccDNA Circle-seq's defining Methods and
+NotI product sheet support the depicted depletion reaction and cohesive
+ends. The Apollo 324 kit revision and library oligos remain open.
+
+The next parallel checks cover Start-seq and scRRBS. Trace cited
+RNA-library preparation for Start-seq and check the restriction and
+library-preparation chemistry for scRRBS. The build omitted both for
+lack of visible sequence. Any restoration must place sequence in the
+reaction supported by the source.
+
+Start-seq now shows a source-qualified inferred 5′ linker in the
+standard branch and preserves the 3′-first order. The original
+supplement and custom-branch oligos remain open. scRRBS now shows
+the reported MspI and Klenow reactions for representative mouse
+and lambda duplexes. Both pages pass their local checks, pairing
+lint, and the sequence gate.
+
+Next, review cfMeDIP-seq and ChEC-seq. Both still fail the visible-sequence
+gate. For cfMeDIP-seq, verify the adapter-ligated input and the library
+preparation used for the selected route. For ChEC-seq, check the selected
+study's fragmentation and library-preparation originals before assigning
+an oligo or junction to a reaction.
+
+The fresh site build accepted both repairs at the sequence gate.
+cfMeDIP-seq shows the named non-methylated NEBNext adapter option and
+the independently prepared filler, with the published filler length
+discrepancy disclosed. ChEC-seq shows an inferred local TruSeq stem
+and ligation junction based on its cited multiplex workflow. Both
+retain study-specific oligo and index limits in their source reviews.
+
+Next, review FragSeq and HydraPsiSeq. Both were omitted by the last
+completed build. Check the original library-preparation sources
+for an oligo or sequence-bearing reaction applicable to the selected
+route, and verify any restoration with the visible-sequence gate
+and pairing lint.
+
+HydraPsiSeq's defining Figure 1 supplies the yeast 18S rRNA interval
+now shown through cleavage and end repair. Its local checks, sequence
+gate, and pairing lint pass. The current NEB manual documents the kit
+family, and the historical SKU, revision, and exact oligos remain open.
+
+FragSeq now shows the PCR-primer family from the recovered ABI kit
+guide and discloses where it differs from the study's computational
+filters. Its local checks, pairing lint, and sequence gate passed.
+Exact ligation oligos, study barcode assignments, and SOLiD cycles
+remain open.
+
+The next parallel reviews cover ARM-seq and Hydro-tRNAseq. Check the
+study-specific library preparation and cited originals for applicable
+sequence evidence, and verify any restoration against the gate.
+
+Hydro-tRNAseq now shows both adapter ligations based on the directly
+cited Hafner method. The study assignment is inferred, and the exact
+barcode and acquired read geometry remain open. The page passed all
+16 local checks, pairing lint, and the sequence gate. ARM-seq also passes
+the gate with inferred 3′ adapter and RT-primer bodies. The exact 2015 kit,
+5′ adapter, and indexing assignments remain open. Next, review the
+original irCLIP adapter and library procedure and check the AlkaAniline-seq
+library sources for sequence evidence that applies to the selected route.
+
+irCLIP now shows the sealed labelled adapter junction and discloses
+the different conjugation times reported in the Methods and supplementary
+figure. All 50 local checks, pairing lint, and the sequence gate passed.
+This was a follow-up to an earlier audit.
+
+AlkAniline-seq now passes the gate by showing the inferred NEBNext
+3′ adapter and RT-primer landing before the selective N+1 ligation.
+The defining supplement and exact 5′, PCR, and index assignments
+remain open. This is a follow-up to an existing audit.
+
+The next parallel checks cover FASTGRO and DRIPc-seq. Trace the
+library-preparation citations and kit identities for the selected
+RNA routes before assigning any adapter or primer sequence.
+
+FASTGRO passes the gate after adding regional adapter junctions for
+the NEBNext kits named in the published Key Resources Table. Historical
+adapter member, index, and acquired read geometry remain open.
+DRIPc-seq passes the gate after adding the sourced RT primer classes
+and restoring the upstream elution step. The adapter and PCR identities
+remain open. Bulk human KAS-seq passes after adding the inferred
+P5-side arm shared by the Swift kit options. The historical kit
+revision, indexing stock, and PCR sites remain open.
+
+The next parallel checks cover LiGR-seq and DNBSEQ library circularization.
+For LiGR-seq, trace the native RNA library preparation. For DNBSEQ,
+check the vendor originals for sequence applicable to the selected
+strand and junction.
+
+LiGR-seq passes the gate after adding an inferred SMARTer universal
+forward PCR primer and its carried amplicon sequence. The switch
+oligo, index, and first-cycle binding remain open. The DNBSEQ
+follow-up passes with a representative UDB strand that carries
+the published regional motifs through closure and repeat synthesis.
+Exact strand selection and splint geometry remain open. Next, check
+the original library-preparation sources for scNOMe-seq and GAM.
+
+scNOMe-seq now shows the published GM_3 indexing primers at the
+LibraryAmp precursor. GAM's regional TruSeq HT library uses the
+published F5C2 index pair. NicE-seq shows the reported nick geometry
+on a representative duplex. ChIRP-seq was re-enabled for the selected
+HeLa route after historical Illumina originals supported the inferred
+PCR primer assignment. All four passed local page and sequence checks.
+The next parallel reviews check the source-defined Duplex Repair
+reactions for human cfDNA and the cited library preparation for
+disabled ChOR-seq.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 

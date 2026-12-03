@@ -207,13 +207,13 @@ check("every row has a directory, a protocol and a status",
       [r for r in cat.ours() if not (r["dir"] and r["protocol"] and r["status"])], [])
 check("every directory named in ours.tsv exists on disk",
       [r["dir"] for r in cat.ours() if not (ROOT / r["dir"]).is_dir()], [])
-check("status is one of documented / construct / assay / draft / notes",
+check("status is one of documented / construct / assay / draft / notes / disabled",
       sorted({r["status"] for r in cat.ours()} - set(cat.STATUSES)), [])
 check("a 'notes' directory has at least one reference note",
       [r["dir"] for r in cat.ours() if r["status"] == "notes"
        and not list((ROOT / r["dir"]).glob("0*.md"))], [])
 check("every documented, construct, assay or draft directory has a page builder and a selftest",
-      [r["dir"] for r in cat.ours() if r["status"] != "notes"
+      [r["dir"] for r in cat.ours() if r["status"] not in {"notes", "disabled"}
        and not (((ROOT / r["dir"] / "tools" / "build_page.py").exists()
                  and (ROOT / r["dir"] / "tools" / "selftest.py").exists())
                 or page_module(ROOT / r["dir"]) is not None)], [])
@@ -240,7 +240,9 @@ check("the fetcher and catalogue.py agree on those columns", OURS_COLUMNS, cat.O
 check("...and on each closed vocabulary",
       OURS_VOCAB, {"status": cat.STATUSES, "section": cat.SECTIONS,
                    "modality": cat.MODALITIES, "representation": cat.REPRESENTATIONS})
-check("the fetcher reads ours.tsv without complaint", len(read_ours()), cat.n_ours())
+check("the fetcher reads ours.tsv without complaint", len(read_ours()), len(cat.ours()))
+check("disabled protocols do not contribute to protocol totals",
+      cat.n_ours(), len(cat.ours()) - sum(row["status"] == "disabled" for row in read_ours()))
 check("section is one of published / wip",
       sorted({r["dir"] for r in cat.ours() if r["section"] not in cat.SECTIONS}), [])
 # Declared here on purpose: moving a directory between website sections is a decision,
@@ -249,7 +251,7 @@ WIP = {"crispr-mip__10.1101+2024.03.28.587082"}   # our own method in progress
 check("the work-in-progress section is exactly the declared set",
       sorted(r["dir"] for r in cat.wip()), sorted(WIP))
 check("every other directory is a published protocol",
-      len(cat.published()) + len(cat.wip()), cat.n_ours())
+      len(cat.published()) + len(cat.wip()), len(cat.ours()))
 check("modality is one of DNA / RNA / multi",
       sorted({r["dir"] for r in cat.ours() if r["modality"] not in cat.MODALITIES}), [])
 _cat_of = {r["our_dir"]: r["category"] for r in cat.covered()}

@@ -95,6 +95,17 @@
   "conclusion": "QC oligos are present; library adapter remains unresolved. Independent pass 2 pending; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-03-publication-gate",
+      "reviewer": "curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Bounded repair of visible end geometry for the clinical library route.",
+      "locations": "Defining published repair and library Methods, Supplementary Figure S11, and IDT xGen guidance.",
+      "findings": "Shows the opposed 3′ dA tails on the repaired duplex. Figure S11 sequences belong to the separate conversion assay and do not assign clinical sequencing adapters or PCR primers.",
+      "deferred": ["Exact clinical custom adapter and primer assignments."],
+      "verification": "Normal build, local self-checks, and pairing lint pass. The sequence gate still fails and the catalogue entry is disabled."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

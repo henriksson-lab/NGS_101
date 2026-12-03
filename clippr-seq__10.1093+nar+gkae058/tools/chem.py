@@ -61,11 +61,11 @@ def protocol_graph():
  b.aliquot('total_rna_qc','Actual RNA quality/quantity assay allocations; QubitRNAHS and spectrophotometry/TapeStation alternatives not normalized to fixed doses',True)
  b.aliquot('capture_rna_input','Actual10ug total RNA allocation for NEBNextpolyA magnetic isolation')
  module=g.input('polya_module','Actual NEBNextpolyA magnetic isolation aggregate supplies; stock packaging/doses unassembled',K.MOLECULAR)
- cap=g.product('polya_support','Actual source oligo-dT-bearing magnetic capture support; occupancy/oligo length unassembled',K.SELECTION,chemical_state={'capture_oligo':'Source oligo-dT/polyA hybridization class; whole oligo length/modifications unassembled'})
- ol=g.product('polya_oligo','Same support-associated oligo-dT molecular inventory; not a second added free oligo',K.OLIGO,chemical_state={'attachment':'Copresent on capture support; whole body/length unassembled'})
+ cap=g.product('polya_support','Magnetic capture support bearing oligo-dT25; occupancy unassigned',K.SELECTION,chemical_state={'capture_oligo':'Support-linked oligo-dT25 binds RNA poly(A); coupling chemistry unassigned'})
+ ol=g.product('polya_oligo','Same support-associated oligo-dT molecular inventory; not a second added free oligo',K.OLIGO,chemical_state={'attachment':'Copresent on capture support','dT_length':POLYA_CAPTURE_LENGTH})
  work=g.product('polya_other','Other actual isolation module supplies, detailed internal workup unassembled',K.MOLECULAR)
  g.react('capture_inventory','Actual module component inventory, not independent fresh additions',S.GENERIC,((module,R.TEMPLATE),),(cap,ol,work),changes_molecule=False)
- selected=g.product('captured_rna','Actual source polyA/crosslinked-associated RNA capture preparation',K.MOLECULAR);unbound=g.product('capture_unbound','Actual unbound capture fraction',K.WASTE)
+ selected=g.product('captured_rna','Actual source polyA/crosslinked-associated RNA capture preparation',K.MOLECULAR,state=polya_capture_scene(),inferred=True);unbound=g.product('capture_unbound','Actual unbound capture fraction',K.WASTE)
  g.react('polya_capture','Source10ugRNA oligo-dT magnetic isolation; exact whole duplex/end geometry unassembled',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(cap,R.SELECTION),(ol,R.STRUCTURAL),(work,R.STRUCTURAL)),(selected,unbound));g.discard(unbound,'Actual nonselected fraction, no perfect polyA or partner-specificity claim');b.x=selected
  elu=g.product('polya_eluate','Actual captured RNA eluate; volume unassigned for NGS branch',K.MOLECULAR);res=g.product('polya_residual','Residual support/material after actual isolation',K.MOLECULAR)
  g.react('polya_elution','Source recovered mRNA/associatedRNA for QC and photoreversal; exact kit operations unassembled',S.MAGIC,((b.x,R.TEMPLATE),),(elu,res),reason='Positive RNA recovery; validation20ulelution/12ulRT aliquot not imported into production.');g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Residual support fate unassigned'));b.x=elu
@@ -73,7 +73,7 @@ def protocol_graph():
  b.op('photoreverse','Actual5min254nmUV photoreversal; source Methods literal254nM preserved',ports=(b.inp('photoreversal_conditions','SourceFigure1/Results254nmUV5min'),),chemical_state={'RNA':'Intended photoreversed crosslinked RNA classes; damage/unreversed species/yield unassembled'})
  treated=g.product('clippr_half','Actual one-half de-crosslinked RNA allocation for RNaseR',K.MOLECULAR);control=g.product('clipp_half','Actual other-half untreated CLiPP control',K.MOLECULAR)
  g.react('branch_halves','Actual source half/half physical split before RNaseR',S.SPLIT,((b.x,R.TEMPLATE),),(treated,control))
- b.x=treated;b.op('rnase_r','Source RNaseR enrichment; detailed citedref20 conditions unreviewed',(b.inp('rnase_r_enzyme','Actual RNaseR exonuclease class; dose unassigned',K.CATALYST,R.CATALYST),),kind=S.DIGESTION,chemical_state={'RNA':'CircularRNA-enriched heterogeneous preparation with copresent degradation products; no instantaneous separation or perfect specificity'})
+ b.x=treated;b.op('rnase_r','RNase R enrichment follows reference 20; study-specific dose unassigned',(b.inp('rnase_r_enzyme','Actual RNaseR exonuclease class; dose unassigned',K.CATALYST,R.CATALYST),),kind=S.DIGESTION,chemical_state={'RNA':'CircularRNA-enriched heterogeneous preparation with copresent degradation products; no instantaneous separation or perfect specificity'})
  _finish(g,b.x,'clippr',10);_finish(g,control,'clipp',25)
  return _publication_coverage(g)
 
@@ -130,15 +130,27 @@ def _publication_coverage(g):
  _cover_reviewed_targets(g,SOURCE_TARGETS)
  return g.require_publishable()
 
+POLYA_CAPTURE_LENGTH = 25
+
+
+def polya_capture_scene():
+ """Show a representative paired interval, with the endogenous tail length unresolved."""
+ sc=Scene()
+ sc.strand('mrna', [role('polyadenylated mRNA body', inferred=True),
+                    Segment('representative poly(A) interval', 'A' * POLYA_CAPTURE_LENGTH,
+                            inferred=True)], label='INFERRED captured mRNA tail interval')
+ sc.anneal('bead_oligo', [Segment('bead oligo-dT25', 'T' * POLYA_CAPTURE_LENGTH)],
+           to='mrna', pair=('bead oligo-dT25', 'representative poly(A) interval'),
+           label='NEBNext support-linked oligo-dT25')
+ return sc
+
+
 def rna_classes(kind):
  """Selected associated-RNA classes; not a literal circRNA or occupied duplex."""
- sc=Scene()
- if kind in {'input','associated','captured','released','control'}:
+ sc=polya_capture_scene() if kind=='captured' else Scene()
+ if kind in {'input','associated','released','control'}:
   sc.strand('mrna',[role('polyadenylated mRNA body',inferred=True),
                    role('poly(A) tail; length unassigned')],label='mRNA class')
-  if kind=='captured':
-   sc.strand('bead_oligo',[role('support-linked oligo-dT; whole length unassembled',inferred=True)],rev=True,
-             label='Support-linked oligo-dT')
  if kind not in {'library'}:
   circle=closed_circle('Circular RNA class',
       (role('circRNA body; sequence and backsplice coordinate unassembled',inferred=True),),
@@ -172,8 +184,8 @@ def molecular_walkthroughs():
       'Selected betaTC6 route: 20 µg/ml AMT, 37°C for 30 min, then two 7 min exposures at 365 nm on ice, 5 cm from the source. The existing circRNA backbone is already circular. AMT stabilizes an RNA-duplex association; the source procedure does not create a new covalent phosphodiester mRNA–circRNA read junction.')
  step(common,'2 · TRIzol isolation, DNase and RNA QC','associated',
       'Retain RNA through the selected source precipitation route and remove DNA contamination. The associated species represent candidate captured complexes, not an assertion that every molecule is crosslinked or every observed pair is a direct biological interaction.')
- step(common,'3 · Allocate 10 µg RNA to magnetic oligo-dT capture','captured',
-      'Poly(A) RNA provides the capture handle. Associated RNA can be recovered through the preserved duplex/crosslink relationship even though a circRNA has no poly(A) tail. Oligo-dT body, tail length, occupied pairing and the kit workflow remain unassembled. Wash/elute under the named NEBNext isolation protocol; its later validation-experiment volumes are not substituted for production.')
+ step(common,'3 · INFERRED pairing in magnetic oligo-dT capture','captured',
+      'Poly(A) RNA provides the capture handle. Associated RNA can be recovered through the preserved duplex/crosslink relationship even though a circRNA has no poly(A) tail. The defining Methods and NEB E7490 guide support oligo-dT25. The 25-base poly(A) interval illustrates its full pairing capacity, with native tail length and occupancy unresolved. Source input is 10 µg total RNA.')
  step(common,'4 · Photoreverse for 5 min; divide recovered RNA into two halves','released',
       'Figure1 and Results identify 254 nm UV; the Methods literal 254 nM is preserved in the source-discrepancy discussion. Reversal releases candidate RNA partners for separate downstream preparations. This is not physical concatenation of their sequences. Source UV damage and incomplete reversal are not assumed absent.')
  treated=start('released','One half: CLiPPR RNaseR branch')
@@ -197,13 +209,13 @@ def render_page():
  g=protocol_graph()
  return assemble_page(g,[head('CLiPPR-seq — capture of mRNA-associated circular RNA'),
  '<main class="wrap" data-protocol-complete="true"><h1>CLiPPR-seq</h1><p>AMT crosslinking preserves RNA-duplex associations before poly(A) capture. Photoreversal releases the associated RNAs; RNase R enriches circular RNA for sequencing. A separate untreated CLiPP library supplies the mRNA comparison.</p><p><a href="https://doi.org/10.1093/nar/gkae058">Singh et al., Nucleic Acids Research (2024)</a> · <a href="01_clippr-seq.html">Research note and evidence scope</a></p>',
- caveat('<strong>Source-qualified preparation, with partial molecular detail.</strong> The published PDF supports the betaTC6 workflow below. RNA sequences, occupied crosslinks, capture-oligo length and complete Collibri library molecules remain unassembled. The method enriches candidate associations; it does not establish exclusive direct binding or a covalently joined partner read.'),
+ caveat('<strong>Source-qualified preparation, with partial molecular detail.</strong> The published PDF supports the betaTC6 workflow below. The oligo-dT25 duplex shows only the inferred paired segment. Endogenous RNA sequences, occupied crosslinks and complete Collibri library molecules remain unassembled. The method enriches candidate associations; it does not establish exclusive direct binding or a covalently joined partner read.'),
  '<h2>Step by step: capture an association, then sequence two separate RNA fractions</h2>',
  '<p>These inferred molecular-class drawings distinguish an existing RNA circle, its mRNA association, oligo-dT selection, photoreversal and the two library branches. Unknown RNA sequences and kit arms remain bracketed. They explain source-supported molecular order, not fully validated occupied duplexes or biochemical yields.</p>',
  *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Shared capture and release: crosslinking is not partner ligation','CLiPPR: RNaseR enrichment then a cDNA library','CLiPP: untreated comparison, independently converted into a cDNA library'))),
- '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('AMT plus 365-nm UV','RNA-duplex crosslinking class; occupied sites and atom maps unassembled.'),('Oligo-dT magnetic support','Captures poly(A) RNA and associated crosslinked RNA. Whole support oligo and hybrid occupancy remain unresolved.'),('RNase R','Circular-RNA enrichment; linear fragments and incompletely digested material are not assumed absent.'),('Collibri stranded RNA preparation','Actual kit oligo, catalyst and nucleotide inventory classes are retained; exact bodies, packaging and finishing order are unresolved.'))),
+ '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('AMT plus 365-nm UV','RNA-duplex crosslinking class; occupied sites and atom maps unassembled.'),('Oligo-dT magnetic support','Captures poly(A) RNA and associated crosslinked RNA. The support bears oligo-dT25; native tail length and hybrid occupancy remain unresolved.'),('RNase R','Circular-RNA enrichment; linear fragments and incompletely digested material are not assumed absent.'),('Collibri stranded RNA preparation','Actual kit oligo, catalyst and nucleotide inventory classes are retained; exact bodies, packaging and finishing order are unresolved.'))),
  '<h2>Read setup</h2><p>Illumina NextSeq 550, single-end 150 bases for each library. No physical pooling is asserted. Whole read-primer landing sites and index layout remain unassembled; candidate partners are inferred by comparing circRNA sequences with the CLiPP mRNA library and by validation.</p>',
- '<h2>Source wording and scope</h2><p>The abstract and Methods heading say “proximity ligation”; Figure 1 and the executed overview describe AMT crosslinking and photoreversal. This page models that physical capture without inventing a phosphodiester RNA–RNA join. Methods prints “254 nM”; Figure 1 and Results identify 254 nm UV. The page uses the figure wavelength interpretation and preserves both source values.</p><p>The PMC-hosted PDF visibly uses the published OUP/NAR2024 layout. Associated supplement index and TableS8 were checked for reagent roles; their validation, knockdown and reporter oligos are not assigned as sequencing adapters. The associated author manuscript is not used as a substitute for the inspected published chemistry. Detailed RNase R and kit originals remain outside this source pass.</p>',
+ '<h2>Source wording and scope</h2><p>The abstract and Methods heading say “proximity ligation”; Figure 1 and the executed overview describe AMT crosslinking and photoreversal. This page models that physical capture without inventing a phosphodiester RNA–RNA join. Methods prints “254 nM”; Figure 1 and Results identify 254 nm UV. The page uses the figure wavelength interpretation and preserves both source values.</p><p>The PMC-hosted PDF visibly uses the published OUP/NAR2024 layout. Associated supplement index and TableS8 were checked for reagent roles; their validation, knockdown and reporter oligos are not assigned as sequencing adapters. The associated author manuscript is not used as a substitute for the inspected published chemistry. For the capture oligo see the <a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7490.pdf">NEBNext E7490 guide</a>, Section 1. Historical lot and full Collibri library geometry remain open.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Source-qualified molecular workflow'),'</details></main>'])
 
 if __name__=='__main__':selftest()

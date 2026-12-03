@@ -1,22 +1,70 @@
-"""ARM-seq pretreatment graph; historical kit library remains an explicit boundary."""
+"""ARM-seq with source-qualified NEBNext small-RNA library transitions."""
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Segment
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, revcomp
+import illumina as il
+from pcr import PCRGeometry
+from protocol_model import molecule, role
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
                             Terminal, Disposition, SequencingPlan)
 from protocol_views import assemble_page, WorkflowSection
 from page import head, info
 PAGE_FILE="arm-seq.html"
 SOURCE = 'Cozen et al. 2015 doi:10.1038/nmeth.3508, Methods Treatment of RNA with AlkB; library preparation'
-BOUNDARY = ('The source names NEBNext Small RNA Library Prep Kit for Illumina; applicable '
-            'historical kit identity/revision and oligos have not been reviewed. '
-            'MiSeq paired-end output is reported, but no exact library or run lengths are derived.')
+KIT_HISTORY = (
+    "https://www.yumpu.com/en/document/view/11511314/"
+    "manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-"
+)
+KIT_SEQUENCE = "https://s3.amazonaws.com/pr-journal/77pfw26.pdf"
+AUTHORS_PROTOCOL = "https://escholarship.org/uc/item/5h07t9bb"
+KIT_AUTHORITY = (
+    "NEB E7300S/L vendor manual v1.2 (January 2013) pp. 4–6, "
+    "v5.0 (May 2018) p. 18 oligo table; Hrabeta-Robinson et al. 2017, §§2.5 and 3.6"
+)
+BOUNDARY = (
+    "The 2015 authors name NEBNext Small RNA Library Prep. The 2013 NEB manual and "
+    "the authors’ detailed 2017 protocol support the workflow. The 3′ adapter and "
+    "SR RT-primer bodies are inferred from the same product family’s sequence table. "
+    "Exact 2015 kit edition, 5′ adapter body, PCR primer assignments and run lengths remain open."
+)
+RNA = role("Selected small RNA with unassigned sequence")
+ADAPTER_3 = Segment("NEBNext 3′ SR adapter", il.TRIM_SEEN_IN_READ1[:21], inferred=True)
+RT_PRIMER = Segment("NEBNext SR RT primer", revcomp(ADAPTER_3.top), inferred=True)
+ADAPTER_5 = role("Historical NEBNext 5′ RNA adapter; body open")
 
 
-def rna_state(name):
-    # A variable population, not a fabricated example tRNA or residue-specific modification map.
-    return Construct([Segment(name, '[variable RNA population]', placeholder=True)], name=name)
+def adapter_primed_rna(*, five_prime=False):
+    parts = (ADAPTER_5, RNA, ADAPTER_3) if five_prime else (RNA, ADAPTER_3)
+    scene = Scene()
+    scene.strand("ligated RNA", parts, mod3="NH2", mod5="" if five_prime else "P")
+    scene.anneal("retained primer", [RT_PRIMER], to="ligated RNA",
+                 pair=(RT_PRIMER.name, ADAPTER_3.name))
+    scene.junction("ligated RNA", RNA.name, ADAPTER_3.name, "3′ adapter ligation")
+    if five_prime:
+        scene.junction("ligated RNA", ADAPTER_5.name, RNA.name, "5′ adapter ligation")
+    scene.strand("excess adapter", [ADAPTER_3], label="Excess 3′ adapter", mod5="rApp", mod3="NH2")
+    scene.anneal("blocking primer", [RT_PRIMER], to="excess adapter",
+                 pair=(RT_PRIMER.name, ADAPTER_3.name))
+    return scene
+
+
+def ligation_geometry(*, five_prime=False):
+    scene = Scene()
+    if five_prime:
+        scene.strand("substrate", [RNA, ADAPTER_3], label="3′-adapted RNA", mod5="P", mod3="NH2")
+        scene.strand("adapter", [ADAPTER_5], label="5′ RNA adapter")
+        scene.ligation_end("substrate", RNA.name, kind="single-strand", polarity="5-prime", owner="substrate")
+        scene.ligation_end("adapter", ADAPTER_5.name, kind="single-strand", polarity="3-prime", owner="adapter")
+        statement = "The kit requires a 5′ monophosphate on the RNA and a 3′ hydroxyl on the 5′ RNA adapter."
+    else:
+        scene.strand("substrate", [RNA], label="Ligation-compatible RNA", mod3="OH")
+        scene.strand("adapter", [ADAPTER_3], label="Activated kit 3′ adapter", mod5="rApp", mod3="NH2")
+        scene.ligation_end("substrate", RNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
+        scene.ligation_end("adapter", ADAPTER_3.name, kind="single-strand", polarity="5-prime", owner="adapter")
+        statement = "The 5′ adenylated kit adapter joins a compatible RNA 3′ hydroxyl; its 3′ amine blocks extension."
+    return AdapterLigationGeometry.known("single-strand", scene, statement=statement)
 
 
 def protocol_graph():
@@ -57,9 +105,52 @@ def protocol_graph():
         one=g.product(prefix+'kit_input','Actual 1 µg RNA allocation for historical NEBNext Small RNA Library Prep Kit for Illumina',MaterialKind.MOLECULAR)
         rest=g.product(prefix+'post_dnase_stock','Untransferred post-DNase RNA stock; nominal9µg before unassigned cleanup losses, actual recovered mass unassigned',MaterialKind.MOLECULAR)
         g.react(prefix+'kit_allocate','Allocate actual1µg kit input; preserve remaining RNA stock without inventing yield',StepKind.SPLIT,((template,InputRole.TEMPLATE),),(one,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source stock remainder, no false exact recovery mass'));template=one
-        kit=g.input(prefix+'kit_reagents','Actual named historical NEBNext Small RNA Library Prep Kit for Illumina contributions; edition, components and packaging unassembled',MaterialKind.MOLECULAR)
-        dna=g.product(prefix+'kit_library','Actual source DNA-library preparation from1µgRNA using named historical kit; whole molecules, kit reactions and oligos unassembled',MaterialKind.LIBRARY,chemical_state={'source_positive_output':'Source reports prepared DNA libraries sized/QCed/sequenced; this is not RNA directly sequenced','unassembled':'Historical kit adapter/end/RT/PCR/primer/index and reagent internals not supplied from memory or a modern kit','validation_exclusion':'Source separate radiolabeled primer extension is not this library recipe'})
-        g.react(prefix+'kit_prepare','Actual historical-kit RNA→DNA-library interface',StepKind.MAGIC,((template,InputRole.TEMPLATE),(kit,InputRole.STRUCTURAL)),(dna,),reason='Defining accepted manuscript positively reports 1µg kit input and resulting DNA libraries. Historical kit internals remain unreviewed; no ligase/adapter/RT/PCR default or vendor revision inferred.');template=dna
+        adapter3 = g.input(prefix + "kit_adapter3", "Inferred NEBNext 3′ SR adapter, 5′ rApp and 3′ amine",
+                           MaterialKind.ADAPTER, source=KIT_AUTHORITY, inferred=True)
+        ligase3 = g.input(prefix + "kit_ligase3", "NEBNext 3′ ligation enzyme mix", MaterialKind.CATALYST)
+        ligated3 = g.product(prefix + "kit_ligated3", "RNA bearing the NEBNext 3′ adapter with excess adapter present",
+                             MaterialKind.MOLECULAR, state=molecule(
+                                 "3′-adapted RNA", (RNA, ADAPTER_3),
+                                 junctions=((RNA.name, ADAPTER_3.name, "3′ adapter ligation"),)))
+        g.react(prefix + "kit_ligate3", "INFERRED — ligate the NEBNext 3′ adapter to compatible RNA",
+                StepKind.LIGATION, ((one, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
+                                    (ligase3, InputRole.CATALYST)), (ligated3,),
+                geometry=ligation_geometry(), source=KIT_AUTHORITY)
+        primer = g.input(prefix + "kit_rt_primer", "Inferred NEBNext SR RT primer",
+                         MaterialKind.OLIGO, state=Construct([RT_PRIMER]), inferred=True, source=KIT_AUTHORITY)
+        primed = g.product(prefix + "kit_primed", "Primer-bound adapted RNA with blocked free adapter",
+                           MaterialKind.MOLECULAR, state=adapter_primed_rna())
+        g.react(prefix + "kit_prime", "INFERRED — anneal RT primer and block excess 3′ adapter",
+                StepKind.HYBRIDIZATION, ((ligated3, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL)),
+                (primed,), source=KIT_AUTHORITY)
+        adapter5 = g.input(prefix + "kit_adapter5", "Historical NEBNext 5′ RNA adapter, ordered strand open",
+                           MaterialKind.ADAPTER)
+        ligase5 = g.input(prefix + "kit_ligase5", "NEBNext 5′ ligation enzyme mix", MaterialKind.CATALYST)
+        ligated5 = g.product(prefix + "kit_ligated5", "Doubly adapted, RT-primed RNA mixture",
+                             MaterialKind.MOLECULAR, state=adapter_primed_rna(five_prime=True))
+        g.react(prefix + "kit_ligate5", "Ligate the 5′ RNA adapter to compatible 5′ monophosphate RNA",
+                StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
+                                    (ligase5, InputRole.CATALYST)), (ligated5,),
+                geometry=ligation_geometry(five_prime=True), source=KIT_AUTHORITY)
+        rt = g.input(prefix + "kit_rt_enzyme", "NEBNext kit reverse transcriptase, exact formulation open",
+                     MaterialKind.CATALYST)
+        copied = g.product(prefix + "kit_cdna", "Primed first-strand cDNA", MaterialKind.MOLECULAR,
+                           state=molecule("First-strand cDNA", (
+                               RT_PRIMER, role("RNA-derived cDNA"), role("Copy of 5′ RNA adapter"))))
+        g.react(prefix + "kit_rt", "INFERRED — extend the retained adapter-bound RT primer",
+                StepKind.REVERSE_TRANSCRIPTION, ((ligated5, InputRole.TEMPLATE),
+                                                (ligated5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)),
+                (copied,), source=KIT_AUTHORITY)
+        fwd = g.input(prefix + "kit_forward", "NEBNext SR PCR forward primer, 2015 stock unassigned", MaterialKind.OLIGO)
+        idx = g.input(prefix + "kit_index", "NEBNext index PCR primer, selected member unassigned", MaterialKind.OLIGO)
+        pol = g.input(prefix + "kit_polymerase", "NEBNext kit library PCR polymerase", MaterialKind.CATALYST)
+        dna = g.product(prefix + "kit_library", "Adapter-derived indexed DNA library", MaterialKind.LIBRARY)
+        g.react(prefix + "kit_prepare", "Amplify and index the adapter-derived cDNA library", StepKind.PCR,
+                ((copied, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (idx, InputRole.STRUCTURAL),
+                 (pol, InputRole.CATALYST)), (dna,), geometry=PCRGeometry.unavailable(
+                    copied.state, reason="Historical ordered PCR primers and their first-copy sites remain open."),
+                source=KIT_AUTHORITY)
+        template = dna
         cleanup('egel','Actual2%SizeSelect agarose E-Gel retention corresponding to18–120ntRNA inserts',(reagent('gel_material','Actual source E-Gel and50bp ladder contributions; not a claim that whole library DNA is18–120nt',MaterialKind.SELECTION,InputRole.SELECTION),))
         cleanup('library_column','Actual column cleanup and concentration before source analytical dilutions',(reagent('library_column_material','Actual source library column/concentration materials',MaterialKind.SELECTION,InputRole.SELECTION),))
         qa=g.product(prefix+'bioanalyzer_input','Actual source library dilution/analytical allocation for BioAnalyzer; amount unassigned',MaterialKind.QC)
@@ -71,18 +162,34 @@ def protocol_graph():
         load=g.product(prefix+'loading','Actual selected MiSeq library loading contribution; amount unassigned',MaterialKind.LIBRARY)
         stored=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
         g.react(prefix+'load_allocate','Actual source sequencing allocation',StepKind.SPLIT,((library,InputRole.TEMPLATE),),(load,stored));g.mark_terminal(Terminal(stored.id,Disposition.UNRESOLVED,'Prepared library remainder, not discarded'))
-        g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Source MiSeq paired-end. Acquired read lengths, index/read masks, barcode meaning/width and full primer landing remain unassembled. Historical kit DNA production is source-positive; inner chemistry is not reconstructed.'))
+        g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Source MiSeq paired-end. Acquired read lengths, index/read masks, barcode meaning/width and full primer landing remain unassembled. The kit family’s local 3′ adaptor and RT primer geometry is inferred.'))
     g.declare_reviewed_scope(('source_rna','source_allocate','treated_input','control_input','source_stock'),SOURCE)
     for prefix in ('treated_','control_'):g.declare_reviewed_scope(tuple(prefix+k for k in SHARED_TARGETS),SOURCE)
     g.declare_reviewed_scope(('treated_alkb','treated_demethylate','treated_demethylate_product','control_storage_buffer','control_incubate','control_incubate_product'),SOURCE)
     return g.require_publishable()
 
 # Curator-written target inventory for the inspected source route. No graph/node enumeration.
-SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol ethanol water recover recover_kept recover_waste mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_reagents kit_prepare kit_library gel_material egel egel_kept egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
+SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol ethanol water recover recover_kept recover_waste mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material egel egel_kept egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
 
 def render_page():
-    g=protocol_graph()
-    return assemble_page(g,(head('ARM-seq — modification-sensitive RNA recovery'),'<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1><p>Wild-type AlkB treatment improves recovery of RNA carrying susceptible RT-blocking methylations. Matched treated and storage-buffer controls yield distinct small-RNA libraries; differential abundance does not establish a universal per-base mutation signal.</p><p><a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a> · <a href="01_arm_seq.html">Research note</a></p>',info('Source-qualified associated author-manuscript preparation; whole version-of-record equivalence is not established. The named historical NEBNext kit is an explicit RNA-to-DNA-library handoff. Its edition, adapters, ends, RT/PCR recipe and primer/index identities remain unassembled, with no modern kit defaults. Exact occupied RNA and DNA molecules are not fabricated.'),'<h2>Preparation and source allocations</h2><p>Separate 50 µg treatment/control allocations receive the same fresh cofactors and molecular BSA; the control receives storage buffer instead of AlkB. Extraction, MirVana selection and concentration lead to the source-described 25 µg stock. Ten micrograms enter DNase treatment, and one microgram enters the named kit. Untransferred stocks remain separate; cleanup yield is not inferred from these labels.</p>','<h2>Library selection, quality assessment and reads</h2><p>The actual source DNA libraries undergo 2% SizeSelect E-Gel selection for products corresponding to 18–120 nt RNA inserts. BioAnalyzer dilutions are analytical material, separate from loading and library stock. The source reports MiSeq paired-end sequencing, with acquired cycle counts, index masks and exact read landing unassigned. The radiolabeled primer-extension validation assay is not reused as the library recipe.</p>','<details><summary>Full source preparation, kit boundaries and physical fates</summary>',WorkflowSection('Matched source preparations and separate DNA-library outputs'),'</details></main>'))
+    graph = protocol_graph()
+    return assemble_page(graph, (
+        head("ARM-seq — modification-sensitive RNA recovery"),
+        '<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1>'
+        '<p>Wild-type AlkB improves recovery of RNA carrying susceptible RT-blocking methylations. '
+        'Matched treated and storage-buffer controls yield separate small-RNA libraries.</p>'
+        '<p><a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a> · '
+        '<a href="01_arm_seq.html">Research note</a></p>',
+        info(BOUNDARY),
+        '<h2>Preparation and library construction</h2>'
+        '<p>Separate 50 µg treatment and control allocations undergo extraction, MirVana selection '
+        'and DNase treatment. One microgram from each prepared stock enters the named kit.</p>',
+        WorkflowSection("Matched source preparations and separate DNA-library outputs"),
+        '<h2>Library selection and reads</h2>'
+        '<p>The DNA libraries undergo 2% SizeSelect E-Gel selection corresponding to 18–120 nt RNA inserts. '
+        'BioAnalyzer dilution and MiSeq loading use separate allocations. The source reports paired-end '
+        'sequencing. Acquired cycle counts, index masks and read-primer sites remain open.</p></main>',
+    ))
 
 def selftest():
     from checks import Check
@@ -92,7 +199,11 @@ def selftest():
     c('BSA remains molecular material',g.materials['treated_bsa'].kind,MaterialKind.MOLECULAR)
     c('Actual source10µg allocation retains stock',g.terminals['treated_small_rna_stock'].disposition,Disposition.UNRESOLVED)
     c('Kit input derives from postDNase cleanup',g.steps['treated_kit_allocate'].inputs[0].material,'treated_dnase_cleanup_kept')
-    c('Historical kit is explicit opaque source handoff',g.steps['treated_kit_prepare'].kind,StepKind.MAGIC)
+    c("Historical kit stages preserve 3′ ligation, primer binding, 5′ ligation, RT and PCR",
+      tuple(g.steps["treated_" + step].kind for step in
+            ("kit_ligate3", "kit_prime", "kit_ligate5", "kit_rt", "kit_prepare")),
+      (StepKind.LIGATION, StepKind.HYBRIDIZATION, StepKind.LIGATION,
+       StepKind.REVERSE_TRANSCRIPTION, StepKind.PCR))
     c('Actual kit output is DNA library',g.materials['treated_kit_library'].kind,MaterialKind.LIBRARY)
     c('Actual analytical fractions terminate as QC',tuple(g.terminals[k+'qa_readout'].disposition for k in ('treated_','control_')),(Disposition.QC,Disposition.QC))
     c('Two actual DNA library sequencing outputs',len(g.sequencing),2)

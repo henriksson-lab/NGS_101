@@ -133,6 +133,11 @@ def measure(text):
     p=Presentation();p.feed(text);p.close();return p.metrics()
 
 
+def has_sequence_step(text: str) -> bool:
+    """Check that the visible reaction workflow displays a concrete sequence."""
+    return measure(text)["visible_sequence_steps"] > 0
+
+
 def priority(metrics):
     """A bounded 0–100 review-need heuristic with additive explanations.
 

@@ -23,8 +23,44 @@ Authoritative protocol: Shen *et al.*, [10.1038/s41596-019-0202-2](https://doi.o
 - 🟢 After denaturation 10 % is set aside as the input control (IC). The IP sample is captured with the 5-mC antibody and Magbeads, washed, eluted with IP-EB and purified with the IPure Kit v2. The IC is purified side by side and serves as the qPCR reference (Steps 62–128). Step 158 says IC libraries can also be sequenced; the graph records the IC as a QC terminal and does not draw a separate IC library.
 - 🟢 After PCR, the library gets a 1× AMPure cleanup and a 0.6×/1.2× AMPure dual size selection (Steps 132–156). The graph draws both with their discarded fractions.
 - 🟢 Filler DNA is not adapter-ligated, so it does not contribute reads (lines 342–345).
-- 🟢 Sequencing: the Procedure (Step 158) specifies paired-end 75-bp reads with at least 30 million reads per IP sample; the 'Sequencing' section (lines 542–556) reports single-end or paired-end 50–125-bp reads on HiSeq/NextSeq for the authors' runs. The two passages describe a recommendation and a range, not a conflict. The page's dual-index read model remains a platform shell.
-- 🟡 The defining [Nature Protocols article](https://doi.org/10.1038/s41596-019-0202-2) shows sequencing adaptors in Fig. 2 and names the NEBNext Multiplex Oligos kit, but it prints no adaptor or primer sequence. The genomic library shell is therefore a platform model. The page caveat calls it an INFERRED platform shell, and the adapter input, shell segments and PCR primers are all marked inferred. This stays until the NEB vendor oligo manual for the specified kit is reviewed.
+- 🟢 Sequencing: the Procedure (Step 158) specifies paired-end 75-bp reads with at least 30 million reads per IP sample; the 'Sequencing' section (lines 542–556) reports single-end or paired-end 50–125-bp reads on HiSeq/NextSeq for the authors' runs. The two passages describe a recommendation and a range, not a conflict. The model does not assign index-read acquisition.
+
+## Named E7335L adapter and 20SCpG filler
+
+The [NEB E7335L manual v8.0_6/24](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5)
+identifies adaptor E7337AA in the kit-components table and gives its
+5′ phosphate, internal dU, and phosphorothioate bond preceding the terminal
+dT in “NEBNext Adaptor for Illumina Overview” and the Set 1 primer table.
+The model selects that named non-methylated adapter option from Procedure
+Steps 28–29. It pairs the vendor dT with the cfDNA dA and follows the same
+hairpin through Step 42 USER cleavage and the opened arms into the
+denatured cfDNA. The paper permits equivalents and does not specify a
+study lot or manual revision.
+
+The same NEB Set 1 table identifies the universal primer sequence and
+indexed-primer family. The model exposes the constant primer regions and
+keeps the sample’s index and checked first-copy PCR geometry open. The
+vendor revision history records a January 2018 correction to the printed
+adapter sequence. The selected sequence here comes from the cited
+edition. The earlier product revision and original study lot remain
+open.
+
+The defining article’s Table 1 prints the PCR pair for the short,
+unmethylated 20SCpG filler. Steps 2, 8, 20 and 21 use PCR-derived filler,
+retain this fragment unmethylated, and pool it with five methylated
+amplicons before Step 45. Its known sequence ends are displayed inside
+the representative filler duplex. It is an independent population with
+no library adapters. The internal λ sequence and the five methylated
+amplicons stay regional in the schematic. No public reads were sampled.
+
+[Taiwo et al. 2012, reference 16](https://www.researchgate.net/publication/221688580_Methylome_analysis_using_MeDIP-seq_with_low_DNA_concentrations)
+prints the same 20SCpG primer pair in Table 2. That table reports 403 bp and
+lists reference coordinates 44,589–44,863, spanning 275 bases inclusive.
+Shen 2019 Table 1 reports 274 bp. The schematic uses Shen’s preparation and
+shows both published primer-derived ends with a symbolic internal span.
+Taiwo’s Box 4 supplies the QC1 calculation provenance. Taiwo’s Table 2 and
+Procedure Step 33 describe its own paired-end adapters and PCR primers;
+the selected 2019 library uses the E7335L chemistry described above.
 
 ## Protocol boundary
 
@@ -32,10 +68,10 @@ cfMeDIP-seq is an enrichment assay and does not infer single-base methylation as
 
 ## Open questions
 
-- Adapter and primer sequences: the article names the NEBNext Multiplex Oligos for Illumina kit (E7335L) but prints no sequences, and the kit revision used is not stated. Until the NEB vendor original is reviewed, the page marks the adapters and PCR primers as inferred. The PCR cycle number is set per sample by qPCR (Steps 124–131) and is not one fixed value.
+- The paper leaves exact kit revision, any substituted adapter stock, per-sample index, and the first-copy geometry open. QC2 sets the PCR cycle count per sample (Steps 124–131).
 - Diagenode MagMeDIP kit manual (antibody/IP buffer conditions, kit spike-in controls): deferred vendor original.
 - QC1 primer pairs for the *A. thaliana* spike-ins are kit-supplied and not printed (Step 117).
-- Spike-in *A. thaliana* DNA sequences: supplied in the Diagenode MagMeDIP Kit / DNA methylation control package, not printed in the article. λ filler primers are printed (Table 1) but not modelled, because filler gives no reads; the details of filler PCR and M.SssI methylation (Steps 1–21) were not curated.
+- Spike-in *A. thaliana* DNA sequences: supplied in the Diagenode MagMeDIP Kit / DNA methylation control package, not printed in the article. The other five Table 1 λ filler primer pairs and upstream filler production are summarized in the paper. The schematic models one representative filler product at pooling.
 - Shen et al. 2018 Nature (10.1038/s41586-018-0703-0) predecessor Methods: deferred; predecessor values would not establish the 2019 protocol's choices.
 
 

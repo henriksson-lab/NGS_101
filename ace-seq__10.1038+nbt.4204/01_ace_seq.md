@@ -11,7 +11,7 @@
 - 🟢 PCR and sequencing therefore read original C and 5mC as T, while original 5hmC remains C. No bisulfite treatment is used.
 - 🟢 The defining whole-genome experiment prepared converted DNA with the Swift Accel Methyl-NGS kit and used single-end NextSeq sequencing.
 - 🟢 Publisher Supplementary Protocol 2, “Quality control on phage spike-ins,” prints four PCR primers for the methylated-lambda and 5hmC-containing T4 controls. These assay conversion controls; they do not construct or sequence the library.
-- 🟡 Exact kit adapters and sequencing primers remain unassigned pending applicable vendor-original review. Their role-level display does not establish that these sequences are unpublished.
+- 🟡 The vendor guide supplies an exact Set A P5 arm. The modeled amplification product uses it as a representative kit-family sequence. Native first-cycle binding, selected index and actual acquisition mask remain open.
 
 ## Final readout
 
@@ -25,7 +25,7 @@ Corrected deamination intermediate to U at original C/5mC positions and retained
 
 Deferred: Original supplementary protocols/QC table and vendor Accel manual; exact adapter installation and acquisition mask. This is a capped check, not a full source audit or confirmation of missing information.
 
-## Native-graph migration (2026-10-18)
+## Native-graph migration (2026-10-18, historical)
 
 Read PMC6453757 JATS Methods 110–118 and publisher MOESM6 Supplementary
 Protocol 2 Materials, sample preparation, conversion, library construction and
@@ -55,3 +55,19 @@ Deferred: the applicable Swift Accel-NGS Methyl-Seq 30024 and indexing-kit 36024
 vendor originals, exact intermediate/adapter/primer assignments, and actual
 sequencing acquisition mask. Existing blocked missing-information status is
 unchanged; this is a bounded migration, not a complete chemistry review.
+
+
+## Delegated Accel source follow-up
+
+MOESM6 Supplementary Protocol 2 delegates construction after conversion
+to Swift Biosciences. The original Swift Accel-NGS Methyl-Seq v2.0 guide
+names both catalog numbers used by the paper (30024 and Set A 36024).
+Its workflow on p. 2 shows Adaptase tailing and attachment of truncated
+adapter 1, extension, ligation of truncated adapter 2 on the newly copied
+strand, and indexing PCR. Appendix D, pp. 18–19, gives the fixed P5
+sequence and multiple Set A P7 index variants. Appendix E distinguishes
+the Adaptase tail from the input fragment. The guide supports the
+representative P5-bearing product shown in the indexing PCR step.
+The exact revision used by the study, its chosen index, the occupied
+intermediate ends and its instrument acquisition mask remain open.
+[Swift v2.0 guide](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)
