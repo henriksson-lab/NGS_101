@@ -15,11 +15,10 @@
     {
       "id": "defining_original",
       "role": "defining",
-      "locator": "https://linkinghub.elsevier.com/retrieve/pii/B9780123919380000070",
-      "availability": "unavailable",
+      "locator": "https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actual needed defining original unavailable; no mainMethods/supplements/chemistry read. Final exact PubMed-linked Elsevier original route returned no article content (11characters oftext); standard DOI route no open fulltext. No usable chapter original acquired.",
-      "reason": "Final exact PubMed-linked Elsevier original route returned no article content (11characters oftext); standard DOI route no open fulltext. No usable chapter original acquired.",
+      "inspection_scope": "Author-hosted typeset published original, DOI on p. 169; Drosophila S2 context, DNA isolation, \u00a73 overview and \u00a7\u00a73.1\u20133.7 on pp. 177\u2013183.",
       "pass_1": null,
       "pass_2": null
     }
@@ -37,6 +36,21 @@
         "Actual defining main original and its directly linked chemistry material after source supply; source contents not guessed."
       ],
       "oligo_scraper": "Mandatorycurrentbundle run0hits/0sourcefiles, not a sourceabsenceclaim."
+    },
+    {
+      "round": "2026-12-04-catch-it-author-original",
+      "reviewer": "method-curation",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Custom PE-oligo route for chromatin DNA, source and molecular intervals.",
+      "locations": "Teves et al. pp. 169, 177\u2013183 and Henikoff et al. 2011 PNAS published method on short-fragment retention.",
+      "findings": "Chapter provides all four custom oligos, dA/dT cohesive ligation and PCR order. Adapter has 13-bp stem. The reverse primer matches 33 bases on the ligated native strand, and the forward primer matches 33 bases on its copy.",
+      "deferred": [
+        "Quail et al. 2008 (10.1038/nmeth.1270), full established PE preparation and oligo chemistry; identified but method not fully read in this pass.",
+        "L\u00f3pez-Barrag\u00e1n et al. 2010 extension conditions, as cited in \u00a73.",
+        "Historical instrument and sequencing primer layout. Commercial alternatives outside modeled route."
+      ],
+      "oligo_scraper": "Local source bundle contains zero extractable originals. Browser PDF \u00a73.2 checked directly."
     }
   ],
   "linked_information": {
@@ -46,7 +60,7 @@
     "notes": "Actual routes known from standard source manifest or administrativePubMedlink only. No hypothetical supplemental/vendordisclosure invented; inaccessiblemain leaves detailedlinkedlist unreviewed."
   },
   "missing_claims": [],
-  "conclusion": "Uncollected identity with actual source retrieval blocker; no graph/complete-source/absence conclusion.",
+  "conclusion": "Author-hosted published original read for a private downstream custom-oligo projection. Full procedural-source review and sequencing layout remain open; no missing claim.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round37",
     "date": "2026-10-30",

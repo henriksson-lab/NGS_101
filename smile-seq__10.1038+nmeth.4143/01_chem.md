@@ -15,7 +15,7 @@ Selected sources and actual access:
 
 🟢 The local typed inventory distinguishes duplexDNA/Cy5 fromTF/eGFP orTF/mCherry and antibody/biotin. These fluorescent labels are notDNAsequence barcodes,UMIs orcopied nucleotides. Cy5's exact attachment position and duplex bases remain unassembled;no5′site or ligation geometry is assigned from a schematic.
 
-The main article's downstream release/processing/library sequencing operations remain behind the actual main-source barrier. The graph has an opaque continuation after the retained membrane-protected fraction. It does not borrow HT-SELEX,Bind-n-Seq or a modern commercial kit. No finished public schematic or complete molecular-read claim is made.
+The main article's downstream release/processing/library sequencing operations remain behind the actual main-source barrier. The companion author protocol below supplies a scoped continuation from the retained membrane-protected fraction. It does not borrow HT-SELEX,Bind-n-Seq or a modern commercial kit. No finished public schematic or complete molecular-read claim is made.
 
 Published Table1 header identifies TFcoding ORFs and motif/experiment metadata;those gene bodies are not the randomized binding library or PCRprimer inventory. The other inspected workbook header identifies performance-comparison data. Header inspection is not full molecular curation or a two-reader irrelevance audit.
 
@@ -36,3 +36,15 @@ The inspected published SI Fig1 setup and Fig5a (text3–9/59–64; actualFig5p5
 The limited fixes distinguish physical surface/complex preparation from DNA chemistry: source-positive surface/loading boundaries are explicitly opaque physical operations; trapping and fluorescent observation do not claim copied/ligated DNA. A literal curator-reviewed capture inventory replaces runtime graph enumeration. The unread library continuation is deliberately outside that reviewed capture list. Exact immobilization/linkage, full DNA bait/dye placement and downstream library chemistry remain unresolved.
 
 One existing published SI original was reread in this bounded pass, with its actual figure inspected. Defining main Methods remain unread under the historical standard-manifest limitation; no new acquisition/current access claim, absence audit or full-source coverage. Private model and notes status retained.
+
+
+## Companion author protocol
+
+The [January 2017 Protocol Exchange version](https://protocolexchange.researchsquare.com/article/nprot-5373/v1.pdf)
+describes downstream handling in steps 3.5–4.3. Proteinase K releases DNA
+from the retained protein–DNA complexes. The outlet eluate enters PCR
+with the GA2seq forward and reverse primers, followed by MinElute recovery
+and contribution to a sequencing pool. This supplies a private downstream
+route alongside the published capture figure. The original paper's
+Supplementary Table 6 still needs to be located to confirm the complete
+study oligos, indexes, and read geometry.

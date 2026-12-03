@@ -5,3 +5,9 @@ Registered defining DOI: https://doi.org/10.1016/j.bios.2026.118973. The publish
 The standard source pass found no open full text. A single sequential standard fallback through the declared exact published main URL returnedHTTP403; no validated original was accepted. No challenge workaround or additional blocked-host retry was performed. The mandatory source scraper ran on the empty validated bundle; its zerohits do not establish any sequence/reagent/detail absence.
 
 Keep this entry uncollected, with no protocolgraph. The candidate gel-anchoring/reporter preparation boundary remains a discovery lead, not a new source-verified chemistry claim in this pass. The actualfullpublishedmain and its chemistry supplements remain needed; supplement download identity was not verified and is not invented. No HybriSeq/DBiT/predecessor library constructor or generic primer ends substitute for this source. This is an access-limited attempt, not a complete source or absence audit.
+
+## Bounded mouse-brain library handoff — 2026-12-04
+
+The defining authors’ published abstract identifies the mouse-brain application and describes the reporter handoff. Split-probe ligation products are held through imaging and microdissection, and PCR appends spatial X/Y indexes to produce region-indexed libraries. The private preview starts with the ligated reporter preparation associated with the dissected region and follows it into the reported indexing PCR. It assigns X/Y spatial identity to the output while keeping molecular placement and sequence open. [Defining abstract](https://pubmed.ncbi.nlm.nih.gov/42379044/)
+
+The full Methods is still needed for reporter recovery, actual probe and indexing oligos, PCR geometry and run configuration. Standard retrieval of the publisher full text returned HTTP 403. The browser-indexed abstract supplied the bounded evidence. The preview does not qualify as a finished or chemistry-collected entry.

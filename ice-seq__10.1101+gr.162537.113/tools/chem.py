@@ -1,0 +1,90 @@
+"""Private human-brain ICE-seq preview of the two library gel recoveries."""
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "lib"))
+
+from chemdraw import workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from pcr import PCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_model import molecule, role
+
+PAGE_FILE = "ice-seq.html"
+SOURCE = "Sakurai et al., doi:10.1101/gr.162537.113, Methods: ICE-seq, Fig. 1B and Supplementary Methods"
+
+
+def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECULAR):
+    gel = graph.input(ident + "_gel", "2% agarose gel selection", MaterialKind.SELECTION)
+    selected = graph.product(ident + "_eluate", label, material_kind, state=template.state)
+    separated = graph.product(ident + "_remainder", "Other gel fractions", MaterialKind.WASTE)
+    graph.react(ident, label, StepKind.SELECTION,
+                ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, separated))
+    graph.discard(separated, "Outside the recovered gel band.")
+    return selected
+
+
+def protocol_graph():
+    graph = ProtocolGraph("ICE-seq human-brain library workup", authority=SOURCE,
+                          representation="published_instance")
+    dna = graph.input(
+        "adapted_duplex", "Adapter-ligated duplex DNA from the human-brain CE− control",
+        MaterialKind.MOLECULAR,
+        state=molecule("Adapter-ligated cDNA", (role("human-brain cDNA with sequencing adaptors"),)),
+        primary=True,
+    )
+    template = recover_gel(graph, "before_pcr", dna, "Recover the 300-bp cDNA fraction for PCR")
+    forward = graph.input("forward", "Illumina paired-end PCR primer 1.0", MaterialKind.OLIGO)
+    reverse = graph.input("reverse", "Illumina paired-end PCR primer 2.0", MaterialKind.OLIGO)
+    catalyst = graph.input("pcr_polymerase", "Phu polymerase from the study Supplementary Methods", MaterialKind.CATALYST)
+    amplified = graph.product("pcr_product", "Amplified cDNA library mixture", MaterialKind.MOLECULAR,
+                              state=molecule("Library amplicons", (role("amplified adapter-bearing cDNA"),)))
+    geometry = PCRGeometry.unavailable(
+        template.state, reason="The original specifies paired-end library PCR, but the complete primer bodies and landing sites remain open.")
+    graph.react("amplify", "Amplify the first gel-recovered cDNA preparation for 20 cycles",
+                StepKind.PCR,
+                ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
+                (amplified,), geometry=geometry)
+    library = recover_gel(graph, "after_pcr", amplified, "Recover the amplified 300-bp library band",
+                          MaterialKind.LIBRARY)
+    graph.mark_terminal(Terminal(
+        library.id, Disposition.UNRESOLVED,
+        "Input for library quality assessment and Genome Analyzer II sequencing; exact read geometry remains open.",
+    ))
+    graph.declare_reviewed_scope(
+        ("adapted_duplex", "before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",
+         "amplify", "after_pcr_gel", "after_pcr"),
+        SOURCE,
+    )
+    graph.add_source_item(SourceItem("geometry", "Exact adapter, primer and paired-end read geometry",
+                                     "Study Methods, chemistry supplement and Illumina PE Sample Prep v3.6"))
+    return graph
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join([
+        head("ICE-seq"), '<main class="wrap"><h1>ICE-seq</h1>',
+        '<p><a href="01_pending_review.html">Research notes</a></p>', info(SOURCE),
+        info("Private preview of the human-brain reference library from adapter-ligated cDNA."),
+        info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
+        workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_eluate")),
+        "</main>",
+    ])
+
+
+def selftest():
+    from checks import Check
+
+    graph = protocol_graph()
+    check = Check()
+    check("The first gel supplies the PCR template",
+          graph.steps["amplify"].inputs[0].material, "before_pcr_eluate")
+    check("The second gel selects PCR product",
+          graph.steps["after_pcr"].inputs[0].material, "pcr_product")
+    check("The recovered band is physically separate from gel remainder",
+          graph.terminals["after_pcr_remainder"].disposition, Disposition.DISCARD)
+    check("Private preview lacks a publication marker", "data-protocol-complete=" in render_page(), False)
+    check.report()

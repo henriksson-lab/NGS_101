@@ -17,3 +17,11 @@ Defining DOI10.1158/2159-8290.CD-24-0853, *Genotype-to-Phenotype Mapping of Soma
 - 2159-8290.CD-24-0853_PMC12874418.xml: Associated NIHMS2135808/PMC12874418.1 Methods189–217/Results97/105; author-manuscript identity explicitly retained, final-body equivalence unverified.
 
 This capped pass is not a complete source, linked-information, chemistry or absence audit.
+
+
+The private RNA-derived library preview now draws the biotin probe paired
+to a representative copied handle before magnetic separation. It carries
+that local duplex into the bead-bound fraction. The complementary segment
+is inferred from the source handle, and the drawing represents one local
+contact within the mixed PCR preparation. Complete target and indexing
+sequences remain open.

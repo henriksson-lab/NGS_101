@@ -12,6 +12,22 @@ Sources read: associated main PMC3786739 Results30–40/Methods75–77; associat
 
 🟢 Library preparation order matters: FIRST Klenow large fragment blunting, THEN Lucigen DNATerminator further end repair/phosphorylation, THEN ABI SOLiD adapter ligation, nick translation and PCR under the cited historical Fragment Preparation protocol. Adapter sequences/end geometry, nick-translation internals and PCR parameters remain unassembled. Six experiments include fourSE/twoPE; no modern Illumina handles are supplied.
 
-🟢 A distinct higherMW follow-up isolates200–500bp and preserves mapped ends using a biotinylated adapter/MmeI shortening strategy attributed to Boyle2008. Published SI describes blunt adapter ligation/pulldown/MmeI distal cleavage/second adapter, nick translation/PCR and SOLiDSE. This source-described component remains opaque because the cited Boyle original and ABI guide were not inspected; it is not an inherited constructor or a separate counted protocol.
+🟢 A distinct higherMW follow-up isolates200–500bp and preserves mapped ends using a biotinylated adapter/MmeI shortening strategy attributed to Boyle2008. Published SI describes blunt adapter ligation/pulldown/MmeI distal cleavage/second adapter, nick translation/PCR and SOLiDSE. The private graph resolves the reported shortening stages below. The exact ABI guide revision and SOLiD adapter sequences remain open.
 
 Mandatory scraper:0 sequences in0 sequence-positive files;14MB published Table3 data was skipped as large. SI guide identifies that file as genomic nucleosome-position data, not an oligo inventory; no absence conclusion follows. No sequence table was inferred from an empty scrape. The private `SelectedCleavage` helper only conserves caller-selected fragments and rejects invalid coordinates; it defaults to inferred and never predicts dyad-relative cuts. No accepted missing-information claim or public promotion.
+
+
+## Higher-molecular-weight shortening
+
+The published supplement, section 4, describes ligating a biotinylated
+adapter at the mapped end, enriching the tagged material, cutting
+downstream with MmeI, and adding a second sequencing adapter. The graph
+preserves the mapped end and models the distal cleavage products
+separately. Their downstream handling is unassigned.
+
+The cited [Boyle et al. 2008 Experimental Procedures](https://med.stanford.edu/content/dam/sm/genetics/documents/gene211/schedule/Boyle-open-chromatin-2008.pdf#page=10)
+describe MmeI shortening for Solexa DNase-seq and place affinity
+enrichment after digestion. The local graph follows the order presented
+in the mapping supplement. The Boyle sequence and acquisition details
+apply to the Solexa method. Their applicability to the yeast SOLiD
+adaptation remains open.

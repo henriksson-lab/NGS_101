@@ -12,6 +12,32 @@
       "inspection_scope": "Manifest/acquisition outcomes only; no main or supplement original read.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published-pdf-followup",
+      "role": "defining",
+      "locator": "https://rnajournal.cshlp.org/content/19/2/257.full.pdf",
+      "original": "https://rnajournal.cshlp.org/content/19/2/257.full.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Results p. 259; Materials and Methods p. 266, Preparation of the I-RNA and B-RNA and Library preparation and deep sequencing",
+        "finding": "Separate mouse-brain RNA fractions prepared with different TruSeq kits. Results and Methods conflict on I-RNA size selection."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published-supplemental-protocol",
+      "role": "supplement",
+      "locator": "https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
+      "original": "https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Publisher supplemental routing did not return article supplement through available web route.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -28,6 +54,21 @@
       ],
       "oligo_scraper": "Mandatory scraper0sequences/0files, not evidence of source absence.",
       "verification": "No model/test created; independent manifest-only scope recheck pending."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Version-of-record publisher PDF for nonpathogenic endogenous mouse brain RNA library routing, plus access check on cited Supplemental Protocol.",
+      "locations": "Published pp. 259 and 266",
+      "findings": "I-RNA (released, TAP/PNK, 200 ng, RS-200-0012) and B-RNA (bead eluate, 500 ng, FC-122-1001) are separate kit inputs. Both PE65. I-RNA selection unresolved due to conflicting Results and Methods.",
+      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+      "deferred": [
+        "Published Supplemental Protocol",
+        "Exact historical manuals RS-200-0012 and FC-122-1001",
+        "Study adapter and PCR geometry; actual I-RNA size selection"
+      ]
     }
   ],
   "linked_information": {
@@ -40,7 +81,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Source-blocked and uncollected; no protocol graph or accepted absence claim.",
+  "conclusion": "Published PDF supports the two host-RNA library handoffs. Procedural supplement and exact kit originals remain open.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round38",
     "date": "2026-10-30",

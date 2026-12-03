@@ -29,3 +29,11 @@ Deferred sources/questions:
 - Protein-partner/MBP mutant variants, precursorSELEX originals and other source-linked chemistry documents not followed in capped pass
 
 Mandatory standard primer scraper completed;source pointers were verified only in the scopes stated. No complete source/absence audit or two-reader irrelevance decision claimed.
+
+
+Figure 1A locates primer B at the constant B region of the selected RNA.
+The graph now displays that regional contact before the reported sample
+transfer to reverse transcription. The two constant regions and the
+random region each span 20 bases in the source figure. Their bases remain
+symbolic, and the model does not assign a complete primer body or assume
+the transfer excludes resin.

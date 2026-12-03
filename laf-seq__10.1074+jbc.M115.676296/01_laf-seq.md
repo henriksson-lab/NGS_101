@@ -1,13 +1,13 @@
-# LAF-Seq — source retrieval boundary
+# LAF-Seq
 
-Defining DOI: https://doi.org/10.1074/jbc.M115.676296
+Li, Ko and Li (2015), *High-resolution Digital Mapping of N-Methylpurines in Human Cells Reveals Modulation of Their Induction and Repair by Nearest-neighbor Nucleotides*. [Defining published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
 
-**Uncollected: no usable defining chemistry original.**
+## First extension from the recovered library precursor
 
-Corrected-metadata standard DOI route yielded no open main; actualPMC4645595 EuropePMCfullTextXMLHTTP500; PMCarticlepage sourcehost challenge/cooldown; declaredPMCCloud fallback returned no usablefile. No readable original acquired.
+Published Table 1 and the library preparation Methods identify the recovered single-stranded DNA as carrying P1 on its original 5′ end and RC-A1 on its original 3′ end for the selected barcode-1 example. Figure 3 shows this adapter pair for an amplified BRAF exon 15 fragment. The original Table 1 ordering for RC-A1 is `Phosphate-ATCGTTACCTTAGCTGAGTCGGAGACACGCAGGGATGAGATGG-inverted T`. The library PCR uses adapter A `CCATCTCATCCCTGCGTGTCTC` and P1 `CCTCTCTATGGGCAGTCGGTGAT`.
 
-Existing local discovery identity proposes targeted methylpurine-lesion-associated strand recovery for IonTorrent; the plant LAF homonym is excluded. Discovery overview is not a substitute for the full defining article. No AP-seq/CPD-seq or generic damage protocol recipe imported.
+The model starts after the adapter-ligated DNA has been recovered from the beads. The full A primer matches the terminal body of RC-A1 by reverse complement and initiates the first complementary copy within the library PCR. The resulting copy ends at the complement of P1. The source recognises an inverted dT on the original strand and the model retains it as a terminal modifier. The human insert stays symbolic. The reverse complement of the manufacturer’s barcode 1 sequence matches the structured sample-barcode region in RC-A1. [Barcode reference](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017530_TorrentSuite5.8_UG.pdf#page=400)
 
-The initial sandbox metadata DNS failure was an environment issue. Corrected escalated metadata and subsequent standard fetches were used before declaring the retrieval boundary above. Source blockage is based on actual terminal source-tool outcomes, not placeholder metadata.
+## Scope
 
-Mandatory bundle oligo scraper returned0hits/0sourcefiles; that does not establish absent sequences or reactions. No molecular graph, reaction model, missing-information claim or published-source error is asserted. This bounded source pass is closed; actual defining main is requested for later curation.
+The private preview ends at the selected first copy. Physical recovery, both complete ligation interfaces, later PCR, and whole Ion PGM read placement have not been assembled. The manufacturer guide is used only to verify barcode identity and boundaries. It does not specify the software version or exact read plan used by the paper.

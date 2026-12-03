@@ -1,12 +1,12 @@
 # Molecular transition fallback audit
 
-Status: 699 distinct catalogue protocols have a recorded pass. The last CI-verified
-checkpoint was 680, and the original first 40 entries all
+Status: 719 distinct catalogue protocols have a recorded pass. The last CI-verified
+checkpoint was 700, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 140 still need a recorded pass.
-These include 71 notes, 40 documented protocols, 28 constructs and one assay.
+TSV header once. Of 839 catalogue entries, 120 still need a recorded pass.
+These include 51 notes, 40 documented protocols, 28 constructs and one assay.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -911,3 +911,18 @@ the exact kit or paper cited for its historical route. Treat repository run
 metadata as scoped sample evidence. Preserve mismatched metadata fields and
 unassigned exposure conditions, and test the exact local pairing before
 assigning a full adapter junction.
+
+Checkpoint 700 was pushed as `d03fff58`.
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47223051281)
+passed while work continued in the
+[next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-700.tsv).
+Prioritize cached chemistry supplements for unfinished notes. Check which
+individual reactions they establish and whether they identify the actual
+study route before promoting a private component into a public schematic.
+
+
+The [checkpoint 720 batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-700.tsv)
+records twenty further passes. In the next batch, prioritize the unpublished
+routes where a named adapter or primer is already supported. Draw the
+source-backed local contact in its reaction and trace it into its next
+physical fraction. Keep source and geometry blockers in the ledger.

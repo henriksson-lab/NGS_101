@@ -21,3 +21,10 @@ Deferred:
 - ActualMaterialsMethods/FigsS1–14 DOCX source needed; source index does not disclose wholeadapter table body.
 - Main citedsinglemoleculeSBSref22 original and complete surface/imaging/fluorophore-cleavage recipes ordinaryunread.
 - FullnativeDNAends/modifiedadapter/primersequence/capturestoichiometry/readgeometry remain unassembled.
+
+
+The associated manuscript's Fig. 4A places USER digestion on the retained
+surface DNA after histone eviction. The model now represents the strand-specific
+digestion and sends the exposed, still-tethered template to primer hybridization.
+The figure establishes exposure of the primer site. Cleavage positions and
+physical recovery or retention of the excised material remain open.

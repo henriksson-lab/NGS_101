@@ -1,11 +1,11 @@
-# Sprox-seq: published-source access pending
+# Sprox-seq — human tonsil library routes
 
-Registered defining DOI: 10.1016/j.cell.2026.06.034.
+Xia et al., *Spatial proximity sequencing maps developmental dynamics in the germinal center*, [published article](https://doi.org/10.1016/j.cell.2026.06.034).
 
-The standard source fetcher and one declared exact published-main fallback were attempted. The published publisher URL returned HTTP403. No actual full preparation original was received or inspected in this capped pass. The mandatory bundle scraper ran and found zero readable source files; this is an access limit, not evidence that oligos or methods were unpublished.
+## Separate sequencing libraries
 
-The entry remains uncollected for this pass, with no molecular graph, source-derived constants or public schematic. Earlier discovery overviews do not substitute for this full-source preparative review. Relevant chemistry supplements remain to be identified from the actual main original, rather than inventing file URLs.
+The submitter records for untreated tonsil sample D1 identify two library preparations. The [D1 RNA record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156297) assigns the spatial gene-expression library to the 10x Genomics Visium Spatial Gene Expression Slides & Reagent workflow and reports NextSeq 2000. The [D1 PLA record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156305) identifies a distinct spatial proximity-ligation library and reports NextSeq 550. The metadata point to Vistain et al. (2022) as a similar library method and to the Sprox-seq supplement for the local implementation.
 
-Needed main: https://www.sciencedirect.com/science/article/pii/S0092867426007543
+The [published Vistain et al. predecessor](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Van_nature_2022.pdf) documents preamplification followed by adapter and index PCR for plate-based single-cell Prox-seq. That workflow provides context. Sprox-seq’s actual PLA precursor, primer set and PCR steps remain open pending the local supplement.
 
-The automatically attempted2025preprint is superseded and was not read or adopted.
+The published Sprox-seq full Methods and supplement could not be opened in this pass. The exact Visium guide revision and library alterations remain open. No reads were sampled.

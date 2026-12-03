@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -23,6 +24,7 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
 def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
+PAGE_FILE = 'scg2p.html'
 TITLE='scG2P: associated-manuscript targeted RNA and DNA co-capture'
 AUTHORITY='Associated NIHMS2135808/PMC12874418.1 Methods189–217 and Results97/105. Not verified equivalent to final published body; one original. No modern Tapestri constructor inherited.'
 FORWARD_HANDLE='GTACTCGCAGTAGTC'
@@ -41,14 +43,35 @@ def protocol_graph():
     x=opaque(g,'target_pcr','Source targeted PCR:10 cycles72/61C regime then12 cycles72/51C regime; same-emulsion primer/enzyme/nucleotide components retained',x)
     x=cleanup(g,'break_emulsion','Source15ul extraction agent then cleanup buffer/enzyme37C60min350rpm',x);x=cleanup(g,'ampure1','Source0.72xAMPureXP first cleanup',x);x=cleanup(g,'ampure2','Source0.72xAMPureXP second cleanup',x)
     probe=add(g,'biotin_capture_oligo','Source0.7uM RNA Biotin Oligo; complete modified ordering '+CAPTURE,K.OLIGO,R.STRUCTURAL,state=capture_oligo())
-    x=opaque(g,'capture_hybridize','Source DNA/cDNA amplicon mixture plus biotin oligo99C5min→ice5min',x,(probe,),S.HYBRIDIZATION)
-    bound=g.product('rna_amplicon_bound','Source bead-bound RNA-derived DNA amplicon enriched fraction; recovery/background unassigned',K.MOLECULAR);sup=g.product('dna_amplicon_supernatant','Source DNA amplicon enriched supernatant; background unassigned',K.MOLECULAR)
+    paired = g.product('capture_hybridize_product',
+                       'Mixed amplicons with a representative probe-bound RNA-derived DNA',
+                       K.MOLECULAR, state=capture_pair())
+    g.react('capture_hybridize', 'INFERRED — Capture probe pairs to the copied RNA primer handle',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), probe), (paired,))
+    x = paired
+    bound = g.product('rna_amplicon_bound',
+                      'Bead-bound fraction enriched for RNA-derived DNA amplicons',
+                      K.MOLECULAR, state=paired.state)
+    sup = g.product('dna_amplicon_supernatant',
+                    'Supernatant enriched for genomic DNA amplicons', K.MOLECULAR)
     g.react('magnetic_capture','Source M270streptavidin RT30min then magnetic separation; RNA and DNA refer to amplicon origins, not RNA versus DNA polymers',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),add(g,'m270','Source M270streptavidin beads',K.SELECTION,R.SELECTION),condition(g,'capture_buffer','Source printed10MTris-HCl/1mMEDTA/2MNaCl; literal10M retained, concentration not repaired')),(bound,sup))
     sup=cleanup(g,'dna_cleanup','Source0.72xAMPureXP DNA fraction cleanup',sup)
     for label,part in [('dna',sup),('rna',bound)]:
         part=opaque(g,label+'_index_pcr','Source ENTIRE '+label+'fraction, LibraryMix and '+('MissionBio kit indexes'if label=='dna'else'custom RNA indices')+';15cycles98/62/72C',part,(add(g,label+'_index_stock','Source LibraryMix plus '+label+' index-primer preparation; complete components unassembled'),))
         lib=g.product(label+'_library','Source '+label+'-origin amplicon library',K.LIBRARY);g.react(label+'_load','Source library sequencing; no unreported pooling assumed',S.GENERIC,((part,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Associated manuscript NovaSeq6000 paired150bp. Complete kit/custom index primers, barcode identities/read landings and final published-version equivalence unassembled.'))
     g.add_source_item(SourceItem('unassembled','Actual linked supplementary workbook gated by PMC/TDM; full final article ordinary unverified. Complete source-linked vendor v2 components unassembled.','No absence/full-source review.'));return g
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join([
+        head("scG2P"), '<main class="wrap"><h1>scG2P</h1>',
+        '<p><a href="01_scg2p.html">Research notes</a></p>',
+        info("Private preview of the RNA-derived amplicon route. The paired interval is inferred "
+             "from the primer handle and the printed capture-probe ordering."),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
+        "</main>",
+    ])
+
 
 def selftest():
     from checks import Check,Source,have

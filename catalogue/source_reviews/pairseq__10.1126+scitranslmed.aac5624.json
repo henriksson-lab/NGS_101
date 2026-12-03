@@ -21,6 +21,36 @@
       "reason": "Actual published erratum page returned HTTP403; correction scope unread.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "corrected-pdf-followup",
+      "role": "defining",
+      "locator": "https://www.therenegadecell.com/wiki/images/c/cb/High-throughput_pairing_of_TCR_alpha_and_beta_sequences.pdf",
+      "original": "https://www.therenegadecell.com/wiki/images/c/cb/High-throughput_pairing_of_TCR_alpha_and_beta_sequences.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Cover correction notice, Methods pp. 6\u20137, Amplification of cognate pairs",
+        "finding": "Second PCR adds well identifiers and Illumina ends to bead-purified PCR1 products before aliquot pooling."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher-erratum-followup",
+      "role": "supplement",
+      "locator": "https://www.science.org/doi/10.1126/scitranslmed.aad5480",
+      "original": "https://www.science.org/doi/10.1126/scitranslmed.aad5480",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Correction notice, p. 309er7",
+        "finding": "The correction specifies equations 1 and 6, outside the downstream library handoff."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -39,6 +69,20 @@
       ],
       "oligo_scraper": "Mandatory run on empty bundle; no original text/hits, not absence evidence.",
       "verification": "Source schema checked separately; no chemistry/model test applicable."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Mirrored corrected published PDF and primary erratum; downstream library from nonpathogenic human blood samples only.",
+      "locations": "Methods pp. 6\u20137; erratum p. 309er7",
+      "findings": "Purified first-PCR product feeds well-specific second PCR; indexed aliquots are pooled afterward. Paired-end adapter construction and single insert-read direction are distinct.",
+      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+      "deferred": [
+        "Published Supplementary Materials and oligo table applicable to downstream library",
+        "Exact index assignment, adapter junctions and sequencing-primer landing"
+      ]
     }
   ],
   "linked_information": {
@@ -48,5 +92,5 @@
     "notes": "Only actual defining article and erratum identities established. Supplement identities and preparation boundary remain open questions, not invented unavailable documents."
   },
   "missing_claims": [],
-  "conclusion": "Uncollected source-blocked identity; no accepted absence or complete source review."
+  "conclusion": "Corrected published Methods support a limited downstream human library handoff. Supplemental and exact molecular review remain open."
 }

@@ -53,6 +53,19 @@ class RoundSample:
         if self.polymer!='DNA':raise ValueError('T7 transcription needs DNA template')
         return replace(self,completed=self.completed+1,polymer='RNA')
 
+def primer_b_contact():
+    """Regional RNA–DNA contact described by Figure 1A, with bases unresolved."""
+    sc = Scene()
+    sc.strand('RNA', [
+        Segment('constant A region', 'X' * 20, placeholder=True),
+        Segment('random RNA binding region', 'N' * 20, placeholder=True),
+        Segment('constant B region', 'X' * 20, placeholder=True),
+    ])
+    sc.anneal('DNA primer B', [Segment('primer B footprint', 'x' * 20, placeholder=True)],
+              to='RNA', pair=('primer B footprint', 'constant B region'))
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     x=g.input('dna_template','Source dsDNA/T7 template encoding N20 between source constant regions; full promoter/strand geometry unreviewed',K.OLIGO,primary=True)
@@ -70,8 +83,14 @@ def protocol_graph():
         x=join(g,k+'_bind',(x,protein),'Source150ng RNA+50–100nmol fusion protein in100µL buffer/tRNA competitor/inhibitor;30min ambient')
         x=clean(k+'_wash',x,'Source magnetic block/aspirate reaction; four200µL ice-cold washes, retain resin-associated population')
         primer=g.input(k+'_rt_primer','Source TableS1 RT primer; whole polymer unreviewed',K.OLIGO)
-        x=join(g,k+'_heat',(x,primer),'Resuspend resin in1mMTrispH8+10pmolRTprimer;65°C10min then ice; resin/protein/RNA not automatically separated')
-        aliquot=g.product(k+'_rt_input','Source5µL of heated/cooled sample for10µL ImProm-II RT; possible resin companions unassembled',K.MOLECULAR)
+        annealed = g.product(k + '_heat_product',
+                             'Heated and cooled resin sample with a representative primer B contact',
+                             K.MOLECULAR, state=primer_b_contact())
+        g.react(k + '_heat', 'Prepare the primer B contact in the resin sample',
+                S.HYBRIDIZATION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL)), (annealed,))
+        x = annealed
+        aliquot = g.product(k + '_rt_input', 'Transferred RT sample with possible resin companions',
+                            K.MOLECULAR, state=annealed.state)
         rest=g.product(k+'_elution_remainder','Remaining source sample/resin after RT allocation; later fate unassigned',K.MOLECULAR)
         g.react(k+'_rt_allocate','Physical5µL source sample transfer to RT, not invented clear-supernatant collection',S.SPLIT,((x,R.TEMPLATE),),(aliquot,rest));g.terminals[rest.id]=Terminal(rest.id,Disposition.UNRESOLVED,'Actual remaining preparation not forced into RT or discarded.')
         x=op(k+'_rt',aliquot,'Source ImProm-II makes new ssDNA copies; original RNA/primer/protein companions remain until later workup','ImProm-II RT system; exact whole product geometry unassembled')

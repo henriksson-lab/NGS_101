@@ -1,0 +1,81 @@
+{
+  "dir": "ice-seq__10.1101+gr.162537.113",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "main",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/PMC3941116_PMC3941116.xml.txt",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3941116/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published version of record",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-04",
+        "locations": "Fig. 1B and Methods ICE-seq, converted lines 54 and 160\u2013162.",
+        "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+      }
+    },
+    {
+      "id": "si",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/PMC3941116_supp_supp_gr.162537.113_SI_ICE-Seq.docx.txt",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3941116.1/supp_supp_gr.162537.113_SI_ICE-Seq.docx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published original Supplementary Methods",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-04",
+        "locations": "ICE-seq library preparation and run, converted lines 16\u201319.",
+        "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+      }
+    },
+    {
+      "id": "pe36",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/source_pdf_d7d744c400e32dd3acec.pdf.txt",
+      "original": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina RNA-Seq PE Sample Prep v3.6, effective October 24 2008",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-04",
+        "locations": "Steps 8\u201310 (gel purification, PCR and final gel purification).",
+        "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+      }
+    }
+  ],
+  "linked_information": {
+    "result": "blocked",
+    "pass_1": {
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-04",
+      "locations": "Defining paper and supplement compared with the cited Illumina v3.6 procedure.",
+      "finding": "Exact reagent-ordering source and kit-specific primer geometry remain open."
+    }
+  },
+  "missing_claims": [],
+  "open_questions": [
+    "Exact library primer/adaptor sequences, end geometry and final read placement."
+  ],
+  "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
+  "bounded_checks": [
+    {
+      "round": "2026-12-04-ice-gel-handoff",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Conventional human-brain CE\u2212 reference library downstream of adapter ligation.",
+      "locations": "Published Methods and Fig. 1B; paper Supplementary Methods; vendor v3.6 steps 8\u201310.",
+      "findings": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles.",
+      "deferred": [
+        "Exact oligo identities and placements, whole-library geometry and remaining upstream chemistry."
+      ],
+      "oligo_scraper": "Ran on external source bundle. No targeted-validation assay primer used for the sequencing library.",
+      "verification": "4 focused tests, private build, pairing lint, docs and scope review."
+    }
+  ]
+}

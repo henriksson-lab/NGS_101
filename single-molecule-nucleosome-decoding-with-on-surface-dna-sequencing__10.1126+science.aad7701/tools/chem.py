@@ -47,7 +47,10 @@ def protocol_graph():
     b.op('modification_image','SourceTIRFrecordsbindingeventsatcapturednucleosomepositions',S.GENERIC,(b.cond('modification_imaging','Modificationcalls integrate repeatedbindingevents computationally; no idealizedperfectspecificity'),))
     dna=g.product('retained_surface_dna','Actualsurface-retained double-strandednucleosomalDNA afterhistoneeviction',K.MOLECULAR);histones=g.product('evicted_histones','Actualsalt-evictedhistonecomponents; laterfatesunassigned',K.MOLECULAR)
     g.react('histone_evict','Sourceincreasedsalt evictshistones WHILERETAININGsurfaceDNA',S.MAGIC,((b.x,R.TEMPLATE),b.cond('eviction_conditions','Sourceincreaseinsalt, exactcomposition/programmeunassembled')),(dna,histones),reason='SourceDNAretentionversushistoneeviction explicit; no wholeduplexdenaturation/biotintethercleavageinferred.');g.mark_terminal(Terminal(histones.id,Disposition.UNRESOLVED,'ActualevictedhistonesnotsequencingDNA; solublewashfateunassigned.'));b.x=dna
-    b.op('user','SourceUSERexcisesdUinNON-BIOTINYLATEDadapterstrand exposesknownprimingsite',S.MAGIC,(b.stock('user_stock','ActualsourceUSERenzymepreparation; dose/timeunassembled'),),reason='Source strand-specific USER exposure; whole dUpositions/retainedDNAintervals andexcisedproductsunassembled. Biotinylatedanchoringstrandnotremovedbyanalogy.')
+    b.op('user', 'Digest the dU-containing, non-biotinylated adapter strand',
+         S.DIGESTION,
+         (b.stock('user_stock', 'Source USER enzyme preparation'),),
+         product='Surface-tethered DNA with an exposed primer site, with digestion products of unresolved fate')
     primer=g.input('sequencing_primer','Actualsourcecomplementarysequencingprimer; wholebases/endlabelpositionsunassembled',K.MOLECULAR,chemical_state={'source_label':'Fig4A primerAlexa555 inbindingimage, covalentpositionunassigned'})
     b.op('primer_hybridize','SourceprimerannealstotheUSER-exposedadaptor site',S.HYBRIDIZATION,((primer,R.STRUCTURAL),b.cond('primer_conditions','Wholebindinggeometry/thermalprogrammeunassembled')))
     library=g.product('surface_library','Actualsame-surfaceDNApreparation fordirectsinglemoleculeSBS; nosolubleIlluminalibraryinvented',K.LIBRARY)

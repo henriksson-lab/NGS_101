@@ -47,11 +47,23 @@ def protocol_graph():
     b.op('dsg','3mMDSG/inhibitor40min',S.CROSS_LINKING,(b.cond('dsg_condition','ActualsourceDSG/inhibitor'),))
     b.op('qdsg','1.25Mglycine5min',S.QUENCHING,(b.cond('glycine2','Actualglycine'),));b.clean('fix_wash','Waterwash/10xbrightfield')
     b.op('permeabilize','NP40lysis15min/DPBSstop/.5percentSDS65C10min/1percentTriton5min',S.MAGIC,(b.cond('lysis','SourceIGEPAL/Tris/NaCl/proteaseinhibitor/RNaseinhibitor'),));b.clean('perm_wash','.5xDPBS/inhibitor5min')
-    rt=mix(b,'initial_rt','OneactualRTpremix12.5ul5xbuffer/6.2ulMaxima/20.3ulDPBS/9.6ulwater/.8ulinhibitor/10ul100uMprimer; NTinventoryunassembled',[('enzyme',K.CATALYST,R.CATALYST,'ActualMaximaHMinus'),('primer',K.OLIGO,R.STRUCTURAL,'ActualRTprimer, body/biotinpositionunassembled'),('inhibitor',K.CATALYST,R.CATALYST,'ActualRNaseinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Sourcebuffer/DPBS/water; noextraNTdoseinvented')])
-    b.op('rt','RT30min/42C90min BEFOREcontactchemistry',S.MAGIC,rt,reason='SourceRTpremix positive; wholeprimer/NT/occupiedproducts/biotinpositionunassembled.');b.clean('rt_wash','NEBr3.1/inhibitor5min')
+    rt=mix(b,'initial_rt','OneactualRTpremix12.5ul5xbuffer/6.2ulMaxima/20.3ulDPBS/9.6ulwater/.8ulinhibitor/10ul100uMprimer; NTinventoryunassembled',[('enzyme',K.CATALYST,R.CATALYST,'ActualMaximaHMinus'),('primer',K.OLIGO,R.STRUCTURAL,'Biotinylated poly(T) RT primer bearing a UMI and universal ligation linker; full order and biotin position unresolved'),('inhibitor',K.CATALYST,R.CATALYST,'ActualRNaseinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Sourcebuffer/DPBS/water; noextraNTdoseinvented')])
+    b.op('rt', 'Reverse-transcribe captured mRNA in situ before contact chemistry',
+         S.REVERSE_TRANSCRIPTION, rt,
+         product='Tissue containing primer-derived biotinylated cDNA and other retained material')
+    b.clean('rt_wash', 'Wash in NEBuffer 3.1 with RNase inhibitor')
     b.op('digest','200ulDpnII/DdeI/HinfIeach1Uul37Cnight',S.DIGESTION,(b.stock('dpnii','DpnII'),b.stock('ddei','DdeI'),b.stock('hinfi','HinfI'),b.cond('digest_buffer','NEBr3.1/Triton/inhibitor')));b.clean('digest_wash','NEBr2.1/inhibitor5min')
-    b.op('fill','DNApolI.2Uul/100uMdNTPRT2h',S.MAGIC,(b.stock('pol_i','ActualDNApolI'),b.stock('fill_nt','ActualdNTPmix, NOsourcebiotindATP',K.MOLECULAR,R.STRUCTURAL),b.cond('fill_buffer','NEBr2.1')),reason='Sourcebluntfill, exactends/productsunassembled; no canonicalHiCbiotinfill.');b.clean('fill_wash','T4buffer/inhibitor5min')
-    b.op('contact','16UulT4ligaseRTnight BEFORETn5',S.MAGIC,(b.stock('contact_ligase','ActualT4ligase'),b.cond('contact_buffer','T4buffer/Triton/inhibitor')))
+    b.op('fill', 'Fill the restriction ends to blunt duplexes', S.END_REPAIR,
+         (b.stock('pol_i', 'DNA polymerase I'),
+          b.stock('fill_nt', 'Study dNTP mix; exact formulation unresolved', K.MOLECULAR, R.STRUCTURAL),
+          b.cond('fill_buffer', 'NEBuffer 2.1')),
+         product='Blunted contact-DNA ends alongside incompletely repaired material')
+    b.clean('fill_wash', 'Wash in T4 DNA ligase buffer with RNase inhibitor')
+    b.op('contact', 'Ligate proximal blunted fragments before tagmentation',
+         S.PROXIMITY_LIGATION,
+         (b.stock('contact_ligase', 'Source T4 DNA ligase'),
+          b.cond('contact_buffer', 'T4 ligase buffer, Triton and RNase inhibitor')),
+         product='Proximity-ligated DNA alongside unjoined fragments, with junction sequences unassigned')
     b.op('post_sds','.1percentSDS55C1h/Triton5min',S.MAGIC,(b.cond('post_sds_condition','ActualsourceSDS/Tritonprogramme'),))
     wash=mix(b,'pre_tn5_washmix','ONEactualwashbuffer1percentBSA/Tris/NaCl/MgCl2/Tween/inhibitor',[('bsa',K.MOLECULAR,R.STRUCTURAL,'Copresent1percentBSA ofsamewashbuffer'),('buffer',K.CONDITION,R.CONDITION,'Copresentsalts/detergent/inhibitorofsamewashbuffer')])
     keep=g.product('pre_tn5_wash_kept','Actualwashedtissue, BSA/carryoverunassigned',K.MOLECULAR);waste=g.product('pre_tn5_wash_other','Actualremovedwashfractions',K.WASTE)

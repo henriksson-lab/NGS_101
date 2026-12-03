@@ -10,6 +10,51 @@
       "relevance": "relevant",
       "inspection_scope": "ActualpublishedmainretrievalHTTP403; no fullpreparationoriginalreceived/read; mandatoryscraper0readablefiles.",
       "reason": "Actual exact published-main URL returned HTTP403; full source not received."
+    },
+    {
+      "id": "geo-d1-rna",
+      "role": "supplement",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156297",
+      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156297",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "GSM9156297 identity, extraction protocol, library strategy and platform",
+        "finding": "Submitter assigns untreated human tonsil D1 RNA to Visium spatial gene expression and NextSeq 2000."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo-d1-pla",
+      "role": "supplement",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156305",
+      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156305",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "GSM9156305 identity, extraction protocol and platform",
+        "finding": "Separate D1 PLA library on NextSeq 550, citing Vistain and local SI."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "vistain-2022",
+      "role": "predecessor",
+      "locator": "https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Van_nature_2022.pdf",
+      "original": "https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Van_nature_2022.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published article Methods, plate-based Prox-seq library preparation",
+        "finding": "Pre-amplification and separate index/adapter PCR demonstrated in plate-based Prox-seq only; local method requires Sprox-seq supplement."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -26,6 +71,21 @@
       ],
       "oligo_scraper": "Mandatorybundle run: SPACE9candidates/1main;Sprox0/0,Bridge0/0. Onlyselectedreadoriginalwasauthority.",
       "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Exact D1 RNA and PLA submitter records plus cited Vistain issue PDF. Publisher full-page access checked, no contents available. Mammalian analytical sample only.",
+      "locations": "GEO GSM9156297 and GSM9156305, construction protocol and instruments; Vistain Methods p. 1587 plate-based library description",
+      "findings": "RNA and PLA have distinct library preparations and instruments in matched donor D1. No local molecular steps inherited from generic predecessor.",
+      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+      "deferred": [
+        "Published Sprox-seq full Methods and spatial PLA chemistry supplement",
+        "Applicable historical Visium guide revision",
+        "Sprox-seq PLA precursor and exact amplification/index/read geometry"
+      ]
     }
   ],
   "linked_information": {
@@ -38,5 +98,6 @@
       "url": "https://www.sciencedirect.com/science/article/pii/S0092867426007543",
       "why": "Publisheddefiningmain403;actualpreparationandchemistrySIlinksneeded."
     }
-  ]
+  ],
+  "conclusion": "Author sample records resolve matched D1 library routing and instrument assignment; chemistry of the spatial PLA library remains open."
 }

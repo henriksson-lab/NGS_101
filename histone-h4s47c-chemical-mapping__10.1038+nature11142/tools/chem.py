@@ -53,14 +53,44 @@ def protocol_graph_for(high_mw=False):
     op('klenow','Source FIRST Klenow large fragment blunting',S.END_REPAIR,'NEB Klenow largefragmentM0210L','Source blunted-end preparation plus residualoverhangs/uncut DNA/reagents; actual end bases unassembled')
     op('terminator','Source THEN DNATerminator end repair/phosphorylation',S.END_REPAIR,'Lucigen DNATerminator40035-2','Further sourceblunted/phosphorylated DNA with reactionremnants; no silent cleanup')
     if high_mw:
-        op('capture_shortening','Source Boyle2008 biotin/MmeI shortening component',S.MAGIC,'Biotinylated sequencing adapter/MmeI site;bluntligation/pulldown/MmeI18–20bp distalcut/secondadapter source-described, linked protocol unreviewed','Source shortened end-bearing DNA library intermediate; all daughter/reagent fates and historical geometry unassembled')
+        first_adapter = g.input('shortening_adapter', 'Biotinylated adapter with an MmeI site', K.ADAPTER)
+        first_ligase = g.input('shortening_ligase', 'Source blunt-end ligation catalyst', K.CATALYST)
+        tagged = g.product('tagged_mapped_end', 'Mapped-end DNA joined to the biotinylated adapter', K.MOLECULAR)
+        g.react('tag_shortening', 'Ligate the biotinylated adapter at the blunted mapped end',
+                S.LIGATION, ((x, R.TEMPLATE), (first_adapter, R.STRUCTURAL), (first_ligase, R.CATALYST)),
+                (tagged,), geometry=AdapterLigationGeometry.unavailable(
+                    'SOLiD-route adapter sequence and end details remain unresolved.'))
+        affinity = g.input('biotin_selection', 'Source biotin-dependent pull-down', K.SELECTION)
+        bound = g.product('captured_mapped_end', 'Biotin-enriched mapped-end DNA', K.MOLECULAR)
+        rejected = g.product('capture_remainder', 'Source nonretained pull-down fraction', K.WASTE)
+        g.react('capture_mapped_end', 'Recover mapped-end DNA through the biotinylated adapter',
+                S.AFFINITY_CAPTURE, ((tagged, R.TEMPLATE), (affinity, R.SELECTION)), (bound, rejected))
+        g.discard(rejected, 'The protocol carries forward the enriched mapped-end fraction.')
+        mmei = g.input('mmei', 'Source MmeI restriction enzyme', K.CATALYST)
+        shortened = g.product('shortened_mapped_end',
+                              'Mapped-end fragment with 18–20 genomic bases and a two-base overhang',
+                              K.MOLECULAR)
+        distal = g.product('distal_mmei_products', 'DNA distal to the MmeI cut', K.MOLECULAR)
+        g.react('capture_shortening', 'Cut downstream of the mapped end with MmeI',
+                S.DIGESTION, ((bound, R.TEMPLATE), (mmei, R.CATALYST)), (shortened, distal))
+        g.mark_terminal(Terminal(distal.id, Disposition.UNRESOLVED,
+                                 'The supplement does not specify the distal products’ workup.'))
+        second_adapter = g.input('shortened_adapter', 'Second source sequencing adapter', K.ADAPTER)
+        second_ligase = g.input('shortened_ligase', 'Source second adapter ligation catalyst', K.CATALYST)
+        x = g.product('shortened_library_precursor', 'Shortened DNA carrying both sequencing adapters',
+                      K.MOLECULAR)
+        g.react('finish_shortened', 'Ligate the second adapter at the MmeI-generated end',
+                S.LIGATION, ((shortened, R.TEMPLATE), (second_adapter, R.STRUCTURAL),
+                             (second_ligase, R.CATALYST)),
+                (x,), geometry=AdapterLigationGeometry.unavailable(
+                    'The source reports a two-base overhang. Its bases and the second adapter remain unresolved.'))
     else:
         a=g.input('solid_adapter','Source ABI SOLiD adapter stock; exact oligos/end geometry unreviewed',K.ADAPTER);cat=g.input('ligase','Historical ABI ligation catalytic component unreviewed',K.CATALYST);y=g.product('adapter_product','Source adapter-ligated DNA plus unligated DNA/free adapters/reagents',K.MOLECULAR);g.react('adapter','Source ABI SOLiD adapter ligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(scene(),),'Source blunt/phosphorylated insert; historical full adapter geometry unassembled.'));x=y
     op('nick_translation','Source ABI Fragment Preparation nick translation component',S.MAGIC,'Historical ABI Fragment Preparation protocol; internal primer/enzyme geometry unreviewed','Source nick-translated library mixture; exact fates and residual substrates unassembled')
     op('pcr','Source ABI Fragment Preparation PCR component',S.MAGIC,'Historical ABI Fragment Preparation PCR primers/conditions unreviewed','Amplified source preparation plus originals/freeprimers/reactionremnants; no invented cleanup or PCR cyclecount')
     lib=g.product('library','Source SOLiD library preparation; exact whole geometry unassembled',K.LIBRARY);g.react('identity','Source library identity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Actual source ABI SOLiD. Shortest-band experiments fourSE/twoPE; higherMW followupSE. No Illumina adapter/read primer assumed. Cleavage profiles/nucleosome deconvolution are computational; library cut sites not predicted from dyad positions.'))
-    g.add_source_item(SourceItem('pending','Final published original/SI, historical ABI Fragment Preparation protocol and source-cited Boyle2008 component','Associated-source selected chemistry only; source versions/linked predecessors and kit geometry remain open.'))
+    g.add_source_item(SourceItem('pending','Final published original/SI, historical ABI Fragment Preparation protocol and full local shortening oligos','Associated-source selected chemistry only; source versions/linked predecessors and kit geometry remain open.'))
     return g
 
 def protocol_graph():return protocol_graph_for()

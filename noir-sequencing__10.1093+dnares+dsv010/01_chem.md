@@ -25,3 +25,13 @@ The Ion and Illumina graph entries represent independent source preparations; th
 PlatinumTaqHighFidelity is the main final-PCR source choice; its Q5 comparator is not merged with the same recipe. Source cleanup allocation remains explicit: Ion bead/gel options, Illumina twice1×AMPure and a later source sentence recommending gel for Illumina/Q5/KRAS/CTNNB1 preparations. The model records an unassembled choice boundary plus actual physical purification instead of forcing both routes or silently selecting one. Ion acquisition uses OneTouchOT2template emulsionPCR/bead enrichment and ProtonPI200v2/v3; Illumina uses MiSeqsingle-end. Full kit geometry/cycles/primer landing remain unreviewed.
 
 The double-strand-labeling validation is a third independent branch, using heteroduplex calibration input and PyrococcusGB-D/PlatinumTaq kit replacement synthesis at72°C20or30min before30cyclePCR. It bypasses the10cyclelinear route. Newly copied strands are distinct from original mismatched partners; observed mutation-rate changes and NOIR consensus/error filtering do not chemically correct bases or physically discard reads. Direct predecessor/kit originals and remaining exact oligos are pending; no absent-disclosure claim or unverified ancestry edge is made.
+
+
+## Representative Illumina adapter
+
+The rendered Supplementary Table S3, p. 14, assigns both ILMadS00 and
+ILMadA11 to TK102U. Their printed sequences support an inferred 63-position
+duplex register with a 13-base sense 5′ leader and a four-base antisense
+5′ overhang. The 15 positions in the molecular-barcode window remain
+symbolic. The diagram does not assign a particular barcode member or
+extend the inferred adapter register to the genomic ligation junction.

@@ -56,6 +56,14 @@
       "source_version": "Administrative SI guide identified;not recipe authority",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "boyle_2008",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2007.12.014",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Cell original p. 320 Experimental Procedures, Preparation of DNase I-Treated DNA. Defines Solexa linker/MmeI principle; local published supplement controls origin, ordering and SOLiD scope."
     }
   ],
   "linked_information": {

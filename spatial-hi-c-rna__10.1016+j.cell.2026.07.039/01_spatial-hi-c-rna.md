@@ -29,8 +29,37 @@ Source investigation closed at selected1/1/3originals beforeimplementation. Mand
 Deferred:
 
 - Actual TableS7 SD8 oligo original remains gated; SI1PDF unknown chemistry relevance/body unread.
-- SourcecitedinsituHiC andDiagenodevendorloading originals ordinaryunread; no inherited chemistry.
+- The cited Hi-C 3.0 contact steps were checked below. The Diagenode loading original remains unread.
 - Detailedwholeprimer/biotin/ligation/end geometry and per-tube pool/loading schedule unassembled, not absent.
 
 
 🟡 One-stock inventory refinement exposes16known-but-unassembled oligo components: RT/TSO/threePCRprimerpairs/P5splintpair/loadedB-onlyTn5pair/channelbarcode-linkerpairs. They remain components of actual same stocks, not fresh free additions or channel pooling. BSA is a molecular component of the actual1%washbuffer; carryover unassigned. The default external-input source guard does not audit these derived oligos; no whole bodies guessed.
+
+## Cited contact-method review
+
+The study's in situ Hi-C section cites Lafontaine et al. 2021, [Hi-C 3.0,
+Basic Protocol 2, steps 13–23](https://doi.org/10.1002/cpz1.198).
+That method digests with DdeI and DpnII and uses a Klenow fill-in mixture
+that explicitly includes biotin-14-dATP before proximity ligation. The
+Spatial Hi-C-RNA manuscript instead lists DpnII, DdeI and HinfI, then
+DNA polymerase I and a dNTP mix for blunting. Its fill mix does not name
+a biotinylated base. The graph now identifies blunt repair as the reaction
+and leaves the inherited biotin chemistry unassigned. The study's later
+streptavidin separation retains cDNA on beads and routes the genomic DNA
+supernatant to the Hi-C library. Table S7 is still needed for the downstream
+oligos. The PMC download route returned a preparing-download HTML page
+instead of the workbook.
+
+
+The associated manuscript's overview of Fig. 1A identifies the initial
+RT reagent as a biotinylated poly(T) primer carrying a UMI and a universal
+ligation linker. The RT graph now records those components and follows
+the primer-derived biotin through to the cDNA capture. The primer length,
+full ordering, UMI width, linker sequence, and exact biotin attachment
+remain open pending Table S7.
+
+The study's [RNA preprocessing Snakefile](https://github.com/PengfeiGuo0123/Spatial-Hi-C-RNA/blob/3c03f58ffa2cef5dc370a1e213ce2c2ab463cb47/Data%20preprocessing/RNA_preprocess/Snakefile#L64)
+specifies three forward-orientation motifs for Read 2 filtering, labeled
+primer, linker 1 and linker 2. It skips Read 1 for those filters and permits
+mismatches. These are search patterns in the sequenced read, so the model
+leaves full oligo order, physical junctions, and exact cycle spans unassigned.

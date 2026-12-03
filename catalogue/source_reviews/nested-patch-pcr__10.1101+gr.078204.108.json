@@ -34,6 +34,22 @@
       "reason": "Challengecooldown preserved; no usablePMCcloudobject/EuPMC500; no originalread.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published-issue-exhibit-followup",
+      "role": "defining",
+      "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1555961/download-documents?artifactId=_qVKfiOpsgcriuEGeviKJ_xihauTCts5ODHyC3Nr_StrtlB8HhOX7bo",
+      "original": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1555961/download-documents?artifactId=_qVKfiOpsgcriuEGeviKJ_xihauTCts5ODHyC3Nr_StrtlB8HhOX7bo",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher typeset issue PDF reproduced in public USPTO exhibit; title, DOI, issue and pagination verified.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Figures 1\u20132 and Methods p. 1848, universal PCR/pooling and sequencing data analysis",
+        "finding": "Selected amplicons are separately amplified with tailed universal primers carrying inline six-base sample barcode and 454 A/B ends. Equal DNA quantities are pooled after purification."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -50,6 +66,21 @@
         "Later2009protocol DOI10.1101/pdb.prot5252 ordinaryunread, same method notadditionalentry."
       ],
       "oligo_scraper": "Mandatoryavailablebundle0hits/0files; no sourceabsenceconclusion."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Publisher issue PDF via USPTO exhibit, downstream analytical library for normal/tumor human DNA only.",
+      "locations": "Figures 1\u20132 and Methods p. 1848",
+      "findings": "Final PCR converts selected, universal-handle amplicons into inline-barcoded 454 library prior to equal-quantity pooling. Barcode placement is first six bases.",
+      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+      "deferred": [
+        "Original supplementary oligo tables",
+        "Study-applicable historical 454 loading protocol and exact oligo geometry",
+        "2009 detailed same-method follow-up, version-qualified"
+      ]
     }
   ],
   "linked_information": {
@@ -59,7 +90,7 @@
     "notes": "Sourceindexunretrieved; actualattachmentidentityunresolved, no fabricatedspecificationdocument."
   },
   "missing_claims": [],
-  "conclusion": "Sourceaccessblocked/notcollected/no graph; selectedimplementation/bookkeeping peer pending. Noacceptedabsence.",
+  "conclusion": "Published original supports downstream universal PCR, index placement and pooling; molecular resolve remains open.",
   "independent_implementation_recheck": {
     "reviewer": "multi_peer_round43",
     "date": "2026-10-30",

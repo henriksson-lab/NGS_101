@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from circular import circularize_ssdna
 from pcr import PCRGeometry
 from page import head,info
 PAGE_FILE='chem.html'
@@ -36,7 +37,9 @@ def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info('Private incomplete source model. '+LIMIT),detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
+        panel(smrtbell_topology().rows(), caption='INFERRED — kit-family blunt-hairpin topology'),
+        '</main>'])
 
 def selftest():
     from checks import Check
@@ -54,7 +57,7 @@ def selftest():
 TITLE='Xdrop — TP53 detection, sorting and droplet MDA'
 NOTE='01_xdrop.html'
 SOURCE='Published DOI10.1002/humu.24063; canonical PMCCloudPDF, Methods2.1,2.5–2.9,Results3.2/3.4; original renderedp1672 verified'
-LIMIT='Source-local TP53 branch stops at amplified enriched DNA. Full dMDA formulation, target landing and original SMRTbell1.0 preparation/adapter topology remain unassembled; PacBioRSII output is source-reported, not a finished model endpoint.'
+LIMIT='Source-local TP53 branch stops at amplified enriched DNA. The separate kit-family diagram projects the compatible blunt-hairpin topology for the reported Jurkat library. Exact 5 kb procedure revision, oligo and loading details, full dMDA formulation and target landing remain open.'
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
 FORWARD='GGTGTGATGGGATGGATAAA'
 REVERSE='CCCTGCATTTCTTTTGTTTG'
@@ -108,6 +111,17 @@ def protocol_graph():
         prior=cleanup(g,'first_mda_release' if n==1 else 'second_release',product,'Coalesced dMDA aqueous product','20µl PicoBreak and source phase recovery',state.scene())
         if n==1:prior=aliquot(g,'second_transfer',prior,'About6µl first dMDA template for second round')
     return limit(g,prior)
+
+def smrtbell_topology():
+    """Compatible Kit 1.0 architecture, independent of exact oligo identity."""
+    circle = Construct([
+        Segment("Jurkat insert strand", "[Jurkat insert]", placeholder=True),
+        Segment("first hairpin", "[hairpin]", placeholder=True, inferred=True),
+        Segment("reciprocal insert strand", "[complementary Jurkat insert]", placeholder=True),
+        Segment("second hairpin", "[hairpin]", placeholder=True, inferred=True),
+    ], "Representative Kit 1.0 SMRTbell")
+    return circularize_ssdna(circle, five_prime_phosphate=True)
+
 
 def detail():return panel(DetectionMixture().detect().scene().rows(),caption='Long genomic molecules and detector-PCR products are separate species')
 def source_checks(c,g):

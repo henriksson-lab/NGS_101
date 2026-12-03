@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8755629.1/PMC8755629.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "AssociatedAMmain56–58/84/98/108/110–116/132–134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
+      "source_version": "AssociatedAMmain56\u201358/84/98/108/110\u2013116/132\u2013134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
       "pass_1": null,
       "pass_2": null
     },
@@ -36,6 +36,14 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "ActualAM-linkedSupportingPDF/TableS1identity,standardrouteblockedbyPMCdownloadgate; notread,noabsentoligoclaim."
+    },
+    {
+      "id": "neb-e7103-manual-v6-1",
+      "role": "other",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf#page=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cover, kit components and figure 1 (end repair, 5\u2032 phosphorylation, dA-tailing) and section 1. Representative local molecular inference only; adapter oligos purchased separately."
     }
   ],
   "linked_information": {
@@ -57,7 +65,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "QualifiedAMprivategenomicTgDPCtrap:Fragmentase/pretreat/NTHL1-His6+NaBH3CNmoleculartrap/NiNTA+realssDNAblocker/ON-RESINendprep-adapter-USER/wash/20ulimidazole/PAGE-NCband/PK-150ul/QIAquick/opaquehistoricalfinish/twoBioanalyzerQC. NotendogenousDPCcaptureorvalidation-spikerecipe.",
-      "locations": "AssociatedAMmain56–58/84/98/108/110–116/132–134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
+      "locations": "AssociatedAMmain56\u201358/84/98/108/110\u2013116/132\u2013134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
       "deferred": [
         "ActualdeclaredpublishedmainfallbackHTTP403;fullfinal/AMapplicabilityunverified.",
         "ActualAM-linkedSupportingPDF/TableS1identity,standardrouteblockedbyPMCdownloadgate; notread,noabsentoligoclaim.",
@@ -75,12 +83,26 @@
       },
       "oligo_scraper": "MandatoryTg0hits/emptyreadablesequencebundle;endo34hits/4representations. Selectedoriginalscope/applicationcolumnschecked;zerosnotabsence.",
       "verification": "Own2DPCmodels32focusedchecks(16Tg/16endogenous)pass;sourceguard0exact0fail0exempt2unassembledinputstates/2graphs;chemistry0established0conditional60unresolved0contradictory. CLAPSseparatelyowned/peer-reviewedbytargeted;mergetotalswhenready."
+    },
+    {
+      "round": "2026-12-04-dpc-tg-end-prep",
+      "reviewer": "method-curation",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Human HEK293T downstream on-resin end preparation only.",
+      "locations": "Associated author manuscript PMC8755629 NGS Methods, paragraph describing E7103S and on-resin NEBNext adapter/USER. NEB E7645/E7103 instruction manual v6.1 May 2020, cover, required oligos, Fig. 1 and \u00a71.",
+      "findings": "Modeled a source-qualified representative duplex with reciprocal 3\u2032 dA overhangs and 5\u2032 phosphates. Study\u2019s on-resin deviations retained. Adapter identity and sealed product remain unresolved.",
+      "deferred": [
+        "Final ACS full methods and associated supporting PDF/Table S1.",
+        "Study-specific adapter reagent, sealed junction and USER products; subsequent PCR and sequencing geometry."
+      ],
+      "oligo_scraper": "Mandatory bundle run returned zero qualifying files; no absence claim."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_round30",
     "date": "2026-10-30",
-    "scope": "SameassociatedAM84/98/108/110–116/132–134;onecombinedoriginal,nofinal-version/absenceclaim.",
+    "scope": "SameassociatedAM84/98/108/110\u2013116/132\u2013134;onecombinedoriginal,nofinal-version/absenceclaim.",
     "finding": "Selectedcriticalsource/modelreviewclosed;resinEndPrep/ligation/USERbefore20ulimidazole/PAGE/NC/PK,novalidation8pmol/15ulinheritance;NaBH3CNmolecularcontributor/actualopaquekitfinishstock/secondBioanalyzerQCverified.16localchecksindependentlypass."
   }
 }

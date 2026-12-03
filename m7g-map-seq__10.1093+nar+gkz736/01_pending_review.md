@@ -1,7 +1,24 @@
-# m7G-MaP-seq: source review deferred
+# m7G-MaP-seq — human small-RNA library component
 
-[Defining published article](https://doi.org/10.1093/nar/gkz736): **Detection of internal N7-methylguanosine (m7G) RNA modifications by mutational profiling sequencing**. DOI/title identity is recorded in catalogue metadata; this is not preparation evidence.
+Enroth et al. describe a small-RNA library route for treated human, yeast and
+Arabidopsis RNA. This private model selects the conventional human RNA route,
+starting after the study's reduction and RNA recovery. The paper names the
+NEBNext Multiplex Small RNA kit and describes its own pooled E-Gel selection,
+ethanol recovery and NextSeq sequencing.
+[Defining published article](https://doi.org/10.1093/nar/gkz736)
 
-Platform screening stopped the round25 worker while it was waiting for metadata READY. It had not fetched sources or saved a chemistry draft or source-review record. This entry remains outside the collected count, with no molecular graph, inferred recipe or public schematic.
+The vendor's July 2025 revision 9.0 gives a compatible adaptor family and
+reaction order. The displayed 3′ adaptor carries its 5′ adenylate and 3′
+amine block. The computed RT-primer pair covers the 21-base adaptor body
+before the kit's 5′ RNA adaptor ligation. The graph follows the resulting
+first-strand cDNA through PCR, pooling, gel selection and ethanol recovery.
+The chemistry and oligos attributed to the vendor guide are conditional
+because the 2019 article does not identify a kit revision or index member.
+[NEBNext Multiplex Small RNA manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2)
 
-The failed task is not retried in this round. Work proceeds on other candidates. No source availability, missing-information or confirmed-absence conclusion follows from this platform deferral.
+The entry remains notes-only. Historical kit orderings, PCR footprints,
+study index assignments and acquired cycles are open. The separate custom
+total-RNA and mRNA library routes were outside this pass. The local source
+cache is read-only and has no bundle for this slug. The published PDF and
+vendor manual were read through browser-accessible originals. The repository
+scraper could not run on the missing cached bundle.

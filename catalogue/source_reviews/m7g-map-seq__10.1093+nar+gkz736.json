@@ -1,0 +1,61 @@
+{
+  "dir": "m7g-map-seq__10.1093+nar+gkz736",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "article",
+      "role": "defining",
+      "locator": "Enroth et al. published NAR e126 DOI 10.1093/nar/gkz736, PMC6847341",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-04",
+        "locations": "Published PDF p. 3, Small RNA library preparation and NaBH4 reduction sections; abstract for human tissue scope.",
+        "finding": "Source uses named NEBNext small-RNA kit with its own pooled gel selection, ethanol recovery and NextSeq sequencing."
+      }
+    },
+    {
+      "id": "kit",
+      "role": "linked_material",
+      "locator": "NEBNext Multiplex Small RNA manual E7300/E7580/E7560/E7330 revision 9.0 July 2025, https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-04",
+        "locations": "Workflow p. 7, Protocol steps 1\u20135, oligo tables pp. 16\u201320 and revision history p. 31.",
+        "finding": "The current compatible kit family gives 3-prime preadenylated amine-blocked adaptor, 21-base RT pairing and sequential 5-prime ligation before RT. Historical lot equivalence remains open."
+      },
+      "discovered_from": "article"
+    }
+  ],
+  "linked_information": {
+    "result": "blocked",
+    "pass_1": {
+      "reviewer": "cap_repair",
+      "date": "2026-12-04",
+      "locations": "Published small-RNA Methods; vendor manual revision-history and oligo table.",
+      "finding": "Named vendor kit family reviewed; historical study revision and index assignments unresolved."
+    }
+  },
+  "missing_claims": [],
+  "conclusion": "Private human small-RNA kit component modeled conditionally. Full source and publication review remains open.",
+  "bounded_checks": [
+    {
+      "round": "2026-12-04-molecular-library-handoff",
+      "reviewer": "cap_repair",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Non-pathogen human small-RNA library route starting after RNA recovery. No reads sampled.",
+      "locations": "Published PMC6847341 p. 3; original NEB manual rev. 9 pp. 7\u201320, 31.",
+      "findings": "Linked conditional vendor adaptor geometry through 21-base RT pairing, source pooling, gel selection and ethanol recovery. Upstream reduction chemistry bypassed as a declared input origin.",
+      "oligo_scraper": "Standard fetcher could not create missing bundle on the read-only external filesystem. Manufacturer tables were read directly in the original browser PDF. No zero-hit inference.",
+      "deferred": [
+        "Historical kit revision/lot; study PCR footprints, indices and acquired cycles",
+        "Separate custom total-RNA/mRNA routes and supplement"
+      ],
+      "verification": "Private graph construction and footprint checks, chemistry, notes, schema, diff."
+    }
+  ]
+}

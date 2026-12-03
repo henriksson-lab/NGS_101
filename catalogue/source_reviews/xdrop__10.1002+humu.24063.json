@@ -31,6 +31,22 @@
       "availability": "available",
       "relevance": "relevant",
       "inspection_scope": "Orientation only. Standard revalidation adopted this file with empty manifestURL; URL-qualified original reconciliation remains unresolved. Canonical articlePDF,not this orphan cache,authorizes source facts."
+    },
+    {
+      "id": "pacbio-kit-1-insert",
+      "role": "other",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Insert-SMRTbell-Template-Prep-Kit-1.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Pacific Biosciences SMRTbell Template Prep Kit 1.0 Insert PN 100-222-300 rev. 02; Description and kit components. Confirms blunt adapter PN 100-348-100 within the named kit family."
+    },
+    {
+      "id": "pacbio-blunt-template-guide",
+      "role": "other",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed pp. 21\u201323, end repair and blunt-end ligation, figs. 9\u201310. Contemporary kit-family topology supports the projection; exact study revision and 5 kb checklist remain open."
     }
   ],
   "bounded_checks": [
@@ -64,6 +80,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked9-xdrop-scraper.log; relevant new review is dMDA/kit boundary, not fresh oligo transcription.",
       "verification": "Model unchanged; missing sequencing terminal and actual unassembled_source required item retained. Source-review schema and normal gate independently checked by coordinator."
+    },
+    {
+      "round": "2026-12-04-xdrop-jurkat-library",
+      "reviewer": "method-curation",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Human Jurkat TP53 downstream PacBio library topology only.",
+      "locations": "Published Madsen et al. \u00a72.9; PacBio SMRTbell Template Prep Kit 1.0 insert rev. 02, kit components; PacBio Template Preparation and Sequencing guide printed pp. 21\u201323, figs. 9\u201310.",
+      "findings": "Article identifies 1 \u00b5g enriched human Jurkat DNA and a 5 kb SMRTbell Kit 1.0 library. Contemporaneous vendor documents support a compatible blunt double-hairpin topology. Private topology view projects one closed continuous backbone with reciprocal insert intervals and two hairpins.",
+      "deferred": [
+        "Exact manufacturer 5 kb checklist and revision, study adapter bases and primer landing, loading and exact sizing decisions.",
+        "Enrichment and upstream reagent scope not part of this bounded downstream pass."
+      ],
+      "oligo_scraper": "Ran on the existing defining bundle. Used no new study oligo claims. Vendor sources inspected in browser."
     }
   ],
   "linked_information": {

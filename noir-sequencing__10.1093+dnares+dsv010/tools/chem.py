@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 PAGE_FILE='chem.html'
@@ -41,7 +41,7 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+'</main>'
 
 
 from checks import Source,have
@@ -49,7 +49,7 @@ from storage import sources_root
 import illumina as il
 TITLE='NOIR — platform-specific ligated molecular tags and linear copying'
 SOURCE='PublishedPMC4535617 Methods2.3/2.4; published dsv010supp.pdf Methodspp1–2,TablesS2/S3/footnotes'
-LIMIT='Private incomplete source graph. NOIRconsensussoftwareisnotDNAchemistry. SourceIonN12 andIllumina15-baseBDHVBDHVBDHVBDH moleculebarcodes aredifferentpreparations,notoneassumed12bpwindow. Moleculartags versus sampleindexes areseparatestructuredinventories. Doublestrand-labelreplacementexperimentbypassesthe10-cyclelinearroute. Fullcohesiveends/junctions/modifiedprimerpools andhistoricalplatformgeometryremainunassembled;no perfecteliminationofearlyPCRerrors.'
+LIMIT='The representative Illumina adapter register is inferred from two printed orders. Private incomplete source graph. NOIRconsensussoftwareisnotDNAchemistry. SourceIonN12 andIllumina15-baseBDHVBDHVBDHVBDH moleculebarcodes aredifferentpreparations,notoneassumed12bpwindow. Moleculartags versus sampleindexes areseparatestructuredinventories. Doublestrand-labelreplacementexperimentbypassesthe10-cyclelinearroute. Fullcohesiveends/junctions/modifiedprimerpools andhistoricalplatformgeometryremainunassembled;no perfecteliminationofearlyPCRerrors.'
 ENDPOINT='ion_load_out'
 PATTERN='BDHVBDHVBDHVBDH'
 @dataclass(frozen=True)
@@ -65,12 +65,29 @@ class BarcodeClass:
 def ill_adapter():
     return Construct([Segment('sourceRead1adapter',il.TRUSEQ_READ1),Segment('sourcefixedAGCTA','AGCTA'),Segment('Illumina15baseconstrainedmolecularbarcode',PATTERN,placeholder=True,feature=BarcodeClass('Illumina',PATTERN).semantic),Segment('sourcecommonend','GTACATATTGTCGTTAGAACGCG')])
 
+def tk102u_adapter():
+    """Representative ILMadS00/ILMadA11 pairing from Table S3."""
+    read_arm, spacer, barcode, distal = ill_adapter().segments
+    lead, paired_arm = read_arm.top[:13], read_arm.top[13:]
+    sc = Scene()
+    sc.strand('sense', [Segment('sense 5′ leader', lead), Segment('paired Read 1 arm', paired_arm),
+                        spacer, barcode, distal])
+    sc.anneal('antisense', [
+        Segment('antisense 5′ overhang', 'CCCA'),
+        Segment('distal complement', revcomp(distal.top)),
+        Segment('antisense barcode classes', 'DHVBDHVBDHVBDHV', placeholder=True),
+        Segment('spacer complement', revcomp(spacer.top)),
+        Segment('Read 1 complement', revcomp(paired_arm)),
+    ], to='sense', pair=('Read 1 complement', 'paired Read 1 arm'))
+    return sc
+
+
 def sample_inventory(platform):
     sc=Scene();sc.strand('index',[Segment('source5ntindividualindex' if platform=='Ion' else 'source6ntPCRsampleindex','N'*(5 if platform=='Ion' else 6),placeholder=True,feature=feature('noir.'+platform.lower()+'.sample','sample_index','unknown',note='Memberandwholeprimerplacementunassembled'))],label='Identifierinventoryonly,notaseparatefreeindexreagent');return sc
 
 def prepare(g,o,prefix,dna,platform):
     x=o.op(prefix+'_digest',dna,'Sourceset-specificrestrictiondigestion12µL;30°C10min/37°C20min/45°C10min/65°C20min','Set1AlwNI+Alw26I,Set2EarI+NcoIorSetKCEarI+NmuCI;actualtargetallocationunassembled')
-    a=g.input(prefix+'_adapter','Sourcemixedtarget-adaptorstock;exactstickyendallocationunassembled',K.OLIGO,state=ill_adapter() if platform=='Illumina' else None,chemical_state=BarcodeClass(platform,PATTERN if platform=='Illumina' else 'N'*12))
+    a=g.input(prefix+'_adapter','Sourcemixedtarget-adaptorstock;exactstickyendallocationunassembled',K.OLIGO,state=tk102u_adapter() if platform=='Illumina' else None,chemical_state=BarcodeClass(platform,PATTERN if platform=='Illumina' else 'N'*12))
     x=o.join(prefix+'_ligation',(x,a),'E.coliDNAligase/NADsource24µLreaction;4×(16°C1h/13°C1h/10°C1h),molecularbarcodeligatedbeforecopying')
     x=o.clean(prefix+'_clean1',x,'Source1.2xAMPureligationcleanup1')
     x=o.clean(prefix+'_clean2',x,'Source1.2xAMPureligationcleanup2')

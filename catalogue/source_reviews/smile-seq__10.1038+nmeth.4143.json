@@ -34,6 +34,14 @@
       "relevance": "relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
       "reason": "journal article; no open full text found (publisher page only)"
+    },
+    {
+      "id": "companion_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://protocolexchange.researchsquare.com/article/nprot-5373/v1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Protocol Exchange v1, published January 17, 2017, DOI 10.1038/protex.2016.089. Steps 3.5\u20134.3 confirm proteinase K release, PCR on outlet eluate, MinElute and sequencing-pool contribution. Original-study Table 6 assignment remains open."
     }
   ],
   "bounded_checks": [
@@ -59,7 +67,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Bounded private-model provenance/physical-operation fixes and retained publication source hold",
-      "locations": "nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf(.txt): Fig1caption3–9 setup; Fig5acaption59–64 andactualp5render/tmp/smile17-fig5.png fourphysicalstages. Other workbookheaders not reopened/unnecessarily counted.",
+      "locations": "nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf(.txt): Fig1caption3\u20139 setup; Fig5acaption59\u201364 andactualp5render/tmp/smile17-fig5.png fourphysicalstages. Other workbookheaders not reopened/unnecessarily counted.",
       "findings": "Defining publishedmainMethods unread. InspectedSI only supports microfluidicantibody/TF/Cy5dsDNAcapture/trap/wash andfluorescentheterodimerreadout. Actualrelease/recovery/PCR/DNA-libraryfinish/acquisition unresolved, notprovided bysourcecomponentnames. Current libraryboundary cannotestablishsequencingreadyDNA. Requiredlinked-original/fullgeometryitem cannotbeexcluded. Required broad item stays uncovered. Physical-only operation semantics and literalcaptureinventory; unreadlibraryboundaryuncovered",
       "deferred": [
         "unassembled"

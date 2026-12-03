@@ -8,7 +8,7 @@
       "locator": "https://www.nature.com/articles/s41587-025-02780-z",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published2025/issue2026indexedpreviewidentity/abstract/ED1–2captions/supplementmaponly; fulldefiningbody/Methodsunread. Directpageidentityredirect; officialPDFreturnedHTMLnotPDF.",
+      "inspection_scope": "Published2025/issue2026indexedpreviewidentity/abstract/ED1\u20132captions/supplementmaponly; fulldefiningbody/Methodsunread. Directpageidentityredirect; officialPDFreturnedHTMLnotPDF.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,9 +18,25 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-025-02780-z/MediaObjects/41587_2025_2780_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1contents/Fig9actualPDFp13printed12/extracted958–1006: whole44ntbottomprinted3to5/5App/internalbiotinmarkand44nt5Phostop/RNA-linkerannealingcomponent. Table6RNA-PLAprobeidentityonlynotcorePRIMoligos.",
+      "inspection_scope": "PublishedSI1contents/Fig9actualPDFp13printed12/extracted958\u20131006: whole44ntbottomprinted3to5/5App/internalbiotinmarkand44nt5Phostop/RNA-linkerannealingcomponent. Table6RNA-PLAprobeidentityonlynotcorePRIMoligos.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_hek1",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/prim-seq__10.1038+s41587-025-02780-z/GSE270010_family.soft.gz.txt",
+      "original": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE270nnn/GSE270010/soft/GSE270010_family.soft.gz",
+      "discovered_from": "published_main_preview",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Defining-study author-deposited GSE270010; selected GSM8332737 HEK-1 sample",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-04",
+        "locations": "Official SOFT lines 6\u201312, 68\u2013102. Extraction protocol and instrument field.",
+        "finding": "Post-ligation biotin selection supplies washed bead material directly to indexing PCR. The extraction narrative and instrument field disagree on the sequencer."
+      }
     }
   ],
   "bounded_checks": [
@@ -30,7 +46,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Publishedversionfirst; two-originalsourcepassclosedwithunusedthirdslot. ActualchemistrylimitedtoSI1RNA-linkercomponent, notfullNGSpreparation.",
-      "locations": "Published2025/issue2026indexedpreviewidentity/abstract/ED1–2captions/supplementmaponly; fulldefiningbody/Methodsunread. Directpageidentityredirect; officialPDFreturnedHTMLnotPDF.; PublishedSI1contents/Fig9actualPDFp13printed12/extracted958–1006: whole44ntbottomprinted3to5/5App/internalbiotinmarkand44nt5Phostop/RNA-linkerannealingcomponent. Table6RNA-PLAprobeidentityonlynotcorePRIMoligos.",
+      "locations": "Published2025/issue2026indexedpreviewidentity/abstract/ED1\u20132captions/supplementmaponly; fulldefiningbody/Methodsunread. Directpageidentityredirect; officialPDFreturnedHTMLnotPDF.; PublishedSI1contents/Fig9actualPDFp13printed12/extracted958\u20131006: whole44ntbottomprinted3to5/5App/internalbiotinmarkand44nt5Phostop/RNA-linkerannealingcomponent. Table6RNA-PLAprobeidentityonlynotcorePRIMoligos.",
       "findings": "Source5AppisbottomDNA5enddespite3to5printing; reverse44ntbottomorder/44nt5Phostopcomputes41bpduplex+3nt5overhangs. RNArecipient/intended3OHviewinferreddefault. JoinedpartialviewdoesnotretainactivationApp; releasedAMPremainscopresentmixture/unassignedfate. NoSMART-display/REILISorNGSfinishinginvented; collectedfalse.",
       "deferred": [
         "Actualpublishedmainbody/Methodsneeded forSMART-display/REILISpreparation/actualstocks/samples/pools/aliquots/NGSfinishing.",
@@ -47,7 +63,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Closed existing-source preflight followed by bounded documentation and source-local constant oligo inventory correction only. No acquisition or preparation-scope expansion.",
-      "locations": "Actual original Fig9PDFp13/printed12 and text958–1009: bottom printed3to5, explicit5prime DNAadenylation, source5Ptop/internalbiotin and RNA-linker annealing; Existing source-review published identity/abstract/supplement-map scope and actual manifest row for final PDF returningHTML; no current main-body read or new request",
+      "locations": "Actual original Fig9PDFp13/printed12 and text958\u20131009: bottom printed3to5, explicit5prime DNAadenylation, source5Ptop/internalbiotin and RNA-linker annealing; Existing source-review published identity/abstract/supplement-map scope and actual manifest row for final PDF returningHTML; no current main-body read or new request",
       "findings": "Only a three-step RNA-linker component graph is source-supported locally; no actual complete SMART-display/REILIS producer or final DNA-library preparation is modeled. Defining published full body/Methods is not present among valid cached originals. A linker-RNA annealing product cannot be labeled a sequencing library, and source_orientation/remaining inventory obligations remain uncovered. Published preview metadata and other automatically cached supplements do not establish the uninspected full preparation. No component module or page-publication wiring changed. The directly inspected Fig9 RNA-linker component does not include SMART-display/REILIS sample preparation or final DNA-library finishing. It remains an unresolved component terminal, not a completed sequencing protocol.",
       "deferred": [
         "Defining published fullbody/Methods actual PDF URL already manifest-marked HTML-not-PDF; no retry attempted.",
@@ -55,6 +71,20 @@
       ],
       "oligo_scraper": "10hits in1representation; actual original Fig9 rendered and viewed, scraper3App orientation never treated as authority",
       "verification": "Unchanged component module11PASS in preflight; protocol has no public PAGE_FILE. Actual original body unavailable locally; no new request."
+    },
+    {
+      "round": "2026-12-04-prim-hek1-bead-handoff",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Conventional human-cell analytical DNA-library workup after adaptor ligation.",
+      "locations": "Official SOFT lines 6\u201312, 68\u2013102. Extraction protocol and instrument field.",
+      "findings": "Post-ligation biotin selection supplies washed bead material directly to indexing PCR. The extraction narrative and instrument field disagree on the sequencer.",
+      "deferred": [
+        "Defining Methods PDF still returns HTML; intervening producer from Fig. S9, audited oligo geometry and instrument reconciliation."
+      ],
+      "oligo_scraper": "Ran on external cache including the GEO conversion. No sequence inferred from sample metadata.",
+      "verification": "14 focused tests, private build, pairing lint, docs and scope review."
     }
   ],
   "linked_information": {
@@ -76,7 +106,7 @@
       "why": "ActualofficialpublishedmainPDFstandardattemptreturnedHTMLnotPDF; full2025Methods/recipeunread, no supersededpreprintsubstitution."
     }
   ],
-  "conclusion": "Bounded publication hold retained. Only a three-step RNA-linker component graph is source-supported locally; no actual complete SMART-display/REILIS producer or final DNA-library preparation is modeled. Defining published full body/Methods is not present among valid cached originals. A linker-RNA annealing product cannot be labeled a sequencing library, and source_orientation/remaining inventory obligations remain uncovered. Published preview metadata and other automatically cached supplements do not establish the uninspected full preparation.",
+  "conclusion": "The exact study sample supports a private late library handoff. The source RNA-linker intermediate, intervening producer and exact sequencing library remain open.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round40",
     "date": "2026-10-30",

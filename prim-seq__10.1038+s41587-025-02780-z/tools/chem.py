@@ -1,15 +1,25 @@
-"""Published PRIM-seq FigS9 component only; full NGS preparation remains uncollected."""
+"""PRIM-seq private Fig. S9 component and HEK-1 library-handoff views."""
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
+from page import head, info
+from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
 BOTTOM_AS_PRINTED_3_TO_5='GGTTACCGCGGCCCGGAAAGAAATACAAAAACCGCAGAACCAGT'
 BOTTOM_5_TO_3=BOTTOM_AS_PRINTED_3_TO_5[::-1]
 TOP='TGACCAATGGCGCCGGGCCTTTCTTTATGTTTTTGGCGTCTTGG'
 AUTHORITY='Published2025/issue2026PRIMmainpreviewidentity/abstract/ED1–2 only; publishedSI1Fig9actualPDFp13/printed12. Componentonly, notwholeSMART-display/REILISrecipe.'
+PAGE_FILE = 'prim-seq.html'
+GEO_SOURCE = 'GSE270010 / GSM8332737 (HEK-1), author-deposited extraction protocol'
+PLATFORM_NOTE = (
+    'The GSM8332737 extraction protocol names NovaSeq 6000, while its instrument field lists HiSeq 4000. '
+    'The preview leaves the exact platform unresolved.'
+)
+
+
 def bottom_scene(activated=True):
     sc=Scene();sc.strand('bottom',[Segment('published44ntDNA',BOTTOM_5_TO_3)],mod5='App'if activated else'');sc.note('bottom','Sourceinternalbiotinmarkpresent; exactcovalentattachmentpositionnotatom-mapped');
     if activated:sc.ligation_end('bottom','published44ntDNA',kind='single-strand',polarity='5-prime',text='Knownsource5App donor in FREEactivatedlinker; afterligationactivationAMPisreleased,notbackbone')
@@ -23,7 +33,8 @@ def duplex_scene(joined=False,inferred=True):
     sc.anneal('bottom',parts,to='top',pair=('pairedbottomDNA','pairedtopDNA'),mod5=''if joined else'App');sc.note('bottom','Sourceinternalbiotinpresent. PostligationpartialviewhasRNA-DNAjunctionandNOretained5App; fullRNA/productgeometryunassembled'if joined else'Sourcefreelinker5App/internalbiotin; RNArecipientnotincluded');return sc
 
 def protocol_graph():
-    g=ProtocolGraph('PRIM-seq publishedRNA-linkerCOMPONENTONLY; wholeNGSpreparationunassembled',authority=AUTHORITY,representation='published_instance')
+    g=ProtocolGraph('PRIM-seq private linker component and HEK-1 library handoff',
+                    authority=AUTHORITY + ' ' + GEO_SOURCE,representation='published_instance')
     dna=g.input('bottom_dna','ActualsourceFig9bottomDNA/internalbiotin; preactivation5endchemistryunassigned',K.OLIGO,state=bottom_scene(False),primary=True,chemical_state={'source_3_to_5_ordering':BOTTOM_AS_PRINTED_3_TO_5,'five_to_three_transcription':'reverseprintedcharacters, notcomplement','biotin':'Sourceinternalmarkpresent; exactatompositionunassembled'})
     supplies=g.input('adenylation_supplies','Actualsource5DNAadenylationreagentinventory; identities/doses/packagingunassembled',K.MOLECULAR)
     activated=g.product('activated_donor','Source5App-activatedbottomDNA; completeadenylationmixture/byproductfatesunassembled',K.ADAPTER,state=bottom_scene(),chemical_state={'five_prime_activation':'Appactivatingadenylate, notDNAbackboneresidue','DNA_length':44,'biotin':'Internalmarkpresent'})
@@ -37,7 +48,56 @@ def protocol_graph():
     g.react('anneal','SourceFig9d+e→RNA-linkedduplexannealing',S.HYBRIDIZATION,((joined,R.TEMPLATE),(top,R.STRUCTURAL)),(partial,))
     g.mark_terminal(Terminal(partial.id,Disposition.UNRESOLVED,'Component-onlypartialmixture. FullSMART-display/REILISandactualNGSlibrarypreparationnotread; no fabricatedsequencingendpoint.'))
     g.add_source_item(SourceItem('source_orientation','PublishedSI1Fig9printedbottom3→5; AppatRIGHT5end, captionexplicit5DNAadenylation; top5Phos.', 'Scraper3Apporientationlabelisnotauthority. Reverseprintedbottombodyto5→3; activationAMPnotDNAbackbone.41bpduplexderived; wholeRNA/productinferred/unassembled.'))
+    add_library_handoff(g)
     return g
+
+
+def add_library_handoff(graph):
+    library_prep = graph.input(
+        'hek_adapter_mix', 'HEK-1 adapter-ligated DNA preparation', K.MOLECULAR,
+        state=molecule('Ligation mixture', (role('adapter-bearing biotin-linked chimeric DNA'),)),
+        primary=True,
+    )
+    beads = graph.input('hek_capture_beads', 'Streptavidin T1 beads', K.SELECTION)
+    retained = graph.product('hek_bound', 'Retained bead-bound fragment preparation', K.MOLECULAR,
+                             state=molecule('Bead-retained DNA', (role('captured adapter-bearing DNA'),)))
+    flowthrough = graph.product('hek_unbound', 'Non-retained capture fraction', K.MOLECULAR)
+    graph.react('hek_capture', 'Select adapter-ligated DNA on streptavidin beads', S.AFFINITY_CAPTURE,
+                ((library_prep, R.TEMPLATE), (beads, R.SELECTION)), (retained, flowthrough))
+    graph.mark_terminal(Terminal(flowthrough.id, Disposition.UNRESOLVED,
+                                 'Outside the retained template route; exact composition is unassigned.'))
+
+    conditions = graph.input('hek_wash_buffers', 'Sequential bead-wash solutions', K.CONDITION)
+    washed = graph.product('hek_pcr_input', 'Washed bead-bound DNA for library indexing PCR', K.MOLECULAR,
+                           state=retained.state)
+    separated = graph.product('hek_wash_remainder', 'Physically separated wash fractions', K.WASTE)
+    graph.react('hek_wash', 'Wash the captured DNA and retain the bead preparation', S.CLEANUP,
+                ((retained, R.TEMPLATE), (conditions, R.CONDITION)), (washed, separated))
+    graph.discard(separated, 'Outside the retained bead preparation; recovery is unquantified.')
+    graph.mark_terminal(Terminal(washed.id, Disposition.UNRESOLVED,
+                                 'The sample adds universal and index PCR reagents directly to these beads.'))
+    graph.declare_reviewed_scope(
+        ('hek_adapter_mix', 'hek_capture_beads', 'hek_capture', 'hek_wash_buffers', 'hek_wash'),
+        GEO_SOURCE,
+    )
+    graph.add_source_item(SourceItem(
+        'hek_upstream_downstream', 'Exact producer connecting the two previewed portions and full library geometry',
+        'Defining published Methods and GSM8332737; the sample report identifies the late capture order but leaves '
+        'exact oligo geometry and the instrument discrepancy unresolved in this pass.',
+    ))
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join([
+        head('PRIM-seq'), '<main class="wrap"><h1>PRIM-seq</h1>',
+        '<p><a href="01_prim-seq.html">Research notes</a></p>',
+        info('Private preview of the HEK-1 library handoff. The source RNA-linker component remains separately modelled.'),
+        info(GEO_SOURCE),
+        workflow_panel(workflow_from_protocol_graph(graph, 'hek_pcr_input')),
+        info(PLATFORM_NOTE), '</main>',
+    ])
+
 
 def selftest():
     from checks import Check,Source,have
@@ -52,6 +112,12 @@ def selftest():
     c('FreedonorhasactivationApp',bottom_scene().strands['bottom'].mod5,'App')
     c('Annealingusespostligationmixture',g.steps['anneal'].inputs[0].material,'joined_mixture')
     c('NoimaginedAMPseparation',all(m.id!='released_amp'for m in g.materials.values()),True)
-    c('NoNGSlibraryinvented',g.sequencing,{})
+    c('The linker component remains an unresolved intermediate',
+      g.terminals['annealed_partial'].disposition,Disposition.UNRESOLVED)
+    c('Biotin selection consumes already adapter-ligated DNA',
+      g.steps['hek_capture'].inputs[0].material,'hek_adapter_mix')
+    c('The washed bead precursor receives the retained capture fraction',
+      g.steps['hek_wash'].inputs[0].material,'hek_bound')
+    c('No NGS endpoint is assembled',g.sequencing,{})
     c('Componentisnotcompleteprotocol',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

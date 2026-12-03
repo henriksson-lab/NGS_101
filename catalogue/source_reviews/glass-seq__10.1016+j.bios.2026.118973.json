@@ -10,6 +10,21 @@
       "reason": "ActualdeclaredpublishedmainstandardfallbackHTTP403; centralpreparation andactualchemistrySIlinksneeded. No validatedoriginal/sourcebody.",
       "relevance": "relevant",
       "inspection_scope": "No validatedoriginalopened; no sourceabsenceconclusion."
+    },
+    {
+      "id": "defining_abstract",
+      "role": "defining",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/42379044/",
+      "original": "https://doi.org/10.1016/j.bios.2026.118973",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Defining published abstract; browser-readable, direct standard retrieval HTTP 203",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-04",
+        "locations": "PubMed PMID 42379044 published abstract; split probes, hydrogel anchoring, X/Y PCR and mouse tissue application.",
+        "finding": "The selected mouse-region ligated reporter preparation supplies PCR that installs spatial X/Y indexes. Full physical recovery and exact geometry remain open."
+      }
     }
   ],
   "bounded_checks": [
@@ -27,6 +42,20 @@
       ],
       "verification": "47focusedPASS(Perturb22/EP25);two-graphguard6exact0fail0exceptions0unassembledintroducedinputs;6established128unresolved0contradictory. FullsourcefixturescheckadditionalproducedPCRinventory; notcompletechemicalvalidation. GLASSuncollected/nograph.",
       "oligo_scraper": "MandatoryscrapersPerturb205candidates/2representations;EP9/2;GLASS0/0emptybundle. Originalwholeoligosindependentlyverified, nonegativeinferencefromscraper."
+    },
+    {
+      "round": "2026-12-04-glass-brain-reporters",
+      "reviewer": "bounded-source-model-review",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Abstract-supported mouse-brain reporter indexing only.",
+      "locations": "PubMed PMID 42379044 published abstract; split probes, hydrogel anchoring, X/Y PCR and mouse tissue application.",
+      "findings": "The selected mouse-region ligated reporter preparation supplies PCR that installs spatial X/Y indexes. Full physical recovery and exact geometry remain open.",
+      "deferred": [
+        "Exact full published Methods, actual chemistry supplements, recovery and indexing oligos/site geometry."
+      ],
+      "oligo_scraper": "Ran on external cache after standard retrieval; files unavailable. No absence inference or exact source claim.",
+      "verification": "4 focused tests, private build, pairing lint, docs and scope review. No sequence assembled."
     }
   ],
   "pass_1": null,
@@ -43,5 +72,6 @@
     "scope": "Exactexistingvalidatedbundle/manifest andprivateaccess-boundarynote only; zero actualoriginals acquired/read, no blockedhostretrieval retried.",
     "findings": "Independentlyconfirmedmanifest has only manual DOI/fullmain rows and no validatedarticle/chemistryoriginal orprotocolmodule. Uncollected/no-graphdisposition justified; SIidentityunassigned andnotguessed. Empty scraper notabsenceproof; no predecessorrecipe inherited.",
     "verification": "Sourceaccess/modelboundarycheck closed; no fabricatedchemistryorabsencepass2."
-  }
+  },
+  "conclusion": "The defining abstract supports a private reporter-to-indexed-library handoff. Full Methods access and chemistry collection remain blocked."
 }

@@ -10,6 +10,36 @@
       "relevance": "relevant",
       "inspection_scope": "ActualpublishedmainretrievalHTTP403; no fullpreparationoriginalreceived/read; mandatoryscraper0readablefiles.",
       "reason": "Actual exact published-main URL returned HTTP403; full source not received."
+    },
+    {
+      "id": "published-pdf-followup",
+      "role": "defining",
+      "locator": "https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf",
+      "original": "https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Bridge Capture Library Preparation, Figure 1B steps 5\u20137, Results and interlaboratory sequencing",
+        "finding": "Study uses restriction-released monomers as input to adapter/index PCR and purifies the resulting library."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "cited-patent-followup",
+      "role": "predecessor",
+      "locator": "https://patents.google.com/patent/US11486003B2/en",
+      "original": "https://patents.google.com/patent/US11486003B2/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Worked example, sections 5\u20137",
+        "finding": "Example uses a restriction-site oligo for EcoRI digestion and describes cleanup/sequencing. Exact study enzyme/splint applicability is unresolved."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -26,6 +56,20 @@
       ],
       "oligo_scraper": "Mandatorybundle run: SPACE9candidates/1main;Sprox0/0,Bridge0/0. Onlyselectedreadoriginalwasauthority.",
       "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Publisher issue PDF and directly cited patent downstream section; conventional human colorectal library only.",
+      "locations": "Publisher Methods/Fig. 1B/Results; patent worked example sections 5\u20137",
+      "findings": "Restriction-released monomers enter dual-index PCR. Article workflow and patent example are version-qualified separately.",
+      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+      "deferred": [
+        "Published chemistry supplements and actual study kit oligos",
+        "Confirmed study-specific cleavage geometry, exact PCR junctions and read sites"
+      ]
     }
   ],
   "linked_information": {
@@ -38,5 +82,6 @@
       "url": "https://www.sciencedirect.com/science/article/pii/S1525157825002491",
       "why": "Publisheddefiningmain403;actualpreparationandchemistrySIlinksneeded."
     }
-  ]
+  ],
+  "conclusion": "Published original supports downstream library routing. Study-specific reaction geometry remains open."
 }

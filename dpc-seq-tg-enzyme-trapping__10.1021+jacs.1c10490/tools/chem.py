@@ -6,19 +6,33 @@ from chemdraw import Scene,Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 TITLE='DPC-Seq thymidine-glycol enzyme trapping'
-AUTHORITY='AssociatedAM PMC8755629 selected84/98/108/110–116/132–134; onlyonecurrentoriginal. PublishedACSmain403/associatedSIgate; no final-AMequivalenceorSIsequenceclaim.'
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled','[source molecular geometry unassembled]',placeholder=True)]);return sc
+AUTHORITY='AssociatedAM PMC8755629 selected84/98/108/110–116/132–134; and NEB E7103S manual v6.1 (May 2020), fig. 1 for conditional end geometry. PublishedACSmain403/associatedSIgate; no final-AMequivalenceorSIsequenceclaim.'
+def inferred_end_prep():
+    """Representative E7103S dA-tailed duplex from the compatible vendor guide."""
+    insert = Segment("unknown genomic duplex", "N" * 24, placeholder=True,
+                     note="Schematic width; fragment length is not fixed")
+    tail = Segment("3′ dA", "A", inferred=True)
+    sc = Scene()
+    sc.strand("genomic strand", [insert, tail], mod5="P")
+    sc.anneal("reciprocal genomic strand", [insert, tail], to="genomic strand",
+              pair=(insert.name, insert.name), mod5="P")
+    for strand in sc.strands:
+        sc.ligation_end(strand, tail.name, kind="cohesive", polarity="3-prime",
+                        owner="substrate")
+    sc.note("genomic strand", "One representative on-resin duplex; internal peptide adduct and free species not drawn")
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('dna','SourceextractedHEK293TgenomicDNA;MonarchT3010/0.1mMBHTextractionoutsidegraph; WT/DKOseparateexperimentalinputs',K.MOLECULAR,primary=True)
     def stock(key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(key,label,kind,**kw),role)
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
-    def op(key,label,kind,inputs=(),product='Source mixture with residualsubstrates/offproducts/freereagents retained untilphysicalworkup',**kw):
+    def op(key,label,kind,inputs=(),product='Source mixture with residualsubstrates/offproducts/freereagents retained untilphysicalworkup',state=None,**kw):
         nonlocal x
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Source-specific historicalkitfinish/wholemoleculargeometryunassembled.'
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Sourcephysicallyretainedpreparation; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Separatedsourceworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Sourcephysicalworkup,noperfectmolecularspecificity.');x=a
@@ -35,9 +49,10 @@ def protocol_graph():
     resin=g.input('ni_resin','Source20ulHisPurNi-NTAresin',K.SELECTION);block=g.input('salmon_blocker','Source50ugsssalmon-spermDNA;incomingmolecularblockingstockcancontributebackground',K.MOLECULAR);cc=g.input('capture_condition','Source800ulPBS4Covernight',K.CONDITION);bound=g.product('bound','SourceNi-NTA-boundHisprotein/DPCsplusnonspecific/blockingDNAclasses',K.MOLECULAR);unbound=g.product('capture_supernatant','Source6000gsupernatant',K.WASTE)
     g.react('capture','SourceNi-NTAenrichment',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(resin,R.SELECTION),(block,R.STRUCTURAL),(cc,R.CONDITION)),(bound,unbound));g.discard(unbound,'Sourceexplicitlydiscardsfirstcapturesupernatant.');x=bound
     clean('capture_wash','Sourcetwice1mlPBSandtwice1ml20mMTris7.5/0.2percentTween;retainresin')
-    op('endprep','ON-RESINadd50ulwater/3ulEndPrep/7ulbufferE7103S;20C1h65C30min1200rpmintermixing',S.END_REPAIR,(stock('endprep_enzyme','SourceNEBE7103EndPrep'),),product='Sourceend-preparedDNAonresinwithretainedNTHL1conjugates/freeprotein; wholeendgeometryunassembled')
+    prepared = inferred_end_prep()
+    op('endprep','INFERRED — ON-RESINadd50ulwater/3ulEndPrep/7ulbufferE7103S;20C1h65C30min1200rpmintermixing',S.END_REPAIR,(stock('endprep_enzyme','SourceNEBE7103EndPrep'),),product='End-prepared DNA on resin with retained NTHL1 conjugates and free protein',state=prepared)
     adapter=stock('adapter','Source2.5ulNEBNextAdaptorE7103S;historicalwholeordering/stockendsunassembled',K.ADAPTER,R.STRUCTURAL)
-    op('ligate','ON-RESINsource30ulLigationMasterMix+2.5uladapter+1ulenhancer20C1h,flip10min',S.LIGATION,(adapter,stock('ligase','SourceNEBligationmastermix')),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actualhistoricalon-beadligation;adapter/substrateendandsealedproductgeometryunassembled,notconfirmedmissing.'))
+    op('ligate','ON-RESINsource30ulLigationMasterMix+2.5uladapter+1ulenhancer20C1h,flip10min',S.LIGATION,(adapter,stock('ligase','SourceNEBligationmastermix')),geometry=AdapterLigationGeometry('unavailable','unavailable',(prepared,),'Conditional substrate dA ends from NEB E7103S manual v6.1 (May 2020), fig. 1. Study adapter stock and sealed geometry remain open.'))
     op('user','Source3ulUSER37C30minonresin',S.DIGESTION,(stock('user_enzyme','SourceUSER E7500S'),),product='SourceUSER-processedDNA/adapterclassesandretainedcrosslinkprotein/resin;exactcleavage/endpaths unassembled')
     clean('postligation_wash','SourcetwicePBSandtwicewashingbufferafteron-resinligation/USER')
     op('imidazole','Source20ulPBS500mMimidazole37C30min1200rpmintermixing',S.GENERIC,(cond('imidazole_condition','Sourceimidazoleelution'),))

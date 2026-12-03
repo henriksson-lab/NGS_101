@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -37,8 +38,8 @@ def render_page():
     return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
 
 TITLE='SMiLE-seq — published microfluidic TF-binding front end'
-SOURCE='Published supplement MOESM206 Fig1 setup and Fig5a four-step heterodimer capture caption; main unavailable'
-LIMIT='Private incomplete graph of the published heterodimer front end. Exact surface chemistry, DNA polymers/Cy5 attachment position, release and library/NGS operations remain unreviewed. No perfect dimer formation, affinity, membrane trapping or purity is predicted. This TF-binding method is not the unrelated PacBio WGS homonym Smile-seq.'
+SOURCE='Published supplement MOESM206 Fig1 setup and Fig5a four-step heterodimer capture caption; main unavailable; downstream route from the companion Protocol Exchange v1, steps 3.5–4.3'
+LIMIT='Private incomplete graph of the published heterodimer front end. Exact surface chemistry, DNA polymers/Cy5 attachment position, and study-specific library geometry remain open. The companion author protocol describes the release and amplification modeled here. No perfect dimer formation, affinity, membrane trapping or purity is predicted. This TF-binding method is not the unrelated PacBio WGS homonym Smile-seq.'
 ENDPOINT='library'
 SI_CAPTURE_SCOPE=('antibody','chip','surface','dna_bait','tf1','tf2','load','trap_reagent','trap','observe','wash_selection','wash')
 @dataclass(frozen=True)
@@ -63,9 +64,30 @@ def protocol_graph():
     x=op('trap',x,'Fig5a Step3: source complexes trapped under flexible PDMS membrane; selected surviving association class only','Source control microvalves/button; no occupancy or guaranteed co-binding prediction')
     x=op('observe',x,'Source fluorescent on-chip dimer readout; observation does not ligate DNA or alter reporter identity')
     x=clean('wash',x,'Fig5a Step4: wash outside-button unbound molecules and molecular complexes; retain source membrane-protected preparation')
-    y=g.product('library','Reported DNA sequencing continuation; physical release/copying/fraction and oligo geometry unassembled',K.MOLECULAR)
-    g.react('library_boundary','Unreviewed defining-main release/library/acquisition continuation',S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Published SI establishes real capture operations; full main library procedure unread, no HT-SELEX/Bind-n-Seq/modern kit recipe supplied by analogy.')
-    end(g,y,'Published method reports TF-associated DNA sequencing; exact platform, read cycles, indexes, primers, recovery and library handling unreviewed.')
+    release = g.input('proteinase_k', 'Protocol Exchange step 3.5 Proteinase K', K.CATALYST)
+    release_buffer = g.input('release_buffer', 'Protocol Exchange step 3.5 TE', K.CONDITION)
+    template = Construct([Segment('recovered bait', '[DNA bait]', placeholder=True)])
+    eluate = g.product('released_dna', 'DNA collected from the chip outlet after proteolytic release',
+                       K.MOLECULAR, state=template)
+    g.react('library_boundary', 'Release protected DNA from the recovered complexes',
+            S.EXTRACTION, ((x, R.TEMPLATE), (release, R.CATALYST), (release_buffer, R.CONDITION)),
+            (eluate,))
+    forward = g.input('ga2_forward', 'GA2seq FW primer', K.OLIGO)
+    reverse = g.input('ga2_reverse', 'GA2seq RV primer', K.OLIGO)
+    polymerase = g.input('kapa_hifi', 'KAPA HiFi polymerase', K.CATALYST)
+    nucleotides = g.input('pcr_dntps', 'Protocol Exchange PCR dNTP mix', K.MOLECULAR)
+    amplified = g.product('amplified_dna', 'PCR-amplified DNA recovered from the chip', K.MOLECULAR)
+    g.react('amplify', 'Amplify the chip eluate with the GA2seq primer pair', S.PCR,
+            ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                template, reason='Primer orders and landing sites require the original study Supplementary Table 6.'))
+    cleaned = clean('minelute', amplified, 'Recover the purified PCR library by MinElute')
+    library = g.product('library', 'Purified SMiLE-seq DNA library contribution', K.LIBRARY)
+    g.react('library_handoff', 'Supply cleaned DNA to the sequencing pool', S.GENERIC,
+            ((cleaned, R.TEMPLATE),), (library,), changes_molecule=False)
+    end(g, library, 'The companion method names HiSeq or NextSeq 500. Original-study cycle counts, '
+                    'indexes and primer geometry remain open.')
     return incomplete(g)
 def selftest():
     from checks import Check

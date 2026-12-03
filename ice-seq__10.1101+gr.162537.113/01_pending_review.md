@@ -1,7 +1,13 @@
-# ICE-seq: source review deferred
+# ICE-seq
 
-[Defining published article](https://doi.org/10.1101/gr.162537.113): **A biochemical landscape of A-to-I RNA editing in the human brain transcriptome**. DOI/title identity is recorded in catalogue metadata; this is not preparation evidence.
+Sakurai et al., *A biochemical landscape of A-to-I RNA editing in the human brain transcriptome*. [Defining article](https://doi.org/10.1101/gr.162537.113)
 
-Platform screening stopped the round25 worker while it was waiting for metadata READY. It had not fetched sources or saved a chemistry draft or source-review record. This entry remains outside the collected count, with no molecular graph, inferred recipe or public schematic.
+## Human-brain library workup
 
-The failed task is not retried in this round. Work proceeds on other candidates. No source availability, missing-information or confirmed-absence conclusion follows from this platform deferral.
+The private preview follows the untreated reference library after adapter ligation. The published ICE-seq Methods and Figure 1B specify two separate size selections. The first 300-bp gel fraction supplies PCR with the paired-end primers. The second gel receives the amplified product and supplies the isolated library band for quality assessment and sequencing. The original reports 75 nucleotides from each end on the Illumina Genome Analyzer II.
+
+The study’s Supplementary Methods identifies PCR primers 1.0 and 2.0 and Phu polymerase in this preparation. It reports 20 cycles, compared with 15 in the cited Illumina RNA-Seq PE Sample Prep v3.6. The private model follows the study's value. The exact primer sequences, precursor strand geometry and full read placement remain open. The study also applied the downstream workup separately to its two treated libraries. [Study Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3941116/) · [Cited Illumina protocol](https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf)
+
+## Source scope
+
+The published article and its actual supplementary Methods were retrieved through PMC Cloud. The target-specific validation primers in the paper’s supplementary tables belong to a separate targeted assay. No sequence from those validation reactions was assigned to the transcriptome sequencing library.
