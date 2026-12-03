@@ -30,9 +30,9 @@
       "id": "deferred_table",
       "role": "supplement",
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2539/MediaObjects/41587_2013_BFnbt2539_MOESM15_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published primer Table4 workbook available but uninspected after three-original cap"
+      "inspection_scope": "Published Table 4 workbook, Primers for PLATO system: Adaptor-(dT)24 and P5-PRDREV. Local contact and source order checked against published Online Methods."
     }
   ],
   "bounded_checks": [
@@ -55,7 +55,7 @@
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Direct source links/component questions enumerated; no recursive retrieval or absent-disclosure claim."
+    "notes": "Published Table 4 has been checked for the two primers used at the local first-extension boundary. Whole amplification and sequencing geometry and other linked sources remain open."
   },
   "missing_claims": [],
   "pending_sources": [

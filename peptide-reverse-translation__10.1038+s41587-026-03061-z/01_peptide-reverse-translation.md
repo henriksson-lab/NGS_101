@@ -22,6 +22,22 @@ The 25 March 2026 change history states that the initially incomplete Peer revie
 
 🟡 Full bead-attachment chemistry/occupancy, selected extension enzyme/dose/modified nucleotide mixture, complete antibody conjugates, physical mixing versus separate use of staggered primers, PCR allocations/formulations/packaging and reagent stock counts, final Illumina construction, index/read orientation and run lengths remain unassembled in this pass. Reporter aliquots and stock remainders are separate; unknown amounts are not represented as whole-stock transfer. The coarse combined reporter endpoint is explicitly opaque, not a claim that all source intermediates are physically pooled with equal volumes.
 
-The named Supplementary Methods document (published MOESM2) was deferred under the three-original cap. It is an actual linked original, not a missing-information finding. The defining main body and those methods can resolve production conditions in a follow-up. No absence claim has passed the two-reader gate.
+The publisher attachment index identifies MOESM2 as the Reporting Summary.
+The file's opening page agrees with that identification. MOESM1 contains
+the supplementary procedures and figures. The defining full Methods
+remain unavailable in the cached subscription preview.
 
 The combined reporter node is a logical collection awaiting an unresolved finishing interface. It does not assert physical mixing of cycle aliquots. No sequencing plan or library-readiness endpoint is invented from the abstract; source-positive preparation status refers to the inspected four-cycle reporter-generation evidence.
+
+
+## Computational reporter boundaries
+
+The [authors’ pinned processing code](https://github.com/whulwzheng-source/smPeptideSeq/blob/f649781a8674df6d3936496b3046f59ca2f708f0/C%2B%2B%20Code/src/batched_tbb.cpp#L97)
+locates the UMI between two sequence motifs and reads the next three
+bases after the second motif as the amino-acid reporter. It searches for
+the second motif after at least 25 intervening bases and rejects UMI
+intervals longer than 32 bases. That interval is a software acceptance
+window. Table 7 still specifies the nominal N30 design, separately
+from the staggered forward-primer windows. The code establishes positions
+relative to the two motifs. Acquired read-cycle positions, complete
+physical library geometry and sample indexes remain open.

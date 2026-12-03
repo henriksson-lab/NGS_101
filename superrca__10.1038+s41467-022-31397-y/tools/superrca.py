@@ -80,14 +80,20 @@ def workflow() -> Workflow:
                 role("wild-type-specific padlocks at matching copies"))).rows(),
             name="genotyping padlocks on target repeats",
             note="Each padlock's ligation junction discriminates the target allele.")
+    padlock_circle = closed_circle("allele-specific padlock circle", (
+        role("allele-specific padlock ligation arm"),
+        role("padlock backbone and detection tag"),
+        role("opposite padlock arm")),
+        closure_label="allele-specific padlock ligation")
     w.react("Ampligase circularizes matched padlocks",
-            closed_circle("allele-specific padlock circle", (
-                role("allele-specific padlock ligation arm"),
-                role("padlock backbone and detection tag"),
-                role("opposite padlock arm")),
-                closure_label="allele-specific padlock ligation").rows(),
+            padlock_circle.rows(),
             name="padlock circles around primary RCA product",
             note=PADLOCK_CLOSURE.statement + " Exact arms and backbone remain unassigned pending original supplementary material.")
+    w.react("Incubate the ligated padlocks with secondary polymerase mix",
+            padlock_circle.rows(),
+            name="preincubated padlock circles",
+            note="The secondary primers and nucleotide mixture are added after this preincubation. "
+                 "The inherited reaction mixture remains present.")
     w.react("Added primers and Phi29 perform secondary RCA",
             cluster().rows(),
             name="superRCA object",

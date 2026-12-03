@@ -8,7 +8,13 @@ This is a capped, incomplete source pass and private operational model. The defi
 
 🟢 Published first-party PDF `source_pdf_a5d474dd04edc863d82f.pdf.txt`: printed title/DOI and main approach, especially lines43–65. 🟢 Published `nbt.2539_41587_2013_BFnbt2539_MOESM14_ESM.pdf.txt`: Online Methods, ribosome display/precipitation and mRNA preparation/Illumina sequencing/analysis (100–251). The mandatory scraper found69 candidates in the published SI; pointers were checked in those Methods. No primer body is adopted from a collapsed hit.
 
-The published MOESM15 workbook containing Table4 is available but uninspected after the three-original cap. Its sequences are pending reading, not absent or retrieval-blocked. Source URLs and cache identity remain in the external manifest; see [retrieval](ref/MANIFEST.md).
+Published Supplementary Table 4 (MOESM15, the workbook section
+“Primers for PLATO system”) was checked for Adaptor-(dT)24 and P5-PRDREV.
+The private preview now shows the adaptor's dT24 tract paired to a
+representative cDNA dA interval. This 24-base interval is a local contact
+and does not assign the full TdT tail length. The first extension occurs
+before P5-PRDREV enters. Complete PCR geometry and the custom sequencing
+primer landing remain open.
 
 ## Molecular and operational scope
 

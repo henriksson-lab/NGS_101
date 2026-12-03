@@ -12,7 +12,7 @@ Published JATS Methods In-Fusion cloning of PCR products (text110–116) and Dis
 
 ## Molecular steps and validation
 
-🟢 The selected published scope supports the method sequence above. 🟡 The example begins with a prepared linear neutral recipient. A tailed PCR supplies the two declared15-base homologies, followed by source-style purification. The historical In-Fusion reagent treatment precedes bacterial transformation. Their molecular intermediate, closure and recovery remain an explicit combined boundary; the reference-overlap check validates neither reaction. Unexpanded purification waste and residual/alternative species are retained as distinct graph fates.
+🟢 The selected published scope supports the method sequence above. 🟡 The example begins with a prepared linear neutral recipient. A tailed PCR supplies the two declared15-base homologies, followed by source-style purification. The historical In-Fusion reagent treatment precedes bacterial transformation. The diagram ends after reagent treatment with a conditional sequence reference. Its physical closure remains unresolved, and downstream bacterial recovery sits outside the pictured molecular path. Unexpanded purification waste and residual/alternative species are retained as distinct graph fates.
 
 The public graph shows source-qualified mechanism and invented molecular states separately. Conditional sequence arithmetic and exact pairing compare only declared reference molecules; neither establishes a biochemical pathway, conversion, purity, successful clone or experimental use.
 

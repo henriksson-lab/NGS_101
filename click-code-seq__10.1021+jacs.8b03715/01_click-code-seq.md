@@ -1,17 +1,11 @@
 # Click-code-seq
 
-Defining DOI: https://doi.org/10.1021/jacs.8b03715
+Wu, McKeague and Sturla (2018), *Nucleotide-Resolution Genome-Wide Mapping of Oxidative DNA Damage by Click-Code-Seq*. [Defining article](https://doi.org/10.1021/jacs.8b03715)
 
-Wu et al. (2018), Nucleotide-Resolution Genome-Wide Mapping of Oxidative DNA Damage by Click-Code-Seq.
+## Selected yeast library handoff
 
-## Source availability
+The defining study's GEO sample GSM3061025 identifies the specimen as *Saccharomyces cerevisiae* BY4741. The selected downstream route starts after indexing PCR. The Supplemental Methods describe transfer of the single-stranded DNA supernatant into a first indexing PCR with P5-uni and one of P7-index01–03. SPRIselect cleanup yields the material for a separate Q5 PCR with Pr-P5-2nd and Pr-P7-2nd. The study also reports another SPRIselect cleanup and a 150-base single-end MiSeq acquisition. [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3061025) · [Author-posted Supporting Information, yeast genomic DNA methods and Figure S7](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
 
-The canonical source fetcher produced a manual defining-article row: no open full text found, publisher DOI page only. No article or chemistry supplement original has been read in this capped pass. A whole-bundle primer scraper was run and found0hits across0text files; this records the cache state, not a conclusion about published oligos.
+🟢 Table S1 prints Pr-P5-2nd as `AATGATACGGCGACCACCG` and Pr-P7-2nd as `CAAGCAGAAGACGGCATACG`. 🟡 The private graph derives their inward-facing annealing sites from the ends installed by P5-uni and the P7 indexing primer family. The six-base sample index and yeast insert/code interior are symbolic. [Supporting Information, Table S1](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
 
-## Curation status
-
-This entry remains identity-only and source-blocked. The name/title are bibliographic identity, not evidence that the molecular recipe has been reviewed. No graph, lesion-end chemistry, click-reactant structure, adapter, enzyme, strand orientation or sequencing platform is inferred from the method name or another protocol. A fulltext original and its supporting information are required before a chemistry model can be justified.
-
-The distinct2023 Click-code-seq2.0 and later human-genome implementations are not substitutes for the2018 source. Their details are not merged here. The coordinator's declared ACS article/index target can be used for a later source pass; actual retrieval availability remains explicit.
-
-No missing-information claim or complete source review is accepted, and no finished schematic exists. The next source pass must inspect the defining2018 published article and its chemistry-relevant supporting information first; exact document identities and inspected sections should then be recorded here.
+The preview ends at the selected second-PCR product. Earlier ligation and indexing strand geometry, the index assignment to a specific study sample, final cleanup, and platform-specific primer binding remain open. The browser-readable supplement was inspected for this handoff. Full main-text review and local supplement verification remain open.

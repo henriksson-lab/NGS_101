@@ -160,6 +160,22 @@
       },
       "pass_2": null,
       "source_version": "Associated accepted manuscript; final-VOR/detailedProcedures applicability unresolved"
+    },
+    {
+      "id": "abruzzi2015-library-followup",
+      "role": "predecessor",
+      "locator": "https://www.researchgate.net/publication/272098485_RNA-seq_Profiling_of_Small_Numbers_of_Drosophila_Neurons",
+      "original": "https://doi.org/10.1016/bs.mie.2014.10.025",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher typeset author personal copy; section 2.2, pp. 373\u2013377.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Section 2.2, isolated mRNA to double-stranded cDNA, IVT and TruSeq input",
+        "finding": "The delegated kit receives cRNA from a single T7 IVT on the sorted-neuron mRNA branch."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -202,6 +218,20 @@
       ],
       "oligo_scraper": "Mandatory actual-bundle scan; selected original contexts inspected. Proximity/CAP large-file skips explicit; empty CeFra/TRIBE hits do not establish absence.",
       "verification": "18localbehaviorchecks pass across3chemistrymodels, sourceguard0checked0failed6unassembledinputs, chemistry46unresolved0contradictory. CeFra has no graph/tests and is not chemistry-collected."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Associated defining manuscript Methods144 and cited Abruzzi published chapter section 2.2, prepared Drosophila RNA downstream library only.",
+      "locations": "Defining sentence delegating sorted-neuron RNA library; Abruzzi pp. 373\u2013377",
+      "findings": "Promoter-bearing ds cDNA supplies one T7 IVT, with cRNA as the subsequent TruSeq v2 input. No graft to the separate S2 branch.",
+      "oligo_scraper": "Ran on cached defining bundle; no hits. No sequence assignment or absence conclusion.",
+      "deferred": [
+        "Defining version-of-record procedures and local exceptions",
+        "Exact historical vendor manual and kit-specific oligos, geometry and reads"
+      ]
     }
   ],
   "unlinked_page_adjudication": {

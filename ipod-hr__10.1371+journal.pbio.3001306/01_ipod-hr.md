@@ -23,3 +23,11 @@
 🟢 S5Tablelists paired layouts including76×76,39×38,44×44 and102×102 and differingkits. It does not byitself assign one of those runmasks to every graphbranch. SourceHiSeq/NextSeqmodels andpairedreadmode retained; no wholeprimerlanding or exactper-sampleindex layoutclaimed.
 
 🟢 Main326–328 derivesIPOD-HRtracks from separatelysequencedinput/IPOD/RNAPsignals: inputabundancenormalization and a modifiedlinearRNAPsignal subtraction. That is computation on DNAsequencing results, not physicalDNAdepletion, RNApolymerase digestion or a new capturedDNAclass. No full reaction/source/absenceaudit; linkedvendor andpredecessor originals remainordinaryunread.
+
+## Bounded WT MG1655 E7370 library review
+
+The update covers the wild-type K‑12 MG1655 exponential M9/RDM/glucose preparations using NEBNext Ultra DNA. S5 Table gives 76×76 WT entries for IPOD, Input and ChIP with that kit; it also gives other read lengths and kit combinations elsewhere. The graph retains the E7370 scope without assigning a single run to all preparations.
+
+The original Methods explicitly delegates to NEB E7370 and specifies the local cleanup exceptions. The graph now shows the Zymo spin-column cleanup before index PCR and the AMPure or Axygen bead cleanup afterward. The final cleanup can repeat when adapter dimers are evident. These are physical separation steps with their own discarded fractions.
+
+The [available vendor E7370L manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4) is version 9.1 (January 2023). Its Figure 1 and protocol describe end repair, phosphorylation, A-tailing, adapter ligation, conditional USER digestion and PCR. Its revision history records a protocol update in version 9.0 (August 2022), after the 2021 study. These details establish the later kit workflow. Exact historical geometry, adapter selection, index primer set and cycle program remain open for the study.

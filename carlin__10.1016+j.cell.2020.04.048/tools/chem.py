@@ -53,6 +53,18 @@ def feature_inventory(single_cell=False,umi_only=False,index_width=None):
         sc.strand('index',[Segment('source library index','N'*index_width,'idx',placeholder=True,feature=feature('carlin.library_index','sample_index','unknown'))],label='Run index width known,actual primer/member unassembled')
     return sc
 
+def v3_transcriptome_ends():
+    """Representative fragmented cDNA with reciprocal 3′ dA overhangs."""
+    insert = Segment("cDNA insert", "N" * 25, placeholder=True,
+                     note="Schematic width; cDNA length and identifier interval are not drawn")
+    tail = Segment("3′ dA", "A", inferred=True)
+    sc = Scene()
+    sc.strand("cDNA strand", [insert, tail])
+    sc.anneal("reciprocal cDNA strand", [insert, tail], to="cDNA strand",
+              pair=(insert.name, insert.name))
+    return sc
+
+
 def variant_graph(variant):
     if variant not in ('single_cell_v2','single_cell_v3','bulk_dna','bulk_rna_in_vitro','bulk_rna_in_vivo'):raise ValueError('Choose a source-defined CARLIN recovery variant')
     g=ProtocolGraph(TITLE+' / '+variant,authority=SOURCE)
@@ -76,10 +88,29 @@ def variant_graph(variant):
         gene=g.product('gene_aliquot','Distinct source amplifiedcDNA aliquot for whole-transcriptome library',K.MOLECULAR)
         unused=g.product('unused_cdna','Unallocated source cDNA preparation',K.MOLECULAR)
         g.react('library_allocation','Allocate independent aliquots;not physical CARLIN purification',S.SPLIT,((cdna,R.TEMPLATE),),(target,gene,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Amounts outside source3–5ng target allocation not assigned disposal.'))
-        kit=inp('gene_kit','Actual source Chromiumv2/v3 remaining library kit steps unreviewed',K.CONDITION)
-        gene_product=g.product('gene_library','Source whole-transcriptome library;exact strands/end geometry unassembled',K.MOLECULAR)
-        g.react('transcriptome_kit','Opaque historical source transcriptome library continuation',S.MAGIC,((gene,R.TEMPLATE),(kit,R.CONDITION)),(gene_product,),reason='Main explicitly names historicalv2/v3 protocol and amplifiedcDNA;actual linked kit revisions not read.No current source-selecting shared recipe substituted.')
-        g.sequence(gene_product,SequencingPlan(acquired_roles=('Read 1','Index 1','Read 2'),read_lengths={'Read 1':28,'Index 1':8,'Read 2':91},limitation='Source NextSeq500 transcriptome run;complete product/primer-binding geometry and cell/UMI subdivisions unassembled.'))
+        v3 = variant == 'single_cell_v3'
+        if v3:
+            end_prep = inp('gene_end_prep_enzyme',
+                           'CG000183 Rev A v3 fragmentation/end repair/A-tailing mix')
+            gene = op('gene_end_prep', gene, 'INFERRED — fragment, repair and A-tail cDNA',
+                      S.FRAGMENTATION, ((end_prep, R.CATALYST),), state=v3_transcriptome_ends())
+            gene = clean('gene_fragment_size_selection', gene,
+                         'INFERRED — v3 post-fragmentation double-sided SPRIselect',
+                         v3_transcriptome_ends())
+        kit = inp('gene_kit', 'Historical Chromium transcriptome library reagents', K.CONDITION)
+        gene_product = g.product('gene_library', 'Whole-transcriptome library; complete ends unresolved',
+                                 K.MOLECULAR)
+        reason = ('CG000183 Rev A describes later adapter ligation, sample-index PCR and cleanup; '
+                  'exact study revision and oligos remain open.' if v3 else
+                  'Manuscript links a v2 protocol; the exact linked revision remains unresolved.')
+        g.react('transcriptome_kit', 'Historical transcriptome library continuation', S.MAGIC,
+                ((gene, R.TEMPLATE), (kit, R.CONDITION)), (gene_product,), reason=reason)
+        read_scope = ('CG000183 Rev A v3: Read 1 is 16-nt cell barcode then 12-nt UMI; i7 is the '
+                      'sample index and Read 2 is cDNA.' if v3 else
+                      'Historical v2 primer binding and read subdivision remain open.')
+        g.sequence(gene_product, SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Read 2'),
+                   read_lengths={'Read 1': 28, 'Index 1': 8, 'Read 2': 91},
+                   limitation='Manuscript NextSeq 500 transcriptome run. ' + read_scope))
         bio=inp('biotin_forward','Source10X-CARLIN_1-bio;exactmodifiedoligo not located',K.OLIGO,BiotinPrimer())
         p5=inp('p5_pr1','SourceP5-PR1;full sequence unassembled',K.OLIGO)
         enzyme=inp('sc_polymerase','Polymerase supplied with10Xv3kit used forALL source10XPCRs,includingv2capture inputs')

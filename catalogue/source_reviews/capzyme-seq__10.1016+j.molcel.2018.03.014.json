@@ -1,0 +1,27 @@
+{
+  "dir": "capzyme-seq__10.1016+j.molcel.2018.03.014",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "defining",
+      "role": "defining",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Associated NIHMS952835 manuscript, 5\u2032 adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only."
+    },
+    {
+      "id": "companion",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384699/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published 2020 companion Key Resources Table i107 and Figure 3 treatment assignment. Selected adaptor ordering only."
+    }
+  ],
+  "linked_information": {
+    "result": "enumerated",
+    "notes": "Original Table S1 and exact published Methods remain open."
+  },
+  "missing_claims": []
+}

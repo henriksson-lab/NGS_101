@@ -5,7 +5,7 @@ from chemdraw import Construct, Row, Scene, Segment, revcomp
 from cohesive_assembly import CohesiveFragment, CircularCohesiveAssembly
 from assembly_geometry import StrandRetention
 from protocol_graph import ProtocolGraph, Disposition, Terminal, InputRole as R, MaterialKind as K, StepKind as S, MolecularRelation as M
-from protocol_model import Drawing, closed_circle
+from protocol_model import Drawing
 from protocol_views import WorkflowSection, assemble_page
 from page import head,info
 
@@ -66,12 +66,8 @@ def protocol_graph():
     joint=g.product('joint','INFERRED — paired toy intermediate; two nicks per seam',K.MOLECULAR,state=Drawing(tuple(geometry.rows())),chemical_state=product)
     g.react('anneal','INFERRED — anneal the declared compatible toy ends',S.HYBRIDIZATION,[(prepared[0],R.TEMPLATE),(prepared[1],R.STRUCTURAL)],[joint],geometry=geometry,relations=(M.COHESIVE_ASSEMBLY,))
 
-    host=g.input('host','source host recovery',K.BIOLOGICAL)
-    final=g.product('final','INFERRED — intended repaired synthetic circular reference',K.MOLECULAR,state=closed_circle('intended repaired reference',tuple(product)),chemical_state=product)
-    g.react('recover','INFERRED — host repair boundary',S.MAGIC,[(joint,R.TEMPLATE),(host,R.TEMPLATE)],[final],reason='Source cloning recovery requires cellular processing. The example circle is a sequence/topology reference without a replicon; no viable clone, host-repair mechanism or experimental recovery is claimed.')
-
-    g.constructed(final,'Illustrative constructed-DNA reference only, not an experimental clone or NGS library.')
-    g.declare_reviewed_scope(('enzyme','a_source','a_process','b_source','b_process','anneal','host','recover','final'),SOURCE+' Example base values and exact processing boundaries are invented and separate from the source method.')
+    g.constructed(joint, 'Annealed illustrative DNA assembly with unsealed junctions.')
+    g.declare_reviewed_scope(('enzyme','a_source','a_process','b_source','b_process','anneal','joint'),SOURCE+' Example base values and exact processing boundaries are invented and separate from the source method.')
     return g.require_publishable()
 
 
@@ -79,7 +75,7 @@ def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_slic.html">Research notes</a></p>',
         info('<a href="https://doi.org/'+DOI+'">Defining method</a>. INFERRED — invented bases and exact processing boundaries; known method chemistry is described separately in the notes.'),
-        WorkflowSection('Illustrative molecular steps'),
+        WorkflowSection('Illustrative molecular steps through the unsealed assembly'),
         info('The panels separate molecular relations, not separate incubations. Source alternatives, experimental conditions, yields and complete vector construction are outside this example.'),'</div>'))
 
 

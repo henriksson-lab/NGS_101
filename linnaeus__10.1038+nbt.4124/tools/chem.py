@@ -11,7 +11,8 @@ from page import head,info
 PAGE_FILE='chem.html'
 TITLE='LINNAEUS — transcriptome and RFP-scar recovery'
 SOURCE='Conditional accepted-manuscript PMC5942543 Methods82–90,plus separately identified publishedSI MOESM11 Table1 originalPDFpage41;publishedmainHTML is subscriptionpreview,not finalMethods verification'
-LIMIT='Private incomplete source-version-qualified model. Accepted-manuscript operational order and published SI primer inventory are identified separately;whole final-version equivalence is unestablished. Historical Chromium guide,full recorder/primer/product strands and exact read-primer geometry remain unassembled.'
+GUIDE='10x Genomics CG00026 Rev B, PN-120233, introduction and Steps 4–5'
+LIMIT='Private model. CG00026 Rev B supports the transcriptome kit-family end preparation and identifier widths. The exact study revision, full oligos, final-version methods and study-specific primer placement remain open.'
 TABLE='nbt.4124_41587_2018_BFnbt4124_MOESM11_ESM.pdf.txt'
 RFP1='CGGCACGCTGATCTACAAGG'
 RFP2=il.TRUSEQ_READ2+'GAGTTCAAGACCATCTACATGGCC'
@@ -36,10 +37,24 @@ def bulk_forward(which):
         Segment('RFP forward arm',RFP1)],'Published bulk forward'+('1' if which=='a' else '2'))
 
 def bead_inventory():
-    sc=Scene()
-    for key,f in (('cell',CELL),('umi',UMI)):
-        sc.strand(key,[Segment('source '+key+' component','[width/placement unassembled]',placeholder=True,feature=f)],label='Known component class,not a reconstructed whole bead primer')
-    sc.note('cell','Source polyT capture and adapter regions also stated;historical sequence/order/lengths unassembled.');return sc
+    sc = Scene()
+    for label, width, barcode in (("cell barcode", 14, CELL), ("UMI", 10, UMI)):
+        sc.strand(label, [Segment(label, "N" * width, placeholder=True,
+                                 inferred=True, feature=barcode)],
+                  label="CG00026 Rev B component")
+    return sc
+
+
+def transcriptome_end_prep():
+    fragment = Segment("cDNA fragment", "N" * 25, placeholder=True,
+                       note="Schematic width; insert and identifier intervals not drawn")
+    tail = Segment("3′ dA", "A", inferred=True)
+    sc = Scene()
+    sc.strand("cDNA strand", [fragment, tail])
+    sc.anneal("reciprocal cDNA strand", [fragment, tail], to="cDNA strand",
+              pair=(fragment.name, fragment.name))
+    return sc
+
 
 def variant_graph(variant):
     if variant not in ('single_cell','bulk_dna','bulk_rna'):raise ValueError('Choose a source-defined recovery branch')
@@ -56,7 +71,7 @@ def variant_graph(variant):
         return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='Named source primers/handles known where displayed;full RFP alleles,kit-derived opposite strand and complete product ends unassembled.'))
     if variant=='single_cell':
         cells=g.input('cells','Source scarred ZebrabowM single-cell suspension',K.BIOLOGICAL,primary=True,state=RecorderContext())
-        bead=inp('bead','Historical ChromiumPN120233 bead capture components;exact guide/version unreviewed',K.OLIGO,bead_inventory())
+        bead=inp('bead','Historical Chromium PN-120233 bead components; CG00026 Rev B widths',K.OLIGO,bead_inventory())
         droplets=g.product('encapsulate_product','Source droplet cellular component; co-present bead oligo represented separately, not a physical fraction',K.MOLECULAR)
         retained_bead=g.product('retained_bead','Co-present source bead oligo retained from the one encapsulation supply; not a second addition or isolated fraction',K.OLIGO,state=bead_inventory())
         g.react('encapsulate','Source single-cell/barcoded-bead droplet encapsulation',S.GENERIC,((cells,R.TEMPLATE),(bead,R.STRUCTURAL)),(droplets,retained_bead),changes_molecule=False)
@@ -72,9 +87,15 @@ def variant_graph(variant):
         g.react('library_split','Source half-and-half material allocation;not modality purification',S.SPLIT,((amplified,R.TEMPLATE),),(gene,scar))
         frag=inp('gene_fragmentation','Historical source transcriptome fragmentation reagents unassembled')
         gene=op('gene_fragment',gene,'Fragment transcriptome branch only',S.FRAGMENTATION,((frag,R.CATALYST),))
-        kit=inp('gene_library_kit','Historical Chromium remaining library components unreviewed',K.CONDITION)
+        gene = clean('gene_size_selection', gene, 'INFERRED — size-select the sheared transcriptome cDNA per ' + GUIDE)
+        end_repair = inp('gene_end_prep_enzyme', 'PN-120233 End Repair and A-tailing Mix; ' + GUIDE)
+        prep = g.product('gene_end_prep_product', 'Representative dA-tailed transcriptome cDNA duplex',
+                         K.MOLECULAR, state=transcriptome_end_prep(), source=GUIDE)
+        g.react('gene_end_prep', 'INFERRED — repair fragmented cDNA ends and add 3′ dA',
+                S.END_REPAIR, ((gene, R.TEMPLATE), (end_repair, R.CATALYST)), (prep,))
+        kit=inp('gene_library_kit','Historical Chromium R1 adapter ligation and sample-index PCR; exact study oligos open',K.CONDITION)
         lib=g.product('gene_library_product','Transcriptome library from historical source kit;polymer/end geometry unassembled',K.MOLECULAR)
-        g.react('gene_library','Unassembled historical Chromium downstream library operations',S.MAGIC,((gene,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Defining source refers to manufacturer protocol;exact historical original/version not read.No current kit or source-selected shared recipe substituted.')
+        g.react('gene_library','Unassembled historical Chromium downstream library operations',S.MAGIC,((prep,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='CG00026 Rev B specifies R1 adapter ligation and sample-index PCR; exact study oligos, guide revision and complete strand geometry remain open.')
         g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Source reports NextSeq5002×75 andHiSeq25002×100;mapping those runs/primer lengths to each sample and full library geometry unassembled.'))
         f1=inp('rfp_f1','PublishedSI RFP forward1 inventory',K.OLIGO,Construct([Segment('RFP forward1',RFP1)]))
         f2=inp('rfp_f2','PublishedSI nested RFP forward2 inventory',K.OLIGO,Construct([Segment('nested RFP forward2',RFP2)]))
@@ -114,7 +135,7 @@ def variant_graph(variant):
     g.add_source_item(SourceItem('unassembled_source','Historical kit/final-version/whole strand and read geometry',LIMIT));return g
 
 REVIEWED_INPUT_STEPS={
-    'single_cell':('cells','bead','encapsulate','lysis_reagents','cell_lysis','rt_enzyme','capture_rt','pool_cdna','wta_reagents','initial_amplification','library_split','gene_fragmentation','gene_fragment','gene_library_kit','gene_library','rfp_f1','rfp_f2','scar_reverse','scar_pcr1_polymerase','scar_pcr1','scar_pcr2_polymerase','scar_pcr2'),
+    'single_cell':('cells','bead','encapsulate','lysis_reagents','cell_lysis','rt_enzyme','capture_rt','pool_cdna','wta_reagents','initial_amplification','library_split','gene_fragmentation','gene_fragment','gene_size_selection_selection','gene_size_selection','gene_end_prep_enzyme','gene_end_prep','gene_library_kit','gene_library','rfp_f1','rfp_f2','scar_reverse','scar_pcr1_polymerase','scar_pcr1','scar_pcr2_polymerase','scar_pcr2'),
     'bulk_dna':('bulk_reverse','a_sample','a_alkali','a_lysis','a_tris','a_neutralize','a_aliquot','a_bulk_forward','a_bulk_pcr_polymerase','a_bulk_pcr','b_sample','b_alkali','b_lysis','b_tris','b_neutralize','b_aliquot','b_bulk_forward','b_bulk_pcr_polymerase','b_bulk_pcr','bulk_pooling','bulk_ampure_selection','bulk_ampure','adapter_pcr_forward','adapter_pcr_reverse','bulk_adapter_pcr_polymerase','bulk_adapter_pcr'),
     'bulk_rna':('bulk_reverse','a_sample','a_trizol','a_rna_isolation','a_rna_recovery_selection','a_rna_recovery','a_polyt','a_ssii','a_rt_dntps','a_rt','a_bulk_forward','a_bulk_pcr_polymerase','a_bulk_pcr','b_sample','b_trizol','b_rna_isolation','b_rna_recovery_selection','b_rna_recovery','b_polyt','b_ssii','b_rt_dntps','b_rt','b_bulk_forward','b_bulk_pcr_polymerase','b_bulk_pcr','bulk_pooling','bulk_ampure_selection','bulk_ampure','adapter_pcr_forward','adapter_pcr_reverse','bulk_adapter_pcr_polymerase','bulk_adapter_pcr'),
 }

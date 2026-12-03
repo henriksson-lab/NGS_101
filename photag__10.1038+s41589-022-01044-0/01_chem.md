@@ -14,4 +14,24 @@ Oslund et al. (2022), **Detection of cell–cell interactions via photocatalytic
 
 ## Collection and access limit
 
-The entry remains uncollected for this pass. No graph, source-derived DNA adapter, vendor version or whole photocatalytic/NGS recipe is invented from comparison figures. The actual main Methods is requested at https://www.nature.com/articles/s41589-022-01044-0.pdf. After receipt, separate the TCR, bulkRNA and protein/RNA preparations, actual staining/light/wash/sort allocations, controls, library kits and sequencing oligos. Exact retained versus physically removed fractions remain unassigned. No disclosure absence or complete source audit is claimed.
+The published Methods remain inaccessible. The deposited sample records below establish a limited downstream route. No graph, source-derived DNA adapter, vendor version or whole photocatalytic/NGS recipe is invented from comparison figures. The actual main Methods is requested at https://www.nature.com/articles/s41589-022-01044-0.pdf. After receipt, separate the TCR, bulkRNA and protein/RNA preparations, actual staining/light/wash/sort allocations, controls, library kits and sequencing oligos. Exact retained versus physically removed fractions remain unassigned. No disclosure absence or complete source audit is claimed.
+
+
+## Matched transcript and protein readouts
+
+The author-deposited GSE206140 records label GSM6244176 and GSM6244191
+as the transcript and protein portions, respectively, of the same
+isotype donor 1 sample. Both name the 10x Single Cell 5′ v2 dual-index
+workflow and NovaSeq 6000. The sample records reuse a general extraction
+description, including poly(dT) priming. Poly(dT) primes the transcript
+branch; the protein branch reports the antibody-associated oligos.
+Keep these distinct from the separate bulk RNA-seq and paired TCR
+experiments in the article.
+
+The matching kit-family guide CG000331 Rev E, Step 1, describes
+poly(dT)-primed cDNA and a distinct bead oligo that contributes the
+16-base cell barcode and 10-base UMI by template switching. This
+supports the vendor reference geometry. The sample records do not
+establish the exact historical guide revision, sample indexes, protein
+tag sequences, or run-specific read lengths. The original central
+Methods and protocol exceptions remain open.

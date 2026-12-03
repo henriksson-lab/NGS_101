@@ -5,7 +5,7 @@ from chemdraw import Construct, Row, Scene, Segment, revcomp
 from cohesive_assembly import CohesiveFragment, CircularCohesiveAssembly
 from assembly_geometry import StrandRetention
 from protocol_graph import ProtocolGraph, Disposition, Terminal, InputRole as R, MaterialKind as K, StepKind as S, MolecularRelation as M
-from protocol_model import Drawing, closed_circle
+from protocol_model import Drawing
 from protocol_views import WorkflowSection, assemble_page
 from page import head,info
 
@@ -44,19 +44,24 @@ def protocol_graph():
     ma=g.input('a','invented overlapping duplex A',K.MOLECULAR,primary=True,state=duplex(a),inferred=True,source=EXAMPLE)
     mb=g.input('b','invented overlapping duplex B',K.MOLECULAR,primary=True,state=duplex(b),inferred=True,source=EXAMPLE)
     extract=g.input('extract','source bacterial cell extract; activities unresolved',K.CATALYST)
-    joined=g.product('joined','INFERRED — intended joined reference; chemical state unresolved',K.MOLECULAR,state=Drawing((Row(chunks=[('Extract product molecular topology, strand ends and covalent closure are unassigned; the intended reference order is conditional.',None,False)]),)))
-    g.react('extract_reaction','INFERRED — extract-mediated assembly boundary',S.MAGIC,[(ma,R.TEMPLATE),(mb,R.TEMPLATE),(extract,R.CATALYST)],[joined],reason='Source establishes extract-mediated end-homology assembly. No nuclease direction, exact resection positions, added purified ligase or defined gap-repair recipe is assigned to the extract. The small example only declares an intended overlap-preserving reference order.')
-    host=g.input('host','source transformation and recovery boundary',K.BIOLOGICAL)
-    final=g.product('final','INFERRED — intended recovered circular reference',K.MOLECULAR,state=closed_circle('intended synthetic reference',tuple(con)),chemical_state=con)
-    g.react('recover','INFERRED — host recovery boundary',S.MAGIC,[(joined,R.TEMPLATE),(host,R.TEMPLATE)],[final],reason='Neither intracellular repair nor extraction-versus-host contributions are resolved. The toy has no replicon, so no actual transformant or experimental success is claimed.')
-    g.constructed(final,'Conditional intended example sequence only; no extract activity, experimental recovery or NGS readiness is established.')
-    g.declare_reviewed_scope(('a','b','extract','extract_reaction','host','recover','final'),SOURCE+' Exact short DNA and intended example order are invented.')
+    joined = g.product('joined', 'INFERRED — conditional sequence reference after extract treatment',
+                       K.MOLECULAR, chemical_state=con,
+                       state=Drawing((Row(chunks=[
+                           ('Intended reference order only. Strand ends and covalent closure are unresolved.', None, False),
+                       ]),)))
+    g.react('extract_reaction', 'INFERRED — extract-mediated assembly boundary', S.MAGIC,
+            [(ma, R.TEMPLATE), (mb, R.TEMPLATE), (extract, R.CATALYST)], [joined],
+            reason='The source describes extract-mediated end-homology assembly. The illustrative '
+                   'reference records overlap order with the molecular intermediate unresolved.')
+    g.constructed(joined, 'Conditional sequence reference for the extract-treated assembly.')
+    g.declare_reviewed_scope(('a', 'b', 'extract', 'extract_reaction', 'joined'),
+                             SOURCE + ' Exact short DNA and intended example order are invented.')
     return g.require_publishable()
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_slice.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/gkr1288">Zhang et al.2012</a>. INFERRED — invented short parts and intended reference order. The extract and host boundaries retain their uncertainty; no exact chemical intermediate is asserted.'),
+        info('<a href="https://doi.org/10.1093/nar/gkr1288">Zhang et al.2012</a>. INFERRED — invented short parts and intended reference order. The panel ends at the extract-treated reference. Its strand ends and covalent closure remain unresolved.'),
         WorkflowSection('Overlapping parts → extract boundary → intended reference'),'</div>'))
 
 def selftest():

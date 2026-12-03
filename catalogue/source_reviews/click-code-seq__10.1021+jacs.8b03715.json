@@ -9,6 +9,22 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Canonical fetcher: no open full text found; no chemistry original inspected. Distinct later implementations excluded."
+    },
+    {
+      "id": "supporting_information",
+      "role": "supplement",
+      "locator": "https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq",
+      "availability": "available",
+      "relevance": "relevant",
+      "reason": "Author-posted original 2018 publisher supplement. Title leaf confirms source identity. Read in browser: yeast genomic DNA Methods, Figure S7 and Table S1. Local cached extracted supplement remains pending."
+    },
+    {
+      "id": "study_geo",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212",
+      "availability": "available",
+      "relevance": "relevant",
+      "reason": "Defining-study GEO family metadata identifies PMID 29944356 and sample GSM3061025 as Saccharomyces cerevisiae BY4741."
     }
   ],
   "linked_information": {
@@ -21,7 +37,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Capped first source/model pass only; original versions and unresolved chemistry explicit. No accepted missing-information claim.",
+  "conclusion": "Bounded yeast indexing-to-Q5 model verified. Full defining article and additional molecular obligations remain open. No missing-information claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-06",
@@ -37,6 +53,21 @@
       ],
       "oligo_scraper": "0hits/0files, explicitly only an availability observation.",
       "verification": "Identity-only notes/review schema and note rendering checked. Mandatory scraper0hits/0files records unavailable cache only. No chemistry original read, model/suite/build/chemical-validation claim or collected-protocol claim."
+    },
+    {
+      "round": "2026-12-04-click-code-indexing",
+      "reviewer": "indexing_handoff_review",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Downstream yeast analytical library only.",
+      "locations": "Author-posted Supporting Information, yeast genomic DNA Methods, Table S1, Figure S7; original GEO GSE112212 family record and GSM3061025 sample.",
+      "findings": "The first indexing PCR is followed by SPRIselect cleanup before a separate Q5 PCR. Table S1 supplies exact shorter second primers and indexing primer ends. The private model reconstructs the cognate terminal sites and routes the purified product into the second PCR.",
+      "deferred": [
+        "Defining full text and local supplement cache.",
+        "Earlier adapter ligation and indexing geometry, sample index assignment, final cleanup and sequencing primer binding."
+      ],
+      "oligo_scraper": "0 hits/0 files in local cache; supplement sequences verified in browser-rendered original Table S1.",
+      "verification": "Three focused checks passed; private page built and linted without duplex problems; local transcription guard skipped unavailable extracted supplement."
     }
   ],
   "integration_verification": {

@@ -12,7 +12,7 @@ Defining primary abstract: separate PCR fragments, matching 3-prime ends and mut
 
 ## Molecular steps
 
-🟢 The method claims are limited to the inspected source scope. 🟡 Two exact toy PCRs introduce a shared overlap. The selected active-strand pair extends to a linear reference containing that interval once. An outer-primer PCR is an explicitly chosen illustrative continuation, not established from the defining abstract. All invented bases retain inferred styling. Exact sequence arithmetic and end declarations do not establish complete biochemical validation.
+🟢 The method claims are limited to the inspected source scope. 🟡 Two exact toy PCRs introduce a shared overlap. Both fragment products enter the annealed pair as templates. The selected active-strand pair extends to a linear reference containing that interval once. An outer-primer PCR is an explicitly chosen illustrative continuation, not established from the defining abstract. All invented bases retain inferred styling. Exact sequence arithmetic and end declarations do not establish complete biochemical validation.
 
 ## Deferred
 

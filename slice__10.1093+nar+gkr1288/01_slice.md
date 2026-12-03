@@ -12,7 +12,7 @@ Published Introduction and Discussion, JATS lines18–24,223–235; generic extr
 
 ## Molecular steps
 
-🟢 The source mechanism is used only within the stated scope. 🟡 Invented overlapping duplexes define an intended circular reference. Extract end processing, product closure state and host contributions remain explicit unresolved boundaries; no fixed nuclease direction or purified-enzyme recipe is borrowed. The example does not identify the chemical intermediate or demonstrate actual cloning.
+🟢 The source mechanism is used only within the stated scope. 🟡 Invented overlapping duplexes define an intended circular reference. The diagram ends at the extract-treated sequence reference with product closure and strand ends unresolved. Host contributions remain outside the illustrated molecular path. The example does not identify the chemical intermediate or demonstrate actual cloning.
 
 Example bases are declared in the protocol-owned module and drawn with inferred styling. Interval/pairing checks establish only their declared mathematical relation, not enzyme specificity, experimental feasibility, yield or recovery.
 

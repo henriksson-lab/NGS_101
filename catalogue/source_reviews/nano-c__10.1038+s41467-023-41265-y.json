@@ -31,6 +31,22 @@
       "inspection_scope": "PublishedSupplementaryData4 firstsheetguide/probe sections, rawZIP/XML/text; biotinA72 andwholeprobeB75\u2013B104, especiallyB75/B76 representativechr3intraTADpair. Otherassayprimerrowsnotimported.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ont-rna002-followup",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna002",
+      "original": "https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna002",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Public vendor guide, matched kit SKU; exact prior study revision unverified.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Library preparation, RT adapter ligation, reverse transcription, recovery and RNA adapter ligation; final cleanup",
+        "finding": "RMX uses recovered material after RTA and reverse transcription. Available guide bead dosage differs from article-described baseline."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -50,6 +66,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescan37sequences/3representations in /tmp/ngs39-nanoc-scraper.log; largeData1not_scanned. ActualFig3p5/FigS4p7rendered/read andData4raworiginalXMLA72/B75/B76checked.",
       "verification": "25focusedchecksPASS; sourceguard0exactchecked/0failed/0exceptions/1guidepoolunrepresented; producedprobe/kitcomponentsoutsideexternalinputguard, wholeprobeorderingfixturesandconditionalScenechecksverified. Chemistry39steps/39unresolved/0contradictory; note/refrenderpass. Same3closedoriginals; rootpeerpendingfinalrecheck."
+    },
+    {
+      "round": "2026-12-04-molecular-followup",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Published Nano-C Methods p.14 and named Oxford Nanopore RNA002 guide, only separable readout from existing polyadenylated RNA.",
+      "locations": "Defining document final Nano-C Methods paragraphs and vendor Library preparation",
+      "findings": "RTA-ligated RNA is reverse-transcribed and recovered material feeds RMX ligation; retain study's own final cleanup amount, qualify vendor revision.",
+      "oligo_scraper": "Ran on cached source bundle, no new oligo assignments.",
+      "deferred": [
+        "Historical revision substantiating published 40 uL baseline",
+        "Exact commercial RNA002 adapter sequences and verified ligation geometry"
+      ]
     }
   ],
   "linked_information": {

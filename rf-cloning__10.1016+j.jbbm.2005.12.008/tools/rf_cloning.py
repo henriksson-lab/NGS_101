@@ -89,17 +89,12 @@ def protocol_graph():
     background=g.product('background','parental digest, residual parent and hybrid background',K.MOLECULAR,state=Drawing((Row(chunks=[('Methylation sites, DpnI cut products and partition of hemi-methylated hybrids are unassigned.',None,False)]),)))
     g.react('dpni_treatment','Source methylation-dependent parental-template digestion',S.DIGESTION,[(copied,R.TEMPLATE),(parent,R.TEMPLATE),(dpni,R.CATALYST)],[treated,background])
     g.mark_terminal(Terminal(background.id,Disposition.UNRESOLVED,'DpnI treatment is not an asserted physical removal or proof of zero parental background.'))
-    host=g.input('host','source E. coli recovery host',K.BIOLOGICAL)
-    final=g.product('final','INFERRED — intended recovered circular reference',K.MOLECULAR,state=closed_circle('conditional RF reference',tuple(con)),chemical_state=con)
-    other=g.product('other','alternative recovered and cell-associated material',K.MOLECULAR,state=Drawing((Row(chunks=[('Host repair, alternative products and clone recovery are unexpanded.',None,False)]),)))
-    g.react('recover','INFERRED — host repair and recovery boundary',S.MAGIC,[(treated,R.TEMPLATE),(host,R.TEMPLATE)],[final,other],reason='The source transforms the nicked product; intracellular repair and recovery are unmodelled. Toy DNA has no replicon or functional phenotype.')
-    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'No actual clone or functional construct claimed.'))
-    g.constructed(final,'Conditional constructed-DNA reference, not an experimental instance or sequencing library.')
-    g.declare_reviewed_scope(('donor','forward','reverse','kod','insert_pcr','purify','recipient','bind','pfu','linear_copy','dpni','dpni_treatment','host','recover','final'),SOURCE+' Exact maps and neutral primers are invented. The source 24-base vector windows are retained as a reference choice; copied strand stopping and host chemistry remain unassigned.')
+    g.constructed(treated, 'Illustrative nicked circular DNA after parental-template digestion.')
+    g.declare_reviewed_scope(('donor','forward','reverse','kod','insert_pcr','purify','recipient','bind','pfu','linear_copy','dpni','dpni_treatment','treated'),SOURCE+' Exact maps and neutral primers are invented. The source 24-base vector windows are retained as a reference choice; copied strand stopping and host chemistry remain unassigned.')
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_rf_cloning.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.jbbm.2005.12.008">van den Ent and Lowe2006</a>. INFERRED — neutral maps, insert and primers. Original RF uses a duplex megaprimer for linear amplification; exact stopping, nick positions, parental background and host repair remain unassigned.'),WorkflowSection('Insert PCR → duplex-megaprimer linear copying → DpnI → host boundary'),'</div>'))
+    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_rf_cloning.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.jbbm.2005.12.008">van den Ent and Lowe2006</a>. INFERRED — neutral maps, insert and primers. Original RF uses a duplex megaprimer for linear amplification; exact stopping, nick positions, parental background and host repair remain unassigned.'),WorkflowSection('Insert PCR → duplex-megaprimer linear copying → DpnI-treated nicked DNA'),'</div>'))
 
 def selftest():
     from checks import Check,Source,have

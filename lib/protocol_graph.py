@@ -655,7 +655,9 @@ class ProtocolGraph:
             need(InputRole.CATALYST, "needs engaged RNA polymerase")
         elif step.kind is StepKind.HYBRIDIZATION:
             need(InputRole.TEMPLATE, "needs a substrate")
-            need(InputRole.STRUCTURAL, "needs a hybridizing reagent")
+            templates = {port.material for port in step.inputs if port.role is InputRole.TEMPLATE}
+            if len(templates) < 2:
+                need(InputRole.STRUCTURAL, "needs a hybridizing partner")
         elif step.kind is StepKind.BINDING:
             need(InputRole.TEMPLATE, "needs a binding substrate")
             if not ({InputRole.STRUCTURAL, InputRole.SELECTION, InputRole.ANALYTE} & set(roles)):

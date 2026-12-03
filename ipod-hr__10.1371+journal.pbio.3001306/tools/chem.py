@@ -33,7 +33,7 @@ CORRECTED_CLARIFICATION_G=15900
 PHASE_SEPARATION_G=21130
 
 def protocol_graph():
-    b=B('IPOD-HR selected matched-culture interface/input/RNAP preparation',AUTHORITY,'SourceexponentialculturetargetOD600.2; upstreamgrowth/geneticmanipulationoutsidegraph');g=b.g
+    b=B('IPOD-HR selected matched-culture interface/input/RNAP preparation',AUTHORITY,'WT E. coli K-12 MG1655, exponential M9/RDM/glucose culture');g=b.g
     rna=g.product('rna_comparator','Actual200ulculturepreservedin1mlDNA/RNAShieldforseparateRNAcomparison',K.MOLECULAR);rest=g.product('culture_production','ActualremainingcultureforIPODDNApreparation',K.BIOLOGICAL)
     g.react('rna_aliquot','Sourceremove200ulRNAcomparisonaliquotBEFORErifampin',S.SPLIT,((b.x,R.TEMPLATE),),(rna,rest));g.mark_terminal(Terminal(rna.id,Disposition.UNRESOLVED,'SeparateRNAcomparisonlibraryoutsideDNAgraph, notreturnedtoproduction.'));b.x=rest
     b.op('rifampin','Source150ugmlrifampin10minbeforecrosslinking',S.GENERIC,(b.cond('rifampin_conditions','SourcepretreatmentimmobilizesinitiatingRNAP/permitscompletion; notthecomputationalRNAPsubtraction'),))
@@ -71,7 +71,22 @@ def protocol_graph():
         b.clean(name+'_dna_recover','SourcePCI/ethanolprecipitation/NaClsalt/ice95percentethanolwash',extra=(b.stock(name+'_glycoblue','ActualGlycoBluecoprecipitantmolecularcarrier, quantityunassigned',K.MOLECULAR,R.STRUCTURAL),))
         q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.MOLECULAR);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR)
         g.react(name+'_quant','SourceanalyticalDNAquantitation; optional2percentgelallocationsunassembled',S.SPLIT,((b.x,R.TEMPLATE),),(q,keep));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalyticalaliquotnotreturnedtoproduction.'));b.x=keep
-        b.op(name+'_library_prep','SourcehistoricalNEBNextUltraDNAE7370/defaultindexkitwithsourcecleanupsubstitutions',S.MAGIC,(b.stock(name+'_library_stock','ActualhistoricalDNAkit/singleordualindexpreparedmolecularstocks; fullends/primers/NTs/catalystsdosesunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Sourcekit anddeviationspositive:prePCRZymoCleanConcentrator5/OligoCleanConcentratorinsteadAMPure; finalAMPure/Axygen, optionalrepeat. Entireinternalrepair/A-tail/ligation/PCRsequence/allocationsunassembled, nomodernconstructorinherited.')
+        b.op(name+'_library_prep', 'Historical E7370 pre-PCR library preparation', S.MAGIC,
+             (b.stock(name+'_library_stock', 'Historical NEBNext Ultra DNA E7370 preparation stocks',
+                      K.MOLECULAR, R.STRUCTURAL),),
+             reason='Exact historical kit revision, adapter reagent and pre-PCR molecular assembly remain open.')
+        b.clean(name+'_pre_pcr_cleanup',
+                'Study pre-PCR Zymo DNA Clean & Concentrator-5 or Oligo Clean & Concentrator column cleanup')
+        forward = b.stock(name+'_forward_primer', 'Forward member of study NEB single- or dual-index primer pair',
+                          K.OLIGO, R.STRUCTURAL)
+        reverse = b.stock(name+'_reverse_primer', 'Reverse member of study NEB single- or dual-index primer pair',
+                          K.OLIGO, R.STRUCTURAL)
+        polymerase = b.stock(name+'_pcr_mix', 'Historical E7370 PCR mix; exact revision unresolved')
+        b.op(name+'_index_pcr', 'PCR enrichment with the study NEB index primer set', S.PCR,
+             (forward, reverse, polymerase), geometry=PCRGeometry.unavailable(
+                 unknown_scene(), reason='Study index-set identity and pre-PCR primer landing remain unassigned.'))
+        b.clean(name+'_post_pcr_cleanup',
+                'Study final AMPure or Axygen bead cleanup; optional repeat for visible adapter dimers')
         b.split(name+'_load_aliquot','Sourcesequencingloadingallocation, amountunassigned','Actualloadingaliquot','UntransferredsourceindexedDNAstock, fateunassigned')
         lib=g.product(name+'_library','Source'+name+'matchedDNAlibraryreadout',K.LIBRARY);g.react(name+'_load','SourceHiSeqorNextSeqpairedreadsequencing; exactsamplemaskunassigned',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
         g.sequence(lib,SequencingPlan(limitation='S5lists76x76/39x38/44x44/102x102andkitvariants; exactper-samplemask/index/wholeprimerlandingunassembled. No physicalpoolorRNAPsubtractioninvented. Separateinput/IPOD/RNAPDNAmeasurements; RNAP-adjustedIPOD-HRtrackscomputedaftersequencing.'))

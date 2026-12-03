@@ -31,6 +31,15 @@
       "inspection_scope": "OriginalTable2workbookZIP/XML nineteenwholemodifiedordersS24/28/29/31/33/41\u201354; sourcepurposecells.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "fig5_analysis",
+      "role": "linked_material",
+      "locator": "https://github.com/whulwzheng-source/smPeptideSeq/blob/f649781a8674df6d3936496b3046f59ca2f708f0/C%2B%2B%20Code/src/batched_tbb.cpp",
+      "discovered_from": "0",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Article-linked author code pinned at f649781, batched_tbb.cpp lines 97\u2013127. UMI between motifs and three-base reporter after second motif. No read sampling or physical geometry assignment."
     }
   ],
   "bounded_checks": [
@@ -53,7 +62,7 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Publishedmain linksSupplementaryMethodsMOESM2 (deferred), SI1andTable2(read), reportingsummary(unread); supersededpreprintexcluded. No complete linked-sourceaudit."
+    "notes": "The publisher index and PDF opening identify MOESM2 as the Reporting Summary. The defining full Methods remain unavailable in the preview. Supplementary Information and Table 2 were previously reviewed within the stated scope. Author analysis code fixes the relative extraction intervals."
   },
   "missing_claims": [],
   "conclusion": "Sourcepositiveboundedpartialpreparation; same3publishedoriginals independentcriticalimplementationpeerclosed withphysicalBiodTpolymerposition andaggregatepackagingfixes verified. Fulloccupiedchemicalproducts/readgeometryunassembled; noacceptedabsence/pass2 orcompletechemicalaudit.",

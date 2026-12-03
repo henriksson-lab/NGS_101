@@ -44,9 +44,9 @@ def protocol_graph():
     geom=OverlapExtension('fragment_a','fragment_b',af.chemical_state,bf.chemical_state,len(OVERLAP),'Exact toy end overlap; strand choice and copied reference are explicit. Denaturation allows this active strand pair; no pairing fraction or yield is assigned.')
     joined=geom.product('toy linear fusion')
     fused=g.product('fused','INFERRED — linear fused reference',K.MOLECULAR,state=duplex(joined),chemical_state=joined)
-    # The active-strand view is the pre-extension molecular state, not a separate reaction.
+    # Preserve both fragment templates in the annealed state before copying.
     active=g.product('active','INFERRED — selected active-strand overlap pair',K.MOLECULAR,state=Drawing(tuple(geom.rows())),chemical_state=geom)
-    g.react('pair','INFERRED — denature/reanneal to the illustrated productive pair',S.HYBRIDIZATION,[(af,R.TEMPLATE),(bf,R.STRUCTURAL)],[active],reason='Selected productive pair only; alternative strand pairings and residual primers remain outside this copying example.')
+    g.react('pair','INFERRED — denature/reanneal to the illustrated productive pair',S.HYBRIDIZATION,[(af,R.TEMPLATE),(bf,R.TEMPLATE)],[active],reason='Selected productive pair only; alternative strand pairings and residual primers remain outside this copying example.')
     g.react('extend','INFERRED — copy both flanks across the single overlap',S.EXTENSION,[(active,R.TEMPLATE),(pol,R.CATALYST)],[fused],geometry=geom,relations=(M.OVERLAP_EXTENSION,))
     final=amplify('final',fused,primers['outer_f'],primers['outer_r'])
     g.constructed(final,'Linear illustrative DNA reference; circular cloning, NGS preparation and experimental success are outside scope.')
@@ -62,4 +62,11 @@ def render_page():
 def selftest():
     from checks import Check
     from chemistry_validation import check_graph,Status
-    c=Check();c('no contradictory reference-copying claims',[x for x in check_graph(protocol_graph()) if x.status is Status.CONTRADICTORY],[]);c.report()
+    graph = protocol_graph()
+    c = Check()
+    c('no contradictory reference-copying claims',
+      [claim for claim in check_graph(graph) if claim.status is Status.CONTRADICTORY], [])
+    c('both overlap contributors enter as templates',
+      {port.material for port in graph.steps['pair'].inputs if port.role is R.TEMPLATE},
+      {'fragment_a', 'fragment_b'})
+    c.report()

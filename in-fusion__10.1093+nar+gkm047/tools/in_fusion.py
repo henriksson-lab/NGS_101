@@ -6,7 +6,7 @@ from chemdraw import Construct,Row,Scene,Segment,revcomp
 from pcr import PCRGeometry,PCRPrimer
 from assembly_geometry import pcr_product,CircularOverlapReference
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
-from protocol_model import Drawing,closed_circle
+from protocol_model import Drawing
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 PAGE_FILE='in_fusion.html'
@@ -39,22 +39,33 @@ def protocol_graph():
     g.react('purify','Purify the PCR insert before the In-Fusion reaction',S.CLEANUP,[(amplified,R.TEMPLATE)],[purified,waste],reason='Published PCR purification step; no quantitative removal or purity is assigned.')
     g.discard(waste,'Source purification waste; composition and removal efficiency unassigned.')
     reagent=g.input('infusion','historical In-Fusion Dry-Down 96-well reagent',K.CATALYST)
-    host=g.input('host','source bacterial transformation/recovery host',K.BIOLOGICAL)
-    reference=CircularOverlapReference((('purified',insert_con,len(LEFT),len(RIGHT)),('recipient',recipient_con,len(RIGHT),len(LEFT))),'Only the two declared 15-base reference overlaps are compared. The exact reagent-treated molecule and intracellular closure pathway are not assigned.')
-    con=reference.reference('intended neutral circular reference')
-    final=g.product('final','INFERRED — intended recovered circular reference',K.MOLECULAR,state=closed_circle('intended toy reference',tuple(con)),chemical_state=con)
-    residual=g.product('residual','unresolved residual substrates and recovery alternatives',K.MOLECULAR,state=limitation('Unreacted DNA, alternative assemblies, reagent intermediates and host-associated fates remain unexpanded.'))
-    g.react('infusion_and_recovery','INFERRED — historical Dry-Down treatment → bacterial recovery',S.MAGIC,[(purified,R.TEMPLATE),(recipient,R.STRUCTURAL),(reagent,R.CATALYST),(host,R.TEMPLATE)],[final,residual],geometry=reference,reason='Ordered source boundary: the prepared insert and recipient enter the historical In-Fusion reagent, then the diluted mixture is transformed into bacteria. No reagent-specific exonuclease/strand-exchange intermediate, covalent closure state or host-repair pathway is invented. A matching intended reference is not reaction validation.')
-    g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'No conversion, clone recovery, background fraction or purity claimed.'))
-    g.constructed(final,'Conditional intended constructed-DNA reference; biological function, expression, replication and sequencing are outside this neutral example.')
-    g.declare_reviewed_scope(('template','recipient','forward','reverse','polymerase','pcr','purify','infusion','host','infusion_and_recovery','final'),SOURCE+' Prepared linear recipient boundary and exact example bases are declared locally; 15-base homology is supported by the source Discussion. Physical reagent and host intermediates remain unresolved.')
+    reference = CircularOverlapReference(
+        (('purified', insert_con, len(LEFT), len(RIGHT)),
+         ('recipient', recipient_con, len(RIGHT), len(LEFT))),
+        'The two 15-base reference overlaps agree; reagent-treated strand geometry remains open.')
+    con = reference.reference('intended neutral circular order')
+    final = g.product('treated', 'INFERRED — conditional sequence reference after Dry-Down treatment',
+                      K.MOLECULAR, chemical_state=con,
+                      state=limitation('Intended reference order only. Strand ends and covalent closure are unresolved.'))
+    residual = g.product('residual', 'Unresolved residual substrates and alternative assemblies',
+                         K.MOLECULAR, state=limitation('Physical fates remain open.'))
+    g.react('infusion_treatment', 'INFERRED — historical Dry-Down treatment', S.MAGIC,
+            [(purified, R.TEMPLATE), (recipient, R.STRUCTURAL), (reagent, R.CATALYST)],
+            [final, residual], geometry=reference,
+            reason='The source reports post-treatment transformation. The figure ends at treatment '
+                   'and preserves the conditional DNA reference with chemistry unresolved.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual substrates and alternative products remain unassigned.'))
+    g.constructed(final, 'Conditional sequence reference for the reagent-treated assembly.')
+    g.declare_reviewed_scope(('template', 'recipient', 'forward', 'reverse', 'polymerase', 'pcr',
+                              'purify', 'infusion', 'infusion_treatment', 'treated'),
+                             SOURCE + ' Prepared recipient and neutral example bases are declared locally.')
     return g.require_publishable()
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_in_fusion.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/gkm047">Berrow et al.2007</a>. Historical In-Fusion Dry-Down implementation. INFERRED — neutral DNA, exact primer sites and intended reference. Reagent intermediates and bacterial repair remain unresolved; this is not a modern-kit recipe.'),
-        WorkflowSection('Tailed PCR → purification → historical In-Fusion/recovery boundary'),'</div>'))
+        info('<a href="https://doi.org/10.1093/nar/gkm047">Berrow et al.2007</a>. Historical In-Fusion Dry-Down implementation. INFERRED — neutral DNA, exact primer sites and intended reference. Reagent-treated strand geometry and downstream bacterial repair remain unresolved.'),
+        WorkflowSection('Tailed PCR → purification → historical In-Fusion treatment'),'</div>'))
 
 def selftest():
     from checks import Check,Source,have

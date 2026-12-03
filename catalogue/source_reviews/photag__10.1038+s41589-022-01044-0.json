@@ -18,6 +18,23 @@
       "relevance": "relevant",
       "inspection_scope": "PublishedmainHTMLidentity/abstract/SIlinklabels;actualmainMethodsbehindreceivedsubscriptionpreview.",
       "reason": "HTMLpreviewread;actualcoreMethodsnotreceived."
+    },
+    {
+      "id": "geo_series",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE206nnn/GSE206140/soft/GSE206140_family.soft.gz",
+      "discovered_from": "source2",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE206140 family SOFT, matched GSM6244176 transcript and GSM6244191 protein library metadata. Library preparation and instrument fields read; no read sampling."
+    },
+    {
+      "id": "vendor_5v2",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "10x CG000331 Rev E, Step 1 GEM generation and barcoding. Kit family matches depositor description; exact study revision not assigned."
     }
   ],
   "bounded_checks": [

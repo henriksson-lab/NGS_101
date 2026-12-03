@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/carlin__10.1016+j.cell.2020.04.048/j.cell.2020.04.048_PMC7529102.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Accepted manuscript Methods 193–203 recorder/guide design, 232–236 bulk DNA/RNA, 238–244 single-cell library operations. JATS media explicitly identifies Table S1 as NIHMS1594358-supplement-8.xlsx, not supplement-7.docx."
+      "inspection_scope": "Accepted manuscript Methods 193\u2013203 recorder/guide design, 232\u2013236 bulk DNA/RNA, 238\u2013244 single-cell library operations. JATS media explicitly identifies Table S1 as NIHMS1594358-supplement-8.xlsx, not supplement-7.docx."
     },
     {
       "id": "published_main",
@@ -54,6 +54,14 @@
       "relevance": "relevant",
       "inspection_scope": "CARLIN explicitly preserves six guide designs and cites GESTALT single-extension tagging; exact predecessor Methods/table blocked in the paired pass.",
       "reason": "Exact guide/primer/reagent inheritance remains unassembled; no constructor imported."
+    },
+    {
+      "id": "cg000183-v3-rev-a",
+      "role": "other",
+      "locator": "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "10x-authored v3 guide mirrored by Teichlab, validated external source manifest 074d428536b0c67fc89e0834197cd381. Cover, Step 3 overview and \u00a7\u00a73.1\u20133.2, Step 4 read allocation. Exact study shortlink export/revision unverified."
     }
   ],
   "bounded_checks": [
@@ -63,7 +71,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Five conditional accepted-manuscript recovery variants: single-cell v2/v3, genomic DNA, in-vitro bulk RNA and in-vivo bulk RNA. Recorder engineering is upstream context, not caused by library PCR.",
-      "locations": "Accepted manuscript Methods 193–203 recorder/guide design, 232–236 bulk DNA/RNA, 238–244 single-cell library operations. JATS media explicitly identifies Table S1 as NIHMS1594358-supplement-8.xlsx, not supplement-7.docx.",
+      "locations": "Accepted manuscript Methods 193\u2013203 recorder/guide design, 232\u2013236 bulk DNA/RNA, 238\u2013244 single-cell library operations. JATS media explicitly identifies Table S1 as NIHMS1594358-supplement-8.xlsx, not supplement-7.docx.",
       "findings": "Biotin is represented on the actual source primer and its derived strand; attachment position is unknown, not assigned to every new copy. Capture 3 h, half-bead nested PCR, magnet removal, SPRI and one-tenth indexing are preserved. Bulk DNA five anneal/extend ramps have no repeated denaturation. Bulk RNA Platinum-Taq 35-cycle and Q5 15+15-cycle routes remain separate. Source guide subset and UMI-strategy ancestry do not import a full GESTALT recipe.",
       "deferred": [
         "Final published main, actual Table S1 workbook and other final-era supplements",
@@ -80,13 +88,27 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Closed-source bounded publication hold; no new originals or model changes",
-      "locations": "j.cell.2020.04.048_PMC7529102.xml(.txt): Methods233–243 allbulkDNA/bulkRNA/singlecell recoverybranches, exactTable1referral233 andstockallocations243; no newpublishedmain/TableS1/vendororiginal.",
+      "locations": "j.cell.2020.04.048_PMC7529102.xml(.txt): Methods233\u2013243 allbulkDNA/bulkRNA/singlecell recoverybranches, exactTable1referral233 andstockallocations243; no newpublishedmain/TableS1/vendororiginal.",
       "findings": "RealrequiredTableS1 primers/recorderoriginal is unread; fullpublishedmainalsohistoricallyblocked. Currentdefaultsinglecellgraphhasmolecularratherthanlibrarysequencingoutputs, but merelyretypingendpointdoesnotfulfilrequiredoriginal/wholeprimerproductscope. Variantsremainacceptedqualified. Required source item remains uncovered; no inventory-based waiver or source exclusion.",
       "deferred": [
         "actual_source_table"
       ],
       "oligo_scraper": "Mandatory existing-bundle scraper completed during closed preflight. pMHC actualTable1A1 image checked; no new whole library asserted from component matches. CARLIN superseded preprint hits excluded from active authority.",
       "verification": "Documentation only. Models, required source items, private preview/gates unchanged. No builds/tests repeated for unchanged modules; no source acquisition or absence audit."
+    },
+    {
+      "round": "2026-12-04-carlin-v3-transcriptome-library",
+      "reviewer": "method-curation",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Conventional whole-transcriptome Chromium v3 library from already amplified mouse cDNA only.",
+      "locations": "Accepted manuscript PMC7529102 Single-Cell RNA Sequencing Protocols, Figure 6 assignment and 28/8/91 NextSeq run; 10x CG000183 Rev A cover, Step 3 overview and \u00a7\u00a73.1\u20133.2, Step 4 read structure.",
+      "findings": "V3 transcriptome branch now models the guide-qualified combined fragmentation/end repair/A-tailing product followed by physical double-sided size selection. Note maps 16-nt barcode and 12-nt UMI to Read 1, i7 sample index and cDNA Read 2. Source-specific primer/adapter ends are not inferred.",
+      "deferred": [
+        "Exact study v3 shortlink revision, custom index oligo members and complete molecular ends.",
+        "Study v2 shortlink guides and final published Methods; separate targeted route outside this review."
+      ],
+      "oligo_scraper": "Mandatory cached-bundle scan repeated. Superseded preprint oligos not used."
     }
   ],
   "linked_information": {

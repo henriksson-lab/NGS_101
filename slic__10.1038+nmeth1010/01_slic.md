@@ -12,7 +12,7 @@ Defining abstract; published Supplementary Figure1 caption (MOESM308) and Supple
 
 ## Molecular steps
 
-🟢 The source mechanism is used only within the stated scope. 🟡 This illustrates the T4 DNA polymerase processing branch with declared exact endpoints and complementary 5-prime tails. Exact stopping positions are invented, not an enzyme prediction. The joint remains unsealed; host recovery is an explicit boundary. RecA-assisted, incomplete-PCR and mixed-PCR variants are not merged into this example.
+🟢 The source mechanism is used only within the stated scope. 🟡 This illustrates the T4 DNA polymerase processing branch with declared exact endpoints and complementary 5-prime tails. Exact stopping positions are invented, not an enzyme prediction. The graph ends at the unsealed illustrative joint. The source reports downstream host recovery. RecA-assisted, incomplete-PCR and mixed-PCR variants are not merged into this example.
 
 Example bases are declared in the protocol-owned module and drawn with inferred styling. Interval/pairing checks establish only their declared mathematical relation, not enzyme specificity, experimental feasibility, yield or recovery.
 

@@ -52,16 +52,16 @@ def selftest():
     source_checks(c,g)
     c.report()
 import nextera as nx
-TITLE='ClickTags — published DNA/probe activity component'
+TITLE='ClickTags — independent probe assay and cDNA handoff'
 NOTE='01_clicktags.html'
 SOURCE='Published SI DOI10.1038/s41587-019-0372-z; MOESM1 SupplementaryFig1c, renderedPDFp2; MOESM4 modified-oligo inventory'
-LIMIT='Only published MTZ-DNA/TCO-Cy5 activity assay is modeled. Main published Methods remain unavailable. Actual assay DNA sequence/lane identity, DNA activation workup, fixed-cell tagging, capture, library and run chemistry remain unassembled; BC21 inventory is not asserted to be an assayed lane. Its variable8base sample-tag interpretation is derived from the source oligo family, not a source-assigned assay-lane sequence.'
+LIMIT='The probe activity assay and the downstream transcriptome-library handoff are separate routes. Main published Methods remain unavailable. Actual assay DNA sequence/lane identity, DNA activation workup, fixed-cell tagging, capture, library and run chemistry remain unassembled; BC21 inventory is not asserted to be an assayed lane. Its variable8base sample-tag interpretation is derived from the source oligo family, not a source-assigned assay-lane sequence.'
 SOURCE_FILE='s41587-019-0372-z_41587_2019_372_MOESM4_ESM.xlsx.txt'
 HANDLE=nx.ADAPTOR_S5[:23]
 TAG='AGCAGTTA'
 BC21=HANDLE+TAG+'CAGB'+'A'*25
 TRANSCRIBED=('/5AmMC6/'+BC21,)
-ENDPOINTS=('assay_product',)
+ENDPOINTS=('assay_product', 'fragmented_cdna')
 @dataclass(frozen=True)
 class ProbePath:
     methyltetrazine:bool=True
@@ -86,10 +86,38 @@ def protocol_graph():
     conditions=g.input('conditions','Published Fig1c reaction conditions unassigned; no time/buffer/catalyst invented',K.CONDITION,inferred=True)
     product=g.product('assay_product','Selected Cy5-labeled DNA class plus unreacted dye/DNA fractions; no quantitative yield',K.MOLECULAR,chemical_state={'selected':ProbePath().couple(),'other_species':'unreacted dye/DNA remain until actual PAGE separation'})
     g.react('iedda','Published probe IEDDA coupling; no RNA/base conversion or invented copper catalyst',S.CHEMICAL_CONVERSION,((dna,R.TEMPLATE),(tco,R.STRUCTURAL),(conditions,R.CONDITION)),(product,))
+    add_transcriptome_handoff(g)
     return limit(g,product)
+
+def add_transcriptome_handoff(graph):
+    authority = ("Published Supporting Information Fig. 19; source-author patent publication "
+                 "US20190276818A1, Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing")
+    amplified = graph.input("mixed_amplified_dna", "Amplified cDNA and ClickTag products from prepared fixed cells",
+                            K.MOLECULAR, source=authority)
+    beads = graph.input("cdna_size_selection", "SPRI size separation after co-amplification",
+                        K.SELECTION, source=authority)
+    retained = graph.product("retained_cdna", "Retained long transcriptome cDNA", K.MOLECULAR)
+    supernatant = graph.product("tag_supernatant", "Short ClickTag-containing supernatant", K.MOLECULAR)
+    graph.react("split_cdna_and_tags", "Separate amplified cDNA and ClickTags by SPRI size selection",
+                S.SPLIT, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (retained, supernatant))
+    graph.mark_terminal(Terminal(supernatant.id, Disposition.UNRESOLVED,
+                                 "Retained for separate ClickTag recovery and amplification."))
+    condition = graph.input("cdna_fragmentation_condition", "Fragmentation method unresolved", K.CONDITION, inferred=True)
+    fragmented = graph.product("fragmented_cdna", "Fragmented transcriptome cDNA", K.MOLECULAR)
+    graph.react("fragment_cdna", "Fragment retained transcriptome cDNA", S.FRAGMENTATION,
+                ((retained, R.TEMPLATE), (condition, R.CONDITION)), (fragmented,))
+    graph.mark_terminal(Terminal(fragmented.id, Disposition.UNRESOLVED,
+                                 "Selected cDNA handoff; fragmentation reagent and subsequent library geometry remain open."))
+    graph.declare_reviewed_scope(("mixed_amplified_dna", "cdna_size_selection", "split_cdna_and_tags",
+                                  "fragment_cdna"), authority)
+
 
 def detail():return info('Published Fig1a/b yeast assay uses NHS-TCO then MTZ-Cy5; Fig1c instead couples MTZ-DNA to TCO-Cy5. Those assays are not merged into an invented full cell-DNA labeling recipe.')+panel(inventory().rows(),caption='INFERRED — BC21 variable8base sample-tag interpretation; source oligo/modification is verbatim, assay-lane mapping unassigned')
 def source_checks(c,g):
+    c('Fragmentation consumes retained transcriptome cDNA',
+      g.steps['fragment_cdna'].inputs[0].material, 'retained_cdna')
+    c('ClickTag supernatant remains on its own recovery route',
+      g.terminals['tag_supernatant'].disposition, Disposition.UNRESOLVED)
     p=ProbePath().couple()
     c('IEDDA labeling retains DNA while consuming selected handle',(p.cy5_appended,p.methyltetrazine,p.dna_backbone_retained),(True,False,True))
     c('BC21 retains constrained B rather than a UMI declaration',next(s.top for s in inventory().strands['BC21'].segs if s.name=='source CAGB window'),'CAGB')

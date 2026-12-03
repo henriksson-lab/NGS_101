@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/linnaeus__10.1038+nbt.4124/nbt.4124_PMC5942543.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Accepted manuscript recorder overview and Methods 82–90: bulk DNA, bulk RNA, Chromium capture, cDNA split, nested scar PCR and reported runs."
+      "inspection_scope": "Accepted manuscript recorder overview and Methods 82\u201390: bulk DNA, bulk RNA, Chromium capture, cDNA split, nested scar PCR and reported runs."
     },
     {
       "id": "published_table",
@@ -34,6 +34,14 @@
       "relevance": "relevant",
       "inspection_scope": "Downloaded HTML is a validated subscription preview. Final Methods remain unread; this is not a failed HTML download.",
       "reason": "Downloaded HTML is a validated subscription preview. Final Methods remain unread; this is not a failed HTML download."
+    },
+    {
+      "id": "10x-cg00026-rev-b-pn-120233",
+      "role": "other",
+      "locator": "https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Vendor-authored original mirrored by Teichlab. Cover and introduction identify PN-120233, 14-nt cell index and 10-nt randomer. Steps 4\u20135 identify size selection, end repair/A-tailing, R1 ligation/sample-index PCR and transcriptome read allocation. Exact study guide revision remains open."
     }
   ],
   "bounded_checks": [
@@ -43,7 +51,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Conditional accepted-manuscript operational routes with separately qualified published SI primer inventory: single-cell transcriptome/scar split and independent bulk DNA/RNA scar library routes. Historical kit chemistry is unassembled.",
-      "locations": "Accepted manuscript recorder overview and Methods 82–90: bulk DNA, bulk RNA, Chromium capture, cDNA split, nested scar PCR and reported runs.; Published SI Table 1, rendered original PDF p. 41: RFP forward 1/2, single-cell reverse, bulk reverse and bulk forward members 1/2. sgRNA-synthesis primers distinguished from library primers.; Final publisher identity/abstract and explicit subscription-preview status inspected; full final Methods not accessible here.",
+      "locations": "Accepted manuscript recorder overview and Methods 82\u201390: bulk DNA, bulk RNA, Chromium capture, cDNA split, nested scar PCR and reported runs.; Published SI Table 1, rendered original PDF p. 41: RFP forward 1/2, single-cell reverse, bulk reverse and bulk forward members 1/2. sgRNA-synthesis primers distinguished from library primers.; Final publisher identity/abstract and explicit subscription-preview status inspected; full final Methods not accessible here.",
       "findings": "Distributed RFP scars are lineage barcodes, not unique current-cell IDs. Half of the whole cDNA mixture is fragmented for expression; the other half remains unfragmented for nested RFP PCR. Bulk sample tags are fixed eight-base inline barcodes. No kit cell/UMI widths or computational 75 nt truncation are turned into physical preparation facts.",
       "deferred": [
         "Full final published Methods and accepted-manuscript applicability",
@@ -60,13 +68,27 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Bounded private-model provenance/physical-operation fixes and retained publication source hold",
-      "locations": "nbt.4124_PMC5942543.xml(.txt): Methods82–90 bulkDNA/RNA andsinglecelltranscriptome/scar split/production/runs; nbt.4124_41587_2018_BFnbt4124_MOESM11_ESM.pdf(.txt): Table1heading1829/rolecontexts; actualp41render/tmp/round10-linnaeus-table.png RFPfwd1/2,reverses,bulkprimermembers1/2 and8nttags independentlyviewed. NofurtherSIpanels.",
-      "findings": "RequiredhistoricalChromiumPN120233/fullfinal-versionandstrandreadscope remainsuncovered. Acceptedmanuscript90 positivelysupports actualRNA→cDNA amplification→halfbranchlibraries, andpublishedSIknownprimers, but doesnotestablishfinalMethods-equivalence orcompletehistoricalbead/primer/productgeometry. MerelychangingK.MOLECULAR sequencingterminalstoLIBRARYwouldnotwaivesourceobligation. Required broad item stays uncovered. Same-source beadoligoprovenance; bulkRTdNTPmolecularcontribution; literalper-variantinventory",
+      "locations": "nbt.4124_PMC5942543.xml(.txt): Methods82\u201390 bulkDNA/RNA andsinglecelltranscriptome/scar split/production/runs; nbt.4124_41587_2018_BFnbt4124_MOESM11_ESM.pdf(.txt): Table1heading1829/rolecontexts; actualp41render/tmp/round10-linnaeus-table.png RFPfwd1/2,reverses,bulkprimermembers1/2 and8nttags independentlyviewed. NofurtherSIpanels.",
+      "findings": "RequiredhistoricalChromiumPN120233/fullfinal-versionandstrandreadscope remainsuncovered. Acceptedmanuscript90 positivelysupports actualRNA\u2192cDNA amplification\u2192halfbranchlibraries, andpublishedSIknownprimers, but doesnotestablishfinalMethods-equivalence orcompletehistoricalbead/primer/productgeometry. MerelychangingK.MOLECULAR sequencingterminalstoLIBRARYwouldnotwaivesourceobligation. Required broad item stays uncovered. Same-source beadoligoprovenance; bulkRTdNTPmolecularcontribution; literalper-variantinventory",
       "deferred": [
         "unassembled_source"
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed in the closed preflight. Actual SMILEFig5 and LINNAEUSTable1p41 images inspected; no new full library or absence claim.",
       "verification": "13focusedchecksPASS/privatebuildPASS; combinedguard3exact0failed0exempt2unassembledexternalinputs; producedretainedbeadoligowholebodyalsoexplicitlyunassembled. Combinedchemistry18unresolved0contradictory; pairing0. Notfullchemistry/sourcevalidation."
+    },
+    {
+      "round": "2026-12-04-linnaeus-transcriptome-handoff",
+      "reviewer": "method-curation",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Prepared zebrafish samples, standard single-cell gene-expression library after cDNA split. No recorder generation or design changes.",
+      "locations": "Associated author manuscript PMC5942543, Transcriptome and scar detection in single cells. 10x CG00026 Rev B cover, introduction and Steps 4\u20135.",
+      "findings": "Direct PN-120233 guide applicability to kit family. Added guide-qualified width inventory and fragment size selection/end repair/A-tailing as explicit steps on transcriptome graph branch. Vendor read layout documented for transcriptome chemistry.",
+      "deferred": [
+        "Exact study guide revision and final published Methods equivalence.",
+        "Kit oligo identities, exact transcriptome index assignments and separate scar sequencing layout."
+      ],
+      "oligo_scraper": "Mandatory bundle scan repeated. No new study-specific oligo transcriptions in this pass."
     }
   ],
   "linked_information": {

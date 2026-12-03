@@ -7,6 +7,22 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from page import head,info
 PAGE_FILE='chem.html'
 
+DT_HANDLE = "GTGACTGGAGTTCAGACGTGT"
+DT_TAIL = "T" * 24
+
+
+def dt_primer():
+    return [Segment("Table 4 adaptor handle", DT_HANDLE), Segment("dT24", DT_TAIL)]
+
+
+def first_extension_contact():
+    scene = Scene()
+    scene.strand("tailed cDNA", [Segment("cDNA insert", "X" * 18, placeholder=True),
+                               Segment("paired dA interval", "A" * len(DT_TAIL), inferred=True)])
+    scene.anneal("Adaptor-(dT)24", dt_primer(), to="tailed cDNA", pair=("dT24", "paired dA interval"))
+    return scene
+
+
 class Operations:
     def __init__(self,g):self.g=g
     def op(self,key,x,label,reagent=None,state=None,chemical_state=None):
@@ -45,7 +61,7 @@ def render_page():
 
 TITLE='PLATO — ribosome display to recovered-RNA sequencing'
 SOURCE='Published Zhu et al.2013 nbt.2539 first-party main; published MOESM14 OnlineMethods Ribosome display/ORFeome precipitation/mRNA preparation/Analysis'
-LIMIT='Private incomplete operational graph. Noncovalent ribosome/mRNA/protein association is separate from subsequently copied DNA. Exact Table4 primers, full product geometry, detailed linked ribosome-display backbone and kit revisions remain unreviewed. Source polyadenylates cDNA,not the original RNA. No ideal binding or recovery predicted.'
+LIMIT='Private incomplete operational graph. Noncovalent ribosome/mRNA/protein association is separate from subsequently copied DNA. Selected Table 4 primer bodies are shown. Full product geometry, detailed linked ribosome-display backbone and kit revisions remain unreviewed. Source polyadenylates cDNA,not the original RNA. No ideal binding or recovery predicted.'
 ENDPOINT='pool_out'
 @dataclass(frozen=True)
 class SampleIndexInventory:
@@ -87,9 +103,20 @@ def protocol_graph():
     x=o.clean('cdna_column',x,'QIAquickPCRpurification retains source cDNA preparation')
     x=o.op('tail',x,'TdT polyadenylates cDNA3prime ends; no RNA-tail or UMI inference','InvitrogenTdTreactionkit')
     x=o.clean('tail_column',x,'QIAquickPCRpurification afterTdT')
-    dt=g.input('adaptor_dt','Source Adaptor-(dT)24 primer; wholeTable4body uninspected',K.OLIGO)
-    x=o.join('first_extension',(x,dt),'Source single95°C2min/50°C1min/72°C7min extension before forward primer addition')
-    f=g.input('p5_prdrev','Source P5-PRDREV primer; wholeTable4body uninspected',K.OLIGO)
+    dt = g.input('adaptor_dt', 'Source Table 4 Adaptor-(dT)24 primer', K.OLIGO,
+                 state=Construct(dt_primer()))
+    paired = g.product('first_extension_pair', 'INFERRED local adaptor-primed cDNA contact',
+                       K.MOLECULAR, state=first_extension_contact())
+    g.react('bind_dt', 'INFERRED — Adaptor-(dT)24 pairs to the cDNA tail',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (dt, R.STRUCTURAL)), (paired,))
+    polymerase = g.input('first_extension_polymerase', 'Source Herculase II', K.CATALYST)
+    dntps = g.input('first_extension_dntps', 'Source extension nucleotide pool', K.MOLECULAR)
+    x = g.product('first_extension_out', 'First adaptor-initiated cDNA copy and its template',
+                  K.MOLECULAR)
+    g.react('first_extension', 'Extend the adaptor primer before adding the forward primer',
+            S.EXTENSION, ((paired, R.TEMPLATE), (polymerase, R.CATALYST), (dntps, R.STRUCTURAL)), (x,))
+    f = g.input('p5_prdrev', 'Source Table 4 P5-PRDREV primer', K.OLIGO,
+                state=Construct([Segment('P5-PRDREV', 'AATGATACGGCGACCACCGACTCTTCAGCTTGCTTCTGAAGCTT')]))
     x=o.join('pcr1',(x,f),'Add forwardprimer/additional25µLmixture;30cyclesHerculaseII creates new dsDNA')
     x=o.clean('pcr1_column',x,'QIAquickPCRpurification of firstPCR')
     index=g.input('index','Source INDEX primer;7nt sample barcode,not moleculeUMI; exact member/Table4body uninspected',K.OLIGO,chemical_state=SampleIndexInventory())

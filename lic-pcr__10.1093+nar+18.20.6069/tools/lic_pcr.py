@@ -7,7 +7,7 @@ from pcr import PCRGeometry,PCRPrimer
 from assembly_geometry import pcr_product,NucleotideBoundary
 from cohesive_assembly import CohesiveFragment,CircularCohesiveAssembly
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
-from protocol_model import Drawing,closed_circle
+from protocol_model import Drawing
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 PAGE_FILE='lic_pcr.html'
@@ -49,18 +49,15 @@ def protocol_graph():
     product=assembly.product('intended toy reference')
     joint=g.product('joint','INFERRED — unsealed toy assembly',K.MOLECULAR,state=Drawing(tuple(assembly.rows())),chemical_state=product)
     g.react('anneal','INFERRED — anneal without in-vitro ligase',S.HYBRIDIZATION,[(prepared[0],R.TEMPLATE),(prepared[1],R.STRUCTURAL)],[joint],geometry=assembly,relations=(M.COHESIVE_ASSEMBLY,))
-    host=g.input('host','source bacterial transformation/recovery boundary',K.BIOLOGICAL)
-    final=g.product('final','INFERRED — intended repaired circular reference',K.MOLECULAR,state=closed_circle('toy circular reference',tuple(product)),chemical_state=product)
-    g.react('recover','INFERRED — host repair boundary',S.MAGIC,[(joint,R.TEMPLATE),(host,R.TEMPLATE)],[final],reason='Intracellular repair is not reconstructed. The toy body has no replicon, so no viable clone or experimental recovery is claimed.')
-    g.constructed(final,'Illustrative DNA reference, not a verified clone or NGS library.')
-    g.declare_reviewed_scope(('pcr_pol','t4','insert_template','insert_f','insert_r','insert_pcr','insert_nucleotide','insert_process','recipient_template','recipient_f','recipient_r','recipient_pcr','recipient_nucleotide','recipient_process','anneal','host','recover','final'),SOURCE+' Exact templates, primers, nucleotide-boundary instances and body sequences are invented.')
+    g.constructed(joint, 'Annealed illustrative DNA assembly with unsealed junctions.')
+    g.declare_reviewed_scope(('pcr_pol','t4','insert_template','insert_f','insert_r','insert_pcr','insert_nucleotide','insert_process','recipient_template','recipient_f','recipient_r','recipient_pcr','recipient_nucleotide','recipient_process','anneal','joint'),SOURCE+' Exact templates, primers, nucleotide-boundary instances and body sequences are invented.')
     return g.require_publishable()
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_lic_pcr.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1093/nar/18.20.6069">Aslanidis and de Jong1990</a>. INFERRED — invented PCR substrates, primers and idealized retention boundaries. Supplied nucleotides constrain the illustrated composition; exact enzymatic stopping, terminal heterogeneity and yield are not established.'),
-        WorkflowSection('Tailed PCRs → nucleotide-qualified processing → unsealed assembly → repair boundary'),'</div>'))
+        WorkflowSection('Tailed PCRs → nucleotide-qualified processing → unsealed assembly'),'</div>'))
 
 def selftest():
     from checks import Check

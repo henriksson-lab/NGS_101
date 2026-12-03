@@ -1,12 +1,12 @@
 # Molecular transition fallback audit
 
-Status: 719 distinct catalogue protocols have a recorded pass. The last CI-verified
-checkpoint was 700, and the original first 40 entries all
+Status: 739 distinct catalogue protocols have a recorded pass. The last CI-verified
+checkpoint was 720, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
-TSV header once. Of 839 catalogue entries, 120 still need a recorded pass.
-These include 51 notes, 40 documented protocols, 28 constructs and one assay.
+TSV header once. Of 839 catalogue entries, 100 still need a recorded pass.
+These include 39 notes, 40 documented protocols, 21 constructs.
 A notes-only model is broken as a protocol deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
 
@@ -926,3 +926,26 @@ records twenty further passes. In the next batch, prioritize the unpublished
 routes where a named adapter or primer is already supported. Draw the
 source-backed local contact in its reaction and trace it into its next
 physical fraction. Keep source and geometry blockers in the ledger.
+
+Checkpoint 720 was pushed as `b9ce1464`.
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47225493647)
+passed while work continued in the
+[next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-720.tsv).
+
+
+Hybridization now accepts two distinct template inputs when both strands
+serve as templates in the next reaction. A one-template hybridization
+still requires a structural binding partner. The SOE-PCR neutral example
+exercises the two-template declaration through the overlap verifier.
+
+
+Disabled five entries after source recovery attempts and partial repairs.
+MEDUSA still needs the original Methods supplement. Sprox-seq and
+GLASS-seq still need their defining Methods and full library geometry.
+iSeq still needs its supplemental protocol and the historical kit
+originals. fCLIP-seq still needs the defining full Methods and ordered
+adapters. The maintainer catalogue retains their evidence and local
+models. These five entries already have a recorded pass, and the full
+catalogue denominator includes disabled entries for audit coverage.
+
+The [checkpoint 740 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-720.tsv) distinguishes assembled sequence order from verified molecular closure. Keep closure as a conditional reference when the model establishes order alone.

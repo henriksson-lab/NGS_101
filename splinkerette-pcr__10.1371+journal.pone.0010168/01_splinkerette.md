@@ -76,6 +76,10 @@ settings. Protocol S1 Table 6 lists two preliminary 98°C/64°C cycles without a
 72°C extension entry; the page preserves that printed schedule. Table 7's
 water is adjusted to the stated 25 µl total when using less than 1 µl template.
 
+Protocol S1 Table 7 transfers at most 1 µl of the round-1 PCR to nested
+PCR. The graph passes that aliquot to T2/S2 and retains the untransferred
+round-1 stock with its later use unassigned.
+
 🟢 The amplified DNA is gel-purified or treated with Antarctic phosphatase and
 Exonuclease I (37°C 2 h, then 80°C 15 min), and sequenced with T3 by Sanger
 sequencing. This page's formal endpoint is the constructed flanking-sequence

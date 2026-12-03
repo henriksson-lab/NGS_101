@@ -226,12 +226,21 @@ def protocol_graph():
         state=state(r,'round1',('T1-derived top','first_top'),('S1-derived bottom','round1_bottom')))
     g.react('adapter_copy','INFERRED locus — next cycle binds S1 to the newly made site',S.EXTENSION,
         [(s1_bound,R.TEMPLATE),(pol,R.CATALYST),(nts,R.STRUCTURAL)],[double])
+    nested_input = g.product('nested_input', 'Round-1 PCR aliquot for nested PCR (≤1 µl)',
+                             K.MOLECULAR, state=double.state)
+    round1_stock = g.product('round1_stock', 'Untransferred round-1 PCR preparation',
+                             K.MOLECULAR, state=double.state)
+    g.react('allocate_nested', 'Transfer a round-1 PCR aliquot to nested PCR',
+            S.SPLIT, [(double, R.TEMPLATE)], [nested_input, round1_stock])
+    g.mark_terminal(Terminal(round1_stock.id, Disposition.UNRESOLVED,
+                             'Protocol S1 Table 7 specifies the transferred aliquot. '
+                             'The remaining round-1 stock has no assigned downstream use.'))
     final=g.product('amplicon','INFERRED nested T2/S2 duplex',K.MOLECULAR,
         state=state(r,'final',('nested top','final_top'),('nested bottom','final_bottom')),chemical_state=reference(r,'final_top'))
     pcr=PCRGeometry.exact(reference(r,'first_top'),PCRPrimer('T2',T2,len(T2)),PCRPrimer('S2',S2,len(S2)),
         statement='Exact sites on the synthetic first-round reference. Both first nested extensions run to their actual template ends; subsequent template copying establishes T2/S2 boundaries.')
     g.react('nested_pcr','INFERRED locus — nested PCR with T2 and S2',S.PCR,
-        [(double,R.TEMPLATE),(primers['t2'],R.STRUCTURAL),(primers['s2'],R.STRUCTURAL),(pol,R.CATALYST),(nts,R.STRUCTURAL)],
+        [(nested_input,R.TEMPLATE),(primers['t2'],R.STRUCTURAL),(primers['s2'],R.STRUCTURAL),(pol,R.CATALYST),(nts,R.STRUCTURAL)],
         [final],geometry=pcr)
     g.constructed(final,'Flanking-sequence amplicon. Source proceeds to cleanup and nested-primer Sanger sequencing; no NGS library or Illumina adapters are assigned.')
     g.declare_reviewed_scope(tuple(g.steps)+tuple(g.materials),SOURCE+' Scope ends at the amplified DNA; Step6 cleanup and Step7 Sanger are described on the page, not reconstructed as an NGS readout.')

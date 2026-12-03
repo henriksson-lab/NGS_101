@@ -67,3 +67,7 @@ Mandatory scraper `/tmp/unlinked-click11-scraper.log` and original checks
 preceded this adjudication. Six preflight checks passed; chemistry1unresolved/
 0contradictory. Code is unchanged, so tests/builds were not repeated. No source
 was fetched; there is no accepted absence or complete molecular/source audit.
+
+## Transcriptome cDNA handoff
+
+The private graph also shows the downstream analytical route for prepared, methanol-fixed human and mouse samples. The source authors' patent publication describes SPRI separation after joint amplification of cDNA and ClickTags. The size-selected long cDNA goes to transcriptome library preparation, while the short ClickTag-containing supernatant is retained for separate recovery. Its species-mixing section explicitly reuses that library preparation. Published Supplementary Figure 19 independently shows fragmented cDNA libraries and ClickTag amplicon libraries from methanol-fixed ClickTag samples. The graph exposes the split and routes only the long cDNA to fragmentation. Exact fragmentation conditions, subsequent library geometry and the applicable Chromium v2 manual revision remain open. [Published Supplementary Figure 19](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM1_ESM.pdf) · [Source-author patent publication, Example 5](https://patents.google.com/patent/US20190276818A1/en)

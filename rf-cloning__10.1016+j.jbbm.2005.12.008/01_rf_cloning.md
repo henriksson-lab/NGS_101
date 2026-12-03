@@ -18,7 +18,9 @@ The intended output retains each recipient window once, replaces the chosen pare
 
 Parent carryover remains explicit through the copying step and enters DpnI treatment. Its methylation sites, cleavage fragments and hemi-methylated hybrid partition are unassigned; DpnI is not a claim of physical removal or zero background. The replaced interval remains part of the parent class rather than an invented excised fragment. Residual megaprimers and alternative products remain unresolved.
 
-Transformation, repair and recovery form an unresolved host boundary. The final circular state is only the intended constructed-DNA reference. It does not acquire NGS adapters, indexes or a sequencing plan because the publication used sequencing for clone verification.
+The diagram ends with the copied nicked DNA after DpnI treatment.
+The paper reports subsequent transformation. Host repair and recovery
+remain outside the illustrative graph.
 
 ## Review boundary
 
