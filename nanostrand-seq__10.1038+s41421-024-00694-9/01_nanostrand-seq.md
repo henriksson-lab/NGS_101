@@ -31,3 +31,12 @@ The bracket labels denote sets of barcode names, not barcode lengths. The24nt wi
 🟢 A single amplification-primer species `ACACTCTTTCCCTACACGACGCTC` is added for25µlPCR:94°C3min,21cycles98°C15s/62°C30s/68°C8min,68°C10min. Whole symmetric primer landing geometry remains unassembled.0.8×AMPure/Qubit precede equal-amount pooling of cells, then two separate0.7×AMPure long-fragment selections. Analytical sizeQC and the~1µg ONT input allocation remain distinct from unselected physical material. SQK-LSK109 finishing and PromethION48/R9.4.1 sequencing are source-known, but historical kit end/adapter geometry is not imported from another protocol.
 
 🟢 Main76 explicitly develops the parental-template principle from Strand-seq. This supports a scoped ancestry link for BrdU/Hoechst/UVA strand selection. NanoStrand's single-adapter Tn5, sequential tagging and long-amplification preparation differ from the original MNase/Y-adapter route; no whole Strand-seq recipe inheritance is asserted.
+
+## ME/S5 duplex and Tn5 binding
+
+The published Tn5 preparation Methods (PMC11231365 JATS line 176)
+prints both oligos and describes their annealing before Tn5 loading.
+The model checks the 19-base terminal duplex, preserves the S5
+extension and uses the reported ME 5′ phosphate and 3′ amine.
+Loading is shown as binding of the prepared duplex. Native occupancy,
+protein–DNA stoichiometry and the subsequent kit geometry remain open.

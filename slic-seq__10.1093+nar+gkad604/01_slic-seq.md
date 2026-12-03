@@ -41,3 +41,15 @@ The model retains all four whole modified orderings as separate source-qualified
 🟡 Whole RNA/cDNA sequences, end heterogeneity, both adapter variants' actual experimental use, complete ligation/PCR products, primer/index identities, processing-window interpretation and reagent/kit details remain open. Reference29 is explicitly cited as a modified predecessor but its recipe is not inherited. Vendor/predecessor originals remain ordinary unread targets, not confirmed missing disclosures. No absence claim or second absence-review pass is accepted.
 
 The defining article's bibliography identifies reference29 as Zhou et al., *Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA*, [10.1038/s41592-019-0550-4](https://doi.org/10.1038/s41592-019-0550-4). This is a source-qualified library-preparation attribution, not evidence that Slic-seq inherits that paper's modified reverse transcriptase, reaction conditions or complete chemistry. That original was not opened.
+
+## RNA3 adapter processing and first-strand copying
+
+The published Methods (PMC10484733 JATS line 119) places 5′ deadenylase
+before RecJf digestion and purification, then SuperScript III copying.
+The model separates deactivation of excess free adapter from its
+digestion and retains the joined RNA backbone until purification. The
+representative views use the supplementary Table S1 adapter with its
+3′ SpC3 blocker. The cDNA starts with the printed RT primer, followed by
+the copied diversity region and a variable RNA-derived extension. Exact
+reaction recovery, the working adapter variant and the downstream PCR
+primer landings remain unassigned.

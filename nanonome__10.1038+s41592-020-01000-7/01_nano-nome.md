@@ -38,3 +38,12 @@ The closed read-only preflight accidentally read a fourth original: an overbroad
 Closed scopes: Associated author manuscript PMC7704922 XML/PDF: Methods139–145 nuclear isolation/GpC/SAM marking, stop/proteinaseK/extraction, selected10kb G-tube/end-prep/adaptor ligation/nativeONT acquisition; current pass did not inspect new figure bodies; Associated manuscript NIHMS1638772supplement1 PDF: Currentpass SupplementaryInformation cover/TOC identities and namedCpG/GpC dualcall context; no additional chemistry/body adopted; Published MOESM1 PDF: Actual publisher DOI/title cover and SupplementaryInformation/TOC identity; published call-context scope retained, no complete chemistry/version equivalence inferred; Incidental published MOESM11_ESM.txt result table: Overbroad *MOESM1*.txt glob also printed MOESM11 header and initial12resultrows. No chemistry, values or biological results adopted. This was not a selected original..
 
 Private builders remain stable and have no finished-page markers. No new whole nucleotide sequence or shared architecture is introduced.
+
+## End preparation before leader ligation
+
+Lee et al. Methods (associated PMC7704922 JATS line 145) describes
+shearing, end repair and dA tailing with the same NEBNext module, bead
+cleanup, then ligation with the leader/motor reagent. The representative
+DNA state shows a 3′ dA tail after end preparation. Motor and leader
+are modeled as components of the supplied stock. The native leader
+end and its exact ligation register remain unassigned.

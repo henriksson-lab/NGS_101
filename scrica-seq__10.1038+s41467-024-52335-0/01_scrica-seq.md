@@ -117,3 +117,12 @@ and the separate high-throughput route. No absence claim or review-status upgrad
 
 
 Implementation correction after independent review: graph structural inputs now carry the already source-qualified Oligo(dT) strand (handle–N6–N12–tag1–T30VN) and full TSO DNA20 plus three terminal RNA G residues. The printed ordered representation remains /rG//rG//rG/. This supplies graph input chemistry already displayed in the oligo table, without a new source read or new endpoint assumption.
+
+## Representative cDNA first copies
+
+Published Methods (PMC11399327 JATS line 154), Supplementary Fig. 3
+step 1 and Supplementary Data 2 specify the two amplification primers
+and the handle order. The model checks the TSO primer on the copied
+TSO, the oligo primer on the newly copied capture handle and both
+opposing sites on the resulting representative duplex. Other native
+classes and exact downstream tagmented geometries remain unassigned.

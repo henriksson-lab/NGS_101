@@ -27,3 +27,14 @@ The first arm must be reversed, not reverse-complemented, when expressing both a
 🟢 KAPALibraryQuantKit QC precedes loading:18µllibrary+2µl1NNaOH5minRT/ice,5%denaturedPhiX,2µl1NHCl,HT1to600µl/5.5pM. MiSeq acquisition uses overlappingR1/R2 lengths selected per amplicon. CustomR1 is a1:1 index1/index2primer mix plus standardR1; each index read uses its custom primer plus standardR1; customR2 is3.5µl100µM inwell14. Index2 is sequenced before turnaround and dark cycles omitted by XMLchanges. Intensity files, non-pass-filter clusters and indexFASTQs are retained. Doubly-seeded checks and mixed-base masking are computational, not physical library selection.
 
 Open: S2TIFF, exact whole linked-complex architecture, target/read-primer identities, predecessor/vendor originals and whole-genome route. No absence claims, whole review or source-qualified parent relation established in this bounded pass.
+
+## Physical droplet transitions
+
+The published Results, Methods and S2 figure caption (PMC6168144 JATS
+90, 204–210 and 284–286) describe partitioning undenatured template with
+the PCR components already in the emulsion. The model tracks
+target-containing and other droplets as representative classes in one
+physical PCR program, then shows recovery by emulsion breaking before
+bead cleanup. The unresolved PCR geometry now points to that incoming
+compartment preparation. Gene-specific primer sites and complete
+PEG-linked products remain open.

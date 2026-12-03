@@ -64,3 +64,14 @@ is created. Native index acquisition and physical widths remain unassigned.
 ## Independent implementation correction (2026-10-18)
 
 Confirmed independent cytoplasmic/ERCC RNA and nuclear/lambda DNA, actual ss/native/converted PCR inputs, parent-retained original U-bearing DNA classes, carrier/source recovery scope and historical E7370 boundary. Found/fixed amine-primer PCR silently replacing unmodified UP1/UP2 originals with NH2-derived copies: now explicit original unmodified precursor material has unresolved physical carryover. This conceptual product-class distinction does not assert separation. Source-known operation order, no invented interround cleanup and one joint CNV/methylome library retained.
+
+## Representative UP1 and UP2 preamplification sites
+
+The published scTrio-seq Methods (PMC4783472, JATS 155–158) delegates
+cytoplasmic cDNA synthesis to the Tang workflow. Tang 2009 Supplementary
+Table 1 prints the UP1 and UP2 component oligos. The inferred model
+checks UP2 on a selected 24-base window of a variable terminal dA tract,
+then UP1 on the opposite copy. Both complete primers face inward on the
+derived duplex. The tail window sets no native tail length or species
+frequency. The exact working Tang 2010 recipe, amine-primer product
+distribution and historical library-kit geometry remain unassigned.

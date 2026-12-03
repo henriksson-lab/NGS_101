@@ -27,3 +27,11 @@
 Reference70 extraction/tagging protocol and corresponding historical reagent instructions are directly linked ordinary unread sources, outside the3-original cap. TableS4 contains separate ChIP-seq oligos; they are not imported into NAIL merely because they share handles. FigureS1gating/antibody assays are separate validation experiments; they are not production QC aliquots invented inside the source sequencing preparation. Known physical two-fraction partition, exact blocked adapter ends and positive source readout are retained, with no complete source/reaction or accepted absence audit.
 
 🟡 Local end geometry: Bridge1up5′P and Bridge2up unmodifiedDNA3′OH interpretation are typed splinted interfaces adjacent to the sourceN6 windows. This retains known adapter chemistry without claiming the occupied target strand, sequence-specific six-base pairing, source-target3′ends or whole sealed reporter. Source3′amine blocks remain on both Bridge1strands and Bridge2down.
+
+## Local tagging-primer windows
+
+The published Methods (PMC8188667 lines 179–183) and Additional file 5
+Table S4 specify the bridge and tagging orders. The model checks the
+P5 3′ footprint on Bridge-1 and the P7 3′ footprint on a representative
+copy of Bridge-2. Each footprint is 20 bases. The historical tagging
+recipe and native intermediate remain unassigned.

@@ -86,6 +86,34 @@ def si_rt_binding_scene():
         to='template',pair=('RT complement','RNA3 fixed arm'),unpaired=('unpaired5A',))
     return sc
 
+def rna3_processing_scene(*, digested):
+    scene = Scene()
+    adapter = adapter_scene('si','RNA3').strands['adapter'].segs
+    scene.strand('ligated RNA', [Segment('upstream RNA','[unassembled RNA]',
+                 placeholder=True,inferred=True), *adapter],
+                 label='INFERRED intended ligated RNA',mod3='SpC3 non-nucleotide blocker')
+    scene.junction('ligated RNA','upstream RNA',adapter[0].name,'RNA-to-adapter bond')
+    if digested:
+        scene.strand('free adapter products', [Segment('RecJf products',
+                     '[free-adapter digestion products and possible residual adapter]',
+                     placeholder=True)],label='Free-adapter material before purification')
+    else:
+        scene.strand('free adapter',list(adapter),label='INFERRED deactivated free adapter',
+                     mod5='phosphate',mod3='SpC3 non-nucleotide blocker')
+    return scene
+
+
+def si_rt_product():
+    sc = Scene()
+    sc.strand('cDNA', [
+        Segment('RT primer',RT_PRIMER),
+        Segment('copied RNA3 diversity region','NNNNNN',placeholder=True,inferred=True),
+        Segment('RNA-derived cDNA','[variable cDNA]',placeholder=True,inferred=True),
+    ],label='INFERRED representative SSIII product',mod3='OH')
+    sc.note('cDNA','The source primer supplies the 5′ end; the copied RNA extent is unassigned.')
+    return sc
+
+
 def intended_acceptor_scene(kind):
     sc=Scene();sc.strand('acceptor',[Segment('whole '+kind,'[unassembled '+kind+']',placeholder=True,inferred=True)],mod3='INFERRED intended3OH')
     sc.ligation_end('acceptor','whole '+kind,kind='single-strand',polarity='3-prime',owner='substrate')
@@ -105,9 +133,9 @@ def protocol_graph():
     g=ProtocolGraph('Slic-seq treatedHEK293T, explicitSI-qualifiedpartialgeometry',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','SourceHEK293Tcells; actualtranscripts/inosineoccupancy unassigned',K.BIOLOGICAL,primary=True)
     def reagent(key,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(key,label,kind,**kw),role
-    def op(key,label,kind,inputs=(),product='Source mixture including unreacted/other/off-product classes; whole molecules/occupancy unassembled',chemical_state=None,**kw):
+    def op(key,label,kind,inputs=(),product='Source mixture including unreacted/other/off-product classes; whole molecules/occupancy unassembled',chemical_state=None,state=None,**kw):
         nonlocal x
-        y=g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state)
+        y=g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(key,label):
@@ -142,15 +170,19 @@ def protocol_graph():
        ((a,R.STRUCTURAL),reagent('rna3_ligase','SourceRNA3ligationcatalystunassembled; identitynotborrowedfromref29',K.CATALYST,R.CATALYST),reagent('rna3_conditions','SourceRNA3ligationconditionsunassembled')),
        geometry=si_geometry('RNA3'),product='OneRNA3ligationmixture: intendednewRNA3OH-to-activatedadapterproducts pluscopresentreleasedAMP/freeRNA/adapter/offproducts; wholejunctionunassembled',
        chemical_state={'copresent':'ActivationAMP released frombackbone butnotphysicallyseparated; fullbyproductfatesunassigned'})
-    op('deadenylase','Source5primeDeadenylase beforeRecJf',S.MAGIC,
-       (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),reason='Sourceadapterdeactivationpositive; no reactionvolumes/timesinherited.',product='Mixtureafterdeadenylase, copresentAMP/freeadapter/RNA/offproducts, actualmolecularfatesunassigned')
-    op('recjf','SourceRecJf adapterprocessing afterdeadenylase',S.MAGIC,
-       (reagent('recjf_enzyme','SourceRecJf',K.CATALYST,R.CATALYST),),reason='Sourcesaysremoveexcessadapter; fullsubstrates/specificity/dosesunassembled.',product='MixtureafterRecJf, copresentbyproducts/AMPandRNAproducts; noimaginedphysicalseparation')
+    op('deadenylase','Deactivate unligated RNA3 adapter',S.CHEMICAL_CONVERSION,
+       (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),
+       state=rna3_processing_scene(digested=False),
+       product='Intended ligated RNA, deadenylated free adapter and other material')
+    op('recjf','Digest excess RNA3 adapter with RecJf',S.DIGESTION,
+       (reagent('recjf_enzyme','SourceRecJf',K.CATALYST,R.CATALYST),),
+       state=rna3_processing_scene(digested=True),
+       product='RNA ligation preparation with free-adapter digestion products before purification')
     clean('rna3_clean','Sourcepurification afterRNA3linkerprocessing; reagent/amount/elutionunassigned')
     rp=g.input('rt_primer','Source20ntSSIII RTprimer',K.OLIGO,state=rt_primer_scene())
-    op('rt','SourceSuperScriptIIIcDNAsynthesis, SI-qualified19bpprimerviewonly',S.MAGIC,
+    op('rt','Copy representative RNA into first-strand cDNA with SuperScript III',S.REVERSE_TRANSCRIPTION,
        ((rp,R.STRUCTURAL),reagent('ssiii','SourceSSIIIcatalyst',K.CATALYST,R.CATALYST),reagent('rt_nts','RTnucleotidecomponentrequiredbycopying; physicalstock/doseunassembled, notfreshinheritedref29addition',K.MOLECULAR,R.STRUCTURAL),reagent('rt_conditions','SourceRTconditionsunassembled')),
-       reason='SourceRTpositive; completeoccupiedRNA/cDNA/endsandstockcompositionunassembled. No ExoI/RNAhydrolysis imported.')
+       state=si_rt_product(),product='Representative first-strand cDNA and co-carried reaction material')
     b=g.input('si_dna5','ExplicitSI-qualifiedDNA5adapterN10+22ntarm/5P/3SpC3; actualusedvariantunresolved',K.ADAPTER,state=adapter_scene('si','DNA5'),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':adapter_length('si','DNA5')})
     op('dna5_ligate','SourceDNA5adapterligation aftercDNAsynthesis, SI-qualifiedlocalgeometry',S.LIGATION,
        ((b,R.STRUCTURAL),reagent('dna5_ligase','SourceDNA5ligationcatalystunassembled; identitynotinherited',K.CATALYST,R.CATALYST),reagent('dna5_conditions','SourceDNA5ligationconditionsunassembled; noATPvolumeinvented')),

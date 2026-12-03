@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene, Segment
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -10,21 +11,48 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None,source=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,source=source);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+    def clean(self,key,label,extra=(),*,state=None):
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
+KAPA_SOURCE = (
+    "Associated CUT&RUN.ChIP manuscript Methods 127; Skene and Henikoff 2017 "
+    "Methods, Sequencing libraries; KAPA Hyper Prep KR0961 v5.16 pp. 2 and 10–12 "
+    "(family-level geometry inferred; exact study revision and adapter unassigned)."
+)
+
+
+def library_geometry():
+    """Regional family reference for one of the prepared fragment ends."""
+    insert = role("fragment flank")
+    d_a = Segment("fragment 3′ dA", "A", inferred=True)
+    d_t = Segment("adapter 3′ dT", "T", inferred=True)
+    prepared = Scene()
+    prepared.strand("fragment", [insert, d_a], label="INFERRED prepared fragment strand")
+    ready = Scene()
+    ready.strand("fragment", [insert, d_a], label="INFERRED dA-tailed fragment")
+    ready.anneal("adapter tip", [d_t], to="fragment", pair=(d_t.name, d_a.name),
+                 label="INFERRED adapter tip only")
+    ready.ligation_end("fragment", d_a.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("adapter tip", d_t.name, kind="cohesive", polarity="3-prime")
+    ligation = AdapterLigationGeometry.known(
+        "cohesive", ready, statement="KAPA Hyper Prep v5.16 describes 3′ dA/dT cohesive pairing. "
+        "The original ordered adapter and full duplex remain unassigned.")
+    arm = role("joined adapter arm; bases unassigned")
+    joined = Scene()
+    joined.strand("product strand", [insert, d_a, arm], label="INFERRED local ligation product")
+    joined.junction("product strand", d_a.name, arm.name, "fragment-to-adapter ligation")
+    return prepared, ligation, joined
+
 
 AUTHORITY='Associated author manuscript PMC6475595 Methods107–129; no final-version equivalence or inherited predecessor/vendor whole recipe.'
 def protocol_graph():
@@ -55,7 +83,23 @@ def protocol_graph():
         b.clean(name+'_pci','Sourcebuffered25:24:1PCI then phase-lockCHCl3 re-extraction')
         b.clean(name+'_ethanol','Fresh2ul2mgmlglycogen/2–2.5volEtOH overnight-20C,13000rpm10min4C/100percentEtOHwash/airdry',extra=(b.stock(name+'_precip_carrier','Actual fresh4ug glycogen',K.MOLECULAR,R.STRUCTURAL),))
         b.op(name+'_elute','Source25ul.1xTE resuspend',S.GENERIC,(b.cond(name+'_te','1mMTris8/.1mMEDTA'),))
-        b.op(name+'_kit','KAPA library prep/TruSeq adapters WITHOUT size-selection; AMPureXP removes unligated adapters',S.MAGIC,(b.stock(name+'_kit_stocks','Actual historical kit/adapters/primers; whole modified ends/nucleotide/catalyst compositions unassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Positive cited historical library procedure; no invented genericKAPA or ordinaryCUTRUN adapter/ligation/PCR recipe.')
+        prepared, ligation, joined = library_geometry()
+        b.op(name+'_end_prep','INFERRED — KAPA end repair and 3′ dA tailing', S.END_REPAIR,
+             (b.stock(name+'_end_prep_mix','KAPA end-preparation mix'),),
+             product='Prepared DNA; one inferred regional end shown',state=prepared,source=KAPA_SOURCE)
+        b.op(name+'_adapter_ligation','INFERRED — ligate TruSeq adapters to prepared ends', S.LIGATION,
+             (b.stock(name+'_adapter','Historical TruSeq-family adapter',K.ADAPTER,R.STRUCTURAL),
+              b.stock(name+'_ligase','KAPA adapter ligase')),
+             geometry=ligation,product='Adapter-ligated DNA; one inferred bond shown',
+             state=joined,source=KAPA_SOURCE)
+        b.clean(name+'_remove_free_adapters','AMPure XP removal of unligated adapters',state=joined)
+        b.op(name+'_library_pcr','Amplify the cleaned adapter-ligated library', S.PCR,
+             (b.stock(name+'_p5','Library forward primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
+              b.stock(name+'_p7','Library reverse primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
+              b.stock(name+'_pol','KAPA amplification polymerase')),
+             geometry=PCRGeometry.unavailable(joined,reason='The cleaned regional attachment is known conditionally, '
+                 'while the complete paired template and study-specific primer landings remain unassigned.'),
+             product='Amplified library for this branch',source=KAPA_SOURCE)
         lib=g.product(name+'_library','Actual '+name+' library for separate sequencing readout; no physical pool asserted',K.LIBRARY);g.react(name+'_load','SourceHiSeq2500 paired-end25cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':25,'R2':25},limitation='Whole adapters/primer landing/index mask unassembled. Actual two referenceDNA additions; cross-species read allocation computational.'))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))
     return g
@@ -64,6 +108,11 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();c('Serial ChIP uses actual released aliquot',g.steps['histone_ab'].inputs[0].material,'histone_aliquot');c('Input bypasses second antibody',g.steps['input_extract'].inputs[0].material,'input_aliquot');c('Nuclear residue excluded',g.terminals['nuclear_residue'].disposition,Disposition.DISCARD);c('Two physical reference additions',all(x in g.materials for x in ('first_reference','histone_second_reference','input_second_reference')),True);c('No size selection step fabricated',not any('size_selection' in x for x in g.steps),True);c('Read25paired',g.sequencing['histone_library'].read_lengths['R1'],25)
+    for name in ('histone', 'input'):
+        ligation = g.steps[name+'_adapter_ligation']
+        pcr = g.steps[name+'_library_pcr']
+        c(name+' adapter geometry checks both cohesive ends',len(ligation.geometry.scenes[0].ligation_ends),2)
+        c(name+' PCR takes the kept adapter-cleanup fraction',pcr.inputs[0].material,name+'_remove_free_adapters_kept')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2018.10.046_PMC6475595.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2018.10.046')):
         t=p.read_text();c('Original serial supernatant split','divided into 7–8 aliquots for ChIP' in t,True);c('Original no size selection','without size-selection' in t,True);c('Original literal antiFLAG preserved','1:2 00' in t,True)

@@ -62,3 +62,13 @@ Published main Fig1/Results64–74/Methods164 and published SI I.3–I.5 were re
 The actual main164 MDA MasterMix supplies are represented as copresent component views: source primer, Phi29, dNTP/dUTP and buffer come from one physical stock. They are not extra independent doses or a physically separated new factory. Source stock volume and per-chamber quantities remain unassigned. The source's literal 3′-phosphorylated random-hexamer wording and unresolved initiation remain intact; the source-reported MDA outcome is still an explicit unvalidated handoff, not successful ordinary extension from an invented 3′OH primer.
 
 Both CoRE and transposon routes now retain exactly the original required `historical_geometry` failure. Exact end/initiation, historical NEBNext/Nextera/primer polymers, complete products and acquired read landing remain unassembled. The scalar representative/other23 chamber treatment is not an individually reconstructed array; downstream source nucleotide/kit/stock/QC details remain local follow-ups. No full-source requirement was renamed, excluded or covered by a pooled-library label. No source absence or final-VOR error is claimed.
+
+## CoRE copying and the PCR precursor
+
+Supplementary Appendix I.3 (PDF text lines 105–123) describes incised
+dU-derived sites followed by Klenow copying to generate duplex
+fragments. The model represents these as separate molecular steps and
+keeps other chamber material alongside the representative fragment.
+The CoRE PCR geometry references the recovered USER-treated preparation.
+Precise nick and gap positions, the ligated junction and historical
+primer coordinates remain unassigned.

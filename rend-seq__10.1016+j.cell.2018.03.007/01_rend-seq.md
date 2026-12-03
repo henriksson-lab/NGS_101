@@ -11,3 +11,14 @@ The preparation introduces sparse zinc-mediated RNA fragmentation and selects sh
 🟢 The source expressly inherits the remainder of its same-article ribosome-profiling preparation except rRNA removal timing: T4PNK20U,37°C1h for3′ dephosphorylation;3pmol RNA ligated to100pmol **5′-adenylated,3′-blocked DNA linker1** using truncated T4RNA ligase2K277Q,37°C2.5h/25%PEG8000;10%TBE-urea PAGE; SuperScriptIII/ocj485,50°C45min;10%TBE-urea cDNA PAGE; CircLigase100U initially plus100U after1h,60°C2h; inherited isopropanol cDNA precipitation; Phusion/o231/indexing primers6–10PCR cycles;8%TB PAGE. The circularized substrate is single-stranded **cDNA**, not RNA. No post-circularization rRNA capture is imported into Rend-seq. HiSeq2000 or NextSeq500 sequencing is explicitly stated in the Rend subsection; run length remains unassigned.
 
 🟡 The private graph preserves both actual front-end branches and physical cleanup fractions. TableS4 identities are referenced, not guessed from other ribosome-profiling models; exact oligos and full endpoint geometry remain unassembled. Biological end enrichment, RT non-template-addition handling and subsequent alignments are separate from chemical product claims. No accepted absence claim or public schematic.
+
+## Fragmentation and the linker1 junction
+
+The final Cell Methods (cached author-hosted PDF text lines 1966–1989)
+describes the heat-activated fragmentation step and delegates the
+downstream join to its ribosome-profiling procedure (lines 1553–1560).
+The regional join shows the dephosphorylated RNA 3′ hydroxyl joining
+the 5′-adenylated DNA linker, with the linker's distal 3′ block retained.
+The representative product marks that bond and keeps reaction companions
+in the same preparation pending gel recovery. Full linker and primer
+sequences remain outside this pass.

@@ -25,7 +25,7 @@ The named HAC group receives post-cleavage demethylation; Fig2 resolves the othe
 3. Apply Antarctic phosphatase, then T4PNK following manufacturer protocols, and purify with ZymoRNA-Clean&Concentrator5. Main103/Fig2 reports5′phosphate/3′OH ends before HAC. Exact starting fragment ends and enzyme-specific substrate transitions are unassembled. This is **before** chemical cleavage; no extra end repair is silently inserted afterward.
 4. HAC/DM-HAC receive25µl ice-cold10percent hydrazine/3MNaCl on ice4hours, followed by ethanol precipitation. Resuspend the pellet in100µlH2O:glacialacid:aniline7:3:1 and incubate2hours at room temperature in the dark. Ethanol precipitate again and redissolve in water. Ctrl omits both chemical stages.
 5. Only the named HAC group then receives post-cleavage AlkB treatment, using160pmolWT+200pmolD135S in100µl for2hours at room temperature in the dark, with source quench/purification. This preserves the control order in Fig2. No guarantee of perfect modification removal is asserted.
-6. Allocate100ng of the recovered fragments from each group to historical NEBNextSmallRNA library preparation. The source specifies adapter ligation, RT and PCR and a local RT change to60C1hour. Exact kit revision, oligo modifications, junction geometry, cycle program and physical off-product recoveries are unassembled; the compound graph boundary does not assert simultaneous mixing of all kit stocks.
+6. Allocate100ng of the recovered fragments from each group to historical NEBNextSmallRNA library preparation. The source specifies adapter ligation, RT and PCR and a local RT change to60C1hour. Exact kit revision, oligo modifications, base-resolved junction geometry, cycle program and physical off-product recoveries are unassembled.
 7. Sequence on IlluminaNextSeq500. Actual read lengths, sample indexes/index-cycle mask and complete primer-binding geometry are not established in this pass.
 
 🟢 Source Fig2 states that chemical cleavage yields an adapter-compatible3′fragment with5′phosphate/3′OH, while the5′fragment has a damaged3′end. The exact damaged terminal group is not assigned from another protocol. Uncleaved RNA and blocked/compatible fragments coexist. Lack of adapter ligation is not physical destruction or an actual size selection of every blocked fragment: those populations remain until a source workup, and their detailed kit fates remain unassembled.
@@ -33,3 +33,20 @@ The named HAC group receives post-cleavage demethylation; Fig2 resolves the othe
 Source-demethylation resistance and false-positive validation limit interpretation; the graph predicts neither quantitative cleavage nor absolute m3C occupancy. Cleavage-ratio/site calling, reference alignment and significance thresholds are computational steps. The analysis follows m7G-TRAC-seq in the source; that does not authorize inheriting its wet chemistry or treating this as a generic kit-only variant.
 
 This is a source-qualified private partial model with three explicit group constructors. Main and published supplements are available. Remaining source-era kit/reagent-production and exact molecular/readout questions are ordinary unfinished review, not actual unavailable documents or confirmed missing disclosure. No full source/absence audit or public schematic is claimed.
+
+
+## Regional small-RNA library transitions
+
+This pass checked the defining Methods and Results (PMC7969016, text
+lines 85 and 103) and the [NEB Small RNA Library Prep Set family
+manual, §§1–5](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf).
+The graph infers the sequence of 3′ adapter ligation, RT-primer
+hybridization and 5′ adapter ligation from the kit-family manual, then
+shows the study's stated RT step and PCR on the resulting cDNA. It
+marks representative adapter bonds on the compatible RNA class and
+keeps the damaged-end class separate in the two cleavage groups. The
+vendor's example RT program does not define the study's RT conditions.
+
+The exact historical kit edition, adapter activation chemistry, primer
+landings and physical recovery of blocked fragments remain open. The
+bundle primer scraper was rerun for this pass.

@@ -11,7 +11,7 @@ def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
@@ -25,10 +25,6 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
@@ -67,12 +63,34 @@ def protocol_graph_for(exonuclease=False):
         x=op(g,'rrna',x,'MICROBExpressrRNAdepletion BEFORE fragmentation',reagent='SourceMICROBExpresskit; actual separation internals unassembled',product='Source physically rRNA-depletedRNA with residualRNA/carryover; not computational rRNAremoval')
         x=clean(g,'rrna_clean',x,'Isopropanol precipitation;40ul10mMTrispH7')
     x=op(g,'preheat',x,'RNA95C2min thenice>=1min',S.THERMAL_TREATMENT,reagent='Source heating/cooling',product='Preheated/cooled physical RNA mixture; no cleavage assigned beforefragmentationbuffer')
-    x=op(g,'fragment',x,'4.4ul10xRNAfragmentationbufferonice→95C25sec→5ulstopbuffer→ice',reagent='Sourcezinc-mediated sparsefragmentation;25secbaseline only',product='Mixtureof original-end and internallycleaved fragments; no computational extraction of nativeendfragments')
+    x=op(g,'fragment',x,'4.4ul10xRNAfragmentationbufferonice→95C25sec→5ulstopbuffer→ice',S.FRAGMENTATION,reagent='Sourcezinc-mediated sparsefragmentation;25secbaseline only',product='Mixtureof original-end and internallycleaved fragments; no computational extraction of nativeendfragments')
     x=clean(g,'precip',x,'Source isopropanol precipitation')
     x=clean(g,'short',x,'15percentTBE-ureaPAGE;physicallyexcise15–45ntRNA')
     x=op(g,'pnk',x,'T4PNK20U;37C1h;source3primedephosphorylation',S.DEPHOSPHORYLATION,reagent='SourceT4PNK; no ATP/5primephosphorylation inferred')
-    adapter=g.input('linker1','SourceTableS4linker1:5primeadenylated,3primeblockedDNA;exactsequenceunreviewed',K.ADAPTER,state=scene('linker1','[source linker1]'))
-    x=op(g,'ligate',x,'3pmolRNA+100pmol linker1;t4RNA ligase2truncatedK277Q;37C2.5h;25percentPEG8000',S.LIGATION,reagent='Source truncatedT4RNA ligase2K277Q',structural=(adapter,),product='3prime-adaptedRNAplusunligatedRNA/freeadapter/reagents; exactjunctionunassembled')
+    rna = Segment('size-selected RNA', '[RNA fragment]', placeholder=True)
+    linker = Segment('linker1 DNA', '[linker1]', placeholder=True)
+    ends = Scene()
+    ends.strand('RNA', [rna], mod3='OH')
+    ends.strand('linker1', [linker], mod5='adenylated', mod3='blocked')
+    ends.ligation_end('RNA', rna.name, kind='single-strand', polarity='3-prime', owner='substrate')
+    ends.ligation_end('linker1', linker.name, kind='single-strand', polarity='5-prime')
+    adapter = g.input('linker1', 'Table S4 linker1, 5′ adenylated and 3′ blocked',
+                      K.ADAPTER, state=scene('linker1', '[source linker1]'))
+    ligase = g.input('ligate_reagent','Truncated T4 RNA ligase 2 K277Q',K.CATALYST)
+    joined = Scene()
+    joined.strand('joined RNA–DNA', [rna, linker], mod3='blocked')
+    joined.junction('joined RNA–DNA', rna.name, linker.name, 'RNA 3′ to linker1 5′ bond')
+    joined.strand('carryover', [Segment('companions','[unligated RNA, adapter and reaction material]',
+                                       placeholder=True)])
+    ligated = g.product('ligate_product','3′-adapted RNA and reaction companions',
+                        K.MOLECULAR,state=joined)
+    g.react('ligate','Ligate 100 pmol linker1 to 3 pmol RNA at 37 °C for 2.5 h in 25% PEG 8000',
+            S.LIGATION, ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+            geometry=AdapterLigationGeometry.known(
+                'single-strand',ends,
+                statement='The selected Methods specify a dephosphorylated RNA 3′ end and '
+                          'a 5′-adenylated, 3′-blocked single-stranded DNA linker.'))
+    x=ligated
     x=clean(g,'lig_clean',x,'10percentTBE-ureaPAGEsizeexcision')
     primer=g.input('ocj485','SourceS4RTprimerocj485;exactsequenceunreviewed',K.OLIGO,state=scene('ocj485','[source RT primer]'))
     x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,reagent='SourceSuperScriptIII',structural=(primer,))

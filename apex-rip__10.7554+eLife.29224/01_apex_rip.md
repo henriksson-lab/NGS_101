@@ -8,11 +8,11 @@ Source optimizedBP-first/quench/crosslink route is selected; alternative Mito an
 
 RIPA lysis, sonication,15,000gclarification and NLBdilution precede20%input allocation and streptavidin2h4°C. Eight source washes precede ProteinaseK/sarcosine42°C1h then55°C1h. Proteolysis yields peptide/remnant-bearing RNA classes, not automatic complete reversal/removal. RNACleanXP→DNaseI37°C30min→RNACleanXP follows. Input/control routes remain separate physical libraries.
 
-RiboZeroGold procedure is partly explicit in this source: removal mix68°C10min/25°C5min, magneticbeadbindingRT5min/50°C5min, recover RNA-containing SUPERNATANT. The graph may represent that source-established partition, unlike opaque unreviewed kits. RNACleanXP then elution into19.5µlTruSeqv2ElutePrimeFragmentmix, kit fromIncubateRFP handoff; exact internal steps/oligos remain opaque. Unique-indexlibraries pool equimolarly,≤10perpool, HiSeq2500rapidPE50plusindex. No UMI/index architecture or uninspected kit chemistry assumed.
+RiboZeroGold procedure is partly explicit in this source: removal mix68°C10min/25°C5min, magneticbeadbindingRT5min/50°C5min, recover RNA-containing SUPERNATANT. The graph may represent that source-established partition, unlike opaque unreviewed kits. RNACleanXP then elution into19.5µlTruSeqv2ElutePrimeFragmentmix, kit from Incubate RFP. The inferred RNA fragmentation, priming and two cDNA synthesis phases are separate graph steps. Exact ordered oligos remain unassigned. Unique-indexlibraries pool equimolarly,≤10perpool, HiSeq2500rapidPE50plusindex. No UMI/index architecture or uninspected kit chemistry assumed.
 
 ## Bounded publication follow-up (2026-10-30)
 
-The required `pending_library` item remains uncovered: actual historical TruSeqv2/RiboZero originals and full polymer/read assembly still require review. Published Methods516–540 supports the physical procedure, but its opaque kit handoff is not complete molecular coverage. No modern kit or alternate labeling order is substituted.
+The required `pending_library` item remains uncovered: historical library finishing, Ribo-Zero reagent geometry and full polymer/read assembly still require review. The study does not identify a TruSeq v2 guide revision or exact index membership. No modern kit or alternate labeling order is substituted.
 
 The limited fixes preserve the optimized BP-first route: labeling medium is aspirated, the azide-free quench is incubated1min and removed, then the first crosslink-quench solution is applied1min and removed before a fresh solution is applied9min. BP, oxidant, quench reagents, formaldehyde and glycine are molecular contributors distinct from conditions. This does not borrow the azide-containing crosslink-first alternative.
 
@@ -21,3 +21,14 @@ RNA-QA material is separated after DNase cleanup and before the selected RiboZer
 DNA-HS library-QA material, the selected equimolar pool contribution, untransferred library stock and final two-lane loading contribution are now distinct. Other actual source library contributions remain external prepared boundaries; source-equimolar pooling does not consume the entire own library stock by assumption. Exact normalization volumes, index width and per-lane allocations remain unassigned. The20% input control remains separately unresolved and is not pooled as a molecular normalizer.
 
 A literal reviewed subset replaces any implication of full historical kit reconstruction. The same one publisher-version1 original was used, without new acquisition or source expansion. Eight affected checks and a temporary private render pass; no public builder or completion marker. Notes status remains a source-scope hold, with no absence claim.
+
+## TruSeq v2 starting phase
+
+The published Methods (PMC5730372 JATS line 539) identifies the
+Elute, Prime, Fragment mix and the Incubate RFP entry point. The
+corresponding [Illumina TruSeq RNA Sample Preparation v2 guide, 15026495
+Rev F](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf)
+describes the random-primer component and first- and second-strand
+synthesis (pp. 20–26 and 59–66). The model uses that catalog-linked
+sequence of phases while leaving the exact study revision, short- or
+high-sample variant, finishing oligos and priming sites unresolved.

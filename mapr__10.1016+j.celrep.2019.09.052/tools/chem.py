@@ -137,8 +137,16 @@ def protocol_graph():
     current=operation(g,'proteolyze','SDS/proteinaseK70C10min; detailed2.5µl20mg/ml(50µg) versus short5µg discrepancy',S.DEPROTEINIZATION,current,current.state,'source ProteinaseK withSDS; peptide products retained',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'organic','Source phenol/chloroform/isoamyl extraction and phase-lock aqueous transfer',current,unassembled('recovered MapR DNA; RNA/protein-product carryover unquantified'))
     current=cleanup(g,'ethanol','Source ammoniumacetate/linearacrylamide/ethanol−80C1h; pellet/75%ethanolwash/redissolve',current,current.state)
-    current=operation(g,'end_repair','Source End-It DNA end repair',S.MAGIC,current,unassembled('source end-repaired DNA; exact strand ends unassembled'),'source End-It repair reagents')
-    current=operation(g,'a_tail','Source Klenowexo-minus dA-tailing',S.MAGIC,current,unassembled('source dA-tailed DNA; exact junction geometry unassembled'),'source Klenowexo-minus and nucleotides')
+    current=operation(g,'end_repair','End-repair the recovered MapR DNA with End-It',S.END_REPAIR,
+                      current,unassembled('end-repaired DNA; native strand ends unassigned'),
+                      'End-It repair reagents',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
+    tail=Scene()
+    tail.strand('prepared DNA',[role('repaired MapR DNA fragment'),
+                Segment('representative added dA','A',inferred=True)],
+                label='INFERRED local 3′ dA tail; complete native ends unassigned')
+    current=operation(g,'a_tail','Add dA with Klenow exo-minus',S.TAILING,current,tail,
+                      'Klenow exo-minus and nucleotide supply',
+                      reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=ligate(g,'adapter_ligation','Source custom adapter/T4DNA ligation',current,'source custom Illumina-compatible adapter')
     current=cleanup(g,'size_select','Source SPRI selection for fragments greater150bp',current,current.state)
     current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')

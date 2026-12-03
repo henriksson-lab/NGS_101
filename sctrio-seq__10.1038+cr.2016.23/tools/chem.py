@@ -3,8 +3,8 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 TITLE="scTrio-seq — genome copy number, methylome and transcriptome"
 NOTES="01_sctrio-seq.html"
@@ -37,6 +37,26 @@ def rt_state(tailed=False,second=False,amine=False):
   sc.strand(name+" first",parts,label="first-copy strand",mod5="amine" if amine else "")
   if second:sc.strand(name+" second",[Segment("UP2",UP2),role("UP2-initiated opposite copy; terminal extent unassigned")],label="separate complementary-copy role",mod5="amine" if amine else "")
  return sc
+
+def representative_up_copies():
+ first = Construct([
+     Segment("UP1", UP1, inferred=True),
+     Segment("cytoplasmic cDNA", "X"*20, placeholder=True),
+     Segment("selected dA tract", "A"*24, inferred=True),
+ ], name="Representative dA-tailed first strand")
+ up2 = Construct([Segment("UP2 handle", UP2_HANDLE), Segment("UP2 oligo(dT)", "T"*24)])
+ up1 = Construct([Segment("UP1", UP1)])
+ second = PrimerExtension(first, up2, 24,
+                          "UP2 anneals to a selected TdT-tail window; the native tail length is unknown.")
+ third = PrimerExtension(second.product(), up1, len(UP1),
+                         "UP1 anneals to the complement copied from the original UP1 handle and dT tract.")
+ duplex = third.product("Representative UP1/UP2 cDNA duplex")
+ geometry = PCRGeometry.exact(
+     duplex, PCRPrimer("UP1", UP1), PCRPrimer("UP2", UP2),
+     statement="Both full component primers face inward on the derived reference duplex.")
+ return second, third, geometry
+
+
 
 def oligo_state(name,seq,amine=False):
  sc=Scene();sc.strand(name,[Segment(name,seq)],mod5="NH2" if amine else "",label=name);return sc
@@ -99,9 +119,17 @@ def protocol_graph():
  copying=g.input("copy_polymerase","inherited Tang second-strand polymerase; identity unassigned",MaterialKind.CATALYST)
  copies=g.product("copies","UP2-initiated complementary copies",MaterialKind.MOLECULAR,state=rt_state(tailed=True,second=True))
  g.react("second_copy","Copy tailed first strand with UP2",StepKind.EXTENSION,((tailed,InputRole.TEMPLATE),(p2,InputRole.STRUCTURAL),(copying,InputRole.CATALYST)),(copies,))
+ second, third, geometry = representative_up_copies()
+ g.annotate(DetailView(tailed.id,"INFERRED — UP2 first landing",second.statement,state=second.rows()))
+ g.annotate(DetailView(copies.id,"INFERRED — UP1 landing on the UP2-initiated copy",
+                       third.statement,state=third.rows()))
+ g.annotate(DetailView(copies.id,"INFERRED — opposing UP1 and UP2 sites",
+                       geometry.statement,state=geometry.rows()))
  pol=g.input("cdna_polymerase","Tang cDNA PCR polymerase; selected identity unassigned",MaterialKind.CATALYST)
- amp=g.product("cdna_amplified","UP1/UP2 amplified cDNA population",MaterialKind.MOLECULAR,state=copies.state)
- g.react("cdna_pcr","Amplify copied cDNA with UP1/UP2",StepKind.PCR,((copies,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(copies.state,reason="Actual UP2 copy mixture; native first-cycle/end derivation not supplied by an expected completed amplicon."))
+ amp_scene = Scene.duplex(list(geometry.template), label="INFERRED representative amplified cDNA")
+ amp_scene.strand("co-carried", [role("other cytoplasmic and ERCC species; recovery unassigned")])
+ amp=g.product("cdna_amplified","UP1/UP2 amplified cDNA population",MaterialKind.MOLECULAR,state=amp_scene)
+ g.react("cdna_pcr","Amplify copied cDNA with UP1/UP2",StepKind.PCR,((copies,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=geometry)
  a1=g.input("aup1","Tang2009 NH2-UP1 reference; applicability inherited not newly resolved",MaterialKind.OLIGO,state=oligo_state("NH2-UP1",UP1,True))
  a2=g.input("aup2","Tang2009 NH2-UP2 reference",MaterialKind.OLIGO,state=oligo_state("NH2-UP2",UP2,True))
  blocked=g.product("blocked","amine-primer-derived cDNA reference population",MaterialKind.MOLECULAR,state=rt_state(tailed=True,second=True,amine=True))

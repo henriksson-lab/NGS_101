@@ -49,6 +49,29 @@ def capture_binding():
     sc.note('probe','Probe anneals to the synthesized complementary tag strand after denaturation; it is not a PCR primer')
     return sc
 
+def antibody_p7_binding():
+    footprint = AB_P7_INDEX1[-19:]
+    prefix, *rest = tag().segments
+    if prefix.top[:-1] != footprint:
+        raise ValueError('Antibody P7 must match the source tag prefix through its 3′ end')
+    region = [Segment('P7 footprint on ordered tag',footprint), Segment('remaining prefix base',prefix.top[-1]), *rest]
+    scene = Scene()
+    scene.strand('copied_tag',complement_segments(region),label='representative complementary tag strand')
+    scene.anneal('antibody_p7',[Segment('P7 3′ footprint',footprint)],
+                 to='copied_tag',pair=('P7 3′ footprint',"P7 footprint on ordered tag'"))
+    scene.note('antibody_p7','Conditional local footprint after denaturation. The capture probe '
+               'and PCR primer share this region; the view shows only the PCR landing.')
+    return scene
+
+
+def dna_library_template():
+    scene = Scene()
+    scene.strand('dna',[Segment('DNA panel product','[native DNA panel amplicon]',placeholder=True)],
+                 label='Recovered DNA panel product; indexing ends unassigned')
+    return scene
+
+
+
 def _cleanup(g,key,template,reagent,label,kind=K.MOLECULAR):
     beads=g.input(key+'_reagent',reagent,K.SELECTION)
     retained=g.product(key+'_kept',label,kind)
@@ -61,7 +84,7 @@ def _cleanup(g,key,template,reagent,label,kind=K.MOLECULAR):
 def _inventory(g,key,label,items):
     stock=g.input(key,label,K.MOLECULAR)
     components=tuple(g.product(key+'_'+suffix,title,kind) for suffix,title,kind in items)
-    g.react(key+'_components','Expose source inventory: '+label,S.MAGIC,((stock,R.TEMPLATE),),components,
+    g.react(key+'_components','Expose source inventory: '+label,S.GENERIC,((stock,R.TEMPLATE),),components,
         changes_molecule=False,reason='Co-present inventory views of the same actual named supply, not fresh duplicate stocks or a physical separation. Aggregate reaction allocations/whole formulations remain unassigned.')
     return components
 
@@ -143,24 +166,25 @@ def protocol_graph():
         g.react(pair+'_size_split','Retain both source sizefractions',S.SPLIT,((rec,R.TEMPLATE),(selection,R.SELECTION)),(dna,protein))
         dna=_cleanup(g,pair+'_dna_wash',dna,'Source two80percentEtOHwashes, elute30uLwater','Source30uL DNApanel eluate')
         premix=g.product(pair+'_probe_mix','Actualcopresent antibodyproduct/probe mixture before heat',K.MOLECULAR)
-        g.react(pair+'_add_probe','Add same sourcecaptureprobe before denaturation',S.MAGIC,((protein,R.TEMPLATE),(probe,R.STRUCTURAL)),(premix,),changes_molecule=False,reason='Source0.6uMprobe is added before95C; ensuinghybridization uses the same copresent reagent, not a fresh stock.')
+        g.react(pair+'_add_probe','Add same sourcecaptureprobe before denaturation',S.GENERIC,((protein,R.TEMPLATE),(probe,R.STRUCTURAL)),(premix,),changes_molecule=False,reason='Source0.6uMprobe is added before95C; ensuinghybridization uses the same copresent reagent, not a fresh stock.')
         single=g.product(pair+'_denatured','Denatured antibody/probe mixture',K.MOLECULAR)
         g.react(pair+'_denature','Heat then snapcool actualprobe/product mixture',S.THERMAL_TREATMENT,((premix,R.TEMPLATE),(denature,R.CONDITION)),(single,))
         hybrid=g.product(pair+'_hybrid','Sourcecapture interface on complementary tagcopy; wholebarcodedproduct unassembled',K.MOLECULAR,state=capture_binding())
         g.react(pair+'_hybridize','Hybridize copresent captureprobe after snapcool',S.HYBRIDIZATION,((single,R.TEMPLATE),(probe,R.STRUCTURAL)),(hybrid,))
-        ab=g.product(pair+'_captured','Sourcebeadbound antibodyproducts resuspended30uLwater',K.MOLECULAR)
+        ab=g.product(pair+'_captured','Sourcebeadbound antibodyproducts resuspended30uLwater',K.MOLECULAR,state=hybrid.state)
         reject=g.product(pair+'_capture_waste','Unbound antibodyfraction and washmaterial',K.WASTE)
         g.react(pair+'_capture','Capture on streptavidin, isolate and wash',S.AFFINITY_CAPTURE,((hybrid,R.TEMPLATE),(streptavidin,R.SELECTION),(capture_wash,R.CONDITION)),(ab,reject));g.discard(reject,'Actual magnetic separation/twoPBSwashes; efficiency unassigned.')
         for assay,stock,primer,cycles,plan in (('dna',dna,dp7,10,dna_plan),('antibody',ab,ap7,20,ab_plan)):
             key=pair+'_'+assay
-            template=g.product(key+'_template','Selected4ngDNA; template+water15uL, sourceeluateallocationvolumeunassigned' if assay=='dna' else 'Actual15uL beadbound antibodytemplate selectedfrom30uL',K.MOLECULAR)
+            template=g.product(key+'_template','Selected4ngDNA; template+water15uL, sourceeluateallocationvolumeunassigned' if assay=='dna' else 'Actual15uL beadbound antibodytemplate selectedfrom30uL',K.MOLECULAR,
+                               state=dna_library_template() if assay=='dna' else stock.state)
             remainder=g.product(key+'_template_remainder','UntransferredDNAeluate; amount/volumeunassigned' if assay=='dna' else 'Untransferred15uL beadbound antibody stock',K.MOLECULAR)
             g.react(key+'_select_template','Select actualsource libraryPCRtemplate contribution',S.SPLIT,((stock,R.TEMPLATE),),(template,remainder),changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'DNA4ng in15uL does not mean15uLof30uLeluate. Antibody explicitly uses15uLof30uLbeadsuspension; retainedstockfateunassigned.'))
             product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,K.MOLECULAR)
             g.react(key+'_library_pcr','Source'+str(cycles)+'cycle '+assay+'libraryPCR',S.PCR,
                 ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(library_program,R.CONDITION)),(product,),
-                geometry=PCRGeometry.unavailable(runx_binding(),reason='Source5uLeachP5/P7at4uMstock and actual25uLLibraryMix; wholeintermediate/barcodeprimer/indexassignments unassembled. No exact final-library molecule is invented.'))
+                geometry=PCRGeometry.unavailable(template.state,reason='Whole intermediate, opposing primer positions and selected index assignments remain unassembled.'))
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
             qc=g.product(key+'_qc','SourceBioAnalyzer/Qubit analyticalmaterial; quantitiesunassigned',K.QC)
             retained=g.product(key+'_retained','Library stockretained after analyticalselection',K.LIBRARY)
@@ -202,6 +226,7 @@ def render_page():
         '<h2>Known source interfaces and primer references</h2>',
         panel(runx_binding().rows(),caption='Source RUNX1_4 core binds tag 3′ site; whole cell-barcoded primer is unassembled. Source PS bonds remain in the recorded oligo; matching core does not establish full amplicon.'),
         panel(capture_binding().rows(),caption='Source5biotin/3C6capture probe binds the complementary tagcopy. It is not a PCR primer and its blocking modification is preserved.'),
+        panel(antibody_p7_binding().rows(),caption='Conditional 19-base antibody P7 footprint on a representative PCR-copied tag.'),
         OligoSection('Printed library-primer Index1 references',(
             OligoEntry('P5Index1 reference',(Segment('P5Index1',P5_INDEX1),)),
             OligoEntry('AntibodyP7Index1 reference',(Segment('AbP7Index1',AB_P7_INDEX1,note=AB_P7_INDEX1_WRITTEN),),mods='source last three phosphorothioate bonds; raw ordering in notes'),

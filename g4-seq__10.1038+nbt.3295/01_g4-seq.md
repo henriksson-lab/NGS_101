@@ -8,7 +8,7 @@ Defining DOI: https://doi.org/10.1038/nbt.3295.
 
 ## Molecular scope
 
-Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. Full main Methods/library construction remain blocked. Sequencing scripts31–33 were fetched but unreviewed under cap; exact repeat-read/strand/index/run geometry is not assigned from standard paired-end conventions. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.
+Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. The Cambridge author manuscript provides the original Online Methods, including the genomic TruSeq kit and the reset to the original template before HP10 reprimes for the second read. Kit revision, exact native adapter/PCR geometry, and HP10 coordinates remain unassigned. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.
 
 ## Readout
 
@@ -33,3 +33,20 @@ Full mainMethods: https://doi.org/10.1038/nbt.3295 ; standard retrieval reports 
 Rechecked the published SI MOESM27 Fig. 1 caption (text lines 1–9) and Fig. 3 caption (30–38), one existing original. Independent cation experiments and the sequential Na+/Na++PDS comparison support the model's distinction between physical DNA and observed read calls. They do not supply the full main-Methods library producer or the script-controlled template/reset/strand geometry. No model or publication-status change is justified by this pass.
 
 The exact MOESM31/32/33 XML originals are cached but remain unread; their short text conversions are not substitutes for inspecting the program bodies. The earlier deferred main-Methods retrieval record is historical, not a fresh access test. Both original required source items remain open. No missing-information claim is accepted.
+
+## Online Methods audit
+
+The [Cambridge author manuscript](https://www.repository.cam.ac.uk/items/80a82db3-4923-4450-ac4a-1560854210a9)
+describes genomic library preparation separately from synthetic control
+preparation (pp. 12–13). It names TruSeq DNA Sample Prep for the genomic
+library. The exact kit revision, primer sequences and library geometry
+remain pending. The separate control oligos do not establish native
+genomic adapter structure.
+
+The G4-Seq Protocol (pp. 13–14) describes sequential reads of the same
+immobilized template. Read 1 extends under sodium conditions. Denaturation
+removes that extension strand before HP10 anneals to the original
+template. Changing the conditions precedes the second extension. This
+supports typed extension, strand separation and hybridization steps
+without assigning a nucleotide-resolved primer landing or using a
+standard paired-end template switch.

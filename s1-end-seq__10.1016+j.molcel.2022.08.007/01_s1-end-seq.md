@@ -24,3 +24,12 @@ Computedwholemodified5′→3′orderings (dUretainedchemically; starsarePSbonds
 
 - Adapter1: {{= chem.RAW1 }}
 - Adapter2: {{= chem.RAW2 }}
+
+## Conditional adapter folds
+
+The associated manuscript Key Resources entries (PMC9547894 text 821 and
+823) give both modified adapter orders. The model checks complementary
+terminal arms in a possible fold of each single strand and displays the
+exposed terminal 3′ thymidine. The ordered dU, biotin and
+phosphorothioate inventory is preserved. The prepared genomic recipient
+ends and actual ligation junctions remain unassigned.

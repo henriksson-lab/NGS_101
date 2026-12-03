@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 def unknown(label):
@@ -25,7 +26,7 @@ def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Historical primer sequences and binding sites on this recovered preparation remain unassigned.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
@@ -38,6 +39,45 @@ def demethylate(g,key,x,label):
  y=g.product(key+'_product','Source treated RNA with variable demethylation/unconverted modifications,originalsubstrates/enzyme/buffer/byproducts; no perfect m3C removal predicted',K.MOLECULAR)
  g.react(key,label+';2hRTdark,5mMEDTAquench',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(e,R.CATALYST),(conditions,R.CONDITION)),(y,))
  return cleanup(g,key+'_phenol',y,'Source acid phenol/chloroform RNA purification after demethylation; no assumed loss-free recovery')
+
+def library_state(parts, group):
+ s=Scene()
+ s.strand('candidate',list(parts),label='Representative adapter-compatible product')
+ if group != 'Ctrl':
+  s.strand('blocked',[Segment('5′ cleavage fragment','[RNA]',placeholder=True)],
+           label='Separate 5′ fragment class; physical carryover unassigned',mod3='damaged end')
+ return s
+
+def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
+ side='5' if add_five_prime else '3'
+ adapter=Segment(side+'′ kit adapter','[adapter]',placeholder=True,inferred=True)
+ adapter_input=g.input('kit_'+side+'_adapter',adapter.name+'; exact order unassigned',K.ADAPTER)
+ enzyme=g.input('kit_'+side+'_ligase',side+'′ adapter ligation enzyme mix',K.CATALYST)
+ ready=Scene()
+ ready.strand('adapter',[adapter],label='Inferred kit-family reagent region')
+ ready.strand('acceptor',list(parts),label='Representative compatible RNA',
+              mod5='phosphate',mod3='' if add_five_prime else 'OH')
+ adapter_end='3-prime' if add_five_prime else '5-prime'
+ rna_end='5-prime' if add_five_prime else '3-prime'
+ target=parts[0] if add_five_prime else parts[-1]
+ ready.ligation_end('adapter',adapter.name,kind='single-strand',polarity=adapter_end)
+ ready.ligation_end('acceptor',target.name,kind='single-strand',polarity=rna_end,
+                    owner='substrate')
+ left,right=(adapter,target) if add_five_prime else (target,adapter)
+ joined_parts=(adapter,*parts) if add_five_prime else (*parts,adapter)
+ joined=library_state(joined_parts,group)
+ joined.junction('candidate',left.name,right.name,'Inferred RNA–adapter bond')
+ output=g.product('kit_'+side+'_ligated','Preparation after '+side+'′ adapter ligation',
+                  K.MOLECULAR,state=joined,inferred=True)
+ geometry=AdapterLigationGeometry.known(
+     'single-strand',ready,
+     statement='Inferred local terminal roles from source Fig. 2 and the NEB kit-family order. '
+               'Historical adapter sequence and activation chemistry remain unassigned.')
+ g.react('kit_'+side+'_ligate','Ligate the '+side+'′ adapter to compatible RNA ends',
+         S.LIGATION,((x,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(enzyme,R.CATALYST)),
+         (output,),geometry=geometry)
+ return output,joined_parts
+
 
 def graph_for_group(group):
  if group not in GROUPS:raise ValueError('Explicit source Ctrl/HAC/DM-HAC group required')
@@ -58,15 +98,24 @@ def graph_for_group(group):
   x=cleanup(g,'aniline_ethanol',x,'Sourceethanolprecipitationafteraniline,redissolveH2O; no perfect removal of blocked5primefragments')
  if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'SourceHAC namedgroup post-cleavageAlkB;Fig2A onlyHAC hasthisstage')
  used,rest=split(g,'library_allocation',x,('Source100ngRNAfragments tolibrarypreparation','Untransferred treatedRNAstock; amount/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'100ng isactual libraryallocation,notentire2ugfragmentationinput.'))
- stocks=[g.input(key,label,kind) for key,label,kind in (
- ('kit_3_adapter','Source3prime adapter stock; literal body/modifications/ligation ends unassembled',K.ADAPTER),
- ('kit_5_adapter','Source5prime adapter stock; literal body/modifications/ligation ends unassembled',K.ADAPTER),
- ('kit_rt_primer','Source kit RT primer, literal identity/site unassembled',K.OLIGO),
- ('kit_pcr_forward','Source kit PCR forward primer, literal identity/index unassembled',K.OLIGO),
- ('kit_pcr_reverse','Source kit PCR reverse primer, literal identity/index unassembled',K.OLIGO))]
- enzymes=g.input('kit_enzymes','Historical kit ligation/RT/PCR enzyme inventory; stage-specific additions and workups unassembled, not one simultaneous mixture',K.CATALYST)
- x=g.product('kit_preparation','Source recovered cDNA library preparation; kit molecular populations, blocked-RNA/off-product physical fates and exact complete state unassembled',K.MOLECULAR)
- g.react('historical_library','SourceNEBNextSmallRNALibraryPrepSet adapterligation/RT/PCR compound boundary; sourceRT60C1h',S.MAGIC,((used,R.TEMPLATE),*((a,R.STRUCTURAL)for a in stocks),(enzymes,R.CATALYST)),(x,),reason='Historical kitrevision,modifiedoligos,stagegeometry,cycles/workups notassembled; compoundinventory is not a claim of simultaneous addition or perfect blocked-fragment removal.')
+ template_region=Segment('RNA insert','[RNA insert]',placeholder=True)
+ ligated3,parts=ligate_library_adapter(g,used,group,(template_region,),add_five_prime=False)
+ rt=g.input('kit_rt_primer','Source kit RT primer; sequence and landing unassigned',K.OLIGO)
+ primed=g.product('kit_primed','Preparation with bound RT primer on the 3′ adapter',
+                  K.MOLECULAR,state=ligated3.state,inferred=True)
+ g.react('kit_anneal','Hybridize the RT primer to the 3′ adapter',S.HYBRIDIZATION,
+         ((ligated3,R.TEMPLATE),(rt,R.STRUCTURAL)),(primed,))
+ ligated5,_=ligate_library_adapter(g,primed,group,parts,add_five_prime=True)
+ reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
+ cdna=library_state((Segment('RNA-derived cDNA','[adapter-bearing cDNA]',placeholder=True,
+                             inferred=True),),group)
+ copied=g.product('kit_cdna','Adapter-bearing cDNA and co-carried reaction species',
+                  K.MOLECULAR,state=cdna,inferred=True)
+ g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',
+         S.REVERSE_TRANSCRIPTION,((ligated5,R.TEMPLATE),(rt,R.STRUCTURAL),
+                                 (reverse_transcriptase,R.CATALYST)),(copied,))
+ x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
+       (('Source kit forward primer',None),('Source kit reverse primer',None)))
  return finish(g,x,'SourceIlluminaNextSeq500;exactrunlength/indexcycles/wholeoligosandprimerlandinggeometryunassembled. Authors report3primecleaved/full-lengthRNAendscompatiblewithlibraryligationand5primecleaved3endblocked. Failedligationdoesnotphysicallydestroyall5primefragments; sourcekit workupandactualoffproducts notmolecularlyassembled. RNAcleavage ratio/sitecalling iscomputational,notliteralRNAremoval. AlkBnotassumedperfect; sourceAlkB-resistanttRNA sites andfalsepositiveslimitquantitation.')
 def protocol_graph():return graph_for_group('HAC')
 def selftest():
@@ -78,6 +127,13 @@ def selftest():
  c('CtrlhasnoHAC andDM-HAC hasnoinventedsecondAlkB',('hydrazine'in ctrl.steps,'post_hac_alkb'in dm.steps),(False,False))
  c('Endprocessing precedesnewcleavage ends',list(h.steps).index('rephosphorylate')<list(h.steps).index('hydrazine'),True)
  c('BothactualRNAstocksremainphysical',all(k in h.terminals for k in ('fragment_allocation_1','library_allocation_1')),True)
+ for group,g in graphs.items():
+  expected=('kit_3_ligate','kit_anneal','kit_5_ligate','kit_rt','kit_pcr')
+  c(group+' preserves kit-family stage order',tuple(k for k in g.steps if k in expected),expected)
+  pcr_step=g.steps['kit_pcr']
+  c(group+' PCR uses the cDNA precursor scene',
+    pcr_step.inputs[0].material=='kit_cdna' and
+    pcr_step.geometry.template is g.materials['kit_cdna'].state,True)
  c('Exactlibrarygeometry remains unassembled',all(bool(g.publication_problems())for g in graphs.values()),True)
  src=Source(sources_root()/'hac-seq__10.1093+nar+gkaa1186'/'nar_gkaa1186_PMC7969016.xml.txt','PublishedMethods85/Fig2A p6/Results103')
  if have(c,src,label='Publishedmain'):

@@ -28,3 +28,14 @@ The partial graph constructors represent three source-owned post-adapter/PCR bra
 🟡 Original required unreviewed_full_library remains uncovered: Historical E7490/E7530/E7420/E7300 polymers, upstream reactions, USER substrate topology and final read plan. The actual selected mRNA producer is extended, but whole historical polymers/USER substrate/read architecture are not assembled; no semantic narrowing or exclusion waives this obligation.
 
 The module retains a source-qualified private producer graph and a page renderer, but its normal publication gate remains false. The page is not promoted or generated as a valid public schematic. This is an unresolved model/source-coverage obligation, not a confirmed absence claim. No additional originals or vendor recipes were acquired in this implementation pass.
+
+## Molecular states through carrier removal
+
+Additional file 4 (text lines 15–42) supports separate fragmentation,
+random priming, first-strand synthesis and second-strand synthesis in the
+selected mRNA route. The model tracks cellular and carrier-derived
+material through these transformations. After adapter ligation, USER
+treatment and NotI cleavage (lines 51–77), the indexed PCR points to the
+recovered carrier-removal aliquot, with both uncut and cut DNA classes
+still possible. Exact adapter geometry, USER substrate structure and
+primer landings remain unassigned.

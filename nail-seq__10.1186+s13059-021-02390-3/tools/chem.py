@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
     def __init__(self,title,authority,start):
@@ -52,6 +52,19 @@ def primer(seq):
     else:raise ValueError('Source primers only')
     s.strand('primer',segs);return s
 
+def tagging_footprint(*, first):
+    # The second window exists only on a complement of the Bridge-2 handle.
+    handle = BA1_UP[-20:] if first else revcomp(BA2_UP[:20])
+    footprint = (P5_I5 if first else P7_I7)[-20:]
+    scene = Scene()
+    scene.strand('bridge window',[Segment('template window',handle,inferred=True)],
+                 label='Bridge-1 source window' if first else 'INFERRED copied Bridge-2 window')
+    scene.anneal('tag primer',[Segment('primer 3′ footprint',footprint)],to='bridge window',
+                 pair=('primer 3′ footprint','template window'))
+    return scene
+
+
+
 def protocol_graph():
     b=B('NAIL-seq published sequential EdU/BrdU K562 preparation',AUTHORITY,'Source cultured K562 cells; whole upstream cell-culture preparation outside graph');g=b.g
     b.op('arrest','Source5uMpalbociclib36h G1 arrest',S.GENERIC,(b.cond('arrest_conditions','SourceK5625uMpalbociclib36h'),))
@@ -72,8 +85,8 @@ def protocol_graph():
     kinase=g.product('pnk_enzyme','T4PNK component of same prepared stock',K.CATALYST)
     kinase_rest=g.product('pnk_rest','Other components of same source kinase stock; donor identity/quantity unassembled',K.MOLECULAR)
     g.react('pnk_components','Represent components of same actual source kinase stock, no duplicate fresh additions',S.GENERIC,((kinase_stock,R.TEMPLATE),),(kinase,kinase_rest),changes_molecule=False)
-    b.op('pnk','SourceT4PNK37C30min',S.MAGIC,((kinase,R.CATALYST),(kinase_rest,R.STRUCTURAL),b.cond('pnk_conditions','37C30min')),
-        reason='Source positive phosphorylation; known intended5P class, complete donor/end distributions and full molecular states unassembled, no source-absence claim.',product='Source phosphorylated5P candidateDNA plus incompletelytreated DNA and remaining stocks; not quantitativeconversion')
+    b.op('pnk','Phosphorylate the denatured DNA with T4 PNK',S.PHOSPHORYLATION,((kinase,R.CATALYST),(kinase_rest,R.STRUCTURAL),b.cond('pnk_conditions','37C30min')),
+        product='Source phosphorylated5P candidateDNA plus incompletelytreated DNA and remaining stocks; not quantitativeconversion')
     brdu=g.product('brdu_bound','Source antiBrdU/ProteinG bead-retained fraction; mixed/incomplete/off-target classes unassigned',K.MOLECULAR)
     sn=g.product('brdu_supernatant','Actual source supernatant from same antiBrdU capture, not a new externalDNAinput',K.MOLECULAR)
     g.react('brdu_capture','SourceantiBrdU(BU1/75)/ProteinG captureRT4h',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('brdu_antibody','SourceBU1/75',K.SELECTION,R.SELECTION),b.stock('protein_g','SourceProteinGbeads',K.SELECTION,R.SELECTION)),(brdu,sn))
@@ -91,9 +104,14 @@ def protocol_graph():
         r=g.product(name+'_p7','SourceP7-I7N6primer component fromsamepreparation',K.OLIGO,state=primer(P7_I7),chemical_state={'source_ordering':SOURCE_ORDERINGS['P7-I7-Index']})
         rest=g.product(name+'_tagging_rest','Other components ofsametaggingstock; internalidentitiesunassembled',K.MOLECULAR)
         g.react(name+'_tagging_components','Samepreparedstockcomponents, not freshduplicateprimers',S.GENERIC,((stock,R.TEMPLATE),),(f,r,rest),changes_molecule=False)
+        for first,label in ((True,'P5 on Bridge-1'),(False,'P7 on copied Bridge-2')):
+            g.annotate(DetailView(b.x.id,'INFERRED — '+label,
+                                  'Local 20-base 3′ footprint. The complete historical primer '
+                                  'transition and product remain unassigned.',
+                                  state=tagging_footprint(first=first)))
         b.op(name+'_tag','SourceP5-I5/P7-I7tagging delegatedtoref70',S.MAGIC,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL)),reason='Positive source librarytagging; full operationsequence/PCRproducts/cycles/primersites unassembled, not inherited fromanotherprotocol.')
         lib=g.product(name+'_library','Source'+name+' NAIL library, full molecules/loading allocationunassembled',K.LIBRARY)
-        g.react(name+'_load','SourceHiSeq2x150readout; complete loadingallocationunassembled',S.MAGIC,((b.x,R.TEMPLATE),),(lib,),reason='Positive sourceHiSeqreadout; exactloadingaliquot/indexmask/wholeDNAunassembled.')
+        g.react(name+'_load','Represent native HiSeq library contribution',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False,reason='Positive sourceHiSeqreadout; exactloadingaliquot/indexmask/wholeDNAunassembled.')
         g.sequence(lib,SequencingPlan(limitation='SourceHiSeq2x150; actualsourceP7N6 sampleindex, fixedprintedP5-I5, inlinebridgebarcodepurposeunassigned. Exactprimersites/indexmask/fullDNAunassembled. BrdU/EdUlibrariesnotphysicallymerged; E-B iscomputationalsignalsubtraction.'))
     g.add_source_item(SourceItem('unassembled','Mainref70 extraction/tagging historicaloriginal remainsordinaryunread.','Selected3originals positive only; no complete source or source-absence audit.'));return g
 

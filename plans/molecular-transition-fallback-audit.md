@@ -1,6 +1,6 @@
 # Molecular transition fallback audit
 
-Status: 60 distinct protocols have a recorded pass, with one sci-CAR-seq
+Status: 80 distinct protocols have a recorded pass, with one sci-CAR-seq
 recheck. The original first 40 entries all have recorded dispositions.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
@@ -214,6 +214,27 @@ records symmetric or regional priming in scMT-seq, DR-seq and scSNV-seq,
 and distinct short-adapter PCR inputs in partial-UDG ancient DNA. Next
 inspect CUT&RUN.ChIP, G4-seq, scTrio-seq and nanonome for prior-stage
 hand-offs and checked local molecular geometry.
+
+The [fifth catalogue batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-fifth-pass.tsv)
+records the local CUT&RUN.ChIP joins, G4-seq same-template reset and
+re-priming, scTrio-seq first copies, and separate nanoNOMe end-preparation
+phases. The [sixth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-sixth-pass.tsv)
+records two conditional S1-END-seq adapter folds, Holo-Seq library stages,
+Rho-seq adapter joins, and the NanoStrand-seq ME/S5 duplex and Tn5 binding.
+
+The [seventh catalogue batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-seventh-pass.tsv)
+updates Rend-seq's regional ligation, Duplex Pro-seq's emulsion handling,
+HAC-seq's RNA-to-library stages and DAb-seq's actual library-PCR inputs.
+The [eighth batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-catalogue-eighth-pass.tsv)
+shows terminal cordycepin in ssDNA-seq permanganate and a representative
+dA-tailed MapR fragment. This batch also shows the RNA-to-cDNA path in
+APEX-RIP and separates CoRE incision and copying in SISSOR.
+
+The [80-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-checkpoint-80.tsv)
+records checked HyRAD regional end geometry, distinct SLIC-seq adapter
+processing phases, NAIL-seq tagging footprints and both scRICA-seq first
+copies. Continue with scEDU-seq, scComplete-seq, HybriSeq and DAP-seq. Prioritize
+source-supported strand starts, consumed precursors and local adapter ends.
 
 ## Review and disposition
 

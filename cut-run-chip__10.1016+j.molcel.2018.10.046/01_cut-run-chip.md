@@ -14,12 +14,15 @@ Associated author manuscript PMC6475595 main107–129; one original. Published-f
 
 🟢 ChIP extractionbuffer150mMNaCl/10mMEDTA/2mMEGTA/.1%SDS/.2mgmlPK/40ugmlglycogen plus second5–50pgml mostlymononucleosomeS.pombeDNA. Input receives matched SDS/PK/secondreference concentrations and bypasses serialIP.50°C20min;bufferedPCI thenphase-lockCHCl3; fresh2ul2mgmlglycogen(4ug) incollectiontube;2–2.5volEtOHovernight−20°C/13000rpm10min4°C/100%EtOHwash/airdry/resuspend25ul.1xTE. Drosophila and S.pombe can exchange first/second roles; graph selects source-described order without treating spike genomes as identifier oligos.
 
-🟢 Historical KAPAHyperprep/TruSeq adapters **without size-selection**, AMPureXP removal of unligated adapters;25cyclepaired-endHiSeq2500. Cited Skene2017/2018 and actual linked KAPAguide are ordinary unread originals; no generic kit recipe has been imported.25cycles are acquisition cycles, not PCR cycles.
+🟢 The manuscript names KAPA Hyper Prep and TruSeq adapters, reports AMPure XP removal of unligated adapters and specifies no size selection. The 25 paired-end cycles refer to sequencing. The cited Skene and Henikoff 2017 eLife Methods, “Sequencing libraries” (v3 JATS text line 376), describes the kit and amplification strategy. Its PCR-cycle choices remain predecessor-specific.
 
-🟡 Private graph preserves the targetMNase-released supernatant→actual histoneChIP→DNArecovery boundary, savedinput, two referenceDNA additions and carrier glycogen stages. No perfect capture or referenceDNA chromatin occupancy is implied. Complete native ends, ligation geometry, whole adapters/primers/NT inventory and run indexmask remain unassembled.
+🟡 The KAPA Hyper Prep KR0961 v5.16 technical sheet (p. 2 and pp. 10–12) supports an inferred regional 3′ dA/dT adapter junction, drawn separately for the histone ChIP product and the saved input. Each branch carries the adapter-ligated DNA through AMPure XP cleanup to PCR. The exact study kit revision, ordered adapters, complete native template, primer landings and PCR cycle count remain unassigned.
 
-Source investigation closed within the selected three-original ceiling before model construction. This capped positive read is not a complete source/reaction/absence audit. Missing-information claims are empty.
+🟡 The private graph preserves the released supernatant, second physical ChIP, saved input, two reference DNA additions and carrier glycogen stages.
+
+This bounded pass inspected the associated manuscript, the eLife predecessor's library Methods and the manufacturer's family data sheet. The bundle primer scraper ran. No missing-information claim is made.
 
 Deferred originals and applicability questions:
 
-- Cited Skene2017/2018 detailed CUTRUN original methods and source-linked KAPA HyperPrep guide unread within bounded scope; no inherited whole kit recipe.
+- The final article version and Skene et al. 2018 detailed CUT&RUN procedure remain outside this pass.
+- The study's exact KAPA revision, ordered TruSeq-family adapters and indexing primers remain open.

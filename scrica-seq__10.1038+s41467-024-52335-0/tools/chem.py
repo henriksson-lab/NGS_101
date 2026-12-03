@@ -4,8 +4,8 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, duplex_rows, feature, oligo, revcomp
 from circular import CircularizationGeometry, ClosedCircle, rolling_circle
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 TITLE="scRICA-seq — RNA isoforms and chromatin accessibility"
 NOTES="01_scrica-seq.html"
@@ -168,8 +168,21 @@ def protocol_graph():
     oligo_primer=g.input("oligo_primer","printed oligo primer",MaterialKind.OLIGO,state=OLIGO_PRIMER)
     ispcr_primer=g.input("ispcr_primer","printed TSO ISPCR primer",MaterialKind.OLIGO,state=TSO_ISPCR)
     cdna_polymerase=g.input("cdna_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
+    first = PrimerExtension(LABELLED_CDNA, Construct([Segment("TSO ISPCR",TSO_ISPCR)]),
+                            len(TSO_ISPCR), "The TSO ISPCR primer binds the copied TSO on representative first-strand cDNA.")
+    second = PrimerExtension(first.product(), Construct([Segment("oligo primer",OLIGO_PRIMER)]),
+                             len(OLIGO_PRIMER), "The oligo primer binds the newly copied oligo(dT) handle.")
+    duplex = second.product("Representative cDNA duplex before circularization")
+    geometry = PCRGeometry.exact(
+        duplex, PCRPrimer("oligo primer",OLIGO_PRIMER), PCRPrimer("TSO ISPCR",TSO_ISPCR),
+        statement="Both primers face inward on the representative duplex derived in two successive copies.")
+    for title,copying in (("TSO ISPCR on the switched cDNA",first),("Oligo primer on the copied handle",second)):
+        g.annotate(DetailView(cdna_treated.id,"INFERRED — "+title,
+                              copying.statement,state=copying.rows()))
+    g.annotate(DetailView(cdna_treated.id,"INFERRED — paired cDNA preamplification sites",
+                          geometry.statement,state=geometry.rows()))
     labelled=g.product("labelled","amplified full-length cDNA labelled at both ends",MaterialKind.MOLECULAR,state=LABELLED_CDNA)
-    g.react("amplify_cdna","Amplify cDNA with oligo primer and TSO ISPCR primer (18-25 cycles)",StepKind.PCR,((cdna_treated,InputRole.TEMPLATE),(oligo_primer,InputRole.STRUCTURAL),(ispcr_primer,InputRole.STRUCTURAL),(cdna_polymerase,InputRole.CATALYST)),(labelled,),geometry=PCRGeometry.unavailable(cdna_treated.state,reason="Actual switched first-strand cDNA is the PCR precursor; conditional duplex reference is its product, not its template. First-cycle completeness is unproved."))
+    g.react("amplify_cdna","Amplify cDNA with oligo primer and TSO ISPCR primer (18-25 cycles)",StepKind.PCR,((cdna_treated,InputRole.TEMPLATE),(oligo_primer,InputRole.STRUCTURAL),(ispcr_primer,InputRole.STRUCTURAL),(cdna_polymerase,InputRole.CATALYST)),(labelled,),geometry=geometry)
     linker=g.input("linker","printed linker primer (reverse complement of the oligo(dT) handle followed by the TSO)",MaterialKind.OLIGO,state=LINKER)
     assembly_mix=g.input("assembly_mix","NEBuilder HiFi DNA Assembly Master Mix",MaterialKind.CATALYST)
     assembled=g.product("assembled","assembly mixture containing closed cDNA circles",MaterialKind.MOLECULAR,state=CIRCLE)

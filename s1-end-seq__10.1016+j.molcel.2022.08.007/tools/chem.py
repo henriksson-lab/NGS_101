@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
     def __init__(self,title,authority,start):
@@ -43,11 +43,27 @@ def inventory(n):
         segs=[Segment('prefix',AD1_PREFIX),Segment('dU2','UU',note='Source deoxyuridines'),Segment('biotin_T1','T',note='SourcebiotindT'),Segment('dU1','U',note='Sourcedeoxyuridine'),Segment('biotin_T2','T',note='SourcebiotindT'),Segment('dU2b','UU',note='Sourcedeoxyuridines'),Segment('suffix',TRUSEQ_READ1)]
     else:segs=[Segment('prefix',AD2[:19]),Segment('dU8','U'*8,note='Source8deoxyuridines'),Segment('suffix',AD2[27:])]
     s.strand('ordering',segs,mod5='P',mod3='OH; sourcephosphorothioatefinalinternucleotidebond');return s
+def inferred_stem(n):
+    sequence, prefix = (AD1, AD1_PREFIX) if n==1 else (AD2, AD2[:19])
+    paired_suffix = sequence[-len(prefix)-1:-1]
+    scene = Scene()
+    scene.strand('5′ window', [Segment('5′ arm',prefix,inferred=True)], mod5='phosphate')
+    scene.anneal('3′ window', [Segment('3′ arm',paired_suffix,inferred=True),
+                 Segment('terminal thymidine',sequence[-1],inferred=True)],
+                 to='5′ window',pair=('3′ arm','5′ arm'),mod3='OH')
+    scene.note('5′ window','INFERRED — terminal windows of one possible fold of the single ordered strand.')
+    scene.overhang('3′ window','terminal thymidine',polarity='3-prime')
+    return scene
+
+
 def unknown_end(n):
-    s=Scene();s.strand('end',[Segment('unassembled','[source ligation end]',placeholder=True,inferred=True)],label='Unknown localhistorical END endgeometry, notpublicationabsence');return AdapterLigationGeometry('unavailable','unavailable',(inventory(n),s),'Knownwholeadapterordering5P/dU/biotinT/PS drawnasfold-unassembledinventory. ActualsourceENDligationoutlineknown; source-linkedhistoricalendpreparation/wholeligationgeometryunassembledinthispass.')
+    return AdapterLigationGeometry(
+        'unavailable','unavailable',(inventory(n),),
+        'The ordered adaptor supports an inferred stem and an exposed 3′ thymidine. '
+        'The prepared genomic recipient ends and actual ligation junction remain unassigned.')
 def protocol_graph():
     b=B('S1-END-seq source-specific200Ufrontend','AssociatedAMPMC9547894main203/209/Fig1caption636/KeyResources821,823; oneoriginal. Finalequivalenceunverified. LaterENDdetailedrecipeunassembled.','Source10–20millioncells; sampleallocation/applicationunassigned');g=b.g
-    b.op('embed','Source1percentagaroseplugs',S.MAGIC,(b.stock('agarose','Sourceagarosephysicalmatrix',K.MOLECULAR,R.STRUCTURAL),),product='Sourceagaroseembeddedcells; exactplugnumber/allocationunassembled')
+    b.op('embed','Embed cells in source 1% agarose plugs',S.GENERIC,(b.stock('agarose','Sourceagarosephysicalmatrix',K.MOLECULAR,R.STRUCTURAL),),product='Sourceagaroseembeddedcells; exactplugnumber/allocationunassembled')
     b.op('proteinase','SourcePK1h50Cthen7h37C',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),b.cond('pk_conditions','Source50C/37C programme, otherhistoricalstockdetailsunassembled')))
     b.clean('pk_wash','Source1xWB/3xTE,15mineachretainplugs')
     b.op('rna_digest','SourceRNaseA1h37C',S.DIGESTION,(b.stock('rnase','SourceRNaseA'),))
@@ -59,6 +75,10 @@ def protocol_graph():
     # Both source whole-ordering inventories are supplied once; do not infer wholefold/endstate fromthisinventory.
     a1=g.input('adapter1','SourceKeyResourcesENDadapter1'+RAW1,K.ADAPTER,state=inventory(1),chemical_state={'source_ordering':RAW1,'dU_not_T':True,'biotin_dT_count':2,'PS':'finalbond'})
     a2=g.input('adapter2','SourceKeyResourcesENDadapter2'+RAW2,K.ADAPTER,state=inventory(2),chemical_state={'source_ordering':RAW2,'dU_not_T':True,'PS':'finalbond'})
+    for number,adapter in ((1,a1),(2,a2)):
+        g.annotate(DetailView(adapter.id,'INFERRED — terminal stem of adapter '+str(number),
+                              'Checked pairing of the ordered terminal arms in a possible fold.',
+                              state=inferred_stem(number)))
     st=g.input('end_preparation','HistoricalENDligation/capturepreparation componentstock boundary; actualstockallocationsunassembled',K.MOLECULAR);l1=g.product('ligase1','Sourcefirstligationcatalystcomponent, namedidentityunassembled',K.CATALYST);l2=g.product('ligase2','Sourcesecondadapterligationcatalystcomponent, namedidentityunassembled',K.CATALYST);g.react('end_components','Representonesourcehistoricalpreparation; no freshnamedenzymeinferred',S.GENERIC,((st,R.TEMPLATE),),(l1,l2),changes_molecule=False)
     b.op('ligation1','SourceFig1biotinylatedadapterligationtoDSBends; fullendpreparationunassembled',S.LIGATION,((a1,R.STRUCTURAL),(l1,R.CATALYST)),unknown_end(1))
     b.op('sonicate','SourceFig1sonication AFTER biotinadapterinstallation',S.FRAGMENTATION,(b.cond('sonicator','SourceENDsonicationconditionsunassembled'),))

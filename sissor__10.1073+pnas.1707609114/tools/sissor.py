@@ -57,23 +57,38 @@ def unknown(label):
 def index_inventory(label):
     sc=Scene();sc.strand('index',[role(label,molecular_feature=CHAMBER_INDEX)],label='Known chamber-index meaning;sequence,width,member and strand order unassembled');return sc
 
+def core_fragment_state(*, filled):
+    scene = Scene()
+    prefix = 'INFERRED representative CoRE DNA'
+    if filled:
+        scene.strand('duplex',[role('local double-stranded product from a nick or gap')],
+                     label=prefix+' after Klenow copying')
+    else:
+        scene.strand('gapped',[role('MDA DNA with an incised dU-derived site')],
+                     label=prefix+' before copying')
+    scene.strand('other',[role('co-carried original DNA and reaction products')],
+                 label='Complete strand boundaries and recovery unassigned')
+    return scene
+
+
+
 def graph_for_route(route='core'):
     if route not in {'core','transposon'}:raise ValueError('Choose a source-described library route')
     g=ProtocolGraph('SISSOR / '+route,authority=SOURCE,representation='published_instance')
     def inp(key,label,kind=K.CATALYST,state=None,**kw):return g.input(key,label,kind,state=state,**kw)
-    def op(key,x,label,kind,reagents=(),**kw):
-        y=g.product(key+'_mixture',label+' preparation;original and reaction species retained until actual workup',K.MOLECULAR)
+    def op(key,x,label,kind,reagents=(),*,state=None,**kw):
+        y=g.product(key+'_mixture',label+' preparation;original and reaction species retained until actual workup',K.MOLECULAR,state=state)
         templates=tuple((part,R.TEMPLATE) for part in x) if isinstance(x,tuple) else ((x,R.TEMPLATE),)
         g.react(key,label,kind,(*templates,*reagents),(y,),**kw);return y
     def separate(key,x,label,reagents):
         strands=tuple(g.product(key+'_'+side,'Separated '+side+' DNA strand population in the SAME source mixture;residual duplex/lysate fate unquantified',K.MOLECULAR) for side in ('first','complementary'))
         g.react(key,label,S.STRAND_SEPARATION,((x,R.TEMPLATE),*reagents),strands);return strands
     def clean(key,x,label):
-        condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',K.MOLECULAR)
+        condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',K.MOLECULAR,state=x.state)
         waste=g.product(key+'_reject','Physically removed workup fractions;exact composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(y,waste));g.discard(waste,'Actual source physical separation;no perfect recovery or chemical-class purity predicted.');return y
     def pcr(key,x,f,r,poly,label):
-        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),geometry=PCRGeometry.unavailable(Scene(),reason='Source reaction/primer roles known;full source primers,genomic strands and historical kit end geometry unassembled.'))
+        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),geometry=PCRGeometry.unavailable(x.state or unknown('Recovered precursor of '+key),reason='Source reaction/primer roles known;full source primers,genomic strands and historical kit end geometry unassembled.'))
     cell=inp('cell',('SourcePGP1Cell3 CoREroute' if route=='core' else 'SourcePGP1Cell2 transposonroute')+';culture/harvest outside graph',K.BIOLOGICAL,primary=True)
     device=inp('device','Pre-coated PDMS device:sourceBSA/randomhexamer/dNTP coating,purge/dry,UV15min BEFOREcellloading;full hardwarepreparation outside graph',K.CONDITION)
     x=op('capture',cell,'Source-imaged cell capture in the prepared device',S.GENERIC,((device,R.CONDITION),),changes_molecule=False)
@@ -91,22 +106,25 @@ def graph_for_route(route='core'):
     phi=g.product('mda_phi29','Phi29 component of same actual MDA stock; not an additional enzyme dose',K.CATALYST)
     nt=g.product('mda_nucleotides','Copresent dNTP/dUTP molecular substrates in same actual MDA stock',K.MOLECULAR)
     buf=g.product('mda_buffer','Buffer component of same actual MDA stock; historical formulation unassembled',K.CONDITION)
-    g.react('mda_components','Functional component views of one actual source MDA stock',S.MAGIC,((mix,R.TEMPLATE),),(primer,phi,nt,buf),changes_molecule=False,reason='Source main164 explicitly lists these copresent MasterMix components. This is inventory, not physical separation, independent fresh doses or a verified molecular initiation mechanism.')
+    g.react('mda_components','Functional component views of one actual source MDA stock',S.GENERIC,((mix,R.TEMPLATE),),(primer,phi,nt,buf),changes_molecule=False,reason='Source main164 explicitly lists these copresent MasterMix components. This is inventory, not physical separation, independent fresh doses or a verified molecular initiation mechanism.')
     x=op('mda',x,'Source MDA30°C15h in separate chambers;original templates and dU-containing copies/carryover',S.MAGIC,((primer,R.STRUCTURAL),(phi,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),reason=PRIMER_NOTE+' Observed amplification is source-reported;this is not a modeled extension from a guessed primer terminus.')
     retrieve=inp('retrieval','Flushfeedlinesair/TE;push eachchamber product to its own tip withTE;collect5µL',K.CONDITION)
     x=op('retrieve',x,'Separately recover one source chamber product;no chamber pooling',S.GENERIC,((retrieve,R.CONDITION),),changes_molecule=False)
     heat=inp('inactivate_phi29','65°C15min',K.CONDITION);x=op('mda_heat',x,'Heat-inactivate Phi29;not physical purification',S.THERMAL_TREATMENT,((heat,R.CONDITION),))
     if route=='core':
         q=inp('core_enzymes','SourceUDG+EndonucleaseIV/exo-Klenowbuffer37°C2h,65°C15min')
-        x=op('core_incision',x,'CoRE uracil-base excision/incision in copied DNA;not entire-strand disposal',S.DIGESTION,((q,R.CATALYST),))
-        pol=inp('core_klenow','Source exo-Klenow+dNTPs37°C1h,75°C15min')
-        x=op('core_fill',x,'Source Klenow generation of double-stranded fragmentation products from nick/gap positions',S.MAGIC,((pol,R.CATALYST),),reason='SI operational CoRE description known;exact AP/end/flap/strand-displacement products not assembled. Released DNA and nucleobase species persist until actual recovery.')
+        x=op('core_incision',x,'CoRE uracil-base excision/incision in copied DNA;not entire-strand disposal',S.DIGESTION,((q,R.CATALYST),),state=core_fragment_state(filled=False))
+        pol=inp('core_klenow','Source exonuclease-deficient Klenow')
+        dntp=inp('core_dntps','dNTPs added with Klenow',K.MOLECULAR)
+        x=op('core_fill',x,'Source Klenow copies from incised sites to produce duplex fragments',
+             S.EXTENSION,((pol,R.CATALYST),(dntp,R.STRUCTURAL)),
+             state=core_fragment_state(filled=True))
         adapter=inp('neb_loop','Historical sourceNEBNext loop adapter containing uracil;full polymer/ends unreviewed',K.ADAPTER,state=unknown('Source NEBNext loop adapter'))
         ligase=inp('core_ligation','SourceT4DNAligase/KAPArapidbuffer25°C10min')
         geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('Source CoRE genomic/adapter end geometry not assembled'),),'Source names loop-adapter ligation;historical adapter/genomic junction geometry unassembled,not claimed unreported.')
         x=op('core_ligate',x,'Source NEBNext loop-adapter ligation',S.LIGATION,((adapter,R.STRUCTURAL),(ligase,R.CATALYST)),geometry=geometry)
         user=inp('loop_user','SourceUSER37°C15min')
-        x=op('loop_open',x,'SourceUSER processes uracil-containing loop;other susceptible DNA/products not assigned vanished',S.DIGESTION,((user,R.CATALYST),))
+        x=op('loop_open',x,'SourceUSER processes uracil-containing loop;other susceptible DNA/products not assigned vanished',S.DIGESTION,((user,R.CATALYST),),state=unknown('USER-treated CoRE library precursor; native opened ends unassigned'))
         x=clean('loop_cleanup',x,'Source50µLAMPureXP purification beforePCR')
         f=inp('core_f','SourceforwardPCRprimer;historical exactpolymer unreviewed',K.OLIGO)
         r=inp('core_index','SourceNEBNext sequencing index primer;actualchambermember/width unassigned',K.OLIGO,state=index_inventory('Chamber sequencing index'))
@@ -152,7 +170,7 @@ def graph_for_route(route='core'):
 # Literal source inventory from main Fig1/Results74/Methods164 and SI I.3-I.5.
 # Source-dependent unresolved polymers stay behind historical_geometry.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
-CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_fill neb_loop core_ligation core_ligate loop_user loop_open loop_cleanup_procedure loop_cleanup_step core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
+CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_open loop_cleanup_procedure loop_cleanup_step core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
 TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
@@ -179,6 +197,9 @@ def selftest():
     c('Capture/retrieval preserve molecular identity',(g.steps['capture'].changes_molecule,g.steps['retrieve'].changes_molecule),(False,False))
     c('One stock supplies primer and nucleotide components',tuple(g.steps['mda_components'].outputs),('mda_hexamers','mda_phi29','mda_nucleotides','mda_buffer'))
     c('MDA nucleotide contribution is molecular substrate',next(i.role for i in g.steps['mda'].inputs if i.material=='mda_nucleotides'),R.STRUCTURAL)
+    c('CoRE fill consumes the incised preparation',g.steps['core_fill'].inputs[0].material,'core_incision_mixture')
+    c('CoRE PCR geometry references the recovered USER-treated precursor',
+      g.steps['core_pcr'].geometry.template is g.materials['loop_cleanup'].state, True)
     c('Required historical geometry remains uncovered',(g.publication_problems(),t.publication_problems()),(["authoritative source item 'historical_geometry' is not accounted for"],)*2)
     c('Both source routes remain incomplete',(g.publishable,t.publishable),(False,False))
     c('No finished-page marker','data-protocol-complete=' in render_page(),False)

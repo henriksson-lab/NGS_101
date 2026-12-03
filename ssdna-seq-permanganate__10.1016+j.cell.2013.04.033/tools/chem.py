@@ -87,7 +87,12 @@ class EndHistory:
             label='source genomic DNA; no oxidation assigned' if self.stage=='native' else 'source oxidized pyrimidine class, preferentially exposedT; exact adduct constitution unassembled'
             sc.strand('genomic',[role(label)],label='original genomic DNA class')
             if self.stage in {'blocked','cleaved','tagged','sheared','captured'}:
-                sc.strand('old_end',[role('selected pre-existing3′end chain-terminated by source cordycepin/TdT; exact appended nucleotide geometry unassembled')],label='blocked original-end class, not5′phosphorylation')
+                old_dna = role('original DNA flank')
+                terminator = Segment('incorporated cordycepin','A',inferred=True,
+                                     note='Cordycepin lacks the 3′ hydroxyl used for extension')
+                sc.strand('old_end',[old_dna,terminator],
+                          label='INFERRED representative blocked original end',mod3='no 3′ OH')
+                sc.junction('old_end',old_dna.name,terminator.name,'TdT addition')
             if self.stage in {'cleaved','tagged','sheared','captured'}:
                 end='new nuclease-associated DNA end; TdT-accepted3′OH class is a reaction-derived interpretation, exact5′geometry unreviewed'
                 if self.stage in {'tagged','sheared','captured'}:end='new DNA end with source3′TdT biotin-nucleotide tail; exact sequence/length/nucleotide identity unassembled'
@@ -104,8 +109,11 @@ def protocol_graph():
     current=op(g,'recovery_boundary','Original genomicDNA isolation/quenches/workups before end processing; detailedSI uninspected',S.MAGIC,current,current.state,'source original preparation boundary, not2017S1recipe; physical partition and RNase/protease details unreviewed')
     tdt=g.input('blocking_tdt','source TdT for original-end chain termination',K.CATALYST)
     cord=g.input('cordycepin','source chain-terminating cordycepin5′triphosphate',K.MOLECULAR,state=molecule('source blocking nucleotide',(role('cordycepin5′triphosphate; exact incorporation assembly unreviewed'),)))
-    blocked=g.product('blocked','selected blocked original3′DNAends plus background/unblocked material',K.MOLECULAR,state=EndHistory('blocked'))
-    g.react('block_original_ends','Source cordycepin/TdT blocks pre-existing3′ends BEFORE mungbean cleavage',S.MAGIC,((current,R.TEMPLATE),(tdt,R.CATALYST),(cord,R.STRUCTURAL)),(blocked,),reason='Source chain-termination event established; exact end chemistry/efficiency and intervening cleanup from gated originalSI unassembled.')
+    blocked=g.product('blocked','Selected blocked original DNA ends plus background material',
+                      K.MOLECULAR,state=EndHistory('blocked'),inferred=True)
+    g.react('block_original_ends','Add a cordycepin terminator to selected original 3′ ends',
+            S.TAILING,((current,R.TEMPLATE),(tdt,R.CATALYST),(cord,R.STRUCTURAL)),(blocked,),
+            source='Associated PMC3684982 Results text 104 and Fig. 3A caption text 474.')
     current=op(g,'mungbean','INFERRED — selected TdT-accepted3OH class after source mungbean cleavage; exact complete termini unreviewed',S.DIGESTION,blocked,EndHistory('cleaved'),'source mungbean nuclease; exact5′end polarity/bases/conditions unreviewed',K.CATALYST,R.CATALYST)
     tdt=g.input('tagging_tdt','source TdT for newly exposed3′end tailing',K.CATALYST)
     nucleotides=g.input('biotin_nucleotides','source biotinylated nucleotide tailing pool; exact original nucleotides/ratios unreviewed',K.MOLECULAR,state=molecule('source tailing nucleotides',(role('biotinylated nucleotides; no index or UMI meaning assigned'),)))

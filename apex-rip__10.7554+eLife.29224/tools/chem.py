@@ -70,12 +70,38 @@ def protocol_graph():
     sup=g.product('ribodepleted','Source RNA-containingSUPERNATANT; exact recovery/carryover unquantified',K.MOLECULAR);pellet=g.product('ribo_pellet','Source companion beadfraction; exact RNA/remnant composition unresolved',K.MOLECULAR)
     g.react('ribo_partition','Source recoverSUPERNATANT after magneticbead incubation',S.SPLIT,((current,R.TEMPLATE),(bead,R.SELECTION)),(sup,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Source explicit supernatant recovery, companion beadfraction fate not asserted.'))
     current=clean(g,'ribo_cleanup',sup,'Source50ulRNACleanXP cleanup of50ulRNA; beforeelution',retained='SourceRNA-associatedRNACleanbeadmaterial beforeEPFelution, notwater-elutedRNA')
-    epf=g.input('epf_mix','Actual19.5ulTruSeqv2 ElutePrimeFragmentmix; innerformulationunassembled',K.MOLECULAR)
+    epf=g.input('epf_mix','Actual19.5ulTruSeqv2 ElutePrimeFragmentmix; innerformulationunassembled',K.CONDITION)
     eluted=g.product('epf_rna','SourceEPF-elutedRNA preparation',K.MOLECULAR);residual=g.product('epf_bead_residual','Residualbeadassociatedmaterial; exactcomposition/fateunassigned',K.MOLECULAR)
-    g.react('epf_elution','Source elutionintoEPFmix',S.MAGIC,((current,R.TEMPLATE),(epf,R.STRUCTURAL)),(eluted,residual),changes_molecule=False,reason='Actualsourceelutionmix/volume, notanaddedfreshknownRTprimerrecipe.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualcleanupmaterial'));current=eluted
-    kit=g.input('truseq','ActualTruSeqRNA sampleprepv2 molecularsupplies fromIncubateRFPstep; uniqueindex/member/oligos/packagingunreviewed',K.MOLECULAR)
+    g.react('epf_elution','Elute captured RNA into the source EPF mix',S.EXTRACTION,((current,R.TEMPLATE),(epf,R.CONDITION)),(eluted,residual),changes_molecule=False,reason='Actualsourceelutionmix/volume, notanaddedfreshknownRTprimerrecipe.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualcleanupmaterial'));current=eluted
+    guide = 'Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev F, pp. 20–26 and 59–66'
+    priming_mix = g.product('epf_primer_component','Random priming component of the RNA eluate',
+                           K.OLIGO,inferred=True,source=guide)
+    rfp_rna = g.product('rfp_rna','RNA with co-present EPF priming components',
+                       K.MOLECULAR,inferred=True,source=guide)
+    g.react('describe_epf','Represent the RNA and primer roles within the same eluate',
+            S.GENERIC,((current,R.TEMPLATE),),(rfp_rna,priming_mix),changes_molecule=False,
+            source=guide)
+    incubation = g.input('rfp_incubation','Incubate RFP phase from the cited kit family',K.CONDITION)
+    fragments = g.product('rfp_fragments','Representative fragmented RNA in the EPF mixture',
+                          K.MOLECULAR,inferred=True,source=guide)
+    g.react('rfp_fragment','INFERRED — fragment RNA during the Incubate RFP phase',
+            S.FRAGMENTATION,((rfp_rna,R.TEMPLATE),(incubation,R.CONDITION)),(fragments,),source=guide)
+    primed = g.product('rfp_primed','Representative random-primed RNA',K.MOLECULAR,
+                       inferred=True,source=guide)
+    g.react('rfp_prime','INFERRED — prime fragmented RNA in the same RFP phase',
+            S.HYBRIDIZATION,((fragments,R.TEMPLATE),(priming_mix,R.STRUCTURAL),
+                             (incubation,R.CONDITION)),(primed,),source=guide)
+    rt = g.input('first_cdna_stock','TruSeq v2 first-strand RT activity',K.CATALYST)
+    current = g.product('first_cdna_product','Representative first-strand cDNA with RNA template',
+                        K.MOLECULAR,inferred=True,source=guide)
+    g.react('first_cdna','INFERRED — synthesize first-strand cDNA',S.REVERSE_TRANSCRIPTION,
+            ((primed,R.TEMPLATE),(priming_mix,R.STRUCTURAL),(rt,R.CATALYST)),(current,),source=guide)
+    current=op(g,'second_cdna',current,'INFERRED — prepare double-stranded cDNA',
+               S.EXTENSION,reagent='TruSeq v2 second-strand enzyme mixture',catalyst=True,
+               product='Representative double-stranded cDNA before library finishing')
+    kit=g.input('truseq','ActualTruSeqRNA sampleprepv2 molecularsupplies for library finishing; uniqueindex/member/oligos/packagingunreviewed',K.MOLECULAR)
     lib=g.product('library','Source uniquely indexedRNA-derived library; exact strand/end/read geometry unassembled',K.LIBRARY)
-    g.react('library_prep','Source historicalTruSeqv2kit handoff',S.MAGIC,((current,R.TEMPLATE),(kit,R.STRUCTURAL)),(lib,),reason='Namedkit/version/startpoint known, no internal chemistry or modern substitute inferred.')
+    g.react('library_prep','Historical TruSeq v2 indexed library finishing',S.MAGIC,((current,R.TEMPLATE),(kit,R.STRUCTURAL)),(lib,),reason='The study names the kit and indexed result. Its exact adapter member, primer geometry and finishing allocation remain unassigned.')
     qa=g.product('dna_qa','SourceDNA-HSBioanalyzer libraryQA aliquot; amountunassigned',K.QC)
     stock=g.product('post_qa_library','Sourcepreparedindexedlibrary stockafterQAallocation',K.LIBRARY)
     g.react('dna_qa_allocate','Allocate actualsourceDNA-HS libraryQA',S.SPLIT,((lib,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actualanalyticalmaterial, notreturnedtopool'))
@@ -88,8 +114,8 @@ def protocol_graph():
     rem=g.product('pool_remainder','Untransferredpoolstock; amount/presence/fateunassigned',K.LIBRARY)
     g.react('loading_allocate','Select actualsourcepoolloadingcontribution',S.SPLIT,((pool,R.TEMPLATE),),(loaded,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Poolstockoutsideselectedacquisition'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':50,'Read 2':50},limitation='Source HiSeq2500rapidPE50thenindex; exact indexcycles/architecture and full primergeometry unassembled.'))
-    g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_mix','ribo_beads','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
-    g.add_source_item(SourceItem('pending_library','Historical TruSeqv2/RiboZerokit originals and full polymer/read assembly','Published Methods536/540'))
+    g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_mix','ribo_beads','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
+    g.add_source_item(SourceItem('pending_library','Historical kit finishing and full polymer/read assembly','Published Methods536/540'))
     return g
 
 def selftest():

@@ -52,3 +52,13 @@ The private graph keeps the source 24 whole oligo orders and computes the source
 The modeled selected butterfly branch has actual intact target material and a separately retained Covaris300bp branch; the latter is not merged into the selected library. ActualRADreference SE300 is a separate source aliquot alongside finalcapture MiSeqPE150, within this one protocol. PCRreplicate, normalizedshotgun-library and captured-library pools expose contributing physical classes and untransferred stocks. Whole stock counts/amounts remain unassigned where not specified. The10µl second-strand mix,5µl blunting mix and15µl PCR mix expose components from their actual prepared additions; other reaction recipes are inventory groupings with unknown packaging, not invented premixed stocks.
 
 The RAD PCR replicate pool is formed from distinct pre-PCR template allocations: one actual reaction and the other separately run reaction array, with empirical count and doses per source recipe. Qubit and FragmentAnalyzer aliquots leave each product class before physical pooling. A single amplified product is never relabeled or split to manufacture independent PCR replicates.
+
+## Local second-strand and adapter geometry
+
+The published target-library procedure and Table 3 (PMC4801390 text
+lines 234–240) identify the poly-C P2 primer and ligation of P1 to the
+phosphorylated target. The model checks the five terminal cytosines in
+P2 against a representative guanine-tail window and marks the inferred
+P1-to-target bond. The printed GTP designation stands, with the sugar and
+full tail length unresolved. The reaction graph distinguishes tailing,
+second-strand extension, blunt-end repair, ligation and fill-in.

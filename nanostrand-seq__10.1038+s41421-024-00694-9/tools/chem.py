@@ -32,6 +32,15 @@ def scene(label):
     if item is None:return None
     sc=Scene();sc.strand('oligo',item['segments'](),mod5=item.get('mod5',''),mod3=item.get('mod3',''));return sc
 
+def adapter_duplex():
+    duplex = Scene()
+    duplex.strand('s5', [Segment('S5 extension', ADAPTOR_S5[:-len(ME_RC)]),
+                         Segment('S5 mosaic end', ADAPTOR_S5[-len(ME_RC):])])
+    duplex.anneal('me', OLIGOS['Source ME short5P3NH2']['segments'](), to='s5',
+                  pair=('ME reverse', 'S5 mosaic end'), mod5='P', mod3='NH2')
+    return duplex
+
+
 def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
@@ -72,12 +81,15 @@ def protocol_graph():
     # Independent stock preparation; the nucleus receives one loaded-stock aliquot.
     me=stock('stock_me','Source ME short5P3NH2');s5=stock('stock_s5','Source S5 long')
     anneal_condition=g.input('stock_anneal_condition','Source oligos dissolved100uM in PCRgradewater,annealed50uM; thermal programme not assigned',K.CONDITION)
-    duplex=g.product('stock_adapter_duplex','Source annealed ME/S5 adapter stock; exact loading geometry unassembled',K.ADAPTER)
+    duplex=g.product('stock_adapter_duplex','Annealed ME/S5 adapter duplex',K.ADAPTER,
+                     state=adapter_duplex())
     g.react('stock_adapter_anneal','Source independent ME/S5 annealing before transposon loading',S.HYBRIDIZATION,((s5,R.TEMPLATE),(me,R.STRUCTURAL),(anneal_condition,R.CONDITION)),(duplex,))
-    tn5=g.input('stock_tn5','Source10ul Vazyme TagmentEnzyme2ugul for50ul loading reaction',K.CATALYST)
+    tn5=g.input('stock_tn5','Source10ul Vazyme TagmentEnzyme2ugul for50ul loading reaction',K.MOLECULAR)
     coupling=g.input('stock_coupling','Source7ul50uM adapter/33ulCouplingBuffer,55C10min',K.CONDITION)
     loaded=g.product('loaded_stock','Source50ul adapter-loaded Tn5 preparation; precise stoichiometry/unbound companion species unassembled',K.MOLECULAR)
-    g.react('stock_load','Source independent transposon complex assembly55C10min',S.MAGIC,((duplex,R.TEMPLATE),(tn5,R.CATALYST),(coupling,R.CONDITION)),(loaded,),reason='Actual source enzyme/adapter assembly; exact protein-adapter stoichiometry and molecular loading states unassembled, no invented free-oligo addition to nuclei.')
+    g.react('stock_load','Bind Tn5 to the prepared ME/S5 duplex',S.BINDING,
+            ((duplex,R.TEMPLATE),(tn5,R.STRUCTURAL),(coupling,R.CONDITION)),(loaded,),
+            source=AUTHORITY+' Methods 176; loading stoichiometry and occupancy unassigned.')
     dilution=g.input('stock_dilution_buffer','Source1:5000 stock dilution in50percentglycerol/50mMHEPESpH7.2/100mMNaCl/0.1mMEDTA/1mMDTT/0.1percentTriton;single-usealiquots/-80C',K.CONDITION)
     diluted=g.product('diluted_loaded_stock','Source diluted loaded-transposon preparation',K.MOLECULAR)
     g.react('stock_dilute','Source1:5000 dilution',S.GENERIC,((loaded,R.TEMPLATE),(dilution,R.CONDITION)),(diluted,),changes_molecule=False)

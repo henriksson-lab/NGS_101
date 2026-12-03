@@ -37,3 +37,11 @@ Rechecked one existing associated-manuscript original: Methods150–168 and deta
 The model now records the actual CaCl2 addition as a molecular contribution. The one source-named 2X STOP stock has copresent buffer/carrier, RNase A and yeast-DNA components; these views do not prescribe extra stock additions or an extra RNase dose. The 37°C release interval is a separate condition. RNA digestion products remain in the physical preparation until an actual separation. The printed `5 0μg` ambiguity and short-versus-detailed values remain visible.
 
 The original `pending_originals` requirement remains open: the cited 2018 CUT&RUN original and historical custom-adapter/run construction are unreviewed. Operational continuity through NextSeq submission does not establish those whole molecules. No finished publication or missing-information claim is accepted.
+
+## Sequencing-library end preparation
+
+The associated manuscript (PMC6870988, Methods text line 168) identifies
+End-It repair and subsequent addition of A with Klenow exo-minus. The
+model now distinguishes the two operations and displays a representative
+3′ dA tail before custom adapter ligation. The native adapter geometry
+and exact junctions remain unassigned.

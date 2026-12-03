@@ -49,7 +49,7 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Gene-specific primer sites and complete linked-amplicon geometry remain unassembled.')
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -60,9 +60,28 @@ def protocol_graph():
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     clean('extract','Source plasma2000g10min4C/QIAampCirculatingNucleicAcidKit;2x100ul0.1xTE10min/20000g3min;Monarchcleanup/elute15ul0.1xTDTE')
     qc('copy_quant','SourceCOG5/ALB qPCR input-copy assay with serial dilutions and reference standard')
-    op('partition','Source40ul droplet preparation; zero-or-one template occupancy expectation, not exact occupancy',S.MAGIC,'RainDropSource/ThunderBolts; printed approximately8,000,0000droplets retained as source typography','Droplet compartments with source templates, background DNA and full reaction components')
+    dropletizer = g.input('partition_stock', 'RainDrop Source with ThunderBolts consumables',
+                         K.CONDITION)
+    targeted = g.product('partition_targeted', 'Droplets containing target duplex DNA',
+                         K.MOLECULAR)
+    other = g.product('partition_other', 'Droplets without target duplex DNA; background may remain',
+                      K.MOLECULAR)
+    g.react('partition', 'Partition the undenatured preparation into droplets',
+            S.PARTITION, ((x,R.TEMPLATE),(dropletizer,R.CONDITION)),
+            (targeted,other), changes_molecule=False)
+    # Both classes remain in the physical emulsion and enter PCR together.
+    compartment_scene = Scene()
+    compartment_scene.strand('target duplex', [Segment('original duplex and local reagent inventory',
+                             '[target duplex + primers]', placeholder=True)])
+    compartment_scene.strand('other droplet', [Segment('independent non-target compartment',
+                             '[background or no DNA + primers]', placeholder=True)])
+    x = g.product('partition_product', 'Physical emulsion of both droplet classes',
+                  K.MOLECULAR, state=compartment_scene)
+    g.react('carry_emulsion', 'Carry both compartment classes into one cycling program',
+            S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)), (x,),
+            changes_molecule=False)
     op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1forward25nM and index2forward25nM; sequences unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'))
-    op('break','Source62.5ul destabilizer; source emulsions broken',S.MAGIC,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants')
+    op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants')
     clean('post_break','AMPure0.8:1/elute20ul0.1xTE')
     op('unlinked_digest','50ul37C1h/70C20min',S.DIGESTION,'T7exonuclease6.7U/RecJf41.7U/NEBuffer4','Source linked-complex-enriched mixture and digestion fragments; no perfect specificity or duplex certainty imposed')
     clean('digest_clean','AMPure1.6:1/elute25ul0.1xTE')
@@ -79,6 +98,11 @@ def protocol_graph():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
+    c('Both droplet classes enter the same emulsion',
+      tuple(p.material for p in g.steps['carry_emulsion'].inputs),
+      ('partition_targeted','partition_other'))
+    c('PCR geometry points to the actual compartment view',
+      g.steps['pcr'].geometry.template is g.materials['partition_product'].state, True)
     c('Duplex retained before droplet PCR',g.steps['pcr'].inputs[0].material,'partition_product')
     c('Unlinked digestion follows emulsion removal',g.steps['unlinked_digest'].inputs[0].material,'post_break_kept')
     c('Cleavage products physically removed after digest',g.steps['digest_clean'].inputs[0].material,'unlinked_digest_product')

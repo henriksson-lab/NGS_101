@@ -7,7 +7,7 @@ from chemdraw import Scene,Segment,feature,revcomp
 from illumina import P5,P7
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SourceItem,SequencingPlan
 AUTHORITY='PublishedPMC4801390 main149–250/Table3; actualsameoriginalPDFp7/p8. Closed1original; no updatedGitHub/vendor/predecessor recipe inherited.'
 ORDERS={'RAD-P1.1': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTxxxxxxCCTGCA', 'RAD-P1.2': 'GGxxxxxxAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT', 'RAD-P2.1': 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT', 'RAD-P2.2': 'TAAGATCGGAAGAGCGAGAACAA', 'P1.1': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTxxxxxx', 'P1.2': 'xxxxxxAGATCGGAAGAGC', 'P2': 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCTCCCCC', 'ILLPCR1': 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTT', 'ILLPCR2_01': 'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_02': 'CAAGCAGAAGACGGCATACGAGATACATCGGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_03': 'CAAGCAGAAGACGGCATACGAGATGCCTAAGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_04': 'CAAGCAGAAGACGGCATACGAGATTGGTCAGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_05': 'CAAGCAGAAGACGGCATACGAGATCACTGTGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_06': 'CAAGCAGAAGACGGCATACGAGATATTGGCGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_07': 'CAAGCAGAAGACGGCATACGAGATGATCTGGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_08': 'CAAGCAGAAGACGGCATACGAGATTCAAGTGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_09': 'CAAGCAGAAGACGGCATACGAGATCTGATCGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_10': 'CAAGCAGAAGACGGCATACGAGATAAGCTAGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_11': 'CAAGCAGAAGACGGCATACGAGATGTAGCCGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_12': 'CAAGCAGAAGACGGCATACGAGATTACAAGGTGACTGGAGTTCAGACGTGTGC', 'BO1.P5.F': 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT', 'BO2.P5.R': 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT', 'BO3.P7.F': 'CAAGCAGAAGACGGCATACGAGATIIIIIIGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT', 'BO4.P7.R': 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCACIIIIIIATCTCGTATGCCGTCTTCTGCTTG'}
 SOURCE_OLIGO_EXCEPTIONS={k:'PublishedTable3actualPDFp7 prints six literalx positions for an unassigned inline samplebarcode; generic source guard normalizes modeled window toN6 but source parser doesnot retainx6. Whole printed sourceorder fixture plus actual Table3 originalimage verify allflanks/windowwidth. Narrow sourceformattingexception only; noselectedbarcode or molecularproduct asserted.'for k in ('rad_p1_a','rad_p1_b','target_p1_a','target_p1_b')}
@@ -45,6 +45,26 @@ def adapter_scene(which='rad_p1'):
         sc.ligation_end('top','barcode',kind='blunt',text='Sourceadapterpairedbluntclass; sourceDNA5P/bluntpreparationknown, wholeendmods/productunassembled')
     else:raise ValueError('Selectsourceadapter')
     return sc
+def p2_tail_window():
+    body, footprint = ORDERS['P2'][:-5], ORDERS['P2'][-5:]
+    scene = Scene()
+    scene.strand('target',[Segment('G-rich tail window',revcomp(footprint),inferred=True)],
+                 label='INFERRED representative five-base tail window')
+    scene.anneal('P2',[Segment('P2 arm',body),Segment('P2 C footprint',footprint)],to='target',
+                 pair=('P2 C footprint','G-rich tail window'))
+    scene.note('target','Guanine base identities are shown. The source prints GTP; tail sugar and full length remain unassigned.')
+    return scene
+
+
+def target_ligation_product():
+    arm, barcode = segments('P1.1')
+    scene = Scene()
+    scene.strand('joined',[arm,barcode,Segment('target DNA','[target DNA]',placeholder=True)],
+                 label='INFERRED selected P1-to-target strand')
+    scene.junction('joined',barcode.name,'target DNA','P1 3′ hydroxyl to target 5′ phosphate')
+    return scene
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('wholeoccupiedmolecules','[unassembled]',placeholder=True)]);return sc
 def index_scene(index=None):
@@ -55,9 +75,9 @@ def protocol_graph():
     g=ProtocolGraph('hyRAD sourcebutterfly intacttarget/probefactory preparation',authority=AUTHORITY,representation='published_instance')
     x=g.input('fresh_donor','ActualfreshdonorgDNAforRADprobes; exactgenome/individualunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeproducts/endclasses/occupancy/recoveryunassembled',**kw):
+    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeproducts/endclasses/occupancy/recoveryunassembled',state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR)
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if k in ('rad_pcr','rad_other_pcr','target_pcr','capture_pcr'):
             kind=S.PCR;kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Wholeprintedprimersretained; occupiedILLPCR1possiblegappedlandingandcompleteampliconsunassembled.')
         if kind==S.MAGIC:kw.setdefault('reason','Positive sourceoperation; fulloccupiedmolecularproducts/endchemistry/yieldsunassembled, noabsenceclaim.')
@@ -87,7 +107,7 @@ def protocol_graph():
     op('donor_digest','Source9ul/1UMseI/2USbfI-HF/CutSmart37C3h',(inp('msei','Actual1UMseI',K.CATALYST,R.CATALYST),inp('sbfi','Actual2USbfI-HF',K.CATALYST,R.CATALYST),inp('donor_buffer','Actual1xCutSmart')))
     clean('donor_clean','Source2xAMPure/elute10ulTris')
     p1=anneal('rad_p1','RAD-P1.1','RAD-P1.2','rad_p1');p2=anneal('rad_p2','RAD-P2.1','RAD-P2.2','rad_p2')
-    op('rad_ligate','Source20ul/10DNA/.5uMeachRADadapter/400UT4ligase16C3h',((p1,R.STRUCTURAL),(p2,R.STRUCTURAL),inp('rad_ligase','Actual400UT4DNAligase',K.CATALYST,R.CATALYST),inp('rad_lig_buffer','Actual1xT4ligasebuffer')),geometry=AdapterLigationGeometry.known('cohesive',adapter_scene('rad_p1'),adapter_scene('rad_p2'),statement='Table3sourceSbfI3TGCA/MseI5TAadapterendclasses; fullrestrictionfragmentmolecules/barcoderegisters/5Pstates/sealedproductsunassembled.'))
+    op('rad_ligate','Source20ul/10DNA/.5uMeachRADadapter/400UT4ligase16C3h',((p1,R.STRUCTURAL),(p2,R.STRUCTURAL),inp('rad_ligase','Actual400UT4DNAligase',K.CATALYST,R.CATALYST),inp('rad_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',adapter_scene('rad_p1'),adapter_scene('rad_p2'),statement='Table3sourceSbfI3TGCA/MseI5TAadapterendclasses; fullrestrictionfragmentmolecules/barcoderegisters/5Pstates/sealedproductsunassembled.'))
     clean('rad_clean','Source1xAMPure/Triselution')
     clean('rad_size','SourcePippinPrep270bptightselection; noperfectsizepurity')
     first_template=g.product('rad_first_template','Actualtemplatealiquotforone10ulRADPCRreaction; volumeunassigned',K.MOLECULAR)
@@ -115,20 +135,23 @@ def protocol_graph():
     alloc('probe_capture_allocation','Actual500–1000ngbiotinDNAprobesforcapture');bait=x
     target=g.input('target_gdna','SeparatesourcemuseumbutterflygDNA; exactDNAenddamages/identityunassigned',K.BIOLOGICAL,primary=True)
     intact=g.product('target_intact','Actualsourceintact/nonsonicatedaliquotselected',K.MOLECULAR);sonic=g.product('target_sonication_input','ActualotheraliquotforparallelCovaris300bpbranch',K.MOLECULAR)
-    g.react('target_split','SourcesplitsindividualDNAintointactandsonicatedparallelpreparations',S.SPLIT,((target,R.TEMPLATE),),(intact,sonic));sonicated=g.product('other_sonicated','ActualotherCovaris~300bpaliquot; parallelfinishingoutside selectedtrace',K.MOLECULAR);g.react('other_sonication','SourceCovaris300bpbranch',S.MAGIC,((sonic,R.TEMPLATE),inp('covaris','Actualmechanicalsonicationconditions')),(sonicated,),reason='Positiveparallelbranch, exactendstates/otherlibraryconstructionoutside selectedintacttrace.');g.mark_terminal(Terminal(sonicated.id,Disposition.UNRESOLVED,'OtheractualsonicatedDNAstocknotmergedintoselectedintactlibrary'));x=intact
+    g.react('target_split','SourcesplitsindividualDNAintointactandsonicatedparallelpreparations',S.SPLIT,((target,R.TEMPLATE),),(intact,sonic));sonicated=g.product('other_sonicated','ActualotherCovaris~300bpaliquot; parallelfinishingoutside selectedtrace',K.MOLECULAR);g.react('other_sonication','SourceCovaris300bpbranch',S.FRAGMENTATION,((sonic,R.TEMPLATE),inp('covaris','Actualmechanicalsonicationconditions')),(sonicated,),reason='Positiveparallelbranch, exactendstates/otherlibraryconstructionoutside selectedintacttrace.');g.mark_terminal(Terminal(sonicated.id,Disposition.UNRESOLVED,'OtheractualsonicatedDNAstocknotmergedintoselectedintactlibrary'));x=intact
     alloc('target_input','Actual8ulDNAforPNK')
-    op('target_pnk','Source95C10minice/10ulPNKreaction10U37C30min65C20min',(inp('pnk','Actual10UT4PNK',K.CATALYST,R.CATALYST),inp('pnk_conditions','Actual1xPNKbuffer; sourceexplicitly5primephosphorylatesDNA')),product='Source5P-treatedDNAclassplusunreactedclasses; exactoccupiedendsunassembled')
+    op('target_pnk','Source95C10minice/10ulPNKreaction10U37C30min65C20min',(inp('pnk','Actual10UT4PNK',K.CATALYST,R.CATALYST),inp('pnk_conditions','Actual1xPNKbuffer; sourceexplicitly5primephosphorylatesDNA')),kind=S.PHOSPHORYLATION,product='Source5P-treatedDNAclassplusunreactedclasses; exactoccupiedendsunassembled')
     clean('pnk_clean','Source2xAMPure/elute10ulTris')
-    op('tail','Source95C10minice/20ulTdT10U/4mMGTP/.25mMCoCl2/NEB4/37C30min70C10min',(inp('tdt','Actual10UTdT',K.CATALYST,R.CATALYST),inp('gtp','Actual4mMGTPASPRINTED; tailribose/deoxyriboseformunassembled, nodGTPsubstitution',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','ActualNEB4/cobaltconditions')),product='Sourceguanine-tailedDNAclassinCARRIED20ulTdTmix; exacttailresidues/sugar/lengthunassembled')
+    op('tail','Source95C10minice/20ulTdT10U/4mMGTP/.25mMCoCl2/NEB4/37C30min70C10min',(inp('tdt','Actual10UTdT',K.CATALYST,R.CATALYST),inp('gtp','Actual4mMGTPASPRINTED; tailribose/deoxyriboseformunassembled, nodGTPsubstitution',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','ActualNEB4/cobaltconditions')),kind=S.TAILING,product='Sourceguanine-tailedDNAclassinCARRIED20ulTdTmix; exacttailresidues/sugar/lengthunassembled')
+    g.annotate(DetailView(x.id,'INFERRED — P2 on the guanine-tail window',
+                          'The five 3′ cytosines in the ordered P2 primer pair to a representative local window.',
+                          state=p2_tail_window()))
     second=supplies('second_mix','ONEactual10ulsecondstrandmixaddedtoENTIRE20ulTdTmix',[('primer',K.OLIGO,R.STRUCTURAL,'Actual1ulP2atprinted15mM',oligo_scene('P2')),('polymerase',K.CATALYST,R.CATALYST,'Actual2ul5UulKlenowexo-minus'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actual.6ul25mMeachdNTP'),('buffer',K.CONDITION,R.CONDITION,'Actual1ul10xNEB4/5.4ulwater')],prepared=True)
-    op('second_strand','Sourcecarry20ulTdTmix+10ulsecondmix/23C3h75C20min',second)
+    op('second_strand','Sourcecarry20ulTdTmix+10ulsecondmix/23C3h75C20min',second,kind=S.EXTENSION)
     blunt=supplies('blunt_mix','Actual5ulbluntingmixaddedtocarriedsecondstrandreaction',[('polymerase',K.CATALYST,R.CATALYST,'Actual.2ul3UulT4DNApolymerase'),('bsa',K.MOLECULAR,R.STRUCTURAL,'Actual.35ul10mgmlBSAcarrier'),('conditions',K.CONDITION,R.CONDITION,'Actual.5ul10xNEB4/3.95ulwater')],prepared=True)
-    op('blunt','SourceT4polymeraseblunting12C15min',blunt,product='Source5P/blunt-treatedDNAclassplusotherclasses; whole5Pdistribution/productstrandsunassembled')
+    op('blunt','SourceT4polymeraseblunting12C15min',blunt,kind=S.END_REPAIR,product='Source5P/blunt-treatedDNAclassplusotherclasses; whole5Pdistribution/productstrandsunassembled')
     clean('blunt_clean','Source2xAMPure/elute10ulTris')
     tp1=anneal('target_p1','P1.1','P1.2','shotgun_p1')
-    op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),geometry=AdapterLigationGeometry.known('blunt',adapter_scene('shotgun_p1'),statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
+    op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(),geometry=AdapterLigationGeometry.known('blunt',adapter_scene('shotgun_p1'),statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
     clean('target_lig_clean','Source1xAMPure/elute20ulTris')
-    op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')))
+    op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')),kind=S.EXTENSION)
     alloc('target_pcr_input','Actual10ulof40ulBstfillstock','Actualnominal30ulBstfillstocknottransferred; fateunassigned')
     op('target_pcr','Source10ultemplate+15ulpreparedmix:5buffer/.2dNTP/2.5primerpair/.5UQ5;25cycles98C10s60C20s72C25s',pcr_supplies('target_pcr_mix','ONEactual15ulpreparedQ5PCRmix; exactlistedcomponentvolumes/balanceunassigned',True))
     alloc('target_gel_qc','ActualgelQCaliquotofPCR; amountunassigned',qc=True)
@@ -145,7 +168,7 @@ def protocol_graph():
     g.react('capture','Source10ulM280washed3x200TEN/resuspend200TEN/add40hybmix/RT30min',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('m280','ActualpreparedM280beads',K.SELECTION,R.SELECTION)),(bound,free));g.discard(free,'Actualsourceunboundfractionremoved');x=bound
     clean('capture_wash','Source4x200ul65C15min:1xSSC.1SDS twice/.5xonce/.1xonce')
     eluate=g.product('target_eluate','Actual30ul80CwatereluatecontainsTARGETLIBRARYwashedOFFprobes',K.MOLECULAR);resid=g.product('probe_bead_residue','Actualprobe/beadresidue; laterfateunassigned',K.MOLECULAR)
-    g.react('elute','Source30ul80Cwater10min targetlibraryrelease',S.MAGIC,((x,R.TEMPLATE),inp('elution_conditions','Actualsourcehotwaterelution')),(eluate,resid),reason='Sourcetargetlibraryelutesoffprobes; notclaimedbiotin-streptavidinbondcleavage, wholehybrid/offproductfatesunassembled.');g.mark_terminal(Terminal(resid.id,Disposition.UNRESOLVED,'Residualprobe/beadstocknotcapturePCRinput'));x=eluate
+    g.react('elute','Source30ul80Cwater10min targetlibraryrelease',S.EXTRACTION,((x,R.TEMPLATE),inp('elution_conditions','Actualsourcehotwaterelution')),(eluate,resid),reason='Sourcetargetlibraryelutesoffprobes; notclaimedbiotin-streptavidinbondcleavage, wholehybrid/offproductfatesunassembled.');g.mark_terminal(Terminal(resid.id,Disposition.UNRESOLVED,'Residualprobe/beadstocknotcapturePCRinput'));x=eluate
     alloc('capture_pcr_input','Actual15ulof30ulcaptureeluate','Actualremainingnominal15ulcaptureeluate; fateunassigned')
     op('capture_pcr','Source50ulPCR/15template/1UQ5/.2mMdNTP/.5uMeachprimer/25cycles98C10s60C20s72C25s',pcr_supplies('capture_pcr_supplies','Actualfinal50ulQ5PCRrecipeinventory; packagingunassigned'))
     clean('capture_pcr_clean','Source1xAMPure')

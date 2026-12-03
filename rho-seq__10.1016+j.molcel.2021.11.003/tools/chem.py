@@ -30,11 +30,33 @@ def ends(name):
     sc.ligation_end('adapter','source_body',through='terminal_ddC',kind='single-strand',polarity='5-prime',owner='adapter',text='Source5Pdonor;3ddCblocksoppositeend')
     sc.ligation_end('substrate','source_substrate',kind='single-strand',polarity='3-prime',owner='substrate',text='SourceRNAafterFastAP orcDNA3OH;wholeproductunassembled');return sc
 
+def treated_ends():
+    scene = Scene()
+    scene.strand('RNA', [Segment('fragment', '[fragmented RNA]', placeholder=True)],
+                 label='Representative dephosphorylated RNA fragment', mod5='OH', mod3='OH')
+    scene.strand('DNA cleavage products', [
+        Segment('residual DNA material', '[DNA digestion products]', placeholder=True)
+    ], label='Concurrent DNA digestion products before cleanup')
+    return scene
+
+
+def ligated_window(name):
+    scene = Scene()
+    substrate = Segment('source substrate', '[RNA fragment]' if name == 'rna' else '[cDNA fragment]',
+                        placeholder=True)
+    adapter_parts = list(adapter(name).strands['adapter'].segs)
+    scene.strand('adapted', [substrate, *adapter_parts], label='Representative ligated strand',
+                 mod3='ddC; no 3′ OH')
+    scene.junction('adapted', substrate.name, adapter_parts[0].name, 'source 3′ adapter bond')
+    scene.strand('companions', [
+        Segment('unresolved companions', '[other ligated and unligated material]', placeholder=True)
+    ], label='Other reaction products')
+    return scene
+
+
+
 def indexed_primer(arm):
     sc=Scene();sc.strand('barcoded_primer',[Segment('source_prefix','[PCR context unassembled]',placeholder=True),Segment('source_index','[sample index unassigned]',placeholder=True,feature=feature('rho_'+arm,'sample_index','unknown')),Segment('source_binding','[binding arm unassembled]',placeholder=True)]);return sc
-
-def unknown():
-    sc=Scene();sc.strand('unknown',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');stock=g.input('rna','SourcetotalRNAstockfromS.pombestudysample;WT/Δ4genotypeunassignedintheselectedchemistrypair;3ngsyntheticspikeadditiontimingnotreconstructed',K.MOLECULAR,primary=True)
@@ -50,9 +72,9 @@ def protocol_graph():
                 conditions=g.input(key(k+'_conditions'),'Source37C90min dark; acidic formate mixture retained from preceding step',K.CONDITION)
                 extra=(*extra,(conditions,R.CONDITION))
             g.react(key(k),label,kind,((x,R.TEMPLATE),(c,R.CATALYST if cat else R.STRUCTURAL if structural else R.CONDITION),*extra),(y,),**kw);x=y
-        def clean(k,label):
+        def clean(k,label,state=None):
             nonlocal x
-            c=g.input(key(k+'_buffer'),label,K.CONDITION);y=g.product(key(k+'_kept'),'Sourcephysicallyretainedpreparation;yield/carryoverunassigned',K.MOLECULAR);w=g.product(key(k+'_waste'),'Actualsourcephysicalwash/organic/cleanupfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Actualphysicalfractionnotperfectmolecularselection');x=y
+            c=g.input(key(k+'_buffer'),label,K.CONDITION);y=g.product(key(k+'_kept'),'Sourcephysicallyretainedpreparation;yield/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(key(k+'_waste'),'Actualsourcephysicalwash/organic/cleanupfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Actualphysicalfractionnotperfectmolecularselection');x=y
         def aliquot(k,label):
             nonlocal x
             take=g.product(key(k+'_selected'),label,K.MOLECULAR);left=g.product(key(k+'_remaining'),'Untransferredstockifany;amount/fateunassigned',K.MOLECULAR);g.react(key(k),'Sourceproductionstockallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Sourceallocationdoesnotestablishwholestockconsumptionorlaterfate'));x=take
@@ -65,18 +87,27 @@ def protocol_graph():
         op('ribodeplete','SourceS.pombemodifiedThermoA15020/K155005manufacturerprotocol',S.MAGIC,'Sourcehistoricalribodepletionkitconditions;exactguide/versionunread','SourceRNAafterribodepletion;exactphysicalsubsteps/wholeprobepoolunassembled')
         qc=g.product(key('rna_qc'),'SourceQubitRNAHS/BioAnalyzeranalyticalallocations;volumesunassigned',K.QC);prod=g.product(key('postrnaqc'),'SourceproductionribodepletedRNAstock',K.MOLECULAR);g.react(key('rna_qc_split'),'ActualRNAanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analyticalmaterialnotreturned'));x=prod;aliquot('for_fragment','Source90–125ngribodepletedRNAforzincfragmentation')
         op('fragment','Sourcezincfragmentation70C15min/ThermoAM8740stoppermanufacturer',S.FRAGMENTATION,'Sourcezincfragmentationreagents/stopboundaryunassembled','SourcefragmentedRNA;end/lengthdistributionunassembled');clean('silane1','SourceMyOneSILANE/RLTbetweenlibraryoperations')
-        dn=g.input(key('dnase'),'SourceTURBODNase2U',K.CATALYST);ap=g.input(key('fastap'),'SourceFastAP3U',K.CATALYST);b=g.input(key('end_buffer'),'Source37C30min/TrisMgCaK/TritonDTT/RNaseinh40U',K.CONDITION);y=g.product(key('end_processed'),'SourceDNA-degraded/dephosphorylatedRNAclasses;completeendoccupancy/unremovedcleavageproductsunassembled',K.MOLECULAR);g.react(key('end_process'),'SourcesimultaneousTURBODNase/FastAP',S.MAGIC,((x,R.TEMPLATE),(dn,R.CATALYST),(ap,R.CATALYST),(b,R.CONDITION)),(y,),reason='SourcecompoundDNAdigestionandRNAenddephosphorylation;reactionorderwithinmixtureandwholeendproductsunassembled.');x=y;clean('silane2','SourceMyOneSILANE/RLTbetweenlibraryoperations')
+        dn = g.input(key('dnase'), 'TURBO DNase, 2 U', K.CATALYST)
+        ap = g.input(key('fastap'), 'FastAP, 3 U', K.CATALYST)
+        b = g.input(key('end_buffer'), 'Source end processing: 37 °C, 30 min; Tris/Mg/Ca/K/Triton/DTT and RNase inhibitor', K.CONDITION)
+        y = g.product(key('end_processed'), 'Dephosphorylated RNA and concurrent DNA digestion products',
+                      K.MOLECULAR, state=treated_ends(), inferred=True)
+        g.react(key('end_process'), 'Dephosphorylate RNA while digesting DNA in the same reaction',
+                S.DEPHOSPHORYLATION, ((x,R.TEMPLATE),(dn,R.CATALYST),(ap,R.CATALYST),(b,R.CONDITION)),
+                (y,), source='Associated manuscript PMC8792297 JATS line 288')
+        x = y
+        clean('silane2', 'SourceMyOneSILANE/RLTbetweenlibraryoperations')
         a=g.input(key('rna_adapter'),'Source20pmolRNA-targetadapter;targetlabeldoesnotassignallsugarchemistry',K.ADAPTER,state=adapter('rna'),chemical_state={'five_prime':'P','three_prime':'ddC','polymer':'RNA-targetadapter;exactbodiesaswrittenwithT,sugarpartitionunassigned'})
         b=g.input(key('rna_adapter_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rna_template'),'RNAcomponentofsameheatedmixture',K.MOLECULAR);aret=g.product(key('retained_rna_adapter'),'Co-retained20pmoladaptercomponent;notnewaddition',K.ADAPTER,state=adapter('rna'));g.react(key('rna_adapter_prepare'),'Sourceadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
-        lig=g.input(key('rna_ligase'),'SourceT4RNAligase39U/RNaseinh12U/Ligase1buffer/9percentDMSO/1mMATP/20percentPEG8000',K.CATALYST);y=g.product(key('rna_adapted'),'Source3adapter-ligated/unligatedRNAclasses;wholejunctionunassembled',K.MOLECULAR);g.react(key('rna_ligate'),'Source25C90min3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('rna'),statement='AssociatedMS288FastAPdephosphorylatesRNAends;key884adapter5P/body/terminalddCknown. FullRNA/productandsugarpartitionunassembled.'));x=y;clean('silane3','SourceMyOneSILANE/RLTbetweenlibraryoperations')
+        lig=g.input(key('rna_ligase'),'SourceT4RNAligase39U/RNaseinh12U/Ligase1buffer/9percentDMSO/1mMATP/20percentPEG8000',K.CATALYST);y=g.product(key('rna_adapted'),'Source3adapter-ligated/unligatedRNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('rna'),inferred=True);g.react(key('rna_ligate'),'Source25C90min3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('rna'),statement='AssociatedMS288FastAPdephosphorylatesRNAends;key884adapter5P/body/terminalddCknown. FullRNA/productandsugarpartitionunassembled.'));x=y;clean('silane3','SourceMyOneSILANE/RLTbetweenlibraryoperations')
         p=g.input(key('rt_primer'),'Source10pmolDNAprimer;wholeorderingunassembled,notanalytical32Pprimer',K.OLIGO);b=g.input(key('rt_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rt_template'),'SourceRNAtemplatecomponentafterprimeraddition/heat',K.MOLECULAR);pret=g.product(key('retained_rt_primer'),'Same-tubeDNAprimercomponent;notnewfreeprimeraddition',K.OLIGO);g.react(key('rt_prepare'),'SourceRTprimeradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(b,R.CONDITION)),(templ,pret))
         rt=g.input(key('ssiii'),'SourceSSIIIasmain272RTconditions;not32Pprimer-labelingreaction',K.CATALYST);nts=g.input(key('rt_dntps'),'Sourceas-aboveRT150uMdNTP;per-base-versus-totalconventionunassigned',K.MOLECULAR);y=g.product(key('cdna'),'SourceRNA/cDNA/freeprimerRTmixture;exactRTstop/endstatesunassembled',K.MOLECULAR);g.react(key('rt'),'SourceSSIIIreverse-transcriptionstage',S.REVERSE_TRANSCRIPTION,((templ,R.TEMPLATE),(pret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST)),(y,));x=y
         op('exosap','SourceExoSAPIT2ul37C4minthen80C1min',S.DIGESTION,'SourceExoSAPITstock','Sourceprimer-digestedcDNA/RNAmixture;completeprimerclearancenotasserted',cat=True)
         op('hydrolyze_rna','SourceNaOH100mM70C10min',S.CHEMICAL_CONVERSION,'SourceNaOH','SourceRNAhydrolyzed/cDNAmixture');op('neutralize2','Sourceaceticacidneutralization',S.QUENCHING,'Sourceaceticacid','SourceneutralizedcDNAmixture');clean('silane6','SourceMyOneSILANE/RLTafterRT/primer-removal/RNAhydrolysisgroup;exactintermediatesubstepgroupingunassembled')
         a=g.input(key('dna_adapter'),'Source40pmolDNAadapter',K.ADAPTER,state=adapter('dna'),chemical_state={'polymer':'DNA','five_prime':'P','three_prime':'ddC'});b=g.input(key('dna_heat'),'Source75C2min',K.CONDITION);templ=g.product(key('dna_template'),'cDNAcomponentofheatedmixture',K.MOLECULAR);aret=g.product(key('retained_dna_adapter'),'Co-retained40pmolDNAadaptercomponent;notnewaddition',K.ADAPTER,state=adapter('dna'));g.react(key('dna_prepare'),'SourceDNAadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
-        lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('dna'),statement='AssociatedMS288DNA3endligationandkey8865P/terminalddCadapter;fullcDNAsealedproductunassembled.'));x=y;clean('silane7','SourceMyOneSILANE/RLTbetweenlibraryoperations')
+        lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna'),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('dna'),statement='AssociatedMS288DNA3endligationandkey8865P/terminalddCadapter;fullcDNAsealedproductunassembled.'));x=y;clean('silane7','SourceMyOneSILANE/RLTbetweenlibraryoperations',state=y.state)
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)
-        y=g.product(key('pcr_product'),'Sourcebarcodedamplicons/primerandothercompanions;wholeproductunassembled',K.MOLECULAR);g.react(key('pcr'),'Source98C30s/5cycles98C10s67C30s72C30s/13cycles98C10s72C30s/final72C60s',S.PCR,((x,R.TEMPLATE),(e,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nt,R.STRUCTURAL),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(unknown(),reason='HistoricalPCRpairnamesknown;fullprimerorderings/landingandindexedampliconunassembled.LinkedSIgated,itsoligodisclosurescopeunverified.'));x=y;clean('size1','Source1.2xAMPure');clean('size2','Source1.1xAMPure')
+        y=g.product(key('pcr_product'),'Sourcebarcodedamplicons/primerandothercompanions;wholeproductunassembled',K.MOLECULAR);g.react(key('pcr'),'Source98C30s/5cycles98C10s67C30s72C30s/13cycles98C10s72C30s/final72C60s',S.PCR,((x,R.TEMPLATE),(e,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nt,R.STRUCTURAL),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='HistoricalPCRpairnamesknown;fullprimerorderings/landingandindexedampliconunassembled.LinkedSIgated,itsoligodisclosurescopeunverified.'));x=y;clean('size1','Source1.2xAMPure');clean('size2','Source1.1xAMPure')
         q=g.product(key('dna_qc'),'SourceQubit/DNAmicrochipanalyticalallocations;volumesunassigned',K.QC);prod=g.product(key('production'),'SourceproductionlibraryafterDNAQC',K.MOLECULAR);g.react(key('dna_qc_split'),'ActualDNAanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analyticalmaterialnotreturned'));lib=g.product(key('library'),'Source'+arm+'Rholibrary;wholeends/readlandingunassembled',K.LIBRARY);g.react(key('identity'),'Physicallibraryidentity',S.GENERIC,((prod,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='AssociatedMS288HiSeq2500orNovaSeqS1/paired2x50nt;indexmasksunassigned. EndogenousRNApreparationcomponentonly:3ngsyntheticspikesequence/additiontimingunassembled. WT/Δ4controlcomparisonsrequiredforD-specificcalling;RNA/Riboprofilingcompanionlibrariesnotmerged.'))
     g.add_source_item(SourceItem('selected',SOURCE,'RNA/DNAadapterendsknown;wholeproducts,studyspikeentrypoint,exactSILANEsubstepgroupingsandfinalversionunassembled.'));return g
 

@@ -108,3 +108,14 @@ slot/pair counts, not graph-enumerated automatic coverage. Normal gates, source
 transcription, physical-fate checks and full workflow rendering pass with unresolved
 chemistry visible. No sequence-exact final product, assay performance, full independent
 source audit or accepted missing-information claim is asserted.
+
+## Library-PCR precursor scope
+
+The published recovery Methods (PMC7952600 JATS line 164) distinguish
+the DNA panel eluate from the captured antibody preparation. Both
+library PCRs now reference their selected native aliquots. The printed
+antibody P7 example has a checked 19-base terminal footprint on the
+representative complementary tag strand. The capture probe overlaps
+that region, and the primer view shows the conditional landing after
+denaturation. Exact opposing primer sites, selected index members and
+complete products remain unassigned.

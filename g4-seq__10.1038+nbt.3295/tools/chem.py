@@ -68,9 +68,9 @@ def op(g,ident,label,kind,current,new_state,reagent_label,reagent_kind=K.CONDITI
 PAGE_FILE='g4-seq.html'
 TITLE='G4-seq'
 NOTES='01_g4-seq.html'
-SOURCE='<a href="https://doi.org/10.1038/nbt.3295">Defining article</a>; Published publisher title/abstract; published SI MOESM27Fig1–7/captions,MOESM28Tables1–3 and experimental-result scope'
-CAVEAT='Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. Full main Methods/library construction remain blocked. Sequencing scripts31–33 were fetched but unreviewed under cap; exact repeat-read/strand/index/run geometry is not assigned from standard paired-end conventions. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.'
-READOUT='Source controls compare first-readNa+ with second-readNa++PDS orK+-stabilized conditions; exact full physical acquired read geometry remains unassembled.'
+SOURCE='<a href="https://doi.org/10.1038/nbt.3295">Defining article</a>; Cambridge author manuscript, Online Methods pp. 12–14; published SI MOESM27Fig1–7/captions,MOESM28Tables1–3 and experimental-result scope'
+CAVEAT='Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. The Online Methods identify the genomic TruSeq kit and the reset to the original template before HP10 reprimes for the second read. Kit revision, exact native adapter/PCR geometry, and HP10 coordinates remain unassigned. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.'
+READOUT='Source controls compare first-readNa+ with second-readNa++PDS orK+-stabilized conditions; the second read interrogates the original template after first-read product removal.'
 PREVIEWS=(("Source-qualified molecular operation route","library"),)
 
 @dataclass(frozen=True)
@@ -87,9 +87,10 @@ class G4Observation:
 class SequencingPopulation:
     stage:str
     def rows(self):
-        if self.stage not in {'input','library','cluster','baseline','stabilized'}:raise ValueError('unsupported G4-seq source stage')
+        if self.stage not in {'input','library','cluster','baseline','reset','reprimed','ready','stabilized'}:raise ValueError('unsupported G4-seq source stage')
         sc=Scene()
         sc.strand('template',[role('original genomic DNA-derived template sequence; never converted to erroneous base calls')],label='DNA template, unassigned sequence/ends')
+        if self.stage in {'reprimed','ready'}:sc.strand('primer',[role('annealed HP10 sequencing primer; exact coordinates unassigned')],label='HP10 on original template')
         if self.stage in {'baseline','stabilized'}:sc.strand('copies',[role('nascent sequencing-extension strands; exact orientation/length and stall classes unassembled')],label='sequencing products, not altered original template')
         sc.strand('other',[role('other library strands, reagents and possible unextended/stalled DNA; exact population unassigned')],label='other physical molecules')
         return sc.rows()
@@ -97,16 +98,22 @@ class SequencingPopulation:
 def graph_for_condition(condition='Na++PDS'):
     if condition not in {'K+','Na++PDS'}:raise ValueError('two selected original stabilized-condition branches only')
     g=ProtocolGraph(TITLE+' — '+condition,authority=SOURCE,representation='published_instance')
-    current=g.input('genomic_dna','source human genomic DNA; full sample/preparation details require main Methods',K.MOLECULAR,state=SequencingPopulation('input'),primary=True)
-    current=op(g,'library_boundary','Source genomic sequencing-library preparation; main Methods uninspected',S.MAGIC,current,SequencingPopulation('library'),'original adapter/end/PCR/selection operations not reconstructed from matching Illumina controls')
-    current=op(g,'flowcell_boundary','Source independent sequencing clusters; exact bridge/strand/run geometry unassembled',S.MAGIC,current,SequencingPopulation('cluster'),'source Illumina array-sequencing preparation and original scripts; not a standard paired-end default')
-    current=op(g,'first_read','Source first-readNa+ sequencing; observed reference-like calls do not mutate template',S.MAGIC,current,SequencingPopulation('baseline'),'source Na+ sequencing buffer/polymerase/primer system, exact chemistry unreviewed')
-    current=op(g,'stabilize','Source change to '+condition+' G4-stabilizing sequencing conditions; no guaranteed fold or DNA base conversion',S.GENERIC,current,SequencingPopulation('stabilized'),'source '+condition+' buffer/ligand; exact exchange/denaturation/strand cycle program unreviewed')
+    current=g.input('genomic_dna','Human genomic DNA source NA18507',K.MOLECULAR,state=SequencingPopulation('input'),primary=True)
+    current=op(g,'library_boundary','Prepare genomic library with TruSeq DNA Sample Prep',S.MAGIC,current,SequencingPopulation('library'),'TruSeq DNA Sample Prep kit; study-specific revision and native adapter/PCR geometry unassigned')
+    current=op(g,'flowcell_boundary','Source independent sequencing clusters; exact bridge/strand geometry unassembled',S.MAGIC,current,SequencingPopulation('cluster'),'source Illumina array-sequencing workflow')
+    current=op(g,'first_read','Read 1 under sodium sequencing conditions',S.EXTENSION,current,SequencingPopulation('baseline'),'source sequencing polymerase and sodium system',K.CATALYST,R.CATALYST)
+    reset=g.product('reset_template','Original immobilized template after first-read copy removal',K.MOLECULAR,state=SequencingPopulation('reset'))
+    removed=g.product('removed_first_read','Removed first-read extension strand',K.WASTE)
+    denaturant=g.input('reset_condition','Source first-read copy denaturation',K.CONDITION)
+    g.react('reset_read','Remove the first-read extension by denaturation',S.STRAND_SEPARATION,((current,R.TEMPLATE),(denaturant,R.CONDITION)),(reset,removed))
+    g.discard(removed,'Online Methods state that denaturation removes the newly synthesized DNA strand from the template.')
+    current=op(g,'reprime','Hybridize HP10 to the original template',S.HYBRIDIZATION,reset,SequencingPopulation('reprimed'),'Illumina HP10; exact physical bases and landing coordinates unassigned',K.OLIGO,R.STRUCTURAL)
+    current=op(g,'stabilize','Change to '+condition+' G4-stabilizing conditions',S.GENERIC,current,SequencingPopulation('ready'),'source buffer or ligand condition; fold occupancy unassigned')
     final=g.product('library','Source second-read sequencing population; original genomic DNA template retained',K.LIBRARY,state=SequencingPopulation('stabilized'))
-    system=g.input('second_read_system','source second-read sequencing reaction; exact reset/run geometry requires original scripts',K.CONDITION)
-    g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.MAGIC,((current,R.TEMPLATE),(system,R.CONDITION)),(final,),reason='Source SI Fig3–5 establishes compared reads and suspected polymerase stalling; exact reset/copy/primer/run geometry unreviewed.')
+    system=g.input('second_read_system','Source second-read sequencing polymerase',K.CATALYST)
+    g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.EXTENSION,((current,R.TEMPLATE),(system,R.CATALYST)),(final,))
     g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,'Source G4-seq genomic array readout; do not assign a standard paired-end orientation or complete library.'))
-    g.add_source_item(SourceItem('blocked_main','Defining full main Methods, complete sequencing-library construction','https://doi.org/10.1038/nbt.3295 ; standard fetch reports no open fulltext.'))
+    g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 12, Genomic library preparation.'))
     g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing XML scripts and complete physical read geometry','Published MOESM31/32/33 exact originals fetched but unreviewed within cap; scripts differ by instrument/condition.'))
     return g
 

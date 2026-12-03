@@ -37,3 +37,14 @@ The source says SILANE/RLT cleanups occur between library operations; exact grou
 ## Endpoint and open scope
 
 🟢 Associated manuscript names HiSeq2500 or NovaSeqS1 and paired2×50nt; index masks and full primer landing remain unassigned. Source ~250–300nt microchip observations are not equated to exact inserts. Mapping/read trimming and genotype-based statistical filtering are computational, not DNA depletion. The gated SI, ordinary historical vendor/precursor versions, STARcompanion, synthetic-spike entry point and final-body comparison remain open; no missing-sequence/reagent assertion or public schematic is made.
+
+## Local RNA and cDNA adapter junctions
+
+The associated manuscript (PMC8792297 JATS line 288 and Key Resources
+lines 884–886) describes simultaneous DNA digestion and RNA end
+dephosphorylation, followed by separate RNA and cDNA 3′ adapter ligations.
+The model shows dephosphorylated RNA alongside concurrent DNA digestion
+products before cleanup. Each representative ligated strand retains the
+printed adapter body and distal ddC. PCR now references the retained
+cDNA adapter preparation. Exact PCR sites, RNA adapter sugar partition
+and the whole ligated populations remain unassigned.
