@@ -1,5 +1,5 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 
@@ -226,15 +226,58 @@ def monomers():
     return scene
 
 
+def extension_copy(side, primer_name, flank, tail):
+    primer = overlap_primer(primer_name, flank, tail).strands[primer_name]
+    copied = complement_segments(primer.segs)
+    return [
+        Segment(f'{side} copied primer tail', copied[0].top),
+        replace(copied[1], name=f'{side} UEI block 2', tag='umi'),
+        Segment(f'{side} spacer', copied[2].top),
+        replace(copied[3], name=f'{side} UEI block 1', tag='umi'),
+        Segment(f'{side} overlap flank', copied[4].top[:1]),
+        Segment('3′ overlap', copied[4].top[1:]),
+    ]
+
+
+def overlap_copies():
+    beacon = extension_copy('Beacon', 'OE1a', OE1A_OVERLAP, OE1A_TAIL)
+    target = extension_copy('Target', 'OE4b', OE4B_OVERLAP, OE4B_TAIL)
+    if revcomp(beacon[-1].top) != target[-1].top:
+        raise ValueError('The copied OE ends do not share the expected pairing span')
+    return beacon, target
+
+
+def overlap_scene(*, annealed):
+    beacon, target = overlap_copies()
+    scene = Scene()
+    for side, copy, identifier in (('beacon', beacon, BEACON_UMI), ('target', target, TARGET_UMI)):
+        parts = [
+            Segment(f'{side.capitalize()} UMI', 'N' * len(UMI_MASK), 'umi',
+                    placeholder=True, feature=identifier),
+            Segment(f'{side.capitalize()} intervening region', '[flank]', placeholder=True),
+            *copy,
+        ]
+        parts = [replace(part, inferred=True) for part in parts]
+        if side == 'target' and annealed:
+            scene.anneal(side, parts, to='beacon', pair=('3′ overlap', '3′ overlap'),
+                         label='Target copy · template')
+        else:
+            scene.strand(side, parts, rev=side == 'target', label=f'{side.capitalize()} copy')
+    scene.mark('beacon', '3′ overlap', f'{len(beacon[-1].top)} bp at the extending 3′ end')
+    if annealed:
+        scene.arrow('beacon', 'Polymerase copies target-side DNA', length=21)
+    else:
+        scene.mark('target', '3′ overlap', 'Complementary 3′ end')
+    return scene
+
+
 def junction_parts():
-    # The terminal base of each 18-base flank lies outside the 17-base overlap.
-    # Figure S1D shows a strand continuing from the copied OE1a tail into OE4b.
-    if revcomp(OE1A_OVERLAP[:-1]) != OE4B_OVERLAP[:-1]:
-        raise ValueError('Table S2 overlap primers do not share the expected pairing span')
-    left = complement_segments(overlap_primer('OE1a', OE1A_OVERLAP, OE1A_TAIL).strands['OE1a'].segs)
-    right = overlap_primer('OE4b', OE4B_OVERLAP, OE4B_TAIL).strands['OE4b'].segs
-    left[-1:] = [Segment('Shared overlap junction', revcomp(OE1A_OVERLAP[-1:]) + OE4B_OVERLAP)]
-    return [*left, *right[1:]]
+    beacon, target = overlap_copies()
+    # Extend from the paired beacon 3′ end along the unpaired target template.
+    copied_target = [replace(part, top=part.top.upper()) if part.feature else part
+                     for part in complement_segments(target[:-1], suffix='')]
+    junction = beacon[-2].top + beacon[-1].top + copied_target[0].top
+    return [*beacon[:-2], Segment('Shared overlap junction', junction), *copied_target[1:]]
 
 
 def library_scene(stage):
@@ -242,11 +285,11 @@ def library_scene(stage):
                             placeholder=True, feature=SAMPLE_INDEX)
     layout = [
         Segment('Beacon template regions', '[beacon-side regions]', placeholder=True),
-        Segment('Beacon UMI', 'N' * len(UMI_MASK), placeholder=True, feature=BEACON_UMI),
+        Segment('Beacon UMI', 'N' * len(UMI_MASK), 'umi', placeholder=True, feature=BEACON_UMI),
         Segment('Beacon flank', '[flank]', placeholder=True),
         *junction_parts(),
         Segment('Target flank', '[flank]', placeholder=True),
-        Segment('Target UMI', 'N' * len(UMI_MASK), placeholder=True, feature=TARGET_UMI),
+        Segment('Target UMI', 'N' * len(UMI_MASK), 'umi', placeholder=True, feature=TARGET_UMI),
         Segment('Target template regions', '[target-side regions]', placeholder=True),
     ]
     if stage == 'indexed':
@@ -267,6 +310,8 @@ def library_scene(stage):
                      unpaired=tuple(part.name for part in bottom if part.placeholder),
                      label='Complementary PCR strand')
     scene.mark('concatemer', 'Shared overlap junction', 'Overlap-extension join')
+    if stage == 'joined':
+        scene.mark('concatemer', 'Target UEI block 1', 'Copied from target template', through='Target UMI')
     if stage == 'indexed':
         region_map = Construct(layout, 'Fourplex indexed concatemer region map')
         for role, expected_site, expected_strand, label in (
@@ -421,12 +466,22 @@ def molecular_walkthrough():
             '0.5 mg/ml BSA, 8% glycerol and Platinum Taq with 1× buffer. Start at 95°C for 2 min, '
             'then run 10 cycles of 95°C for 30 s and 68°C for 1 min. These cycles are designed for linear copying. '
             'The monomer views show overlap-ready strand regions made across the in situ amplification program.')
-    advance('Join overlapping copies and record a UEI', library_scene('joined'),
-            'Continue in the same gel for 2 cycles of 95°C for 30 s, 55°C for 30 s and 68°C for 1 min, '
-            'then 16 cycles of 95°C for 30 s, 60°C for 30 s and 68°C for 1 min. Finish at 68°C for '
-            '1 min and hold at 4°C. The overlapping ends support extension across beacon and target '
-            'copies. Each OE primer contributes two five-base random blocks, which together give '
-            '20 randomized positions per event. Store the amplified preparation at −20°C.')
+    advance('INFERRED — expose the complementary 3′ ends', overlap_scene(annealed=False),
+            'As amplification proceeds, copying the OE-bearing strands puts the complementary '
+            'overlaps at the 3′ ends of the products. Each end has two five-base UEI blocks '
+            'separated by a fixed spacer. The UMI lies on the transcript side of each copy.')
+    advance('INFERRED — anneal the copies and extend from a paired 3′ end', overlap_scene(annealed=True),
+            'The opposing copied ends anneal over 17 bases. The beacon 3′ end shown here acts '
+            'as a primer for polymerase. Extension across the target template copies its '
+            'UEI blocks, flank and UMI onto the growing strand. The arrow shows the direction '
+            'of synthesis for the strand followed in the next panel.')
+    advance('Read the joined concatemer and its UEI', library_scene('joined'),
+            'The extended strand runs from the beacon UMI through the two beacon-side and two '
+            'target-side random blocks to the target UMI. The four five-base blocks give the join '
+            '20 randomized positions. These intermediates describe the same in-gel reaction. '
+            'After the initial linear cycles, run 2 cycles of 95°C for 30 s, 55°C for 30 s and 68°C '
+            'for 1 min, then 16 cycles of 95°C for 30 s, 60°C for 30 s and 68°C for 1 min. '
+            'Finish at 68°C for 1 min, hold at 4°C and store at −20°C.')
     advance('Release the concatemer DNA and clean it up', library_scene('joined'),
             'Thaw on ice. Layer 4 µl of 460 mM KOH, 100 mM EDTA and 40 mM DTT over the gel, '
             'hold on ice for 2 h, heat at 72°C for 5 min and mix ten times. Add 4 µl neutralization '
@@ -495,7 +550,8 @@ def render_page():
         '<a href="01_chem.html">Research notes and source evidence</a></p>',
         caveat('The diagrams follow the published fourplex sample 1 bead-plate preparation. Bracketed '
                'segments stand for regions of undisplayed sequence. The figure and tables establish '
-               'the UMI and UEI regions, local overlap junction and SBS sites. Exact sample-index '
+               'the UMI and UEI regions, local overlap junction and SBS sites. The inferred annealed '
+               'intermediate is reconstructed from Table S2 and Figure S1D. Exact sample-index '
                'bases, complete rev-ill-X and base-by-base read coordinates remain unresolved.'),
         '<h2>Bead-plate setup</h2><p>For sample 1, the authors acid-washed 3 mm glass beads in 1 M HCl '
         'at 50–60°C for 4–5 h and stored them in 90% ethanol. They rinsed the beads in acetone, treated '
