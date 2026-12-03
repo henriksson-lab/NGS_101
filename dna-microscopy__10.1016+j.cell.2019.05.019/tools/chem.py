@@ -1,48 +1,97 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
+from dataclasses import dataclass
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
+from seqprimers import TRUSEQ, locate
+from protocol_graph import (
+    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
+    SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal,
+)
+
 
 def unknown(label):
- s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
+    scene = Scene()
+    scene.strand('preparation', [Segment('Unresolved region', '[' + label + ']', placeholder=True)])
+    return scene
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
- role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
- kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
- g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+def op(graph, key, material, label, kind, reagent):
+    enzymatic = kind in {S.DIGESTION, S.DEPROTEINIZATION}
+    stock = graph.input(key + '_stock', reagent, K.CATALYST if enzymatic else K.CONDITION)
+    retained = graph.product(key + '_product', label, K.MOLECULAR, state=material.state)
+    graph.react(key, label, kind, ((material, R.TEMPLATE), (stock, R.CATALYST if enzymatic else R.CONDITION)),
+                (retained,), changes_molecule=enzymatic)
+    return retained
 
-def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+def cleanup(graph, key, material, label):
+    condition = graph.input(key + '_condition', label, K.CONDITION)
+    retained = graph.product(key + '_kept', 'Recovered preparation', K.MOLECULAR, state=material.state)
+    waste = graph.product(key + '_waste', 'Separated workup fractions', K.WASTE)
+    graph.react(key, label, S.CLEANUP, ((material, R.TEMPLATE), (condition, R.CONDITION)),
+                (retained, waste))
+    graph.discard(waste, 'Discarded during physical workup.')
+    return retained
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+
+def split(graph, key, material, labels):
+    outputs = [graph.product(f'{key}_{i}', label, K.MOLECULAR, state=material.state)
+               for i, label in enumerate(labels)]
+    graph.react(key, key.replace('_', ' ').capitalize(), S.SPLIT, ((material, R.TEMPLATE),), outputs)
+    return outputs
+
+
+def pcr(graph, key, material, label, primers, product_state):
+    stocks = [graph.input(f'{key}_p{i}', name, K.OLIGO, state=state)
+              for i, (name, state) in enumerate(primers)]
+    enzyme = graph.input(key + '_enzyme', 'Polymerase and PCR mix', K.CATALYST)
+    product = graph.product(key + '_product', 'Amplified DNA with PCR mixture', K.MOLECULAR,
+                            state=product_state)
+    geometry = PCRGeometry.unavailable(
+        unknown('Partial source molecule'),
+        reason='The figure omits portions of the transcript and stagger regions, so full '
+               'operational primer placement and product lengths are unresolved.',
+    )
+    graph.react(key, label, S.PCR,
+                ((material, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in stocks), (enzyme, R.CATALYST)),
+                (product,), geometry=geometry)
+    return product
+
 
 def oligo_scene(name, seq, mod3=''):
- s = Scene()
- s.strand(name, [Segment(name, seq)], mod3=mod3)
- return s
+    scene = Scene()
+    scene.strand(name, [Segment(name, seq)], mod3=mod3)
+    return scene
 
-def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
-from dataclasses import dataclass
-from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
+def finish(g, recovered):
+    library = g.product('library', 'Recovered indexed concatemer library', K.LIBRARY,
+                        state=recovered.state)
+    g.react('library_identity', 'Identify the recovered material for sequencing', S.GENERIC,
+            ((recovered, R.TEMPLATE),), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        read_lengths={'Read 1': R1_CYCLES, 'Index 1 (i7)': INDEX_CYCLES, 'Read 2': R2_CYCLES},
+        read_uses={'Read 1': 'extract', 'Index 1 (i7)': 'demultiplex',
+                   'Read 2': 'extract_then_include'},
+        limitation='Figure S1D establishes the region order. STAR Methods identifies SBS3/SBS12 '
+                   'and the 8-nt sample barcode. Table S1 gives run lengths and sample IDs. '
+                   'Omitted transcript and stagger sections prevent exact cycle coordinates; '
+                   'the complete rev-ill-X body and sample-specific index bases remain unresolved.'))
+    return cover_source(g)
+
+
 SOURCE='Weinstein et al., Cell (2019), version of record, Fig. 1, STAR Methods pp. e2–e4 and Fig. S1D. Selected fourplex RNA-transcript assay; Tables S1/S2 supply RT and amplification oligos; final index-primer geometry remains open.'
 
 # Published Table S2. Lowercase records the authors' read-parsing tolerance.
 OE1A_OVERLAP = 'tattcccatggcgcgcca'
 OE4B_OVERLAP = 'ggcgcgccatgggaataa'
+SBS3LC = 'CCCACTTCTCTCGACGCTCTTCCGATCT'
 
 
 def overlap_primer(name, overlap, binding_tail):
@@ -61,8 +110,8 @@ def overlap_primer(name, overlap, binding_tail):
 
 def amplification_primers():
     return (
-        ('OE1a', overlap_primer('OE1a', OE1A_OVERLAP, 'ttgaggtgtcctaaacttacgc')),
-        ('OE4b', overlap_primer('OE4b', OE4B_OVERLAP, 'tggagtggtctcaacatatcgc')),
+        ('OE1a', overlap_primer('OE1a', OE1A_OVERLAP, OE1A_TAIL)),
+        ('OE4b', overlap_primer('OE4b', OE4B_OVERLAP, OE4B_TAIL)),
         ('psbs12s', oligo_scene('psbs12s', TRUSEQ_READ2[9:])),
         ('s8B', oligo_scene('s8B', 'ATGAGTGGCTTCAAATTCACGC')),
         ('s4B17-GAPDH-LF3', oligo_scene('s4B17-GAPDH-LF3', 'TGGTCTCAACATATCGCATGACATCAAGAAGGTGGTGAAGCAGGC')),
@@ -74,7 +123,7 @@ def amplification_primers():
 
 def recovery_primers():
     return (
-        ('SBS3LC', oligo_scene('SBS3LC', 'CCCACTTCTCTCGACGCTCTTCCGATCT')),
+        ('SBS3LC', oligo_scene('SBS3LC', SBS3LC)),
         ('rev-ill-214', oligo_scene('rev-ill-214', P7 + 'AGGATCTA' + TRUSEQ_READ2)),
         ('10T-OE-P', oligo_scene('10T-OE-P', 'T' * 10 + OE4B_OVERLAP.upper(), mod3='/3Phos/')),
         ('10T-OEc-P', oligo_scene('10T-OEc-P', 'T' * 10 + OE1A_OVERLAP.upper(), mod3='/3Phos/')),
@@ -89,41 +138,407 @@ class UMIComposition:
  def length(self):return self.four_way_positions+self.two_way_positions
  @property
  def capacity(self):return 4**self.four_way_positions*2**self.two_way_positions
-# Composition is source-reported; no synthetic ordering or full primer is supplied.
+# The published main text reports the composition, and Table S1 specifies the mask.
 UMI_COMPOSITION=UMIComposition()
-def event_identifier():
- s=Scene();s.strand('isolated_event_region',[Segment('UEI only; full neighboring sites unassembled','N'*20,placeholder=True,feature=feature('dna_microscopy_uei','umi','random'))]);return s
+
+PAGE_FILE = 'dna_microscopy.html'
+UMI_MASK = 'NNNNNNNWWSNNNWWWNNNSWWNNNNNNN'
+OE1A_TAIL = 'ttgaggtgtcctaaacttacgc'
+OE4B_TAIL = 'tggagtggtctcaacatatcgc'
+R1_CYCLES = 103
+R2_CYCLES = 151
+INDEX_CYCLES = 8
+
+# Table S1, sample 1, in printed order. Case is part of the read-parsing specification.
+SAMPLE1_RT = (
+    ('ACTB beacon 1', 'ggtgtcctaaacttacgc', 'TCAGATCGGAAGAGCGTCGAGAGAAGTGGGGTGGCTTTN'),
+    ('ACTB beacon 2', 'ggtgtcctaaacttacgc', 'TCAGAGATCGGAAGAGCGTCGAGAGAAGTGGGGTGGCTTTN'),
+    ('ACTB beacon 3', 'ggtgtcctaaacttacgc', 'TCAGTCAGATCGGAAGAGCGTCGAGAGAAGTGGGGTGGCTTTN'),
+    ('GAPDH target', 'TGTGCTCTTCCGATCTT', 'TCTTACTCCTTGGAGGCCATGT'),
+    ('GFP target', 'TGTGCTCTTCCGATCTGA', 'ATCTTGAAGTTCACCTTGATGC'),
+    ('RFP target', 'TGTGCTCTTCCGATCTACT', 'CCATGGTCTTCTTCTGCATT'),
+)
+BEACON_UMI = feature('dna_microscopy_beacon', 'umi', 'random')
+TARGET_UMI = feature('dna_microscopy_target', 'umi', 'random')
+SAMPLE_INDEX = feature('dna_microscopy_sample', 'sample_index', 'fixed')
+
+
+def rt_parts(prefix, suffix, identifier):
+    return [
+        Segment('RT handle and stagger', prefix),
+        Segment('Transcript UMI', UMI_MASK, placeholder=True, feature=identifier),
+        Segment('3′ RT region', suffix),
+    ]
+
+
+def sample1_pool():
+    scene = Scene()
+    for name, prefix, suffix in SAMPLE1_RT:
+        identifier = BEACON_UMI if 'beacon' in name else TARGET_UMI
+        scene.strand(name, rt_parts(prefix, suffix, identifier))
+    return scene
+
+
+def transcript_region():
+    # The source diagram crops the transcript upstream of the RT site.
+    _, prefix, suffix = SAMPLE1_RT[3]
+    footprint = suffix[-20:]
+    return [
+        Segment('Upstream GAPDH RNA', '[GAPDH RNA]', placeholder=True),
+        Segment('GAPDH RT footprint', revcomp(footprint).replace('T', 'U')),
+    ]
+
+
+def rt_scene(stage):
+    scene = Scene()
+    rna = transcript_region()
+    scene.strand('rna', rna, label='GAPDH RNA in fixed cells')
+    if stage == 'rna':
+        return scene
+    _, prefix, suffix = SAMPLE1_RT[3]
+    primer = rt_parts(prefix, suffix, TARGET_UMI)
+    # The table's two bases immediately after the UMI precede the Figure S1D footprint.
+    primer[-1:] = [Segment('3′ stagger', suffix[:-20]), Segment('RT footprint', suffix[-20:])]
+    if stage == 'cdna':
+        primer.append(Segment('Copied GAPDH region', '[GAPDH cDNA]', placeholder=True))
+        unpaired = ('Copied GAPDH region',)
+    else:
+        unpaired = ()
+    scene.anneal('target', primer, to='rna', pair=('RT footprint', rna[-1].name),
+                 unpaired=unpaired, label='GAPDH RT ultramer' if stage == 'bound' else 'GAPDH first-strand cDNA')
+    if stage == 'bound':
+        scene.arrow('target', 'Reverse transcription')
+    return scene
+
+
+def monomers():
+    scene = Scene()
+    for name, flank, tail, identifier in (
+        ('Beacon copy', OE1A_OVERLAP, OE1A_TAIL, BEACON_UMI),
+        ('Target copy', OE4B_OVERLAP, OE4B_TAIL, TARGET_UMI),
+    ):
+        primer_name = 'OE1a' if name == 'Beacon copy' else 'OE4b'
+        oligo = overlap_primer(primer_name, flank, tail).strands[primer_name]
+        scene.strand(name, [*oligo.segs,
+                          Segment('Transcript-side regions', '[transcript-side regions]', placeholder=True),
+                          Segment('Transcript UMI', UMI_MASK, placeholder=True, feature=identifier)],
+                     rev=name == 'Beacon copy', mod5=oligo.mod5)
+    return scene
+
+
+def junction_parts():
+    # The terminal base of each 18-base flank lies outside the 17-base overlap.
+    # Figure S1D shows a strand continuing from the copied OE1a tail into OE4b.
+    if revcomp(OE1A_OVERLAP[:-1]) != OE4B_OVERLAP[:-1]:
+        raise ValueError('Table S2 overlap primers do not share the expected pairing span')
+    left = complement_segments(overlap_primer('OE1a', OE1A_OVERLAP, OE1A_TAIL).strands['OE1a'].segs)
+    right = overlap_primer('OE4b', OE4B_OVERLAP, OE4B_TAIL).strands['OE4b'].segs
+    left[-1:] = [Segment('Shared overlap junction', revcomp(OE1A_OVERLAP[-1:]) + OE4B_OVERLAP)]
+    return [*left, *right[1:]]
+
+
+def library_scene(stage):
+    sample_marker = Segment('Sample index', 'N' * INDEX_CYCLES,
+                            placeholder=True, feature=SAMPLE_INDEX)
+    layout = [
+        Segment('Beacon template regions', '[beacon-side regions]', placeholder=True),
+        Segment('Beacon UMI', 'N' * len(UMI_MASK), placeholder=True, feature=BEACON_UMI),
+        Segment('Beacon flank', '[flank]', placeholder=True),
+        *junction_parts(),
+        Segment('Target flank', '[flank]', placeholder=True),
+        Segment('Target UMI', 'N' * len(UMI_MASK), placeholder=True, feature=TARGET_UMI),
+        Segment('Target template regions', '[target-side regions]', placeholder=True),
+    ]
+    if stage == 'indexed':
+        layout = [Segment('P5 extension', P5[:-4], 'p5'), Segment('SBS3 site', TRUSEQ_READ1), *layout,
+                  Segment('SBS12 site', revcomp(TRUSEQ_READ2)), sample_marker,
+                  Segment('P7-side region', '[P7 side]', placeholder=True)]
+    elif stage == 'recovered':
+        layout = [Segment('SBS3LC end', SBS3LC), *layout,
+                  Segment('SBS12 site', revcomp(TRUSEQ_READ2)),
+                  Segment('Intermediate index remnant', revcomp('AGGATCTA')),
+                  Segment('P7 end', revcomp(P7), 'p7')]
+    scene = Scene()
+    scene.strand('concatemer', layout, label='Beacon → target library strand')
+    if stage != 'joined':
+        bottom = complement_segments(layout)
+        scene.anneal('complement', bottom, to='concatemer',
+                     pair=("Shared overlap junction'", 'Shared overlap junction'),
+                     unpaired=tuple(part.name for part in bottom if part.placeholder),
+                     label='Complementary PCR strand')
+    scene.mark('concatemer', 'Shared overlap junction', 'Overlap-extension join')
+    if stage == 'indexed':
+        region_map = Construct(layout, 'Fourplex indexed concatemer region map')
+        for role, expected_site, expected_strand, label in (
+            ('R1', 'SBS3 site', 'bottom', 'R1 →'),
+            ('R2', 'SBS12 site', 'top', '← R2'),
+        ):
+            landing = locate(region_map, TRUSEQ[role])
+            if not landing or landing.covers != (expected_site,) or landing.free5 or landing.strand != expected_strand:
+                raise ValueError(f'{role} does not match the published inward-facing sequencing site')
+            scene.mark('concatemer', landing.covers[0], label)
+        scene.mark('concatemer', 'Sample index', '8-nt sample index')
+    return scene
+
+
+def sequencing_sites():
+    scene = library_scene('indexed')
+    for role, strand, anchor in (
+        ('R1', 'complement', "SBS3 site'"),
+        ('R2', 'concatemer', 'SBS12 site'),
+    ):
+        primer = TRUSEQ[role]
+        scene.anneal(role, [Segment(primer.name, primer.seq)], to=strand,
+                     pair=(primer.name, anchor), label=role + ' sequencing primer')
+        scene.arrow(role, f'{role} extension')
+    return scene
+
 
 def protocol_graph():
- g=ProtocolGraph('DNA microscopy — selected fourplex transcript preparation',authority=SOURCE,representation='published_instance')
- x=g.input('cells','Source cultured fixed-position cells containing RNA transcripts; selected ACTB beacon and GFP/RFP/GAPDH targets, not genomic-DNA assay',K.BIOLOGICAL,primary=True)
- x=op(g,'fix_permeabilize',x,'Source 4% formaldehyde PBS 15min RT; PBS washes, 0.25% Triton 10min, PBS, 0.1N HCl 2–3min; stock kept 4C')
- x=cleanup(g,'pre_rt_washes',x,'Source physical PBS washes and ddH2O rinse/aspiration before RT')
- rt=g.input('rt_ultramers','Source UMI-bearing RT ultramers, Table S1 fourplex; 850nM each samples1–2 or100nM others; Table S1 gives sample-specific oligos with 20 four-way and 9 two-way UMI positions; RT pool geometry unassembled',K.OLIGO)
- enzyme=g.input('rt_reagents','Source SSIII10U/ul, 400uM dNTP, SuperaseIn1U/ul, 1x buffer, printed4uM DTT',K.CATALYST)
- y=g.product('rt_product','Source beacon/target UMI-tagged cDNA plus original RNA/cells/free RT oligos/reagents',K.MOLECULAR);g.react('reverse_transcription','Source mixture incubated60C3min then42C1h then4C; no reordered preheat',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,));x=cleanup(g,'post_rt_washes',y,'Source aspiration and three PBS washes, overnight4C in final wash, ddH2O rinse/aspiration')
- x=op(g,'exoi',x,'Source40ul ExoI1.4U/ul in1x buffer,37C40min',S.DIGESTION,'Source exonuclease I; detailed ssDNA accessibility/retention not predicted')
- x=cleanup(g,'post_exoi_wash',x,'Source three physical PBS washes after ExoI')
- x=op(g,'hydrogel',x,'Source separately prepared PEG components mixed immediately,20ul added,10.8% hydrogel polymerizes1h RT; 4arm acrylate64ug/ul and2arm thiol44ug/ul')
- x=pcr(g,'in_situ_overlap',x,'Source Platinum Taq hydrogel fourplex:95C2min;10x95C30s/68C1min;2x95C30s/55C30s/68C1min;16x95C30s/60C30s/68C1min;68C1min. Initial10 intended linear; UEI overlap-extension, not predicted yield/diffusion',amplification_primers())
- x=op(g,'dissolve',x,'Source stored−20C, thaw ice;4ul460mM KOH/100mM EDTA/40mM DTT2h ice;72C5min;mix10times')
- x=op(g,'neutralize',x,'Source4ul neutralization stock made400ul1N HCl plus600ul1M TrisHClpH7.5; immediate mixing')
- x=op(g,'protease',x,'Source11.1ul0.35%Tween20/0.35mgml proteinaseK/10mMTrispH8;50C25min',S.DEPROTEINIZATION,'Source proteinase K; no RNase or DNA-specific cleanup invented')
- x=op(g,'dilute',x,'Source55ul10mM TrisHClpH8 added and mixed')
- used,rest=split(g,'plate_transfer',x,('Source85ul transferred to new PCR plate','Untransferred post-dissolution sample; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'85ul is not assumed to consume whole nominal preparation.'))
- x=cleanup(g,'ampure1',used,'Source0.65x AMPure XP10min;two70%EtOH washes;elute35ul10mMTrispH8')
- used,rest=split(g,'ex_situ_allocation',x,('Source product aliquot diluted1:2 into PCR; exact volume unassigned','Unassigned unused35ul eluate stock if any'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No invented whole35ul consumption or exact remaining volume.'))
- x=pcr(g,'interference_pcr',used,'Source Platinum Taq HiFi0.02U/ul,1.5mM MgSO4,200uM dNTP; SBS3LC/rev-ill-214 each 300nM, 10T-OE-P/10T-OEc-P each 3.3uM;95C2min;20x95C30s/68C2min; interference primers intended to suppress new concatemers',recovery_primers())
- x=cleanup(g,'ampure2',x,'Source0.65x AMPure XP workup;elute40ul10mMTrispH8')
- used,rest=split(g,'barcode_allocation',x,('Source10ul40ul eluate to barcoding PCR','Source untransferred30ul eluate stock; fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Physical untransferred stock; no computational discard.'))
- x=pcr(g,'barcode_pcr',used,'Source for-ill-sbs3/rev-ill-X300nM each,Platinum Taq HiFi0.02U/ul,2mM MgSO4,200uM dNTP;95C2min;5x95C30s/58C30s/68C2min;1–5x95C30s/68C2min; exact sample-cycle count unassigned',(('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)), ('rev-ill-X carrying fixed8nt SAMPLE index', unknown('Sample-specific index and whole primer unresolved'))))
- x=cleanup(g,'ampure_final',x,'Source final0.7x AMPure XP purification as above; final elution volume not assigned here')
- return finish(g,x,'Source NextSeq550 PE: Table S1 fourplex samples 1–3: SBS3 R1 103 bp and SBS12 R2 151 bp. Table S5 24-plex samples 4–5 use R2 57 or 151 bp. Fixed8nt sample index 5prime-adjacent SBS12 is separate from beacon/target UMIs and20nt UEI. Exact molecular positions/primer landing geometry unassembled. UMI/UEI clustering and spatial image inference are computational, not physical DNA removal. 24plex alternative has distinct primers/program, not merged.')
+    graph = ProtocolGraph('DNA microscopy — fourplex sample 1', authority=SOURCE,
+                          representation='published_instance')
+    cells = graph.input('cells', 'Cultured sample 1 cells with ACTB, GAPDH, GFP and RFP RNA',
+                        K.BIOLOGICAL, state=rt_scene('rna'), primary=True)
+    fixed = op(graph, 'fix_permeabilize', cells, 'Fix for 15 min at room temperature',
+               S.CROSS_LINKING, '4% formaldehyde in PBS')
+    permeabilized = op(graph, 'permeabilize', fixed, 'Permeabilize for 10 min, wash, acid-treat for 2–3 min',
+                       S.PERMEABILIZATION, 'PBS, 0.25% Triton X-100 and 0.1 N HCl')
+    washed = cleanup(graph, 'pre_rt_washes', permeabilized, 'Wash with PBS and rinse with water')
+    primers = graph.input('rt_ultramers', 'Six sample 1 RT ultramers, 850 nM each',
+                          K.OLIGO, state=sample1_pool())
+    enzyme = graph.input('rt_reagents',
+                         '10 U/µl SuperScript III, 400 µM dNTP, 1 U/µl Superase-In, 1× buffer and 4 µM DTT',
+                         K.CATALYST)
+    cdna = graph.product('rt_product', 'Tagged beacon and target cDNA in the RT mixture',
+                         K.MOLECULAR, state=rt_scene('cdna'))
+    graph.react('reverse_transcription', 'Incubate the complete RT mixture at 60°C for 3 min, then 42°C for 1 h',
+                S.REVERSE_TRANSCRIPTION, ((washed, R.TEMPLATE), (primers, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                (cdna,))
+    washed = cleanup(graph, 'post_rt_washes', cdna, 'Wash three times with PBS, hold at 4°C overnight and rinse')
+    digested = op(graph, 'exoi', washed, 'Treat with 40 µl Exo I mix at 37°C for 40 min',
+                  S.DIGESTION, '1.4 U/µl exonuclease I in 1× buffer')
+    washed = cleanup(graph, 'post_exoi_wash', digested, 'Wash three times with PBS, then rinse with water')
+    gel = op(graph, 'hydrogel', washed, 'Add 20 µl PEG mix and polymerize for 1 h at room temperature',
+             S.GENERIC, 'Separately mixed four-arm PEG acrylate and two-arm PEG thiol solutions')
+    amplified = pcr(graph, 'in_situ_overlap', gel,
+                    'Copy tagged cDNA in the gel, then form beacon–target joins with overlap extension',
+                    amplification_primers(), library_scene('joined'))
+    released = op(graph, 'dissolve', amplified, 'Dissolve the gel on ice, heat at 72°C for 5 min and mix',
+                  S.GENERIC, '4 µl of 460 mM KOH, 100 mM EDTA and 40 mM DTT')
+    neutral = op(graph, 'neutralize', released, 'Neutralize and immediately mix',
+                 S.QUENCHING, '4 µl of a stock made from 400 µl 1 N HCl and 600 µl 1 M Tris-HCl pH 7.5')
+    deproteinized = op(graph, 'protease', neutral, 'Treat with proteinase K at 50°C for 25 min',
+                       S.DEPROTEINIZATION, '11.1 µl of 0.35% Tween 20 and 0.35 mg/ml proteinase K in Tris')
+    diluted = op(graph, 'dilute', deproteinized, 'Dilute and mix',
+                 S.GENERIC, '55 µl of 10 mM Tris-HCl pH 8')
+    transferred, remainder = split(graph, 'plate_transfer', diluted,
+                                   ('85 µl transferred to a new PCR plate', 'Untransferred mixture'))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred fraction is unassigned.'))
+    eluate = cleanup(graph, 'ampure1', transferred,
+                     'Clean up at 0.65× AMPure XP, wash twice with 70% ethanol and elute in 35 µl Tris')
+    pcr_input, remainder = split(graph, 'ex_situ_allocation', eluate,
+                                 ('Eluate used at a 1:2 dilution in the PCR', 'Any unused eluate'))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The absolute PCR allocation volume is unassigned.'))
+    recovered = pcr(graph, 'interference_pcr', pcr_input,
+                    'Re-amplify existing joins for 20 cycles with the two interference oligos',
+                    recovery_primers(), library_scene('recovered'))
+    eluate = cleanup(graph, 'ampure2', recovered, 'Clean up at 0.65× AMPure XP and elute in 40 µl Tris')
+    pcr_input, remainder = split(graph, 'barcode_allocation', eluate,
+                                 ('10 µl eluate used in indexing PCR', '30 µl untransferred eluate'))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The remaining eluate is unassigned.'))
+    indexed = pcr(graph, 'barcode_pcr', pcr_input, 'Amplify with the final adapters and sample index', (
+        ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
+        ('rev-ill-X', unknown('Sample-specific 8-nt index and full primer unresolved')),
+    ), library_scene('indexed'))
+    recovered = cleanup(graph, 'ampure_final', indexed, 'Clean up the final library at 0.7× AMPure XP')
+    return finish(graph, recovered)
+
+
+SOURCE_TARGETS = (
+    ('STAR Methods pp. e2–e3, Cell seeding and In situ preparation; Figure S1A',
+     ('cells', 'fix_permeabilize', 'fix_permeabilize_stock', 'permeabilize', 'permeabilize_stock',
+      'pre_rt_washes', 'pre_rt_washes_condition')),
+    ('STAR Methods In situ preparation; Table S1 sample 1; Figure S1D reverse transcription',
+     ('rt_ultramers', 'rt_reagents', 'reverse_transcription', 'post_rt_washes', 'post_rt_washes_condition',
+      'exoi', 'exoi_stock', 'post_exoi_wash', 'post_exoi_wash_condition')),
+    ('STAR Methods In situ preparation; Table S2; Figures 1 and S1D',
+     ('hydrogel', 'hydrogel_stock', 'in_situ_overlap', 'in_situ_overlap_enzyme',
+      *(f'in_situ_overlap_p{i}' for i in range(8)))),
+    ('STAR Methods p. e3, Library preparation; Figure S1D re-amplification and post-amplification; Table S2',
+     ('dissolve', 'dissolve_stock', 'neutralize', 'neutralize_stock', 'protease', 'protease_stock',
+      'dilute', 'dilute_stock', 'plate_transfer', 'ampure1', 'ampure1_condition', 'ex_situ_allocation',
+      'interference_pcr', 'interference_pcr_enzyme', *(f'interference_pcr_p{i}' for i in range(4)),
+      'ampure2', 'ampure2_condition', 'barcode_allocation', 'barcode_pcr', 'barcode_pcr_enzyme',
+      'barcode_pcr_p0', 'barcode_pcr_p1', 'ampure_final', 'ampure_final_condition')),
+    ('STAR Methods Sequencing; Table S1 sample 1 run rows',
+     ('library_identity', 'library')),
+)
+
+
+def cover_source(graph):
+    for locator, targets in SOURCE_TARGETS:
+        for target in targets:
+            entry = graph.materials.get(target) or graph.steps[target]
+            item = SourceItem('published_' + target, entry.label, locator)
+            graph.add_source_item(item)
+            graph.cover_source_item(SourceCoverage(item.id, 'modelled', target))
+    return graph.require_publishable()
+
+
+def molecular_walkthrough():
+    from chemdraw import MolecularState, Workflow
+    workflow = Workflow(MolecularState('RNA in cultured cells', tuple(rt_scene('rna').rows())),
+                        track_graph=False)
+
+    def advance(title, scene, conditions):
+        workflow.react(title, scene.rows(), name=title, note=conditions)
+
+    advance('Fix and permeabilize the bead-plate sample', rt_scene('rna'),
+            'For sample 1 the authors used an APTES-treated glass bead partly exposed above cured PDMS '
+            'in each PCR well (Fig. S1A). Seed about 250 BT-549-RFP and 125 MDA-MB-231-GFP cells in '
+            '50 µl on the fibronectin-treated preparation. Culture 36–48 h. Wash with PBS and fix '
+            'in 4% formaldehyde in PBS for 15 min at room temperature. Replace with 3× PBS for 10 min, '
+            'then wash twice for 10 min in 1× PBS. Treat with 0.25% Triton X-100 for 10 min, wash '
+            'twice with PBS, expose to 0.1 N HCl for 2–3 min and wash three more times with PBS.')
+    advance('Bind the UMI-bearing RT ultramers', rt_scene('bound'),
+            'Rinse with water. The pool in Table S1 uses three ACTB beacon primers and one target '
+            'primer each for GAPDH, GFP and RFP. Each RT primer carries a 29-position transcript UMI; '
+            'the local GAPDH pairing follows the primer footprint in Figure S1D.')
+    advance('Copy the transcripts into first-strand cDNA', rt_scene('cdna'),
+            'In sample 1, use 850 nM of each ultramer with 400 µM dNTP, 1 U/µl Superase-In, '
+            '10 U/µl SuperScript III and 1× buffer. The published DTT value is 4 µM. Incubate the '
+            'complete mixture at 60°C for 3 min, then 42°C for 1 h and hold at 4°C.')
+    advance('Wash and digest excess single-stranded oligos', rt_scene('cdna'),
+            'Aspirate, wash three times with PBS and leave the final wash overnight at 4°C. Rinse with '
+            'water. Add 40 µl exonuclease I mix (1.4 U/µl, 1× buffer), incubate at 37°C for 40 min and '
+            'wash three times with PBS. The drawing follows the retained tagged cDNA.')
+    advance('Form the hydrogel and amplify beacon and target copies', monomers(),
+            'Rinse with water. Immediately mix the PEG thiol fraction (with BSA and glycerol) and the other '
+            'fraction. Add 20 µl and polymerize for 1 h at room temperature. The final mix contains '
+            '64 µg/µl four-arm PEG acrylate and 44 µg/µl two-arm PEG thiol, 400 nM each OE1a and OE4b, '
+            '300 nM each psbs12s and s8B, 30 nM per LF primer, 1.6 mM MgCl₂, 200 µM dNTP, '
+            '0.5 mg/ml BSA, 8% glycerol and Platinum Taq with 1× buffer. Start at 95°C for 2 min, '
+            'then run 10 cycles of 95°C for 30 s and 68°C for 1 min. These cycles are designed for linear copying. '
+            'The monomer views show overlap-ready strand regions made across the in situ amplification program.')
+    advance('Join overlapping copies and record a UEI', library_scene('joined'),
+            'Continue in the same gel for 2 cycles of 95°C for 30 s, 55°C for 30 s and 68°C for 1 min, '
+            'then 16 cycles of 95°C for 30 s, 60°C for 30 s and 68°C for 1 min. Finish at 68°C for '
+            '1 min and hold at 4°C. The overlapping ends support extension across beacon and target '
+            'copies. Each OE primer contributes two five-base random blocks, which together give '
+            '20 randomized positions per event. Store the amplified preparation at −20°C.')
+    advance('Release the concatemer DNA and clean it up', library_scene('joined'),
+            'Thaw on ice. Layer 4 µl of 460 mM KOH, 100 mM EDTA and 40 mM DTT over the gel, '
+            'hold on ice for 2 h, heat at 72°C for 5 min and mix ten times. Add 4 µl neutralization '
+            'stock (400 µl 1 N HCl plus 600 µl 1 M Tris-HCl pH 7.5) and mix immediately. Add '
+            '11.1 µl of 0.35% Tween 20 and 0.35 mg/ml proteinase K in 10 mM Tris-HCl pH 8. '
+            'Incubate at 50°C for 25 min. Mix in 55 µl 10 mM Tris-HCl pH 8, transfer 85 µl and '
+            'clean up with 0.65× AMPure XP for 10 min. Wash twice with 70% ethanol and elute '
+            'in 35 µl 10 mM Tris-HCl pH 8.')
+    advance('Re-amplify existing concatemers outside the gel', library_scene('recovered'),
+            'Dilute the eluate 1:2 into PCR with 300 nM each SBS3LC and rev-ill-214, '
+            '3.3 µM each 3′-phosphorylated interference oligo, 0.02 U/µl Platinum Taq HiFi, '
+            '1× HiFi buffer, 1.5 mM MgSO₄ and 200 µM dNTP. Heat at 95°C for 2 min and run '
+            '20 cycles of 95°C for 30 s and 68°C for 2 min, then hold at 4°C. The interference '
+            'oligos suppress formation of new joins during this PCR. Clean up at 0.65× AMPure XP '
+            'and elute in 40 µl 10 mM Tris-HCl pH 8.')
+    advance('Add the final sequencing ends and sample index', library_scene('indexed'),
+            'Transfer 10 µl of that 40 µl eluate. PCR with for-ill-sbs3 and the sample-indexed '
+            'rev-ill-X (300 nM each), 0.02 U/µl Platinum Taq HiFi, 1× buffer, 2 mM MgSO₄ and '
+            '200 µM dNTP. Heat at 95°C for 2 min. Run five cycles of 95°C for 30 s, 58°C for '
+            '30 s and 68°C for 2 min, then one to five cycles of 95°C for 30 s and 68°C for '
+            '2 min. Hold at 4°C and clean up at 0.7× AMPure XP.')
+    return workflow
+
+
+def rendered_oligos(named_scenes):
+    from html import escape
+    for name, scene in named_scenes:
+        strand = scene.strands[name]
+        written = strand.mod5 + ''.join(part.top for part in strand.segs) + strand.mod3
+        yield escape(name), f'<code>{escape(written)}</code>'
+
+
+def render_page():
+    from chemdraw import panel, workflow_panel
+    from page import caveat, head, table
+    from protocol_views import WorkflowSection, assemble_page
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    sequencing = graph.sequencing['library']
+    pool = sample1_pool()
+    oligos = list(rendered_oligos((name, pool) for name, _, _ in SAMPLE1_RT))
+    oligos += list(rendered_oligos((
+        *amplification_primers(), *recovery_primers(),
+        ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
+    )))
+    read_specs = (
+        read_spec('Read 1', sequencing.read_lengths['Read 1'],
+                  f'SBS3, <code>{TRUSEQ["R1"].seq}</code>. Begins on the beacon-UMI side, '
+                  'reading toward the concatemer interior.', 'extract'),
+        read_spec('Index 1 (i7)', sequencing.read_lengths['Index 1 (i7)'],
+                  'Sample index directly 5′ of SBS12 on the reverse primer. Sample 1 is i388.',
+                  'demultiplex'),
+        read_spec('Read 2', sequencing.read_lengths['Read 2'],
+                  f'SBS12, <code>{TRUSEQ["R2"].seq}</code>. Begins on the target-UMI side, '
+                  'reading toward the concatemer interior and covering target sequence.',
+                  'extract_then_include'),
+    )
+    return assemble_page(graph, [
+        head('DNA microscopy — fourplex spatial transcript imaging'),
+        '<main class="wrap" data-protocol-complete="true"><h1>DNA microscopy</h1>',
+        '<p>Fourplex sample 1 uses ACTB as a beacon and GAPDH, GFP and RFP as targets. Paired-end '
+        'sequencing reads the concatemer library, and counts of unique joining events connect the '
+        'original transcript molecules for spatial reconstruction.</p>',
+        '<p><a href="https://doi.org/10.1016/j.cell.2019.05.019">Weinstein et al., Cell (2019)</a> · '
+        '<a href="01_chem.html">Research notes and source evidence</a></p>',
+        caveat('The diagrams follow the published fourplex sample 1 bead-plate preparation. Bracketed '
+               'segments stand for regions of undisplayed sequence. The figure and tables establish '
+               'the UMI and UEI regions, local overlap junction and SBS sites. Exact sample-index '
+               'bases, complete rev-ill-X and base-by-base read coordinates remain unresolved.'),
+        '<h2>Bead-plate setup</h2><p>For sample 1, the authors acid-washed 3 mm glass beads in 1 M HCl '
+        'at 50–60°C for 4–5 h and stored them in 90% ethanol. They rinsed the beads in acetone, treated '
+        'them with 2% APTES in acetone for 60 s, rinsed four times with water and once with isopropanol, '
+        'and dried them for 1 h. They mixed RTV615 PDMS at a 1:10 cross-linker-to-base mass ratio and '
+        'mixed and degassed it at 2,000 rpm for 3 min. Dispense about 20 µl per PCR well, spin at 500 × g '
+        'for 1 min and equalize the volumes before spinning again. Place one treated bead per well, spin '
+        'for 5 min at 500 × g, check that part of the bead remains exposed, then cure at 80°C for 2 h.</p>'
+        '<p>Before seeding, rinse twice with 70% ethanol and dry under UV for 45 min. Wash with 100 µl '
+        'DPBS and coat with 1:100 fibronectin in DPBS for 1 h at room temperature. Suspend the cells in '
+        'DMEM with 10% FBS, 1% NEAA and 1% penicillin–streptomycin. The paper cultures the cell lines at '
+        '37°C with 5% CO₂.</p>',
+        '<h2>Step-by-step preparation</h2>',
+        workflow_panel(molecular_walkthrough(), caption='From fixed-cell RNA to the indexed concatemer library'),
+        '<h2>Sample 1 oligos</h2><p>Table S1 gives the RT pool. Table S2 gives the amplification primers. '
+        'The lowercase stretches retain the authors’ read-parsing tolerance notation.</p>',
+        table(('Oligo', 'Published 5′→3′ sequence'), oligos),
+        '<h2>NextSeq 550 read layout</h2>',
+        panel(sequencing_sites().rows(), caption='SBS3 and SBS12 primers on the indexed concatemer region map'),
+        read_spec_table(read_specs, 'Run lengths are from Table S1. R1 and R2 face inward; '
+                        'the exact cycle offsets depend on the complete sample-specific template.'),
+        '<p>After demultiplexing, the authors parse each transcript UMI and the two OE-derived '
+        'parts of the event identifier, then cluster the identifiers and count distinct events '
+        'linking each beacon–target pair. These counts feed spatial reconstruction.</p>',
+        '<h2>Other published samples</h2><p>Samples 2 and 3 use the other fourplex RT pools in Table S1. '
+        'The paper uses 850 nM per RT oligo in samples 1–2 and 100 nM in sample 3. Sample 3 uses '
+        'a slide chamber (Fig. S1B–C). All three fourplex samples have 103-base R1 and 151-base R2. '
+        'The 24-plex preparations use the different oligos and programs described in STAR Methods '
+        'and Tables S5/S6, with runs of either 57 or 151 bases for R2.</p>',
+        '<h2>Final indexing evidence</h2><p>STAR Methods names rev-ill-X for the final PCR and places '
+        'the 8-nt sample barcode next to SBS12. Figure S1D labels the reverse post-amplification '
+        'oligo rev-ill-214. Table S2 lists rev-ill-214, and STAR Methods assigns it to the earlier '
+        're-amplification. The indexed model therefore shows the barcode position with unspecified '
+        'bases. The fixed sequence printed for rev-ill-214 belongs to the intermediate view.</p>',
+        '<details><summary>Reaction graph and physical fractions</summary>',
+        WorkflowSection('Preparation graph'), '</details></main>',
+    ])
+
 
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();g=protocol_graph();c('All three aliquot boundaries retain physical remainder',all(k in g.terminals for k in ('plate_transfer_1','ex_situ_allocation_1','barcode_allocation_1')),True);c('No invented whole-library/read geometry',bool(g.publication_problems()),True);c('Event region has molecular-event meaning',event_identifier().strands['isolated_event_region'].segs[0].feature.role,'umi');c('UMI composition is not 29 unconstrained Ns',UMI_COMPOSITION.capacity<4**UMI_COMPOSITION.length,True)
+ c=Check();g=protocol_graph();c('All three aliquot boundaries retain physical remainder',all(k in g.terminals for k in ('plate_transfer_1','ex_situ_allocation_1','barcode_allocation_1')),True);c('Source-qualified graph passes publication validation',g.publication_problems(),[]);c('UMI composition is not 29 unconstrained Ns',UMI_COMPOSITION.capacity<4**UMI_COMPOSITION.length,True)
  src=Source(sources_root()/'dna-microscopy__10.1016+j.cell.2019.05.019'/'cell_S0092867419305471_published.pdf.txt','Cell version of record, Fig. 1 Results and STAR Methods pp. e3–e4')
  if have(c,src,label='Published Cell source'):
   t=''.join(src.path.read_text().split());c('Whole canonical sequencing primer bodies verified',all(s in t for s in (TRUSEQ_READ1,TRUSEQ_READ2)),True);c('UEI20nt explicit in overview, not inferred diversity','new20-ntUEI' in t,True);c('Mixed-degeneracy UMI composition verified','[4=20and[2=9' in t,True)

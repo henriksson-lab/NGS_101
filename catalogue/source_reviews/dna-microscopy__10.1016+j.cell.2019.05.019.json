@@ -8,7 +8,7 @@
       "locator": "https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e2–e4 (In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1D (PDF page 25). Published PDF text conversion lines 256–282 and 1098–1189; two sequencing primer scraper hits verified in Sequencing. This PDF contains Supplemental Figures S1–S6. The separate oligo tables still need review."
+      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e1–e4 (Bead-plate reaction chambers, Cell seeding, In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1A/D (PDF page 25). Figure S1D was inspected at higher resolution for the RT footprint, overlap-join order and reverse post-amplification oligo label. Its rev-ill-214 label and the STAR Methods rev-ill-X label are both shown on the public workflow. Tables S1–S6 are recorded separately below."
     },
     {
       "id": "published_table_s1",
