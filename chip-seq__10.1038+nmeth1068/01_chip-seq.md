@@ -97,6 +97,11 @@ supplies the PCR primer 2.1 bases from which the phosphorylated adapter oligo is
 1.1/2.1, and of the reconstructed oligos with part 1000521, is assumed; all these bases
 are drawn as inferred on the page.
 
+The ligation panel shows the opposing 3′ dA ends paired to the adapter's 3′ dT
+ends and the two forked adapters on the sealed product. The Illumina guide
+describes the A/T end chemistry on p. 8. The fork sequences remain inferred
+from the comparison above. The exact 1.1 and 2.1 binding footprints remain open.
+
 ## 6. Read layout
 
 🟢 One single-end genomic read of {{= chip_seq.FINAL_READ_LENGTH }} cycles: article Methods line 785 ("27 cycles

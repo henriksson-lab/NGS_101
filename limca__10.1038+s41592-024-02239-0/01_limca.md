@@ -72,3 +72,8 @@ Native source-owned compartment graphs replace endpoint/branch recipes. Physical
 Remaining scope: Complete native META20 loaded-transposase insertion/first-cycle geometry and DM5xx/DM7xx fullstrands/member/width remain unassigned. RNA UDP example physical10nt does not assign nuclear DMwidth or acquired cycles. Primary/article versus directly cited protocol ordinary version differences remain explicit; no complete revision equivalence claimed.
 
 Verification: 7 original-workbook transcription checks;34graphsteps;43unresolved/0contradictory; page/pairing/schema pass. No missing-information acceptance follows from this pass.
+
+
+## Cytoplasmic ISPCR handoff
+
+The 2024 Methods report cytoplasmic cDNA preamplification using KAPA HiFi and ISPCR. The cited v1 oligo workbook gives the oligo-dT, TSO-LNA and exact ISPCR primer orders. The graph computes first extension on the single switched strand at its copied TSO end, then passes the resulting paired intermediate to symmetric PCR. Both contributions use a single ISPCR stock within the reported 21-cycle program. The exact transcript, switched junction and residual mixture remain open. Nuclear META and post-tagmentation indexing are separate source obligations.

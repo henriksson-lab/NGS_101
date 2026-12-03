@@ -23,7 +23,7 @@ import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
 from adapter_ligation import reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -349,15 +349,16 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
                     ((template,InputRole.TEMPLATE),(oligo3,InputRole.STRUCTURAL),
                      (ligase,InputRole.CATALYST),(ligation_mix,InputRole.CONDITION)),(out,),
                     geometry=geometry3,source=METHODS_LIGATION)
-    pool3=graph.product("round3_pool","pooled three-round-barcoded nuclei",MaterialKind.MOLECULAR)
+    pcr_template = round3_fragment(insert_name)
+    pool3=graph.product("round3_pool","pooled three-round-barcoded nuclei",MaterialKind.MOLECULAR,state=pcr_template)
     graph.react("round3_pooling","Pool round-3 ligation wells",StepKind.POOL,
                 ((out3a,InputRole.TEMPLATE),(out3b,InputRole.TEMPLATE)),(pool3,))
-    sub_a=graph.product("sublibrary_a","PCR sublibrary A input",MaterialKind.MOLECULAR)
-    sub_b=graph.product("sublibrary_b","PCR sublibrary B input",MaterialKind.MOLECULAR)
+    sub_a=graph.product("sublibrary_a","PCR sublibrary A input",MaterialKind.MOLECULAR,state=pcr_template)
+    sub_b=graph.product("sublibrary_b","PCR sublibrary B input",MaterialKind.MOLECULAR,state=pcr_template)
     graph.react("sublibrary_split","Divide pooled nuclei into indexed PCR sublibraries",StepKind.SPLIT,
                 ((pool3,InputRole.TEMPLATE),),(sub_a,sub_b))
-    i5=graph.input("i5_primer","indexed i5 PCR primer",MaterialKind.OLIGO)
-    i7=graph.input("i7_primer","indexed i7 PCR primer",MaterialKind.OLIGO)
+    i5=graph.input("i5_primer","indexed i5 PCR primer-1 (representative)",MaterialKind.OLIGO, state=I5_PRIMER_1)
+    i7=graph.input("i7_primer","indexed i7 PCR primer-1 (representative)",MaterialKind.OLIGO, state=I7_PRIMER_1)
     polymerase=graph.input("pcr_polymerase",PCR_MASTER_MIX,MaterialKind.CATALYST,source=METHODS_PCR)
     lysis=graph.input("reverse_crosslinking",REVERSE_CROSSLINKING,MaterialKind.CONDITION,
                       source=METHODS_PCR)
@@ -375,8 +376,11 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
                      (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
                      (lysis,InputRole.CONDITION),(program,InputRole.CONDITION)),(out,),
                     source=METHODS_PCR,
-                    geometry=PCRGeometry.unavailable(final,
-                        reason="The exact three-round intermediate is known; PCR completes the verified outer arms."))
+                    geometry=PCRGeometry.exact(
+                        pcr_template,
+                        PCRPrimer("i5 primer-1", I5_PRIMER_1, len(ROUND2_PRIMER_TAIL)),
+                        PCRPrimer("i7 primer-1", I7_PRIMER_1, len(nx.S7)),
+                        statement="Representative Supplementary Table 1 primers bind the round-2 tail and opposite round-3 S7 site."))
         graph.sequence(out,SequencingPlan(
             library=final,primers=primers,acquired_roles=tuple(p.role for p in primers),
             read_lengths=dict(read_lengths),

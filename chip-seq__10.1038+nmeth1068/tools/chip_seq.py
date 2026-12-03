@@ -8,6 +8,7 @@ import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, revcomp
 from chromatin_epigenetics import antibody_enzyme_rows
 from adapter_ligation import AdapterLigationGeometry
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
@@ -50,21 +51,47 @@ GENOMIC_PCR2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 GENOMIC_ADAPTER_TOP = revcomp(GENOMIC_PCR2)[1:]
 
 
+def adapter_strands():
+    return (
+        [seg("Read 1 fork arm", GENOMIC_ADAPTER_BOTTOM[:-13], "r1", inferred=True),
+         seg("genomic stem complement", GENOMIC_ADAPTER_BOTTOM[-13:-1], "r1", inferred=True),
+         seg("3′ T", GENOMIC_ADAPTER_BOTTOM[-1], "r1", inferred=True)],
+        [seg("genomic stem", GENOMIC_ADAPTER_TOP[:12], "p7", inferred=True),
+         seg("genomic fork arm", GENOMIC_ADAPTER_TOP[12:], "p7", inferred=True)],
+    )
+
+
 def adapter_scene() -> Scene:
+    bottom, top = adapter_strands()
     sc = Scene()
-    sc.strand("bottom", [
-        seg("Read 1 fork arm", GENOMIC_ADAPTER_BOTTOM[:-13], "r1", inferred=True),
-        seg("genomic stem complement", GENOMIC_ADAPTER_BOTTOM[-13:-1], "r1", inferred=True),
-        seg("3′ T", GENOMIC_ADAPTER_BOTTOM[-1], "r1", inferred=True),
-    ], label="Genomic Adapter Oligo")
-    sc.anneal("top", [
-        seg("genomic stem", GENOMIC_ADAPTER_TOP[:12], "p7", inferred=True),
-        seg("genomic fork arm", GENOMIC_ADAPTER_TOP[12:], "p7", inferred=True),
-    ], to="bottom", pair=("genomic stem", "genomic stem complement"),
+    sc.strand("bottom", bottom, label="Genomic Adapter Oligo")
+    sc.anneal("top", top, to="bottom", pair=("genomic stem", "genomic stem complement"),
               label="Genomic Adapter Oligo", mod5="p",
               unpaired=("genomic fork arm",))
     sc.ligation_end("bottom", "3′ T", kind="cohesive", polarity="3-prime",
                     owner="adapter", text="3′-T ligation overhang")
+    return sc
+
+
+CHIP_INSERT = seg("ChIP-enriched DNA", "X" * 36, placeholder=True)
+
+
+def tailed_scene() -> Scene:
+    return dA_tailed_scene(repair_and_dA_tail(Construct([CHIP_INSERT])),
+                           label="dA-tailed ChIP DNA")
+
+
+def ligated_scene() -> Scene:
+    donor_long, donor_short = adapter_strands()
+    tail = seg("insert 3′ dA", "A")
+    strand = [*donor_long, CHIP_INSERT, tail, *donor_short]
+    sc = Scene()
+    sc.strand("top", strand, label="Adapter-ligated DNA")
+    sc.anneal("bottom", strand, to="top", pair=(CHIP_INSERT.name, CHIP_INSERT.name),
+              label="", unpaired=("Read 1 fork arm", "genomic fork arm"))
+    for name in ("top", "bottom"):
+        sc.junction(name, "3′ T", CHIP_INSERT.name, "ligation")
+        sc.junction(name, tail.name, "genomic stem", "ligation")
     return sc
 
 
@@ -107,9 +134,9 @@ def sections():
          antibody_enzyme_rows("bead capture", "retain target-associated fragments"),
          "A target-specific antibody enriches crosslinked protein–DNA complexes; crosslinks are then reversed."),
         ("Repair and add one 3-prime dA to each end",
-         Scene.duplex([seg("3-prime dA", "A"), seg("ChIP-enriched DNA", "X" * 36, placeholder=True), seg("3-prime dA", "A")], label="dA-tailed ChIP DNA").rows(),
+         tailed_scene().rows(),
          "The 3-prime dA overhangs are shown before the forked adapter is introduced."),
-        ("Ligate the Genomic Adapter", adapter_scene().rows(),
+        ("INFERRED — ligate the Genomic Adapter", ligated_scene().rows(),
          "The original Illumina single-read fork has a 3′-T ligation overhang. PCR primers 1.1 and 2.1 complete the flow-cell arms."),
     ]
 
@@ -191,9 +218,7 @@ def protocol_graph():
     datp = graph.input("datp", "1 mM dATP tailing nucleotide", MaterialKind.MOLECULAR, source=GUIDE)
     tailed = graph.product(
         "da_tailed", "3′-dA-tailed ChIP DNA", MaterialKind.MOLECULAR,
-        state=Scene.duplex([seg("3-prime dA", "A"),
-                            seg("ChIP-enriched DNA", "X" * 36, placeholder=True),
-                            seg("opposite 3-prime dA", "A")], label="dA-tailed ChIP DNA"))
+        state=tailed_scene())
     graph.react("da_tail", "Add one 3′ dA to each repaired fragment end",
                 StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
@@ -206,13 +231,13 @@ def protocol_graph():
                          "QIAquick, 30 µL elution buffer at 50 °C",
                          MaterialKind.CATALYST, source=ARTICLE + "; " + GUIDE)
     ligated = graph.product("adapter_ligated", "Genomic-Adapter-ligated ChIP DNA",
-                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                            MaterialKind.MOLECULAR, state=ligated_scene(), inferred=True)
     graph.react("adapter_ligation", "Ligate the original Illumina Genomic Adapter",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), source=ARTICLE,
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", adapter_scene(),
+                    "cohesive", adapter_scene(), tailed.state,
                     statement=("The article ligates Illumina adapters to single adenine-tailed DNA; the 2007 Illumina "
                                "guide states that the adapters carry a single 3′ T overhang that pairs with the "
                                "fragment's 3′ dA. " + ADAPTER_INFERENCE + ".")))
@@ -231,8 +256,8 @@ def protocol_graph():
                 ((ligated, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                  (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), source=ARTICLE, geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,
-                    reason="The adapter-ligated pre-PCR fork is represented through its inferred adapter end geometry rather than as one exact PCR template."))
+                    ligated.state,
+                    reason="The fork arms are reconstructed from a later protocol. Exact 1.1 and 2.1 primer footprints are unresolved."))
     graph.annotate(SourceDiscrepancy(
         "size_select", "Size selection and PCR: article versus Illumina 2007 guide",
         (SourceClaim("Robertson et al. 2007, Methods \u201cIllumina library construction and sequencing\u201d",

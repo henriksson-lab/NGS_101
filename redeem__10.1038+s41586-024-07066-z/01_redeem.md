@@ -38,3 +38,19 @@ The local curator-written review target tuple is independent of graph contents. 
 The RNA branch now exposes the already source-named sequence of cDNA PCR, fragmentation, end repair, dA-tailing, adapter ligation and sample-index PCR. Each reaction receives the actual preceding mixed population or fragment state. Unknown historical primer species and complete native first-cycle/adapter geometry remain unassigned; they do not collapse the known order into one kit step. Known cell-barcode and UMI lineage stays on barcode-retaining fragment classes, with other fragment classes carried separately. Opposed3′dA overhangs use derived complementary strands without assigning5′phosphorylation. No additional cleanup, kit condition, source reading or physical modality purification is introduced. The molecular panels follow chemical phases of the source preparation, rather than asserting additional tube transfers.
 
 A GEM-boundary annotation distinguishes copied cDNA from the native RNA template: the latter's persistence, degradation and physical partition through GEM/post-GEM cleanup remain unassigned. Published run/revision/probe discrepancies are unchanged. This implementation-only correction references the three-original migration scope above; zero originals were re-read.
+
+## Bounded RNA-adapter review — 2026-12-03
+
+The ReDeeM Supplementary Methods refer the RNA branch to CG000338 Rev A
+Steps 6–7. Rev A and Rev B Steps 7.1–7.3 both identify the cDNA end
+repair and dA-tailing steps followed by ligation with Adaptor Oligos
+PN 2000094. This supports an inferred compatible 3′ dT at the donor end.
+The graph now displays that end against the two source dA-tailed cDNA
+ends and marks the local junctions before index PCR, while preserving
+barcode and UMI lineage on the tracked fragment class. Exact adaptor
+strands, end modifications, and study-specific amplification geometry
+remain unresolved. Agreement about this operation does not settle the
+revision or sequencing-mask discrepancies.
+[10x CG000338 Rev B original guide](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf)
+
+No public reads were sampled.

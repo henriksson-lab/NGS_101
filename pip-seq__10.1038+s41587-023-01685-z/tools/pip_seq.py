@@ -6,8 +6,8 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -65,6 +65,16 @@ def bead_oligo() -> Construct:
 def tso_oligo() -> list[Segment]:
     return [seg("SMART handle", rt.SMART_HANDLE, "tso"), seg("GAAT", "GAAT"),
             seg("rGrGrG", "rGrGrG", placeholder=True)]
+
+
+def wta_template() -> Construct:
+    """Reference strand for the handle-flanked precursor and its paired WTA copies."""
+    return Construct([
+        *list(bead_oligo())[1:],
+        seg("Transcript-derived sequence", "X" * 28, placeholder=True),
+        seg("Template-switch junction", "X" * 8, placeholder=True),
+        seg("Copied SMART handle", revcomp(rt.SMART_HANDLE), "tso"),
+    ], name="PIP-seq handle-flanked cDNA")
 
 
 def rt_scene(insert_nt: int = 28) -> Scene:
@@ -153,24 +163,57 @@ def protocol_graph() -> ProtocolGraph:
                 ((rna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (first_strand,))
     tso = graph.input("tso", "PIPS template-switching oligo", MaterialKind.OLIGO)
-    switched = graph.product("switched_cdna", "SMART-handle-flanked cDNA",
-                             MaterialKind.MOLECULAR, state=rt_scene(), inferred=True,
+    wta_reference = wta_template()
+    native_strand = Construct([seg("5′ bead-primer spacer", BEAD_PREFIX), *wta_reference],
+                              name="Template-switched first-strand cDNA")
+    switched_strand = Scene()
+    switched_strand.strand("First-strand cDNA", list(native_strand))
+    switched = graph.product("switched_cdna", "SMART-handle-flanked first-strand cDNA",
+                             MaterialKind.MOLECULAR, state=switched_strand, chemical_state=native_strand, inferred=True,
                              source=unresolved)
-    graph.react("template_switch", "Template-switch at the cDNA 5′ end",
+    graph.react("template_switch", "Template-switch at the growing cDNA 3′ end",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first_strand, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (switched,))
-    wta_primer = graph.input("wta_primer", "single PIPS WTA primer", MaterialKind.OLIGO)
+    wta_oligo = PCRPrimer("PIPS_WTA_primer", rt.SMART_HANDLE, anneal_nt=len(rt.SMART_HANDLE))
+    wta_primer_body = Construct([seg("PIPS_WTA_primer", wta_oligo.sequence, "tso")])
+    wta_primer = graph.input("wta_primer", "single PIPS WTA primer stock",
+                             MaterialKind.OLIGO, state=wta_primer_body)
+    initial_primer = graph.product("wta_initial_primer", "First-copy contribution from WTA primer stock",
+                                   MaterialKind.OLIGO, state=wta_primer_body)
+    later_primer = graph.product("wta_later_primer", "Remaining WTA primer from the same addition",
+                                 MaterialKind.OLIGO, state=wta_primer_body)
+    graph.react("wta_primer_allocation", "Account for primer consumption within one WTA reaction",
+                StepKind.SPLIT, ((wta_primer, InputRole.TEMPLATE),),
+                (initial_primer, later_primer))
     polymerase = graph.input("polymerase", "WTA and library PCR polymerase",
                              MaterialKind.CATALYST)
+    first_copy = PrimerExtension(
+        native_strand, wta_primer_body, len(rt.SMART_HANDLE),
+        "The first WTA primer binds the copied TSO SMART handle on the switched strand.")
+    copied_strand = first_copy.product("WTA first complementary strand")
+    paired_scene = Scene()
+    paired_scene.strand("switched", list(native_strand), label=native_strand.name)
+    paired_scene.anneal(
+        "copied", list(copied_strand), to="switched",
+        pair=(wta_oligo.name, "Copied SMART handle"), label=copied_strand.name)
+    paired = graph.product("wta_paired_intermediate", "Representative duplex after the first WTA copy",
+                           MaterialKind.MOLECULAR, state=paired_scene,
+                           chemical_state=copied_strand)
+    graph.react("wta_first_copy", "Extend the first primer within the WTA reaction",
+                StepKind.EXTENSION,
+                ((switched, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (paired,), geometry=first_copy)
     wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA",
-                        MaterialKind.MOLECULAR)
-    graph.react("wta_pcr", "Amplify handle-flanked cDNA: 16 WTA cycles", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
+                        MaterialKind.MOLECULAR, state=wta_reference)
+    graph.react("wta_pcr", "Amplify paired cDNA within the reported 16-cycle WTA program", StepKind.PCR,
+                ((paired, InputRole.TEMPLATE), (later_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (wta,),
-                geometry=PCRGeometry.unavailable(
-                    final_library(), reason="The WTA substrate is symmetric before tagmentation.",
-                    symmetric_species=True))
+                geometry=PCRGeometry.symmetric(
+                    native_strand, wta_oligo,
+                    statement="The same source primer binds opposite SMART sites on the "
+                    "first paired WTA intermediate. The 5′ bead spacer lies outside "
+                    "the amplified interval."))
     tn5_adapter = graph.input("tn5_adapter", "s7 tagmentation adapter", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
     tagged = graph.product("tagged_cdna", "s7-tagmented WTA fragments", MaterialKind.MOLECULAR)
@@ -200,6 +243,6 @@ def protocol_graph() -> ProtocolGraph:
         "bead_seed", "barcode_cassettes", "ligase", "bead_ligation", "cells",
         "partition", "lysis_condition", "lysis", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "wta_primer",
-        "polymerase", "wta_pcr", "tn5_adapter", "tn5", "tagmentation",
+        "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr", "tn5_adapter", "tn5", "tagmentation",
         "p5_primer", "p7_primer", "library_pcr", "library"), source)
     return graph.require_publishable()

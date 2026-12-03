@@ -10,6 +10,7 @@ def final_library() -> Construct:
     return Construct([
         Segment("SQK-DCS109 AMX motor adapter", "[SQK-DCS109 AMX motor adapter]",
                 placeholder=True, inferred=True),
+        Segment("inferred AMX-derived dT", "T", inferred=True),
         Segment("D_DNA-derived cDNA handle", D_DNA),
         Segment("cDNA copied from the native RNA 3-prime end", "X" * 42,
                 placeholder=True),

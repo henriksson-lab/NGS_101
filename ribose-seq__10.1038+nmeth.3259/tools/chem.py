@@ -59,6 +59,22 @@ def adapter_scene():
  sc.ligation_end('long','terminal T',kind='cohesive',polarity='3-prime',owner='adapter')
  return sc
 
+def pcr2_circle_site():
+    """Check PCR.2 pairing on a local arc of the established circle order."""
+    footprint = 30
+    umi, adapter, _, rnmp = CIRCLE_REFERENCE
+    site = Segment("Adaptor.L binding interval", adapter.top[:footprint], "r1", inferred=True)
+    tail = Segment("PCR.2 5′ tail", PCR2[:-footprint], "p5")
+    arm = Segment("PCR.2 3′ arm", PCR2[-footprint:], "r1")
+    scene = Scene()
+    scene.strand("circle arc", [rnmp, umi, site], label="Local circle arc")
+    scene.anneal("PCR.2", [tail, arm], to="circle arc", pair=(arm.name, site.name),
+                 unpaired=(tail.name,))
+    scene.junction("circle arc", rnmp.name, umi.name, "AtRNL junction")
+    scene.arrow("PCR.2", "Copy across the UMI and captured-rNMP junction")
+    return scene
+
+
 def oligos():
  rows=[oligo('Adaptor.L',[Segment('UMI','N'*8,'umi',placeholder=True,feature=UMI),Segment('long fixed sequence',L_FIXED)],mods='5Phos'),oligo('Adaptor.S',[Segment('short adapter',SHORT)],mods='5Phos;3-prime amine')]
  rows.extend(oligo('PCR.1.Index'+str(i+1),[Segment('P7',il.P7),Segment('printed index',x,'cbc',feature=feature('ribose_i7','sample_index','fixed')),Segment('PCR1 arm',PCR1_ARM)]) for i,x in enumerate(INDEXES))
@@ -116,7 +132,7 @@ def protocol_graph():
  p2=g.input('pcr2','PCR.2',K.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
  polymerase=g.input('polymerase','source alternative:Phusion or EconoTaq',K.CATALYST)
  amplified=g.product('amplified','circle-derived PCR library',K.MOLECULAR,state=FINAL_LIBRARY)
- g.react('pcr','Amplify with PCR1/PCR2; exact circular product geometry unassembled',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(molecule('circular template',(role('rNMP-bearing source circle with both printed primer sites; exact strand assembly unassigned'),)),reason='Printed primers known; full circular-template linear amplicon derivation not completed in capped model. No free3-primeOH constructor is substituted.'))
+ g.react('pcr','Amplify with PCR1/PCR2; exact circular product geometry unassembled',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(pcr2_circle_site(),reason='Printed primers known; full circular-template linear amplicon derivation not completed in capped model. No free3-primeOH constructor is substituted.'))
  page_aliquot=g.product('page_aliquot','Analytical aliquot for6%PAGE confirmation; amount unassigned',K.QC,state=amplified.state)
  retained_pcr=g.product('retained_pcr','PCR material retained for library purification',K.MOLECULAR,state=amplified.state)
  g.react('split_page','Reserve analytical PAGE aliquot and retain library material',S.SPLIT,((amplified,R.TEMPLATE),),(page_aliquot,retained_pcr),changes_molecule=False)
@@ -151,6 +167,7 @@ def render_page():
   '<p>AtRNL-compatible cyclic-phosphate/2-prime-phosphate end classes and the residual junction2-prime phosphate remain distinct from a free3-primeOH substrate. The exact circular-PCR product and genomic coordinates are unassembled. Index1 is a printed primer reference choice, not a claim that every experimental sample used it.</p>',
   '<h2>Known adapter and primer orders</h2>','<seq>'+''.join(oligos())+'</seq>',
   panel(adapter_scene().rows(),caption='Source-exact adapter common-arm pairing and3-primeT overhang. Adaptor.S has twenty nucleotides and a non-nucleotide3-prime amine; the source5-prime phosphates are retained.'),
+  panel(pcr2_circle_site().rows(), caption="INFERRED — PCR.2 pairs to a local arc of the circular Adaptor.L template. The complete circular-PCR path remains unresolved."),
   '<h2>Sequencing and stock boundaries</h2>',
   '<p>MiSeq single-end50 cycles: the first eight raw cycles are the UMI. The six-base printed index family is known; the acquired index mask and exact loaded sequencing-primer molecules remain unassigned. PAGE analytical material is separated from retained library material. Equimolar pool contributions and final loading aliquots have explicit untransferred remainders; amounts and other pool members are unassigned.</p>',
   WorkflowSection('Full preparation and molecular validation'),'</div>'))

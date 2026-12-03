@@ -13,4 +13,13 @@ if have(c,src,label='published Nano3P oligos'):
  for label,seq in (('DNA5prime phosphate','/5Phos/'+chem.D_DNA),('RNA3prime spacer',''.join('r'+base for base in chem.R_RNA)+'/3SpC3/'),('CompA',chem.COMPA_DNA)):
   c(label+' source transcription',seq in text,True)
 c('RNA templates enter RNase reaction','rt_template_rna' in {port.material for port in g.steps['digest_rna'].inputs},True)
+adapter, receiver = g.steps['ligate_motor'].geometry.scenes
+c('Inferred AMX ligating base is an opposing 3′ dT',
+  (adapter.ligation_ends[0].polarity, adapter.strands['adapter'].segs[-1].top,
+   adapter.strands['adapter'].segs[-1].inferred, receiver.strands['CompA'].segs[-1].top),
+  ('3-prime', 'T', True, 'A'))
+joined = g.materials['amx_ligated'].state
+c('CompA terminal A is paired with the inferred adapter T after ligation',
+  joined.strands['CompA'].span('CompA terminal dA'),
+  joined.strands['cDNA'].span('AMX-derived dT'))
 c.report()

@@ -8,7 +8,7 @@ import chem
 import storage
 from checks import Check, Source, have
 
-chem.protocol_graph()
+graph = chem.protocol_graph()
 check = Check()
 check.section("Supplementary Data 1 Primers sheet transcription")
 data1 = Source(storage.sources_root() / "redeem__10.1038+s41586-024-07066-z"
@@ -23,4 +23,12 @@ if have(check, data1):
           {k.removeprefix("Nextera_"): v for k, v in rows.items() if k.startswith("Nextera_")})
     check("post-capture P5/P7 as printed", (chem.REDEEM_P5, chem.REDEEM_P7),
           (rows["P5"], rows["P7"]))
+adapter, receiver = graph.steps["rna_adapter_ligation"].geometry.scenes
+end = adapter.ligation_ends[0]
+tail = adapter.strands[end.strand].segs[-1]
+check("Historical RNA adapter has an inferred compatible 3′ dT",
+      (end.polarity, tail.top, tail.inferred), ("3-prime", "T", True))
+check("Both opposing source dA substrate ends are shown",
+      [(end.owner, end.polarity) for end in receiver.ligation_ends],
+      [("substrate", "3-prime"), ("substrate", "3-prime")])
 check.report()

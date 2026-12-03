@@ -8,6 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceDiscrepancy, SourceClaim
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -24,10 +25,6 @@ def cleanup(g, ident, source, template, state):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -46,7 +43,7 @@ PAGE_FILE='dnase-hi-c.html'
 TITLE='DNase Hi-C — biotin bridges and whole-genome in-gel ligation'
 NOTES='01_dnase-hi-c.html'
 SOURCE='<a href="https://doi.org/10.1038/nmeth.3205">Ma et al. (online2014)</a>; associated accepted manuscriptPMC4281301 Online Methods114–158; publisher Supplementary Note2; source Table23.'
-CAVEAT='Associated manuscript initial chromatin dA-tailing prints0.15mMdATP, while its3µL20mM in300µL calculates0.2mM. Neither is silently selected, and later library dA-tailing2mM is a separate source stage. Full final-publication comparison remains unreviewed. Selected K562 whole-genome route. H1 fixation and targeted SeqCap/pre-capture PCR are separate source branches. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. Blunt-blocker DNA, dangling/unligated DNA and reaction products do not vanish at enzymatic treatment. Historical library end chemistry, exact source index member and full PCR/run assembly remain unreviewed. Known input adapter pairing is not validation of a chromatin-contact product.'
+CAVEAT='Associated manuscript initial chromatin dA-tailing prints0.15mMdATP, while its3µL20mM in300µL calculates0.2mM. Neither is silently selected, and later library dA-tailing2mM is a separate source stage. Full final-publication comparison remains unreviewed. Selected K562 whole-genome route. H1 fixation and targeted SeqCap/pre-capture PCR are separate source branches. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. Blunt-blocker DNA, dangling/unligated DNA and reaction products do not vanish at enzymatic treatment. The source sequencing-adapter fork and local ligation geometry are shown. The exact study index member and full PCR and run assembly remain unresolved. Known input adapter pairing is not validation of a chromatin-contact product.'
 READOUT='Source HiSeq2000 paired-end150bp,9–11-cycle KAPA libraryPCR and eight-base source sample indexes. Exact strand/primer/index-cycle mapping remains unassembled; no other Hi-C adapter or restriction junction is imported.'
 PREVIEWS=(('Whole-genome K562 route','library'),('Prepare the streptavidin capture reagent','washed_beads'))
 BIO_TOP='GCTGAGGGATC'
@@ -54,6 +51,50 @@ BIO_BOTTOM='CCTCAGCT'
 BLOCK_TOP='GCTGAGGGAC'
 BLOCK_BOTTOM='CCTCAGC'
 INDEX=feature('dnase_hic_sample_index','sample_index','unknown')
+ADAPTOR_HI = "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+ADAPTOR_LO = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+LIBRARY_FORWARD = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+LIBRARY_REVERSE_A1 = "CAAGCAGAAGACGGCATACGAGATCAAGGTCACGGTCTCGGCATTCCTGCTGAACCG"
+
+
+CONTACT_INSERT = Segment("Sheared contact DNA", "X" * 36, placeholder=True)
+
+
+def library_tailed_scene():
+    insert = Construct([CONTACT_INSERT])
+    return dA_tailed_scene(EndPreparedDuplex(insert), label="Library dA-tailed contact")
+
+
+def library_adapter_scene():
+    """Compute the overlap of the two published Table 23 strands."""
+    overlap = max(n for n in range(1, min(len(ADAPTOR_HI) - 1, len(ADAPTOR_LO)) + 1)
+                  if revcomp(ADAPTOR_HI[-(n + 1):-1]) == ADAPTOR_LO[:n])
+    hi = [Segment("Hi fork arm", ADAPTOR_HI[:-(overlap + 1)]),
+          Segment("Hi paired stem", ADAPTOR_HI[-(overlap + 1):-1]),
+          Segment("Hi terminal T", ADAPTOR_HI[-1], note="5′-adjacent phosphorothioate bond")]
+    lo = [Segment("Lo paired stem", ADAPTOR_LO[:overlap]),
+          Segment("Lo fork arm", ADAPTOR_LO[overlap:])]
+    scene = Scene()
+    scene.strand("hi", hi, label="Adaptor-Hi")
+    scene.anneal("lo", lo, to="hi", pair=("Lo paired stem", "Hi paired stem"),
+                 label="Adaptor-Lo", mod5="phosphate", unpaired=("Lo fork arm",))
+    scene.ligation_end("hi", "Hi terminal T", kind="cohesive", polarity="3-prime", owner="adapter")
+    return scene
+
+
+def adapted_contact_scene(adapter):
+    tail = Segment("insert dA", "A")
+    strand = [*adapter.strands["hi"].segs, CONTACT_INSERT, tail, *adapter.strands["lo"].segs]
+    scene = Scene()
+    scene.strand("top", strand, label="Representative adapter-ligated contact")
+    scene.anneal("bottom", strand, to="top", pair=(CONTACT_INSERT.name, CONTACT_INSERT.name),
+                 label="", unpaired=("Hi fork arm", "Lo fork arm"))
+    for name in ("top", "bottom"):
+        scene.junction(name, "Hi terminal T", CONTACT_INSERT.name, "ligation")
+        scene.junction(name, tail.name, "Lo paired stem", "ligation")
+    return scene
+
+
 def bridge(blocker=False):
     core=revcomp(BLOCK_BOTTOM)
     top=BLOCK_TOP if blocker else BIO_TOP
@@ -153,12 +194,13 @@ def protocol_graph():
     recovered=cleanup(g,'shear_clean','AMPure recovery and two80%ethanol washes',sheared,sheared.state)
     repaired=treatment(g,'library_repair','Library end repair16C10min',S.END_REPAIR,recovered,'Fermentas EndRepair mix',K.CATALYST,R.CATALYST,recovered.state)
     recovered=cleanup(g,'library_repair_clean','0.5%SDS stop and source bead recovery',repaired,repaired.state)
-    tailed=treatment(g,'library_a_tail','Library Klenow(exo−)/dATP37C1h',S.TAILING,recovered,'source Klenow(exo−),2mMdATP',K.CATALYST,R.CATALYST,recovered.state)
+    tailed=treatment(g,'library_a_tail','Library Klenow(exo−)/dATP37C1h',S.TAILING,recovered,'source Klenow(exo−),2mMdATP',K.CATALYST,R.CATALYST,library_tailed_scene())
     recovered=cleanup(g,'library_tail_clean','0.5%SDS stop and source bead recovery',tailed,tailed.state)
-    adapter=g.input('library_adapter','3µM Table23 T-tailed sequencing adapter; full duplex unassembled',K.ADAPTER,state=molecule('sequencing adapter roles',(role('Table23 adapter duplex; full geometry unassembled'),)))
+    adapter=g.input('library_adapter','3µM Table 23 T-tailed sequencing adapter',K.ADAPTER,state=library_adapter_scene())
     condition=g.input('library_ligation_condition','source Rapid ligation buffer,room temperature30min; historical formulation unreviewed',K.CONDITION)
-    adapted=g.product('library_adapted','sequencing-adapter-bearing source DNA classes',K.MOLECULAR,state=recovered.state)
-    g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION)),(adapted,),geometry=end_boundary('Source T-tailed library adapter and A-tailed DNA; full Table23 duplex/junction unassembled'))
+    adapted=g.product('library_adapted','sequencing-adapter-bearing source DNA classes',K.MOLECULAR,
+        state=adapted_contact_scene(adapter.state),inferred=True)
+    g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known('cohesive', adapter.state, recovered.state, statement='The Table 23 adapter pairing exposes one 3′ dT, compatible with the source A-tailed DNA.'))
     recovered=cleanup(g,'library_adapter_clean','0.5%SDS stop/bead recovery; elute200µLwater',adapted,adapted.state)
     beads=g.input('raw_beads','25µL MyOneC1 streptavidin beads before source washing',K.MOLECULAR)
     bw=g.input('bead_wash_condition','B&W wash,1xBSA wash,1xB&W wash; resuspend200µL2xB&W',K.CONDITION)
@@ -169,11 +211,11 @@ def protocol_graph():
     flow=g.product('capture_flow','physically removed binding supernatant',K.WASTE)
     g.react('capture','Bind biotin-bearing DNA25C20min and remove supernatant',S.AFFINITY_CAPTURE,((recovered,R.TEMPLATE),(washed_beads,R.SELECTION)),(captured,flow));g.discard(flow,'Source physically removes capture supernatant; no exact class purity assigned.')
     selected=cleanup(g,'capture_wash','Source B&W/TE transfer;2xB&W,NEBuffer2,EB washes;resuspend80µLEB',captured,captured.state)
-    forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=molecule('forward PCR role',(role('source universal PCR primer; assembly deferred'),)))
-    reverse=g.input('reverse','Table23 indexed reverse PCR primer; actual sample member unassigned',K.OLIGO,state=molecule('indexed reverse PCR role',(role('source indexed reverse primer; sample-code boundaries/strand assembly unassigned',molecular_feature=INDEX),)))
+    forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=Construct([Segment('Table 23 forward primer', LIBRARY_FORWARD)]))
+    reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
     kapa=g.input('kapa','KAPA HiFiHotStart;whole-genome9–11cycles',K.CATALYST)
     amplified=g.product('amplified','whole-genome PCR products and possible background classes',K.MOLECULAR,state=ChromatinState('library'))
-    g.react('pcr','Whole-genome9–11-cycle PCR; no SeqCap branch merged',S.PCR,((selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(molecule('source enriched library',(role('exact post-library adapter/template assembly unreviewed'),)),reason='Table23 primers known as source reagents; complete model assembly and source member assignment remain unresolved.'))
+    g.react('pcr','Whole-genome9–11-cycle PCR; no SeqCap branch merged',S.PCR,((selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(selected.state,reason='The representative ligated forks are drawn; the first-copy order and actual index member remain unresolved.'))
     library=cleanup(g,'library','Pool source PCR products;AMPure size fractionation',amplified,amplified.state)
     g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq2000 PE150 endpoint; exact molecule, sample member and run-primer/index cycle geometry unassembled.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_wash_condition','capture_wash_step','forward','reverse','kapa','pcr','library_condition','library_step'),g.authority)

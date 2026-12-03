@@ -90,7 +90,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Cached Delley 2021 original s41598-021-90255-x_PMC8149635.xml.txt lines 42–56 and 108–120 (modular bead construction and dU cleavage), same source bundle MOESM4_ESM.xlsx.txt lines 1–8 and 589–621 (Tables 1–7, fabrication and sequencing primers); source-bundle scraper run",
+        "locations": "Cached Delley 2021 original s41598-021-90255-x_PMC8149635.xml.txt lines 42\u201356 and 108\u2013120 (modular bead construction and dU cleavage), same source bundle MOESM4_ESM.xlsx.txt lines 1\u20138 and 589\u2013621 (Tables 1\u20137, fabrication and sequencing primers); source-bundle scraper run",
         "finding": "Predecessor uses split-pool ligation of eight-base barcode blocks and a dU cleavage linker; its Table 7 publishes pBB fabrication/release oligos and sequencing primers. These prove the predecessor bead design and oligo families, not identity of the later PIP-seq bead barcodes or selected primer members."
       },
       "discovered_from": "paper"
@@ -125,13 +125,27 @@
       "reviewer": "root",
       "date": "2026-10-16",
       "documents": 1,
-      "locations": "Published PMC10635830 JATS265–267, PIP-seq protocol; mandatory oligo scraper reviewed, original provenance distinguished from upstream.",
-      "findings": "Added65°C/35min lysis and16-cycle WTA labels. Source confirms emulsion breaking/washing before bulk MaximaH-minus RT and custom-P5 NexteraXT library preparation.",
+      "locations": "Published PMC10635830 JATS265\u2013267, PIP-seq protocol; mandatory oligo scraper reviewed, original provenance distinguished from upstream.",
+      "findings": "Added65\u00b0C/35min lysis and16-cycle WTA labels. Source confirms emulsion breaking/washing before bulk MaximaH-minus RT and custom-P5 NexteraXT library preparation.",
       "deferred": [
         "Published SupplementaryTable1 oligos, exact acquired mask, explicit bead-filter/AMPure recovery and product fates; no superseded preprint used"
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard 0 checked, 5 unrepresented"
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published 2023 PIP-seq WTA, source-defined V2 route only.",
+      "locations": "PMC10635830 published PDF Methods lines 1947\u20131953, 2051\u20132074 and published Supplementary Table 1 workbook MOESM2 rows 3\u20134.",
+      "findings": "One physical WTA primer equals the common published capture and template-switch handle. Checked its first extension on the switched single strand within WTA, routed the resulting representative duplex into symmetric PCR, and tracked primer contributions from one addition. Kept transcript and switch-junction symbols.",
+      "deferred": [
+        "Exact sequence of proprietary barcode/linker regions and final post-tagmentation PCR geometry; no public reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scanned, workbook rows verified against publisher manifest identity.",
+      "verification": "Protocol suite, standard page build, direct graph checks, pairing, note build, source audit and diff."
     }
   ]
 }

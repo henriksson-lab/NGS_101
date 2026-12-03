@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 340 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 320 protocols, and the original first 40 entries all
+Status: 360 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 340 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -287,6 +287,22 @@ primers bind only after an initial single-strand copy, show the incoming
 strand, its copy and the second landing. Where the source identifies only
 a compatible primer family, label the local binding as conditional.
 Do not use the final duplex to stand in for the incoming substrate.
+
+The [340-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-320.tsv)
+was pushed as `b8e1fda3` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47176827751). In the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-340.tsv),
+prioritize cases where an unavailable geometry hides a reported ligation
+junction or primer footprint. Check known local geometry on the precursor
+even when the full reaction is unresolved. Retain the source-delegation gate
+before using public reads to investigate the remaining gaps.
+
+After checkpoint 360, continue ranking remaining protocols by explicit PCR,
+ligation and transition fallbacks. Start with published protocols in which
+the reagent order or one binding footprint is already documented, and with
+notes-only protocols whose known local geometry can support a visible
+reaction. Where a primer recognises only the first copy, verify that copy
+before attaching a duplex-level PCR declaration. Where source versions
+differ, record which kit or primer family supports each drawn relation.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

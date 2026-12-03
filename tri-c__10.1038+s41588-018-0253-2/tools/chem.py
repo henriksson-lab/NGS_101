@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, complement_segments
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
 import seqprimers as sp
@@ -11,7 +11,7 @@ TITLE='Tri-C — targeted multiway chromatin contacts'
 NOTES='01_tri_c.html'
 SOURCE='Oudelaar et al., Nature Genetics2018, <a href="https://doi.org/10.1038/s41588-018-0253-2">doi:10.1038/s41588-018-0253-2</a>; defining Methods and cited2018 detailed protocol.'
 SUMMARY='Native NlaIII concatemers are gently sheared, adapted and indexed before two viewpoint-capture rounds. Captured DNA is amplified from streptavidin beads; capture probes remain separate molecules.'
-CAVEAT="""Published source boundaries: article Methods uses2.9nM total capture-probe pool; cited2018 ProtocolExchange v1 Capture enrichment p.7 says2.9nM per oligonucleotide. The2018 materials list p.2 names E6040, while its library-prep heading p.5 says E7370. The2019 v2 revision names E6040 and presents E7645 UltraII as a later low-input option; it does not identify the historical kit lot. Both detailed versions state10nmol in3.46µl gives2.9µM; arithmetic gives about2.9mM. The graph uses the source-listed end-repair/dA/ligation operations with actual kit identity and probe concentration unassigned. The article0.7:1 post-sonication cleanup differs from the2018 protocol1.8× instruction; the graph follows the article for that step. Superseded preprint values are not current authority. Native adapters, selected index members and PCR/USER end boundaries remain unassigned."""
+CAVEAT="""Published source boundaries: article Methods uses2.9nM total capture-probe pool; cited2018 ProtocolExchange v1 Capture enrichment p.7 says2.9nM per oligonucleotide. The2018 materials list p.2 names E6040, while its library-prep heading p.5 says E7370. The2019 v2 revision names E6040 and presents E7645 UltraII as a later low-input option; it does not identify the historical kit lot. Both detailed versions state10nmol in3.46µl gives2.9µM; arithmetic gives about2.9mM. The graph uses the source-listed end-repair/dA/ligation operations with actual kit identity and probe concentration unassigned. The article0.7:1 post-sonication cleanup differs from the2018 protocol1.8× instruction; the graph follows the article for that step. Superseded preprint values are not current authority. The 3′ dT donor end is inferred from the ProtEx dA-tailed substrate and NEB E6040 ligation instructions. Whole adapter strands, selected indexes and exact PCR/USER boundaries remain unresolved."""
 SHEARING_ID=feature('sonication_endpoint','umi','random',note='Physical genomic shearing coordinate used computationally for deduplication; no synthesized nucleotide barcode.')
 SAMPLE_ID=feature('tri_c_sample','sample_index','unknown',note='Differential library index; native member, count and width unassigned.')
 ENDPOINT=role('physical sonication endpoint; coordinate identifier, no added barcode bases',molecular_feature=SHEARING_ID)
@@ -49,8 +49,30 @@ def multiway_contact(enzyme,viewpoint,reporters):
  return SimpleNamespace(scene=lambda label:duplex(contact_parts(),label))
 def da_tailed(label,insert_name):
  return dA_tailed_scene(EndPreparedDuplex(Construct([ENDPOINT,*contact_parts()],name=insert_name),five_prime_phosphate=False,three_prime_overhang='A'),label=label+';5′phosphate assignment unassigned')
-def adapted_state(*,opened=False):
- return duplex([role('native adaptor end A; '+('USER end boundary unassigned' if opened else 'ligated topology unassigned')),ENDPOINT,*contact_parts(),role('native adaptor end B; '+('USER end boundary unassigned' if opened else 'ligated topology unassigned'))],'native adapted 3C precursor')
+def native_adapter_geometry(substrate):
+    return reported_adapter_end(
+        'NEBNext adaptor', kind='cohesive', polarity='3-prime', terminal_sequence='T',
+        substrate_scenes=(substrate,), inferred=True,
+        statement='INFERRED — ProtEx v1 pp. 5–6 and the NEB E6040 multiplex-oligo '
+                  'procedure ligate NEBNext adaptor to dA-tailed DNA before USER. '
+                  'A single compatible donor 3′ dT is inferred; exact kit, arms, and '
+                  'uracil position remain unresolved.',
+    )
+
+
+def adapted_state(*, opened=False):
+    stage = 'USER end boundary unresolved' if opened else 'native adaptor arm'
+    left = role('left ' + stage)
+    right = role('right ' + stage)
+    join_t = Segment('adapter-derived dT', 'T', inferred=True)
+    join_a = Segment('insert-derived dA', 'A')
+    body = [left, join_t, ENDPOINT, *contact_parts(), join_a, right]
+    scene = duplex(body, 'Native adapted 3C precursor with inferred local A/T junctions')
+    scene.junction('top', join_t.name, ENDPOINT.name, 'inferred adapter ligation')
+    scene.junction('top', join_a.name, right.name, 'inferred adapter ligation')
+    return scene
+
+
 def post_pcr_state(*,capture_round=0):
  sc=duplex(list(FINAL_LIBRARY),'expected amplified multiway library population')
  sc.strand('native templates',[role('possible co-carried native adapted/captured templates; abundance, integrity and partition unassigned')],label='independent residual template lineage; no physical separation asserted')
@@ -192,14 +214,11 @@ def _tri_c_graph(definition, final: Construct,
                                  "Quick Ligation buffer and T4 DNA ligase, 20 °C 15 min",
                                  MaterialKind.CATALYST, source=PROTEX)
     ligated = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
-                            MaterialKind.MOLECULAR, state=adapted_state(), inferred=False, source=PROTEX)
-    graph.react("adapter_ligation", "Ligate Illumina adaptors", StepKind.LIGATION,
+                            MaterialKind.MOLECULAR, state=adapted_state(), inferred=True, source=PROTEX)
+    graph.react("adapter_ligation", "INFERRED — ligate compatible Illumina adaptors", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST)), (ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The article names Illumina TruSeq adaptors added with NEBNext reagents and "
-                    "the detailed method names the kit 'Adaptor'; neither prints the adaptor "
-                    "strands, their uracil position or the ligation-ready end."),
+                geometry=native_adapter_geometry(tailed.state),
                 source=PROTEX)
     user = graph.input("user_enzyme", "USER Enzyme Mix (3 µl), 37 °C 15 min",
                        MaterialKind.CATALYST, source=PROTEX)

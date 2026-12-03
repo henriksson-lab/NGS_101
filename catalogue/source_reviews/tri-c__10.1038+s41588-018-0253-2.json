@@ -243,6 +243,19 @@
         "finding": "Verified E6040 as the described procedure, E7645 as an optional later low-input variant, ligation–USER order, and 2.9 nM per-oligo working concentration. The 10 nmol/3.46 µl stock arithmetic error persists. Specific 2018 selected indices and adapter duplex bases remain unverified."
       },
       "discovered_from": "protex_2018_v1"
+    },
+    {
+      "id": "neb_e6040_procedure",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-fr/protocols/protocol-e6040-for-use-with-nebnext-singleplex-e7350-or-multiplex-e7335-e7500-oligos-for-illumina",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_tric_ligation",
+        "date": "2026-12-03",
+        "locations": "Adaptor Ligation of dA-Tailed DNA and subsequent USER; official PDF equivalents p. 2",
+        "finding": "Same E6040/E7335/E7500 combination names NEBNext adaptor on dA-tailed DNA and adds USER. Corresponding 3′ dT inferred; exact study revision, stock and uracil position unresolved."
+      }
     }
   ],
   "linked_information": {
@@ -272,7 +285,7 @@
       "evidence": "Published Supplementary Table 7 explicitly labels them C-Trap Nanopore validation primers; the preprint calls that table 5."
     }
   ],
-  "conclusion": "The source-positive Tri-C reaction order and kit families are now identified, with original-author source discrepancies shown on the page. Exact selected index pair, capture-probe bases and adapter-end geometry remain blocked.",
+  "conclusion": "The inferred ligation end is now source-qualified. Exact 2018 kit, full adapter and USER boundary remain open; no missing-information claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -323,6 +336,20 @@
       ],
       "scope": "Independent implementation review only; no source originals opened, no source-wide absence conclusion or historical status upgrade.",
       "verification": "Owner reports pages/guard/schema/pairing/chemistry pass with0contradictions. Reviewer independently reran ZipSeq page/suite2/pairing0 and TrAEL suite2; Tri-C historical suite empty, native graph construction/guard/chemistry provide checks. Corrected implementation inspected after owner writes."
+    },
+    {
+      "round": "2026-12-03-tric-ligation",
+      "reviewer": "bounded_tric_ligation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Defining published source, 2018 author Protocol Exchange and current official E6040 multiplex Oligo documentation for the named kit combination.",
+      "locations": "Tri-C Methods library paragraph; ProtEx v1 pp. 5–6; NEB E6040 Adaptor Ligation of dA-Tailed DNA.",
+      "findings": "Source substrate has two opposing 3′ dA tails; vendor operation and stated method support the inferred 3′ dT donor end. Separate diagrams show adjacent insert/adaptor joins and preserve unresolved USER cleavage site and 2018 catalog discrepancy.",
+      "deferred": [
+        "Exact historical kit lot or adapter variant and ordering information, selected indexes, USER cleavage site and remaining linked/read geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "/tmp/tri-c-checkpoint-oligos.txt found six candidates across three source files; no exact kit oligo substituted.",
+      "verification": "Three focused tests, private-scope source review check, public protocol build and pairing lint passed."
     }
   ]
 }

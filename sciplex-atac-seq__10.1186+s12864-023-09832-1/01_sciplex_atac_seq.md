@@ -10,6 +10,11 @@
 
 🟢 Wells are pooled, DAPI-stained and FACS-sorted in limited numbers into 12 µL reverse-cross-linking buffer (EB, SDS, proteinase K); cross-links are reversed at 65 °C for 13.5 h. One PCR with well-specific indexed Nextera P5 and P7 primers and NEBNext HiFi master mix (72 °C 5 min; 98 °C 30 s; 22 cycles) amplifies both hash and ATAC products (lines 179–191; protocols.io step 7). Pooled products are concentrated (Zymo) and separated on a 1% agarose gel: hash library 199 bp, ATAC ~200–3000 bp (line 197).
 
+🟡 A representative full capture extension copies the source hash ID and upstream
+S7 handle. The illustrated 3′ end is the reverse complement of the printed
+S7 handle. The VN-anchor junction remains unresolved, and the original hash
+and genomic templates remain separate molecular populations.
+
 ## Oligos (published)
 
 🟢 Hash: `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG` + 10-nt hash ID + `B` + A30 (line 175).

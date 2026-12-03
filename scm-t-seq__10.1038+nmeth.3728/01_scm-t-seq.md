@@ -91,3 +91,8 @@ Open follow-up: the deferred originals named above; study-specific RNA oligo cho
 complete first-copy and native XT/PCR geometry; iPCRTag identity and acquired indexes;
 primer-derived product assembly and physical class recovery. No publication-wide
 absence claim is accepted.
+
+
+## Methylome PCR handoff
+
+The modified scBS step uses the original oligo1 and oligo2 handles with the study's N6 priming windows. The published Smallwood Methods print the inherited PE1.0 forward primer and name the indexed iPCRTag reverse family. The graph now shows a representative paired oligo1/oligo2 precursor alongside potentially co-carried DNA. It computes the PE1.0 landing site on the oligo1-derived end and marks the opposite oligo2-derived region for the named family. The exact iPCRTag member, strand and index width remain unassigned. The bisulfite-derived insert and copied hexamer sequences remain symbolic.

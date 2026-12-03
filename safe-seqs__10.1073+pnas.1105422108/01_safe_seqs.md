@@ -41,3 +41,8 @@ The former representative model used an INFERRED TruSeq-compatible shell. It was
 - CTNNB1 amplicon interior and length; acquired read length for this assay.
 - Whether fresh polymerase was added for the 25-cycle PCR.
 - The endogenous-UID capture/inverse-PCR libraries and the other exogenous assays (index on the P5 side in the polymerase-fidelity and mtDNA blocks) are not drawn.
+
+
+## Universal library PCR handoff
+
+The published Table S4 CTNNB1 block was reread visually in exhibit page 0016 and cross-checked against the SI exogenous UID workflow. The two universal library primers anneal to the forward and reverse tags on the exonuclease-treated UID duplex. The graph computes both inward-facing sites from those tags. The representative reverse primer is the printed rev-1; the output retains a general six-base index window for the ten published alternatives. The source order records retain the terminal phosphorothioate marks, while annealing uses the base sequence. The unknown CTNNB1 interior remains a placeholder and does not determine either local landing. The separate target-specific UID-assignment step still has unresolved substrate geometry.

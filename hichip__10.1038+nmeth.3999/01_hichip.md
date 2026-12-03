@@ -63,3 +63,8 @@ of a separate correction to the chosen revision; individual elution, reverse
 crosslink, column, EDTA and bead-wash states; loaded-end pool/off-product
 geometry; sample-specific Ad2/index acquisition. This capped pass does not
 validate complete experimental chemistry or accept source absence.
+
+The published PCR begins with a 72 °C hold. The schematic models gap filling
+for a representative mixed S5/S7 contact during that hold and checks both
+inward primer sites using Supplementary Table 4. The actual composition
+of the on-bead tagmentation products remains unresolved.

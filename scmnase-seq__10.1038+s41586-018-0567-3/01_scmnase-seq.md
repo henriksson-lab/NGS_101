@@ -21,3 +21,26 @@ Replaced shared nuclease_accessibility recipe with a local scMNase graph. Added 
 Source scope: Lai etal.2018 published Supplementary Methods MOESM1 PDF pp2–3, extracted lines27–46: cell lysis/CaCl2, MNase incubation, SDS/EGTA stop/PK, phenol–chloroform/ethanol/glycogen recovery, cited universal-adapter ligation,23cycle indexPCR,160–300bp E-gel and paired-end HiSeq2500.
 
 Deferred: Cited universal-adapter method33 Barski etal. remains deferred; exact study adapter/indexed primer identities and index length remain unassigned; Exact input-output molecular reaction relations and read/index cycle mask remain unresolved. This bounded check accepts no missing-information claim.
+
+## Bounded universal-adapter review — 2026-12-03
+
+The published Supplementary Methods pp. 2–3 specify universal adapter
+ligation and cite Barski et al. 2007 as ref. 33. Barski Experimental
+Procedures pp. 835–836 describe PNK/Klenow end repair, a protruding 3′ A,
+and subsequent Solexa adaptor ligation. The graph derives an inferred
+complementary 3′ dT ligation end and marks the two sealed insert junctions.
+The exact adapter arms and terminal modifications remain unresolved.
+[Barski original](https://doi.org/10.1016/j.cell.2007.05.009)
+
+The deposited NIH3T3 sample GSM2906179 instead names Jin et al. 2015.
+Jin's Methods describe Illumina-kit library preparation and their own
+two-stage amplification. The model follows the published scMNase
+Supplement for the reported 23-cycle indexing workflow. The sample
+record does not establish a different terminal base or justify assigning
+the Jin oligo stocks, PCR stages or carrier to the Lai graph.
+[GSM2906179](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)
+[Jin original](https://doi.org/10.1038/nature15740)
+
+The full TruSeq adapter and read site drawings remain illustrations.
+Exact study adapter, primer and index identities and sequencing
+acquisition were not recovered in this pass. No reads were sampled.

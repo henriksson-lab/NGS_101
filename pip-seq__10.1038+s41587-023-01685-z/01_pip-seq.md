@@ -345,3 +345,8 @@ Inspected: Published PMC10635830 JATS265–267, PIP-seq protocol.
 Added65°C/35min lysis and16-cycle WTA labels. Source confirms emulsion breaking/washing before bulk MaximaH-minus RT and custom-P5 NexteraXT library preparation.
 
 Deferred: Published SupplementaryTable1 oligos, exact acquired mask, explicit bead-filter/AMPure recovery and product fates; no superseded preprint used. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## WTA primer handoff
+
+The article Methods adds a single PIPS_WTA_primer directly to the reverse-transcription preparation. The published bead fabrication Methods record the acrydite bead primer, and Supplementary Table 1 records PIPS_TSO and the exact WTA primer. The last equals the SMART handle carried by the bead primer and copied at the template-switch end. The WTA diagram shows the first extension on the single switched strand. The computed extension product pairs with that strand and supplies the substrate for both inward-facing PCR sites. The initial and later primer contributions are drawn from one addition in the reported WTA program. A symbolic transcript interval and template-switch junction separate the known handles. The nonannealing upstream bead spacer lies outside this primer-to-primer view. Barcodes, inferred Read 1 completion, and final indexing-PCR geometry retain their source qualifications.

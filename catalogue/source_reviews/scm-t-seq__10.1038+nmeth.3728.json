@@ -50,14 +50,14 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original seven-page publisher PDF, Online Methods p. 4, web lines 569–611, and p. 5 lines 621–625; defining scM&T JATS Methods citation",
-        "finding": "Independently read the coauthor-uploaded original publisher PDF. It prints the 5′-biotin-triethyleneglycol-AAGCAGTGGTATCAACGCAGAGTACT30VN-3′ bead capture primer, magnetic physical DNA/RNA split and four gDNA-pooling washes, on-bead reverse transcription with TSO AAGCAGTGGTATCAACGCAGAGTACrGrG+G (AC before modified G tail), and PCR primer AAGCAGTGGTATCAACGCAGAGT. The separate DNA branch uses MDA or PicoPlex; libraries use Nextera XT by vendor instructions. The AC TSO form differs from the scM&T model's prior ACAT inference and requires correction."
+        "locations": "Original seven-page publisher PDF, Online Methods p. 4, web lines 569\u2013611, and p. 5 lines 621\u2013625; defining scM&T JATS Methods citation",
+        "finding": "Independently read the coauthor-uploaded original publisher PDF. It prints the 5\u2032-biotin-triethyleneglycol-AAGCAGTGGTATCAACGCAGAGTACT30VN-3\u2032 bead capture primer, magnetic physical DNA/RNA split and four gDNA-pooling washes, on-bead reverse transcription with TSO AAGCAGTGGTATCAACGCAGAGTACrGrG+G (AC before modified G tail), and PCR primer AAGCAGTGGTATCAACGCAGAGT. The separate DNA branch uses MDA or PicoPlex; libraries use Nextera XT by vendor instructions. The AC TSO form differs from the scM&T model's prior ACAT inference and requires correction."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original coauthor-uploaded publisher PDF, Online Methods p. 4 web lines 569–611 and p. 5 lines 621–625; scM&T JATS Methods line 84",
-        "finding": "Independently read original G&T Online Methods. The bead oligo has 5′ biotin-triethyleneglycol and T30VN; magnetic capture partitions poly(A) RNA from genomic DNA, with four bead washes pooled into the DNA fraction. On-bead RT uses TSO AAGCAGTGGTATCAACGCAGAGTACrGrG+G, with AC before the modified G tail, and PCR primer AAGCAGTGGTATCAACGCAGAGT. This source disfavors the prior scM&T ACAT TSO inference. Nextera XT preparation is delegated to manufacturer instructions."
+        "locations": "Original coauthor-uploaded publisher PDF, Online Methods p. 4 web lines 569\u2013611 and p. 5 lines 621\u2013625; scM&T JATS Methods line 84",
+        "finding": "Independently read original G&T Online Methods. The bead oligo has 5\u2032 biotin-triethyleneglycol and T30VN; magnetic capture partitions poly(A) RNA from genomic DNA, with four bead washes pooled into the DNA fraction. On-bead RT uses TSO AAGCAGTGGTATCAACGCAGAGTACrGrG+G, with AC before the modified G tail, and PCR primer AAGCAGTGGTATCAACGCAGAGT. This source disfavors the prior scM&T ACAT TSO inference. Nextera XT preparation is delegated to manufacturer instructions."
       },
       "discovered_from": "paper",
       "reason": "Prior checklist misidentified PMC4117646/nmeth.3035 as G&T; that article is Smallwood scBS-seq. Correct G&T original is nmeth.3370. Its original paper is now readable; the CaltechAUTHORS supplement is tracked separately."
@@ -82,8 +82,8 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original Smallwood PMC4117646 JATS XML text lines 70–72 and 94–102, especially Single-Cell Library Preparation line 102; original Springer MOESM643 Supplementary Fig. 1–3 captions lines 1–33; local scBS source bundle scraper",
-        "finding": "Independently read the original scBS paper and figure captions. It uses five rounds of Klenow exo-minus priming with 5′-biotinylated oligo1-N9, streptavidin capture and alkali washes, then oligo2-N9 extension and PE1/indexed iPCRTag PCR. Its Supplementary Fig. 2 reports spurious poly-T reads. The scM&T methods explicitly modify this predecessor by using N6 and omitting first-strand capture; the scBS source cannot establish the scM&T-specific junction on its own."
+        "locations": "Original Smallwood PMC4117646 JATS XML text lines 70\u201372 and 94\u2013102, especially Single-Cell Library Preparation line 102; original Springer MOESM643 Supplementary Fig. 1\u20133 captions lines 1\u201333; local scBS source bundle scraper",
+        "finding": "Independently read the original scBS paper and figure captions. It uses five rounds of Klenow exo-minus priming with 5\u2032-biotinylated oligo1-N9, streptavidin capture and alkali washes, then oligo2-N9 extension and PE1/indexed iPCRTag PCR. Its Supplementary Fig. 2 reports spurious poly-T reads. The scM&T methods explicitly modify this predecessor by using N6 and omitting first-strand capture; the scBS source cannot establish the scM&T-specific junction on its own."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
@@ -127,7 +127,7 @@
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Angermueller JATS refs 3/7 and Methods lines 80-88; Smallwood PMC4117646 Methods; G&T original publisher PDF Online Methods p. 4–5 web lines 569–625; CaltechAUTHORS S1 attachment list",
+      "locations": "Angermueller JATS refs 3/7 and Methods lines 80-88; Smallwood PMC4117646 Methods; G&T original publisher PDF Online Methods p. 4\u20135 web lines 569\u2013625; CaltechAUTHORS S1 attachment list",
       "finding": "Traced scBS predecessor correctly and found the G&T DOI swap in the earlier checklist. Subsequently read G&T Online Methods and identified its AC TSO and modified biotin capture primer, correcting the scM&T model. G&T S1, the period Nextera XT guide and Smallwood binary supplementary Word document remain unread; linked chemistry cannot yet be declared complete."
     }
   },
@@ -162,9 +162,9 @@
       "reviewer": "multimodal_migration",
       "date": "2026-10-18",
       "documents": 0,
-      "locations": "Current tools/chem.py native input/product/geometry/terminal/read declarations; parent-supplied existing source scope: defining2016 main82–88/69, citedSmallwood2014 Methods78–80, citedG&T2015 originalpp13–14/text315–350. None of these originals were reread in this implementation pass. Final post-PCR0.8×cleanup lines139–146 independently rereviewed after parent addition.",
+      "locations": "Current tools/chem.py native input/product/geometry/terminal/read declarations; parent-supplied existing source scope: defining2016 main82\u201388/69, citedSmallwood2014 Methods78\u201380, citedG&T2015 originalpp13\u201314/text315\u2013350. None of these originals were reread in this implementation pass. Final post-PCR0.8\u00d7cleanup lines139\u2013146 independently rereviewed after parent addition.",
       "scope": "Independent code-only critical review; no source expansion, absence acceptance or status upgrade.",
-      "findings": "No concrete critical defect found. Actual captured-biotin RNA/cDNA ss and switched-ss states supply ISPCR geometry; recovered cDNA supplies native XT-tagged PCR precursor without a completed endpoint substitution. Independent converted DNA originals and oligo1/oligo2 copy populations preserve sourceN6 inheritance, while oligo1 native5′biotin/chemistry remains explicitly unassigned despite omitted affinity capture. ExoI hydrolysis is distinct from physical cleanup. Actual copied DNA enters PE1.0/iPCRTag PCR, with selected index member/width and complete native assembly unassigned. Sequenced primer-derived non-genomic products remain a retained class rather than waste. Verified final source-qualified0.8×postPCR cleanup consumes both genomic and primer-derived classes, co-recovers both as sequencing outputs, and represents separate physical supernatant/wash waste without claiming complete contamination removal.",
+      "findings": "No concrete critical defect found. Actual captured-biotin RNA/cDNA ss and switched-ss states supply ISPCR geometry; recovered cDNA supplies native XT-tagged PCR precursor without a completed endpoint substitution. Independent converted DNA originals and oligo1/oligo2 copy populations preserve sourceN6 inheritance, while oligo1 native5\u2032biotin/chemistry remains explicitly unassigned despite omitted affinity capture. ExoI hydrolysis is distinct from physical cleanup. Actual copied DNA enters PE1.0/iPCRTag PCR, with selected index member/width and complete native assembly unassigned. Sequenced primer-derived non-genomic products remain a retained class rather than waste. Verified final source-qualified0.8\u00d7postPCR cleanup consumes both genomic and primer-derived classes, co-recovers both as sequencing outputs, and represents separate physical supernatant/wash waste without claiming complete contamination removal.",
       "deferred": [
         "Native first-cycle RT/switch/PCR end geometry and exact2016TSO assignment",
         "Selected XT/iPCRTag members, native complete index architecture and acquired index cycles",
@@ -178,8 +178,8 @@
       "reviewer": "root",
       "date": "2026-10-18",
       "documents": 3,
-      "locations": "Published PMC4770512 JATS Methods82–88 and main primer-contamination observation; cited Smallwood2014 PMC4117646 Methods78–80 (Single-Cell Library Preparation); cited G&T2015 publisher original zenodo895966_nmeth.3370_article.pdf.txt pp13–14/lines315–350 in the G&T bundle. No additional original or later G&T revision read.",
-      "oligo_scraper": "Mandatory bundle scraper:19hits/fivehitfiles; five11–33MB analysis files skipped. No absence inferred.",
+      "locations": "Published PMC4770512 JATS Methods82\u201388 and main primer-contamination observation; cited Smallwood2014 PMC4117646 Methods78\u201380 (Single-Cell Library Preparation); cited G&T2015 publisher original zenodo895966_nmeth.3370_article.pdf.txt pp13\u201314/lines315\u2013350 in the G&T bundle. No additional original or later G&T revision read.",
+      "oligo_scraper": "Mandatory bundle scraper:19hits/fivehitfiles; five11\u201333MB analysis files skipped. No absence inferred.",
       "findings": "Local native RNA/DNA graph replaces queued Smart-seq2/scBS/finisher endpoint recipes. Cited2015 biotin-triethyleneglycol capture/T30VN, AC+rGrG+G TSO and ISPCR source-qualified; native2016 TSO assignment inferred. Actual switched ss-cDNA enters one-species PCR; native XT-tagged state enters index PCR. DNA source N6 substitutions, no first-strand biotin capture, physical U conversion, original/copy populations, ExoI hydrolysates, inherited bead recoveries and extra0.8x prePCR recovery explicit. Actual copied mixture enters PE1/iPCRTag PCR, with native index/5prime chemistry unassigned. Primer-derived non-genomic products are co-recovered sequenced classes, not waste. Both outputs PE125; acquired indexes unassigned.",
       "deferred": [
         "G&T2015 S1 supplement; Smallwood binary Word supplement; historical NexteraXT guide",
@@ -188,6 +188,20 @@
       ],
       "scope": "Three-original capped pass and local native implementation; preserves historical source status and missing-information gate. No accepted absence or entire-chemistry certification.",
       "verification": "Focused parent suite/page/chemistry/sourceguard/review-schema/pairing and whole-site checks recorded after final implementation review."
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "scM&T-seq methylome PCR and the inherited scBS forward primer only.",
+      "locations": "Angermueller defining Methods genomic-DNA processing and Smallwood PMC4117646 Methods PDF lines 232\u2013249.",
+      "findings": "Calculated PE1.0 landing on the actual oligo1-derived handle of the representative paired precursor. Retained the source iPCRTag family as a regional reverse target at the opposite end and unassigned member.",
+      "deferred": [
+        "Exact reverse member and geometry, random-priming sites, assay index acquisition and separate transcriptome PCR. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached source-bundle scan and direct source PCR paragraph checked.",
+      "verification": "Protocol suite, standard page and notes builds, direct graph checks, pairing lint, source audit and diff."
     }
   ]
 }

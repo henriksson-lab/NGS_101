@@ -284,3 +284,8 @@ Deferred: Cited Hu etal. ni.2712 method not re-read in this bounded pass; prior 
 ## Molecular population display correction (2026-10-18)
 
 Genomic fragments and independently added circular carrier occupy separate Scene rows in stopped/recovered material. Fork-adapted target fragments and unresolved carrier background also occupy separate rows at the first PCR input. This does not assign carrier-derived product chemistry. This implementation-only correction reuses the original migration source scope; no additional originals were read and no new chemistry or missing-information conclusion is asserted.
+
+The ligation product now shows a representative genomic target bearing the vendor
+Multiplexing fork at both ends. The paired insert bases are unknown and the insert's
+opposing 3′ dA tails are inferred from the kit compatibility. The model keeps carrier
+products unresolved and leaves the first-PCR copying order and primer mixture open.

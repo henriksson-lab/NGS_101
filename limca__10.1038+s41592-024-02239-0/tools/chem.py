@@ -2,7 +2,7 @@
 from chemdraw import Construct,Scene,Segment,feature,revcomp,complement_segments
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,Terminal,Disposition,SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 import seqprimers as sp
 TITLE='LiMCA — source-separated cytoplasm and nuclear contacts'
 NOTES='01_limca.html'
@@ -27,11 +27,20 @@ SHOW_READ_CONTENT=False
 SEQUENCING_ENDING='Published LiMCA PE150 onHiSeqX10/NovaSeq; native index acquisition unassigned. DNA/RNA tube labels link the cell, not molecular concatenation.'
 READ_SPECS=tuple(sp.read_spec(r,150 if r.startswith('Read') else 'unassigned','Contact/transcript insert' if r.startswith('Read') else 'Native index acquisition allocation unassigned','include' if r.startswith('Read') else 'undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
 def rt_parts():return [Segment('source RT handle',RT_HANDLE),Segment('dT30','T'*30),Segment('VNanchor','VN',placeholder=True)]
-def ss_cdna(switched=False):
- sc=Scene();parts=[*rt_parts(),role('transcript antisense cDNA; native extent unassigned')]
- if switched:parts.extend([role('native switch junction/terminalGcopy extent unassigned'),Segment('copied TSO DNAprefix',revcomp(TSO_DNA))])
- sc.strand('cDNA',parts,label='actual '+('switched' if switched else 'first')+' ssDNA precursor')
- sc.strand('originals',[role('possible originalRNA/cytoplasmicDNA/oligos; recovery unresolved')],label='independent residualorigins');return sc
+def switched_reference():
+ return Construct([
+  *rt_parts(),
+  role('transcript antisense cDNA; native extent unassigned'),
+  role('native switch junction and terminal G-copy extent unassigned'),
+  Segment('copied TSO DNA prefix',revcomp(TSO_DNA)),
+ ],name='LiMCA switched single-strand cDNA')
+
+def ss_cdna():
+ sc=Scene()
+ parts=[*rt_parts(),role('transcript antisense cDNA; native extent unassigned')]
+ sc.strand('cDNA',parts,label='actual first ssDNA precursor')
+ sc.strand('originals',[role('possible originalRNA/cytoplasmicDNA/oligos; recovery unresolved')],label='independent residualorigins')
+ return sc
 
 def native_state(kind,stage,indexed=False):
  sc=Scene()
@@ -92,9 +101,35 @@ def protocol_graph():
  dt=inp('rt_primer','sourceoligo-dT30VN; preheat72°CprimaryMethods',M.OLIGO,Construct(rt_parts()));rt=inp('ssii','SSII/betaine/Mg/GTP;42°C90min+10×50/42°C',M.CATALYST)
  first=op('rt','Reverse-transcribe cytoplasmicRNA',K.REVERSE_TRANSCRIPTION,cyt,((dt,I.STRUCTURAL),(rt,I.CATALYST)),ss_cdna())
  tso_scene=Scene();tso_scene.strand('TSO',[Segment('TSODNAprefix',TSO_DNA),Segment('RNA/LNA GGG','GGG',note='source rGrG+G')]);tso=inp('tso','sourceTSO-LNA',M.OLIGO,tso_scene)
- switched=op('switch','Template-switch in sameRTreaction',K.TEMPLATE_SWITCHING,first,((tso,I.STRUCTURAL),(rt,I.CATALYST)),ss_cdna(True))
- isp=inp('ispcr','sourceISPCRsingle species',M.OLIGO,ISPCR);kapa=inp('kapa','KAPAHiFiHotStart21cycles',M.CATALYST)
- rna=pcr('rna_preamp','Amplify switchedssDNA21cycles',switched,isp,None,kapa,native_state('RNA','preamp'),True);rna=clean('rna_pre_cleanup','0.7×AMPure cleanup',rna)
+ native=switched_reference()
+ switched_scene=Scene()
+ switched_scene.strand('cDNA',list(native),label='Template-switched single-strand cDNA')
+ switched=g.product('switch_out','Template-switched single-strand cDNA',M.MOLECULAR,
+                    state=switched_scene,chemical_state=native)
+ g.react('switch','Template-switch in same RT reaction',K.TEMPLATE_SWITCHING,
+         ((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
+ isp_body=Construct([Segment('ISPCR primer',ISPCR)],name='Published ISPCR primer')
+ isp=inp('ispcr','source ISPCR single primer stock',M.OLIGO,isp_body)
+ initial_primer=g.product('ispcr_first','First-copy primer contribution',M.OLIGO,state=isp_body)
+ later_primer=g.product('ispcr_remaining','Remaining primer from the same ISPCR addition',M.OLIGO,state=isp_body)
+ g.react('ispcr_allocation','Account for primer contributions within the one PCR',
+         K.SPLIT,((isp,I.TEMPLATE),),(initial_primer,later_primer))
+ kapa=inp('kapa','KAPA HiFi HotStart, source 21-cycle program',M.CATALYST)
+ initial=PrimerExtension(native,isp_body,len(ISPCR),
+                         'ISPCR first lands on the copied TSO SMART end of the actual single strand.')
+ paired=g.product('rna_preamp_duplex','Representative duplex after first copy',M.MOLECULAR,
+                  state=native,chemical_state=initial.product())
+ g.react('rna_preamp_first','Copy the switched strand within the ISPCR program',
+         K.EXTENSION,((switched,I.TEMPLATE),(initial_primer,I.STRUCTURAL),(kapa,I.CATALYST)),
+         (paired,),geometry=initial)
+ rna=g.product('rna_preamp_out','Handle-flanked cytoplasmic cDNA amplicons',M.MOLECULAR,state=native)
+ primer=PCRPrimer('ISPCR',ISPCR,anneal_nt=len(ISPCR))
+ g.react('rna_preamp','Amplify the duplex within the source 21-cycle ISPCR program',K.PCR,
+         ((paired,I.TEMPLATE),(later_primer,I.STRUCTURAL),(kapa,I.CATALYST)),(rna,),
+         geometry=PCRGeometry.symmetric(native,primer,statement='The same printed ISPCR '
+             'primer binds opposing SMART ends after the first copy. Both copies are '
+             'within the same polymerase program; the RNA and junction remain symbolic.'))
+ rna=clean('rna_pre_cleanup','0.7×AMPure cleanup',rna)
  tag=inp('rna_loaded','nativeVazymeTD502loadedends; strandsunassigned',M.ADAPTER);tn=inp('rna_tn5','TruePrepTTE/TTBL55°C10min;selected5ng',M.CATALYST)
  rna=op('rna_tag','Tagment actual cDNAamplicons',K.TAGMENTATION,rna,((tag,I.STRUCTURAL),(tn,I.CATALYST)),native_state('RNA','tagged'))
  stop=inp('rna_stop','2.5µlTSstopbuffer');rna=op('rna_stop_step','Stop source transposition',K.QUENCHING,rna,((stop,I.CONDITION),),rna.state)
@@ -127,5 +162,5 @@ def protocol_graph():
  for x,lib in ((rf,RNA_LIB),(df,DNA_LIB)):g.sequence(x,SequencingPlan(library=lib,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','kapa','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
+REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','ispcr_allocation','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
 def oligos():return ('oligo-dT—5′-'+RT_HANDLE+'T30VN-3′','TSO-LNA—5′-'+TSO_DNA+'rGrG+G-3′','ISPCR—5′-'+ISPCR+'-3′','META20-1—5′-'+META20_1+'-3′','19bpME—5′-'+ME19+'-3′','META40-1—5′-'+META40_1+'-3′','META40-2—5′-'+META40_2+'-3′','UDP0001i5—5′-'+UDP5+'-3′','UDP0001i7—5′-'+UDP7+'-3′')

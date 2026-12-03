@@ -41,3 +41,17 @@ Inspected: Original PMC4465251 JATS326–381, Steps31–37.
 Named KAPA HiFi uracil+ and four-cycle library PCR. Source confirms adapter ligation before conversion and two cleanups of ligated DNA; current graph summarizes those recoveries.
 
 Deferred: Earlier exact adapter-table evidence and vendor NEXTflex originals; full source steps outside inspected PCR/conversion section; read/index acquisition. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Bounded NEXTflex ligation review — 2026-12-03
+
+The original Fig. 1 and ligation steps specify a paired DNA insert with
+opposite 3′ dA tails and methylated Y adapters. The historical Bioo
+Bisulfite-Seq manual, printed pp. 7–8 Step D1, gives the same adapter
+ligation step for 511911 and 511912. Aligning the printed 511911 examples
+in Appendix A, p. 25, leaves a single 3′ dT at the ligating end. This
+supports an inferred 3′ dT donor end for the 511912 workflow, alongside
+the source-defined insert end. The ligated drawing marks both local
+junctions and leaves the adapter arms schematic. The exact 511912 lot,
+full adapter order, and terminal chemical modifications remain unresolved.
+[Original protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4465251/)
+[Historical Bioo manual](https://search.cosmobio.co.jp/cosmo_search_p/search_gate2/docs/BIO_/511911.20120924.pdf)

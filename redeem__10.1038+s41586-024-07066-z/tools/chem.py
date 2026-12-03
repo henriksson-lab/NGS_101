@@ -17,7 +17,7 @@ import nextera as nx
 import seqprimers as sp
 from protocol_model import molecule,role
 from chemdraw import Scene,Segment,complement_segments
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 seg=Segment
 from chemdraw import Construct, feature, revcomp
 from pcr import PCRGeometry
@@ -28,7 +28,7 @@ TITLE="ReDeeM — deep mitochondrial mutation profiling"
 NOTES="01_redeem.html"
 SOURCE='Weng et al., Nature(2024), <a href="https://doi.org/10.1038/s41586-024-07066-z">doi:10.1038/s41586-024-07066-z</a>; SupplementaryMethods/Data1 and explicitly cited originalCG000338RevA.'
 SUMMARY="Whole-cell Multiome retains nuclear DNA, mtDNA and RNA as separate populations; source-indexed ATAC aliquots are hybrid-captured in four mtDNA probe reactions and reamplified."
-CAVEAT="Source-positive final structures follow the explicitly cited CG000338RevA appendix; this component scope does not establish procedural equivalence to RevB cited by the separate protocol. Native GEM/preamp/capture first-cycle assembly remains unassigned. Barcode plus Tn5start/end defines a computational endogenous UMI, not an added physical UMI sequence. Published probe/revision/run discrepancies remain below."
+CAVEAT="Source-positive final structures follow the explicitly cited CG000338RevA appendix; this component scope does not establish procedural equivalence to RevB cited by the separate protocol. Native GEM/preamp/capture first-cycle assembly remains unassigned. The RNA-ligation 3′ dT is inferred from CG000338 Steps 7.1–7.3; its full adaptor strands remain unresolved. Barcode plus Tn5start/end defines a computational endogenous UMI, not an added physical UMI sequence. Published probe/revision/run discrepancies remain below."
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
                        whitelist="10x Multiome ATAC gel-bead barcodes (CG000338)")
 GEX_BARCODE = feature("gex_cell_barcode", "cell_barcode", "whitelist",
@@ -121,7 +121,14 @@ def cell_state(label,*,tagged=False,copied=False,amplified=False):
 def rna_fragment_state(*,a_tailed=False,adapted=False):
     """One barcode-retaining target class, with other fragments carried separately."""
     body=[Segment("retained source partialR1","CTACACGACGCTCTTCCGATCT"),Segment("retained GEX cell barcode","N"*16,placeholder=True,feature=GEX_BARCODE),Segment("retained GEX UMI","N"*12,placeholder=True,feature=UMI),role("RNA-derived fragment interval; full native extent unassigned")]
-    if adapted:body=[role("source adapter-associated end; native strand/junction unassigned",inferred=True),*body,role("source opposite adapter-associated end; native strand/junction unassigned",inferred=True)]
+    if adapted:
+        body = [
+            role("unresolved 5′ adapter arm", inferred=True),
+            Segment("adapter-derived dT", "T", inferred=True),
+            *body,
+            Segment("insert-derived dA", "A", inferred=True),
+            role("unresolved 3′ adapter arm", inferred=True),
+        ]
     opposite=complement_segments(body)
     top=[*body,Segment("top3′dA","A")] if a_tailed else body
     bottom=[*opposite,Segment("bottom3′dA","A")] if a_tailed else opposite
@@ -130,6 +137,11 @@ def rna_fragment_state(*,a_tailed=False,adapted=False):
     if a_tailed:
         sc.overhang("RNA target","top3′dA",polarity="3-prime",owner="substrate",text="source3′dA")
         sc.overhang("RNA target opposite","bottom3′dA",polarity="3-prime",owner="substrate",text="source opposed3′dA")
+    if adapted:
+        sc.junction("RNA target", "adapter-derived dT", "retained source partialR1",
+                    "inferred adapter junction")
+        sc.junction("RNA target", "insert-derived dA", "unresolved 3′ adapter arm",
+                    "inferred adapter junction")
     sc.strand("carried fragments",[role("other cDNA, nuclearDNA and mtDNA fragment classes; barcode retention/recovery unassigned")],label="independent carried mixed fragments")
     return sc
 
@@ -247,10 +259,16 @@ def protocol_graph():
     tail=graph.input("rna_a_tail_reagents","source dA-tailing reagents; exact enzyme/conditions unassigned",MaterialKind.CATALYST)
     tailed=graph.product("rna_a_tailed","source dA-tailed native fragment classes",MaterialKind.MOLECULAR,state=rna_fragment_state(a_tailed=True))
     graph.react("rna_a_tail","dA-tail repaired fragments",StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),(tailed,))
-    adapter=graph.input("rna_adapter","source RevA library adapter species; physical strands/ends unassigned",MaterialKind.ADAPTER)
-    ligase=graph.input("rna_adapter_ligase","source adapter-ligation reagents; enzyme/formulation unassigned",MaterialKind.CATALYST)
+    adapter=graph.input("rna_adapter","Adaptor Oligos PN 2000094, inferred compatible 3′ dT",MaterialKind.ADAPTER)
+    ligase=graph.input("rna_adapter_ligase","10x DNA Ligase PN 220110/220131; formulation unassigned",MaterialKind.CATALYST)
     ligated=graph.product("rna_ligated","actual pre-index adapter-ligated mixed fragments",MaterialKind.MOLECULAR,state=rna_fragment_state(adapted=True))
-    graph.react("rna_adapter_ligation","Ligate source-named RNA-library adapters",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable("Source dA-tailed substrate retained, but full historical adapter strand/compatible-end geometry and sealed junction remain unassigned."))
+    graph.react("rna_adapter_ligation","INFERRED — ligate the named RNA-library adapters",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=reported_adapter_end(
+        "10x Adaptor Oligos PN 2000094", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(tailed.state,), inferred=True,
+        statement="INFERRED — CG000338 Rev A and Rev B Steps 7.1–7.3 add PN 2000094 "
+                  "to the end-repaired, dA-tailed cDNA. A complementary terminal "
+                  "3′ dT is inferred; full adapter strands and terminal modifications "
+                  "are unassigned."))
     index_f=graph.input("rna_index_forward","source RNA sample-index PCR forward binding role; selected species unassigned",MaterialKind.OLIGO)
     index_r=graph.input("rna_index_reverse","source RNA sample-index PCR reverse binding role; selected species unassigned",MaterialKind.OLIGO)
     index_p=graph.input("rna_index_polymerase","source RevA RNA sample-index PCR reagents; exact enzyme/conditions unassigned",MaterialKind.CATALYST)

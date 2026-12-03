@@ -73,3 +73,18 @@ Deferred:
 - the Davies 2015 predecessor;
 - the exact cycle-count reading;
 - the index-read cycles.
+
+## Bounded ligating-end review — 2026-12-03
+
+The defining Methods names Illumina adaptors, and the directly cited 2018
+Protocol Exchange pp. 5–6 specify ligation to the dA-tailed DNA followed by
+USER treatment. NEB's E6040 procedure for the named E7335/E7500 oligo
+families likewise uses its adaptor on dA-tailed DNA before USER. This
+supports an inferred 3′ dT ligating end. The graph shows the source
+3′ dA substrate ends and the inferred local A/T junctions. Its model
+leaves whole adapter and index strands, the exact 2018 kit, and the USER
+cleavage site unresolved. The E6040/E7370 source discrepancy remains live.
+[2018 Protocol Exchange](https://doi.org/10.1038/protex.2018.113)
+[NEB E6040 procedure](https://www.neb.com/en-fr/protocols/protocol-e6040-for-use-with-nebnext-singleplex-e7350-or-multiplex-e7335-e7500-oligos-for-illumina)
+
+No public reads were sampled.

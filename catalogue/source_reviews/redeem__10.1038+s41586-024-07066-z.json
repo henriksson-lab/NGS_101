@@ -401,6 +401,20 @@
       ],
       "scope": "Implementation-only review; not second original-source reading or acceptedabsence.",
       "verification": "Parent focused suite/page/scopedchemistry/sourceguard/review schema pass after correction; pagepairing0problems."
+    },
+    {
+      "round": "2026-12-03-redeem-gex-ligation",
+      "reviewer": "bounded_redeem_ligation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published ReDeeM Supplementary Methods and original 10x CG000338 Rev A and Rev B; generic RNA-library scope.",
+      "locations": "MOESM1 pp. 19–20 lines 433–440; 10x CG000338 Rev A and B Steps 7.1–7.3, Adaptor Ligation Mix.",
+      "findings": "Both manual revisions name Adaptor Oligos PN 2000094 ligated to dA-tailed material. The model now depicts inferred ligating 3′ dT and adjacent cDNA junctions. No full reagent polymer or added phosphorylation inferred.",
+      "deferred": [
+        "Exact supplied adaptor strands, terminal modifications, revision selection, and full native first-cycle and read geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "/tmp/redeem-checkpoint-oligos.txt found 232 candidates in eight files, duplicate exports skipped.",
+      "verification": "Four focused tests, protocol build, pairing lint, source guard and source review schema pass."
     }
   ]
 }

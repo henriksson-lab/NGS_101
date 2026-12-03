@@ -27,9 +27,12 @@ def digested_fragment_scene() -> Scene:
                              placeholder=True)], label="released DNA")
 
 
+FRAGMENT = seg("end-repaired fragment", "X" * 36, placeholder=True)
+
+
 def a_tailed_fragment_scene() -> Scene:
     """End-repaired fragment with one unpaired 3'-A at each end."""
-    core = Construct([seg("end-repaired fragment", "X" * 32, placeholder=True)])
+    core = Construct([FRAGMENT])
     return dA_tailed_scene(EndPreparedDuplex(core,five_prime_phosphate=True,three_prime_overhang="A",overhang_inferred=True), label="fragment")
 
 
@@ -57,6 +60,21 @@ def adapter_scene() -> Scene:
               unpaired=("unpaired Read 2 arm",))
     sc.mark("bottom", "3' T", "ligation overhang")
     return sc
+
+
+def ligated_fragment_scene() -> Scene:
+    """Track a representative two-adapter target through the ligation boundary."""
+    tail = seg("insert 3′ dA", "A", inferred=True)
+    donor_long, donor_short = adapter_bottom(), adapter_top()
+    strand = [*donor_long, FRAGMENT, tail, *donor_short]
+    scene = Scene()
+    scene.strand("top", strand, label="Adapter-ligated genomic target")
+    scene.anneal("bottom", strand, to="top", pair=(FRAGMENT.name, FRAGMENT.name),
+                 label="", unpaired=("Read 1 arm", "unpaired Read 2 arm"))
+    for name in ("top", "bottom"):
+        scene.junction(name, "3' T", FRAGMENT.name, "ligation")
+        scene.junction(name, tail.name, "stem", "ligation")
+    return scene
 
 
 def p5_primer() -> list[Segment]:
@@ -147,7 +165,8 @@ def protocol_graph():
     adapters=g.input("adapters","obsolete Multiplexing kit adapter strands",MaterialKind.ADAPTER,state=adapter_scene())
     ligase=g.input("ligase","cited Illumina library DNA ligase",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","adapter-ligated target fragments; carrier background unresolved",MaterialKind.MOLECULAR,
-        state=carrier_mixture_scene("fork-adapted genomic fragments", "carrier background; products unresolved"))
+        state=ligated_fragment_scene(), inferred=True,
+        source=source+"; inferred representative target only; carrier products unresolved")
     g.react("adapter_ligation","Ligate the Multiplexing adapter",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (ligated,),geometry=reported_adapter_end("Multiplexing adapter",kind="cohesive",polarity="3-prime",
@@ -161,7 +180,7 @@ def protocol_graph():
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
          (polymerase,InputRole.CATALYST)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The vendor index primer ends with13nt GTGACTGGAGTTC, not the full Read2 primer. The20nt adapter/Primer2.0 extension and exact assay primer mixture are not reconstructed; the completed library cannot stand in for this precursor."))
+            reason="The vendor index primer ends with13nt GTGACTGGAGTTC, not the full Read2 primer. The 20-nt adapter arm is drawn on the ligated target. Initial copying and the exact assay primer mixture remain unresolved."))
     selector=g.input("size_selection","2%E-gel,160–300bp",MaterialKind.SELECTION)
     selected=g.product("selected_amplicons","160–300bp first-PCR fraction",MaterialKind.MOLECULAR,state=amplified.state)
     rejected=g.product("rejected_sizes","first E-gel off-size DNA",MaterialKind.WASTE)

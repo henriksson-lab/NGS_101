@@ -1,6 +1,6 @@
 """Nano3P source-owned starter duplex, native3′ capture and AMX boundary."""
 from chemdraw import Construct,Scene,Segment
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from protocol_graph import Disposition,Terminal,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight,AnnotationSlot
 from protocol_model import molecule,role
 from nano3p_chem import R_RNA,D_DNA,COMPA_DNA,final_library,oligos
@@ -8,16 +8,16 @@ TITLE='Nano3P-seq — Nanopore3′-end capture'
 NOTES='01_nano3p_seq.html'
 SOURCE='Begik et al., Nature Methods(2023), <a href="https://doi.org/10.1038/s41592-022-01714-w">doi:10.1038/s41592-022-01714-w</a>; published Methods and SupplementaryProtocol.'
 SUMMARY='TGIRT starts on an RNA/DNA duplex and template-switches onto native RNA3′ends; CompA provides a local duplex/A-overhang end for PCR-free AMX ligation.'
-CAVEAT='Selected Methods route uses50ngRNA/1µLTGIRT and100µL AMX ligation. Source100ng/2µLTGIRT and smaller supplementary ligation are distinct alternatives. Native RNA and blocked starterRNA persist through RT until RNase; cDNA remains single stranded apart from CompA-bound handle. The SQK-DCS109 AMX complementary end/motor geometry remains unassigned; no RNA-adapter ligation orPCR is inserted.'
+CAVEAT='Selected Methods route uses50ngRNA/1µLTGIRT and100µL AMX ligation. Source100ng/2µLTGIRT and smaller supplementary ligation are distinct alternatives. Native RNA and blocked starterRNA persist through RT until RNase; cDNA remains single stranded apart from CompA-bound handle. The single AMX 3′ dT end is inferred from the published CompA A overhang and the historical SQK-DCS109 end-prep/ligation protocol. The motor-adapter body and opposite strand junction remain unresolved.'
 FINAL_LIBRARY=final_library()
 SEQ_PRIMERS=()
-FINAL_CAPTION='PCR-free cDNA contains the actual D_DNA handle and RNA-derived copy. AMX joining details remain unassigned.'
+FINAL_CAPTION='PCR-free cDNA contains the actual D_DNA handle and RNA-derived copy. The inferred AMX 3′ dT forms the sequenced-strand junction to the D_DNA handle.'
 SEQUENCING_MECHANISM='nanopore_motor'
 MOTOR_ADAPTER_NAME='SQK-DCS109 AMX motor adapter'
 READ_LENGTHS=None
 SEQUENCING_INTRO='Source uses R9.4.1 Flongle orMinION flowcells, MinKNOW3.5.5; no fixed read-cycle plan.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE='The AMX physical adapter/motor end is source-named but not reconstructed.'
+SEQUENCING_UNAVAILABLE='The exact AMX motor-adapter body and opposite strand junction remain unresolved.'
 
 def dna_parts(*,copied=False):
     p=[Segment('D_DNA core',D_DNA[:-1]),Segment('starter3′N','N',placeholder=True,length_bp=1,note='overhang/capture base; not UMI')]
@@ -37,6 +37,29 @@ def ready_scene():
     sc.anneal('CompA',[Segment('CompA paired core',COMPA_DNA[:-1]),Segment('CompA3′A overhang',COMPA_DNA[-1])],to='cDNA',pair=('CompA paired core','D_DNA core'),label='source CompA local complement')
     sc.overhang('CompA','CompA3′A overhang',polarity='3-prime',owner='substrate',text='reported CompA3′A end')
     return sc
+
+def amx_ligation_geometry():
+    return reported_adapter_end(
+        'SQK-DCS109 AMX', kind='cohesive', polarity='3-prime', terminal_sequence='T',
+        substrate_scenes=(ready_scene(),), inferred=True,
+        statement='INFERRED — the source CompA 3′ dA supplies the local duplex end. '
+                  'ONT SQK-DCS109 revL pp. 4–5 ligates Adapter Mix to dA-tailed cDNA, '
+                  'supporting the inferred complementary 3′ dT. AMX body and opposite '
+                  'strand chemistry remain unresolved.',
+    )
+
+
+def amx_ligated_scene():
+    parts = [Segment('unknown AMX body', '[AMX body]', placeholder=True, inferred=True),
+             Segment('AMX-derived dT', 'T', inferred=True), *dna_parts(copied=True)]
+    scene = Scene()
+    scene.strand('cDNA', parts, label='Inferred AMX ligation to the sequenced strand', mod3='OH')
+    scene.anneal('CompA', [Segment('CompA paired core', COMPA_DNA[:-1]),
+                          Segment('CompA terminal dA', COMPA_DNA[-1])],
+                 to='cDNA', pair=('CompA paired core', 'D_DNA core'), label='CompA complement')
+    scene.junction('cDNA', 'AMX-derived dT', 'D_DNA core', 'inferred sealed cDNA junction')
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -59,10 +82,10 @@ def protocol_graph():
     comp=g.input('compa','CompA_DNA1µL10µM;Methods94°C1min→25°C',MaterialKind.OLIGO,state=COMPA_DNA,source='Published Methods243/SuppProtocol')
     ready=g.product('ligation_ready','partially duplex CompA-bound cDNA;3′A on CompA',MaterialKind.MOLECULAR,state=ready_scene())
     g.react('anneal_compa','Anneal CompA to actual cDNA handle',StepKind.HYBRIDIZATION,((purified,InputRole.TEMPLATE),(comp,InputRole.STRUCTURAL)),(ready,))
-    amx=g.input('motor_adapter','SQK-DCS109 AMX motor adapter; physical end unassigned',MaterialKind.ADAPTER)
+    amx=g.input('motor_adapter','SQK-DCS109 AMX motor adapter; inferred compatible 3′ dT end',MaterialKind.ADAPTER)
     ligase=g.input('adapter_ligase','Blunt/TA LigaseMix50µL;22.5µLcDNA,5µLAMX,22.5µLwater;RT10min',MaterialKind.CATALYST)
-    ligated=g.product('amx_ligated','AMX-ligated cDNA target',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
-    g.react('ligate_motor','Ligate AMX withoutPCR',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable('Actual CompA partial duplex/A-overhang is explicit, but SQK-DCS109 AMX complementary end and complete joining geometry are unassigned; no compatible end is borrowed from newer ONT kits.'))
+    ligated=g.product('amx_ligated','AMX-ligated cDNA target',MaterialKind.MOLECULAR,state=amx_ligated_scene(),inferred=True)
+    g.react('ligate_motor','INFERRED — ligate AMX to the CompA-bound cDNA end',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=amx_ligation_geometry())
     post=g.input('motor_cleanup','0.8×AMPureXP;WSB washes,elutionbuffer',MaterialKind.SELECTION)
     lib=g.product('library','purified PCR-free Nano3P library',MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     waste=g.product('motor_cleanup_waste','WSB/supernatant and unbound adapter material',MaterialKind.WASTE)

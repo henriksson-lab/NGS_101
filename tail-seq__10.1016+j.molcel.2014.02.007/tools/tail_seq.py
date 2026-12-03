@@ -2,14 +2,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from protocol_model import molecule, role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
-from protocol_model import molecule,role
 
 TITLE="TAIL-seq — poly(A)-tail length and terminal-base sequencing"
 NOTES="01_tail-seq.html"
@@ -66,14 +66,20 @@ INDEX=feature("tail_seq_rpi_index","sample_index","fixed",note="6-nt index of re
 # PCR installs RP1 on the 5′-adapter side and RPI on the 3′-adapter side, so the library is
 # P5 | RA5 (DNA copy) | insert | CTGAC | N15 | revcomp(RPI tail) | revcomp(index) | P7′.
 RPI_ARM=revcomp(RPI_TAIL)
+NATIVE_FRAGMENT = (
+    Segment("gene-proximal RNA fragment","X"*34,placeholder=True),
+    Segment("native poly(A) tail (variable length)","A"*24),
+    Segment("optional native terminal additions (variable length)","X"*6,placeholder=True),
+)
+THREE_PRIME_PREFIX = (
+    Segment("3′-adapter delimiter",DELIMITER_TOP,"r2"),
+    Segment("3′-adapter degenerate bases","N"*DEGENERATE_LEN,"umi",placeholder=True,feature=DEGENERATE),
+)
 FINAL_LIBRARY=Construct([
     Segment("P5","" + il.P5,"p5"),
     Segment("5′-adapter copy",il.TRUSEQ_SMALL_RNA_RA5,"r1"),
-    Segment("gene-proximal RNA fragment","X"*34,placeholder=True),
-    Segment("native poly(A) tail (variable length)","A"*24,placeholder=True),
-    Segment("optional native terminal additions (variable length)","X"*6,placeholder=True),
-    Segment("3′-adapter delimiter",DELIMITER_TOP,"r2"),
-    Segment("3′-adapter degenerate bases","N"*DEGENERATE_LEN,"umi",placeholder=True,feature=DEGENERATE),
+    *NATIVE_FRAGMENT,
+    *THREE_PRIME_PREFIX,
     Segment("RTP site / reverse-primer arm",RPI_ARM,"r2"),
     Segment("index (reverse complement)","I"*6,"cbc",placeholder=True,feature=INDEX),
     Segment("P7 reverse complement",il.P7_RC,"p7"),
@@ -126,6 +132,32 @@ def _rna_state(segments, *, label="single-stranded RNA with DNA 3′ adapter", m
     return sc
 
 
+def pcr_first_copies():
+    """Track the two initial copies within the same indexing PCR."""
+    insert = [Segment("5′-adapter DNA copy", ADAPTER_5P_RNA.replace("U", "T"), "r1"),
+              *NATIVE_FRAGMENT, *THREE_PRIME_PREFIX]
+    cdna = Construct([Segment("RT primer", RT_PRIMER, "r2"),
+                      *complement_segments(insert)], name="First-strand TAIL-seq cDNA")
+    forward = PrimerExtension(
+        cdna, Construct([Segment("Forward PCR primer", PCR_FORWARD, "p5")]),
+        len(RP1_TAIL), "The forward primer binds the copied 5′ RNA adapter.")
+    positive = forward.product("First PCR copy from the forward primer")
+    reverse = PrimerExtension(
+        positive, Construct([Segment("Indexed reverse PCR primer 2", pcr_reverse(2), "p7")]),
+        len(RT_PRIMER) - 1,
+        "The reverse primer uses the 20 matched bases at its 3′ end on the first PCR copy.")
+    expected = FINAL_LIBRARY.top().replace("I" * len(RPI_INDEXES[1]), revcomp(RPI_INDEXES[1]))
+    if revcomp(reverse.product().top()).upper() != expected.upper():
+        raise ValueError("The indexed reverse copy does not reproduce the selected library strand")
+    return forward, reverse
+
+
+def _single_strand(construct):
+    scene = Scene()
+    scene.strand("copy", list(construct), label=construct.name)
+    return scene
+
+
 def protocol_graph():
     authority=SOURCE+" Reaction order, reagents and oligos: "+SI+"; run: "+ARTICLE+"."
     graph=ProtocolGraph(TITLE,authority=authority)
@@ -137,7 +169,7 @@ def protocol_graph():
     graph.discard(rrna,"removed by Ribo-Zero before 3-prime-adapter ligation")
     adapter3=graph.input("three_prime_adapter","3′ adapter /5App/CTGAC-N15-TGGAATTCTCGGGTGCCAAGGC/iBiodT//iBiodT//3ddC/",MaterialKind.ADAPTER,state=_rna_state(three_prime_adapter_segments(),label="single-stranded DNA 3′ adapter",mod5="App"),source=SI)
     ligase3=graph.input("three_prime_ligase","3′-adapter ligase (not named in the source)",MaterialKind.CATALYST)
-    native=[Segment("gene RNA","X"*20,placeholder=True),Segment("native poly(A) tail (variable length)","A"*12,placeholder=True),Segment("native 3′ end (variable length)","X"*3,placeholder=True)]
+    native = NATIVE_FRAGMENT
     tagged_con=Construct([*native,*three_prime_adapter_segments()],name="biotin-adapter-tagged RNA")
     tagged=graph.product("tagged","biotin-adapter-tagged native RNA termini",MaterialKind.MOLECULAR,state=_rna_state(tagged_con))
     graph.react("ligate_three_prime","Ligate the biotinylated 3-prime adapter",StepKind.LIGATION,((rna,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(tagged,),geometry=_three_prime_ligation(native),source=SI)
@@ -165,13 +197,29 @@ def protocol_graph():
     graph.react("ligate_five_prime","Ligate the 5-prime RNA adapter",StepKind.LIGATION,((repaired,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(dual,),geometry=_five_prime_ligation(selected),source=SI)
     rt_primer=graph.input("rt_primer","RT primer",MaterialKind.OLIGO,state=RT_PRIMER,source=SI)
     rt=graph.input("reverse_transcriptase","reverse transcriptase (Invitrogen 18080085; conditions not stated)",MaterialKind.CATALYST,source=SI)
-    cdna=graph.product("cdna","TAIL-seq cDNA",MaterialKind.MOLECULAR,state=molecule("TAIL-seq reverse-transcription product",(role("cDNA primed by the printed RT primer"),role("RNA-template recovery unresolved"))))
+    first_copy, second_copy = pcr_first_copies()
+    cdna=graph.product("cdna","TAIL-seq first-strand cDNA",MaterialKind.MOLECULAR,
+                       state=_single_strand(first_copy.template),chemical_state=first_copy.template)
     graph.react("reverse_transcribe","Reverse-transcribe from the 3′-adapter RT primer",StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,),source=SI)
-    fwd=graph.input("pcr_forward","PCR primer (forward)",MaterialKind.OLIGO,state=PCR_FORWARD,source=SI)
-    rev=graph.input("pcr_reverse","PCR primer (reverse) 2, a representative of the nine indexed primers (per-sample member not stated)",MaterialKind.OLIGO,state=pcr_reverse(2),source=SI)
+    fwd=graph.input("pcr_forward","PCR primer (forward)",MaterialKind.OLIGO,state=first_copy.primer,source=SI)
+    rev=graph.input("pcr_reverse","PCR primer (reverse) 2, a representative of the nine indexed primers (per-sample member not stated)",MaterialKind.OLIGO,state=second_copy.primer,source=SI)
     pol=graph.input("pcr_polymerase","Phusion DNA polymerase (Thermo F-530L; cycles not stated)",MaterialKind.CATALYST,source=SI)
     library=graph.product("library",FINAL_LIBRARY.name+" (PCR products purified again)",MaterialKind.LIBRARY,state=FINAL_LIBRARY,source=SI)
-    graph.react("library_pcr","Amplify with the forward and indexed reverse primers",StepKind.PCR,((cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),(rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason="The cDNA intermediate is not drawn base-for-base; the library is assembled from the printed adapter and primer sequences."),source=SI)
+    copied = graph.product("forward_copy","first PCR copy from forward primer",MaterialKind.MOLECULAR,
+                           state=_single_strand(second_copy.template),chemical_state=second_copy.template)
+    graph.react("pcr_first_copy","Within indexing PCR, extend the forward primer on first-strand cDNA",
+                StepKind.EXTENSION,((cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
+                (pol,InputRole.CATALYST)),(copied,),geometry=first_copy,source=SI)
+    reverse_copy = second_copy.product("Indexed reverse PCR copy")
+    indexed = graph.product("reverse_copy",reverse_copy.name,MaterialKind.MOLECULAR,
+                            state=_single_strand(reverse_copy),chemical_state=reverse_copy)
+    graph.react("pcr_second_copy","Within indexing PCR, extend the indexed reverse primer on the first copy",
+                StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(rev,InputRole.STRUCTURAL),
+                (pol,InputRole.CATALYST)),(indexed,),geometry=second_copy,source=SI)
+    graph.react("library_pcr","Amplify the indexed descendants",StepKind.PCR,
+                ((indexed,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
+                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
+                geometry=PCRGeometry.unavailable(indexed.state, reason="The initial two primer landings are modeled above; the cycles and complete duplex population are unspecified."),source=SI)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
-    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","library_pcr","library"],authority)
+    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","library"],authority)
     return graph.require_publishable()

@@ -19,9 +19,9 @@ Defining source: Begik *et al.*, [10.1038/s41592-022-01714-w](https://doi.org/10
   instructions follow immediately. Supplementary Software (MOESM4 ZIP, `README.md`
   lines 209–216) supplies custom front/end primer recognition sequences for tail
   analysis; these are analysis parameters, not an established AMX motor-adapter sequence.
-- 🔴 The exact SQK-DCS109 AMX motor-adapter sequence and its complementary
-  ligating end remain unresolved pending review of the kit-specific ONT source.
-  The cDNA-side A overhang is published and does not share that uncertainty.
+- 🟡 The published CompA A overhang and the historical same-kit guide support
+  an inferred compatible 3′ dT at the AMX junction. The exact AMX body and
+  other strand's ligation geometry remain unresolved.
 
 ## Protocol boundary
 
@@ -42,3 +42,22 @@ Inspected: Published PMC9834059 JATS Methods241–243; published supplementary p
 Native graph preserves modified RNA/DNA starter annealing, physical capture N, actual ss-cDNA and distinct RNA populations. RNase digestion precedes source recovery, followed by exact CompA annealing with its published cDNA-side A overhang and unavailable AMX-side ligation geometry. Source article94°C annealing/100µL ligation selected, with supplement90°C/50µL recipe kept as a distinct published condition. Final WSB recovery and historical SQK-DCS109/R9.4.1 motor boundary retained; comparator dd-cDNA and current ONT recipes are not substituted.
 
 Deferred: Kit-specific AMX sequence/ligating-end/motor geometry and full molecular ligation proof; original historical kit guide not newly inspected. This capped pass does not establish publication-wide absence or complete molecular proof.
+
+## Bounded AMX junction review — 2026-12-03
+
+The published Methods name SQK-DCS109 AMX, and Supplementary Protocol
+section 5 identifies the CompA-derived 3′ A end used for its ligation.
+ONT's historical same-kit Direct cDNA Sequencing revision
+DCS_9090_v109_revL_14Aug2019, pp. 4–5, couples the Adapter Mix to dA-tailed
+cDNA. The compatible single 3′ dT on the AMX strand is inferred from this
+reaction. The model pairs it with CompA's terminal A and marks the inferred
+bond to the phosphorylated D_DNA-derived cDNA strand. The proprietary
+adapter body and opposite-strand connection remain unresolved.
+[Original Methods](https://doi.org/10.1038/s41592-022-01714-w)
+[ONT same-kit protocol, ligation page](https://content.protocols.io/files/c2egbafcf.pdf#page=5)
+
+The located direct sequencing revision has a different identity from
+the cited DCB_9091_v109_revC_04Feb2019 native-barcoding original, which
+remains unverified. Only the matching kit adaptor/end reasoning is used.
+The publication's selected reaction and alternate supplement conditions
+remain separate. No sequencing reads were sampled.

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Row, Segment, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_hairpin_geometry, smrtbell_sequencing_plan)
 from pcr import PCRGeometry
@@ -39,12 +39,31 @@ def oligos():
         oligo("Anchor PCR primer", (Segment("anchor PCR primer", ANCHOR_PCR_PRIMER),)),
     )
 
+def anchored_end(*, primer_bound: bool = False) -> Scene:
+    native = END.scene()
+    tagged = Scene()
+    tagged.strand(
+        "G-rich strand",
+        [*native.strands["G-rich strand"].segs, Segment("terminal anchor", ANCHOR, "r3")],
+        label="Anchor-tagged G-rich strand", mod3="[AmC3]")
+    if primer_bound:
+        tagged.anneal(
+            "anchor primer", [Segment("anchor PCR primer", ANCHOR_PCR_PRIMER, "r3")],
+            to="G-rich strand", pair=("anchor PCR primer", "terminal anchor"))
+        tagged.arrow("anchor primer", "Copy toward the subtelomere")
+    else:
+        tagged.anneal("C-rich strand", native.strands["C-rich strand"].segs,
+                      to="G-rich strand", pair=("duplex telomere'", "duplex telomere"))
+    tagged.mark("G-rich strand", "terminal anchor", "Ligated terminal anchor")
+    return tagged
+
+
 def panels():
     return [("Attach a single-stranded anchor to the native chromosome terminus", END.scene(),
              "CircLigase joins the 5′-phosphorylated anchor to the native 3′ telomere end; the anchor bears a 3′ AmC3 blocker."),
             ("Amplify from a subtelomere-specific primer to the anchor primer",
-             [Row(chunks=[("subtelomere primer  --->  [subtelomere][telomere repeats][terminal anchor]  <--- anchor primer", None, False)])],
-             "The paper prints two subtelomeric primers and the shared reverse-complement anchor primer."),
+             anchored_end(primer_bound=True),
+             "After denaturation, the anchor primer pairs with the ligated anchor and extends toward the subtelomere. The complete chromosome-specific subtelomeric site is unresolved."),
             ("Convert the amplicon into a circular PacBio template", dumbbell_rows(SMRTBELL),
              "Hairpin ligation closes both amplicon ends; the kit end processing and ligating ends are not stated in the article.")]
 
@@ -62,7 +81,7 @@ def protocol_graph():
         MaterialKind.CATALYST)
     anchored = graph.product(
         "anchored_end", "anchor-tagged native chromosome terminus",
-        MaterialKind.MOLECULAR, state=END.scene(), inferred=True,
+        MaterialKind.MOLECULAR, state=anchored_end(), inferred=True,
         source=SOURCE + " (anchor junction not explicitly sequenced)")
     graph.react(
         "attach_anchor", "Attach the single-stranded anchor to the native terminus",
@@ -93,7 +112,7 @@ def protocol_graph():
         ((anchored, InputRole.TEMPLATE), (subtelomere_primer, InputRole.STRUCTURAL),
          (anchor_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
         (amplicon,), geometry=PCRGeometry.unavailable(
-            AMPLICON, reason="The paper prints both PCR primers, but does not give a complete source-defined genomic template for exact binding coordinates."))
+            anchored.state, reason="The anchor-primer landing on the tagged strand is shown above. Full paired PCR geometry requires the chromosome-specific subtelomeric site."))
     pool_reactions = graph.input(
         "pcr_replicates", "five further 50 µL TeloPCR reactions of the same sample",
         MaterialKind.MOLECULAR, state=AMPLICON, inferred=True,

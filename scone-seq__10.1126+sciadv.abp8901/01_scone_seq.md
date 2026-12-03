@@ -49,3 +49,8 @@ The Fig. S1C legend says only the 5′ (tagged) end of each preamplified fragmen
 - scDASH reagents and the fate of depleted molecules (cited method not inspected).
 - Fate of internal P5-Tn5-only fragments from the second tagmentation (no separation described).
 - MATQ-seq (ref 27), the poly(C)/3′-adaptor predecessor (ref 28) and the linked Bio-protocol procedure were not inspected.
+
+
+## Shared preamplification sites
+
+The published Supplemental Text and Table S2 describe both tagged genomic DNA and second-strand cDNA entering one Amp-primer PCR. The graph preserves them as independent duplexes in the same mixture and computes the two opposing sites for each representative template from the printed common handle. The PCR landing panel shows the cDNA example. Its unknown internal priming register remains symbolic. The ensuing product view shows the Amp-primer tails on both molecular classes. Final indexing and exact insert/junction geometry remain separate obligations.

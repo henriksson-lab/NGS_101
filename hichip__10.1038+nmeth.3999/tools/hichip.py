@@ -6,7 +6,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Segment, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 from protocol_model import molecule, role
@@ -20,10 +20,14 @@ CAVEAT = "The contact panel derives the original MboI fill and GATCGATC ligation
 AD1 = il.P5 + nx.READ1_PRIMER[:21]
 AD2_INDEX_WRITTEN = "TCGCCTTA"
 AD2 = il.P7 + AD2_INDEX_WRITTEN + nx.READ2_PRIMER[:21]
+CONTACT = Segment("protein-enriched contact fragment", "X" * 36, placeholder=True)
+GAP_FILLED_CONTACT = Construct([
+    Segment("Read 1 site", nx.READ1_PRIMER, "r1", inferred=True),
+    CONTACT,
+    Segment("Read 2 site reverse complement", revcomp(nx.READ2_PRIMER), "r2", inferred=True),
+], name="Inferred gap-filled S5/S7 contact")
 FINAL_LIBRARY = Construct([
-    Segment("P5", il.P5, "p5"), Segment("Read 1 site", nx.READ1_PRIMER, "r1"),
-    Segment("protein-enriched contact fragment", "X" * 36, placeholder=True),
-    Segment("Read 2 site reverse complement", revcomp(nx.READ2_PRIMER), "r2"),
+    Segment("P5", il.P5, "p5"), *GAP_FILLED_CONTACT,
     Segment("representative i7", revcomp(AD2_INDEX_WRITTEN), "cbc",
             feature=feature("sample_i7", "sample_index", "whitelist", whitelist="HiChIP Supplementary Table 4")),
     Segment("P7 reverse complement", il.P7_RC, "p7"),
@@ -129,15 +133,23 @@ def protocol_graph():
                           MaterialKind.OLIGO, state=Construct([Segment("Ad2.1", AD2)]))
     polymerase = graph.input("pcr_polymerase", "Phusion HF polymerase",
                              MaterialKind.CATALYST)
+    filled = graph.product("gap_filled_contact", GAP_FILLED_CONTACT.name,
+                           MaterialKind.MOLECULAR, state=GAP_FILLED_CONTACT, inferred=True)
+    graph.react("gap_fill", "INFERRED — fill gaps on a representative S5/S7 contact during the initial hold",
+                StepKind.EXTENSION,
+                ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,),
+                source=SOURCE)
     library = graph.product("amplified_library", FINAL_LIBRARY.name,
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Complete and index the tagmented contact library",
                 StepKind.PCR,
-                ((tagged, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,
-                    reason="The pre-PCR on-bead contact population is not represented as one exact construct."))
+                (library,), geometry=PCRGeometry.exact(
+                    GAP_FILLED_CONTACT,
+                    PCRPrimer("Ad1_noMX", AD1, len(nx.READ1_PRIMER[:21])),
+                    PCRPrimer("Ad2.1", AD2, len(nx.READ2_PRIMER[:21])),
+                    statement="The published Ad1 and Ad2.1 face inward on the inferred gap-filled S5/S7 contact."))
     gel = graph.input("size_gel", "6% PAGE, selected 300–700 bp interval", MaterialKind.SELECTION)
     selected = graph.product("sequencing_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     offsize = graph.product("offsize", "products outside the recovered PAGE interval", MaterialKind.WASTE)
@@ -156,5 +168,5 @@ def protocol_graph():
         "sonication", "shear", "target_antibody", "immunoprecipitate",
         "proteinase_k", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
         "capture_biotin", "pcr_forward", "pcr_reverse", "pcr_polymerase",
-        "library_pcr", "size_gel", "size_selection", "sequencing_library"), SOURCE)
+        "gap_fill", "library_pcr", "size_gel", "size_selection", "sequencing_library"), SOURCE)
     return graph.require_publishable()

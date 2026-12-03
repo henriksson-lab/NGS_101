@@ -7,9 +7,9 @@ Fig. S1C legend, Table S2).  The preprint is not used.
 """
 from types import SimpleNamespace
 
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
@@ -85,6 +85,40 @@ DNA_UMI = feature("dna_umi", "umi", "random", note="N8 on the One-Tn5 adaptor")
 RNA_UMI = feature("rna_umi", "umi", "random", note="N8 on the RT primers")
 I5 = feature("i5", "sample_index", "unknown", note="Table S2 [i5] window; length not printed")
 I7 = feature("i7", "sample_index", "unknown", note="Table S2 [i7] window; length not printed")
+
+
+def coamplification_templates() -> tuple[Construct, Construct]:
+    """Local source-derived duplexes sharing the Amp-primer landing sites."""
+    def reference(name, tag, branch_feature, umi_feature, inner):
+        return Construct([
+            Segment("Amp-primer handle", SCONE_HANDLE, "r2"),
+            Segment("Branch tag", tag, "cbc", feature=branch_feature),
+            Segment("Forward UMI", "N" * 8, placeholder=True, feature=umi_feature),
+            *inner,
+            Segment("Reverse UMI", "N" * 8, placeholder=True, feature=umi_feature),
+            Segment("Branch tag reverse complement", revcomp(tag), "cbc", feature=branch_feature),
+            Segment("Amp-primer handle reverse complement", revcomp(SCONE_HANDLE), "r2"),
+        ], name=name)
+
+    dna = reference("Tagged DNA duplex", SCONE_DNA_TAG, DNA_TAG, DNA_UMI, (
+        Segment("Forward mosaic end", SCONE_ME, "me"),
+        role("Genomic insert"),
+        Segment("Reverse mosaic end", revcomp(SCONE_ME), "me"),
+    ))
+    rna = reference("Second-strand cDNA duplex", SCONE_RNA_TAG, RNA_TAG, RNA_UMI, (
+        role("RT priming tract and cDNA"),
+        role("Poly(C)-tail and second-strand priming register"),
+    ))
+    return dna, rna
+
+
+def mixed_duplex_state(label, templates):
+    rows = tuple(row for template in templates
+                 for row in Scene.duplex(
+                     list(template), label=template.name,
+                     unpaired=tuple(part.name + "'" for part in template if part.is_role_token()),
+                 ).rows())
+    return MolecularState(label, rows)
 
 
 def one_tn5_adaptor():
@@ -192,12 +226,14 @@ def protocol_graph():
     tn5 = g.input("tn5", "Tn5 transposase (Novoprotein)", MaterialKind.CATALYST)
     kapa = g.input("kapa_tagmentation", "KAPA polymerase in the tagmentation mix (PEG-8000, TAPS)",
                    MaterialKind.CATALYST)
-    tagged = g.product("tagged_lysate", "tagmented genomic fragments carrying handle/DNA tag/N8/ME at both ends, plus RNA",
-                       MaterialKind.MOLECULAR,
-                       state=molecule("tagged DNA in lysate", (
-                           role("handle"), role("DNA tag"), role("DNA UMI"), role("ME"),
-                           role("genomic fragment"), role("ME′/UMI′/tag′/handle′"),
-                           role("total RNA (untagged)"))))
+    tagged_scene = Scene()
+    tagged_scene.strand("Tagged DNA", [
+        role("handle/DNA tag/UMI/mosaic end"), role("genomic fragment"),
+        role("opposing tagged end"),
+    ])
+    tagged_scene.strand("Co-present total RNA", [role("untagged RNA")])
+    tagged = g.product("tagged_lysate", "tagmented genomic fragments plus RNA",
+                       MaterialKind.MOLECULAR, state=tagged_scene)
     g.react("tagment", "Tagment genomic DNA in the lysate; 55 °C 10 min then 72 °C 10 min",
             StepKind.TAGMENTATION,
             ((lysate, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
@@ -214,11 +250,13 @@ def protocol_graph():
                          MaterialKind.OLIGO, state=rt_primer_mix(), source=TABLE_S2)
     ssiii = g.input("superscript_iii", "SuperScript III; 12→42 °C gradient, 50 °C 50 min, 55 °C 50 min",
                     MaterialKind.CATALYST)
-    rt_mix = g.product("rt_products", "first-strand cDNA (handle/RNA tag/N8 at 5′) on RNA, plus tagged DNA",
-                       MaterialKind.MOLECULAR,
-                       state=molecule("first-strand cDNA", (
-                           role("handle"), role("RNA tag"), role("RNA UMI"),
-                           role("internal or poly(A) priming end"), role("cDNA"))))
+    rt_scene = Scene()
+    rt_scene.strand("First-strand cDNA", [
+        role("handle/RNA tag/UMI"), role("internal or poly(A) priming end"), role("cDNA"),
+    ])
+    rt_scene.strand("Co-carried tagged genomic DNA", [role("Tagged DNA lineage")])
+    rt_mix = g.product("rt_products", "first-strand cDNA on RNA, plus tagged DNA",
+                       MaterialKind.MOLECULAR, state=rt_scene)
     g.react("reverse_transcribe", "Internally prime total RNA (polyA and non-polyA)",
             StepKind.REVERSE_TRANSCRIPTION,
             ((released, InputRole.TEMPLATE), (rt_primers, InputRole.STRUCTURAL),
@@ -236,10 +274,13 @@ def protocol_graph():
 
     tdt = g.input("tdt_dctp", "terminal transferase + dCTP, 37 °C 5 min; proteinase K stop",
                   MaterialKind.CATALYST)
-    tailed = g.product("c_tailed", "poly(C)-tailed cDNA", MaterialKind.MOLECULAR,
-                       state=molecule("C-tailed cDNA", (
-                           role("handle"), role("RNA tag"), role("RNA UMI"), role("cDNA"),
-                           role("poly(C) tail"))))
+    tailed_scene = Scene()
+    tailed_scene.strand("Poly(C)-tailed cDNA", [
+        role("handle/RNA tag/UMI"), role("cDNA"), role("poly(C) tail"),
+    ])
+    tailed_scene.strand("Co-carried tagged genomic DNA", [role("Tagged DNA lineage")])
+    tailed = g.product("c_tailed", "poly(C)-tailed cDNA alongside tagged genomic DNA",
+                       MaterialKind.MOLECULAR, state=tailed_scene)
     g.react("c_tail", "Poly(C)-tail cDNA 3′ ends", StepKind.TAILING,
             ((single_cdna, InputRole.TEMPLATE), (tdt, InputRole.CATALYST)), (tailed,),
             source=METHODS + " line 215")
@@ -248,11 +289,11 @@ def protocol_graph():
                        state=three_prime_adaptor(), source=TABLE_S2)
     kapa2 = g.input("kapa_second_strand", "KAPA polymerase; 72 °C 5 min, 10 × (48 °C 1 min, 72 °C 1 min)",
                     MaterialKind.CATALYST)
-    ds_cdna = g.product("ds_cdna", "double-stranded cDNA with the handle/RNA tag/N8 at both ends",
+    dna_template, rna_template = coamplification_templates()
+    templates = (dna_template, rna_template)
+    ds_cdna = g.product("ds_cdna", "double-stranded cDNA alongside tagged genomic DNA",
                         MaterialKind.MOLECULAR,
-                        state=molecule("ds cDNA", (
-                            role("handle/RNA tag/UMI/priming end"), role("cDNA"),
-                            role("poly(G)/UMI′/tag′/handle′"))))
+                        state=mixed_duplex_state("Co-present tagged DNA and cDNA", templates))
     g.react("second_strand", "Prime the poly(C) tail with the 3′ adaptor (non-denaturing cycles)",
             StepKind.EXTENSION,
             ((tailed, InputRole.TEMPLATE), (adaptor3, InputRole.STRUCTURAL),
@@ -260,10 +301,7 @@ def protocol_graph():
 
     exo2 = g.input("exo_i_2", "Exo I (37 °C 30 min; 55 °C 15 min; 65 °C 15 min)", MaterialKind.CATALYST)
     cleared = g.product("co_templates", "tagged genomic DNA and ds cDNA sharing the handle",
-                        MaterialKind.MOLECULAR,
-                        state=molecule("co-amplifiable templates", (
-                            role("handle"), role("branch tag"), role("UMI"),
-                            role("genomic or cDNA insert"), role("UMI′/tag′/handle′"))))
+                        MaterialKind.MOLECULAR, state=ds_cdna.state)
     digested2 = g.product("digested_adaptor", "residual 3′ adaptor digested in the tube",
                           MaterialKind.WASTE)
     g.react("clear_adaptor", "Digest residual 3′ adaptor with Exo I", StepKind.DIGESTION,
@@ -274,19 +312,24 @@ def protocol_graph():
     amp = g.input("amp_primer", "Amp-primer (single primer for both branches)", MaterialKind.OLIGO,
                   state=amp_primer(), source=TABLE_S2)
     hotstart = g.input("kapa_hotstart", "KAPA HotStart ReadyMix, DMSO; 18–22 cycles", MaterialKind.CATALYST)
+    primer = PCRPrimer("Table S2 Amp-primer", SCONE_AMP_PRIMER, anneal_nt=len(SCONE_HANDLE))
+    geometries = tuple(PCRGeometry.symmetric(
+        template, primer,
+        statement="The source Amp-primer binds both common handles. The cDNA duplex "
+                  "represents the binding geometry in this mixed DNA and cDNA reaction.")
+        for template in templates)
+    tail = primer.sequence[:-primer.anneal_nt]
+    products = tuple(Construct([
+        Segment("Forward Amp-primer tail", tail), *template,
+        Segment("Reverse Amp-primer tail", revcomp(tail)),
+    ], name=template.name + " with Amp-primer tails") for template in templates)
     preamp = g.product("preamplified", "co-amplified DNA and cDNA with Amp-primer ends",
                        MaterialKind.MOLECULAR,
-                       state=molecule("preamplified product", (
-                           role("Amp-primer 5′ tail"), role("handle"), role("branch tag"),
-                           role("UMI"), role("insert"), role("UMI′/tag′/handle′/tail′"))))
+                       state=mixed_duplex_state("Preamplified DNA and cDNA", products))
     g.react("preamplify", "Amplify DNA and cDNA together with the Amp-primer", StepKind.PCR,
             ((cleared, InputRole.TEMPLATE), (amp, InputRole.STRUCTURAL),
              (hotstart, InputRole.CATALYST)), (preamp,), source=METHODS + " line 215",
-            geometry=PCRGeometry.unavailable(
-                Construct([role("handle"), role("branch tag"), role("UMI"), role("insert"),
-                           role("UMI′/tag′/handle′")], name="co-amplified templates"),
-                symmetric_species=True,
-                reason="One Amp-primer species primes the shared handle at both ends; templates are role-level mixtures of genomic and cDNA inserts."))
+            geometry=geometries[1])
 
     ampure = g.input("ampure_1", "AMPure XP beads", MaterialKind.SELECTION)
     purified = g.product("purified_preamp", "purified preamplified product (diluted to 0.1 ng/µl)",

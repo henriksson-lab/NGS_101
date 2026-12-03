@@ -35,7 +35,7 @@
       "locator": "ONT SQK-DCS109 adapter motor/ligation kit named by Nano3P Methods",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Exact supplied adapter composition and kit-specific guide not yet independently read."
+      "reason": "Exact supplied adapter composition and order remain unresolved. Historical same-kit ligation conditions were reviewed separately in ont_dcs9090_revl."
     },
     {
       "id": "published_supp_protocol",
@@ -81,6 +81,19 @@
         "locations": "Author media-2 DOCX extracted lines 1–30 (oligos), 89–115 (CompA anneal and AMX ligation); scraper on full fetched bundle",
         "finding": "Preprint protocol independently prints same three custom oligos and explicitly calls the CompA product an A-overhang duplex. It gives AMX kit role and volumes but no adapter-side bases."
       }
+    },
+    {
+      "id": "ont_dcs9090_revl",
+      "role": "vendor",
+      "locator": "https://content.protocols.io/files/c2egbafcf.pdf#page=5",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_nano3p_checkpoint",
+        "date": "2026-12-03",
+        "locations": "ONT original DCS_9090_v109_revL_14Aug2019, last update 2020-12-22, pp. 4–5 End Prep and Adapter Ligation",
+        "finding": "Same SQK-DCS109 kit Adapter Mix ligates onto dA-tailed cDNA in the Blunt/TA mix. Supports an inferred donor end only; differs from cited DCB9091 revision."
+      }
     }
   ],
   "linked_information": {
@@ -110,7 +123,7 @@
       "evidence": "Historical DCB_9091_v109_revC_04Feb2019 and SQK-DCS109 original kit documents have not been read twice."
     }
   ],
-  "conclusion": "Original Supplementary Protocol and Software now checked by second reader; first pass and ONT kit-specific source still outstanding. No missing sequence accepted.",
+  "conclusion": "Same-kit historical end preparation and published CompA support an inferred local AMX/cDNA junction. Exact cited revision, whole adapter and opposite strand remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-04",
@@ -151,6 +164,20 @@
       "deferred": [
         "Original-source and linked-material rereading not part of this implementation-only review; prior migration source scope and deferred targets remain."
       ]
+    },
+    {
+      "round": "2026-12-03-nano3p-amx",
+      "reviewer": "bounded_nano3p_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published defining Methods, published Supplementary Protocol, historical vendor same-kit DCS9090 revL.",
+      "locations": "Begik published Methods lines 241–243, Supplementary Protocol section 5 pp. 294–322 in extracted text; ONT revL pp. 4–5.",
+      "findings": "Published CompA end and historical dA-end-prep before AMX ligation support inferred single 3′ dT. Paired CompA A and the inferred local cDNA junction are now shown.",
+      "deferred": [
+        "Exact DCB_9091_v109_revC_04Feb2019 cited original, full proprietary adapter body and other strand connection. No public reads sampled."
+      ],
+      "oligo_scraper": "/tmp/nano3p-checkpoint-oligos.txt found 65 candidate sequences in seven files, five large data workbooks excluded by default. Published custom oligos checked; no proprietary order assigned.",
+      "verification": "Six focused checks, build, pairing lint and source schema passed."
     }
   ]
 }

@@ -100,6 +100,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-methylc-ligation",
+      "reviewer": "bounded_methylc_checkpoint",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Defining Urich Fig. 1, ligation and kit identity; catalog-family Bioo original 511911 printed Step D1 and Appendix A.",
+      "locations": "PMC4465251 reagents and Fig. 1; Bioo historical guide printed pp. 7–8 and 25.",
+      "findings": "Source-defined paired insert with opposite 3′ dA tails. Inferred a 511912 donor 3′ dT from shared Step D1 and computed 511911 printed oligo pairing. The pre-PCR sealed product shows local junctions rather than a fully copied duplex of the final library.",
+      "deferred": [
+        "Exact 511912 original and lot-specific stock order and modifications; independent readout and primer geometry scope open. No reads sampled."
+      ],
+      "oligo_scraper": "/tmp/methylc-checkpoint-oligos.txt found no candidates in local defining article. The historical vendor original was read directly.",
+      "verification": "Three focused checks, build and pairing lint passed. Source guard has zero exact inputs and three unresolved inputs; no missing-information claim."
     }
   ]
 }

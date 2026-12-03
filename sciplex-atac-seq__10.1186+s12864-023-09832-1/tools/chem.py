@@ -12,7 +12,7 @@ TITLE='sciPlex-ATAC-seq — native two-level route'
 NOTES='01_sciplex_atac_seq.html'
 SOURCE='Booth et al., <a href="https://doi.org/10.1186/s12864-023-09832-1">BMCGenomics2023 Methods169–197/247–271 and published SupplementaryTable4</a>; linked author two-level protocol, printedID87966, modified4Oct2023.'
 SUMMARY='Sample hashes are independent DNA oligos retained in nuclei; extended capture molecules and tagmented genomic DNA receive independent first-well components before common PCR-well indexing and separate gel recovery.'
-CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. Published windows are modelled. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. Native complete PCR-primer strands and first-cycle/gap/anchor geometry remain unassigned; canonical final-library shells are not supplied.')
+CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. Published windows are modelled. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Native complete PCR-primer strands and first-cycle/gap/anchor geometry remain unassigned; canonical final-library shells are not supplied.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
@@ -40,6 +40,17 @@ CUSTOM_SEQ_PRIMERS=tuple(sp.custom(role_,name,seq,SOURCE) for role_,name,seq in 
 
 def hash_parts():return [Segment('hash prefix',HASH_PREFIX),Segment('sample hash','N'*10,placeholder=True,feature=HASH),Segment('sourceBanchor','B',placeholder=True),Segment('hash polyA30','A'*30)]
 def capture_parts():return [Segment('capture prefix',CAPTURE_PREFIX),Segment('hash UMI','N'*8,placeholder=True,feature=UMI),Segment('capture-well index','N'*10,placeholder=True,feature=CAPTURE_WELL),Segment('capture T30','T'*30,note='publishedphysicalLNA atT4,7,10,13,16,19,22,25,28'),Segment('capture VNanchor','VN',placeholder=True)]
+def extended_capture_parts():
+    """Representative full copy of the documented hash ID and upstream handle."""
+    handle, barcode, *_ = hash_parts()
+    return [
+        *capture_parts(),
+        role("capture-anchor junction unresolved"),
+        Segment("copied sample hash", barcode.top, placeholder=True, inferred=True, feature=barcode.feature),
+        Segment("copied S7 hash handle", revcomp(handle.top), inferred=True),
+    ]
+
+
 def oligo_state(label,parts):
  sc=Scene();sc.strand('oligo',parts,label=label);return sc
 
@@ -71,7 +82,7 @@ def state(*,hashed=False,captured=False,extended=False,tagged=False,copied=False
    sc.strand('N7 inventory',[role('transferredN7 end; nativegap/strand placement unassigned',molecular_feature=N7,length_bp=8)],label='N7 feature inventory')
  if hashed and not atac_only:sc.strand('hash',hash_parts(),label='independent samplehash DNA originals')
  if captured and not atac_only:
-  sc.strand('capture',capture_parts()+([role('new hash-template-derived DNA; nativeVNanchor junction unassigned',molecular_feature=HASH)] if extended else []),label='extendedcapture DNA' if extended else 'physical capture primer')
+  sc.strand('capture',extended_capture_parts() if extended else capture_parts(),label='extendedcapture DNA' if extended else 'physical capture primer')
  sc.strand('possible carriedclasses',[role('possible originalRNA/protein/primers/nonproductiveDNA; source-specificphysical recovery unassigned')],label='independent possible co-carried molecules')
  return sc
 
@@ -109,7 +120,7 @@ def protocol_graph():
  anneal=inp('anneal_conditions','55C5min thenice5min')
  x=op('anneal','Anneal capture to independent hashDNA',K.HYBRIDIZATION,x,state(hashed=True,captured=True),((capture,I.STRUCTURAL),(anneal,I.CONDITION)))
  pol=inp('capture_pol','NEBNextHighFidelity2X;55C10min',M.CATALYST)
- x=op('extend_hash','Extend captured hash DNA',K.EXTENSION,x,state(hashed=True,captured=True,extended=True),((pol,I.CATALYST),))
+ x=op('extend_hash','INFERRED — extend the capture strand through the hash ID and handle',K.EXTENSION,x,state(hashed=True,captured=True,extended=True),((pol,I.CATALYST),))
  adapters=inp('indexed_tn5_adapters','source8N5×12N7 indexedloadingoligos;representative1/1',M.ADAPTER,loading_scene())
  tn5=inp('tn5','sourceTn5/DMFtagbuffer+CLB55C15min',M.CATALYST)
  tagged=g.product('tagged','tagmentedgenome plus independent capturedhashes',M.MOLECULAR,state=state(hashed=True,captured=True,extended=True,tagged=True));other=g.product('tag_other','other/unconverted genomicDNA',M.MOLECULAR,state=x.state)

@@ -110,6 +110,20 @@ def dephosphorylated_scene() -> Scene:
                            "(related-study description; inferred)")
 
 
+def released_adapter_template() -> Scene:
+    """Representative reporter-side strand under the related-study release model."""
+    insert = contact_parts()
+    tail = Segment("reporter-side dA", "A", inferred=True)
+    adapter = Segment("strand 2 ligation arm", FORK_STRAND_2_5P, "r2")
+    scene = Scene()
+    scene.strand(
+        "reporter", [*insert, tail, adapter, SAMPLE_INDEX,
+                     Segment("strand 2 terminal arm", FORK_STRAND_2_3P, "p7")],
+        label="Reporter-side strand after heat release")
+    scene.junction("reporter", tail.name, adapter.name, "inferred ligation")
+    return scene
+
+
 def protocol_graph() -> ProtocolGraph:
     """UMI-4C graph: supplement-printed oligos, related-study steps labelled as such."""
     definition, final, primers = DEFINITION, SPEC.FINAL_LIBRARY, SPEC.SEQ_PRIMERS
@@ -184,7 +198,10 @@ def protocol_graph() -> ProtocolGraph:
     adapter_ligase = graph.input("adapter_ligase", "adapter DNA ligase",
                                  MaterialKind.CATALYST)
     adapted = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
-                            MaterialKind.MOLECULAR, state=final, inferred=True)
+                            MaterialKind.MOLECULAR,
+                            state=molecule("adapter-ligated DNA before denaturation",
+                                           ("ligated fragment with non-ligated fork strand",)),
+                            inferred=True)
     graph.react("adapter_ligation", "Ligate Illumina adapters",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE),
@@ -198,7 +215,7 @@ def protocol_graph() -> ProtocolGraph:
     heat = graph.input("strand_release", "95 °C denaturation, ice, 1x SPRI",
                        MaterialKind.CONDITION, source=RELATED, inferred=True)
     released = graph.product("ligated_strand_template", "single-stranded template carrying ligated adapter strand 2",
-                             MaterialKind.MOLECULAR, state=adapted.state,
+                             MaterialKind.MOLECULAR, state=released_adapter_template(),
                              source=RELATED, inferred=True)
     free_strand = graph.product("released_adapter_strand1", "released non-ligated adapter strand 1",
                                 MaterialKind.WASTE, source=RELATED, inferred=True)
@@ -215,14 +232,17 @@ def protocol_graph() -> ProtocolGraph:
     first_forward = graph.input("nested1_viewpoint_primer", "upstream (US) bait primer, locus-specific",
                                 MaterialKind.OLIGO, source=SUPPLEMENT)
     nested = graph.product("nested_amplicon", "first-round UMI-4C amplicon",
-                           MaterialKind.MOLECULAR, state=adapted.state, inferred=True)
+                           MaterialKind.MOLECULAR,
+                           state=molecule("first-round locus-specific duplex",
+                                          ("US-primer flank", "contact DNA",
+                                           "universal-primer flank")), inferred=True)
     graph.react("nested_pcr1", "First bait PCR: US primer + Universal Primer 2", StepKind.PCR,
                 ((released, InputRole.TEMPLATE),
                  (first_forward, InputRole.STRUCTURAL),
                  (universal, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (nested,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The US bait primer is locus-specific; its use in the first round is inferred from the nested design (Supplementary Table 1 reads begin with the DS primer)."))
+                    released.state, reason="The US bait primer is locus-specific; its use in the first round is inferred from the nested design (Supplementary Table 1 reads begin with the DS primer)."))
     second_forward = graph.input("nested2_viewpoint_primer", "downstream (DS) bait primer with printed P5/Read 1 prefix",
                                  MaterialKind.OLIGO, source=SUPPLEMENT)
     library = graph.product("sequencing_library", "UMI-4C sequencing library",
@@ -235,7 +255,7 @@ def protocol_graph() -> ProtocolGraph:
                  (universal, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library, linear),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The DS bait sequence is locus-specific; only its Illumina prefix is universal."))
+                    nested.state, reason="The DS bait sequence is locus-specific; only its Illumina prefix is universal."))
     graph.mark_terminal(Terminal(linear.id, Disposition.UNRESOLVED,
         "Supplementary Figure 1c quantifies linear (Universal-Primer-2-only) amplification in the final library and states such products are not compatible with Illumina sequencing; no physical separation is represented."))
     graph.sequence(library, SequencingPlan(

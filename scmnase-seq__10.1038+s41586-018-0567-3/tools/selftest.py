@@ -6,5 +6,15 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import scmnase_seq as S
 from checks import Check
-S.protocol_graph()
-Check().report()
+graph = S.protocol_graph()
+geometry = graph.steps["adapter_ligation"].geometry
+adapter, fragment = geometry.scenes
+c = Check()
+c("Source-type ligation uses one inferred 3′ dT donor end",
+  [(end.polarity, adapter.strands[end.strand].segs[-1].top,
+    adapter.strands[end.strand].segs[-1].inferred) for end in adapter.ligation_ends],
+  [("3-prime", "T", True)])
+c("Both substrate ends are explicitly shown",
+  [(end.owner, end.polarity) for end in fragment.ligation_ends],
+  [("substrate", "3-prime"), ("substrate", "3-prime")])
+c.report()

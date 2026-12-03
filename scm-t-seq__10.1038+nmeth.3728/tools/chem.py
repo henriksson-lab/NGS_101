@@ -1,9 +1,9 @@
 """scM&T-seq: local source-qualified physical separation and native branch inputs."""
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 import illumina as il
 import seqprimers as sp
 
@@ -63,12 +63,29 @@ def rna_state(switched=False,amplified=False):
     return sc
 
 
-def first_dna_copies(second=False):
+def first_dna_copies():
     sc=Scene();sc.strand('first copies',[Segment('oligo1 handle',DNA_H1),Segment('N6','N'*N_RANDOM,placeholder=True),role('first-primer DNA extension copies; native extent unassigned')],label='oligo1-derived DNA strand classes',mod5='native5′modification unassigned')
     sc.strand('original DNA',[role('carried converted DNA originals with U and retained methylcytosine; partition unassigned')])
-    if second:sc.strand('second copies',[Segment('oligo2 handle',DNA_H2),Segment('N6','N'*N_RANDOM,placeholder=True),role('complementary DNA-copy classes; native complete assembly unassigned')],label='separate oligo2-derived copies')
     return sc
 
+
+def methylome_pcr_template():
+    return Construct([
+        Segment('oligo1-derived handle', DNA_H1),
+        Segment('First random hexamer', 'N' * N_RANDOM, placeholder=True),
+        role('Bisulfite-derived DNA insert'),
+        Segment('Opposite random hexamer', 'N' * N_RANDOM, placeholder=True),
+        Segment('Oligo2-derived reverse region', revcomp(DNA_H2)),
+    ],name='Representative paired oligo1/oligo2 precursor')
+
+
+def methylome_copy_population(template):
+    insert = 'Bisulfite-derived DNA insert'
+    scene = Scene.duplex(list(template),label=template.name,unpaired=(insert + "'",))
+    scene.strand('other DNA lineages', [
+        role('Possible originals and incompletely copied DNA; occupancy and recovery unassigned')
+    ])
+    return scene
 
 def cleanup(g,key,template,reagent,library=False):
     select=g.input(key+'_selection',reagent,MaterialKind.SELECTION)
@@ -127,15 +144,23 @@ def protocol_graph():
     g.mark_terminal(Terminal(hydro.id,Disposition.UNRESOLVED,'Catalysis is not separation; exact recovery through subsequent beads unassigned.'))
     digested=cleanup(g,'dna_first_cleanup',digested,'inherited scBS0.8×AMPure recovery; no streptavidin capture')
     two=g.input('dna_oligo2','oligo2 with source N6 substitution',MaterialKind.OLIGO,state=Construct([Segment('oligo2 handle',DNA_H2),Segment('random hexamer','N'*N_RANDOM,placeholder=True)]))
-    completed=g.product('dna_second_copies','oligo1/oligo2-derived DNA copy population',MaterialKind.MOLECULAR,state=first_dna_copies(True))
+    methylome_template=methylome_pcr_template()
+    completed=g.product('dna_second_copies','oligo1/oligo2-derived DNA copy population',
+                        MaterialKind.MOLECULAR,state=methylome_copy_population(methylome_template))
     g.react('dna_second_synthesis','Copy complementary strands with oligo2',StepKind.EXTENSION,((digested,InputRole.TEMPLATE),(two,InputRole.STRUCTURAL),(kl,InputRole.CATALYST)),(completed,))
     completed=cleanup(g,'dna_extra_cleanup',completed,'defining2016 extra0.8×AMPureXP between second synthesis and PCR')
-    f=g.input('dna_pe1','inherited PE1.0 forward primer',MaterialKind.OLIGO,state=DNA_PE1)
+    pe1=PCRPrimer('Inherited PE1.0',DNA_PE1,anneal_nt=len(DNA_H1))
+    f=g.input('dna_pe1','inherited PE1.0 forward primer',MaterialKind.OLIGO,
+              state=Construct([Segment('PE1.0 primer',pe1.sequence)]))
     r=g.input('dna_ipcrtag','inherited indexed iPCRTag family; native selected strand/member/width unassigned',MaterialKind.OLIGO)
     dp=g.input('dna_pcr_polymerase','inherited scBS KAPAHiFi reference; selected2016 cycle choice unassigned',MaterialKind.CATALYST)
     dna_lib=g.product('dna_library','scM&T methylome library',MaterialKind.LIBRARY,state=DNA,inferred=True)
     contam=g.product('primer_derived_library','primer-derived non-genomic DNA represented among source reads; assembly/formation stage unassigned',MaterialKind.LIBRARY,state=populations('primer-derived non-genomic DNA: exact native molecular assembly unassigned'))
-    g.react('dna_pcr','Amplify native oligo-derived copies with PE1.0/iPCRTag',StepKind.PCR,((completed,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(dp,InputRole.CATALYST)),(dna_lib,contam),geometry=PCRGeometry.unavailable(completed.state,reason='Actual oligo1/oligo2 copied mixture enters PCR. Selected iPCRTag/native complete junctions remain unassigned; final endpoint is not a template.'))
+    g.react('dna_pcr','Amplify native oligo-derived copies with PE1.0/iPCRTag',StepKind.PCR,((completed,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(dp,InputRole.CATALYST)),(dna_lib,contam),geometry=PCRGeometry.regional(
+        methylome_template,pe1,reverse_pool='Indexed iPCRTag family',
+        reverse_region='Oligo2-derived reverse region',
+        statement='PE1.0 lands at the inherited oligo1-derived end of the paired copy. '
+                  'The opposite region derives from oligo2; no selected iPCRTag strand is assigned.'))
     final_beads=g.input('dna_final_beads','inherited scBS0.8×AMPure post-PCR recovery; exact2016 native-class recovery unassigned',MaterialKind.SELECTION)
     final_dna=g.product('dna_final_library','source recovered methylome library pool target class',MaterialKind.LIBRARY,state=DNA)
     final_contam=g.product('dna_final_contamination','co-recovered sequenced primer-derived class; no asserted complete removal',MaterialKind.LIBRARY,state=contam.state)

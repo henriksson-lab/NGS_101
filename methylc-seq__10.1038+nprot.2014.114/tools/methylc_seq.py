@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind,
@@ -17,7 +17,10 @@ SUMMARY = "Fragment genomic DNA, repair and dA-tail it, ligate fully methylated 
 CAVEAT = ("The paper specifies NEXTflex Bisulfite-Seq Barcodes–12 (Bioo Scientific, "
           "cat. 511912), not an unspecified adapter. It is a single-index, 6-nt i7, "
           "TruSeq-compatible library: standard Read 1, Index 1 and Read 2 sequencing "
-          "primers bind; there is no i5 index.")
+          "primers bind; there is no i5 index. The illustrated 3′ dT donor end is inferred "
+          "from the paper’s dA-tailed substrate and the historical Bioo NEXTflex "
+          "Bisulfite-Seq family manual. The 511912 adapter lot and full arm geometry "
+          "remain unresolved.")
 
 # The 12 six-base indices supplied with the product family.  They are kept as data rather
 # than collapsed to an 8-base generic barcode so the library constructor enforces the
@@ -65,22 +68,55 @@ SEQUENCING_INTRO = ("Standard TruSeq Read 1, Index 1 and Read 2 primers bind to 
                     "unconverted reference sequence.")
 
 
+def da_tailed_scene() -> Scene:
+    """The paired genomic interval is unknown, with an opposing 3′ dA on each strand."""
+    core = Segment("genomic duplex", "X" * 36, placeholder=True)
+    tail = Segment("3′ dA", "A")
+    scene = Scene()
+    scene.strand("top", [core, tail], label="dA-tailed genomic DNA", mod5="phosphate")
+    scene.anneal("bottom", [core, tail], to="top", pair=(core.name, core.name),
+                 label="", mod5="phosphate")
+    for name in ("top", "bottom"):
+        scene.ligation_end(name, tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    return scene
+
+
+def nextflex_ligation_geometry():
+    return reported_adapter_end(
+        "NEXTflex methylated adapter", kind="cohesive", polarity="3-prime",
+        terminal_sequence="T", substrate_scenes=(da_tailed_scene(),), inferred=True,
+        statement="INFERRED — the source ligates methylated Y adapters to 3′ dA inserts. "
+                  "Historical Bioo Step D1 covers both 511911 and 511912, and the 511911 "
+                  "Appendix A duplexes have a 3′ dT when their printed strands are aligned. "
+                  "The exact 511912 donor arms and terminal modifications remain unresolved.",
+    )
+
+
 def ligated_nextflex_scene() -> Scene:
-    ligated, _ = nextflex_library(insert_label="unconverted genomic insert")
-    sc = Scene.duplex(list(ligated), label="NEXTflex adapter-ligated molecule")
-    sc.junction("top", "Read 1 site (shares ACAC with P5)",
-                "unconverted genomic insert", "adapter ligation")
-    sc.junction("top", "dA junction / Read 2 site start",
-                "Index 1 / Read 2 arm", "adapter ligation")
-    sc.labels("top")
-    return sc
+    """Show the two local ligation junctions without assigning the commercial arms."""
+    prefix = Segment("5′ adapter arm", "[5′ arm]", placeholder=True)
+    suffix = Segment("3′ adapter arm", "[3′ arm]", placeholder=True)
+    donor_end = Segment("adapter-derived dT", "T", inferred=True)
+    core = Segment("unconverted genomic insert", "X" * 36, placeholder=True)
+    tail = Segment("insert-derived dA", "A")
+    parts = [prefix, donor_end, core, tail, suffix]
+    scene = Scene()
+    scene.strand("top", parts, label="Adapter-ligated DNA, local junctions")
+    scene.anneal("bottom", parts, to="top", pair=(core.name, core.name), label="",
+                 unpaired=(prefix.name, suffix.name))
+    for strand in ("top", "bottom"):
+        scene.junction(strand, donor_end.name, core.name, "adapter ligation")
+        scene.junction(strand, tail.name, suffix.name, "adapter ligation")
+    return scene
 
 def sections():
     wf=Workflow(MolecularState("Fragmented genomic DNA",(Row(chunks=[("~200-bp genomic fragments",None,False)]),)))
     wf.react("End-repair and dA-tail",[Row(chunks=[("blunt 5′-phosphorylated ends → 3′ dA",None,False)])],note="Mechanical fragmentation is followed by conventional end preparation.")
-    wf.ligate_adapter("Ligate protected NEXTflex adapters before conversion",
-        AdapterLigationGeometry.unavailable("The protocol identifies NEXTflex Bisulfite-Seq Barcodes–12 and dA-tailed inserts, but the accessible source does not print the ligation adapter duplex or explicitly report its overhang."),
-        ligated_nextflex_scene().rows(),note="The PCR-restored endpoint is TruSeq-compatible; ** marks the final adapter/insert boundaries, not evidence for an unprinted reagent end.")
+    wf.ligate_adapter("INFERRED — ligate protected NEXTflex adapters before conversion",
+        nextflex_ligation_geometry(),
+        ligated_nextflex_scene().rows(),
+        note="The junctions show the inferred A/T pair and source-stated adapter ligation. "
+             "Adapter arms remain schematic here.")
     wf.react("Convert and amplify",[Row(chunks=[("unmethylated C → U → T in PCR     5mC → C","w1",False)]),Row(chunks=[("adapter-ligated duplex → denatured non-complementary single strands → PCR duplex",None,False)])],note="Bisulfite conversion occurs after adapter ligation and can break already tagged molecules.")
     return [(r.action,r.after.rows,r.note) for r in wf.reactions]
 
@@ -123,13 +159,8 @@ def protocol_graph() -> ProtocolGraph:
 
     tailing_enzyme = add_input("a_tailing_enzyme", "dA-tailing enzyme mix",
                                MaterialKind.CATALYST)
-    tailed_scene = Scene.duplex([
-        Segment("left 3′ dA", "A"),
-        Segment("genomic fragment", "X" * 36, placeholder=True),
-        Segment("right 3′ dA", "A"),
-    ], label="dA-tailed genomic DNA")
     tailed = Material("da_tailed_dna", "dA-tailed genomic fragments",
-                      MaterialKind.MOLECULAR, state=tailed_scene, source=source)
+                      MaterialKind.MOLECULAR, state=da_tailed_scene(), source=source)
     graph.add_step(Step(
         "da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
         (Input(repaired.id, InputRole.TEMPLATE),
@@ -141,15 +172,13 @@ def protocol_graph() -> ProtocolGraph:
     ligase = add_input("dna_ligase", "DNA ligase", MaterialKind.CATALYST)
     ligated = Material("ligated_dna", "NEXTflex-adapter-ligated genomic DNA",
                        MaterialKind.MOLECULAR, state=ligated_nextflex_scene(), source=source)
-    missing = AdapterLigationGeometry.unavailable(
-        "The protocol identifies NEXTflex Bisulfite-Seq Barcodes–12 and dA-tailed inserts, but does not print the ligation adapter duplex or its overhang.")
     graph.add_step(Step(
-        "adapter_ligation", "Ligate protected NEXTflex adapters before conversion",
+        "adapter_ligation", "INFERRED — ligate protected NEXTflex adapters before conversion",
         StepKind.LIGATION,
         (Input(tailed.id, InputRole.TEMPLATE),
          Input(adapters.id, InputRole.STRUCTURAL),
          Input(ligase.id, InputRole.CATALYST)),
-        (ligated.id,), geometry=missing, source=source), (ligated,))
+        (ligated.id,), geometry=nextflex_ligation_geometry(), source=source), (ligated,))
 
     bisulfite = add_input("bisulfite_reagent", "bisulfite conversion reagent",
                           MaterialKind.CONDITION)

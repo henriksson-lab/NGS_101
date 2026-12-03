@@ -4,8 +4,8 @@ Oligo bases are transcribed from SI Table S4 (page 10 of 10, "CTNNB1 mutations i
 DNA from normal human cells") as reproduced in the original-facsimile PTAB exhibit
 (local download-documents.pdf, exhibit pages 0015-0016).  The table is an image, so
 these strings were read visually from the rendered page (2026-10-17 bounded pass)
-and are not reachable by the text-based source-oligo guard; the graph inputs are
-therefore left without exact states.
+and are not reachable by the text-based source-oligo guard. The library-PCR
+landing geometry is checked against the UID-tagged precursor.
 """
 from __future__ import annotations
 import sys
@@ -26,8 +26,8 @@ SUMMARY = ("A random UID is installed by two cycles of target-specific PCR befor
            "amplification. Redundant reads with one UID form a molecular family, so late "
            "PCR and sequencing errors can be rejected before rare variants are counted.")
 CAVEAT = ("Oligo bases are a visual transcription of the image-only SI Table S4 (as "
-          "reproduced in a patent-office exhibit of the original PNAS SI); they have one "
-          "reading and are not reachable by the repository's text-based transcription "
+          "reproduced in a patent-office exhibit of the original PNAS SI); they were visually "
+          "checked again during the library-PCR audit and are not reachable by the repository's text-based transcription "
           "guard. The page draws the CTNNB1 exogenous-UID assay (14-nt UID, index on the "
           "reverse library primer). Other Table S4 assays differ: the polymerase-fidelity "
           "and mitochondrial assays place the index on the forward (P5-side) primer, and "
@@ -70,15 +70,21 @@ def _interior():
     return seg("CTNNB1 amplicon interior (not given)", "X" * 24, placeholder=True)
 
 
-def final_library() -> Construct:
+def family_template() -> Construct:
     return Construct([
-        seg("P5 grafting sequence", il.P5, "p5"),
         seg("forward universal tag", FWD_TAG, "r1"),
         _uid(),
         seg("CTNNB1 forward arm", CTNNB1_FWD_ARM, "me"),
         _interior(),
         seg("CTNNB1 reverse arm (rc)", revcomp(CTNNB1_REV_ARM), "me"),
         seg("reverse universal tag (rc)", revcomp(REV_TAG), "r2"),
+    ], name="UID-tagged CTNNB1 duplex")
+
+
+def final_library() -> Construct:
+    return Construct([
+        seg("P5 grafting sequence", il.P5, "p5"),
+        *family_template(),
         seg("experiment index (rc)", "I" * 6, "cbc", placeholder=True, feature=SAMPLE_INDEX),
         seg("P7 grafting sequence (rc)", il.P7_RC, "p7"),
     ], name="Safe-SeqS CTNNB1 sequencing library")
@@ -139,18 +145,9 @@ def assignment_scene() -> Scene:
     return sc
 
 
-def family_scene() -> Scene:
-    parts = [seg("forward universal tag", FWD_TAG, "r1"), _uid(),
-             seg("CTNNB1 forward arm", CTNNB1_FWD_ARM, "me"), _interior(),
-             seg("CTNNB1 reverse arm (rc)", revcomp(CTNNB1_REV_ARM), "me"),
-             seg("reverse universal tag (rc)", revcomp(REV_TAG), "r2")]
-    sc = Scene.duplex(parts, label="UID-tagged CTNNB1 fragment")
-    sc.mark("top", f"{UID_LENGTH}-nt UID", "copied into every family member")
-    sc.labels("top")
-    return sc
 
 
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
@@ -166,8 +163,9 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                            MaterialKind.OLIGO)
     assignment_pol = graph.input("assignment_polymerase", "Phusion Hot Start II (2 U, 1x HF buffer)",
                                  MaterialKind.CATALYST)
+    family = family_template()
     assigned = graph.product("uid_assigned", "UID-tagged CTNNB1 fragments",
-                             MaterialKind.MOLECULAR, state=assignment_scene())
+                             MaterialKind.MOLECULAR, state=family)
     graph.react("assign_uid",
                 "Assign UIDs: 98 °C 30 s, then 2 cycles of 98 °C 10 s / 61 °C 120 s / 72 °C 10 s",
                 StepKind.PCR,
@@ -175,11 +173,11 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                  (opposing, InputRole.STRUCTURAL),
                  (assignment_pol, InputRole.CATALYST)), (assigned,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The CTNNB1 amplicon interior is not given in the inspected sources."))
+                    assignment_scene(), reason="The target-specific starting duplex is only locally represented."))
     exoi = graph.input("exonuclease_i", "Exonuclease I (60 U, Enzymatics)",
                        MaterialKind.CATALYST)
     cleared = graph.product("primer_cleared", "primer-cleared UID-tagged fragments",
-                            MaterialKind.MOLECULAR, state=family_scene())
+                            MaterialKind.MOLECULAR, state=family)
     excess = graph.product("digested_primers", "digested excess UID-assignment primers",
                            MaterialKind.WASTE)
     graph.react("remove_excess_primers",
@@ -188,12 +186,19 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                 ((assigned, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)),
                 (cleared, excess))
     graph.discard(excess, "single-stranded primers are degraded in the well; no purification follows")
-    universal_f = graph.input("universal_forward",
-                              "Library amplification, for (P5-tag, 3′ phosphorothioates)",
-                              MaterialKind.OLIGO)
-    universal_r = graph.input("universal_reverse",
-                              "Library amplification, rev-1..10 (P7-index-tag, 3′ phosphorothioates)",
-                              MaterialKind.OLIGO)
+    forward_primer = PCRPrimer("Library amplification for", LIB_FOR_WRITTEN.replace("*", ""),
+                               anneal_nt=len(FWD_TAG))
+    reverse_order = LIB_REV_WRITTEN.format(index=REV_INDICES[0])
+    reverse_primer = PCRPrimer("Library amplification rev-1 (representative)",
+                               reverse_order.replace("*", ""), anneal_nt=len(REV_TAG))
+    universal_f = graph.input(
+        "universal_forward", "Library amplification for, with 3′ phosphorothioates",
+        MaterialKind.OLIGO, state=Construct([seg("forward primer", forward_primer.sequence)]),
+        chemical_state={"order": LIB_FOR_WRITTEN})
+    universal_r = graph.input(
+        "universal_reverse", "Library amplification rev-1, representative of rev-1…10",
+        MaterialKind.OLIGO, state=Construct([seg("reverse primer", reverse_primer.sequence)]),
+        chemical_state={"order": reverse_order})
     family_pol = graph.input("family_polymerase", "Phusion polymerase carried over from UID assignment",
                              MaterialKind.CATALYST)
     amplified = graph.product("amplified", "redundantly amplified UID families",
@@ -203,8 +208,11 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                 StepKind.PCR,
                 ((cleared, InputRole.TEMPLATE), (universal_f, InputRole.STRUCTURAL),
                  (universal_r, InputRole.STRUCTURAL), (family_pol, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    final, reason="The CTNNB1 amplicon interior is not given in the inspected sources."))
+                (amplified,), geometry=PCRGeometry.exact(
+                    family, forward_primer, reverse_primer,
+                    statement="Table S4 primers bind the inherited universal tags. "
+                    "The indexed reverse primer shown is rev-1; the UID and "
+                    "CTNNB1 interior remain symbolic."))
     gel = graph.input("page_gel", "QIAquick column, then 10% TBE polyacrylamide gel",
                       MaterialKind.SELECTION)
     library = graph.product("library", "size-selected Safe-SeqS CTNNB1 library",

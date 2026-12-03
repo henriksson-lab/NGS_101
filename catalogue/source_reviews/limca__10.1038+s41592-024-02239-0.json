@@ -11,13 +11,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "LiMCA protocol lines 179–201; cited detailed protocol ref. 44 at line 745",
+        "locations": "LiMCA protocol lines 179\u2013201; cited detailed protocol ref. 44 at line 745",
         "finding": "Cytoplasm follows Smart-seq2 with oligo-dT30VN, TSO and ISPCR; nuclei undergo 3C then META amplification with 20 tags. Article delegates stepwise details to a separate author protocol."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Published PMC JATS LiMCA Methods extracted lines 179–201 and Data/code availability around 479; oligo scraper run on local original bundle",
+        "locations": "Published PMC JATS LiMCA Methods extracted lines 179\u2013201 and Data/code availability around 479; oligo scraper run on local original bundle",
         "finding": "Cytoplasmic RT uses oligo-dT30VN, TSO and ISPCR primer, while nuclei undergo 3C then META WGA with 20 tags; cDNA Nextera tagmentation uses Vazyme TD502. Exact tags are delegated to other methods/detailed protocol; author analysis code is linked."
       }
     },
@@ -62,7 +62,7 @@
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "PMC11166570 original JATS lines 179–201 and reference 44 at line 745",
+      "locations": "PMC11166570 original JATS lines 179\u2013201 and reference 44 at line 745",
       "finding": "The defining paper delegates exact oligos to Smart-seq2/META and a Research Square detailed protocol. Those linked materials remain unreviewed."
     },
     "pass_2": {
@@ -86,9 +86,9 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Nature Methods PMC11166570 (PMC Cloud JATS/PDF, copied into the slug source dir from cached doi_10.1038+s41592-024-02239-0) Methods xml.txt lines179–203 (LiMCA protocol, nucleus–cytoplasm separation, Smart-seq2, single-nucleus 3C, single-cell WGA, library construction, sequencing); MOESM2 Peer Review File grep (line720 NlaIII vs MboI only); MOESM3 cell tables (no oligos); MOESM1 reporting summary image-only",
+      "locations": "Published Nature Methods PMC11166570 (PMC Cloud JATS/PDF, copied into the slug source dir from cached doi_10.1038+s41592-024-02239-0) Methods xml.txt lines179\u2013203 (LiMCA protocol, nucleus\u2013cytoplasm separation, Smart-seq2, single-nucleus 3C, single-cell WGA, library construction, sequencing); MOESM2 Peer Review File grep (line720 NlaIII vs MboI only); MOESM3 cell tables (no oligos); MOESM1 reporting summary image-only",
       "oligo_scraper": "Bundle scraper run: only dT30VN shorthand (xml.txt189) and cutadapt Nextera ME trimming strings (xml.txt217, analysis); no library oligo bases printed.",
-      "findings": "Replaced generic shared _rt_then_pcr/_finish_pcr scaffold (indexed PCR directly on RT product, no TSO, no tagmentation) with a source-ordered local graph: soft lysis/500g split, oligo-dT30VN RT with SSII, template switching, single-species ISPCR 21-cycle preamp, 0.7x AMPure, TD502 Tn5 tagmentation of 1–5 ng, kit index PCR (inferred), pooling, 0.6x then 0.2x SPRI; nuclear PFA fix/glycine, SDS/Triton, NlaIII, T4 ligation, Qiagen-protease lysis (no purification), META Tn5 S111-01 transposition with 20 tags, then warned MAGIC META amplification/gDNA library boundary. Replaced false cell_barcode role with an inferred per-cell library index; both libraries PE 2x150 recorded. 'NIAIII' noted as source typography for NlaIII, not a chemistry discrepancy.",
+      "findings": "Replaced generic shared _rt_then_pcr/_finish_pcr scaffold (indexed PCR directly on RT product, no TSO, no tagmentation) with a source-ordered local graph: soft lysis/500g split, oligo-dT30VN RT with SSII, template switching, single-species ISPCR 21-cycle preamp, 0.7x AMPure, TD502 Tn5 tagmentation of 1\u20135 ng, kit index PCR (inferred), pooling, 0.6x then 0.2x SPRI; nuclear PFA fix/glycine, SDS/Triton, NlaIII, T4 ligation, Qiagen-protease lysis (no purification), META Tn5 S111-01 transposition with 20 tags, then warned MAGIC META amplification/gDNA library boundary. Replaced false cell_barcode role with an inferred per-cell library index; both libraries PE 2x150 recorded. 'NIAIII' noted as source typography for NlaIII, not a chemistry discrepancy.",
       "deferred": [
         "Author protocol Research Square doi:10.21203/rs.3.pex-2423/v1 (ref. 44; Cloudflare, manual)",
         "META refs 18/26 (Tan 2018/2021: tag sequences, amplification, gDNA library)",
@@ -104,9 +104,9 @@
       "reviewer": "multimodal_migration",
       "date": "2026-10-18",
       "documents": 3,
-      "locations": "Published PMC11166570 Methods181–213; directly cited author protocol10.21203/rs.3.pex-2423/v1 originalPDF120–246; original attached LiMCAOligos workbook3b3ac9309196696067b340eb.xlsx, META20/META40/MErows1–64, UDPexamples65onward and Smartseq2 oligos. Attachment manifest identity checked; workbookMD5 31b5de54798ff75a5f17f0c022b4bd86.",
+      "locations": "Published PMC11166570 Methods181\u2013213; directly cited author protocol10.21203/rs.3.pex-2423/v1 originalPDF120\u2013246; original attached LiMCAOligos workbook3b3ac9309196696067b340eb.xlsx, META20/META40/MErows1\u201364, UDPexamples65onward and Smartseq2 oligos. Attachment manifest identity checked; workbookMD5 31b5de54798ff75a5f17f0c022b4bd86.",
       "oligo_scraper": "Mandatory defining/source bundle scraper run; actual source passages verified. iMARGI linked detailed-protocol bundle scraper also run; pointer output is not evidence.",
-      "findings": "Native source-owned compartment graphs replace endpoint/branch recipes. Physical5µl cytoplasmic supernatant and2µl pellet are explicit without assigning purity. RNA firstSS and switchedSS are actual ISPCR substrates; native TD502 input and initial extension feed source9-cycle UDP PCR. Nuclear NlaIII3′CATG/contact DNA feeds actual META20/native tagging, protease,13-cycle PCR,ExoI,META40 two cycles,ExoI,DM two cycles and source recoveries. META technical family is not promoted to UMI/cell barcode. Printed META20/ME pair has13bp overlap and6nt companion overhang; no missing bases silently added. Primary72°C preheat/0.6×+0.2× selection versus v1 70°C/0.55×+0.25× are displayed as version differences.",
+      "findings": "Native source-owned compartment graphs replace endpoint/branch recipes. Physical5\u00b5l cytoplasmic supernatant and2\u00b5l pellet are explicit without assigning purity. RNA firstSS and switchedSS are actual ISPCR substrates; native TD502 input and initial extension feed source9-cycle UDP PCR. Nuclear NlaIII3\u2032CATG/contact DNA feeds actual META20/native tagging, protease,13-cycle PCR,ExoI,META40 two cycles,ExoI,DM two cycles and source recoveries. META technical family is not promoted to UMI/cell barcode. Printed META20/ME pair has13bp overlap and6nt companion overhang; no missing bases silently added. Primary72\u00b0C preheat/0.6\u00d7+0.2\u00d7 selection versus v1 70\u00b0C/0.55\u00d7+0.25\u00d7 are displayed as version differences.",
       "deferred": [
         "Complete native META20 loaded-transposase insertion/first-cycle geometry and DM5xx/DM7xx fullstrands/member/width remain unassigned.",
         "RNA UDP example physical10nt does not assign nuclear DMwidth or acquired cycles.",
@@ -121,12 +121,26 @@
       "date": "2026-10-18",
       "documents": 0,
       "locations": "limca__10.1038+s41592-024-02239-0/tools/chem.py, build_page.py, selftest.py; released native ProtocolGraph, source-boundary/caveat and paired state declarations only. No original-source rereading.",
-      "findings": "Critical code-only review of physical5µlcytoplasm/2µlnuclearpellet allocation, compartmentcarryover, actualssRT→switchedSS→ISPCR and tagged/extended nativeRNA-PCR inputs, NlaIII3′CATG opposedends/contactjunction,13bpMETAtransfer/19bpcompanion partialduplex, actualMETA→META20→META40→nativeDMindexPCR inputs, nativeindexwidth/acquisition and independentresidualoriginal/copy/oligo lineages throughrecoveries. No concretecriticalmoleculardefect found within stated implementation scope. Stale workflow() test wrapper was reported and replaced by ownerwith7optional originalworkbook transcriptions.",
+      "findings": "Critical code-only review of physical5\u00b5lcytoplasm/2\u00b5lnuclearpellet allocation, compartmentcarryover, actualssRT\u2192switchedSS\u2192ISPCR and tagged/extended nativeRNA-PCR inputs, NlaIII3\u2032CATG opposedends/contactjunction,13bpMETAtransfer/19bpcompanion partialduplex, actualMETA\u2192META20\u2192META40\u2192nativeDMindexPCR inputs, nativeindexwidth/acquisition and independentresidualoriginal/copy/oligo lineages throughrecoveries. No concretecriticalmoleculardefect found within stated implementation scope. Stale workflow() test wrapper was reported and replaced by ownerwith7optional originalworkbook transcriptions.",
       "deferred": [
         "Existing original-source deferrals, nativegeometry/member/acquisition limits and historicalmissinginformation gate unchanged; this documents0 implementation review is not an independent second source reading."
       ],
       "scope": "Independent critical implementation-only review. No new original documents, source expansion, absence acceptance or historical reviewstatus upgrade. Owner made corrections; reviewer made no chemistrycode edits.",
       "verification": "7 optional original-transcription checks pass;34steps;4established43unresolved0contradictory. All3pages build; pairing0; combinedchemistry7established94unresolved0contradictory. Review schema/whitespace checked after recordwrite."
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published cytoplasmic preamplification and exact attached v1 primers only.",
+      "locations": "PMC11166570 Methods cytoplasmic RT and ISPCR paragraph near 189; LiMCAOligos original attached workbook 3b3ac9309196696067b340eb.xlsx rows 164\u2013166.",
+      "findings": "Used native switched ssDNA and checked the first ISPCR copy, then routed a paired intermediate into exact symmetric landing. First and later primer contributions share a single source addition.",
+      "deferred": [
+        "Exact switch junction and transcript sequence, nuclear META and downstream RNA library PCR geometry. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scan and direct check of original attached workbook.",
+      "verification": "Protocol suite, standard build, direct graph checks, pairing, note build, source audit and diff."
     }
   ]
 }

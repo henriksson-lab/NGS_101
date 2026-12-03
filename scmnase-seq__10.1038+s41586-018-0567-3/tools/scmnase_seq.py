@@ -1,14 +1,14 @@
 """Molecular construct model for scMNase-seq.
 
 The inspected supplement specifies universal adapters through a cited method.
-Their exact study assignment remains unchecked; adapter segments are inferred references.
+The delegated ligation procedure supports the end class. Exact study adapter strands remain unresolved.
 """
 from __future__ import annotations
 
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from protocol_model import molecule, role
+from protocol_model import role
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import reported_adapter_end
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature
@@ -65,6 +65,33 @@ def adapter_scene() -> Scene:
     return sc
 
 
+def universal_adapter_geometry():
+    return reported_adapter_end(
+        "universal adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(a_tailed_fragment_scene(),), inferred=True,
+        statement="INFERRED — the Lai supplement cites Barski et al. for adaptor ligation. "
+                  "Their end repair and 3′ dA tail support this inferred complementary donor "
+                  "3′ dT, while exact donor arm bases and terminal modifications remain unresolved.",
+    )
+
+
+def ligated_fragment_scene():
+    left_arm = inferred("5′ adapter arm", "[5′ arm]", placeholder=True)
+    join_t = inferred("adapter-derived T", "T")
+    core = seg("MNase-protected genomic DNA", "X" * 40, placeholder=True)
+    join_a = inferred("insert-derived A", "A")
+    right_arm = inferred("3′ adapter arm", "[3′ arm]", placeholder=True)
+    parts = [left_arm, join_t, core, join_a, right_arm]
+    scene = Scene()
+    scene.strand("top", parts, label="Inferred ligated local junctions")
+    scene.anneal("bottom", parts, to="top", pair=(core.name, core.name), label="",
+                 unpaired=(left_arm.name, right_arm.name))
+    for strand in ("top", "bottom"):
+        scene.junction(strand, join_t.name, core.name, "adapter ligation")
+        scene.junction(strand, join_a.name, right_arm.name, "adapter ligation")
+    return scene
+
+
 def p5_primer() -> list[Segment]:
     return [inferred("P5", il.P5, "p5"),
             inferred("Read 1 continuation", il.TRUSEQ_READ1[4:], "r1")]
@@ -97,7 +124,7 @@ def final_library(insert_nt: int = 44) -> Construct:
 
 
 def protocol_graph():
-    source="Lai et al.2018,doi:10.1038/s41586-018-0567-3,Supplementary Methods pp2–3; cited universal-adapter method33 remains unassigned"
+    source="Lai et al.2018,doi:10.1038/s41586-018-0567-3,Supplementary Methods pp2–3; cited Barski et al. 2007, Experimental Procedures pp835–836"
     inferred_source=source+"; conditional TruSeq reference, not verified study reagents"
     g=ProtocolGraph("scMNase-seq",authority=source)
     cell=g.input("cell","one cell lysed in Triton/CaCl2 buffer",MaterialKind.BIOLOGICAL,primary=True)
@@ -121,10 +148,10 @@ def protocol_graph():
     adapters=g.input("adapters","universal adapters (TruSeq reference only)",MaterialKind.ADAPTER,state=adapter_scene(),inferred=True,source=inferred_source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
-        state=molecule("universal-adapter PCR input",(role("adapter-ligated protected DNA"),)))
-    g.react("adapter_ligation","Ligate universal adapters; physical ends unresolved",StepKind.LIGATION,
+        state=ligated_fragment_scene(), inferred=True, source=inferred_source)
+    g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
-        geometry=AdapterLigationGeometry.unavailable("The defining supplement names universal adapters via method33; the inferred TruSeq reference does not establish the supplied adapters or their physical end geometry."))
+        geometry=universal_adapter_geometry(), source=inferred_source)
     p5=g.input("p5_primer","conditional TruSeq P5-side primer reference",MaterialKind.OLIGO,state=tuple(p5_primer()),inferred=True,source=inferred_source)
     p7=g.input("indexed_p7_primer","conditional indexed P7 reference; index length unassigned",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()),inferred=True,source=inferred_source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)

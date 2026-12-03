@@ -44,11 +44,17 @@
       "id": "barski2007",
       "role": "linked_material",
       "locator": "Barski et al Cell 2007 doi:10.1016/j.cell.2007.05.009",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cited predecessor adapter/index method is not in local source bundle; exact original oligos unreviewed.",
       "pass_2": null,
-      "discovered_from": "supp_methods"
+      "discovered_from": "supp_methods",
+      "original": "https://www.researchgate.net/publication/6320903_High-Resolution_Profiling_of_Histone_Methylations_in_the_Human_Genome",
+      "pass_1": {
+        "reviewer": "bounded_scmnase_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Published Cell original text, Experimental Procedures pp. 835–836, ChIP and Template Preparation for Sequencing Analysis",
+        "finding": "PNK/Klenow end repair and 3′ dA tail before Solexa adaptor ligation. Supports inferred complementary donor end, not the exact historical adapter order."
+      }
     }
   ],
   "linked_information": {
@@ -73,7 +79,7 @@
       "evidence": "Original supplement names indexed PCR but the cited predecessor source is not checked."
     }
   ],
-  "conclusion": "Two readers checked original scMNase methods, but the cited Barski adaptor method remains unavailable; exact inherited adaptor oligos are blocked.",
+  "conclusion": "The publication supplement and cited Barski original establish the source-qualified end class. Exact adapter orders and sequencing geometry remain open, with no confirmed missing-information claim.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first",
@@ -101,6 +107,20 @@
       ],
       "verification": "local graph suite passes with0 independent source-transcription checks; both pages build; chemistry7steps0established5conditional8unresolved0contradictory; source guard0 exact candidates0failed (inferred reference oligos excluded); pairing0 problems",
       "oligo_scraper": "Ran full local source-bundle scraper; vendor oligo pointers followed into the obsolete Multiplexing originals for scDNase. No drawn upstream content used as evidence."
+    },
+    {
+      "round": "2026-12-03-scmnase-ligation",
+      "reviewer": "bounded_scmnase_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Lai published Supplementary Methods; cited Barski Cell original methods; Jin 2015 scDNase manuscript Methods. GEO sample reference surfaced as metadata only.",
+      "locations": "Lai Supplementary Methods pp. 2–3 and ref. 33; Barski pp. 835–836; Jin PMC4697938 Methods line 121.",
+      "findings": "Cited end repair and dA tailing support a conditional 3′ dT adapter end, now represented explicitly and carried to the local joined DNA. GSM2906179 attributes universal adapters to Jin, which does not resolve exact reagent identity.",
+      "deferred": [
+        "Jin delegated Illumina kit scope, complete study oligo orders, read/index setup, later scMNase procedure applicability and remaining independent review. No reads sampled."
+      ],
+      "oligo_scraper": "/tmp/scmnase-checkpoint-oligos.txt, 24 candidates in one file. No whole study adapter orders substituted.",
+      "verification": "Two targeted tests, page build, pairing lint and source schema passed. Previously documented publication status retained."
     }
   ]
 }
