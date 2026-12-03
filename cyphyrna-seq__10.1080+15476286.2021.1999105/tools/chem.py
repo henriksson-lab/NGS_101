@@ -22,7 +22,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
+    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(x.state, reason='Actual spacer-bearing cDNA template. Polymerase traversal of the HEG nodes and the full amplicon remain open.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
@@ -141,15 +141,15 @@ def graph_for_scope(end='cP',route='linear'):
     x=op(g,'rna_hydrolyze',mix,'Source200mMNaOH95C3minthen200mMHClneutralization',S.CHEMICAL_CONVERSION,reagent='SourceNaOH/HCl',product='cDNAplusRNAhydrolysisproducts, DNAadapter/Amino-C7/fragments/reagentsuntilgel;RNAhydrolysisdoesnoteraseDNAtemplateadapter')
     x=clean(g,'cdna_gel',x,'Source15%denaturingcDNAgelandEtOH' if route=='linear' else 'Source8%denaturingcDNAgelandEtOH')
     if route=='linear':
-        a=g.input('second_adapter','SourceCEW4325phosphate/Amino-C6DNAadapter',K.ADAPTER,state=oligo('second_adapter',SECOND_ADAPTER,'phosphate','Amino-C6'));cat=g.input('rnl1','SourceT4RNL1/ATP/hexamminecobalt/PEG16C16h',K.CATALYST);y=g.product('second_ligated','cDNA/secondadapterclasses retainoldtemplates/unligatedadapter/Amino-C6remnants; fulljunctionunassembled',K.MOLECULAR)
+        a=g.input('second_adapter','SourceCEW4325phosphate/Amino-C6DNAadapter',K.ADAPTER,state=oligo('second_adapter',SECOND_ADAPTER,'phosphate','Amino-C6'));cat=g.input('rnl1','SourceT4RNL1/ATP/hexamminecobalt/PEG16C16h',K.CATALYST);y=g.product('second_ligated','cDNA/secondadapterclasses retainoldtemplates/unligatedadapter/Amino-C6remnants; fulljunctionunassembled',K.MOLECULAR,state=linear_pcr_template())
         g.react('second_ligation','SourcesecondDNAadapterligationtocDNA3OH then65C10min',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(oligo('second_adapter',SECOND_ADAPTER,'phosphate','Amino-C6'),),'SourcecDNA3OH/adapter5P; fullfragment/cDNAgeometryunassembled.'));x=y
     else:
         x=op(g,'circularize',x,'SourceTS2126RNL160C2h and80C5mininactivation',reagent='Sourcecircularizationbuffer/ATP/Mn/DTT; exactspacerpolymerasepathunassembled',product='SourcecircularcDNAclasses retainingtwoHEGnodes plusunclosedtemplates/remnants, notordinaryspacer-freeDNAcircle',state=SpacerPrimer().extend().close().scene(),chemical_state=SpacerPrimer().extend().close())
     # Source PCR physically samples preparation; keep the actual unallocated remainder explicit.
-    taken=g.product('pcr_input','SourceallocatedreactionaliquotforPCR',K.MOLECULAR);remaining=g.product('reaction_remainder','UnallocatedsourceRT/ligation/circlepreparation; laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source5ulsecond-ligationreaction or2.5–5ulcircularspikeinreaction allocatedtoPCR',S.SPLIT,((x,R.TEMPLATE),),(taken,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No source storage/discardasserted.'))
+    taken=g.product('pcr_input','SourceallocatedreactionaliquotforPCR',K.MOLECULAR,state=x.state,chemical_state=x.chemical_state);remaining=g.product('reaction_remainder','UnallocatedsourceRT/ligation/circlepreparation; laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source5ulsecond-ligationreaction or2.5–5ulcircularspikeinreaction allocatedtoPCR',S.SPLIT,((x,R.TEMPLATE),),(taken,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No source storage/discardasserted.'))
     if route=='linear':
         f=g.input('pcr_forward','PublishedCEW116Illuminaforwardprimer',K.OLIGO,state=primer('f'));r=g.input('pcr_reverse','PublishedIlluminai7reverseprimerfamily;6basememberunassigned',K.OLIGO,state=primer('r'));cat=g.input('phusion','SourcePhusionGCbuffer16cycles',K.CATALYST);amp=g.product('amplified','PCRDNAcopies plusoriginalblockedtemplates/cDNA/primers/reagents; originalAmino-C6/C7notmovedintonewunmodifiedcopies',K.MOLECULAR)
-        g.react('pcr','SourceTruSeqcompatibleprimerPCR',S.PCR,((taken,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(Scene(),reason='Exactfragment/product/fullprimerlanding/readgeometryunassembled; declaredsourcefamiliesonly.'));x=amp
+        g.react('pcr','SourceTruSeqcompatibleprimerPCR',S.PCR,((taken,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(linear_pcr_template(show_primers=True), reason='The two primer footprints are shown on the ligated cDNA and its first copy. Whole fragment and indexed product geometry remain open.'));x=amp
     else:x=op(g,'pcr',taken,'SourcespikeinAmpliconEZpartialadapterPCR',S.PCR,reagent='SourceCEW317/318; fullspacertraversal/endgeometryunassembled')
     x=qc_split(g,'agarose_qc',x,'Source3%agarosePCRproductanalysis; analyticalfractionseparatefromproduction')
     x=clean(g,'library_cleanup',x,'SourceQIAquickPCRcleanuporVAHTSbeadslinearlibrary;QIAquickspikeinlibrary')
@@ -158,6 +158,37 @@ def graph_for_scope(end='cP',route='linear'):
     return g
 
 SOURCE_OLIGO_EXCEPTIONS={'pcr_reverse': 'Bare source token Index is not expanded by the generic source-text guard. Coordinator independently inspected original published DOCX word/document.xml complete row73 globally (TableS5/table5row46 within table),2026-10-29: exact P7 + Index + GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA; adjacent cell explicitly says Index containing six bases. One primer-family text-match exemption only; actual N6/fixed flanks retained, no absence claim. Local Source/have test checks the whole original row and width.'}
+
+def linear_pcr_template(*, show_primers=False):
+    sc = Scene()
+    forward_arm = TRUSEQ_SMALL_RNA_RA5[:-5]
+    reverse_arm = RT_PRIMER
+    site = revcomp(forward_arm)
+    left, matching, right = SECOND_ADAPTER.partition(site)
+    if not matching or not left:
+        raise ValueError('CEW116 footprint must land within the CEW432 adapter')
+    segments = [
+        Segment('RT primer', RT_PRIMER),
+        Segment('copied UMI', 'N' * 8, placeholder=True,
+                feature=feature('cyphyrna.umi', 'umi', 'unknown')),
+        Segment('copied adapter prefix', revcomp('TCAGATCG')),
+        Segment('RNA-derived DNA', '[variable copy]', placeholder=True),
+        Segment('CEW432 preceding interval', left),
+        Segment('CEW116 template footprint', site),
+    ]
+    if right:
+        segments.append(Segment('CEW432 trailing interval', right))
+    sc.strand('ligated cDNA', segments, label='INFERRED linear cDNA', mod3='Amino-C6')
+    if show_primers:
+        sc.anneal('CEW116', [Segment('P5 tail', P5), Segment('forward footprint', forward_arm)],
+                  to='ligated cDNA', pair=('forward footprint', 'CEW116 template footprint'),
+                  unpaired=('P5 tail',), label='CEW116')
+        sc.strand('first-copy RT region', [Segment('copied RT primer', revcomp(reverse_arm))],
+                  label='INFERRED first-copy RT interval')
+        sc.anneal('i7 contact', [Segment('i7 terminal footprint', reverse_arm)],
+                  to='first-copy RT region', pair=('i7 terminal footprint', 'copied RT primer'),
+                  label='Indexed reverse primer footprint')
+    return sc
 
 def protocol_graph():return graph_for_scope()
 def selftest():

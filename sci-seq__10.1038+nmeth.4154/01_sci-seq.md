@@ -73,3 +73,15 @@ Inspected: Published PMC5908213 JATS122–138.
 Added55°C/15min tagmentation,22 nuclei per PCR well and15–20-cycle real-time PCR labels. Candidate insertion product recovery is unresolved. Source distinguishes QRP/DOP control preparations from sci-seq.
 
 Deferred: Published indexed transposome predecessor/oligos, LAND versus xSDS handling and reverse-crosslinking graph branches; exact imaged/dark-cycle mask validation. This capped pass does not establish a complete source review or publication-wide absence.
+
+## PCR-well index primer binding
+
+The 72 °C extension yields a representative duplex with transferred Tn5
+ends. The two primer families in Supplementary Protocol Table 2 bind the
+14-base s5 and 15-base s7 handles on this duplex. Each 10-base PCR-well
+index and its flow-cell arm are 5′ primer tails. The diagram leaves the
+chosen well members symbolic. The corrected Amini Supplementary Table 4
+supports the transferred-strand architecture. Vitak Table 2 supplies the
+SCI-seq indexing primers.
+[Vitak et al.](https://doi.org/10.1038/nmeth.4154)
+[Amini et al.](https://doi.org/10.1038/ng.3119)

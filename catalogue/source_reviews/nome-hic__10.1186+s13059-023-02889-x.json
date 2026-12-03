@@ -133,6 +133,21 @@
       ],
       "oligo_scraper": "/tmp/unlinked23-nome-scraper.log0reportedsequences/fileswithhits; originalselectedparagraphs read directly, no absenceinference.",
       "verification": "12focusedPASS; privateRNA/DNAworkflows preserve sourceallocationnotice, pairing0. Constructor caught step/material ID collision and pool-role mismatch, both corrected without relaxing invariants. Originalpendinguncovered, no publicmarker; combinedchecks follow."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local DNA PCR fallback and physical parent/product geometry only. No absence conclusion, read analysis, or complete publication claim.",
+      "locations": "Published NOMe-HiC JATS Methods153; published Additional file 1 Supplemental Methods lines 119\u2013144; bulk Methyl-HiC original PMC6765429 JATS Methods81.",
+      "oligo_scraper": "NOMe-HiC original bundle reviewed through the mandatory scraper; zero calls do not establish sequence absence.",
+      "findings": "NOMe-HiC DNA remains associated with streptavidin beads through conversion and is recovered before separately supplied truncated TruSeq-compatible primers, ReadyMix and supplemental MgCl2. PCR uses the actual recovered converted-strand scene. A newly copied DNA lineage and possible residual converted template lineage are drawn independently. Methyl-HiC is explicit precedent but names different preparation/reagent variants and provides no matching exact primer footprint.",
+      "deferred": [
+        "Historical IDT methylated truncated X-gene Universal Stubby Adapter order/sequence and source-specific truncated TruSeq-compatible indexing primers",
+        "Historical Zymo and KAPA kit originals and exact physical primer/adapter footprints"
+      ],
+      "verification": "12 tests, source guard, direct graph state/lineage checks, chemistry, Markdown, schema and diff."
     }
   ]
 }

@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "round18_source_reader",
         "date": "2026-10-29",
-        "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.",
+        "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.",
         "finding": "Selected positive original reading only; no complete-publication or absence audit."
       },
       "pass_2": null,
@@ -78,7 +78,7 @@
     "pass_1": {
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",
-      "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
+      "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
       "finding": "Actual linked targets and uninspected scope enumerated; no accepted absence claim."
     },
     "pass_2": null
@@ -105,7 +105,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Capped ten minutes/three originals, published first; exact selected scope only.",
-      "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
+      "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
       "findings": "Physical substrates, modified oligos and separable product/companion fractions retained; chemical state distinguished from sequencing readout.",
       "deferred": [
         "Published Supplementary File1.xlsx and other data/validation sections",
@@ -113,6 +113,21 @@
       ],
       "oligo_scraper": "Mandatory scraper run on source bundle; relevant adopted sequences and modifications verified in originals, no absence conclusion.",
       "verification": "ChIRP7/PARE7/cyPhy19 local checks pass(33total); three new provenance checks verify actual independent molecular ribozyme spike pool before either enrichment and no spike in endogenous linear branch. Default chemistry43steps/46unresolved/0contradictory unchanged; circular branch adds one actual pool. Sourceguard5checked/0failed/1approvedexemption/7unassembled."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods, reverse transcription and library PCR; Supplementary Table S5 rows CEW316/422/432/116, CEW2 and indexed primer",
+      "oligo_scraper": "Bundle searched; verified printed primer and adapter bodies in original supplement extraction.",
+      "findings": "Checked linear PCR contacts on successive templates and preserved circular cDNA with both HEG nodes through aliquoting into PCR.",
+      "deferred": [
+        "Exact termini and whole linear indexed product",
+        "Polymerase traversal of circular HEG nodes and complete read geometry"
+      ],
+      "scope": "Private local primer contacts and physical substrate retention",
+      "verification": "19 checks, 5 exact source oligos and scene rendering passed"
     }
   ],
   "source_oligo_exemption_review": {
@@ -125,6 +140,6 @@
   "implementation_review": {
     "date": "2026-10-29",
     "reviewer": "independent DNA implementation reader",
-    "finding": "Missing independent ribozyme spike-in input corrected against published Methods preparation subsection:1ng fragment plus1\u00b5g E.colitotalRNA before enrichment. No new source acquisition/absence audit."
+    "finding": "Missing independent ribozyme spike-in input corrected against published Methods preparation subsection:1ng fragment plus1µg E.colitotalRNA before enrichment. No new source acquisition/absence audit."
   }
 }

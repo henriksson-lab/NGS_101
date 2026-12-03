@@ -21,3 +21,7 @@ Deferred: Directly linked authored snmCAT v1 protocols.io original and any chang
 The PCR output and all subsequent cleanup drawings explicitly retain possible co-carried original DNA and blocked native template lineages, with integrity/abundance/partition unassigned. The expected amplified library is a separate molecule population in that same state. Cleanup fractions therefore do not silently assert physical elimination of originals or native precursor templates.
 
 The TSO physical state separates the DNA/deoxyuridine tract, two RNA guanosines and one LNA guanosine; ordering text preserves `rGrG+G`. The methyl-dCTP condition explicitly feeds cDNA PCR as well as RT. Residual RNA/template hydrolysate after bisulfite conversion has an explicit unresolved fate, with no physical removal asserted.
+
+## Founding ISPCR contacts
+
+The published RT, TSO, and ISPCR23 oligos share the same handle. The selected switched cDNA model shows the first ISPCR23 contact on the copied TSO and the same primer binding a copied RT-primer interval on a daughter. Physical deoxyuridines in the primer and unassembled switch-junction geometry remain explicit. Later Adaptase PCR is a separate reaction.

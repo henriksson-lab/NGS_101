@@ -8,4 +8,22 @@ Genshaft et al. (2021), **Live cell tagging tracking and isolation for spatial t
 
 🟢 After washes,240ul beads are distributed24×10ul. Each well receives40ul premix (25ul2×KAPA,14.6ulwater,0.4ul100uMISPCR). SourceWTA:95°C3min;4×98°C20s/65°C45s/72°C3min;12×98°C20s/67°C20s/72°C3min;72°C5min. Subsequent parallel-product collection follows the cited earlier SMART-seq2 workup, with exact pooling transfer left unassembled. AMPure0.6×then0.8×, separate Tapestation/QubitQC; take900pg for historicalNexteraXT and retain unused WTA stock. FinalAMPure0.6×then0.8×; pool three independently prepared array libraries. NextSeq500/550v2, R1=20/R2=50/I1=8, customCR1P. Main312assignsR1cellbarcode12nt+UMI8nt; filtering/UMI merging is computational.
 
-Actual required SI/Table1: `https://pmc-oa-opendata.s3.amazonaws.com/PMC8371137.1/41467_2021_25279_MOESM1_ESM.pdf`. Standard acquisition declined it because it exceeds the configured120MB cap. **This is not publisher inaccessibility or missing disclosure.** Available data spreadsheets are gene/count analyses, not substitute oligo tables. Whole capture/TSO/dN-SMRT/ISPCR/CR1P states, historicalNexteraXT ends/indexes and exact source molecule/read geometry remain unassembled. No constructor is imported from Seq-Well or SMART-seq2 merely by name. No public schematic, complete chemistry or accepted absence review is claimed.
+This remains a private molecular model. The bounded follow-up below resolves the WTA oligos and representative amplification geometry. Historical Nextera XT ends, exact specimen assignments and complete sequencing-primer placement remain open.
+
+
+## Supplementary Table 1 and Seq-Well WTA
+
+The [published supplementary PDF](https://pmc-oa-opendata.s3.amazonaws.com/PMC8371137.1/41467_2021_25279_MOESM1_ESM.pdf)
+contains the Seq-Well TSO, dN-SMRT, ISPCR, and custom Read 1 primer. The file is
+127,535,647 bytes and is now available in the source bundle. The journal's
+figure correction changes the two white dots in Fig. 3c.
+
+The [cited Seq-Well S3 original](https://doi.org/10.1016/j.immuni.2020.09.015)
+describes the ChemGenes bead handle copied during Klenow extension. In the
+representative SPACECAT cDNA, ISPCR first binds that copied handle and extends
+toward the dN-SMRT handle at the other end. The resulting duplex has two inward
+sites for the same ISPCR oligo. The model checks both sites within the original WTA
+operation. The random priming register varies by transcript. The bead product and
+capture-handle structure are representative of the cited method and the paper's
+12-base cell barcode and 8-base UMI, with the exact bead lot open. The final
+Nextera XT library geometry remains outside this local review.

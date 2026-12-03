@@ -113,6 +113,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite pass (1 construction check); page builds; pairing 0 problems; chemistry 0 established/1 conditional/8 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 1 input without exact state (later-protocol primers marked inferred); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Hiatt 2013 version of record PMC3638140, Methods JATS lines 139\u2013163 and PDF supplement listing; Europe PMC supplementary ZIP file list; Cantsilieris et al. 2017, JATS Materials line 40 and Notes 8 and 15\u201318",
+      "oligo_scraper": "Bundle scraper returned five hits from the later 2017 protocol. Verified the printed PCR and sequencing oligos in Notes 8 and 18.",
+      "findings": "Methods lines 147\u2013151 specify capture gap fill/ligation, degradation of uncircularized DNA, and direct PCR of the selected capture fraction. The PCR stage now displays its native covalently closed ssDNA rather than the linear final library. The printed publisher supplement landing page was inaccessible in this pass. The later 2017 design provides inferred reference handles only.",
+      "deferred": [
+        "Hiatt 2013 original Supplemental Table S9, via the supplement landing page identified in the version-of-record PDF",
+        "Shen et al. 2011 and O\u2019Roak et al. 2012 predecessor capture/design methods remain open from prior pass"
+      ],
+      "scope": "Capped local repair of the PCR precursor for the human DNA assay. No public sequencing reads sampled and no absence claim closed."
     }
   ]
 }

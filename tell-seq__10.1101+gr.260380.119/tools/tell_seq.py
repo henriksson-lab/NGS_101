@@ -44,6 +44,24 @@ SECOND_TAGGED = Construct([
     seg("second MuA transposon end (Read 1 region)", "[MuA end, Read 1 region]", "r1", placeholder=True),
 ], name="two-ended bead-captured linked fragment")
 RELEASED = Construct(list(SECOND_TAGGED), name="bead-retained barcoded subfragment after STC disruption")
+
+AMPLIFICATION_GUIDE = (
+    "UST TELL-Seq WGS Library Prep User Guide, document 100005 v5, pp. 17–19"
+)
+SEQUENCING_GUIDE = "UST TELL-Seq Library Sequencing User Guide, Rev B, pp. 4–7"
+
+
+def pcr_precursor() -> Scene:
+    """Trace the bead-associated native strand and the regional primer targets."""
+    scene = Scene()
+    scene.strand("bead strand", RELEASED.segments,
+                 label="Bead-associated fragment entering PCR")
+    scene.mark("bead strand", "bead-tethered barcode adaptor",
+               "Inferred P7-side target region, outside the retained linked barcode")
+    scene.mark("bead strand", "second MuA transposon end (Read 1 region)",
+               "Second transpososome supplies the P5-side target region")
+    return scene
+
 FINAL = Construct([
     seg("P5", il.P5, "p5"),
     seg("8-nt sample index", "N"*8, "cbc", placeholder=True, feature=SAMPLE),
@@ -55,9 +73,17 @@ FINAL = Construct([
 ], name="TELL-seq Illumina library")
 FINAL_LIBRARY = FINAL
 SEQ_PRIMERS = ()
-FINAL_CAPTION = "Figure 1B order: P5, 8-base sample index (Index 2), Read 1 region, 100–400 bp insert, Read 2 region, 18-base molecular barcode (Index 1), P7. Read-region bases are not published and remain role tokens."
-SEQUENCING_ENDING = "The published Methods report 2 × 146 paired-end reads, an 18-cycle Index 1 read and an 8-cycle Index 2 read, run according to the manufacturer's protocols. Figure 1B places Index 1 primed from the Read 2 region and Index 2 primed from the Read 1 region. Whether each read needs a custom primer comes from the vendor sequencing guide, which this pass did not re-read."
-SEQUENCING_UNAVAILABLE = "The paper and its supplements do not print the Read 1/Read 2 region or primer sequences, so exact annealing cannot be computed without fabricating bases."
+FINAL_CAPTION = "Figure 1B order: P5, 8-base sample index (Index 2), Read 1 region, 100–400 bp insert, Read 2 region, 18-base molecular barcode (Index 1), P7. Read-region sequences remain represented by their roles."
+SEQUENCING_ENDING = (
+    "The paper reports 2 × 146 paired-end reads, an 18-cycle Index 1 read and an "
+    "8-cycle Index 2 read. The vendor Rev B guide specifies custom primers for "
+    "Read 1, Read 2 and Index 1. Its custom Index 2 primer is platform-dependent: "
+    "NextSeq requires it for the multiplex index read; MiSeq and NovaSeq do not.")
+
+SEQUENCING_UNAVAILABLE = (
+    "The exact sequencing-primer footprints and the TELL-specific Read 1/Read 2 "
+    "region sequences remain unassigned in this model.")
+
 READ_SPECS = (
     sp.read_spec("Read 1",146,"genomic insert","include"),
     sp.read_spec("Index 1 (i7)",18,"linked-molecule barcode","extract"),
@@ -80,7 +106,7 @@ def workflow():
                   "STCs are captured on bead barcode oligos by hybridization (Supplemental Fig. S1A also lists a ligase in this mix).")
     wf.react("Second transpososome tags between STCs", rows(SECOND_TAGGED,"on bead"),
              note="The second transposon end supplies the other library-amplification priming site (Read 1 region in Figure 1B).")
-    wf.react("Break STCs and wash the magnetic beads", rows(RELEASED,"on bead"),
+    wf.react("Break STCs and wash the magnetic beads", pcr_precursor().rows(),
              note="Disrupting the protein complexes fragments the target; captured barcoded DNA stays on the TELL beads.")
     wf.react("Amplify off beads; add P5 with sample index and P7", rows(FINAL,"library"),
              note="Eight cycles for human DNA and 13–14 for microbial DNA in the defining paper.")
@@ -126,8 +152,9 @@ def protocol_graph():
         "Candidate only: such fragments would not be amplified exponentially, but the paper describes no step that removes them."))
     disruption=graph.input("disruption_condition","STC disruption condition (kit-specific; paper names heat, protease or SDS as STC-disassembling treatments)",
                            MaterialKind.CONDITION)
+    native_precursor = pcr_precursor()
     released=graph.product("released","barcoded subfragments retained on TELL beads",
-                           MaterialKind.MOLECULAR,state=RELEASED,inferred=True,
+                           MaterialKind.MOLECULAR,state=native_precursor,inferred=True,
                            source=SOURCE+" (adapter bases not published)")
     graph.react("release","Break strand-transfer complexes",
                 StepKind.DEPROTEINIZATION,
@@ -135,27 +162,32 @@ def protocol_graph():
                 (released,))
     magnet=graph.input("magnetic_wash","magnetic separation and bead washes",MaterialKind.SELECTION)
     washed=graph.product("washed_beads","washed TELL beads with captured barcoded DNA",
-                         MaterialKind.MOLECULAR,state=RELEASED,inferred=True,
-                         source=SOURCE+" (adapter bases not published)")
+                         MaterialKind.MOLECULAR,state=native_precursor,inferred=True,
+                         source=SOURCE+" (Fig. 1A, breaking and washing)")
     wash_waste=graph.product("wash_supernatant","bead wash supernatant: unbound DNA, released proteins and reagents",
                              MaterialKind.WASTE)
     graph.react("wash_beads","Wash the magnetic TELL beads",StepKind.CLEANUP,
                 ((released,InputRole.TEMPLATE),(magnet,InputRole.SELECTION)),(washed,wash_waste))
     graph.discard(wash_waste,"removed with the bead wash supernatant")
-    forward=graph.input("pcr_forward","TELL-seq P5-side library PCR primer with 8-nt sample index",
+    forward=graph.input("pcr_forward","Primer II (T5 series), P5-side library PCR primer with 8-nt sample index",
                         MaterialKind.OLIGO,inferred=True,
-                        source=SOURCE+" (primer sequence not published)")
-    reverse=graph.input("pcr_reverse","TELL-seq P7-side library PCR primer",
+                        source=AMPLIFICATION_GUIDE + "; " + SEQUENCING_GUIDE)
+    reverse=graph.input("pcr_reverse","Primer I, P7-side library PCR primer",
                         MaterialKind.OLIGO,inferred=True,
-                        source=SOURCE+" (primer sequence not published)")
-    polymerase=graph.input("pcr_polymerase","library PCR polymerase (kit reagent, not named)",MaterialKind.CATALYST)
+                        source=AMPLIFICATION_GUIDE + "; Fig. 1B inferred end assignment")
+    polymerase=graph.input("pcr_polymerase","library PCR polymerase in vendor 2× master mix",MaterialKind.CATALYST,
+                            source=AMPLIFICATION_GUIDE)
     library=graph.product("library",FINAL.name,MaterialKind.LIBRARY,state=FINAL,
-                          inferred=True,source=SOURCE+" (Figure 1B architecture; primer-site bases not published)")
+                          inferred=True,source=SOURCE+" (Figure 1B architecture; primer-site sequences unassigned)")
     graph.react("library_pcr","Amplify off beads (8 cycles human, 13–14 microbial); add P5, sample index and P7",StepKind.PCR,
                 ((washed,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    FINAL,reason="Figure 1B publishes the architecture but no primer or read-region bases."))
+                    washed.state,
+                    reason="Figure 1A establishes the second-transfer priming region. "
+                           "Figure 1B constrains the P7-side region to the bead side of "
+                           "the retained barcode. Exact footprints and complete primer "
+                           "bodies remain unassigned."))
     graph.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
                                           read_lengths={"Read 1":146,"Index 1 (i7)":18,
                                                         "Index 2 (i5)":8,"Read 2":146},

@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 520 distinct protocols have a recorded pass. The last CI-verified
-checkpoint was 500, and the original first 40 entries all
+Status: 540 distinct protocols have a recorded pass. The last CI-verified
+checkpoint was 520, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -411,6 +411,8 @@ establishes both occupied ends. Keep local inferred intervals separate
 when their linkage on one molecule is still open.
 
 The 500 checkpoint was pushed as `11359b3a`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47197334420) passed while work continued in the [current batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-500.tsv). Review later index PCR separately from the mixed founding reaction. Trace the same co-carried intermediates before assigning independent downstream aliquots.
+
+The 520 checkpoint was pushed as `6ee344ec`. [GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47199494776) passed while the [next batch](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-520.tsv) was underway. Check the existing audit ledgers for prior passes before dispatch and preserve substantive repeat repairs in the follow-up ledger.
 
 ## Rolling catalogue audit
 

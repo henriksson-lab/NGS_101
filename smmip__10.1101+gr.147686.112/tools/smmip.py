@@ -18,6 +18,7 @@ NOTES="01_smmip.html"
 SOURCE='Hiatt et al. 2013, <a href="https://doi.org/10.1101/gr.147686.112">doi:10.1101/gr.147686.112</a>; later MIP protocol (different 70-mer, 5–8-nt-tag design) supplying the inferred PCR/run primers: <a href="https://doi.org/10.1007/978-1-4939-6442-0_6">Cantsilieris et al. 2017</a>.'
 SUMMARY="A 12-nt-tagged inversion probe copies a target gap, circularizes, survives exonuclease and is universally amplified so reads can be collapsed by original molecule."
 CAVEAT=("Probe arms, target bases and tag/index values are variable. The original panel's 28-nt invariant probe backbone is specified in unavailable Supplemental Table S9, so the capture circle keeps it symbolic. INFERRED — the drawn PCR handles and custom sequencing primers are transcribed from the later Cantsilieris et al. 2017 MIP protocol (Notes 8 and 18), which describes 70-mer MIPs with 5–8-nt tags rather than this 80-mer N12 panel; the 2013 article assigns its own PCR, sequencing and index primers to the same unavailable Table S9, so their identity with the 2013 primers is not established. "
+        "PCR starts on the exonuclease-resistant single-stranded capture circle. Exact docking of the original PCR primers remains unresolved. "
         "Published reaction-volume discrepancy: Hiatt et al. 2013, Methods ‘Capture and library construction’, gap-fill recipe says to add water to 10 mL and then calls the total reaction 20 µL. Both cannot describe one reaction. This model uses neither volume; the intended water amount remains uncertain.")
 MOLECULAR_TAG=feature("molecular_tag","umi","random")
 I7_FEATURE=feature("sample_index_i7","sample_index","unknown")
@@ -127,7 +128,10 @@ def protocol_graph():
                      state=INDEXED_REVERSE_PCR,source="Cantsilieris et al. 2017, Note 8 (later protocol; 2013 Table S9 unavailable)",inferred=True)
  pcr_pol=graph.input("pcr_polymerase","Phusion Hot-Start II polymerase (2 U; SYBR green)",MaterialKind.CATALYST)
  amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("amplify","Universally amplify captured circles (two 50 µL PCRs per capture, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(FINAL_LIBRARY,reason="The circular template and panel-specific arms are not represented as one exact linear PCR template."))
+ graph.react("amplify","Universally amplify captured circles (two 50 µL PCRs per capture, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
+     selected.chemical_state,
+     reason="PCR starts from the exonuclease-resistant single-stranded capture circle. "
+            "Hiatt et al. Methods assigns common oligos to Table S9, whose original primer sites are unresolved."))
  beads=graph.input("ampure_1p8x","Ampure XP beads, 1.8×",MaterialKind.SELECTION)
  purified=graph.product("purified","purified per-sample smMIP PCR product",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  bead_waste=graph.product("ampure_1p8x_waste","bead supernatant and washes",MaterialKind.WASTE)

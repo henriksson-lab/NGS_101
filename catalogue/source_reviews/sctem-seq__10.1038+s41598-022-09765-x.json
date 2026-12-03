@@ -172,6 +172,20 @@
         "Existing native PCR geometry and matched Smart-seq2 route boundaries remain open."
       ],
       "verification": "Local construction suite and page build pass; chemistry 0 established/0 conditional/9 unresolved/0 contradictory; source guard2 exact checked/0fail/2inputs without exact states; pairing0; review schema/diffcheck pass."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Methods and original oligo workbook Tables S1/S2, E7780 rev. 3 vendor primer table",
+      "oligo_scraper": "Bundle searched; verified A1 oligos and compatible family arms in named sources.",
+      "findings": "Computed inward matches to both common E7780-compatible arms on the native representative pooled Alu duplex.",
+      "deferred": [
+        "Exact study outer index member and genomic bisulfite primer coordinates"
+      ],
+      "scope": "Second-generation Alu A1, outer indexing common arms only",
+      "verification": "Protocol test, page build, pairing lint and source schema passed"
     }
   ]
 }

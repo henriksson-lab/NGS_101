@@ -27,3 +27,20 @@ Rechecked published main preparative Methods (within151–153) and published Add
 Formaldehyde, glycine and stop-buffer supplies contribute molecular material. M.CviPI and SAM now have distinct initial and fresh second additions, with the first mixture carried into the second interval. Source300µl digestion buffer and10µl protease are separate RNA-branch inputs. Actual10ng RNA is selected from the recovered30µl eluate; the remaining stock's presence/amount/fate is unassigned. Historical SMARTer supplies are molecular inputs with kit internals opaque. A separate RNA-QA aliquot is no longer asserted by analogy with the explicit DNA-library QA; its exact internal kit/QA schedule remains unreviewed.
 
 The lambda control is a physical template contribution to the DNA pool before conversion. Literal source coverage is limited to the inspected stages and does not satisfy original `pending`: historical/predecessor guides, full oligos/ends/products and acquisition layout remain open. Two source branches remain distinct nucleic-acid preparations, not paired RNA/DNA observations of one molecule. No public builder or completion marker is introduced.
+
+## DNA indexing PCR precursor
+
+The indexing PCR now shows the representative strand from the converted DNA
+recovered after bead separation. The PCR product tracks newly copied DNA
+and the possible presence of converted parent strands. The presence and
+recovery of parent molecules remain unquantified. The drawn reaction uses
+the published KAPA HiFi Uracil+ ReadyMix and its separate MgCl₂ supplement.
+The exact methylated Stubby adapter, truncated TruSeq-compatible primer
+sequences, and primer landing sites remain open.
+
+The original Methyl-HiC bulk Methods establish the precedent for on-bead
+adapter ligation followed by bisulfite conversion and PCR. That preparation
+uses a different specified KAPA formulation and does not establish the
+NOMe-HiC primer footprints.
+[NOMe-HiC article and supplement](https://doi.org/10.1186/s13059-023-02889-x)
+[Methyl-HiC Methods](https://doi.org/10.1038/s41592-019-0502-z)

@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -30,6 +30,26 @@ A1='GATTGGAAGAGTGGTTCAGCAGGAATGCTGAG'
 A2='ACACTCTTTCCCTACATGACACTCTTCCAATCT'
 TO_METHODS='T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
 TO_TABLE='(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
+EP = 'TGTTACATCTGGTAGTCAGTCTCCAATAAATATAT'
+FUSION_A1 = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGCTAAGGTAACTGTTACATCTGGTAGTCAGTCTC'
+FUSION_A2 = 'CCTCTCTATGGGCAGTCGGTGATCACTCTTTCCCTACATGACACT'
+
+
+def top_pcr_contacts(*, show_primers=False):
+    """Regional sequence compatibility from the key resources oligo table."""
+    sc = Scene()
+    for name, primer, donor in [('A2-side', FUSION_A2, A2), ('EP-side', FUSION_A1, EP)]:
+        footprint = next(primer[i:] for i in range(len(primer)) if primer[i:] in donor)
+        copied = Segment('local template', revcomp(footprint), inferred=True)
+        sc.strand(name, [copied], label=f'INFERRED {name} copied interval')
+        if show_primers:
+            sc.anneal(name + ' primer', [
+                Segment('upstream primer sequence', primer[:-len(footprint)]),
+                Segment('3′ terminal match', footprint),
+            ], to=name, pair=('3′ terminal match', 'local template'),
+               unpaired=('upstream primer sequence',), label=f'{name} fusion primer')
+    return sc
+
 @dataclass(frozen=True)
 class SelectedTether:
     dna:str
@@ -80,16 +100,16 @@ def protocol_graph():
     g.react('tether','Source CuAAC45°C2.5or6h',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,))
     x=cleanup(g,'tether_clean',y,'Source diluteDMSO<1% thenZymoDNAcleanConcentrator25')
     nt=g.input('top_nt','Actual source dNTP0.2mM contribution to50ul TOP reaction',K.MOLECULAR)
-    ep=g.input('ep','SourceEP bodyTGTTACATCTGGTAGTCAGTCTCCAATAAATATAT with customLNA positions unassembled',K.OLIGO);pfu=g.input('pfu','SourcePfu5U',K.CATALYST);y=g.product('top_extension','Conditional EP-primed genomicDNA copies plus original covalently tagged templates/TO/EP/reagents; physical substrate not erased',K.MOLECULAR)
+    ep=g.input('ep','SourceEP bodyTGTTACATCTGGTAGTCAGTCTCCAATAAATATAT with customLNA positions unassembled',K.OLIGO);pfu=g.input('pfu','SourcePfu5U',K.CATALYST);y=g.product('top_extension','Conditional EP-primed genomic DNA copies with original covalently tagged templates and reaction companions',K.MOLECULAR,state=top_pcr_contacts())
     g.react('top','SourcePfu/nonhomologous proximitypriming95°C1min65°C1min72°C1min',S.EXTENSION,((x,R.TEMPLATE),(ep,R.STRUCTURAL),(pfu,R.CATALYST),(nt,R.STRUCTURAL)),(y,))
-    aliquot=g.product('pcr_aliquot','Source5µl TOPmix allocatedtoPCR',K.MOLECULAR);rest=g.product('top_remainder','Remaining TOPmixture; laterfate unassigned',K.MOLECULAR);g.react('allocate','Source5µl of50µlTOPreaction',S.SPLIT,((y,R.TEMPLATE),),(aliquot,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated source mixture retained.'))
+    aliquot=g.product('pcr_aliquot','Source5µl TOPmix allocatedtoPCR',K.MOLECULAR,state=y.state);rest=g.product('top_remainder','Remaining TOPmixture; laterfate unassigned',K.MOLECULAR);g.react('allocate','Source5µl of50µlTOPreaction',S.SPLIT,((y,R.TEMPLATE),),(aliquot,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated source mixture retained.'))
     f=g.input('fusion_f','Source63nt barcode fusionprimer with phosphorothioates; exactPS positions unreviewed',K.OLIGO);r=g.input('fusion_r','Source45nt trP1-A2 primer with phosphorothioates; exactPS positions unreviewed',K.OLIGO);master=g.input('maxima','Actual source2xMaximaHotStartPCRMasterMix allocation; enzyme/NT/buffer components copresent in this one source stock',K.MOLECULAR)
     poly=g.product('maxima_polymerase','Polymerase component from actual Maxima master allocation',K.CATALYST)
     nts=g.product('maxima_nt','Nucleotide component from same actual Maxima master allocation; formulation unassigned',K.MOLECULAR)
     buffer=g.product('maxima_buffer','Buffer component from same actual Maxima master allocation; formulation unassigned',K.CONDITION)
     g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.STRUCTURAL),),(poly,nts,buffer),changes_molecule=False)
     y=g.product('amp','Source15cycleindexedPCRproducts plus original tagged templates/primers/reagents; complete backbone unassembled',K.MOLECULAR)
-    g.react('pcr','Source94°C4min then15cycles95/60/72°C1min',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(scene('unreviewedLNA/PS/TOalternative and completePCRgeometry'),reason='Source sequences partially available, exact modifications/end/junction layout unresolved.'))
+    g.react('pcr','Source94°C4min then15cycles95/60/72°C1min',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(top_pcr_contacts(show_primers=True), reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. The connected template and exact modified oligo geometry remain open.'))
     x=cleanup(g,'size',y,'Source Zymocolumn thenMagJet~250bp sizeselection')
     g.sequence(x,SequencingPlan(limitation='SourceIonProtonPI single-end acquisition; raw cycle count/primer geometry unreviewed. Source trims70/165nt computationally; these are not physical run lengths.'))
     g.add_source_item(SourceItem('pending','ChemistrySI/table originals and source TO alternatives','Actual PMC gates in note; MethodsTO has extra leadingT versus table. LNA/PS and complete read geometry unresolved, no absence claim.'))

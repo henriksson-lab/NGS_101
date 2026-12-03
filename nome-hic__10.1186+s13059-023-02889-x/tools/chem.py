@@ -7,13 +7,14 @@ from chemdraw import Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -22,7 +23,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,mole
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.STRUCTURAL if molecular else R.CONDITION)]+list(additional)
     if molecular and kind in {S.CROSS_LINKING,S.QUENCHING}:
@@ -31,14 +31,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,mole
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        for arm in ('f','r'):
-            primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
+    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',x.kind,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Fu et al.2023 DOI10.1186/s13059-023-02889-x publishedPMC10018866 mainMethods153/analysis155–163; publishedAdditionalfile1 SupplementaryMethodspp2–6, p3 allocationoriginalrendered.'
 ALLOCATION='PublishedSIp3 specifies300ulRNA/1200ulDNA; main153 saysone-thirdofnucleiRNA. Different allocation statements retained, volume homogeneity/nuclei-number relation unverified; selectedgraphusesSI volumes.'
@@ -121,9 +118,38 @@ def protocol_graph():
     dna=op(g,'stubby_ligate',dna,'Source0.9uMcytosinemethylatedtruncatedXgeneUniversalStubbyAdapter QuickLigaseRT15min',S.LIGATION,reagent='SourceIDTmethylatedstubbyadapter/QuickLigase; exact historical oligoendsunassembled')
     dna=clean(g,'adapter_wash',dna,'Source55Cwashbuffer thenTriswashes retainedbeadDNA')
     spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR);g.react('spike','Sourcecontrolspikebeforeconversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
-    dna=op(g,'bisulfite',mix,'SourceEZDNAMethylationGoldD5006 conversion',reagent='HistoricalZymoD5006; exact kitinternalsunreviewed',product='ConvertedDNAcontainingphysicalU atselectedunprotectedC, retainedselected5mC andreactioncompanions; no GCG/CCG physicaldeletion')
-    dna=clean(g,'converted_recover',dna,'SourceDNAseparatedfromstreptavidinbeadsafterCTconversion; vendorworkupgeometryunassembled')
-    dna=op(g,'index_pcr',dna,'SourceKAPAHiFiUracil+KK2801/truncatedTruSeqindexprimers10–15cyclesMgCl2',S.PCR,reagent='SourceKAPAHiFiUracil+ andsourceindexprimerfamiliesunassembled')
+    converted=Scene()
+    converted.strand('parent',[role('methylated stubby-derived end; exact sequence unassigned'),
+                               role('converted contact DNA; U at converted cytosines, 5mC at retained sites'),
+                               role('opposite methylated stubby-derived end; exact sequence unassigned')],
+                     label='Representative strand from bead-recovered bisulfite-converted DNA')
+    dna=op(g,'bisulfite',mix,'Source EZ DNA Methylation-Gold D5006 conversion',
+           S.CHEMICAL_CONVERSION,reagent='Historical Zymo D5006',
+           product='Converted DNA and reaction companions before separation from beads',state=converted)
+    dna=clean(g,'converted_recover',dna,'Source DNA separated from streptavidin beads after CT conversion',
+              state=converted)
+    forward=g.input('index_pcr_primer_f','Truncated TruSeq-compatible primer family, first end',
+                    K.OLIGO,state=scene('first family','[exact primer/index geometry unassigned]'))
+    reverse=g.input('index_pcr_primer_r','Truncated TruSeq-compatible primer family, opposite end',
+                    K.OLIGO,state=scene('opposite family','[exact primer/index geometry unassigned]'))
+    polymerase=g.input('index_pcr_reagent','KAPA HiFi Uracil+ ReadyMix KK2801',K.CATALYST)
+    magnesium=g.input('index_pcr_magnesium','Additional MgCl2 in the published PCR mix',K.CONDITION)
+    copied=Scene()
+    copied.strand('dna copy',[role('first primer-defined end; sequence and index placement unassigned'),
+                             role('contact-derived DNA copy; converted-parent signal encoded as DNA'),
+                             role('opposite primer-defined end; sequence and index placement unassigned')],
+                  label='Representative newly synthesized PCR DNA strand')
+    copied.strand('possible retained parent',list(converted.strands['parent'].segs),
+                  label='Possible co-carried converted template; recovery unassigned')
+    amplified=g.product('index_pcr_product','DNA library and reaction companions, including possible converted parents',
+                        K.LIBRARY,state=copied)
+    g.react('index_pcr','Source 10–15-cycle truncated TruSeq-compatible indexing PCR',
+            S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                   (polymerase,R.CATALYST),(magnesium,R.CONDITION)),(amplified,),
+            geometry=PCRGeometry.unavailable(
+                dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
+                                 'stubby and truncated primer sequences and landing footprints remain open.'))
+    dna=amplified
     dna=qc_split(g,'dna_qc',dna,'SourceqPCR/BioAnalyzer analyticalaliquots andretainedDNAderivedlibrary')
     g.sequence(dna,SequencingPlan(acquisition='unspecified',limitation='SourcePE150HiSeqXTen/NovaSeqS6000. Exactstubby/index/primergeometryunassembled; computationalHCG/GCHcontexts,GCG/CCGfilters,SNPimputation do not physicallyalterDNA. SourceRNAseqorPhiX20%balancing spike not part ofsameDNA construct. '+ALLOCATION))
     g.declare_reviewed_scope(('cells','crosslink_reagent','crosslink_conditions','crosslink','quench_reagent','quench_conditions','quench','sam','mcvi','footprint_buffer','footprint_first','sam_second','mcvi_second','footprint_second_conditions','footprint','stop_footprint_reagent','stop_footprint_conditions','stop_footprint','split_branches','rna_digestion_buffer','rna_decrosslink_reagent','rna_decrosslink','rna_library_allocation'),'Published main preparativeMethods and published SI text73–104. Literal inspected subset only; internal kit recipes, whole products and source allocation discrepancy remain unresolved.')

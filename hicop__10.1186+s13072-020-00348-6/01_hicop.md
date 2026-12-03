@@ -4,7 +4,7 @@ Zhang et al., *HiCoP, a simple and robust method for detecting interactions of r
 
 ## Selected evidence
 
-🟢 Published main PMC7329539 XML Methods 141–143, Results 67–71, original Figure 1 PDF page 2 and Figure 3 page 5; published supplementary DOCX Figure S1–S3 captions/role map. These two originals close the capped pass. The mandatory whole-bundle scraper found zero sequence-like hits; that is not an absence claim. Superseded Research Square revisions were not read or adopted. No predecessor recipe or kit factory is imported.
+🟢 Published main PMC7329539 XML Methods 141–143, Results 67–71, original Figure 1 PDF page 2 and Figure 3 page 5; published supplementary DOCX Figure S1–S3 captions/role map. The original cited Rao protocol was checked for the delegated end preparation in the subsequent PCR precursor audit. The original bundle has no scraper hits, which only describes the extraction.
 
 ## Preparation boundary
 
@@ -22,11 +22,11 @@ Zhang et al., *HiCoP, a simple and robust method for detecting interactions of r
 
 🟢 Prepare 5 µl C1 beads at 10 mg/ml: wash once with 200 µl TWB, resuspend 50 µl 2× binding buffer, and add to HiCoP DNA, RT 15 minutes rotation. Wash with 200 µl TWB at 55°C 2 minutes, reclaim beads and discard supernatant; repeat. Retain bead-associated DNA for source end repair/dA tailing and adapter addition. No source-unwritten elution before library finishing is assumed.
 
-🟢 End repair/dA tailing is delegated to the cited in-situ Hi-C protocol. The positive polymerase/nucleotide and adapter inventory classes are explicit, but exact reagent identities, doses, stock packaging and whole adapter/end geometry are unassembled. Source PCR uses Illumina primers for 13–19 cycles; both functional primer classes are explicit without canonical bodies or inferred index layout. Size-select with 0.55–0.75× VAHTS DNA Clean beads; Qubit QC and actual loading allocation precede NovaSeq paired-end 150-base sequencing. Residual loading stock and QC remain distinct; no physical sample pooling is invented.
+🟢 End repair/dA tailing is delegated to the cited in-situ Hi-C protocol. Rao's steps 42–51 specify T4 PNK, T4 DNA polymerase and Klenow for end repair, then Klenow exo-minus and dATP for dA tailing. The workflow draws a representative contact fragment with opposing 3′ dA termini. Source PCR uses Illumina primers for 13–19 cycles; both functional primer classes are explicit without canonical bodies or inferred index layout. Size-select with 0.55–0.75× VAHTS DNA Clean beads; Qubit QC and actual loading allocation precede NovaSeq paired-end 150-base sequencing. Residual loading stock and QC remain distinct; no physical sample pooling is invented.
 
 ## Scope limits
 
-The generic preceding NGS section describes CoP-seq alternatives including Tn5 and five-cycle/qPCR finishing; these are not automatically HiCoP's actual finishing recipe. No Tn5 branch, qPCR aliquot or HiSeq endpoint is imported. Full contact products, support occupancy, side products and library molecules remain unassembled. Source selection does not establish exclusive regulatory contacts. The local ligation views preserve the intended source dA-tailed substrate 3′ A class; its occupied genomic context is inferred by default. Adapter bodies and contact geometry remain unassembled with positive scope wording, rather than claiming an adapter overhang was not reported. No accepted missing-information claim or absence audit is made.
+The generic preceding NGS section describes CoP-seq alternatives including Tn5 and five-cycle/qPCR finishing; these are not automatically HiCoP's actual finishing recipe. No Tn5 branch, qPCR aliquot or HiSeq endpoint is imported. Full contact products, support occupancy, side products and library molecules remain unassembled. Source selection does not establish exclusive regulatory contacts. The local ligation view shows both intended 3′ dA termini of a representative contact fragment. The adapter-bearing PCR substrate retains the contact junction with unassigned adapter arms. Adapter bodies and contact geometry remain unassembled with positive scope wording, rather than claiming an adapter overhang was not reported. No accepted missing-information claim or absence audit is made.
 
 ## Public preparation page
 
@@ -38,3 +38,15 @@ The source-qualified page now has a validated protocol graph with explicit sourc
 🟢 Re-read published HiCoP Methods143 and the main silica-selection rationale. The visible walkthrough now places the CoP column before RNase/proteinaseK/crosslink reversal, retains the distinct40µl input versus360µl selected allocation, and distinguishes subsequent biotin-affinity capture from accessibility selection. Source RNaseA concentration and selected NovaSeqPE150/13–19PCRcycles/VAHTS details remain literal.
 
 🟡 Fully filled local MboI end/junction classes are computed from the canonical recognition/cut definition, with no imported Hi-C nucleotide formulation or occupied genomic molecule. Source biotin-dCTP choice remains local. Exact ends/biotin incorporation, whole adapters/primers and final read landing remain unassembled; the cropped A-tail view does not imply loss of the internal contact junction. No full source/chemistry review or exclusive regulatory-contact selection is claimed.
+
+## Delegated end preparation and PCR
+
+The HiCoP Methods direct readers to in-situ Hi-C for end repair and dA tailing.
+The [cited original](https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf),
+Extended Experimental Procedures pp. S32–S33, steps 42–51, verifies the enzymes
+and their order on bead-associated DNA. Rao's steps 52–59 then describe an
+Illumina indexed adapter, and step 60 uses 4–12 cycles with a further reference
+to Illumina (2007). Zhang describes adapters and Illumina primers generically
+and uses 13–19 cycles and C1 beads. The graph follows the explicit end-repair
+delegation and the HiCoP PCR conditions. The adapter identity, index architecture,
+and primer footprints used for HiCoP remain unassigned.

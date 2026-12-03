@@ -9,7 +9,7 @@ import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, Row, Scene, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -53,6 +53,22 @@ FINAL_LIBRARY = Construct([
         feature=feature("cell_pcr_i7", "cell_barcode", "combinatorial", group="cell_id", part="PCR i7")),
     seg("P7 reverse complement", il.P7_RC, "p7"),
 ], name="quad-index SCI-seq library")
+
+# The gap-extended duplex carries only the transferred Tn5 handles at its ends.
+GAP_EXTENDED = Construct(FINAL_LIBRARY.segments[2:-2],
+                         name="Gap-extended Tn5-tagged SCI-seq duplex")
+PCR_I5 = Construct([
+    FINAL_LIBRARY.segments[0],
+    seg("PCR i5", "N" * 10, "cbc", placeholder=True,
+        feature=FINAL_LIBRARY.segments[1].feature),
+    FINAL_LIBRARY.segments[2],
+], name="10-base PCR-well i5 primer family")
+PCR_I7 = Construct([
+    seg("P7", il.P7, "p7"),
+    seg("PCR i7", "N" * 10, "cbc", placeholder=True,
+        feature=FINAL_LIBRARY.segments[-2].feature),
+    seg("S7", nx.S7, "s7"),
+], name="10-base PCR-well i7 primer family")
 
 SEQ_PRIMERS = (
     sp.custom("Read 1", "SCI-seq Read 1", R1_SEQ, "Vitak et al. 2017 Supplementary Protocol Table 3"),
@@ -128,11 +144,21 @@ def protocol_graph():
                 (resorted,excluded),changes_molecule=False)
     graph.discard(excluded,"nuclei outside the sorted PCR-well allocation are not processed")
     fill=graph.input("gap_polymerase","Tn5 gap-extension polymerase",MaterialKind.CATALYST)
-    extended=graph.product("extended","gap-extended indexed fragments",MaterialKind.MOLECULAR)
+    extended=graph.product("extended","gap-extended indexed fragments",MaterialKind.MOLECULAR,
+                           state=GAP_EXTENDED)
     graph.react("gap_extend","Extend the transposase-created gaps",StepKind.EXTENSION,
                 ((resorted,InputRole.TEMPLATE),(fill,InputRole.CATALYST)),(extended,))
-    i5=graph.input("pcr_i5","10-base PCR-well i5 primer",MaterialKind.OLIGO)
-    i7=graph.input("pcr_i7","10-base PCR-well i7 primer",MaterialKind.OLIGO)
+    i5=graph.input("pcr_i5",PCR_I5.name,MaterialKind.OLIGO,state=PCR_I5,
+                   source="Vitak Supplementary Protocol Table 2")
+    i7=graph.input("pcr_i7",PCR_I7.name,MaterialKind.OLIGO,state=PCR_I7,
+                   source="Vitak Supplementary Protocol Table 2")
+    geometry=PCRGeometry.exact(
+        GAP_EXTENDED,
+        PCRPrimer("PCR-well i5 primer", PCR_I5.top(), len(nx.S5)),
+        PCRPrimer("PCR-well i7 primer", PCR_I7.top(), len(nx.S7)),
+        statement="Vitak Supplementary Protocol Tables 1 and 2 give the transferred "
+                  "Tn5 ends and indexed PCR primer families. The 3′ s5 and s7 blocks anneal "
+                  "to the gap-extended duplex. Index and flow-cell blocks are 5′ primer tails.")
     polymerase=graph.input("pcr_polymerase","real-time library PCR polymerase",
                            MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
@@ -141,8 +167,7 @@ def protocol_graph():
                 StepKind.PCR,
                 ((extended,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The final four-index geometry is exact, while individual well index members vary."))
+                (library,),geometry=geometry)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((

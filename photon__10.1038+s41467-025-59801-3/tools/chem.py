@@ -77,6 +77,25 @@ def primer_reference(*,random=False):
     return con,geom
 
 
+def first_pcr_contacts():
+    template = cdna_class(ligated=True, switched=True)
+    # PCR_TSO first binds the copied TSO on the original single strand.
+    parts = template.strands['cdna'].segs
+    handle = revcomp(SMART_HANDLE)
+    offset = parts[-1].top.index(handle)
+    prefix = parts[-1].top[:offset]
+    sc = Scene()
+    sc.strand('parent', [*parts[:-1], Segment('TSO upstream bases', prefix, inferred=True),
+                         Segment('copied TSO footprint', handle, inferred=True)],
+              label='INFERRED switched cDNA')
+    sc.anneal('PCR_TSO', [Segment('PCR_TSO', SMART_HANDLE)], to='parent',
+              pair=('PCR_TSO', 'copied TSO footprint'))
+    sc.strand('daughter', [Segment('copied P7 footprint', revcomp(parts[0].top), inferred=True)],
+              label='INFERRED first-copy P7 interval')
+    sc.anneal('PCR_P7', [Segment('PCR_P7', P7)], to='daughter',
+              pair=('PCR_P7', 'copied P7 footprint'))
+    return sc
+
 def amplified_scene():
     con,_=primer_reference()
     # The molecular bases are copied; /iBiodT/ itself is not copied to new DNA.
@@ -137,7 +156,7 @@ def unknown():
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('cells','SourceHeLacellsafterSGinduction; RNAidentityunassigned',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,stock,product,oligos=(),extra=()):
+    def op(key,label,kind,stock,product,oligos=(),extra=(),*,state=None):
         nonlocal x
         cat=kind in {S.REVERSE_TRANSCRIPTION,S.TEMPLATE_SWITCHING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.DIGESTION} and key!='dash'
         physical=key in {'fix','permeabilize','dilute','xt'}
@@ -158,14 +177,14 @@ def protocol_graph():
                 env=g.input(key+'_environment','Source exposure/incubation conditions; physical reagent stock separately inventoried',K.CONDITION);ins.append((env,R.CONDITION))
         for i,name in enumerate(oligos):ins.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),chemical_state=chemistry(name)),R.STRUCTURAL))
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown(),reason='WholeboundcDNA/TSOampliconandlandingunassembled;sourceprimerinventoryknown.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(first_pcr_contacts(), reason='PCR_TSO binds copied TSO first. PCR_P7 binds the copied P7 interval on the daughter. Exact sample transcript and switch junction remain open.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry.known('splinted',local_interface(),statement='SourceTable1wholeP7/splint and RT5primehandle align adjacent nick; remainingcDNA and sealedproductunassembled.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Sourcekit boundary known; complete molecular inputs, products and internal transformations not assembled locally.'
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; purity/recoveryunassigned',K.MOLECULAR);w=g.product(key+'_waste','Actualworkupwash/supernatantfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalremovalnotperfectselectivity');x=y
+        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; purity/recoveryunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actualworkupwash/supernatantfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalremovalnotperfectselectivity');x=y
     def analytical_allocation(key,label):
         nonlocal x
         assay=g.product(key+'_assay',label,K.QC)
@@ -184,10 +203,10 @@ def protocol_graph():
     op('ligation','Source30minRTpreincubationthenT4ligase2.5ul/30minRT50ul',S.LIGATION,'SourceT4DNAligase/ligasebuffer/RNaseinh','SourceP7-ligatedcDNAandunligatedcompanions',extra=((selected,R.STRUCTURAL),))
     op('dilute','Sourceadd50ulwater',S.GENERIC,'Sourcewater','Source100ulligationpreparation')
     bead=g.input('beads','Source10ulC1beadswashedthen100ul2xB&T',K.SELECTION);b=g.input('capture_buffer','Source60minRTdarkrotate',K.CONDITION);y=g.product('bound','PhysicalstreptavidinretainedbiotincDNAandcompanions',K.MOLECULAR);w=g.product('capture_unbound','Actualcaptureunretainedfraction',K.WASTE);g.react('capture','Sourcecapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(bead,R.SELECTION),(b,R.CONDITION)),(y,w));g.discard(w,'Actualremovedsupernatantnotperfectmolecularpartition');x=y;clean('beadwash','Source3B&W-Tand1STEwashes')
-    op('ts','SourceMaxima10Uul/TSO2.5uM/50ul30minRTthen42C90min',S.TEMPLATE_SWITCHING,'SourceMaxima/RTbuffer/dNTP1mM','SourcecontinuedcDNAextension/TSOproductplusRNAcontext; wholejunctionunassembled',('tso',));clean('tswash','Source3STEwashes')
-    op('pcr5','Source55ulQ5/5cycles98C10s65C30s72C3min',S.PCR,'SourceQ5HotStartMasterMix/.45uMprimers','Source5cycleamplificationmixture',('pcr_tso','pcr_p7'))
-    qc=g.product('qpcr_2_5ul','Source2.5ulsupernatantfor10ulqPCR;35cycleprogramme',K.QC);ret=g.product('production_remainder','RemainingproductionPCRstockincludingbeads; notanalyticalreaction',K.MOLECULAR);g.react('qpcr_split','ActualsourceqPCRallocation',S.SPLIT,((x,R.TEMPLATE),),(ret,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'AnalyticalqPCR1thirdsaturationguidesproductioncycles; DNA notreturned'));x=ret
-    op('pcr_extra','Sourceadditionalcyclesfromanalytical1thirdsaturation;retainedPCRmix',S.THERMAL_TREATMENT,'Sourcecontinuedthermocycling/noexternalenzymeaddition','SourceproductionWTAproduct')
+    op('ts','SourceMaxima10Uul/TSO2.5uM/50ul30minRTthen42C90min',S.TEMPLATE_SWITCHING,'SourceMaxima/RTbuffer/dNTP1mM','SourcecontinuedcDNAextension/TSOproductplusRNAcontext; wholejunctionunassembled',('tso',),state=cdna_class(ligated=True,switched=True));clean('tswash','Source3STEwashes')
+    op('pcr5','Source55ulQ5/5cycles98C10s65C30s72C3min',S.PCR,'SourceQ5HotStartMasterMix/.45uMprimers','Source5cycleamplificationmixture',('pcr_tso','pcr_p7'),state=amplified_scene())
+    qc=g.product('qpcr_2_5ul','Source2.5ulsupernatantfor10ulqPCR;35cycleprogramme',K.QC);ret=g.product('production_remainder','RemainingproductionPCRstockincludingbeads; notanalyticalreaction',K.MOLECULAR,state=x.state);g.react('qpcr_split','ActualsourceqPCRallocation',S.SPLIT,((x,R.TEMPLATE),),(ret,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'AnalyticalqPCR1thirdsaturationguidesproductioncycles; DNA notreturned'));x=ret
+    op('pcr_extra','Sourceadditionalcyclesfromanalytical1thirdsaturation;retainedPCRmix',S.THERMAL_TREATMENT,'Sourcecontinuedthermocycling/noexternalenzymeaddition','SourceproductionWTAproduct',state=x.state)
     clean('pcr_recover','Sourcecollectsupernatant/magneticbeadsremovedthen.8xAMPure');
     analytical_allocation('qubit_qc','Actual source Qubit dsDNA HS aliquot after WTA recovery; volume unassigned')
     op('xt','SourceNexteraXTmanufacturerboundary',S.MAGIC,'SourceNexteraXTkit FC1311024','Sourcekitfragmentlibrary; exactloadedends/indexprimersunassembled');clean('xtclean','Source.7xSPRISelect')

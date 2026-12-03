@@ -32,7 +32,10 @@ def random_rt_scene():return scene([Segment('PE2 arm',TRUSEQ_READ2[-21:]),Segmen
 def index_scene(which):
     if which not in ('pe1','pe2'):raise ValueError('Select PE1/PE2')
     return scene([Segment('flowcell arm',P5 if which=='pe1'else P7),Segment('sample index','NNNNNNNN',placeholder=True,feature=feature('scrdseq.sample.'+which,'sample_index','unknown')),Segment('read arm',TRUSEQ_READ1 if which=='pe1'else TRUSEQ_READ2)])
-def unknown_scene():return scene([Segment('whole products','[unassembled products]',placeholder=True)])
+def second_rt_cdna():
+    # The second RT incorporates the whole PE2-N6-v2 oligo at its 5′ end.
+    primer = random_rt_scene().strands['oligo'].segs
+    return scene([*primer, Segment('copied aRNA', '[copied aRNA]', placeholder=True)])
 def seq(sc):return ''.join(s.top for st in sc.strands.values()for s in st.segs)
 
 def protocol_graph():
@@ -46,9 +49,9 @@ def protocol_graph():
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; fullmolecularproducts/endclasses/recoveryunassembled, no sourceabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Actual retainedfraction; imperfectrecovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_waste','Actual removedworkupfractions',K.WASTE)
+        y=g.product(k+'_kept','Actual retainedfraction; imperfectrecovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actual removedworkupfractions',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Physicalworkup');x=y
     def allocate(k,label,qc=False):
         nonlocal x
@@ -104,12 +107,14 @@ def protocol_graph():
     op('dilute','Source+20ulwaterto40ul',S.GENERIC,(inp('dilution_water','Actual20ulwater'),))
     keep=g.product('cdna_production','Actual20ulproductionhalf',K.MOLECULAR);save=g.product('cdna_backup','Actual20ulbackup-80C',K.MOLECULAR)
     g.react('cdna_split','Actual40ul→20backup/20production',S.SPLIT,((x,R.TEMPLATE),),(keep,save));g.mark_terminal(Terminal(save.id,Disposition.STORED,'SourcecDNAbackup'));x=keep
-    clean('cdna_clean','Source1.2xAMPure/elute11.5ulTris')
+    clean('cdna_clean','Source1.2xAMPure/elute11.5ulTris',state=second_rt_cdna())
     primers=g.input('index_primer_mix','ActualONE1ul25uM PE1/PE2 index-primer mix',K.MOLECULAR)
     f=g.product('pe1_index','PE1 oligo copresent in same1ul primer mix',K.OLIGO,state=index_scene('pe1'));r=g.product('pe2_index','PE2 oligo copresent in same1ul primer mix',K.OLIGO,state=index_scene('pe2'))
     g.react('index_primer_components','Expose two copresent oligos of ONE source1ul mix; no fresh second addition',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
     pm=prepared('kapa_mix','Actual12.5ul2xKAPAHiFiHotStartReadyMix',[('enzyme',K.CATALYST,R.CATALYST,'SameReadyMixpolymerase'),('nts',K.MOLECULAR,R.STRUCTURAL,'SameReadyMixnucleotides'),('buffer',K.CONDITION,R.CONDITION,'SameReadyMixconditions')])
-    op('pcr','Source11.5cDNA+12.5ReadyMix+1primer-mix;2lowanneal+8highannealcycles',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+pm,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Sourceprintedprimerarms/indexwidthsknown; actualindexvalues/occupiedtemplates/fullproducts/readlandingandfeaturecyclesunassembled.'))
+    op('pcr','Source11.5cDNA+12.5ReadyMix+1primer-mix;2lowanneal+8highannealcycles',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+pm,geometry=PCRGeometry.unavailable(
+        x.state, reason='The incoming cDNA carries the PE2-N6-v2 primer in the same orientation as the PE2 indexing oligo. '
+        'The PE2 indexing oligo can pair to a complementary copy. PE1 placement and the complete two-primer precursor remain unresolved.'))
     clean('library_clean','Source.7xAMPure/elute20ulwater')
     allocate('library_qc','SourceTapeStationD1000QCaliquot, volumeunassigned',qc=True)
     allocate('loading','Actualloadingallocation; untransferredlibrarystockunassigned')

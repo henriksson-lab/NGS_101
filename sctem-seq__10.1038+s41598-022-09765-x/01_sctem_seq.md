@@ -71,3 +71,7 @@ Re-read two originals: published article Methods lines 124–140 and MOESM2
 Tables S1/S2 selected rows. The bundle primer scraper was run and source
 pointers checked. Remaining target, kit and predecessor questions are model
 and review limits; no missing-information claim was accepted.
+
+## Outer indexing PCR footprints
+
+The terminal portions of the E7780 i5 and i7 common arms in the vendor compatibility reference have computed inward matches on the selected A1 duplex. The vendor document identifies the compatible family sequence. The exact study primer members, outer index assignments, and genomic Alu landing coordinates remain open.

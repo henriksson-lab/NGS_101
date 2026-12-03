@@ -73,3 +73,7 @@ are unassembled. DASH shows cut and uncut classes followed by ProteinaseK and
 actual bead cleanup; it does not make guide sequences, cut coordinates or perfect
 fragment depletion up. The mitochondrial SEQuoia branch is not merged into the
 selected HeLa-SG route.
+
+## Whole-transcriptome amplification handoff
+
+The typed graph now traces the switched cDNA into the initial PCR. PCR_TSO has a local landing on the copied switch arm, and PCR_P7 has a landing on the first daughter’s complementary P7 interval. The representative amplified material remains in the retained production stock after the separate qPCR sample is removed. Whole switch junctions and later Nextera XT geometry remain open.

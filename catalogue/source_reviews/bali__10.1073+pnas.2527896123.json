@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13214022.1/PMC13214022.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published2026identity/129\u2013141rootmechanism/UMI/readlayout"
+      "inspection_scope": "Published2026identity/129–141rootmechanism/UMI/readlayout"
     },
     {
       "id": "source2",
@@ -16,7 +16,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13214022.1/pnas.2527896123.sapp.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "RNA321\u2013389;TableS2originalp32render;selectedjoint450\u2013555alternativeboundary"
+      "inspection_scope": "RNA321–389;TableS2originalp32render;selectedjoint450–555alternativeboundary"
     }
   ],
   "bounded_checks": [
@@ -25,8 +25,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published2026mainPMC13214022 root/index129\u2013141;SIAppendixRNA321\u2013389/TableS2originalp32 andselectedjoint450\u2013555.2originals;2024preprintsuperseded,notused. GraphedRNAbranchonly.",
-      "locations": "Published2026mainPMC13214022 root/index129\u2013141;SIAppendixRNA321\u2013389/TableS2originalp32 andselectedjoint450\u2013555.2originals;2024preprintsuperseded,notused. GraphedRNAbranchonly.",
+      "scope": "Published2026mainPMC13214022 root/index129–141;SIAppendixRNA321–389/TableS2originalp32 andselectedjoint450–555.2originals;2024preprintsuperseded,notused. GraphedRNAbranchonly.",
+      "locations": "Published2026mainPMC13214022 root/index129–141;SIAppendixRNA321–389/TableS2originalp32 andselectedjoint450–555.2originals;2024preprintsuperseded,notused. GraphedRNAbranchonly.",
       "findings": "Positivepublishedpreparationandprivateincompletegraph. Literalmodifications,physicalstockfatesanduncertainmolecularboundariesretained;noacceptedabsenceclaim.",
       "deferred": [
         "Wholemolecular/primer/readgeometryandlinkedcomponentoriginals",
@@ -41,7 +41,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Same selected published main+chemistry supplement reread for literal source inventory and useful public preparation; no new acquisition/predecessor/currentkit or absence audit.",
-      "locations": "Published main129\u2013143 physicalROOT/6or7ntindex/read1=100/read2=200; actualSI RNA327\u2013385 preparation/QC/pooling; TableS2originalp32BL621/617/599/623/601/624 plus amplificationprimers, renderedandvisuallychecked. Same2publishedoriginals.",
+      "locations": "Published main129–143 physicalROOT/6or7ntindex/read1=100/read2=200; actualSI RNA327–385 preparation/QC/pooling; TableS2originalp32BL621/617/599/623/601/624 plus amplificationprimers, renderedandvisuallychecked. Same2publishedoriginals.",
       "findings": "Positive complete operational preparation with unknown occupied geometry retained. Added literal source input/operation inventory and required scoped-finding coverage, complete public overview/knowncomponents/readsetup/fullcollapsedworkflow. No chemistry/recipe changes. RNAparagraph0.8Uml/RIPAdoesnotnameactivecomponent; nojointproteaseinheritance. Generic6ntrootversusactualRNA7ntindexscopeexplained,notpublicationerrororrepair.",
       "deferred": [
         "Full occupied molecular products, unspecified sample assignments, primer landing and read-mask details remain unassembled, not asserted absent.",
@@ -56,8 +56,8 @@
       "date": "2026-10-30",
       "documents": 0,
       "scope": "Narrow same-source supply-component correction following independent peer findings. No new original/source expansion.",
-      "locations": "Previously read published BALI SI RNA344\u2013385/TableS2p32",
-      "findings": "BALI source RT and Q5 supplies now expose their co-present enzyme, nucleotide, inhibitor/companion, dye and buffer functions. The actual 25 \u00b5l 2\u00d7 Q5 master mix is distinct from existing primer inputs. These are views of the same actual source additions, not fresh doses or a proven aggregate premix. Both used and remaining annealed index portions retain the known source duplex geometry. Literal inventory extended only for actual added bookkeeping operations. Required scoped source findings preserved.",
+      "locations": "Previously read published BALI SI RNA344–385/TableS2p32",
+      "findings": "BALI source RT and Q5 supplies now expose their co-present enzyme, nucleotide, inhibitor/companion, dye and buffer functions. The actual 25 µl 2× Q5 master mix is distinct from existing primer inputs. These are views of the same actual source additions, not fresh doses or a proven aggregate premix. Both used and remaining annealed index portions retain the known source duplex geometry. Literal inventory extended only for actual added bookkeeping operations. Required scoped source findings preserved.",
       "deferred": [
         "Whole occupied molecules, unspecified specimen/sample assignments and read geometry remain unassembled; no source absence claim."
       ],
@@ -70,13 +70,27 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Positive-source molecular presentation and conditional root/PCR references, not whole source/absence or actual-tissue reaction validation",
-      "locations": "Published main129\u2013141; published SI in-situRNA321\u2013378; original TableS2 renderedPDFpp32\u201333 (selected RT/TSO/index/PCR rows)",
+      "locations": "Published main129–141; published SI in-situRNA321–378; original TableS2 renderedPDFpp32–33 (selected RT/TSO/index/PCR rows)",
       "findings": "Ten-step global tissue-class workflow preserves separate SVZ/cortex populations. Conditional uncaged root prefix and7nt index pairing; index-bottom3end joins root5P. Conditional PCR conserves source identifiers and retains the templateT missing from the printed A0XX body; source whole modified oligos visible. Actual occupied RT/switch/ligation/PCR products and lysis identity remain unassembled.",
       "oligo_scraper": "Mandatory whole-bundle scraper rerun; concatenated table hits not accepted as oligos. Original selected table rows/modifications inspected.",
       "deferred": [
         "Full occupied source RNA/cDNA/switch junctions and ligation yields",
         "RNA lysis active component, actual library/index assignments and complete loaded run-primer geometry."
       ]
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Figure 2 and spatial RNA Results, Supplementary extended Methods lines 340–380 and Table S2",
+      "oligo_scraper": "Bundle searched; verified BL617, index pairs, universal and A012 primer lines.",
+      "findings": "Unified the pre-PCR states with the existing conditional product constructors and showed founding contacts for the separate analytical and production primers.",
+      "deferred": [
+        "Exact production sample index, entire RNA and TSO junction, and full run mask"
+      ],
+      "scope": "Two-region single-digit RNA branch only",
+      "verification": "28 local checks, source guard 10 exact oligos, page build and pairing passed"
     }
   ],
   "linked_information": {
@@ -92,7 +106,7 @@
     "date": "2026-10-30",
     "documents": 2,
     "scope": "Narrowselectedpublishedsource/modelcriticalreviewonly;notcompleteall-source/linked-informationorabsenceaudit.",
-    "finding": "Coordinator independently read publishedmain131\u2013143 plusSIRNA321\u2013378/TableS2originalp32 (twooriginals). WholepairedindexScene preserves12bpstem/7nt5primecohesiveendandbottomdesthiobiotin/UMI/PCRtail;knownadapterenddeclaredwithoutclaimingsealedproduct. UnknownRNAlysisactivecomponent remainsopaque,notborrowedjointprotease;knownSSIV retainscatalystrole. Requiredknown-end/lysisfixesverified.",
+    "finding": "Coordinator independently read publishedmain131–143 plusSIRNA321–378/TableS2originalp32 (twooriginals). WholepairedindexScene preserves12bpstem/7nt5primecohesiveendandbottomdesthiobiotin/UMI/PCRtail;knownadapterenddeclaredwithoutclaimingsealedproduct. UnknownRNAlysisactivecomponent remainsopaque,notborrowedjointprotease;knownSSIV retainscatalystrole. Requiredknown-end/lysisfixesverified.",
     "verification": "Latesttargeted53focusedchecks(12MPX/19BALI/22PCL)pass;sourceguard18exact0failed1verifiedPCLformattingexception8unassembled. Scopedpairing/adapterendclaims7established/115unresolved/0contradictory;sealedproductsandreadgeometryremainunassembled."
   },
   "publication_review": [
@@ -103,11 +117,11 @@
       "source_scopes": {
         "owner_selected_scope": {
           "current_originals": 2,
-          "locations": "Published main129\u2013143 physicalROOT/6or7ntindex/read1=100/read2=200; actualSI RNA327\u2013385 preparation/QC/pooling; TableS2originalp32BL621/617/599/623/601/624 plus amplificationprimers, renderedandvisuallychecked. Same2publishedoriginals.",
+          "locations": "Published main129–143 physicalROOT/6or7ntindex/read1=100/read2=200; actualSI RNA327–385 preparation/QC/pooling; TableS2originalp32BL621/617/599/623/601/624 plus amplificationprimers, renderedandvisuallychecked. Same2publishedoriginals.",
           "counter": "/tmp/unlinked-positive-final-a-sources.json",
           "MPX_historical_admin": "Not applicable"
         },
-        "independent_scope": "Published main129\u2013143; SI Appendix327\u2013389 selected RNA preparation and original TableS2p32 rendered independently, BL621/617/599/623/601/624 and PCR families.",
+        "independent_scope": "Published main129–143; SI Appendix327–389 selected RNA preparation and original TableS2p32 rendered independently, BL621/617/599/623/601/624 and PCR families.",
         "new_originals": false,
         "scraper": "/tmp/peer-a-bali-scraper.log"
       },

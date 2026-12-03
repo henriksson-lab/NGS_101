@@ -111,6 +111,20 @@
         "Historical Ion emPCR/run primer polymers and exact acquisition mask"
       ],
       "verification": "14 protocol checks pass; source oligo guard no failures; pairing0."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local repair of the yeast genomic DNA emPCR precursor. No public sequencing reads sampled.",
+      "locations": "Nature version-of-record landing and publisher Methods access attempt (full text unavailable); associated manuscript PMC4374164 Methods 149\u2013159, especially 155 for synthesis, size selection, QC and OneTouch; Thermo Fisher Ion Amplicon Library Preparation Fusion Method Guide PN 4468326 Rev. C, p10, platform templating references.",
+      "findings": "The accepted manuscript explicitly reports making a duplex by primer A extension, size-selecting it, and supplying the selected library to OneTouch. Actual graph material now uses the local inferred duplex through selection and allocation into the emPCR geometry. The contemporaneous vendor Fusion Method document refers trP1/A libraries to separate template-preparation documentation and cannot establish the exact kit or primer polymers for this preparation.",
+      "deferred": [
+        "Full version-of-record Methods, exact OneTouch and platform template preparation revision and primer/attachment geometry",
+        "Previously deferred reference 60 RNase H2 preparation and other upstream vendor originals remain open"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported 10 sequences in two files. Verified the source trP1, A adapter and primer A from manuscript Methods line 159."
     }
   ],
   "publication_preparation_recheck": {

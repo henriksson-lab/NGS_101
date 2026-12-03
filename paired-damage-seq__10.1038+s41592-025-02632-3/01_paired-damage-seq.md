@@ -67,3 +67,7 @@ Source2µl is TOTAL ready1:3 complex mix, not2µl per free strand. FokI-compatib
 🟢 Source final P5XX/N5XX/P7XX orderings are checked whole against the original workbook; canonical P5/P7 and NexteraS5 are imported locally. P5 and N5 have eight-base sample-index windows; P7XX has six Ns. The associated manuscript's NovaSeqX run is100/8/8/100, so index-primer landing/extra fixed-cycle context remains unassembled; different window/run lengths are not automatically a source error. Final Q5 PCR uses8–10cycles and0.85×SPRI cleanup. Cell barcode and sample index meanings remain distinct. Read filters, cell assignment and UMI deduplication do not physically remove DNA from the preparation.
 
 Main125/131/157 explicitly attributes barcode preparation/transposomes and fixation/depletion components to Paired-Tag and SIMPLE-seq. Only those components support scoped ancestry, with manuscript-version limitations; no shared constructor or full recipe equality is asserted. Final Methods access and full linked-source review remain blocked/deferred, not confirmed absent.
+
+## Shared founding PCR contacts
+
+The printed anchor contains PA-R at its 5′ end, and the R03 oligo starts with PA-F. An anchor-extended copy that reaches the R03 end presents a complementary PA-F interval. The first PA-F extension can in turn create a PA-R binding interval. The two regional examples show these contacts for DNA and cDNA in the same PCR. Complete copied ends and downstream indexing remain open.

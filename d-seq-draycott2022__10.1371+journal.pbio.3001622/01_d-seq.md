@@ -29,3 +29,7 @@ D-seq reduces D to tetrahydrouridine and selects RT-stop cDNA. It does not inher
 ## Remaining scope
 
 Main source identifies S1–S3 supplementary figures and S1tRNA/S2snRNA/S3mRNA data tables; these originals are available but unread, not access failures or proven irrelevant. Directly cited validation/chemistry methods and applicable historical vendor specifications require later depth-one review. Whole library oligos, physical RNA/DNA end populations, linker polarity/junctions and complete read geometry remain open model questions, not fabricated unavailable disclosure documents. No missing-information assertion or full-reaction validation is accepted.
+
+## PCR substrate after stop-side ligation
+
+Figure 1D depicts a linker added at the RT-stop end of truncated cDNA. The private model follows the representative strand from RT through gel selection, linker addition, and silane cleanup into PCR. The two terminal regions are symbolic. Their exact oligo orders and binding sites remain open.

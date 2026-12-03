@@ -21,6 +21,20 @@
       "inspection_scope": "PublishedMOESM1originalDOCXFigureS1–S3captions/rolemap only;CoPparameterexperimentsandPET/peaksroles,notnewHiCoPexactoligoauthority.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "rao_ref17",
+      "role": "linked_material",
+      "locator": "Rao et al. 2014, DOI 10.1016/j.cell.2014.11.021, Extended Experimental Procedures pp. S32–S33, https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Steps 42–60",
+        "finding": "Steps 42–51 give delegated end repair and dA tailing. Steps 52–59 specify the predecessor indexed adapter generically; its 4–12-cycle PCR in step 60 points to Illumina (2007). The latter is not explicitly assigned to HiCoP, which has its own cycle range and capture support."
+      }
     }
   ],
   "bounded_checks": [
@@ -55,6 +69,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-03-hicop-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "HiCoP PMC7329539 XML Methods 141–143 and ref. 17; MOESM1 DOCX captions; Rao 2014 Extended Experimental Procedures pp. S32–S33 steps 42–60.",
+      "oligo_scraper": "Ran the HiCoP bundle scraper. No hits; the source absence gate remains open.",
+      "findings": "The graph distinguishes delegated repair and dA tailing, keeps the bead-associated route, and shows the representative adapter-bearing contact DNA as the PCR input. No indexed adapter or primer body from the predecessor is assigned to HiCoP.",
+      "scope": "HiCoP selected contact-library route.",
+      "deferred": [
+        "Historical Illumina (2007) manual cited in Rao step 60; exact HiCoP adapter and primer identities; upstream fixation and OCEAN-C original review."
+      ],
+      "verification": "Focused suite, page, pairing lint, source guard, review schema and diff whitespace."
     }
   ],
   "linked_information": {
@@ -64,7 +92,7 @@
     "notes": "Capped positive-source pass only. Citedin-situHiCref17andOCEAN-Cref22originalsordinaryunread;nospecificcomponentrecipeinherited. HiCoPupstreamfixation/lysisallocationnotassignedCoP-only2percentormouse1percentrecipe. Wholeadapters,primers,occupiedends/completecontacts/biotinattachmentatomandreadlandingunassembled. ResearchSquarepreprintsnotread/adopted;manualURLsarenotneededpublishedrecipefailures."
   },
   "missing_claims": [],
-  "conclusion": "Source-positive selected partial preparation; complete source/molecular/absence audit incomplete.",
+  "conclusion": "The HiCoP and Rao originals establish the delegated end preparation and actual PCR input class. Exact adapter and primer assignments remain open.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_round43_peer",
     "date": "2026-10-30",

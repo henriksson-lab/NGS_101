@@ -100,6 +100,21 @@
         "DirectlycitedmTAG/Ado6azidesynthesis and historicalkitversions; final-VOR applicability and fullreadassembly."
       ],
       "oligo_scraper": "Wholebundle scan19hits/1file"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Associated manuscript TOP Methods Steps 4–5 and Key Resources oligos JATS lines 333–359",
+      "oligo_scraper": "Bundle searched; verified wrapped EP, A2 and selected fusion primer orders in Key Resources.",
+      "findings": "Inferred and checked local copied EP and A2 contacts, preserving the actual TOP reaction handoff.",
+      "deferred": [
+        "Exact oligo modifications and connected native substrate",
+        "Final-version supplementary controls"
+      ],
+      "scope": "Private regional PCR compatibility only",
+      "verification": "12 protocol checks, 2 source oligos, scene rows and source schema passed"
     }
   ]
 }

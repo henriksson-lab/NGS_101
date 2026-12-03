@@ -1,31 +1,41 @@
 """Source-owned protocol definition and reaction graph.
 
 Authority: Abascal et al., Nature 593, 405-410 (2021), doi:10.1038/s41586-021-03477-4.
-The published article text is paywalled here; the accepted author manuscript
-(Cambridge repository 1810/319175) Methods and the published Supplementary Information
-(MOESM1, Notes 2 and 4) were read. Exact passages are cited beside each choice.
+Uses the published Methods for qPCR, the cited Protocol Exchange v1 for the
+production UDI primer families, and the accepted manuscript and published
+Supplementary Information for the previously reviewed reaction details.
 """
 from __future__ import annotations
 
 from types import SimpleNamespace
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Segment, feature, oligo
+from chemdraw import Construct, Segment, feature, oligo, revcomp
+import illumina as il
 from nanoseq_chem import (oligo_scene, a_tailed_fragment, ddbtp_blocked_nick, duplex_adapter_end,
                           hpych4v_fragment, umi,
-                          NANOQPCR1, NANOQPCR2)
+                          NANOQPCR1, NANOQPCR2, NANOQPCR2_PROTOCOL)
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind, Terminal)
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 
 AM = "Abascal et al. 2021 author manuscript"
 SI = "Abascal et al. 2021 published Supplementary Information"
+VOR = "Abascal et al. 2021 version of record, DNA quantification, dilution and PCR amplification"
+PE = "Lensing et al. 2021 Protocol Exchange v1, doi:10.21203/rs.3.pex-1298/v1, Reagents"
+I5 = feature("nanoseq_udi_left", "sample_index", "unknown")
+I7 = feature("nanoseq_udi_right", "sample_index", "unknown")
+SOURCE_OLIGO_EXCEPTIONS = {
+    "nanoqpcr2": "The accessible version-of-record PDF prints the longer NanoPCR2. "
+                 "The local source cache has the shorter accepted manuscript sequence. "
+                 "The published transcription is checked by the local protocol suite.",
+}
 
 TITLE="NanoSeq — nanorate duplex sequencing"
-SOURCE='Abascal et al., <a href="https://doi.org/10.1038/s41586-021-03477-4">Nature (2021)</a>; accepted author manuscript Methods and published SI Notes2/4.'
+SOURCE='Abascal et al., <a href="https://doi.org/10.1038/s41586-021-03477-4">Nature (2021)</a>; published Methods, accepted manuscript and published SI Notes 2/4; <a href="https://doi.org/10.21203/rs.3.pex-1298/v1">Protocol Exchange v1</a>.'
 SUMMARY="HpyCH4V fragmentation, modified dATP/ddBTP A-tailing, duplex-barcoded adapter ligation and a molecular bottleneck precede UDI PCR and duplex consensus analysis."
-CAVEAT="Selected HpyCH4V plus ddBTP route, without the optional diversity spacer. Complete historical xGen1080799 adapter strands, UDI primer ends and index widths remain unassigned. The exact qPCR oligos do not establish a full TruSeq/P5/P7 shell. Proposed nick-termination chemistry remains a candidate mechanism (SI Note4)."
+CAVEAT="Selected HpyCH4V plus ddBTP route, without the optional diversity spacer. Complete historical xGen1080799 adapter strands, primer footprints and UDI index widths remain unassigned. The expected product shows primer-derived ends from the cited dried UDI families. Proposed nick-termination chemistry remains a candidate mechanism (SI Note4)."
 SEQUENCING="150bp paired-end HiSeq2500/HiSeqX/NovaSeq. Source read starts NNNTCA or NNNXTCA: 3 random barcode bases, optional spacer, adapter T and HpyCH4V CA. The no-spacer representative is drawn; index acquisition and cycles remain unassigned."
 READ_SPECS=(sp.read_spec("Read 1",150,"NNN barcode, adapter T, HpyCH4V CA then genomic sequence; optional spacer source alternative","extract_then_include"),sp.read_spec("Read 2",150,"Opposite duplex barcode and genomic end; optional spacer source alternative","extract_then_include"),sp.read_spec("Index 1 (i7)","unassigned","UDI index; acquired cycles unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","UDI index; acquired cycles unassigned","undetermined"))
 
@@ -38,16 +48,39 @@ def adapted_precursor():
  return molecule("actual ligated native xGen fragment; strand/end occupancy unassigned",(role("native xGen left arm"),*core_parts(),role("native xGen right arm")))
 
 
+def udi_parts(platform, arm, index_feature):
+    return [Segment("flow-cell arm", platform),
+            role("UDI member and width unassigned", molecular_feature=index_feature),
+            Segment("constant PCR arm", arm, note="terminal phosphorothioate bond in source reagent")]
+
+
+UDI_I5 = Construct(udi_parts(il.P5, il.TRUSEQ_READ1, I5), name="Protocol Exchange i5 family")
+UDI_I7 = Construct(udi_parts(il.P7, il.TRUSEQ_READ2, I7), name="Protocol Exchange i7 family")
+
+
 def nanoseq_oligos():
-    """qPCR quantification primers printed in the author-manuscript Methods."""
+    """Distinguish the published analytical primers from the production families."""
     return (
-        oligo("NanoqPCR1 (HPLC)", list(NANOQPCR1)),
-        oligo("NanoqPCR2 (HPLC)", list(NANOQPCR2)),
+        oligo("NanoPCR1 (published Methods; HPLC)", list(NANOQPCR1)),
+        oligo("NanoPCR2 (published Methods; HPLC)", list(NANOQPCR2)),
+        oligo("Production i5 (Protocol Exchange v1; terminal phosphorothioate)", list(UDI_I5)),
+        oligo("Production i7 (Protocol Exchange v1; terminal phosphorothioate)", list(UDI_I7)),
     )
 
 
 def final_library():
- return Construct([role("UDI PCR left end; native arrangement and index width unassigned",molecular_feature=feature("nanoseq_udi_left","sample_index","unknown",note="Index carried within this unresolved primer-derived end; position, width and bases unassigned")),*core_parts(),role("UDI PCR right end; native arrangement and index width unassigned",molecular_feature=feature("nanoseq_udi_right","sample_index","unknown",note="Index carried within this unresolved primer-derived end; position, width and bases unassigned"))],name="NanoSeq HpyCH4V final target library"),()
+    return Construct([
+        Segment("i5-derived P5", il.P5, inferred=True),
+        role("i5 member and width unassigned", molecular_feature=I5),
+        Segment("i5-derived constant arm", il.TRUSEQ_READ1, inferred=True),
+        role("unassigned span from primer-defined end to left barcode"),
+        *core_parts(),
+        role("unassigned span from right barcode to primer-defined end"),
+        Segment("i7-derived constant arm complement", revcomp(il.TRUSEQ_READ2), inferred=True),
+        role("i7 member and width unassigned", molecular_feature=I7),
+        Segment("i7-derived P7 complement", il.P7_RC, inferred=True),
+    ], name="NanoSeq HpyCH4V final target library"), ()
+
 
 FINAL,PRIMERS=final_library()
 
@@ -116,19 +149,22 @@ def protocol_graph():
                        adapted, beads, adapted.state)
     qpcr_mix = graph.input("kapa_qpcr", "KAPA library quantification KK4835 SYBR FAST mix plus supplied primer premix",
                            MaterialKind.CATALYST)
-    qpcr1 = graph.input("nanoqpcr1", "NanoqPCR1 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
+    qpcr1 = graph.input("nanoqpcr1", "Published NanoPCR1 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
                         state=oligo_scene(NANOQPCR1),
-                        source=AM + " Methods, DNA quantification")
-    qpcr2 = graph.input("nanoqpcr2", "NanoqPCR2 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
+                        source=VOR)
+    qpcr2 = graph.input("nanoqpcr2", "Published NanoPCR2 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
                         state=oligo_scene(NANOQPCR2),
-                        source=AM + " Methods, DNA quantification")
+                        source=VOR)
     dilution_500=graph.input("qpcr_dilution","1:500 aliquot dilution; 2µl sample in10µl qPCR",MaterialKind.CONDITION)
     aliquot=graph.product("qpcr_aliquot","diluted qPCR aliquot",MaterialKind.MOLECULAR,state=ligated.state)
     quantified=graph.product("quantified","retained main library stock; concentration inferred from aliquot",MaterialKind.MOLECULAR,state=ligated.state)
     graph.react("sample_qpcr","Sample and dilute aliquot; retain main stock",StepKind.SAMPLING,((ligated,InputRole.TEMPLATE),(dilution_500,InputRole.CONDITION)),(aliquot,quantified),changes_molecule=False)
     readout = graph.product("qpcr_readout", "qPCR concentration (fmol/µl, 1:500 dilution)",
                             MaterialKind.QC)
-    qpcr_products=graph.product("qpcr_products","quantification PCR amplicons in assay aliquot",MaterialKind.MOLECULAR,state=molecule("qPCR amplicons; native complete ends unassigned",(role("NanoqPCR/KAPA assay amplicon"),)))
+    qpcr_products=graph.product("qpcr_products","quantification PCR amplicons in assay aliquot",MaterialKind.MOLECULAR,state=molecule("qPCR amplicons; native complete ends unassigned",(
+                                Segment("possible NanoPCR1-derived end", NANOQPCR1.top(), inferred=True),
+                                role("analytical amplicon interior; assay primer occupancy unassigned"),
+                                Segment("possible NanoPCR2-derived end", revcomp(NANOQPCR2.top()), inferred=True))))
     graph.react("qpcr", "qPCR-quantify a 1:500 aliquot", StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE), (qpcr1, InputRole.STRUCTURAL),
                  (qpcr2, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST)),
@@ -136,6 +172,14 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     aliquot.state, reason="Adapter strands are not printed, so qPCR primer "
                                           "landing on the ligated molecule cannot be drawn."))
+    graph.annotate(SourceDiscrepancy(
+        "nanoqpcr2", "NanoPCR2 sequence differs across sources",
+        (SourceClaim(VOR, NANOQPCR2.top()),
+         SourceClaim("Accepted manuscript Methods and the cited Protocol Exchange v1 Reagents",
+                     NANOQPCR2_PROTOCOL)),
+        "The qPCR reagent uses the version-of-record sequence.",
+        "The final published Methods control the represented NanoSeq preparation.",
+        "The historical stock used in the experiments and the native xGen site remain unverified."))
     graph.mark_terminal(Terminal(readout.id,Disposition.QC))
     graph.mark_terminal(Terminal(qpcr_products.id,Disposition.UNRESOLVED,"Analytical aliquot; not the main library stock used for production PCR."))
     diluted = graph.product("diluted", "library diluted to ~0.3 fmol in 25 µl (bottleneck)",
@@ -152,19 +196,18 @@ def protocol_graph():
                                  "Library not taken into the diluted PCR input; its storage or "
                                  "reuse (e.g. undiluted matched-normal libraries) is not assigned "
                                  "per sample."))
-    fwd = graph.input("udi_forward", "UDI-containing PCR primer (i5 side; not printed)",
-                      MaterialKind.OLIGO, inferred=True)
-    rev = graph.input("udi_reverse", "UDI-containing PCR primer (i7 side; not printed)",
-                      MaterialKind.OLIGO, inferred=True)
+    fwd = graph.input("udi_forward", UDI_I5.name, MaterialKind.OLIGO, state=UDI_I5, source=PE)
+    rev = graph.input("udi_reverse", UDI_I7.name, MaterialKind.OLIGO, state=UDI_I7, source=PE)
     q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix; 98/65 °C cycling, 10–16 cycles by input",
                      MaterialKind.CATALYST)
     amplified = graph.product("amplified", "UDI-indexed NanoSeq library", MaterialKind.LIBRARY,
                               state=FINAL)
-    graph.react("library_pcr", "Amplify with UDI-containing PCR primers", StepKind.PCR,
+    graph.react("library_pcr", "INFERRED — UDI PCR with the cited primer-defined product ends", StepKind.PCR,
                 ((diluted, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    diluted.state, reason="Actual preceding diluted native adapter-ligated fragment; UDI-containing PCR primers and exact strand ends remain unassigned."))
+                    diluted.state, reason="The published bench protocol specifies the UDI primer arms. The historical "
+                    "xGen adapter strands and the primer footprints on this ligated input remain open."))
     final = _cleanup(graph, "library", "two consecutive 0.7x AMPure clean-ups",
                      amplified, beads, FINAL, kind=MaterialKind.LIBRARY)
     graph.sequence(final, SequencingPlan(library=FINAL, acquired_roles=("Read 1","Read 2"),limitation="Source-positive paired150 reads; exact native sequencing-primer sites remain unassigned."))
@@ -172,4 +215,4 @@ def protocol_graph():
     return graph.require_publishable()
 
 
-SPEC=SimpleNamespace(TITLE=TITLE,NOTES="01_nanoseq.html",SOURCE=SOURCE,SUMMARY=SUMMARY,CAVEAT=CAVEAT,FINAL_LIBRARY=FINAL,SEQ_PRIMERS=PRIMERS,READ_LENGTHS=None,ACQUIRED_ROLES=("Read 1","Read 2"),SHOW_READ_CONTENT=False,READ_SPECS=READ_SPECS,SEQUENCING_INTRO=SEQUENCING,SEQUENCING_ENDING=SEQUENCING,SEQUENCING_UNAVAILABLE="Native sequencing-primer geometry and UDI index acquisition remain unassigned.",FINAL_CAPTION="Source-reported HpyCH4V/barcode core; native UDI ends are role-level.",oligos=nanoseq_oligos,protocol_graph=protocol_graph)
+SPEC=SimpleNamespace(TITLE=TITLE,NOTES="01_nanoseq.html",SOURCE=SOURCE,SUMMARY=SUMMARY,CAVEAT=CAVEAT,FINAL_LIBRARY=FINAL,SEQ_PRIMERS=PRIMERS,READ_LENGTHS=None,ACQUIRED_ROLES=("Read 1","Read 2"),SHOW_READ_CONTENT=False,READ_SPECS=READ_SPECS,SEQUENCING_INTRO=SEQUENCING,SEQUENCING_ENDING=SEQUENCING,SEQUENCING_UNAVAILABLE="Native sequencing-primer geometry and UDI index acquisition remain unassigned.",FINAL_CAPTION="INFERRED — primer-derived production ends flank the source-reported HpyCH4V/barcode core.",oligos=nanoseq_oligos,protocol_graph=protocol_graph)

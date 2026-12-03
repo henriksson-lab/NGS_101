@@ -11,3 +11,22 @@ The published SupplementaryFigure1 originalp1 was rendered and inspected, with c
 🟡 `ExplicitDuplexCut` requires caller-supplied top and bottom cuts and conserves both daughter polymers. It supplies no invented MmeI default. Both source-figure digestion daughters remain in the molecular mixture until actual workup; the graph does not delete the distal/polyA-end daughter immediately upon cleavage. A selected native5′P ligation rejects5′OH or capped input rather than inventing end repair. Analytical QC receives an independent aliquot, with production material retained for sequencing.
 
 The mandatory scraper found10 candidates in the supplement, primarily biological signatures rather than capture adapters. The extensive data tables were not fully chemistry-reviewed. One-original capped positive chemistry reading supports a partial model, while the defining main remains an actual access barrier. Seven local checks pass; no full-source or publication-readiness claim is made.
+
+### Native PCR precursors
+
+The published 2008 Supplementary Fig. 1 depicts the oligo(dT)-adapter priming
+orientation. The first PCR now shows an inferred first-strand cDNA, ordered
+from its RT-primer-derived 5′ end through the copied transcript to the copy
+of the 5′ RNA adapter. The figure's T21 tract and terminal V are drawn in
+the primer's 5′→3′ orientation. The full PCR primers remain unassigned.
+
+🟡 A [native MmeI characterization](https://pmc.ncbi.nlm.nih.gov/articles/PMC2582602/)
+prints the N20/N18 stagger downstream from the recognition site. Together
+with the 2008 supplement and the same authors’ [later PARE protocol](https://doi.org/10.1038/nprot.2009.8)
+overview and Fig. 1, this supports a representative 20-base tag with a
+two-base 3′ overhang. A compatible member of the degenerate 3′ DNA adapter
+pool pairs at that overhang. The model draws the ligated tag entering the
+final PCR and keeps the distal cleavage products separate. The later
+protocol corroborates this regional structure. Its historical oligo
+orderings were unavailable for inspection, and exact 2008 primer footprints
+remain unresolved.

@@ -40,7 +40,7 @@ resolution", *Nature* 593, 405–410 (2021),
   Duplex Seq Adapters (IDT 1080799) and 0.56 µl 400 U/µl T4 DNA ligase, at 20 °C for 20 min.
   This is followed by a 1x AMPure cleanup.
 - 🟢 Quantification: KAPA library quantification (KK4835) with two added HPLC-purified
-  primers, NanoqPCR1 and NanoqPCR2 (verbatim below; no modifications printed). These are
+  primers (NanoPCR1 and NanoPCR2 in the published Methods; no modifications printed). These are
   qPCR oligos, not the PCR primers used to amplify the library.
 
 ```
@@ -55,8 +55,8 @@ resolution", *Nature* 593, 405–410 (2021),
   an optional spacer, `T` the adapter overhang, and `CA` the HpyCH4V end. Four adapter
   bases are clipped.
 - 🟢 The exact NanoqPCR1/2 sequences remain assay reagents. They do not establish the full ligated xGen strands or production UDI primer architecture.
-- 🟡 The final native endpoint preserves the positive `NNN`–`T`–`CA…TG`–`A`–`nnn` no-spacer core between unassigned UDI-derived outer ends. The earlier canonical TruSeq/P5/P7 shell and eight-base index windows were unsupported model assignments and have been removed. The optional spacer is a separate source-reported alternative, not a fixed extra base in every molecule.
-- 🟡 Native adapter strands, UDI index widths/positions and complete sequencing-primer geometry remain unassigned in this bounded pass. The source-positive 150-base biological reads are declared without inferring index acquisition. Restriction-derived 5′ phosphate is an enzymology inference, distinct from the printed reaction recipe.
+- 🟡 The partial endpoint preserves the positive `NNN`–`T`–`CA…TG`–`A`–`nnn` no-spacer core between the cited primer-derived ends and unassigned intervening spans. The optional spacer is a separate source-reported alternative, not a fixed extra base in every molecule.
+- 🟡 Native adapter strands, UDI index widths and complete sequencing-primer geometry remain unassigned in this bounded pass. The source-positive 150-base biological reads are declared without inferring index acquisition. Restriction-derived 5′ phosphate is an enzymology inference, distinct from the printed reaction recipe.
 
 ## Variants not drawn
 
@@ -67,12 +67,12 @@ resolution", *Nature* 593, 405–410 (2021),
 
 ## Open questions
 
-- The author Protocol Exchange method (Lensing *et al.*,
-  [10.21203/rs.3.pex-1298/v1](https://doi.org/10.21203/rs.3.pex-1298/v1)) has not been
-  read. It may print the adapter and UDI details.
+- The cited [Protocol Exchange v1](https://doi.org/10.21203/rs.3.pex-1298/v1)
+  specifies both dried UDI primer families, including their 3′ terminal
+  phosphorothioate bond and unassigned barcode window.
 - IDT xGen Duplex Seq Adapter documentation, for the strand sequences and the spacer
   design.
-- The published Methods text has not been compared with the author manuscript.
+- The two versions were compared for the analytical qPCR reagents. Broader comparison remains deferred.
 
 ## Protocol boundary
 
@@ -85,4 +85,20 @@ Two originals were inspected: the identity-verified accepted manuscript, library
 
 The graph now owns its source-specific states without a shared recipe selector or length-imposing RNA helper. HpyCH4V and dA-tail scenes preserve source-known terminal bases around an insert of unknown molecular length. Both qPCR and production PCR receive their actual native adapter-ligated precursors. A separately sampled 1:500 assay aliquot produces analytical amplicons; the retained stock proceeds to the molecular bottleneck. qPCR amplification is not treated as an unchanged production molecule. The candidate ddBTP-terminated nick has a blocked 3′ end and remains unresolved rather than physically discarded.
 
-Exact historical xGen1080799 strands, production UDI primers/index widths, sequencing-primer sites, optional spacer allocation, the cited Protocol Exchange v1 original and publisher/accepted-manuscript comparison remain deferred. No publication-absence conclusion is accepted.
+Exact historical xGen1080799 strands, study UDI members and widths, sequencing-primer sites and optional spacer allocation remain deferred. No publication-absence conclusion is accepted.
+
+## Published PCR evidence
+
+The [Nature version of record](https://public.websites.umich.edu/~zhanglab/clubPaper/05_27_2021.pdf#page=8)
+prints analytical NanoPCR2 as `GTGACTGGAGTTCAGACGTGTG`. The accepted
+manuscript and Protocol Exchange v1 print the shorter
+`GTGACTGGAGTTCAGACGTG`. The diagram uses the Nature value for the
+qPCR reagent and flags the difference. The stock used in the experiments
+remains unverified.
+
+The production PCR input is the diluted, ligated library stock. The
+cited Protocol Exchange v1 primer patterns define the expected
+primer-derived ends around the previously established duplex barcode
+core. Its oligos are separate from the qPCR assay reagents. The historical
+xGen adapter sequences, precise template footprints and the intervening
+arm-to-barcode spans remain open. No index width or sample member is assumed.

@@ -54,13 +54,17 @@
     {
       "id": "ust_kit",
       "role": "vendor",
-      "locator": "Universal Sequencing Technology TELL-Seq WGS Library Prep Kit",
-      "availability": "unavailable",
+      "locator": "UST TELL-Seq WGS Library Prep User Guide, document 100005 v5, https://sagescience.com/wp-content/uploads/2020/10/TELL-Seq-WGS-Library-Prep-User-Guide_Doc100005v5.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Wash Beads and Amplify Library, pp. 16–19",
+        "finding": "Vendor v5 identifies Primer I, T5-series Primer II, and 2× PCR master mix. Exact oligo bodies and study-lot identities were not verified."
+      },
       "pass_2": null,
-      "reason": "Original Methods explicitly use commercial barcoded bead kit; full bead-linked oligo synthesis and whitelist unavailable.",
-      "discovered_from": "author_preprint"
+      "discovered_from": "published"
     },
     {
       "id": "stlfr",
@@ -72,6 +76,19 @@
       "pass_2": null,
       "reason": "Predecessor architecture cited at lines 110-117 but not independently read for chemistry transfer.",
       "discovered_from": "author_preprint"
+    },
+    {
+      "id": "ust_seq_rev_b",
+      "role": "vendor",
+      "locator": "UST TELL-Seq Library Sequencing User Guide Rev B, https://sagescience.com/wp-content/uploads/2020/10/TELL-Seq-Library-Sequencing-Guide_RevB.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "pp. 4–7, library structure, custom sequencing-primer load and T-series multiplex primer table",
+        "finding": "Index 2 carries the multiplex-primer sample index. Custom Read 1, Read 2, Index 1 and platform-dependent Index 2 reagent assignments are documented."
+      }
     }
   ],
   "linked_information": {
@@ -96,7 +113,7 @@
       "evidence": "Preprint gives architecture and read lengths, but commercial kit synthesis source unavailable."
     }
   ],
-  "conclusion": "First located pass only; published original and vendor source still blocked.",
+  "conclusion": "The published Figure 1 and vendor guides establish native PCR precursor and regional primer roles. Full PCR and sequencing-primer bodies and historical kit identities remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",
@@ -115,6 +132,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 inputs without exact states (all oligos inferred/unpublished); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-tell-native-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published PMC7370886 article Fig. 1A/1B as rendered on p. 899 and library construction Methods; UST WGS Guide 100005 v5 pp. 16–19; UST Sequencing Guide Rev B pp. 4–7.",
+      "oligo_scraper": "Ran the TELL-seq bundle scraper. Vendor guide lists T-series Index 2 words; these are not treated as exact primer bodies or assigned sample indexes.",
+      "findings": "PCR geometry now shows the actual washed native precursor with the distal region introduced by the second transpososome and a P7-side region inferred outside the retained bead barcode. Complete footprints remain unresolved. Identified kit Primer I and indexed Primer II, and recovered documented custom sequencing primer requirements.",
+      "scope": "Original paper prep, regional primer roles only. Study cycle counts retained.",
+      "deferred": [
+        "Complete amplification/sequence-primer bodies and binding footprints, bead junction chemistry and exact study primer mix or lot."
+      ],
+      "verification": "Protocol suite, page, independent pairing lint, source guard, review schema and diff whitespace."
     }
   ]
 }

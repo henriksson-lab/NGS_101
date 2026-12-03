@@ -2,13 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, iupac_complement, revcomp
+import rt
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-
-def unknown(label):
- s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
@@ -25,16 +23,65 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
-
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
-SOURCE='PublishedPMC8371137.1 mainstaining258–262/tissue298–308/analysis312;mandatoryformalcorrectionPMC8417131readfirst:Fig3Cfurthestrightpaneltwoaccidentalwhitedotsremoved,noassertedchemistrycorrection. ActuallargeSITable1 notacquireddueto120MBdownloadcap,notpublisherinaccessibility.'
+SOURCE = ("Published PMC8371137 Methods and Supplementary Table 1, plus the formal "
+          "figure correction PMC8417131.")
+TABLE_1 = "SPACECAT Supplementary Table 1, published MOESM1"
+SEQWELL_BEAD = ("Hughes et al. 2020, cited ref. 27, supplementary master protocol "
+                "p. 39, ChemGenes Barcoded Bead SeqB")
+RANDOMER_TAIL = "NNNGGNNNB"
+SEQWELL_TSO = rt.SMART_HANDLE + "GAAT"
+CR1P = "GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC"
+
+
+def randomer():
+ return (Segment("dN-SMRT SMART handle", rt.SMART_HANDLE, "tso"),
+         Segment("dN-SMRT spacer", "GA"),
+         Segment("dN-SMRT priming window", RANDOMER_TAIL, placeholder=True,
+                 bottom=iupac_complement(RANDOMER_TAIL)))
+
+
+def first_strand_parts():
+ return (Segment("SMART handle", rt.SMART_HANDLE, "tso"),
+         Segment("bead AC", "AC"),
+         *read1_interval().strands["Source R1 identifier interval only"].segs,
+         Segment("poly(dT)", "T" * 30),
+         Segment("copied transcript toward bead", "X" * 24, placeholder=True))
+
+
+def second_strand():
+ return Construct((*randomer(), *complement_segments(first_strand_parts())),
+                  name="representative dN-SMRT/Klenow second strand")
+
+
+def second_strand_scene():
+ first = first_strand_parts()
+ landing = Segment("compatible priming register", revcomp(RANDOMER_TAIL),
+                   placeholder=True, inferred=True)
+ distal = Segment("distal first-strand sequence", "X" * 12, placeholder=True)
+ scene = Scene()
+ scene.strand("bead template", (*first, landing, distal), label="bead-bound original cDNA",
+              mod5="bead-linked")
+ scene.anneal("Klenow copy", tuple(second_strand()), to="bead template",
+              pair=("dN-SMRT priming window", landing.name),
+              unpaired=("dN-SMRT SMART handle", "dN-SMRT spacer"),
+              label="Klenow second strand")
+ return scene
+
+
+def first_wta_copy() -> PrimerExtension:
+ return PrimerExtension(
+     second_strand(), Construct((Segment("ISPCR", rt.SMART_HANDLE, "tso"),), name="ISPCR"),
+     len(rt.SMART_HANDLE),
+     "ISPCR binds the complementary bead handle in a representative Klenow strand. "
+     "Extension copies the SMART handle carried by dN-SMRT to the far end.")
+
+
 CORRECTION='10.1038/s41467-021-25672-7 corrects two white dots accidentally introduced in Fig3C furthest-rightpanel; original correction gives no recipe change.'
 def read1_interval():
  s=Scene();s.strand('Source R1 identifier interval only',[Segment('12ntcellbarcode','N'*12,placeholder=True,feature=feature('spacecat_cell','cell_barcode','unknown')),Segment('8ntmolecularUMI','N'*8,placeholder=True,feature=feature('spacecat_umi','umi','random'))]);return s
@@ -47,20 +94,54 @@ def protocol_graph():
  x=op(g,'dissociate',x,'SourcegentleMACS mechanical/enzymaticdissociation afterphotoactivation;exactkitinternalchemistryunassembled')
  x=op(g,'viability_stain',x,'Sourcecalceinviolet1:1000PBS0 indicatespostdissociationviability;notanothersequencingindex')
  x=cleanup(g,'facs',x,'SourceSonySH800ZselectcalceinNVOC+ANDviabilitycalceinviolet+;unstimulatednegativecontrolsets gate;collect500ulRPMI10%FBS/onice;purity/recoveryunquantified')
- x=op(g,'seqwell_load',x,'SourceChemGenesbarcodedcapturebeads/preparedPDMSSeqWellarray;15000cellsorallFACSisolatedsettlebygravity. Completehistoricalbead/TSO/adapteroligosunassembled')
+ x=op(g,'seqwell_load',x,'SourceChemGenesbarcodedcapturebeads/preparedPDMSSeqWellarray;15000cellsorallFACSisolatedsettlebygravity. Exact bead lot and finished adapter bodies remain open')
  x=cleanup(g,'array_wash',x,'Source4xPBS0thenRPMIwashbeforesealing;unloadedcells/fractionsremainphysicalwaste')
  x=op(g,'seal_lysis_capture',x,'Sourceplasmafunctionalized0.01umporepolycarbonatemembrane,37Cdry40min;lysis5Mguanidiniumthiocyanate/1mMEDTA/1%betaME/0.05%sarkosyl20minRT;hybridize2MNaCl8%PEG40minRT')
  x=cleanup(g,'collect_beads',x,'SourcecollectmRNAcapturebeadsin2MNaCl/3mMMgCl2/20mMTris/8%PEGwashbuffer,pellet1000g3min;actualarray/solution fractionsseparated')
- tso=g.input('tso','Source5ul100uM5primeSeqWellTSO Table1; exactmodifiedoligounassembled',K.OLIGO,state=unknown('ActualTable1SeqWellTSO'))
- rt=g.input('rt','SourceMaximaHMinus10ul in200ulRTmix40ulH2O/40ul5xbuffer/80ul30%PEG/20uldNTP/5ulTSO/5ulRNaseinhibitor',K.CATALYST);xrt=g.product('rt_product','Sourcebead-boundcDNA/RNAcomplexeswithoriginalRNA,freeTSO/reagents andconversion/carryoverclasses; fullfirstcopy/TSgeometryunassembled',K.MOLECULAR);g.react('rt_ts','SourceRT/TS30minRT thenovernight52C endoverend;beadprimerisalreadyininputpreparation',S.MAGIC,((x,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(xrt,),reason='KnowncompoundsourceRT/TSwithalready-carriedbeadprimer;fullTable1oligo/endsunassembled,noinventednewprimeraddition.');x=cleanup(g,'rt_wash',xrt,'Source1000g1minbeadwashes,1xTE0.5%SDS/2xTE0.01%Tween')
+ tso=g.input('tso','Seq-Well TSO from Supplementary Table 1', K.OLIGO,
+             state=oligo_scene("Seq-Well TSO", SEQWELL_TSO + "GGG", mod3="terminal rGrGrG"),
+             source=TABLE_1)
+ rt=g.input('rt','SourceMaximaHMinus10ul in200ulRTmix40ulH2O/40ul5xbuffer/80ul30%PEG/20uldNTP/5ulTSO/5ulRNaseinhibitor',K.CATALYST);xrt=g.product('rt_product','Sourcebead-boundcDNA/RNAcomplexeswithoriginalRNA,freeTSO/reagents andconversion/carryoverclasses; fullfirstcopy/TSgeometryunassembled',K.MOLECULAR);g.react('rt_ts','SourceRT/TS30minRT thenovernight52C endoverend;beadprimerisalreadyininputpreparation',S.MAGIC,((x,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(xrt,),reason='KnowncompoundsourceRT/TSwithalready-carriedbeadprimer;The bead primer is already present; the TSO is from Table 1.');x=cleanup(g,'rt_wash',xrt,'Source1000g1minbeadwashes,1xTE0.5%SDS/2xTE0.01%Tween')
  x=op(g,'exoi',x,'Source170ulH2O/20ul10xExoIbuffer/10ulExoI37C1h endoverend;hydrolysisproductsretaineduntilwash',S.DIGESTION,'SourceExonucleaseI')
  x=cleanup(g,'exoi_wash',x,'SourceTE-SDSonce/TE-TWtwice physicalbeadwashes')
  x=op(g,'alkali',x,'Source500ul0.1MNaOH5minRT denaturation;bothstrandclasses/reagentsremainuntilwash')
  x=cleanup(g,'alkali_wash',x,'Source500ulTE-TWonce/TEonce;retainedbeads,otherphysicalfractions')
- primer=g.input('second_primer','Source2uldN-SMRToligoTable1;wholebody/randomprimingwindowunassembled',K.OLIGO,state=unknown('ActualdN-SMRTsourceprimer'))
- enzyme=g.input('klenow','Source5ulKlenow/200ulsecondstrandmix53ulH2O/40ulMaxima5xbuffer/80ul30%PEG/20uldNTP/2ulprimer',K.CATALYST);y=g.product('second_product','Sourcesecond-strand/cDNAcopiesplusbeads/originaltemplates/freeprimer/reagents;exactproductendsunassembled',K.MOLECULAR);g.react('second_strand','SourceKlenow/randompriming37C1h',S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,));x=cleanup(g,'second_wash',y,'Source2xTE-TW/1xTE/1xH2Obeadwashes then240ulresuspension')
- aliquots=g.product('wta_aliquots','Source24parallel10ulbeadaliquotsfrom240ul;allstockallocated,not24independentbiologicalcells',K.MOLECULAR);g.react('allocate_wta','Source240uldistributed24x10ul',S.GENERIC,((x,R.TEMPLATE),),(aliquots,),changes_molecule=False)
- x=pcr(g,'wta',aliquots,'Source24parallelwells,each40ulpremix25ul2xKAPA+14.6ulH2O+0.4ul100uMISPCR plus10ulbeads;95C3min;4x98C20s/65C45s/72C3min;12x98C20s/67C20s/72C3min;72C5min',(('SourceISPCRsingleprimeridentityTable1unassembled',unknown('ISPCRbodyunassembled;sourceonespeciesPCRgeometryunavailable')),))
+ primer=g.input('second_primer','dN-SMRT from Supplementary Table 1', K.OLIGO,
+                state=Construct(randomer(), name="dN-SMRT"), source=TABLE_1)
+ enzyme=g.input('klenow','Klenow for random second-strand synthesis',K.CATALYST)
+ y=g.product('second_product','random-primed second strand on bead-bound cDNA',
+             K.MOLECULAR, state=second_strand_scene())
+ g.react('second_strand','INFERRED register — Klenow copies toward the bead (37 °C, 1 h)',
+         S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),
+         source=TABLE_1 + "; " + SEQWELL_BEAD)
+ x=cleanup(g,'second_wash',y,'Two TE-Tween washes, TE and water washes; resuspend in 240 µL')
+ geometry = first_wta_copy()
+ aliquots=g.product('wta_aliquots','24 parallel 10 µL bead aliquots from 240 µL',
+                    K.MOLECULAR, state=tuple(second_strand_scene().rows()),
+                    chemical_state=geometry.template)
+ g.react('allocate_wta','Distribute the bead preparation into 24 WTA wells',S.GENERIC,
+         ((x,R.TEMPLATE),),(aliquots,),changes_molecule=False)
+ ispcr=g.input('wta_p0','ISPCR from Supplementary Table 1',K.OLIGO,
+               state=geometry.primer,source=TABLE_1)
+ polymerase=g.input('wta_enzyme','KAPA HiFi HotStart ReadyMix (25 µL 2× mix per well)',K.CATALYST,source=SOURCE)
+ first_copy=geometry.product("ISPCR copy containing both WTA sites")
+ duplex=Scene()
+ duplex.strand("new copy", tuple(first_copy), label="ISPCR copy")
+ duplex.anneal("retained Klenow strand", tuple(geometry.template), to="new copy",
+               pair=("SMART handle'", first_copy.segments[0].name),
+               label="retained Klenow strand")
+ copied=g.product('wta_first_copy','representative first ISPCR copy and its Klenow template',
+                 K.MOLECULAR,state=duplex,chemical_state=first_copy,inferred=True,source=TABLE_1)
+ g.react('wta_first_extension','INFERRED — initial ISPCR extension within WTA',S.EXTENSION,
+         ((aliquots,R.TEMPLATE),(ispcr,R.STRUCTURAL),(polymerase,R.CATALYST)),(copied,),
+         geometry=geometry,source=TABLE_1)
+ x=g.product('wta_product','amplified cDNA in the WTA wells',K.MOLECULAR,
+             state=Scene.duplex(tuple(first_copy)))
+ g.react('wta','Continue the same WTA (4 cycles at 65 °C anneal and 12 at 67 °C, total)',S.PCR,
+         ((copied,R.TEMPLATE),(ispcr,R.STRUCTURAL),(polymerase,R.CATALYST)),(x,),
+         geometry=PCRGeometry.symmetric(first_copy,PCRPrimer("ISPCR", geometry.primer.top()),
+                                        statement="The published single ISPCR species binds both inward-facing sites on the completed WTA representative."),
+         source=SOURCE)
  x=op(g,'wta_pool',x,'Source post-WTA workflow follows earlierSMARTseq2libraryworkup;parallelPCRproductcollection retained,exactpool-transferdetailsunassembled')
  x=cleanup(g,'wta_clean',x,'SourceAMPure0.6xfollowed0.8x postWTAcleanup')
  x=assay(g,'tapestation_qc',x,'Separate sourceTapestationhsD5000peak~1000bp/primerpeaksQC')
@@ -69,14 +150,22 @@ def protocol_graph():
  x=op(g,'nextera_xt',used,'SourceNexteraXTDNASamplePreparationKitfrom900pg;exacthistoricalloadedends/indexprimers/tagmentationPCRunassembled')
  x=cleanup(g,'final_clean',x,'SourcefinalamplifiedlibraryAMPure0.6xfollowed0.8x purification')
  other=g.input('other_arrays','TwootherindependentlypreparedsourceSeqWellarraylibrariesforactual3arraypool;identities/massesunassigned',K.LIBRARY,primary=True);pool=g.product('array_pool','Source3arrayphysicallibrarypool',K.LIBRARY);g.react('pool_arrays','Source3SeqWellarraylibrariespooledforsequencing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- return finish(g,pool,'SourceNextSeq500/550HighOutputv2kit75cycles,PEreadstructureR1=20/R2=50/I1=8;customSeqWellCR1P Table1bodyunassembled. Main312R1=12ntcellbarcode+8ntUMI,notcalcein-spatialDNAbarcode. Exactmolecularprimerlanding/indexmembersunassembled. CorrectedFig3Cwhitedotsimage-onlynotice: '+CORRECTION+' Co-cultureSMARTseq2/organoidcollectionchoicesnotmergedintoKProute. Computation/QCfiltersnotphysicalDNAremoval.')
+ return finish(g,pool,'SourceNextSeq500/550HighOutputv2kit75cycles,PEreadstructureR1=20/R2=50/I1=8;custom Seq-Well CR1P sequence printed in Table 1. Main312R1=12ntcellbarcode+8ntUMI,notcalcein-spatialDNAbarcode. Exactmolecularprimerlanding/indexmembersunassembled. CorrectedFig3Cwhitedotsimage-onlynotice: '+CORRECTION+' Co-cultureSMARTseq2/organoidcollectionchoicesnotmergedintoKProute. Computation/QCfiltersnotphysicalDNAremoval.')
 
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();g=protocol_graph();c('DyesarenotDNAspatialbarcode',tuple(seg.feature.role for seg in read1_interval().strands['Source R1 identifier interval only'].segs),('cell_barcode','umi'));c('SecondstrandafterphysicalNaOHwash',g.steps['second_strand'].inputs[0].material,'alkali_wash_kept');c('NexteraaliquotretainsWTAstock','tag_allocation_1' in g.terminals,True);c('WTAusesactual24aliquotcollection',g.steps['wta'].inputs[0].material,'wta_aliquots');c('NoexactTable1orfullreadgeometryclaim',bool(g.publication_problems()),True)
+ c=Check();g=protocol_graph();c('DyesarenotDNAspatialbarcode',tuple(seg.feature.role for seg in read1_interval().strands['Source R1 identifier interval only'].segs),('cell_barcode','umi'));c('SecondstrandafterphysicalNaOHwash',g.steps['second_strand'].inputs[0].material,'alkali_wash_kept');c('NexteraaliquotretainsWTAstock','tag_allocation_1' in g.terminals,True);c('WTAusesactual24aliquotcollection',g.steps['wta_first_extension'].inputs[0].material,'wta_aliquots');c('Full library geometry stays open',bool(g.publication_problems()),True)
  corr=Source(sources_root()/'spacecat__10.1038+s41467-021-25279-y'/'s41467-021-25672-7_PMC8417131.xml.txt','Mandatoryformalcorrection')
  if have(c,corr,label='Formalcorrection'):
   c('ActualcorrectionisFig3Ctwoaccidentaldots','two white dots were inadvertently introduced' in corr.path.read_text(),True)
+ table = Source(sources_root()/Path(__file__).resolve().parents[1].name/'s41467-021-25279-y_supp_41467_2021_25279_MOESM1_ESM.pdf.txt',
+                TABLE_1)
+ if have(c,table,label="Original Supplementary Table 1"):
+  table_text = table.path.read_text().split("Supplementary Table 1: Primer names and sequences")[1]
+  c("Seq-Well TSO including terminal RNA Gs", SEQWELL_TSO + "rGrGrG" in table_text, True)
+  c("dN-SMRT sequence and variant tail", "".join(segment.top for segment in randomer()) in table_text, True)
+  c("ISPCR sequence", first_wta_copy().primer.top() in table_text, True)
+  c("Custom Read 1 primer sequence", CR1P in table_text, True)
  c.report()
 if __name__=='__main__':selftest()

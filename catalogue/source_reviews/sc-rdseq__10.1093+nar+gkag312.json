@@ -55,6 +55,21 @@
       ],
       "oligo_scraper": "Mandatorybundlescraper13sequences/2representations, /tmp/ngs38-rdseq-scraper.log. ActualSIFigS1p2/TableS1p20visuallyreadbeforeusingmodifiedoligos/macros/starmeaning; rDS_220.xlsxsourcefirstorderingcheckedinselectednestedoriginal.",
       "verification": "25localchecks pass; sourceguard2wholeexternalinputschecked/0failed/1narrowBC2macro-formattingexception/2unrepresentedBC1width-rDSpool; producedPE1/PE2retainwhole-sourcefixturesand8ntwindows, outsideexternalinputguard;47steps/48unresolved/0contradictorychemistry; note/refrenderpass. Rootrequestedoneactualprimer-mixcomponentinventoryandphysical2\u20133wellPOOLfixed; rootrecheckpending. Closed3originals."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped precursor repair for the human single-cell RNA library. No public reads sampled.",
+      "locations": "Defining published PMC13076218 Methods lines 114\u2013122 and 416\u2013420. Published supplement Table S1 p20 PE2-N6-v2 and PE1/PE2 index primers. Cited Zilionis 2017 Nature Protocols Fig. 3 and caption, local PDF text 578\u2013652, for the delegated pre-IVT stage.",
+      "findings": "The defining method takes cleaned random-primed second-RT cDNA directly into PCR. The new local scene shows its covalent 5\u2032 PE2-N6-v2 segment and unknown copied aRNA interval. Its fixed arm matches the 3\u2032 end of the PE2 indexing oligo in the same orientation. The cited inDrops Fig. 3 establishes the predecessor pre-IVT cleanup/second-strand/IVT order, while the defining paper supplies its own post-IVT progression.",
+      "deferred": [
+        "Exact placement of PE1 on retained sc-rDSeq cDNA, fully occupied precursor and amplicon, and native off-products remain open",
+        "Full inDrops procedure inventory including local exceptions and applicable device/hydrogel methods remains outside this scoped pass",
+        "Input allocation between the 10 \u00b5l aRNA eluate and 12 \u00b5l second-RT input remains unreconciled"
+      ],
+      "oligo_scraper": "Bundle scrape ran and reported 13 sequences across two representations. Verified relevant second RT and indexing oligos against published Table S1."
     }
   ],
   "linked_information": {

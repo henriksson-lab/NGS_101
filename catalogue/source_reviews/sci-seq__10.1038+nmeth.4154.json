@@ -118,6 +118,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard 0 checked, 3 unrepresented"
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local positive SCI-seq PCR landing geometry and source-defined well index families. No public reads sampled.",
+      "locations": "Vitak published PMC5908213 JATS Methods134; original MOESM252 Supplementary Protocol Second Sort and PCR Indexing lines326\u2013362 and Tables1\u20132 lines453\u2013750; Amini published corrected Supplementary Table4 original workbook rows9\u201323.",
+      "oligo_scraper": "SCI-seq source bundle scanned; verified both printed primer families and transferred ends directly in Vitak Table 1/2.",
+      "findings": "Supplementary Protocol gives the gap-extension step, Tn5 transferred ends and source PCR primer families. The 14-base s5 and 15-base s7 sites are computed on the actual gap-extended duplex, with the 10-base well indexes and flow-cell arms in 5-prime tails. Amini supports only scoped transferred-strand provenance.",
+      "deferred": [
+        "Individual study well member assignments and full historical kit review"
+      ],
+      "verification": "3 local tests, page build and pairing, 2 source oligos, geometry object and footprints, chemistry, notes, schema, diff."
     }
   ]
 }

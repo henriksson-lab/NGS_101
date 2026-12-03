@@ -22,10 +22,29 @@
       "id": "source3",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8371137.1/41467_2021_25279_MOESM1_ESM.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Notdownloaded:standard120MBcap;actualTable1needed,notmissingdisclosure",
-      "reason": "Notdownloaded:standard120MBcap;actualTable1needed,notmissingdisclosure"
+      "inspection_scope": "Published MOESM1 Supplementary Table 1 lines 1875–1899, retrieved from PMC Cloud (127,535,647 bytes).",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Supplementary Table 1 lines 1875–1899",
+        "finding": "Verified the Seq-Well TSO, dN-SMRT, ISPCR, and custom Read 1 primer sequences."
+      }
+    },
+    {
+      "id": "seqwell_s3_ref27",
+      "role": "linked_material",
+      "locator": "Hughes et al. 2020, DOI 10.1016/j.immuni.2020.09.015, published supplementary master protocol, embedded in mmc1 PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source2",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Embedded master protocol p. 39, mmc1 text lines 4710–4730",
+        "finding": "Named ChemGenes SeqB bead oligo and its SMART–AC handle; printed the same dN-SMRT and single SMART primer sequences as SPACECAT Table 1. Supports the representative handle placement. Exact SPACECAT bead lot is unassigned."
+      }
     }
   ],
   "bounded_checks": [
@@ -43,6 +62,20 @@
       ],
       "verification": "23focusedchecks(9CATS/8SeqScopeX/6SPACECAT)pass. Defaultsourceguard5exact0failed0exempt4unassembled across3graphs; explicitSeqScopeXproteinbranchsourceguard5exact0failed(sharedanchorcountedagain). Chemistry0established/52unresolved/0contradictory,notcompletevalidation.",
       "oligo_scraper": "MandatoryscrapersCATS31candidates/3textfiles(same-mainPDF/XML),SeqScopeX10/2,SPACECAT0/0sequence-positivefiles. Actualselectedsourceliteralsverified; zerohitsnotabsenceevidence."
+    },
+    {
+      "round": "2026-12-03-spacecat-wta",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published PMC8371137 JATS lines 302–312; published PMC Cloud MOESM1 Supplementary Table 1 lines 1875–1899; cited Hughes published mmc1 PDF embedded protocol p. 39 lines 4710–4730.",
+      "oligo_scraper": "Reran bundle scraper after validated retrieval of the 127,535,647-byte original. Read actual Table 1 rows.",
+      "findings": "The paper supplies the exact local oligos. A representative dN-SMRT/Klenow second strand supports a computed first ISPCR extension on the copied bead handle and exact symmetric binding on the completed WTA representative. One physical WTA remains, with the source aliquot allocation and total cycling.",
+      "scope": "Private bounded WTA repair. The depicted random register and bead context are representative.",
+      "deferred": [
+        "Exact specimen/oligo lot assignments, early cDNA product fractions, historical Nextera XT finishing and complete library/read geometry."
+      ],
+      "verification": "Local suite, temporary pairing lint, source guard, review schema and diff whitespace."
     }
   ],
   "linked_information": {
@@ -51,7 +84,6 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "https://pmc-oa-opendata.s3.amazonaws.com/PMC8371137.1/41467_2021_25279_MOESM1_ESM.pdf",
     "Fullmolecular/linkedsource review remainsuncompleted scope."
   ],
   "independent_implementation_recheck": {
@@ -59,5 +91,6 @@
     "date": "2026-10-30",
     "scope": "Selectedoriginal/modelcriticalreviewonly; no complete source/linked-material absenceaudit.",
     "finding": "Coordinator independentlyreadentiremandatorycorrection plusmainstaining/SeqWell304–312(twooriginals). Image-onlycorrectionlimit, dyevsDNAidentifier roles,sourceorder/physicalfraction accounting consistent. LargeTable1SI isconfigured120MBdownloadlimit,notpublisherinaccessibility orsourceabsence. No further blockingselected-scopeissue."
-  }
+  },
+  "conclusion": "The actual published Table 1 supports the WTA oligos and the cited Seq-Well S3 supplementary protocol supplies the representative bead handle. Nextera XT finishing and complete read geometry remain open."
 }

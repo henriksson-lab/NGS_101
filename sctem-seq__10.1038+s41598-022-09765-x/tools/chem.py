@@ -1,7 +1,8 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from pcr import PCRGeometry
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
@@ -129,7 +130,11 @@ def protocol_graph() -> ProtocolGraph:
     dna_library = graph.product("dna_library", "dual-indexed scTEM TE library", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Add adapters and dual indexes to pooled TE amplicons (5 cycles)", StepKind.PCR,
                 ((pooled, InputRole.TEMPLATE), (index_primers, InputRole.STRUCTURAL), (index_reverse, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
-                (dna_library,), geometry=PCRGeometry.unavailable(pooled.state, reason="Selected NEBNext E7780S primer species and their binding footprints have not been mapped on this actual partial-adapter Alu PCR substrate."))
+                (dna_library,), geometry=PCRGeometry.exact(
+                    pooled.state,
+                    PCRPrimer("E7780 family i5 common arm", TRUSEQ_READ1, len(ALU_LEFT_ARM), inferred=True),
+                    PCRPrimer("E7780 family i7 common arm", TRUSEQ_READ2, len(ALU_RIGHT_ARM), inferred=True),
+                    statement="The documented E7780 family arm sequences have inward terminal matches on the selected A1 duplex. The vendor revision is a compatibility reference. Exact study primer members remain open."))
     postbeads = graph.input("post_index_beads", "0.9X AMPure XP", MaterialKind.SELECTION)
     purified_library = graph.product("dna_purified_library", "purified dual-indexed Alu A1 candidate library", MaterialKind.LIBRARY, state=final)
     postwaste = graph.product("post_index_waste", "post-index-PCR supernatant and washes", MaterialKind.WASTE)

@@ -49,18 +49,40 @@ def tn5_duplex():
     s=dna_scene()
     s.anneal('pments',[Segment('sourceMEcomplement',ME_RC),Segment('additionalterminalddC','C',note='Source twentieth nucleotide; kept outside assertedME pairing, no dropped/mismatch-repaired base')],to='adapter',pair=('sourceMEcomplement','ME'),unpaired=('additionalterminalddC',),mod5='P',mod3='ddC');return s
 
+def anchor_descendants(*,show_pcr=False):
+    """Regional classes that carry a copied R03 end and an anchor-derived PA-R handle."""
+    sc = Scene()
+    if not ANCHOR.startswith(PA_R) or not R03.startswith(PA_F):
+        raise ValueError('Printed outer primer sites must match the donor oligos')
+    for modality in ('DNA', 'cDNA'):
+        sc.strand(modality, [
+            Segment('anchor PA-R handle', PA_R, inferred=True),
+            Segment('copied insert and intervening handles', '[variable copy]', placeholder=True),
+            Segment('copied R03 PA-F handle', revcomp(PA_F), inferred=True),
+        ], label=f'INFERRED anchor-extended {modality} class')
+        if not show_pcr:
+            continue
+        sc.anneal(modality + ' PA-F', [Segment('PA-F', PA_F)], to=modality,
+                  pair=('PA-F', 'copied R03 PA-F handle'))
+        name = modality + ' PA-F copy'
+        sc.strand(name, [Segment('PA-R complementary interval', revcomp(PA_R), inferred=True)],
+                  label=f'INFERRED {modality} first-copy PA-R interval')
+        sc.anneal(modality + ' PA-R', [Segment('PA-R', PA_R)], to=name,
+                  pair=('PA-R', 'PA-R complementary interval'))
+    return sc
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('nuclei','Source3.6million permeabilizedHeLa nuclei containingDNA/nativeRNA; celltreatmenttimepointunassigned',K.BIOLOGICAL,primary=True)
     def stock(key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(key,label,kind,**kw),role)
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
-    def op(key,label,kind,ins=(),product='Source copresentDNA/RNA/reagentmixture; residualsubstrates retained until physicalworkup',geometry=None):
+    def op(key,label,kind,ins=(),product='Source copresentDNA/RNA/reagentmixture; residualsubstrates retained until physicalworkup',geometry=None,state=None):
         nonlocal x
         kw={}
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Source-specific parallel/plate composition or complete reaction geometry remainsunassembled, not assertedabsent.'
         if geometry is not None:kw['geometry']=geometry
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically retainedpreparation; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Source separatedworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physicalworkup, no perfect molecular specificity.');x=a
@@ -72,7 +94,13 @@ def protocol_graph():
             elif name.startswith('SourceN5XX '):kw={'state':oligo_scene(N5_INDEX,index=(P5,8,S5,'sample_index')),'chemical_state':{'source_ordering':N5_INDEX}}
             elif name.startswith('SourceP7XX '):kw={'state':oligo_scene(P7_INDEX,index=(P7,6,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC','sample_index')),'chemical_state':{'source_ordering':P7_INDEX}}
             ins.append(stock(key+'_primer'+str(j),name,K.OLIGO,R.STRUCTURAL,**kw))
-        op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Sourcewholeconvertedmixture/primerproduct geometry unassembled; not confirmedmissing.'))
+        if key == 'preamp':
+            template = anchor_descendants(show_pcr=True)
+            reason = 'Conditional first contacts with the printed PA-F and PA-R. The whole barcoded precursor populations remain unresolved.'
+        else:
+            template = unknown_scene()
+            reason = 'Complete post-selection template and primer geometry remain open.'
+        op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(template,reason=reason))
     # Independent source stock assembly, chosen1ul and explicitremainder.
     da=g.input('dna_adapter','SourcebarcodedDNAadapterfamily, selectedtubeidentityunassigned; Table1 DNA#01 wholeordering '+DNA1,K.OLIGO,state=dna_scene(),chemical_state={'source_representative':'/5Phos/'+DNA1,'source_role':'R01cellbarcode, exactsample/tubeunassigned','source_codes':R01_CODES})
     pm=g.input('pments','Source5Phos/'+ME_RC+'ddC',K.OLIGO,state=pments_scene(),chemical_state={'five_prime':'P','three_prime':'ddC','additional_terminal_modified_base':(len(ME_RC),'ddC'),'source_ordering':'5Phos/'+ME_RC+'ddC'})
@@ -112,7 +140,7 @@ def protocol_graph():
     op('pk','Source5uleach4MNaCl/10percentSDS/10mgmlProteinaseK55C2h850rpm',S.DEPROTEINIZATION,(stock('pk_enzyme','SourceProteinaseK'),))
     clean('lysate_clean','Source1xSPRI/elute12.5ul;DNA/cDNAretained')
     op('tail','Source12.5ulDNA/cDNA+1.5ul10xTdTbuffer+0.5ul1mMdCTP,95C5min/ice5min;add1ulTdT37C30min75C20min',S.TAILING,(stock('tdt','SourceTdT'),stock('dctp','SourcedCTP',K.MOLECULAR,R.STRUCTURAL)),product='SourceC-tailedDNA/cDNAplusuntail/incompleteclasses,freepolymerase/nucleotidesretained')
-    op('anchor','SourcefreshAnchorMix6ul5xKAPAbuffer/0.6uldNTP/0.6ul10uManchor/0.6ulKAPAHS;16cyclesAMprogramme177',S.EXTENSION,(stock('anchor_primer','Source'+ANCHOR,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':ANCHOR,'three_prime':'degenerateH=A/C/T;terminalPS'}),stock('anchor_kapa','SourcefreshKAPAHiFiHS'),stock('anchor_nts','Sourcefresh0.6ul10mMdNTPs;per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)))
+    op('anchor','SourcefreshAnchorMix6ul5xKAPAbuffer/0.6uldNTP/0.6ul10uManchor/0.6ulKAPAHS;16cyclesAMprogramme177',S.EXTENSION,(stock('anchor_primer','Source'+ANCHOR,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':ANCHOR,'three_prime':'degenerateH=A/C/T;terminalPS'}),stock('anchor_kapa','SourcefreshKAPAHiFiHS'),stock('anchor_nts','Sourcefresh0.6ul10mMdNTPs;per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)),state=anchor_descendants())
     pcr('preamp','Sourcefresh4ul5xbuffer/0.5uldNTP/2ul10uMPA-F/PA-R/0.5ulKAPA;5cycles98C20s65C20s72C2.5min',('SourcePA-F '+PA_F,'SourcePA-R '+PA_R))
     clean('preamp_clean','SourceSPRI0.2x10ul+0.65x32.5uldouble-size-selection/elute35ul; sourceinternalfractionrecipeunassembled, no defaultkitfatesclaimed')
     common=x;dna=g.product('dna_tube','Source17ulmixedDNA/cDNAintoDNAconstructiontube',K.MOLECULAR);rna=g.product('rna_tube','Source17ulmixedDNA/cDNAintoRNAconstructiontube',K.MOLECULAR);unused=g.product('split_remainder','Sourceuntransferrednominal1ulmixedeluate',K.MOLECULAR);g.react('modal_split','Physical35ul→17ulDNA+17ulRNA+nominal1ulremainder,NOTmolecularspeciespurification',S.SPLIT,((common,R.TEMPLATE),),(dna,rna,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferredeluate.'))

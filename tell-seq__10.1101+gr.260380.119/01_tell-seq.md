@@ -21,7 +21,7 @@ Chen Z, Pham L, Wu T-C, et al. *Ultralow-input single-tube linked-read library m
 - 🟢 Sequencing: 2 × 146 paired-end reads, an 18-cycle Index 1 read (TELL barcode) and an 8-cycle Index 2 read (sample index), run on MiSeq/NextSeq (microbial) or NovaSeq (human) "based on the manufacturer's protocols". Reads are demultiplexed by I2, and I1 reads are the TELL barcodes.
 - 🟢 The Tell-Read guide lists Index 2 primer names and 8-base sequences T500–T524, e.g. T501 `TGAACCTT`, T502 `TGCTAAGT`, and T500 `NNNNNNNN`. It does not say whether these are written in read orientation or primer orientation. The model keeps the sample index as a placeholder.
 - 🔴 Neither the paper nor the inspected supplements print the bead adaptor, the transposon ends, the PCR primers or the Read 1/Read 2 region sequences. The schematic does not imply standard TruSeq or Nextera primer binding.
-- ⚪ Earlier notes said that custom R1, R2 and I1 primers are required and that I2 needs one only on some instruments. That came from the vendor *TELL-Seq Library Sequencing User Guide* Rev B, which is not in the bundle and was not re-read in this pass.
+- 🟢 The [vendor sequencing guide Rev B](https://sagescience.com/wp-content/uploads/2020/10/TELL-Seq-Library-Sequencing-Guide_RevB.pdf), pp. 4–7, specifies custom R1, R2 and I1 primers. A multiplex Index 2 read requires the custom primer on NextSeq. MiSeq and NovaSeq use the onboard configuration described in the guide.
 
 ## Final construct
 
@@ -39,4 +39,19 @@ Reads that share an I1 barcode are linked back to one long input molecule. The s
 
 - STC-disruption condition, wash buffer and PCR polymerase (kit reagents). These need the TELL-Seq WGS Library Prep user guide (deferred).
 - Which ligase is used, and the exact junction it makes on the bead (Supplemental Fig. S1 only names "ligase").
-- Bead adaptor, transposon-end and PCR-primer sequences, and whether each read uses a custom primer.
+- Bead adaptor, transposon-end sequences and complete PCR and sequencing-primer footprints.
+
+## Native substrate and library amplification
+
+Figure 1A shows the second transpososome supplying the distal priming region
+before STC disruption and bead washing. The diagram carries this washed,
+bead-associated fragment into PCR. The other target region is inferred on the
+bead side of the linked barcode from the endpoint order in Fig. 1B. The diagram
+labels regions and leaves individual footprints and adapter duplex geometry open.
+
+The [vendor WGS library-prep guide v5](https://sagescience.com/wp-content/uploads/2020/10/TELL-Seq-WGS-Library-Prep-User-Guide_Doc100005v5.pdf),
+pp. 17–19, lists Primer I and T5-series Primer II in the amplification mix. Its
+paired sequencing guide places the T-series multiplex index at Index 2, on the P5
+side in the paper. These sources identify the primer classes. The historical
+primer bodies and exact sites used for the paper remain unresolved. The model
+retains the study's eight human or 13–14 microbial cycles.

@@ -43,16 +43,13 @@ def paired_index(top_name,bottom_name):
     sc.ligation_end('top','topoverhang',kind='cohesive',polarity='5-prime',owner='adapter')
     return sc
 
-def unknown():
-    sc=Scene();sc.strand('unassembled',[Segment('geometry','[unassembled]',placeholder=True)]);return sc
-
 # Literal curator-reviewed selected published preparation, not graph enumeration.
 REVIEWED_INPUTS = '''input equilibrate_stock oct_buffer fix_stock quench_stock pbs_buffer permeabilize_stock perm_wash_buffer acid_stock acid_wash_buffer heat_stock rt_switch_stock rt_switch_oligo_0 rt_switch_oligo_1 rt_wash_buffer stain_stock stain_wash_buffer svz_index_top svz_index_bottom svz_anneal_condition svz_uncage_stock svz_uncage_wash_buffer svz_ligate_stock svz_lig_wash_buffer cortex_index_top cortex_index_bottom cortex_anneal_condition cortex_uncage_stock cortex_uncage_wash_buffer cortex_ligate_stock cortex_lig_wash_buffer lysis_stock minelute_buffer qpcr_forward qpcr_reverse qpcr_mix pcr_stock pcr_oligo_0 pcr_oligo_1 ampure_buffer other_libraries'''.split()
 REVIEWED_OPERATIONS = '''equilibrate oct fix quench pbs permeabilize perm_wash acid acid_wash heat rt_switch_components rt_switch rt_wash stain stain_wash svz_index_anneal svz_index_aliquot svz_uncage svz_uncage_wash svz_ligate svz_lig_wash cortex_index_anneal cortex_index_aliquot cortex_uncage cortex_uncage_wash cortex_ligate cortex_lig_wash lysis minelute qpcr_input qpcr_components qpcr unused_lysate pcr_components pcr ampure tapestation pool interface library'''.split()
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('input','SourcefreshfrozenE16.5embryonicbraincoronalcryosection; selectedRNAbranch',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,stock,product,oligos=(),retained_inputs=(),adapter_geometry=None,catalyst=None,magic_reason=None):
+    def op(key,label,kind,stock,product,oligos=(),retained_inputs=(),adapter_geometry=None,catalyst=None,magic_reason=None,state=None):
         nonlocal x
         enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.DEPROTEINIZATION,S.PCR,S.LIGATION,S.DIGESTION}
         if catalyst is not None:enzyme=catalyst
@@ -69,17 +66,17 @@ def protocol_graph():
         ins.extend(retained_inputs)
         for i,name in enumerate(oligos):ins.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),chemical_state=chemistry(name)),R.STRUCTURAL))
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown(),reason='Sourceprimersknown; wholeRNA/cDNA/ligationproductandlandinggeometryunassembled.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(pcr_input_scene('A0XX'), reason='The universal primer footprint is conditional on successful template switching. The second PCR primer binds a complementary copy of the indexed oligo arm.')
         if kind==S.LIGATION:kw['geometry']=adapter_geometry
         if kind==S.MAGIC:kw['reason']=magic_reason or 'Source-specificcombinedoperation;actualmoleculartransitionunassembled.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        out=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(out,),**kw);x=out
+        out=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(out,),**kw);x=out
     def wash(key,label):
         nonlocal x
-        c=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyrecoveredpreparation; recovery/carryoverunquantified',K.MOLECULAR);w=g.product(key+'_waste','Actualsourcewashfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physicalworkup,notperfectselectivity.');x=y
+        c=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Sourcephysicallyrecoveredpreparation; recovery/carryoverunquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actualsourcewashfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physicalworkup,notperfectselectivity.');x=y
     def allocation(key,label,disp):
         nonlocal x
-        y=g.product(key+'_production','Sourceproductionstockafteractualallocation',K.MOLECULAR);z=g.product(key+'_allocated',label,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));
+        y=g.product(key+'_production','Sourceproductionstockafteractualallocation',K.MOLECULAR,state=x.state);z=g.product(key+'_allocated',label,K.QC if disp==Disposition.QC else K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));
         if disp is not None:g.mark_terminal(Terminal(z.id,disp,'Sourceanalyticalmaterialnotreturnedtoproduction.' if disp==Disposition.QC else 'Untransferredsourcepreparationretainedoutsidechosenreaction.'))
         x=y
     op('equilibrate','RT5min→37C5min;papboundarydry5min',S.THERMAL_TREATMENT,'Sourceambient/heat','Sourceequilibratedsection')
@@ -102,9 +99,9 @@ def protocol_graph():
         geometry=AdapterLigationGeometry.known('cohesive',paired_index(*pair),statement='PublishedSITableS2p32/sourceRNApairs:12bpCG+8ntcode+GCstem,top5primeGGTTATT7ntoverhang,bottom5deSBioTEG/6NUMI/PCRtail. Mainallows6or7ntinterfaces; completeRNA/cDNAsubstrateandsealedjunctionremainunassembled.')
         op(region+'_uncage','SP5confocal30mW405nmmaxpower5minselectedROI;200ul2xSSC/coverslip',S.CHEMICAL_CONVERSION,'Sourceillumination','SourceROI5primephosphateexposed; nonilluminatedmaterialnotphysicallyremoved')
         wash(region+'_uncage_wash','2xSSCquick+5minwash then1xligasebuffer5min')
-        op(region+'_ligate','50ul3uMannealedindex/T4ligase100Uul25C30min',S.LIGATION,'SourceT4ligase/50mMTrisHCl7.4/10mMMgCl2/10mMDTT/1mMATP; pairannealed45uM2xSSC95C5min→65C5min→4C ramps.1Csec','SourceROIindex/UMI/handle-bearingcDNAplusunreactedclasses',retained_inputs=((used,R.STRUCTURAL),),adapter_geometry=geometry)
+        op(region+'_ligate','50ul3uMannealedindex/T4ligase100Uul25C30min',S.LIGATION,'SourceT4ligase/50mMTrisHCl7.4/10mMMgCl2/10mMDTT/1mMATP; pairannealed45uM2xSSC95C5min→65C5min→4C ramps.1Csec','SourceROIindex/UMI/handle-bearingcDNAplusunreactedclasses',retained_inputs=((used,R.STRUCTURAL),),adapter_geometry=geometry,state=population_scene('ligated', 'ligated' if region=='cortex' else 'caged'))
         wash(region+'_lig_wash','2xSSC+Draq510min→2xSSC+10percentEC5min→2xSSC5min')
-    op('lysis','200ullysisbuffer60C~16h',S.MAGIC,'Sourceprinted.8Uml/RIPAbuffer; activecomponentidentity/typeunassignedinRNAparagraph','Sourcelysatecontainingbarcodedandunbarcodedmaterial;exactdissolutionchemistryunassembled',catalyst=False,magic_reason='PublishedRNAlysisparagraphgives.8Uml/RIPAwithoutenzymeidentity;sourceknownlysisboundaryopaque,noproteaseborrowedfromjointbranch.')
+    op('lysis','200ullysisbuffer60C~16h',S.MAGIC,'Sourceprinted.8Uml/RIPAbuffer; activecomponentidentity/typeunassignedinRNAparagraph','Sourcelysatecontainingbarcodedandunbarcodedmaterial;exactdissolutionchemistryunassembled',catalyst=False,magic_reason='PublishedRNAlysisparagraphgives.8Uml/RIPAwithoutenzymeidentity;sourceknownlysisboundaryopaque,noproteaseborrowedfromjointbranch.',state=pcr_input_scene())
     wash('minelute','SourceMinEluteReactionCleanup/elute25ulEB')
     allocation('qpcr_input','Source2ulqPCRaliquot;Q5/EvaGreen/universal+A012;40cycles98C15s68C20s72C20safter98C3min;thresholdone-thirdplateau',None)
     # qPCR has its own source primer inventory; analytical rather than production output.
@@ -112,9 +109,9 @@ def protocol_graph():
     qe=g.product('qpcr_enzyme','Q5 polymerase component of actual master mix',K.CATALYST);qn=g.product('qpcr_nts','dNTP component of same actual master mix',K.MOLECULAR);qb=g.product('qpcr_buffer','Buffer component of same actual master mix',K.CONDITION);qd=g.product('qpcr_dye','Actual2.5ul20xEvaGreen component',K.MOLECULAR)
     g.react('qpcr_components','Source analytical supplies component bookkeeping; no fresh enzyme/NT doses or assumed Q5+dye premix',S.GENERIC,((qc,R.TEMPLATE),),(qe,qn,qb,qd),changes_molecule=False)
     qout=g.product('qpcr_readout','AnalyticalqPCRsignal;notreturnedtoproduction',K.QC)
-    g.react('qpcr','Sourcealiquotdeterminescycles',S.PCR,((g.materials['qpcr_input_allocated'],R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION),(qd,R.STRUCTURAL)),(qout,),geometry=PCRGeometry.unavailable(unknown(),reason='Analyticalampliconunassembled.'));g.mark_terminal(Terminal(qout.id,Disposition.QC,'Analyticalmaterial.'))
+    g.react('qpcr','Sourcealiquotdeterminescycles',S.PCR,((g.materials['qpcr_input_allocated'],R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION),(qd,R.STRUCTURAL)),(qout,),geometry=PCRGeometry.unavailable(pcr_input_scene('A012'), reason='A012 is the analytical primer. Its 3′ end matches the copied spatial-index arm in the conditional reference.'));g.mark_terminal(Terminal(qout.id,Disposition.QC,'Analyticalmaterial.'))
     allocation('unused_lysate','Source13ulremainingafter2ulQCand10ulproduction; actualstoredfateunassigned',Disposition.UNRESOLVED)
-    op('pcr','Source10ulproductionintoQ5/EvaGreenPCR;cyclesfromqPCRthreshold',S.PCR,'Actual25ul2xQ5 and2.5ul20xEvaGreen supplies; .25ul50uM universal/.5ul50uM A0XX are separate oligo inputs; listedreactionsetas50ul','SourceamplifiedspatialRNApreparation; exactampliconunassembled',('universal','A0XX'))
+    op('pcr','Source10ulproductionintoQ5/EvaGreenPCR;cyclesfromqPCRthreshold',S.PCR,'Actual25ul2xQ5 and2.5ul20xEvaGreen supplies; .25ul50uM universal/.5ul50uM A0XX are separate oligo inputs; listedreactionsetas50ul','SourceamplifiedspatialRNApreparation; representative products with separate spatial codes',('universal','A0XX'),state=population_scene(amplified=True))
     wash('ampure','.8xAMPure/elute20ulEB');allocation('tapestation','SourceTapestationD5000andKAPAlibraryquantificationanalyticalallocations',Disposition.QC)
     others=g.input('other_libraries','Sourceotherindependentlypreparedlibraries;actualpoolmembers/volumesunassigned',K.LIBRARY,primary=True);pool=g.product('pooled','Physicalsequencingpool',K.MOLECULAR);g.react('pool','SourcepoolafterlibraryQC',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));lib=g.product('library','SourceBALIspatialRNAlibrary;wholegeometryunassembled',K.LIBRARY);g.react('interface','NGSpreparationidentity',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT));g.add_source_item(SourceItem('scope',AUTHORITY,'Selected source-qualified preparation; no complete chemistry or absence audit.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
@@ -177,6 +174,39 @@ def pcr_reference(top_name='BL599',bottom_name='BL623'):
     return Construct(complement_segments(list(result))),geom
 
 
+def pcr_input_scene(index_primer=None):
+    """Regional single-stranded products of spatial ligation and template switching."""
+    sc = Scene()
+    for region, top, bottom in [('SVZ', 'BL599', 'BL623'), ('Cortex', 'BL601', 'BL624')]:
+        _, reference = pcr_reference(top, bottom)
+        parts = list(reference.template)
+        sc.strand(region, parts, label=f'INFERRED {region} ligated cDNA', mod5='deSBioTEG')
+        if index_primer is None:
+            continue
+        p5_footprint = TRUSEQ_READ1
+        tail = NEBNEXT_UNIVERSAL_PRIMER[:-len(p5_footprint)]
+        # The additional T on the original TSO is outside the chosen footprint.
+        sc.anneal(region + ' universal', [
+            Segment('universal 5′ tail', tail),
+            Segment('universal footprint', p5_footprint),
+        ], to=region, pair=('universal footprint', 'copied TSO DNA'),
+           unpaired=('universal 5′ tail',), label='Universal primer')
+        indexed = inventory(index_primer).strands[index_primer].segs
+        footprint = INDEX_ARM[:-1]
+        if not indexed[-1].top.endswith(footprint):
+            raise ValueError('Indexed primer must end with the copied adapter footprint')
+        # Local interval on the founding copy after extension by the universal primer.
+        copied = region + ' copy'
+        sc.strand(copied, [Segment('copied spatial PCR arm', revcomp(footprint), inferred=True)],
+                  label=f'INFERRED {region} complementary-copy interval')
+        sc.anneal(copied + ' primer', [
+            *indexed[:-1],
+            Segment('remaining Read 2 arm', indexed[-1].top[:-len(footprint)]),
+            Segment('index primer footprint', footprint),
+        ], to=copied, pair=('index primer footprint', 'copied spatial PCR arm'),
+           unpaired=('P7', 'sampleindex', 'remaining Read 2 arm'), label=index_primer)
+    return sc
+
 def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False):
     sc=Scene()
     for region,stage,top,bottom in [('SVZ',svz,'BL599','BL623'),('Cortex',cortex,'BL601','BL624')]:
@@ -186,6 +216,7 @@ def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False
             bottom=complement_segments(list(con))
             sc.anneal(region+'_complement',bottom,to=region,pair=(bottom[-1].name,list(con)[0].name),
                       unpaired=tuple(seg.name for seg in bottom if seg.is_role_token()),label=region+' complementary strand')
+            sc.note(region+'_complement', region+' duplex')
             if annotate:sc.labels(region)
         else:
             parts=ligated_prefix(top,bottom) if stage=='ligated' else root_prefix(caged=stage=='caged')
@@ -225,9 +256,10 @@ def walkthrough():
     add('8 · Lyse and purify the encoded material',population_scene('ligated','ligated'),
         'INFERRED — selected encoded prefixes survive physical recovery',
         'Source RNA lysis:200 µl at60°C about16 h; the paragraph names0.8 U/ml in RIPA without identifying the active component. Do not import a protease from the joint assay. MinElute recovery elutes25 µl. Encoded and unencoded material can be co-recovered; the reference does not assert perfect enrichment.')
-    add('9 · Use 2 µl for analytical qPCR; amplify a separate 10 µl',population_scene('ligated','ligated',amplified=True),
-        'INFERRED — conditional copied-arm PCR references with separate spatial codes',
-        'Use universal forward primer plus A012 for qPCR; choose production cycling at one-third maximum fluorescence. Production uses A0XX, whose sample-index member remains unassigned, with25 µl2×Q5 master mix and EvaGreen. Programme:98°C3 min, then98°C15 s /68°C20 s /72°C20 s. The conditional references check both footprints and retain the templateT missing from the printed truncated A0XX body; actual complete tissue amplicons remain unassembled. The13 µl unused lysate stays outside production.')
+    w.react('9 · Use 2 µl for analytical qPCR; amplify a separate 10 µl',
+        [*pcr_input_scene('A0XX').rows(), *population_scene(amplified=True).rows()],
+        name='INFERRED — conditional copied-arm PCR references with separate spatial codes',
+        note='Use universal forward primer plus A012 for qPCR; choose production cycling at one-third maximum fluorescence. Production uses A0XX, whose sample-index member remains unassigned, with25 µl2×Q5 master mix and EvaGreen. Programme:98°C3 min, then98°C15 s /68°C20 s /72°C20 s. The conditional references check both footprints and retain the templateT missing from the printed truncated A0XX body; actual complete tissue amplicons remain unassembled. The13 µl unused lysate stays outside production.')
     add('10 · Clean, quantify, pool and sequence',population_scene('ligated','ligated',amplified=True,annotate=True),
         'INFERRED — spatial code, terminal UMI and sample index retain different meanings',
         '0.8×AMPure cleanup elutes20 µl; TapeStation/KAPA library quantification precede pooling. NovaSeq readout: Read1=100 bases for transcript mapping, Read2=200 bases for spatial barcode decoding. This conditional arm reference is not a complete source-qualified run-primer/index-mask map. The N8 RT-primer window retains its unassigned source meaning; it is not silently treated as the terminal six-base UMI.')

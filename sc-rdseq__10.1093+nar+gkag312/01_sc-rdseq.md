@@ -30,6 +30,8 @@
 
 🟢 Incubate25°C10min/50°C60min/80°C10min, add20µl water to40µl, save20µl at−80°C, and purify remaining production material1.2×AMPure/elute11.5µl. PCR contains11.5µl cDNA,12.5µl2×KAPAHiFiHotStartReadyMix and1µl25µM PE1/PE2 index-primer mix. ReadyMix components are copresent, not fresh duplicate additions. Program98°C2min;2cycles98°C20s/55°C30s/72°C40s;8cycles98°C20s/65°C30s/72°C40s;72°C10min. Purify0.7×AMPure/elute20µl water. TapeStation QC uses a separate aliquot; actual loading is separated from retained stock.
 
+🟡 The PCR input shows the DNA strand made in the second RT. Its copied interval is variable, and its 5′ terminus is the Table S1 PE2-N6-v2 oligo. The PE2 indexing primer shares the orientation of its 21-base fixed arm and can anneal to a complementary copy. Full PE1 occupancy across fragmented templates remains unresolved. The hexamer is a priming sequence.
+
 🟢 TableS1 specifies PE1 and PE2 primers with separate8nt sample-index windows. Barcode rounds assign cell barcodes and UMI regions; capture ends and random primers are distinct. Exact combined UMI identities, acquired feature spans, selected barcode/index members and complete final strands remain unassembled. Source NovaSeq6000 S1 kit label is100cycles and separately reported sc-rDSeq cycles are50/70/8/8 for R1/R2/i1/i2; both values are retained without an unsupported kit-error claim. Bulk controls55/65/8/8 are separate. Barcode correction, UMI deduplication, trimming and rRNA mapping filters are computational operations.
 
 ## Remaining scope

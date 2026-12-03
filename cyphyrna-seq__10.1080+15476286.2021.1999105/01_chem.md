@@ -17,3 +17,7 @@ RT uses CEW422, with a5′G outside its RA3-complementary binding core. Original
 Nineteen local checks pass. Two-original capped reading leaves historical linked predecessors/vendor details and remaining data/validation sources deferred; no accepted absence, full source review or public promotion is claimed.
 
 Independent review corrected circular-spike-in provenance: the source Methods explicitly add1ng self-cleaved/PAGE-purified HHR5′cP or twister3′5′OH fragment to1µg E.coli totalRNA before preparation. The graph now supplies that independent molecular RNA input and an actual pool before either enrichment. The D.vulgaris linear route has no invented spike input. Three focused provenance checks cover both enrichment branches and the endogenous route.
+
+## PCR substrates and local contacts
+
+In the linear route, CEW116 pairs within the ligated CEW432 region. The reverse primer matches a copy of the CEW422 RT-primer interval. The diagram shows those contacts on successive templates and preserves the UMI. In the separate circular spike-in route, PCR takes the intact spacer-bearing circle. Traversal of the two HEG spacers and the full amplicons remain open.

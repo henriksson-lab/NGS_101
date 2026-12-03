@@ -72,6 +72,18 @@
       ],
       "oligo_scraper": "Mandatory scraper run on source bundle; relevant adopted sequences and modifications verified in originals, no absence conclusion.",
       "verification": "Final ChIRP7/PARE7/cyPhy19 local checks pass(33total); sourceguard5checked/0failed/1independentlyapprovedfamilyexemption/7unassembled; defaultchemistry43steps/46unresolved/0contradictory. Independent critical implementation review found no consequential issue in this selected source scope; not a second source/absence pass."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "PARE first-strand cDNA and MmeI-tag PCR precursors for plant RNA end profiling.",
+      "documents": 3,
+      "locations": "German et al. 2008 published MOESM9 Supplementary Fig. 1 rendered p. 1 and caption; German et al. 2009 Nature Protocols DOI 10.1038/nprot.2009.8 overview and Fig. 1 text in the indexed published copy; native MmeI characterization PMC2582602 Fig. 1 caption and cleavage-site discussion.",
+      "findings": "The native first cDNA now carries a symbolic RT-derived region and correctly oriented T21V. The target MmeI daughter uses the 20/18 stagger with a compatible two-base 3-prime adapter overhang and an explicit sealed tag representative. Both PCR fallbacks use immediate precursor scenes, preserving historical primer uncertainty and the co-carried distal cleavage class.",
+      "deferred": [
+        "Defining 2008 full Methods unavailable and accessible 2009 material did not expose a reviewed oligo inventory. Exact original primer/adaptor orders and physical read layout remain unassigned. No raw read analysis."
+      ]
     }
   ]
 }

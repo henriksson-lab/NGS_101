@@ -79,3 +79,7 @@ libraries. Whole modified oligo orders and their binding/contributed regions are
 now visible. The physical graph retains its unresolved complete RT/ligation/PCR
 products and remains a source-qualified partial preparation, rather than acquiring
 a false whole-source biochemical validation.
+
+## PCR inputs and founding contacts
+
+The two inferred region-tagged cDNA classes survive lysis and cleanup into the separate analytical and production aliquots. The universal primer pairs with the copied BL617 handle. The A012 analytical primer and the A0XX production family pair with the spatial-index arm on the complementary copy. Both references retain the spatial tag and UMI. The complete transcript and switch junction remain open.

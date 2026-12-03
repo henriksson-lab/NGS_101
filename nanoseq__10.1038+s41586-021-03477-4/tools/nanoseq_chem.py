@@ -90,10 +90,10 @@ def duplex_adapter_end() -> Scene:
     return sc
 
 
-# qPCR quantification primers, author-manuscript Methods "DNA quantification, dilution and
-# PCR amplification" (both HPLC-purified, no modifications printed).
-NANOQPCR1 = Construct([Segment("NanoqPCR1", "ACACTCTTTCCCTACACGAC", "r1")], name="NanoqPCR1")
-NANOQPCR2 = Construct([Segment("NanoqPCR2", "GTGACTGGAGTTCAGACGTG", "r2")], name="NanoqPCR2")
+# Version of record, Methods “DNA quantification, dilution and PCR amplification”.
+NANOQPCR1 = Construct([Segment("NanoPCR1", "ACACTCTTTCCCTACACGAC", "r1")], name="NanoPCR1")
+NANOQPCR2 = Construct([Segment("NanoPCR2", "GTGACTGGAGTTCAGACGTGTG", "r2")], name="NanoPCR2")
+NANOQPCR2_PROTOCOL = "GTGACTGGAGTTCAGACGTG"
 
 
 def oligo_scene(con: Construct) -> Scene:

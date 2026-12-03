@@ -36,11 +36,30 @@
     },
     {
       "id": "nature_final",
-      "role": "other",
-      "locator": "Published Nature version doi:10.1038/s41586-021-03477-4",
-      "availability": "unavailable",
+      "role": "defining",
+      "locator": "Published Nature version doi:10.1038/s41586-021-03477-4, https://public.websites.umich.edu/~zhanglab/clubPaper/05_27_2021.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Only author manuscript locally accessible; final publication text/changes not independently compared."
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "Version of record PDF p. 8, BotSeqS and NanoSeq library preparation and DNA quantification, dilution and PCR amplification",
+        "finding": "Published NanoPCR2 has terminal GTG repetition absent from the accepted manuscript or Protocol Exchange; qPCR is on the withdrawn analytical aliquot."
+      }
+    },
+    {
+      "id": "protocol_exchange_v1",
+      "role": "predecessor",
+      "locator": "Cited Lensing et al. Protocol Exchange v1 doi:10.21203/rs.3.pex-1298/v1, deposited PDF view https://www.researchgate.net/publication/351169879_Somatic_mutation_landscapes_at_single-molecule_resolution",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "Version identifier and author/title p. 1; Reagents pp. 2–3; PCR amplification p. 6",
+        "finding": "Same historical adapter catalog number and analytical reagent IDs. Production UDI family sequences give flow-cell and invariant arms, barcode symbolic, and terminal phosphorothioate. Scope does not establish exact historic xGen adapter or stock member."
+      },
+      "discovered_from": "nature_final"
     }
   ],
   "linked_information": {
@@ -65,7 +84,7 @@
       "evidence": "Relevant original supplementary Notes and Table 3 are unavailable; first pass cannot validate their contents."
     }
   ],
-  "conclusion": "Relevant original supplementary Notes and Table 3 are unavailable; first pass cannot validate their contents.",
+  "conclusion": "The published Methods and Protocol Exchange v1 establish the analytical oligo discrepancy and the production primer families. Exact historical xGen adapter strands and input footprints remain unresolved. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-13",
@@ -115,6 +134,20 @@
       ],
       "scope": "Independent code-only critical review; no original-source hunting or new source reading, no acceptance of absent information or complete molecular proof.",
       "verification": "Owner narrow-fix suites Nano2/2 and NG1/1 pass; both page builds, combined chemistry9established4conditional30unresolved0contradictory and pairing0problems pass. Independent reviewer inspected unknown-encoding feature attachments after correction; source-review schema passes."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local production primer families, expected installed terminal sequences and analytical PCR source discrepancy. No public sequencing reads sampled.",
+      "locations": "Published Nature VOR PDF p. 8, DNA quantification/dilution/PCR, DOI 10.1038/s41586-021-03477-4; accepted author manuscript local Methods lines 1370–1389; cited Protocol Exchange pex-1298/v1 original PDF Reagents pp. 2–3 and PCR amplification p. 6.",
+      "findings": "The published 22-base NanoPCR2 differs from the accepted manuscript and Protocol Exchange 20-base value. Version of record controls the drawn reagent and a discrepancy notice records both. Cited dried i5/i7 primer families define expected product ends with symbolic indices. Historical xGenAdapter binding footprints remain open in both assay and production inputs.",
+      "deferred": [
+        "Historical IDT 1080799 adapter original and exact native footprints for assay and production primers",
+        "Study UDI fulfillment, sample assignments and index acquisition geometry"
+      ],
+      "verification": "Protocol suite, page, pairing, direct source/discrepancy/graph checks, chemistry, notes, schema, diff."
     }
   ]
 }

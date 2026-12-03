@@ -77,10 +77,23 @@ class MethylatedAdapterInventory:
 def unresolved_scene(label):
     sc=Scene();sc.strand('population',[Segment('unassembled','['+label+']',placeholder=True)]);return sc
 
-def opaque(g,key,x,label,kind=S.MAGIC):
+def selected_pcr_template():
+    """One successfully repaired A/B strand after bisulfite, with the insert unresolved."""
+    a = adapter('A').strands['top'].segs
+    b = adapter('B').strands['top'].segs
+    sc = Scene()
+    sc.strand('selected A-to-B converted strand', [
+        *a,
+        Segment('converted genomic interval and genomic-side junction',
+                '[converted genomic DNA]', placeholder=True),
+        *b,
+    ])
+    return sc
+
+def opaque(g,key,x,label,kind=S.MAGIC,*,state=None):
     catalytic = kind == S.DIGESTION
     stock=g.input(key+'_condition','Source-defined operation; exact conditions in unreviewed main Methods',K.CATALYST if catalytic else K.CONDITION)
-    out=g.product(key+'_product',label+'; original molecules, incomplete products and reagent companions retained until an actual workup',K.MOLECULAR)
+    out=g.product(key+'_product',label+'; original molecules, incomplete products and reagent companions retained until an actual workup',K.MOLECULAR,state=state)
     kw={'reason':'Opaque source gap: intervening operations, if any, are unreviewed; no cleanup, aliquot allocation or intervening reaction is asserted.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalytic else R.CONDITION)),(out,),**kw)
     return out
@@ -100,13 +113,17 @@ def protocol_graph():
     g.react('nick_translate','FigS9: source selected5prime excision/3prime replacement through adapter end; methylated replacement C',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST)),(z,))
     x=opaque(g,'pre_conversion_workup',z,'Unreviewed continuation before conversion; physical workup/allocation, if any, unassigned')
     x=opaque(g,'bisulfite',x,'Source bisulfite-treated genomic-fragment preparation; adapter marks and native genomic states remain distinct',S.CHEMICAL_CONVERSION)
-    x=opaque(g,'pre_pcr_workup',x,'Unreviewed continuation after conversion; recovery/allocation, if any, unassigned')
+    x=opaque(g,'pre_pcr_workup',x,
+             'Converted preparation including a conditional repaired A/B strand; recovery and other classes unassigned',
+             state=selected_pcr_template())
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
     enzyme=g.input('pcr_reagent','Source PCR; polymerase/cycles in unreviewed main',K.CATALYST)
     amplified=g.product('amplified','New PCR descendants, original converted molecules, unextended primers and other reaction companions; no faithful inheritance of synthetic methyl marks asserted',K.MOLECULAR)
-    g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(unresolved_scene('Full conversion/PCR geometry unassembled'),reason='PCR copies are not assumed to inherit original5mC chemistry.'))
+    g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
+        x.state, reason='The selected A-to-B strand carries the complement of the 33-base PE-PCR 2 arm. '
+        'PE-PCR 1 docks on the opposite orientation. The insert conversion pattern and complete PCR products remain unresolved.'))
     x=opaque(g,'finish',amplified,'Unreviewed continuation to acquisition; cleanup/QC/pooling, if any, unassigned')
     g.sequence(x,SequencingPlan(limitation='PublishedSI establishes actual Illumina paired-end/inline barcodes, not complete run chemistry or cycle count. Native strand identity is inferred computationally; read merging/concatenating with10Ns does not create a physical DNA molecule.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and directly cited GBS component originals','No GBS constructor imported; source SI explicitly attributes adapter design, with child B barcode/methylation/nick repair retained locally. All detailed allocation, formulation, full covalent products, QC and run originals remain unreviewed, not confirmed absent.'))

@@ -91,6 +91,20 @@
       ],
       "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked37-circulome-scraper.log; zero exacteligible strands doesnotshow absence of sourceoligos.",
       "verification": "14 focusedchecksPASS; Circulomeexo/gradient/both andRAPallterminalprivate renders/pairingPASS. Combinedguard0exact/0failed/1externalunknown input, producedwhole-unassembledfunction inventories remainoutsideexternalguard. Chemistry32unresolved/0contradictory; originalrequireditems preserved."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Figure 1 and fragment library Methods; Illumina 15031942 Rev C PCR amplification; adapter sequence guide v22 Nextera XT entries",
+      "oligo_scraper": "Defining bundle searched and named compatible vendor adapter and primer-arm rows inspected.",
+      "findings": "Used a conditional filled A/B duplex for the same PCR and computed inward S5/S7 matches.",
+      "deferred": [
+        "Exact historical loaded stock, index members and product population"
+      ],
+      "scope": "Private Nextera XT family compatibility",
+      "verification": "14 protocol checks and source schema passed"
     }
   ]
 }

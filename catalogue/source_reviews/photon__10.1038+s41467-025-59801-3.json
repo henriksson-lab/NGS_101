@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12078482.1/PMC12078482.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainFig1/Methods192\u2013222 selectedHeLaSGroute"
+      "inspection_scope": "PublishedmainFig1/Methods192–222 selectedHeLaSGroute"
     },
     {
       "id": "source2",
@@ -25,13 +25,13 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedmainFig1/Methods192\u2013222 selectedHeLaSGroute; PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering",
+      "scope": "PublishedmainFig1/Methods192–222 selectedHeLaSGroute; PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering",
       "findings": "In-situ reverse transcription with two dual-caged primers, spatial uncaging, post-lysis splinted handle ligation and biotin capture precede continued template switching, analytical-PCR-guided amplification, kit finishing and a selected DASH depletion route.",
       "deferred": [
         "Full linked-source review and molecular/read geometry; no absence conclusions."
       ],
       "oligo_scraper": "Mandatory source-bundle scraper executed; only selected original source pointers were evidence. All used modifications/orderings checked against selected originals.",
-      "locations": "PublishedmainFig1/Methods192\u2013222 selectedHeLaSGroute; PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering",
+      "locations": "PublishedmainFig1/Methods192–222 selectedHeLaSGroute; PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering",
       "verification": "44focusedchecks(PHOTON12/PSS16/PBA16);sourceguard9exact0failed0exceptions2unassembledover2graphs;scopedchemistry2established/57unresolved/0contradictory. PSS helper-only; complete products/read geometry unassembled."
     },
     {
@@ -40,7 +40,7 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Published selected HeLa stress-granule molecular presentation; not complete absence audit.",
-      "locations": "PMC12078482Fig1/main65\u201378/Methods192\u2013222; originalSI1Table1PDFp6; mandatory scraper.",
+      "locations": "PMC12078482Fig1/main65–78/Methods192–222; originalSI1Table1PDFp6; mandatory scraper.",
       "findings": "Eleven visible steps; minimum polyA/RT binding; dual uncaging distinguished from priming; actual splint nick and conditional WTA PCR footprints for both priming classes; whole modified orders displayed. Internal biotin retained as original modification, not copied by PCR; capture not perfect ligation selection. DASH cut versus uncut classes before actual cleanup.",
       "deferred": [
         "Whole occupied photoproduct and RT/switch geometry",
@@ -48,6 +48,21 @@
         "Actual DASH guides/cut coordinates and final run mask"
       ],
       "verification": "14 focused protocol checks pass; page builds; pairing0; source guard no failures."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods and model Figure 1; published SI Table 1 TSO and PCR_TSO/PCR_P7",
+      "oligo_scraper": "Bundle searched; verified TSO and both WTA primer orderings against Table 1.",
+      "findings": "Used the inferred switch product as actual input and checked separate founding contacts; retained representative product after analytical sampling.",
+      "deferred": [
+        "Whole occupied transcript and switch junction",
+        "Nextera XT and sequencing geometry"
+      ],
+      "scope": "Founding WTA contacts and native retained reaction",
+      "verification": "14 checks, 5 exact source oligos, build, pairing and state continuity passed"
     }
   ],
   "linked_information": {
@@ -59,14 +74,14 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round27",
     "date": "2026-10-30",
-    "scope": "Publishedmain192\u2013222 andmain62/ref17; originalSI Table1p6render. Same2selectedoriginals; no kit/guide-panel/linked-sourceaudit.",
+    "scope": "Publishedmain192–222 andmain62/ref17; originalSI Table1p6render. Same2selectedoriginals; no kit/guide-panel/linked-sourceaudit.",
     "finding": "DualcagedRTmodifiedorderings,postlysisadapter50ulstock/10ulallocation,knownlocal15+15splintnick,biotincapture,continuedRT/TSO,5cycleQCallocation/continuedPCRandselectedDASHroute consistent. SourcePSSancestrylimitedtoimaging/photoselectiondesign, notTn5/RTchemistry. Fullstates/cyclemaskunassembled; selectedcriticalscopeclosed.",
     "public_page_recheck": {
       "reviewer": "independent_source_reader",
       "date": "2026-10-30",
       "scope": "Selected same-published-original implementation/publication recheck only;2originalsPHOTON/PBA,1NJU, no new acquisition or absence audit.",
       "findings": [
-        "Published main192\u2013222 plus actualSI1Table1p6, modifiedwholeRT/random/splint/P7/TSO inventory and localnick sourceconsistent.",
+        "Published main192–222 plus actualSI1Table1p6, modifiedwholeRT/random/splint/P7/TSO inventory and localnick sourceconsistent.",
         "ActualRT/TS/PCRsupplies decomposed into source enzyme/NT/bufferfunctions withoutextraenzymeaddition. HistoricalNexteraXT/DASHbranch scope and unknownguides/runmasks explicit.",
         "RequestedactualQubitafterWTArecovery andpost-DASHTapeStationQC fixed asdistinctanalyticalallocationswithretainedproduction; preDASHQAretained. Actualrendermissingtemplateinventoryrolefixedsoleaggregate-stockport toTEMPLATE initsownnontransformingcomponentbranch, not biological template substitution. RerenderPASS."
       ],
@@ -86,7 +101,7 @@
   "public_page_adjudication": {
     "date": "2026-10-30",
     "result": "ready_source_qualified_preparation",
-    "source_scope": "PublishedmainFig1/Methods192\u2013222 selectedHeLaSGroute; PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering",
+    "source_scope": "PublishedmainFig1/Methods192–222 selectedHeLaSGroute; PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering",
     "originals": 2,
     "source_cap": 3,
     "findings": "Source-qualified public page adds literal stage/reagent inventory with original selected SourceItem retained and covered. Same RT/TS/Q5 supplies expose enzyme, nucleotide and buffer components without fresh duplicate additions. Actual post-WTA Qubit and separate final post-DASH TapeStation allocations preserve analytical/production separation; pre-DASH TapeStation is distinct. Prepared HeLa SG input boundary, exact modified Table1 oligos/local splint, actual10of50ul stock and retainedPCR/no freshenzyme are preserved. Historical NexteraXT/RNP/full occupied cDNA/read geometry remain unassembled. No broad unread obligation was removed.",

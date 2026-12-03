@@ -8,7 +8,7 @@ smMIP combines gap-fill molecular inversion probes with a twelve-base random mol
 
 🟢 Hiatt JB, Pritchard CC, Salipante SJ, O'Roak BJ, Shendure J. *Single molecule molecular inversion probes for targeted, high-accuracy detection of low-frequency variation.* Genome Research 2013. DOI: [10.1101/gr.147686.112](https://doi.org/10.1101/gr.147686.112).
 
-🟢 Cantsilieris S, Stessman HA, Shendure J, Eichler EE. *Targeted Capture and High-Throughput Sequencing Using Molecular Inversion Probes (MIPs).* Methods in Molecular Biology 2017 (PMC5484527 author manuscript). DOI: [10.1007/978-1-4939-6442-0_6](https://doi.org/10.1007/978-1-4939-6442-0_6). (Earlier versions of this note misattributed it to O'Roak et al.; the JATS front matter lists Cantsilieris, Stessman, Shendure and Eichler.) This later protocol prints complete PCR and run-primer sequences (Notes 8 and 18, JATS lines 362 and 402), but for a different design: 70-mer MIPs (line 40), 40–45-nt arms, 5–8-nt tags, 162-nt captures and a 276-bp product (Notes 15–17). 🟡 Their identity with the 2013 panel's primers is therefore inferred, not established. The original paper's publisher supplement (Table S9) is behind a Cloudflare challenge at <https://genome.cshlp.org/content/23/5/843/suppl/DC1> (checked 2026-10-17) and remains a manual source.
+🟢 Cantsilieris S, Stessman HA, Shendure J, Eichler EE. *Targeted Capture and High-Throughput Sequencing Using Molecular Inversion Probes (MIPs).* Methods in Molecular Biology 2017 (PMC5484527 author manuscript). DOI: [10.1007/978-1-4939-6442-0_6](https://doi.org/10.1007/978-1-4939-6442-0_6). (Earlier versions of this note misattributed it to O'Roak et al.; the JATS front matter lists Cantsilieris, Stessman, Shendure and Eichler.) This later protocol prints complete PCR and run-primer sequences (Notes 8 and 18, JATS lines 362 and 402), but for a different design: 70-mer MIPs (line 40), 40–45-nt arms, 5–8-nt tags, 162-nt captures and a 276-bp product (Notes 15–17). 🟡 Their identity with the 2013 panel's primers is therefore inferred, not established. The version-of-record PDF points to the [publisher supplement landing page](https://genome.cshlp.org/content/suppl/2013/02/22/gr.147686.112.DC1). Table S9 remains inaccessible in this review.
 
 ## 3. Published probe architecture
 
@@ -32,7 +32,7 @@ The extension arm supplies the polymerase 3′-OH. The ligation arm supplies the
 2. Polymerase copies the intervening target bases.
 3. Ligase closes the nick, creating a covalently closed ssDNA circle containing the tag and the 112-nt copied target. The graph derives this circle from the gap-filled strand; its strand-order check is conditional because the targeting arms, backbone and captured bases are not supplied as one exact source-written probe.
 4. Exonuclease destroys unreacted probes and genomic DNA while the circle survives.
-5. Universal PCR adds the sequencing library arms.
+5. Universal PCR starts from the exonuclease-resistant, covalently closed single-stranded capture circle. The model shows this circle as the PCR precursor. The forward and indexed reverse primer placements remain open pending the original Table S9. PCR produces the indexed linear library.
 
 ## 5. Read layout and scope
 

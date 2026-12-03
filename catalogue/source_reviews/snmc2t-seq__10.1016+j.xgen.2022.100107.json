@@ -341,6 +341,20 @@
       ],
       "scope": "Independent critical implementation-only review and verified owner corrections; no newsource original, source-status upgrade, accepted absence or whole-chemistry certification.",
       "verification": "Owner reports focused suite/page/chemistry/sourceguard/schema/pairing passes after corrections; final parent focused/full-site validation follows."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-520",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published Key Resources oligos and nuclear Methods 542–546",
+      "oligo_scraper": "Bundle searched; verified printed dT30VN_4, N6_2, TSO_3 and ISPCR23_2 in the defining article.",
+      "findings": "Preserved separate RNA and genome with switched cDNA and checked the shared primer’s two founding contacts on successive strands.",
+      "deferred": [
+        "Exact tissue switch and converted later Adaptase PCR geometry"
+      ],
+      "scope": "Nuclear cDNA amplification only",
+      "verification": "4 modified-source checks, build and pairing passed"
     }
   ]
 }

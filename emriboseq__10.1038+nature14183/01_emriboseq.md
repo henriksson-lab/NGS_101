@@ -37,7 +37,7 @@ Exact complete original Ion library/strand assembly, emulsion-PCR and acquired r
 
 ## Publication preparation review
 
-The source-qualified public page now exposes actual NanoDrop/Bioanalyzer allocations and selected DNA stocks, the molecular ddATP contribution, and components of the same actual Phusion FLASH prepared master mix. Original captured-template3′dideoxy chemistry is retained through release and cleanup; it is not assigned to newly copied DNA. OneTouch supplies remain functional classes with unassembled whole primer polymers. Accepted-manuscript scope and inferred strand assembly remain explicit.
+The source-qualified public page now exposes actual NanoDrop/Bioanalyzer allocations and selected DNA stocks, the molecular ddATP contribution, and components of the same actual Phusion FLASH prepared master mix. Original captured-template3′dideoxy chemistry is retained through release and cleanup; it is not assigned to newly copied DNA. OneTouch supplies remain functional classes with unassembled whole primer polymers. The emPCR input uses the size-selected second-strand duplex, preserving the captured parent and its primer-A-initiated complement. The original paper identifies the OneTouch platform and the PGM or Proton endpoints. The exact OneTouch reagent revision and emPCR primer placement remain open. Accepted-manuscript scope and inferred strand assembly remain explicit.
 
 
 ## 2026-11-17 — visible RNaseH2 capture and strand-copying trace

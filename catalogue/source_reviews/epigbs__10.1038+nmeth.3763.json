@@ -116,6 +116,21 @@
       ],
       "oligo_scraper": "Final0hits;17MBresultworkbook skippedby10MBdefault,not anabsenceclaim. OriginalFigS1image containssixoligo rows,allrendered/verified.",
       "verification": "9localchecks;independentall-sixwhole-row/sourcechemistryreviewclosed. OnlytwoBstrands approvedfortextmatchexemption;fourA/PCRstrandsremainchecked. Chemistry4narrowpairingrelations/9unresolved0contradictory."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Capped local PCR-precursor repair for the plant/non-pathogenic PstI library, no reads sampled.",
+      "locations": "Nature version-of-record landing page (full Methods gated); original published MOESM158 supporting figures S1a\u2013c (rendered p1) and S9 caption p11; directly cited Elshire et al. 2011 PLOS ONE Fig. 1 caption and Preparation of Libraries section.",
+      "findings": "Published Fig. S1b\u2013c supplies the strand order and exact adapter/PCR arms. Fig. S9 establishes nick translation and preservation of the methylated adapter sequence before bisulfite. The selected repaired A-to-B converted strand is attached to the actual PCR input, with genomic conversion and the opposite genomic junction left unresolved. GBS establishes the adapter-design predecessor only; no GBS enzyme, adapter or PCR procedure inherited.",
+      "deferred": [
+        "Defining full Online Methods remain gated; conditions and workup remain open",
+        "Complete converted cohort, remaining junction chemistry and PCR offspring and run remain unresolved",
+        "Other directly linked originals, including adapter generator, remain deferred"
+      ],
+      "oligo_scraper": "Bundle scrape was run; Fig. S1 is image-based and the printed rows were read in the rendered original."
     }
   ],
   "independent_implementation_recheck": {
