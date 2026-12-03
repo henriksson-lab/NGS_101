@@ -141,6 +141,18 @@
       ],
       "scope": "Independent implementation review only; not a second original-source pass or accepted absence claim.",
       "verification": "Parent focused suite/page/scopedchemistry/sourceguard/schema pass, page pairing0problems; corrected implementation re-inspected."
+    },
+    {
+      "round": "molecular-audit-480",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Mixed native Paired-seq Anchor and PA-F/PA-R preamplification, before restriction and second tagmentation.",
+      "documents": 3,
+      "locations": "Zhu et al. 2019 PMC7231560 Methods “TdT-Tailing and pre-amplification,” XML text lines 137–141; published Supplementary Table 1 (MOESM2), Anchor, PA-F, PA-R rows 12–14; Peng et al. TELP original DOI 10.1093/nar/gku818 Methods “TELP Library Preparation” and Fig. 1 and Results first tail/extension description.",
+      "findings": "Local primer identities support two productive founding copies in a shared mixed preamp. The representative Anchor-derived opposite strand retains copied R04 and PA-F binds it before PA-R binds the copied Anchor head. The derived duplexes verify inward priming in ATAC and RNA, with symbolic tail register and copied junction. Original TELP strand-purification and adapter recipe are outside this source inheritance.",
+      "deferred": [
+        "Actual TdT tail length and register, leftover copy classes, second tagmentation/index-PCR geometry, and exact load identity. No public reads sampled."
+      ]
     }
   ]
 }

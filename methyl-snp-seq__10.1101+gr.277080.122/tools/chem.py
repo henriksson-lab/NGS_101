@@ -1,5 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -7,6 +7,7 @@ from chemdraw import Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -37,7 +38,13 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         else:inputs.append((group,R.STRUCTURAL))
     if kind==S.MAGIC:kwargs['reason']='Sourceoperation established; occupiedmolecules/historicalgeometryunassembled, no sourceabsenceclaim.'
     if kind==S.PCR:
-        kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exactsourcefulltemplate/primerendpointgeometryunassembled, noordinarycompletelibraryasserted.')
+        reason = (
+            "The named E7603 mix amplifies the captured indexed library; whole oligos and sites remain unassigned."
+            if key == 'target_pcr' else
+            "The source supports this linked single-stranded precursor. The methylated Y-adapter "
+            "identity discrepancy and study primer choices leave the exact binding sites unresolved."
+        )
+        kwargs['geometry']=PCRGeometry.unavailable(x.state,reason=reason)
         primers=[]
         for arm in ('f','r'):
             make=g.product if key=='target_pcr' else g.input
@@ -85,6 +92,37 @@ def selected(g,key,x,label):
     take=g.product(key+'_selected',label,x.kind,state=x.state,chemical_state=x.chemical_state);rest=g.product(key+'_remainder','Untransferredsource stock; laterfateunassigned',x.kind,state=x.state,chemical_state=x.chemical_state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferredactualsource stock.'));return take
 
+def linked_library_state(*, amplified: bool, duplex: bool = True) -> Scene:
+    """Track the selected topology shown in main Fig. 1A and Supplemental Fig. 1A."""
+    parts = [
+        role("P5-side adapter region; exact sequence unassigned", inferred=True),
+        role(
+            "DNA descendant of converted original region" if amplified
+            else "original DNA region with bisulfite-derived U and retained 5mC",
+            inferred=True,
+        ),
+        role("retained hairpin-derived junction; boundaries unassigned", inferred=True),
+        role(
+            "DNA descendant of protected copy" if amplified
+            else "synthetic protected DNA copy with 5mC",
+            inferred=True,
+        ),
+        role("P7-side adapter region; exact sequence unassigned", inferred=True),
+    ]
+    if amplified and duplex:
+        sc = Scene.duplex(
+            [replace(part, top="XXX...XXX") for part in parts],
+            label="selected indexed PCR duplex")
+        sc.labels("top")
+    else:
+        sc = Scene()
+        label = "selected indexed library strand" if amplified else "single covalent bisulfite-converted template"
+        sc.strand("linked", parts, label=label)
+    sc.strand("other", [role("other recovered molecules and reaction products; amounts unassigned")],
+              label="other material may remain")
+    return sc
+
+
 def graph_for_scope(targeted=False):
     g=ProtocolGraph('Methyl-SNP-seq'+(' — exome branch' if targeted else ' — human WGS'),authority=SOURCE,representation='published_instance')
     x=g.input('genomic_dna','SourceNA12878 human genomicDNA; selectedWGS250bp/exome400–500bp sonication',K.MOLECULAR,primary=True)
@@ -122,14 +160,15 @@ def graph_for_scope(targeted=False):
     x=clean(g,'tail_cleanup',x,'SourceZymo80ntcleanup afterTaq; printed50ulcleanup despite3uladdedafter50ulPolImix, volumeconventionunassembled')
     x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled')
     x=clean(g,'y_cleanup',x,'Source0.8xSPRI cleanup')
-    x=op(g,'bisulfite',x,'SourceFastBisulfite95C25min, modifiedhistoricalAbcamkit',reagent='Actualsourcebisulfitereagent/kitmolecularsupplies;20ulDNAevaporatedto5ulbeforemixing, notDNA discard; mainab117127/SIab11727 identityunreviewed',product='Selected original unprotectedC→U, biological5mC retained; every syntheticcopyC protectedby5mC. Other chemistry/kit recovery unassembled')
-    x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct')
+    x=op(g,'bisulfite',x,'INFERRED selected strand — source Fast Bisulfite conversion',reagent='Source 95 °C for 25 min; actual bisulfite and kit supplies; 20 µL DNA evaporated to 5 µL before mixing, notDNA discard; mainab117127/SIab11727 identityunreviewed',product='Selected original unprotectedC→U, biological5mC retained; every syntheticcopyC protectedby5mC. Other chemistry/kit recovery unassembled',state=linked_library_state(amplified=False))
+    x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct',state=linked_library_state(amplified=True))
     if targeted:
         x=selected(g,'target_allocation',x,'Actual200–300ngindexedlibrary contribution tosourcecapturepool')
         others=g.input('other_capture_libraries','Actualotherindexedlibrarycontributions tosourcecapturepool; amount/membershipunassigned',K.MOLECULAR)
         pooled=g.product('capture_pool','ActualpooledindexedlibrariesforTwistcapture',K.MOLECULAR)
         g.react('capture_pooling','Sourceactualcapturepool withdistinctlibrarycontributions',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,));x=pooled
-        x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed')
+        x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed',
+             state=linked_library_state(amplified=True, duplex=False))
         x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U')
     x=selected(g,'loading',x,'ActualselectedsourceDNA-librarycontribution, volumes/poolingunassigned')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourcehumanNovaSeq6000 PE100 (bacterialcomparison NextSeq550PE150); exactlinkedread/hairpin/cyclegeometry unassembled. Cycle100trimming andjointC/Tvariant/methylation calls are computational. '+NAME_BOUNDARY))

@@ -7,13 +7,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from proximity_linker import ThreePrimeBridgeLinker
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
-from protocol_model import molecule, role
+from protocol_model import role
 
 def seg(name,top,tag=None,**kw):return Segment(name,top,tag,**kw)
 
@@ -25,7 +25,7 @@ SUMMARY = ("Protein-associated chromatin fragments are repaired and dA-tailed, j
            "proximity through a double-ended biotin bridge, then tagmented; streptavidin "
            "retains only fragments that still contain the contact junction.")
 CAVEAT = ("Original Methods (PMC5537732, workflow overview) place crosslink reversal and DNA release before Tn5 tagmentation; the graph now includes that transition. "
-          "The bridge-linker bases and modification are published. INFERRED — canonical Nextera components are a conditional reference for the named FC-121-1031 kit, not exact historical physical primers or index widths.")
+          "The bridge-linker bases and modification are published. INFERRED — one S5/S7-bearing precursor illustrates the 72 °C fill-in and common indexed-primer sites for the named Nextera kit. The historical PPC strands, index members and index widths remain unassigned.")
 
 BRIDGE_F = "CGCGATATCTTATCTGACT"
 BRIDGE_R = "GTCAGATAAGATATCGCGT"
@@ -95,13 +95,51 @@ def prepared_fragments():
  return sc
 
 
+def _tagged_contact_parts():
+    """Split the variable flanks to retain both exposed genomic end regions."""
+    parts = contact_segments()
+    left = seg("exposed left genomic end", "N" * nx.TAGMENTATION_GAP,
+               placeholder=True, inferred=True)
+    right = seg("exposed right genomic end", "N" * nx.TAGMENTATION_GAP,
+                placeholder=True, inferred=True)
+    core = [
+        seg(parts[0].name, parts[0].top[nx.TAGMENTATION_GAP:], placeholder=True),
+        *parts[1:-1],
+        seg(parts[-1].name, parts[-1].top[nx.TAGMENTATION_GAP:], placeholder=True),
+    ]
+    return left, core, right
+
+
 def tagmented_precursor():
- sc=molecule("source Tn5-tagged contact before PCR fill-in",(
-  role("transferred Nextera end; strand/gap geometry unassigned"),
-  role("bridge-containing contact DNA; variable Tn5 insertion boundaries"),
-  role("opposite transferred Nextera end; geometry unassigned")))
- sc.note("molecule","Actual captured substrate is not the final indexed duplex. Source initial72°C3min precedes amplification; native copying/gap geometry remains unassigned.")
- return sc
+    """One conditional heterologous transferred-end geometry before copying."""
+    left, core, right = _tagged_contact_parts()
+    scene = Scene()
+    scene.strand("top", [
+        seg("transferred S5", nx.S5, "s5", inferred=True),
+        seg("left mosaic end", nx.ME, "me", inferred=True),
+        left, *core,
+    ], label="S5-transferred contact strand")
+    scene.anneal("bottom", [
+        seg("transferred S7", nx.S7, "s7", inferred=True),
+        seg("right mosaic end", nx.ME, "me", inferred=True),
+        right, *complement_segments(core),
+    ], to="top", pair=("bridge core left'", "bridge core left"),
+        label="S7-transferred contact strand")
+    scene.mark("top", left.name, "exposed template beside the recessed end")
+    scene.mark("bottom", right.name, "exposed template beside the recessed end")
+    return scene
+
+
+def filled_contact() -> Construct:
+    """Regional opposed copying adds complements of both transferred ends."""
+    left, core, right = _tagged_contact_parts()
+    return Construct([
+        seg("S5 primer site", nx.S5, "s5", inferred=True),
+        seg("left mosaic end", nx.ME, "me", inferred=True),
+        left, *core, right,
+        seg("right mosaic end reverse complement", nx.ME_RC, "me", inferred=True),
+        seg("S7 primer site reverse complement", nx.S7_RC, "s7", inferred=True),
+    ], name="conditional Nextera contact after initial fill-in")
 
 
 def protocol_graph():
@@ -167,7 +205,7 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=tagmented_precursor())
     tn5_waste = graph.product("tn5_waste", "candidate non-library tagmentation products",
                               MaterialKind.MOLECULAR)
-    graph.react("tagment", "Tagment the bridge-linked contact products",
+    graph.react("tagment", "INFERRED representative — tagment bridge-linked contacts",
                 StepKind.TAGMENTATION,
                 ((released, InputRole.TEMPLATE), (loaded_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged, tn5_waste))
@@ -195,15 +233,24 @@ def protocol_graph():
                           MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "Nextera NPM;initial72°C3min,then minimal cycles,generally≤13",
                              MaterialKind.CATALYST)
+    filled = filled_contact()
+    fill_product = graph.product("filled_contact", filled.name, MaterialKind.MOLECULAR,
+                                 state=filled, inferred=True)
+    graph.react("fill_contact", "INFERRED within PCR — copy the opposed ends during the initial 72 °C hold",
+                StepKind.EXTENSION, ((captured, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
+                (fill_product,))
+    primer_sites = PCRGeometry.exact(
+        filled, PCRPrimer("i5 primer shared S5 arm", nx.S5, len(nx.S5)),
+        PCRPrimer("i7 primer shared S7 arm", nx.S7, len(nx.S7)),
+        statement="Canonical Nextera 3′ arms face inward after fill-in. This view does not assign "
+                  "the full historical primer tails, PPC composition, or barcode member.")
     library = graph.product("sequencing_library", FINAL_LIBRARY.name,
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "INFERRED reference product — fill/ index-amplify captured Tn5 contacts on bead",
+    graph.react("library_pcr", "INFERRED reference product — index-amplify filled contacts on beads",
                 StepKind.PCR,
-                ((captured, InputRole.TEMPLATE), (ppc,InputRole.STRUCTURAL), (forward, InputRole.STRUCTURAL),
+                ((fill_product, InputRole.TEMPLATE), (ppc,InputRole.STRUCTURAL), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    captured.state,
-                    reason="Actual captured Tn5-tagged contacts precede the source72°C first-copy/fill phase. Physical PPC/index species, index widths and full precursor geometry remain unassigned; the conditional final library is not the template."))
+                (library,), geometry=primer_sites)
     cleanup=graph.input("post_pcr_cleanup","Step69 AmpureXP cleanup;Box3 instructions",MaterialKind.SELECTION)
     cleaned=graph.product("cleaned_library","purified PCR library",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     cleanup_waste=graph.product("pcr_cleanup_waste","Ampure supernatant and washes",MaterialKind.WASTE)
@@ -223,5 +270,5 @@ def protocol_graph():
         "datp", "da_tail", "bridge_linker", "bridge_ligase", "bridge_ligation",
         "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
         "post_tn5_cleanup", "purify_tagmented", "capture_bridge", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
-        "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library"), SOURCE)
+        "fill_contact", "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library"), SOURCE)
     return graph.require_publishable()

@@ -122,6 +122,18 @@
       ],
       "oligo_scraper": "Mandatoryfullbundle scraper;modifiedadoptedoligosverifiedinoriginaltextandpublishedTable1renderwhereapplicable.",
       "verification": "Term8/3P9/3READS12localchecks29totalpass;chemistry47steps49unresolved0contradictory. Sourceguard9checked0failed1independentlyapprovedcapturemacroexemption/5unassembled."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Generic selected laboratory Bacillus subtilis 168 library, cDNA strand entering Term-seq PCR.",
+      "documents": 2,
+      "locations": "Dar et al. final Science 2016, \u201cTerm-seq library preparation\u201d text lines 1531\u20131668; Roche KAPA HiFi HotStart ReadyMix PCR KR0370 v16.25, pp.1\u20132 kit codes and Product Description.",
+      "findings": "The final article supports a single RT-primer-derived strand followed by distinct second-adapter ligation at the cDNA 3-prime end before PCR. The observed 22/23 \u00b5L aliquot now carries this inferred native strand view. KAPA KK2601 reference confirms a separately supplied primer pair and does not resolve Term-seq-specific sequences.",
+      "deferred": [
+        "Actual Table S9 remains gated at official supplementary routes; precise RT/adapter/PCR sequences, end chemistry and read/index layout remain open. No raw read analysis."
+      ]
     }
   ],
   "implementation_review": {

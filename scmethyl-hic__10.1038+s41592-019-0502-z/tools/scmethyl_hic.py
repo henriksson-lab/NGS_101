@@ -13,10 +13,10 @@ from storage import data_root
 import seqprimers as sp
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, duplex_rows, feature, junction_row, panel, protocol_graph_panels, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, feature, junction_row, panel, protocol_graph_panels, revcomp
 from checks import Check, Source, have
 from page import head, info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from restriction import DPNII
@@ -70,6 +70,50 @@ def random_primer(member: str = "AD002") -> Construct:
     ), name=f"/5SpC3/ P5L_{member} random primer")
 
 
+
+P5_OVERLAP = next(n for n in range(len(P5_RANDOM_PREFIX), 0, -1)
+                  if P5_PCR_TAIL.endswith(P5_RANDOM_PREFIX[:n]))
+
+
+def primed_parts() -> tuple[Segment, ...]:
+    return (*random_primer(), role("contact DNA copied from bisulfite-converted template"))
+
+
+def single_strand(name: str, parts: tuple[Segment, ...], *, mod5: str = "") -> Scene:
+    strand = Scene()
+    strand.strand("strand", parts, label=name, mod5=mod5)
+    return strand
+
+
+def p5_copying() -> PrimerExtension:
+    """Verify P5L on the opposite strand after the P7-side copying event."""
+    p5_handle, *remaining = primed_parts()
+    p7_copy = Construct((
+        *index_primer("P7"),
+        role("copy of Adaptase junction; bases and length unresolved", inferred=True),
+        *complement_segments(remaining),
+        Segment("complement of random-primer handle remainder", revcomp(p5_handle.top[P5_OVERLAP:])),
+        Segment("P5L landing site complement", revcomp(p5_handle.top[:P5_OVERLAP])),
+    ), name="representative P7L-primed copy")
+    return PrimerExtension(
+        p7_copy, index_primer("P5"), P5_OVERLAP,
+        "P5L binds the complement of the published random-primer handle. "
+        "The first P7L trajectory is inferred; its Adaptase footprint remains sequence-unassigned.")
+
+
+def index_primer(side: str) -> Construct:
+    if side == "P5":
+        flowcell, index, tail, identity, name = il.P5, P5_INDEXES["D501"], P5_PCR_TAIL, I5_FEATURE, "P5L_D501"
+    else:
+        flowcell, index, tail, identity, name = il.P7, P7_INDEXES["D701"], P7_PCR_TAIL, I7_FEATURE, "P7L_D701"
+    return Construct((
+        Segment(f"{side} flow-cell arm", flowcell, tag=side.lower()),
+        Segment(f"{side} PCR index", index, tag="cbc", feature=identity),
+        Segment(f"{side} PCR annealing arm", tail),
+    ), name=name)
+
+
+
 def final_library() -> Construct:
     """Representative published D501/D701/AD002 combination, not a claimed well assignment."""
     if not P5_D501.startswith(il.P5) or not P7_D701.startswith(il.P7):
@@ -78,14 +122,12 @@ def final_library() -> Construct:
     p5_index_end = p5_index_start + 8
     p7_index_start = len(il.P7)
     p7_index_end = p7_index_start + 8
-    overlap = next(n for n in range(len(P5_RANDOM_PREFIX), 0, -1)
-                   if P5_D501.endswith(P5_RANDOM_PREFIX[:n]))
     return Construct((
         Segment("P5 flow-cell arm", il.P5, tag="p5"),
         Segment("P5 PCR index, D501 example", P5_D501[p5_index_start:p5_index_end],
                 tag="cbc", feature=I5_FEATURE),
         Segment("P5 PCR annealing arm", P5_D501[p5_index_end:], tag="r1"),
-        Segment("copied random-primer handle", P5_RANDOM_PREFIX[overlap:], tag="r1"),
+        Segment("copied random-primer handle", P5_RANDOM_PREFIX[P5_OVERLAP:], tag="r1"),
         Segment("inline pool index, AD002 example", INLINE_4PLEX["AD002"], tag="cbc",
                 feature=POOL_FEATURE),
         Segment("random-primed tract", "N" * 9, placeholder=True),
@@ -150,26 +192,28 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.OLIGO, state=primer_state)
     klenow = g.input("klenow", "Klenow exo-minus", MaterialKind.CATALYST)
     primed = g.product("primed", "P5-tailed random-primed contact molecules",
-                       MaterialKind.MOLECULAR, state=converted.state)
+                       MaterialKind.MOLECULAR,
+                       state=single_strand("random-primed AD002 copy", primed_parts(), mod5="/5SpC3/"))
     g.react("random_prime", "Copy bisulfite DNA from P5L random primers",
             StepKind.EXTENSION,
             ((converted, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL),
              (klenow, InputRole.CATALYST)), (primed,))
     exo = g.input("exonuclease", "Exonuclease I", MaterialKind.CATALYST)
     sap = g.input("phosphatase", "shrimp alkaline phosphatase", MaterialKind.CATALYST)
-    treated = g.product("enzyme_treated", "products after Exonuclease I/SAP treatment", MaterialKind.MOLECULAR)
+    treated = g.product("enzyme_treated", "products after Exonuclease I/SAP treatment", MaterialKind.MOLECULAR, state=primed.state)
     g.react("enzyme_cleanup", "Digest residual primers with Exonuclease I and inactivate dNTPs with SAP",
             StepKind.CHEMICAL_CONVERSION,
             ((primed, InputRole.TEMPLATE), (exo, InputRole.CATALYST), (sap, InputRole.CATALYST)), (treated,))
     spri = g.input("spri", "0.8x SPRI beads before four-plex pooling", MaterialKind.SELECTION)
-    clean = g.product("clean", "AD002 reaction mixed with SPRI beads before washing", MaterialKind.MOLECULAR)
+    clean = g.product("clean", "AD002 reaction mixed with SPRI beads before washing", MaterialKind.MOLECULAR, state=primed.state)
     g.react("spri_binding", "Bind treated reaction to 0.8x SPRI beads before pooling",
             StepKind.BINDING, ((treated, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean,))
     # One AD002 well is traced above. The other three are parallel, separately
     # processed wells; make their material inputs explicit before pooling.
     other_plates = tuple(g.input(
         "clean_" + member.lower(), f"separately primed {member} reaction mixed with 0.8x SPRI beads",
-        MaterialKind.MOLECULAR, state=clean.state,
+        MaterialKind.MOLECULAR, state=single_strand(f"random-primed {member} copy",
+                            (*random_primer(member), primed_parts()[-1]), mod5="/5SpC3/"),
         source=SUPPLEMENT + " (parallel indexed well population)")
         for member in ("AD006", "AD008", "AD010"))
     pooled = g.product("pooled", "four indexed reaction/bead mixtures pooled before washing",
@@ -180,7 +224,7 @@ def protocol_graph() -> ProtocolGraph:
             changes_molecule=False)
 
     washes = g.input("pool_washes", "three 80% ethanol washes and EB elution for four-plex route", MaterialKind.SELECTION)
-    eluted = g.product("eluted_pool", "washed and eluted four-plex DNA", MaterialKind.MOLECULAR)
+    eluted = g.product("eluted_pool", "washed and eluted four-plex DNA", MaterialKind.MOLECULAR, state=primed.state)
     wash_waste = g.product("pool_wash_waste", "material removed by pooled bead washes", MaterialKind.WASTE)
     g.react("wash_elute_pool", "Wash pooled beads three times and elute before Adaptase", StepKind.CLEANUP,
             ((pooled, InputRole.TEMPLATE), (washes, InputRole.SELECTION)), (eluted, wash_waste))
@@ -192,26 +236,54 @@ def protocol_graph() -> ProtocolGraph:
                       source=SUPPLEMENT + " (exact bases unresolved in checked sources)")
     adapted = g.product("adapted", "Adaptase-treated P7-side products",
                         MaterialKind.MOLECULAR, inferred=True,
-                        source=SUPPLEMENT + " (added bases and attachment chemistry unresolved)")
+                        source=SUPPLEMENT + " (added bases and attachment chemistry unresolved)",
+                        state=single_strand("Adaptase-treated AD002 copy",
+                            (*primed_parts(), role("Adaptase-added P7-side region", inferred=True)),
+                            mod5="/5SpC3/"))
     g.react("adaptase_attach", "Install the P7-side Adaptase junction",
             StepKind.ADAPTER_ATTACHMENT,
             ((eluted, InputRole.TEMPLATE), (p7_stub, InputRole.STRUCTURAL),
              (adaptase, InputRole.CATALYST)), (adapted,))
     p5 = g.input("p5_pcr", "published P5L_D501–D508 PCR primer family",
-                 MaterialKind.OLIGO, state=Construct((Segment("P5L_D501", P5_D501),)))
+                 MaterialKind.OLIGO, state=index_primer("P5"), source=SUPPLEMENT)
     p7 = g.input("p7_pcr", "published P7L_D701–D712 PCR primer family",
-                 MaterialKind.OLIGO, state=Construct((Segment("P7L_D701", P7_D701),)))
+                 MaterialKind.OLIGO, state=index_primer("P7"), source=SUPPLEMENT)
     polymerase = g.input("pcr_polymerase", "KAPA HiFi HotStart PCR mix",
                          MaterialKind.CATALYST)
+    p5_extension = p5_copying()
+    p7_copy = g.product("first_p7_copy", "inferred first P7L-primed daughter strand",
+                        MaterialKind.MOLECULAR,
+                        state=single_strand(p5_extension.template.name, tuple(p5_extension.template)),
+                        chemical_state=p5_extension.template, inferred=True, source=SUPPLEMENT)
+    native = g.product("adapted_parent", "Adaptase-treated parental strand retained in the PCR",
+                       MaterialKind.MOLECULAR, state=adapted.state, source=SUPPLEMENT)
+    g.react("first_p7_extension", "INFERRED — initial P7L copying within the indexing PCR",
+            StepKind.EXTENSION,
+            ((adapted, InputRole.TEMPLATE), (p7, InputRole.STRUCTURAL),
+             (polymerase, InputRole.CATALYST)), (p7_copy, native),
+            reason="P7L is the primer directed toward the P5L end of the Adaptase-treated "
+                   "single strand. Its distinctive footprint on the historical stub is unresolved.")
+    p5_product = p5_extension.product("first P5L-primed copy")
+    first_p5 = g.product("first_p5_copy", p5_product.name, MaterialKind.MOLECULAR,
+                         state=single_strand(p5_product.name, tuple(p5_product)),
+                         chemical_state=p5_product, source=SUPPLEMENT)
+    first_p7_retained = g.product("retained_p7_copy", "P7L daughter retained after P5L extension",
+                                  MaterialKind.MOLECULAR, state=p7_copy.state, source=SUPPLEMENT)
+    g.react("first_p5_extension", "P5L copying within the same indexing PCR",
+            StepKind.EXTENSION,
+            ((p7_copy, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+             (polymerase, InputRole.CATALYST)), (first_p5, first_p7_retained), geometry=p5_extension,
+            source=SUPPLEMENT)
     library = g.product("amplified", final_library().name, MaterialKind.MOLECULAR,
                         state=final_library(), inferred=True,
-                        source=SUPPLEMENT + " (D501/D701/AD002 are published examples, not an assigned well)")
-    g.react("index_pcr", "Amplify for 17 cycles with selected P5L and P7L indexing primers",
+                        source=SUPPLEMENT + " (representative D501/D701/AD002 primers)")
+    g.react("index_pcr", "Continue the same P5L/P7L indexing PCR (17 cycles total)",
             StepKind.PCR,
-            ((adapted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-             (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+            ((first_p5, InputRole.TEMPLATE), (first_p7_retained, InputRole.TEMPLATE),
+             (native, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.unavailable(
-                final_library(), reason="The checked 2019 sources do not resolve the Adaptase-added junction; exact P7 primer landing cannot be located."))
+                first_p5.state, reason="The P5L footprint is computed above; the exact "
+                "2019 Adaptase junction and full PCR geometry remain unresolved."))
     final_spri = g.input("final_spri", "two rounds of 0.8x SPRI purification", MaterialKind.SELECTION)
     selected = g.product("library", final_library().name, MaterialKind.LIBRARY, state=final_library(), inferred=True)
     final_waste = g.product("final_waste", "unrecovered final SPRI material", MaterialKind.WASTE)
@@ -236,7 +308,8 @@ def render_page() -> str:
     caveat = ("INFERRED — D501, D701 and AD002 are exact published example oligos, "
               "but their assignment to a specific well and the 2019 Adaptase-added "
               "P7 junction bases are unresolved from the reviewed Li article and supplement. "
-              "The historical vendor reagent composition remains under source review.")
+              "P5L binds an 18-base segment copied from the exact published random-primer handle. "
+              "Initial P7L copying is inferred from substrate polarity; its footprint remains unresolved.")
     oligos = [("P5L_AD002 random primer", "/5SpC3/" + P5_RANDOM_PREFIX +
                INLINE_4PLEX["AD002"] + "(N1:25252525)(N1)×8"),
               ("P5L_D501 indexing PCR", P5_D501),

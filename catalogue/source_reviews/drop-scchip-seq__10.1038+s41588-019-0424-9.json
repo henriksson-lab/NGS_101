@@ -182,6 +182,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-500",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Methods lines 1944–1948; Supplementary Fig. 4; Supplementary Table 4 SEQ4 and SEQ5",
+      "oligo_scraper": "Bundle searched; verified SEQ4/SEQ5 Table 4 rows",
+      "findings": "Modelled the representative cDNA and drew the two founding PCR annealings on successive strands. Derived the second template from the first.",
+      "deferred": [
+        "Exact random-priming location and full occupied spans across the variable insert"
+      ],
+      "scope": "Founding PCR contacts only",
+      "verification": "4 protocol checks, 10 source oligos, page build and pairing passed"
     }
   ]
 }

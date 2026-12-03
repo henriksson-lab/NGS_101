@@ -11,11 +11,11 @@ import nextera as nx
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
-                      duplex_rows, feature, revcomp)
+                      complement_segments, duplex_rows, feature, iupac_complement, revcomp)
 from dataclasses import dataclass,replace
 from protocol_model import molecule,role
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind, SequencingPlan, Disposition, Terminal, Highlight
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, StepKind, SequencingPlan, Disposition, Terminal, Highlight
 
 SOURCE_OLIGO_EXCEPTIONS={"bc1_transposome":"Published SupplementaryTable1 writes pMENTs terminalddC as a nucleotide; scraper._letters strips it as a modification without its physicalC. Local source test verifies whole modified pMENTs plus source barcoded transferred strand directly against original Tables1/2. Exact physical terminalC remains; no alternative sequence supplied."}
 
@@ -27,7 +27,7 @@ SUMMARY = ("Permeabilized nuclei receive a three-base first barcode through inde
            "RNA reverse transcription or chromatin tagmentation. Three splinted "
            "ligation rounds add BC2–BC4 and a UMI; TdT/anchor amplification is then "
            "split by restriction digest into RNA and ATAC libraries.")
-CAVEAT = ("Native variable TdT tail/Anchor extension and first-cycle tagmented/PCR geometry remain unassigned; complete endpoint assembly is a conditional reference. The source P7XX primer ends in C (one base shorter than full canonical Read2); the retained final R04 terminalT is an extension-derived endpoint boundary, not a silently added primer base. Round-4 oligos contain a 0–3-nt phase block. Drawings use a published "
+CAVEAT = ("Representative PA-F/PA-R founding copies are inferred. Native TdT tail length and register, first-cycle retagmented/index-PCR geometry and complete endpoint assembly remain conditional. The source P7XX primer ends in C (one base shorter than full canonical Read2); the retained final R04 terminalT is an extension-derived endpoint boundary, not a silently added primer base. Round-4 oligos contain a 0–3-nt phase block. Drawings use a published "
           "zero-phase member so every downstream primer site remains exact; the phase "
           "position is stated in the oligo list.")
 
@@ -225,6 +225,64 @@ def _anchor_scene(kind):
     sc.strand("anchor",[_seg("source Anchor",ANCHOR_WRITTEN,placeholder=True)],label="independent added Anchor; native annealing register/extension extent unassigned")
     return sc
 
+def _anchor_copy(kind: str) -> Construct:
+    """Track an eligible full-length Anchor copy without choosing a TdT register."""
+    indexed = list(_indexed_construct(kind, 4))
+    indexed = [
+        replace(segment, bottom=iupac_complement(segment.top))
+        if segment.name == "oligo-dT/VN" else segment
+        for segment in indexed
+    ]
+    copied = [
+        replace(part, inferred=True, bottom=original.top[::-1] if original.bottom is not None else None)
+        for original, part in zip(reversed(indexed), complement_segments(indexed), strict=True)
+    ]
+    return Construct([
+        Segment("Anchor handle", ANCHOR_HANDLE, inferred=True),
+        Segment("nine primer-derived G bases", ANCHOR_G, inferred=True),
+        Segment("Anchor H", "H", bottom="D", placeholder=True, inferred=True),
+        role("variable copied junction between Anchor and insert", inferred=True),
+        *copied,
+    ], name=f"{kind} productive Anchor-derived strand")
+
+
+def _founding_preamp(pf: Construct, pr: Construct):
+    """Derive both representative duplexes made within the shared PCR mixture."""
+    products = Scene()
+    geometries = {}
+    first_copy_views = []
+    for kind in ("RNA", "ATAC"):
+        first = PrimerExtension(_anchor_copy(kind), pf, len(PA_F),
+                                statement="PA-F binds the copied R04 Read 2 arm.")
+        first_copy = first.product(f"{kind} PA-F-derived opposite strand")
+        second = PrimerExtension(
+            first_copy, pr, len(PA_R),
+            statement="PA-R binds the copied 5′ portion of the Anchor handle.")
+        duplex = second.product(f"{kind} representative preamp duplex")
+        products.strand(kind, list(duplex), label=duplex.name)
+        if kind == "ATAC":
+            products.blank(kind)
+        opposite = [
+            replace(part, top=part.top.lower())
+            if part.placeholder and not part.is_role_token() else part
+            for part in first_copy
+        ]
+        products.anneal(kind + "_opposite", opposite, to=kind,
+                        pair=(opposite[0].name, duplex.segments[-1].name),
+                        unpaired=tuple(part.name for part in opposite if part.is_role_token()))
+        geometries[kind] = PCRGeometry.exact(
+            duplex, PCRPrimer("PA-R", PA_R, len(PA_R)), PCRPrimer("PA-F", PA_F, len(PA_F)),
+            statement=f"Both Table 1 primers face inward on the founding {kind} duplex.")
+        if kind == "ATAC":
+            first_copy_views.extend(first.rows())
+            first_copy_views.append(Row())
+            first_copy_views.extend(second.rows())
+    products.strand(
+        "other", [role("other parental and incomplete copy classes; abundance unassigned")],
+        label="co-carried preamp mixture")
+    return products, geometries, first_copy_views
+
+
 def _final_core(kind: str) -> list[Segment]:
     if kind == "RNA":
         branch = [_seg("poly(A) copied from oligo-dT/VN", "NB" + "A" * 16,
@@ -349,11 +407,11 @@ def mixed_state(label,*,rounds=4,tailed=False,extended=False):
         parts=list(_indexed_construct(kind,rounds))
         if tailed:parts.append(role("TdT poly(C) tract; variable length"))
         if extended:
-            # Retain the source-known ancestral barcode chain without assigning
-            # a tail length or a complete newly extended strand.
-            parts += [role("variable TdT tail and native extension-end assembly unassigned",inferred=True)]
+            parts.append(role("TdT poly(C) tract; variable length", inferred=True))
         sc.strand(kind,parts,label=label+" independent "+kind+" identifier-bearing strand class")
-        if extended:sc.strand(kind+" newcopies",[role(kind+" newly extended/copied complementary strands; complete extent unassigned",inferred=True)],label="independent source-generated copy population")
+        if extended:
+            copy = _anchor_copy(kind)
+            sc.strand(kind + " newcopies", list(copy), label=copy.name)
     return sc
 
 def cleanup(g,key,template,recipe,library=False):
@@ -421,12 +479,23 @@ def protocol_graph():
     g.react("tail","Add variable poly(C) tract",StepKind.TAILING,((ss,InputRole.TEMPLATE),(tdt,InputRole.CATALYST)),(tailed,))
     anchor=g.input("anchor","source Anchor9G/H primer",MaterialKind.OLIGO,state=ANCHOR_WRITTEN)
     extpol=g.input("extension_pol","KAPAHiFiHS;15source cycles with two47/68°C intervals percycle",MaterialKind.CATALYST)
-    extended=g.product("extended","Anchor-extension target classes; native length/first-copy geometry unassigned",MaterialKind.MOLECULAR,state=mixed_state("Anchor extension",extended=True))
-    g.react("extend_anchor","Extend/amplify source Anchor15cycles",StepKind.EXTENSION,((tailed,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(extended,))
-    pf=g.input("pa_f","source PA-F",MaterialKind.OLIGO,state=PA_F)
-    pr=g.input("pa_r","source PA-R",MaterialKind.OLIGO,state=PA_R)
-    preamp=g.product("preamp","preamplified mixed RNA/DNA products",MaterialKind.MOLECULAR,state=mixed_state("PA preamp",extended=True))
-    g.react("preamp_pcr","Preamplify PA-F/PA-R10cycles",StepKind.PCR,((extended,InputRole.TEMPLATE),(pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(extended.state,reason="Actual Anchor-extension classes enter PCR. Tail length and native complete extension/handle assembly unassigned; fixed9C final/exact template not substituted."))
+    extended=g.product("extended","Anchor-extension populations with productive representative copies",MaterialKind.MOLECULAR,state=mixed_state("Anchor extension",extended=True))
+    g.react("extend_anchor","INFERRED productive copies — extend source Anchor in linear cycles",StepKind.EXTENSION,((tailed,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(extended,))
+    pf=g.input("pa_f","source PA-F",MaterialKind.OLIGO,state=Construct([Segment("PA-F", PA_F)]))
+    pr=g.input("pa_r","source PA-R",MaterialKind.OLIGO,state=Construct([Segment("PA-R", PA_R)]))
+    duplex_scene, pcr_geometry, founding_views = _founding_preamp(pf.state, pr.state)
+    duplexes=g.product("founding_duplexes","selected first duplexes in the mixed PA-F/PA-R tube",MaterialKind.MOLECULAR,state=duplex_scene,inferred=True)
+    g.react("found_pa_duplexes","INFERRED within preamp — establish both primer sites",
+            StepKind.EXTENSION,((extended,InputRole.TEMPLATE),(pf,InputRole.STRUCTURAL),
+                                (pr,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(duplexes,))
+    g.annotate(DetailView("found_pa_duplexes", "INFERRED — representative ATAC founding copies",
+                          "PA-F copies a productive Anchor strand first. PA-R copies the new opposite strand within the same PCR.",
+                          state=founding_views))
+    preamp=g.product("preamp","preamplified mixed RNA/DNA products",MaterialKind.MOLECULAR,state=duplex_scene)
+    g.react("preamp_pcr","Preamplify PA-F/PA-R10cycles",StepKind.PCR,((duplexes,InputRole.TEMPLATE),(pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(preamp,),geometry=pcr_geometry["ATAC"])
+    g.annotate(DetailView("preamp_pcr", "INFERRED — RNA primer-bound cycling template",
+                          "The same two primers bind the RNA-derived founding duplex.",
+                          state=pcr_geometry["RNA"].rows()))
     preamp=cleanup(g,"preamp_cleanup",preamp,"SPRI double-size10µl+32.5µl;34µlelution")
     qc=g.product("preamp_qc","1µl preamplified product for quantification",MaterialKind.MOLECULAR,state=preamp.state)
     ra=g.product("rna_aliquot","RNA-preparation aliquot; both modalities retained",MaterialKind.MOLECULAR,state=preamp.state)
@@ -459,4 +528,4 @@ def protocol_graph():
 SHOW_READ_CONTENT=False
 READ_SPECS={name:(sp.read_spec("Read 1",53,"biological insert","include"),sp.read_spec("Index 1 (i7)",7,"6nt printed index plus adjacent primer base; seventh-cycle interpretation derived","demultiplex"),sp.read_spec("Read 2",130,"UMI and four-coordinate cell barcode chain","extract"),sp.read_spec("Index 2 (i5)","unassigned","physical8nt primer index; acquisition not assigned by stated53+7+130 run","undetermined")) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS_NOTE="Positive published53+7+130 run retained. Physical8nt i5 primer window does not establish index2 acquisition."
-REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment_chromatin","tagment_recovery_rule","tagment_recovery","rt_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","barcode_2","blocker_2","ligate_2","barcode_3","blocker_3","ligate_3","barcode_4","blocker_4","ligate_4","sublibrary_rule","make_sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature_condition","denature","tdt","tail","anchor","extension_pol","extend_anchor","pa_f","pa_r","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","rna_restriction","rna_digest","rna_restriction_cleanup_rule","rna_restriction_cleanup","rna_p5_adapter","rna_tn5","rna_tagment","rna_tagment_cleanup_rule","rna_tagment_cleanup","rna_n5","rna_p7","rna_q5","rna_index_pcr","rna_final_rule","rna_final","rna_final_clean","atac_restriction","atac_digest","atac_restriction_cleanup_rule","atac_restriction_cleanup","atac_p5_adapter","atac_tn5","atac_tagment","atac_tagment_cleanup_rule","atac_tagment_cleanup","atac_n5","atac_p7","atac_q5","atac_index_pcr","atac_final_rule","atac_final","atac_final_clean")
+REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment_chromatin","tagment_recovery_rule","tagment_recovery","rt_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","barcode_2","blocker_2","ligate_2","barcode_3","blocker_3","ligate_3","barcode_4","blocker_4","ligate_4","sublibrary_rule","make_sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature_condition","denature","tdt","tail","anchor","extension_pol","extend_anchor","pa_f","pa_r","found_pa_duplexes","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","rna_restriction","rna_digest","rna_restriction_cleanup_rule","rna_restriction_cleanup","rna_p5_adapter","rna_tn5","rna_tagment","rna_tagment_cleanup_rule","rna_tagment_cleanup","rna_n5","rna_p7","rna_q5","rna_index_pcr","rna_final_rule","rna_final","rna_final_clean","atac_restriction","atac_digest","atac_restriction_cleanup_rule","atac_restriction_cleanup","atac_p5_adapter","atac_tn5","atac_tagment","atac_tagment_cleanup_rule","atac_tagment_cleanup","atac_n5","atac_p7","atac_q5","atac_index_pcr","atac_final_rule","atac_final","atac_final_clean")

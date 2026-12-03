@@ -195,6 +195,18 @@
       ],
       "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked33-methyl-snp-scraper.log; no new oligo body adopted from scraper alone.",
       "verification": "13 focusedchecksPASS; sourceprivatebuild/render/pairingPASS. Combinedsourceguard1exact/0failed/2externalunknownstates; producedunknownLiGAPCRprimerfunctions andmethyladapter/optionalprimer classes also remainunassembled outsideexternalguard. Chemistry59unresolved/0contradictory; requireditems preserved."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Human Methyl-SNP-seq converted Q5U precursor and optional exome amplification input.",
+      "documents": 3,
+      "locations": "Yan et al. 2022 published Fig. 1A rendered PDF p. 2080 and Methods; published Supplemental Fig. 1A rendered PDF p. 2 and protocol steps 5–7 pp. 8–9; NEB M0597 “Reaction Setup” reagent table and primer footnote.",
+      "findings": "The figures directly show one opened, covalent adapter-flanked strand with converted original DNA, retained hairpin-derived region and protected copy. This scene now feeds Q5U. The optional target PCR receives its source-selected already indexed product with representative covalent strand. The vendor reaction reference identifies separately supplied primers but does not resolve the contradictory adapter catalogue mentions.",
+      "deferred": [
+        "Exact historical adapter identity and full primers, native hairpin junction sequences, E7603 docking and molecule distributions. No raw read analysis."
+      ]
     }
   ]
 }

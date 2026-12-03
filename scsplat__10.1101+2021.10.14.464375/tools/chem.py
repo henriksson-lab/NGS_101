@@ -10,8 +10,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, oligo
-from chemdraw import panel
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal,
                             Disposition)
@@ -45,7 +44,7 @@ TITLE = 'scSPLAT — scalable single-cell WGBS'
 NOTES = '01_scsplat.html'
 SOURCE = '<a href="https://doi.org/10.1038/s41598-022-09798-2">Raine et al., Scientific Reports2022</a>, Methods and SupplementaryTableS1. Directory retains superseded preprint identity.'
 SUMMARY = 'Converted single-cell DNA receives a barcoded random-primer copy before pooling and bulk splinted ligation of the opposite adapter.'
-CAVEAT = 'INFERRED — native NEBNext dual-index primer members, physical index widths and complete outer-arm architecture remain unassigned in this capped reconstruction. Exact source SSO_H and blocked ss1a/ss1b components are retained without a default completed TruSeq shell. Physical converted U strands are distinct from copied DNA. Nonamplification and ExoI hydrolysis do not establish physical removal.'
+CAVEAT = 'INFERRED — native NEBNext dual-index primer members, physical index widths and complete outer-arm architecture remain unassigned in this capped reconstruction. The compatible E7780 family gives conditional PCR footprints after ss1b ligation. Exact source SSO_H and blocked ss1a/ss1b components are retained without a default completed TruSeq shell. Physical converted U strands are distinct from copied DNA. Nonamplification and ExoI hydrolysis do not establish physical removal.'
 INDEX5 = feature('sample_index_i5','sample_index','unknown',note='Native member/width unassigned')
 INDEX7 = feature('sample_index_i7','sample_index','unknown',note='Native member/width unassigned')
 FINAL_LIBRARY = Construct([
@@ -143,23 +142,20 @@ def _ligated_strand() -> Scene:
     return sc
 
 
-def _conditional_i7_footprint():
-    """Check the vendor-family annealing suffix without choosing a study index."""
-    scene = _ligated_strand()
-    footprint = il.TRUSEQ_READ2[-len(SS1B):]
-    scene.anneal("i7 arm", [Segment("NEBNext i7 compatible 3′ arm", footprint, inferred=True)],
-                 to="strand", pair=("NEBNext i7 compatible 3′ arm", "ss1b SPLAT adapter"),
-                 label="Conditional vendor-family footprint")
-    return scene
-
-
-TOPOLOGY_PANELS = ((
-    "Conditional NEBNext i7 footprint",
-    panel(_conditional_i7_footprint().rows(),
-          caption="INFERRED — the vendor E7780 i7 family has a complementary 3′ footprint "
-                  "on the printed ss1b adapter. The actual primer member and first PCR "
-                  "cycle remain unresolved."),
-),)
+def _family_primers():
+    # E7780 manual (rev. 3, 2024; pp. 11–12) supports these compatible
+    # arms. The scSPLAT Methods do not identify the kit revision or indices.
+    p5 = Construct([
+        role("unassigned i5 member and upstream tail", inferred=True, molecular_feature=INDEX5),
+        Segment("E7780 i5 arm", il.TRUSEQ_READ1, inferred=True),
+    ], name="Compatible i5 primer family")
+    anneal_nt = len(SS1B)
+    p7 = Construct([
+        role("unassigned i7 member and upstream tail", inferred=True, molecular_feature=INDEX7),
+        Segment("E7780 i7 unpaired arm", il.TRUSEQ_READ2[:-anneal_nt], inferred=True),
+        Segment("E7780 i7 footprint", il.TRUSEQ_READ2[-anneal_nt:], inferred=True),
+    ], name="Compatible i7 primer family")
+    return p5, p7
 
 
 def _ss(label: str) -> Scene:
@@ -239,27 +235,53 @@ def protocol_graph():
                 ((single, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), geometry=adapter_geometry())
     spri2 = graph.input("spri_ligation", "SPRI 1:1; elute 10 µl", MaterialKind.SELECTION)
+    ligated_reference = Construct(list(ligated.state.strands["strand"].segs),
+                                  name="SPLAT-ligated single strand")
     clean = graph.product("ligated_clean", "purified SPLAT-ligated strands", MaterialKind.MOLECULAR,
-                          state=ligated.state)
+                          state=ligated.state, chemical_state=ligated_reference)
     lig_waste = graph.product("ligation_spri_waste", "1:1 SPRI supernatant, free adapter fraction and washes",
                               MaterialKind.WASTE)
     graph.react("ligation_cleanup", "SPRI-purify the ligation (1:1)", StepKind.CLEANUP,
                 ((ligated, InputRole.TEMPLATE), (spri2, InputRole.SELECTION)), (clean, lig_waste))
     graph.discard(lig_waste, "removed with the bead supernatant")
-    forward = graph.input("pcr_i5", "NEBNext i5 dual-index primer (sequence not printed)",
-                          MaterialKind.OLIGO, inferred=True, source=NEBNEXT)
-    reverse = graph.input("pcr_i7", "NEBNext i7 dual-index primer (sequence not printed)",
-                          MaterialKind.OLIGO, inferred=True, source=NEBNEXT)
+    p5, p7 = _family_primers()
+    forward = graph.input("pcr_i5", p5.name, MaterialKind.OLIGO,
+                          state=p5, inferred=True, source=NEBNEXT)
+    reverse = graph.input("pcr_i7", p7.name, MaterialKind.OLIGO,
+                          state=p7, inferred=True, source=NEBNEXT)
     kapa = graph.input("kapa", "KAPA HiFi 2× PCR mastermix, 12–16 cycles", MaterialKind.CATALYST)
+    first_i7 = graph.product("first_i7", "i7 contribution to the representative first extension",
+                             MaterialKind.OLIGO, state=p7)
+    later_i7 = graph.product("later_i7", "i7 remaining in the same PCR", MaterialKind.OLIGO, state=p7)
+    graph.react("allocate_i7", "Account for i7 contributions within the source PCR",
+                StepKind.SPLIT, ((reverse, InputRole.TEMPLATE),), (first_i7, later_i7))
+    extension = PrimerExtension(
+        ligated_reference, p7, len(SS1B),
+        "Conditional E7780-family i7 footprint on the ligated ss1b arm.",
+        template_mod3="AmMo")
+    copy = extension.product("Representative i7-initiated complement")
+    paired = _ligated_strand()
+    paired.anneal("i7 copy", list(copy), to="strand", pair=("E7780 i7 footprint", "ss1b SPLAT adapter"),
+                  unpaired=("unassigned i7 member and upstream tail", "E7780 i7 unpaired arm"),
+                  label="inferred i7-initiated complement")
+    copied = graph.product("first_pair", "Local pair across the copied ligated strand",
+                           MaterialKind.MOLECULAR, state=paired, chemical_state=copy, inferred=True, source=NEBNEXT)
+    graph.react("first_i7_extension", "INFERRED — extend i7 on the ligated ss1b arm within the PCR",
+                StepKind.EXTENSION, ((clean, InputRole.TEMPLATE), (first_i7, InputRole.STRUCTURAL),
+                                     (kapa, InputRole.CATALYST)), (copied,), geometry=extension)
     amplified = graph.product("amplified", "dual-indexed scSPLAT pool library", MaterialKind.LIBRARY,
                               state=FINAL_LIBRARY, inferred=True, source=NEBNEXT)
     pcr_residual=graph.product('pcr_residual','carried native blocked template strands and off-target PCR species; recovery unassigned',MaterialKind.MOLECULAR,state=clean.state)
-    graph.react("index_pcr", "INFERRED — Amplify with NEBNext dual-index primers (arms not printed)",
+    graph.react("index_pcr", "INFERRED — amplify from the paired footprint region within the same PCR",
                 StepKind.PCR,
-                ((clean, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,pcr_residual),
-                geometry=PCRGeometry.unavailable(
-                    clean.state, reason="A conditional i7-family footprint is shown on the actual ss1b arm. Native primer assignment and first-copy geometry remain unresolved."))
+                ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (later_i7, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,pcr_residual),
+                geometry=PCRGeometry.exact(
+                    ligated_reference,
+                    PCRPrimer("compatible i5 arm", il.TRUSEQ_READ1, len(SSO_TAIL), inferred=True),
+                    PCRPrimer("compatible i7 arm", il.TRUSEQ_READ2, len(SS1B), inferred=True),
+                    statement="Local footprints on the paired region after the representative i7 copy. "
+                              "The i5 arm reaches the copied SSO_H tail; study primer members remain unassigned."))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR copying does not chemically erase original5AmMC6/3AmMo strands or imply off-target removal. Class-specific recovery through two final bead selections remains unassigned.'))
     spri3 = graph.input("spri_pcr", "0.8× SPRI reagent for two successive source recoveries; final10µlTris pH8.0",
                         MaterialKind.SELECTION)
@@ -290,8 +312,8 @@ def protocol_graph():
                      "The second oligo is printed as ss1b: 5′Phos/AGATCGGAAGAGCACACGTC/3′AmMo; no ss2b entry exists.")),
         "The model draws the printed ss1b sequence as the partner of ss1a; the printed sequences pair over 20 nt.",
         "Both statements are in the published article; only the name differs.",
-        "Whether ss2b is a typo for ss1b or a distinct reagent is not stated; the original SPLAT paper (Raine 2017, NAR) has not been checked."))
+        "The 2017 precursor reports the same ss1 sequence pair. The 2022 paper leaves its ss2b label unexplained."))
     return graph.require_publishable()
 
 
-REVIEWED_TARGETS = ('cell','bisulfite','convert','spin_plate','sso_h','desulphonate','klenow','strand_synthesis','exonuclease_i','exo_digest','spri_pool','pool_purify','et_ssb','denature','original_strand','splat_adapter','t4_ligase','splat','spri_ligation','ligation_cleanup','pcr_i5','pcr_i7','kapa','index_pcr','spri_pcr','pcr_cleanup_first','pcr_cleanup_first_retained','pcr_cleanup','library')
+REVIEWED_TARGETS = ('cell','bisulfite','convert','spin_plate','sso_h','desulphonate','klenow','strand_synthesis','exonuclease_i','exo_digest','spri_pool','pool_purify','et_ssb','denature','original_strand','splat_adapter','t4_ligase','splat','spri_ligation','ligation_cleanup','pcr_i5','pcr_i7','kapa','allocate_i7','first_i7','later_i7','first_i7_extension','first_pair','index_pcr','spri_pcr','pcr_cleanup_first','pcr_cleanup_first_retained','pcr_cleanup','library')

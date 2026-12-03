@@ -69,6 +69,20 @@
       ],
       "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked35-s1-scraper.log. Genericexternalguard doesnot validateproducedstocks/5NitIndclass; localconstructedNGSadaptor/bridge whole-source fixtures tie producedbodies toactualmaintext.",
       "verification": "9 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedguard6exact/0fail/15externalunknownstates; producedunknown/modifiedinventory remainsunassembled. Chemistry76unresolved/0contradictory; requireditems preserved."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-500",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Associated NIHMS841208 author manuscript, resection mapping passage and Figure 1A caption, JATS lines 30–38 and 440",
+      "oligo_scraper": "Cached bundle searched; no hits in available manuscript text. Chemistry supplement remains gated per manifest.",
+      "findings": "Drew and used a representative duplex genomic interval with opposed symbolic adapter regions as incoming PCR material.",
+      "deferred": [
+        "NIHMS841208 original Supplemental_material.pdf and exact adapter/primer junctions"
+      ],
+      "scope": "Regional private PCR input only",
+      "verification": "9 local tests and source review schema passed; source guard checked zero exact oligos"
     }
   ]
 }

@@ -40,6 +40,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundle /tmp/ngs41-etip-scraper.log:2collapsedsequencehits inmainXML; toptruncatedatBio-dT. Exactmain174/PDFp11wholemodifiedordering read andphysicalTrestoredwithnarrowlocalguardexception/fixture, no sharedparserchange.",
       "verification": "26focusedchecksPASS including2wholemodifiedsourceorderfixtures, physicalBio-dT restoration, source17bpcore/3T/5GGCC,actualPNKcopresentjoiningends/P1P2/kitstock/QCfates. Sourceguard1exactchecked/0failed/1narrowphysicalBio-dTformattingexception/0unrepresentedexternaloligos; producedunknownhistoricalkitoligoclassesoutsideinputguard. DefaultBchemistry31steps/5localestablished/32unresolved/0contradictory; complementaryA27steps/27unresolved/0contradictory. Note/refbuilt; source-review schema validation below. IndependentselectedDNApeerclosed after knownadaptorstockstate/modifiedmetadata preservationfix; same2originals, notcompletechemical/sourceaudit."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-500",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published Methods, JATS lines 170, 174 and 176; separate eTIPa, internal biotin adaptor and eTIPb sequencing preparation",
+      "oligo_scraper": "Bundle searched; verified source internal adaptor ordering separately from later sequencing-adapter class.",
+      "findings": "Preserved regional duplex and symbolic sequencing-adapter ends from on-bead prep into eTIPb PCR.",
+      "deferred": [
+        "Exact later sequencing adapters, historical PCR cocktail and source-kit documentation"
+      ],
+      "scope": "Private eTIPb PCR-input topology only",
+      "verification": "26 local checks, source guard and source schema passed"
     }
   ],
   "linked_information": {

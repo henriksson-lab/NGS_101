@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, complement_segments, revcomp
 from restriction import DPNII
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, Terminal, Disposition
 import seqprimers as sp
 TITLE='sn-m3C-seq — contacts and DNA methylation from one nucleus'
@@ -14,16 +14,30 @@ NOTES='01_sn-m3c-seq.html'
 SOURCE='Lee et al., Nature Methods2019, <a href="https://doi.org/10.1038/s41592-019-0547-z">doi:10.1038/s41592-019-0547-z</a>; published PMC6765423 SupplementalMethods Hi-C/3C, FANS, library preparation and data processing.'
 CITATION=SOURCE
 SUMMARY='Fixed chromatin is DpnII-digested and proximity-ligated without biotin fill-in. Sorted nuclei enter bisulfite conversion and the explicitly inherited Luo2018 snmC-seq2 native finishing procedure.'
-CAVEAT='The inherited2018 scope is random-priming/Adaptase/indexing/recovery, applied here to contact DNA. Native index/random-primer members and Adaptase end geometry remain unassigned. PE150 and computational25-base5′/3-base3′ trims do not establish molecular adapter lengths or exact primer landing. The original contact motif can become physical U/C at bisulfite-converted cytosines; its unconverted drawing is not the pre-PCR substrate.'
+CAVEAT='The inherited2018 scope is random-priming/Adaptase/indexing/recovery, applied here to contact DNA. Native index/random-primer members and Adaptase end geometry remain unassigned. An inferred regional PCR view shows the P5 footprint after the initial copy reaches RP-H. PE150 and computational25-base5′/3-base3′ trims do not establish molecular adapter lengths or exact primer landing. The original contact motif can become physical U/C at bisulfite-converted cytosines; its unconverted drawing is not the pre-PCR substrate.'
 WORKFLOW=SimpleNamespace(amplification='bisulfite-PCR',marking='none')
 RANDOM_PRIMER_TRIM_NT=25
 ADAPTASE_TAIL_TRIM_NT=3
 RP_HANDLE='TTCCCTACACGACGCTCTTCCGATCT'
+# Invariant 3′ blocks in the explicitly delegated Luo 2018 Supplementary Table 2.
+P5_TABLE_SUFFIX='ACTCTTTCCCTACACGACGCTCT'
+P7_TABLE_SUFFIX='GTGACTGGAGTTCAGACGTGTGCTCTT'
+NATIVE_P7_REGION='Adaptase-derived tail and P7 stub; landing unassigned'
+
 CELL_FEATURE=feature('snm3c_inline','cell_barcode','unknown',group='cell_identity',note='2018-family inline cell identifier; selected native member unassigned.')
 I5_FEATURE=feature('snm3c_i5','sample_index','unknown',group='cell_identity',note='Dual library-pool index; member/width allocation unassigned for this study.')
 I7_FEATURE=feature('snm3c_i7','sample_index','unknown',group='cell_identity',note='Dual library-pool index; member/width allocation unassigned for this study.')
 def random_parts():
  return [Segment('inherited2018 RP-H handle',RP_HANDLE),role('inline cell barcode; member unassigned',molecular_feature=CELL_FEATURE),Segment('inherited2018 H9 tract','H'*9,placeholder=True)]
+def copied_p5_reference():
+ return Construct([Segment('copied RP-H handle',RP_HANDLE,inferred=True),*random_parts()[1:],
+                   role('contact-derived path to the opposite end'),role(NATIVE_P7_REGION)],
+                  name='Inferred regional paired RP-H reference')
+
+def p5_footprint_length():
+ return max(length for length in range(1,len(RP_HANDLE)+1)
+            if P5_TABLE_SUFFIX.endswith(RP_HANDLE[:length]))
+
 def contact_product():
  return Construct([role('contact locus A'),Segment('unfilled cohesive contact junction',DPNII.site),role('contact locus B')],name='unconverted DpnII contact-product example')
 FINAL_LIBRARY=Construct([role('native P5/indexed end; geometry/member unassigned',molecular_feature=I5_FEATURE),*random_parts()[1:],role('contact-derived DNA copy; converted-parent signal encoded in bases'),role('native Adaptase-dependent span and P7/index end; geometry/member unassigned',molecular_feature=I7_FEATURE)],name='sn-m3C native source-limited library')
@@ -121,9 +135,39 @@ def protocol_graph():
  adapter=g.input('adapter','native Adaptase3′ completion end; bases unassigned',MaterialKind.ADAPTER);adaptase=g.input('adaptase','Adaptase module',MaterialKind.CATALYST)
  adapted=g.product('adapted','native single-strand Adaptase-completed copies',MaterialKind.MOLECULAR,state=copied_state(adapted=True))
  g.react('adaptase_tag','Inherited Adaptase37°C30min,95°C2min',StepKind.ADAPTER_ATTACHMENT,((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST)),(adapted,))
- f=g.input('forward','native2018-family P5 indexed PCR primer; member unassigned',MaterialKind.OLIGO);r=g.input('reverse','native2018-family P7 indexed PCR primer; member unassigned',MaterialKind.OLIGO);kapa=g.input('kapa','KAPA HiFi HotStart library PCR',MaterialKind.CATALYST)
+ f=g.input('forward','inherited P5 indexed primer family; invariant Table 2 suffix',
+           MaterialKind.OLIGO,state=Construct([
+               role('P5 and unassigned i5 tail',molecular_feature=I5_FEATURE),
+               Segment('P5 invariant 3′ block',P5_TABLE_SUFFIX)]))
+ r=g.input('reverse','inherited P7 indexed primer family; invariant Table 2 suffix',
+           MaterialKind.OLIGO,state=Construct([
+               role('P7 and unassigned i7 tail',molecular_feature=I7_FEATURE),
+               Segment('P7 invariant 3′ block',P7_TABLE_SUFFIX)]))
+ kapa=g.input('kapa','KAPA HiFi HotStart library PCR',MaterialKind.CATALYST)
+ initiating_reverse=g.product('initiating_reverse','Reverse-primer contribution to the first copy',
+                              MaterialKind.OLIGO,state=r.state)
+ remaining_reverse=g.product('remaining_reverse','Reverse primer remaining in the same PCR',
+                             MaterialKind.OLIGO,state=r.state)
+ g.react('allocate_reverse','Account for reverse primer contributions within the source PCR',
+         StepKind.SPLIT,((r,InputRole.TEMPLATE),),(initiating_reverse,remaining_reverse))
+ reference=copied_p5_reference()
+ copied=g.product('pcr_copied_rp','Representative local pair after copying through RP-H',
+                  MaterialKind.MOLECULAR,state=reference,inferred=True)
+ g.react('copy_rp','INFERRED — P7-mediated first copy exposes complementary RP-H',
+         StepKind.EXTENSION,((adapted,InputRole.TEMPLATE),(initiating_reverse,InputRole.STRUCTURAL),
+                             (kapa,InputRole.CATALYST)),(copied,),
+         reason='Conditional on extension across the RP-H region within the same 15-cycle PCR. '
+                'Native P7 footprint and complete first-copy boundaries remain unassigned.')
  amp=g.product('amplified','indexed contact-library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
- g.react('library_pcr','Inherited2018 native library PCR15cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(adapted.state,reason='Actual single-strand native Adaptase contact copies; selected primers and native adapter-site geometry unassigned.'))
+ g.react('library_pcr','INFERRED — amplify from the locally paired RP-H region',
+         StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
+                       (remaining_reverse,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),
+         geometry=PCRGeometry.regional(
+             reference,PCRPrimer('invariant P5 3′ block',P5_TABLE_SUFFIX,p5_footprint_length()),
+             reverse_pool='Luo 2018 Table 2 P7 family; native member unassigned',
+             reverse_region=NATIVE_P7_REGION,
+             statement='The P5 footprint pairs with copied RP-H after successful initial copying. '
+                       'The native P7 binding site and whole-template geometry remain open.'))
  clean1=g.product('clean1','first recovered pool',MaterialKind.LIBRARY,state=POST_PCR_STATE);w1=g.product('waste1','first final cleanup non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','Inherited final0.8×SPRI cleanup1',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical cleanup fraction.')
  clean2=g.product('clean2','second recovered pool',MaterialKind.LIBRARY,state=POST_PCR_STATE);w2=g.product('waste2','second final cleanup non-retained fraction',MaterialKind.WASTE)
@@ -131,5 +175,5 @@ def protocol_graph():
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE);w3=g.product('waste3','third final cleanup non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup3','Inherited final0.8×SPRI cleanup3',StepKind.CLEANUP,((clean2,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(library,w3));g.discard(w3,'Physical cleanup fraction.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 source-stated; exact native primer landing and index acquisition unassigned. Computational25/3 trimming does not establish chemical adapter lengths.'))
- g.declare_reviewed_scope(('sample','dpnii','digest','cut','heat','inactivate','inactive','ligase','ligate_contacts','contacts','qc_amount','take_qc','remaining_contacts','sorting','sort_nucleus','nucleus','protease','release_dna','released','bisulfite','convert','converted','binding','recover_bs','recovered','random_primer','denature','denature_originals','annealed','klenow','random_prime','copied','exo','rsap','exo_rsap','treated','other_reactions','pool_eight','pooled','spri','clean_primed','clean','adapt_heat','denature_copies','ss_copies','adapter','adaptase','adaptase_tag','adapted','forward','reverse','kapa','library_pcr','amplified','cleanup1','clean1','cleanup2','clean2','cleanup3','library'),SOURCE)
+ g.declare_reviewed_scope(('sample','dpnii','digest','cut','heat','inactivate','inactive','ligase','ligate_contacts','contacts','qc_amount','take_qc','remaining_contacts','sorting','sort_nucleus','nucleus','protease','release_dna','released','bisulfite','convert','converted','binding','recover_bs','recovered','random_primer','denature','denature_originals','annealed','klenow','random_prime','copied','exo','rsap','exo_rsap','treated','other_reactions','pool_eight','pooled','spri','clean_primed','clean','adapt_heat','denature_copies','ss_copies','adapter','adaptase','adaptase_tag','adapted','forward','reverse','kapa','allocate_reverse','initiating_reverse','remaining_reverse','copy_rp','pcr_copied_rp','library_pcr','amplified','cleanup1','clean1','cleanup2','clean2','cleanup3','library'),SOURCE)
  return g.require_publishable()

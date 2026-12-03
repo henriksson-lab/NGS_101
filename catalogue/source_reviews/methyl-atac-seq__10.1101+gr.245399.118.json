@@ -159,6 +159,22 @@
       ],
       "oligo_scraper": "Mandatoryscraper fullcache; pointers independentlychecked in originalselectedMethods/SI; emptyhits are not absence.",
       "verification": "7 local behavior/transcription checks pass. Combined three-protocol source guard4checked/0failed/0exemptions/8unassembled inputs; chemistry71unresolved/0contradictory; schema3pass, notes build and diff whitespace check pass. Independent selected-source implementation review is not a second missing-information audit."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Spektor original PMC6581052 PDF Fig. 1/Results lines 90\u2013119 and methyl-ATAC Methods lines 473\u2013493; original Supplemental Table S3 pp. 1 and text lines 89\u2013110; Corces original PMC5623106 JATS Online Methods, lysis/transposition lines 292\u2013320.",
+      "oligo_scraper": "Bundle scraper reviewed with original Table S3. Primer family and protected adapter tokens verified against the source.",
+      "findings": "Bounded inferred A/B single-strand projection retains the 14-base A anchor and methyl-dCTP-synthesized complement of the 15-base B anchor. Two successive primer extensions inside the stated PCR produce the selected paired descendant for an anchor-only PCR geometry. Corces supplies preceding lysis/transposition context, with Spektor controlling downstream cleanup, conversion and PCR.",
+      "deferred": [
+        "Historical EZ DNA Methylation-Lightning D5030T and Agilent 600410 manuals",
+        "Lu 2015 and Suzuki 2018 repair analogues; Picelli 2014 Tn5 production and Adey/Shendure 2012 assembly",
+        "Study-specific Nextera index assignments and read cycles"
+      ],
+      "scope": "Private graph and local conditional PCR anchor geometry. No public reads analyzed and no publication/absence decision.",
+      "verification": "Protocol suite 12 PASS; primer-extension rows, two-strand descendant and PCR footprints verified directly; Markdown and source-review schema checked."
     }
   ],
   "unlinked_page_adjudication": {

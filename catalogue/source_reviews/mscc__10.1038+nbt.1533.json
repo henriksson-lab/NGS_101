@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3566772.1/PMC3566772.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Associated accepted manuscript NIHMS103254 Methods151\u2013167/Fig3; final main applicability unreviewed",
+      "source_version": "Associated accepted manuscript NIHMS103254 Methods151–167/Fig3; final main applicability unreviewed",
       "pass_1": null,
       "pass_2": null
     },
@@ -51,7 +51,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Bounded breadth-first at most10min/3originals; defining/chemistry supplements before references, no recursive chasing.",
-      "locations": "AssociatedAMMethods151\u2013167/Fig3; publishedSI S5\u2013S7/headerS8; official affiliation corrigendum paragraph642.",
+      "locations": "AssociatedAMMethods151–167/Fig3; publishedSI S5–S7/headerS8; official affiliation corrigendum paragraph642.",
       "findings": "Known source operations retained through acquisition with unresolved full geometry and physical carryover; source identity/conditions qualified, no recipe inheritance.",
       "deferred": [
         "Final published main applicability; full custom A/B adapter bodies/modifications and source primer/read geometry; linked historical library/source originals not chased after cap.",
@@ -59,12 +59,26 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper134candidates/3sequence-positivefiles,100shown;61MBdatatable skipped default10MBlimit. Selected hits/actualmethods read, BSPP primers not borrowed.",
       "verification": "33localchecks(10MSCC/11BL/12DIP)pass; sourceguard8literalstrands0failed0exempt,4unassembledMSCCinputs,3graphs;chemistry1established84unresolved0contradictory;3reviewschema2in_progress1blocked(actualDIPmainaccessbarrier);6note/refpagesbuilt,pairing0errors(notmolecularvalidation). Fetch31872/68773/73008terminalexit0,noactiveacquisition. Privategraph-only,nofinishedmarkers;independentreviewscopebelowisimplementationonly."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-500",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Associated manuscript library Methods, JATS lines 153–157; adapter A/B design, tag release, PAGE and HpaII PCR",
+      "oligo_scraper": "Bundle searched; adapter ligation and PCR passages were checked directly.",
+      "findings": "Preserved A/tag/B regional duplex classes through PAGE and the HpaII PCR allocation.",
+      "deferred": [
+        "Exact adapter and primer orders and binding registers"
+      ],
+      "scope": "Private HpaII PCR input only",
+      "verification": "10 protocol checks and source audit passed"
     }
   ],
   "independent_implementation_review": {
     "reviewer": "independent_rna_reader",
     "date": "2026-10-29",
     "scope": "Selected cached original scopes; report-only critical implementation review, not an independent missing-information audit.",
-    "finding": "AssociatedAM151\u2013167 agrees with source channel/order/partial adapter ends/MmeI daughter retention/80%PCR allocation; all10checks pass, no consequential defect in selected scope."
+    "finding": "AssociatedAM151–167 agrees with source channel/order/partial adapter ends/MmeI daughter retention/80%PCR allocation; all10checks pass, no consequential defect in selected scope."
   }
 }

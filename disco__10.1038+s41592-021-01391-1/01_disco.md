@@ -104,3 +104,21 @@ Inspected: Published MOESM1 PDF title and SupplementaryFigure1 caption; MOESM2 P
 No correction to molecular claims: available publisher supplements inspected here concern live-cell gating and biological/sample results; they do not support completing the molecular workflow. Defining full text remains unavailable in the local manifest.
 
 Deferred: Defining article and linked detailed protocol remain unavailable/unread; bead primer, RT/cleanup/library stages and run assignment not independently verified; no missing-information claim accepted. This capped pass does not establish a complete source review or publication-wide absence.
+
+
+## Source review of the first SMART copy
+
+The [published Methods](https://publikationen.uni-tuebingen.de/xmlui/bitstream/handle/10900/146011/rna_velocity_differentiation_process_models.pdf?isAllowed=y&sequence=1#page=120),
+reproduced in the University of Tübingen thesis, link the EPFL bench protocol.
+Reagent list items 2, 4 and 6 identify ChemGenes lot 051917 (Macosko-10-11),
+the TSO and the SMART PCR primer. The first PCR extension binds the copied TSO
+handle on the bead-bound first strand. The model computes that copy and retains the
+original strands in the same PCR tube for continued cycling. The opposite bead-end
+footprint still lacks a verified lot-specific sequence.
+
+The bench protocol gives 0.7× AMPure for final library cleanup. The published reagent
+list gives 0.6× CleanPCR. The published item 7 text extraction gives
+`GCTGTCCGCGG` and `TATCAAGC` within P5 SMART PCR. The bench protocol p. 2 prints
+`GCCTGTCCGCGG` and `TATCAACGC` at those positions. The model uses the bench sequence
+and cleanup for its bench-protocol route. The actual ordered oligo for the journal
+experiments remains unverified.

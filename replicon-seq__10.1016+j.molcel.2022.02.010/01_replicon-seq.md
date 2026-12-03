@@ -15,3 +15,15 @@ Single-molecule mapping of replisome progression. Molecular Cell (2022), [doi:10
 🟢1.2–1.8µgDNA goes toLSK109orLSK110 libraries. Source changes repair/endprep to10min20°C, A-tailing30minRT and AMPureelution30min37°C; kit-internal reagents/adaptergeometry and run-to-kit mapping remain unassembled.750ng–1µglibrary loadsMinIONFLO-MIN106R9 for>48h to poreexhaustion. Source≥0.5BrdUscore selection occurs in software; original nonnascent DNA is not physically affinity-purified. Separate4thiouracilnascentRNA/DSC109 control is not part of the DNA graph.
 
 Blocked relevant original: https://pmc.ncbi.nlm.nih.gov/articles/instance/8995386/bin/NIHMS1786144-supplement-1.docx (standard fetcher reports gated/cool-down; original unread). Supplement2/3PDFs are linked analysis scripts and not used as chemistry evidence. HistoricalLSK109/110 originals and published final remain ordinary deferred scope. No claim of absent sequence/disclosure, final-version equivalence or complete validation.
+
+## PCR fallback audit
+
+The selected Replicon-seq route takes extracted yeast DNA through repair,
+A-tailing and ligation-kit preparation before MinION loading. The author
+manuscript describes no amplification on this route. The PCR fallback had
+no caller in the graph and has been removed. The current Oxford Nanopore
+SQK-LSK110 guide independently describes a PCR-free genomic-DNA workflow.
+Its 2026 revision serves as corroboration of the workflow class. The study's
+historical guide revisions, ligation adapter and full end geometry remain open.
+[Replicon-seq article](https://doi.org/10.1016/j.molcel.2022.02.010)
+[Oxford Nanopore SQK-LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)

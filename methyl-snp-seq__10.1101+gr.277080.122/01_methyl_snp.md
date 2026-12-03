@@ -22,6 +22,26 @@ The sequence is retained with5′phosphate and internal uracil in a DNA-oligo co
 
 🟢 Additional printed catalogue boundary: main names Abcam ab117127, SI p8 prints ab11727; both are preserved pending historical vendor identity review. Main methylated adapterE7536 versus SI E7165/E7140 similarly remains unresolved as a supplier/revision issue. These differences do not justify inventing a resolved reagent identity. No publication-wide chemical error is inferred from catalogue-number similarity.
 
+
+### Native amplification templates
+
+🟡 Main Fig. 1A and Supplemental Fig. 1A draw the selected bisulfite-opened
+molecule as a single strand. The original, converted genomic interval and the
+protected copy remain physically connected by the retained hairpin-derived
+junction. They are flanked by the P5-side and P7-side regions of the ligated
+adapter. The model now follows this topology into the Q5U PCR, keeping U in
+the original DNA distinct from bases encoded in the amplified descendants.
+The optional exome route enters its separate PCR after capture of the
+already-indexed DNA library. The view tracks one covalent indexed strand
+while leaving the native post-capture strand configuration open.
+
+The [NEB M0597 reaction setup](https://www.neb.com/protocols/reaction-setup-nebnext-q5u-master-mix-m0597)
+confirms that primer pairs are supplied separately from the master mix.
+It covers compatible methylation library mixtures and does not resolve the
+E7536 versus E7165/E7140 identity printed in the paper and supplement.
+The exact adapter-derived sites, physical index oligos and E7603 primer
+footprints remain unassigned.
+
 ## Physical and computational limits
 
 The selected `OriginalCopyPair` relation accepts an explicit original sequence and selected original5mC positions. Its newly copied opposite strand has synthetic5mC at every copiedC; its original-strand bisulfite product contains physicalU at unprotectedC. Its complementary DNA descendant is a distinct object. Synthetic test strings are expectations for this relation, not study DNA sequences or assembled sequencing libraries. No exact per-cycle pairing or hairpin orientation is inferred from matching primer motifs.

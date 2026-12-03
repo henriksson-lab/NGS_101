@@ -111,3 +111,7 @@ to CITE-seq is a modality/architecture comparison only.
 The current model remains a post-SPRI protein-branch reference. The normal publication gate still rejects its unaccounted `cell_to_libraries` source item: upstream antibody/cell labelling, droplet synthesis, the physical size split and full RNA branch are not represented. Eleven existing partial-reference checks passing do not satisfy that required coverage.
 
 This bounded pass reinspected published MOESM5 Discussion/Tables 6–7 (original Table 7 PDF p35) and identified MOESM6 as the 23 August 2017 reporting summary, not a bench protocol. The main institutional PDF remains HTTP403 at `https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf`; no retrieval retry or modern 10x recipe substitution was attempted. Main Methods, applicable predecessor/vendor originals and exact P7/priming orientation remain deferred. The source item stays required, the existing model is unchanged and unpublished, and no information is claimed absent from publication.
+
+## Protein-reporter PCR input
+
+Supplementary Figure 3 shows a short duplex before PCR. The model carries a representative pre-index reporter through exonuclease treatment. The indexed P5 primer from Table 6 has a 20-base terminal match to the inferred Nextera Read 1 arm. The opposite primer region remains symbolic. The main Methods are still needed to reconcile the printed P7 oligo orientation and amplification stages.

@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from chromosome_capture import ThreeCLibrary
 from conformation_replication_specs import Definition, chain, molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 SAMPLE_INDEX = Segment("adapter sample index", "I" * 6, "cbc", placeholder=True,
@@ -22,6 +22,15 @@ RELATED = ("Related-study context only: GEO GSE77553/GSM2054403 ‘3way 4C’ ex
 # Supplementary Table 4, transcribed verbatim (bases only; modifications kept below).
 DS_PREFIX = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 UNIVERSAL_PRIMER_2 = "CAAGCAGAAGACGGCATACGA"
+G1P1_US = "CATCCCCTCAACTCCACCTTAC"
+G1P1_DS = "CTCAACTCCACCTTACCCACCAT"
+SOURCE_OLIGO_EXCEPTIONS = {
+    "nested2_viewpoint_primer": "Supplementary Table 4 prints the G1p1 DS sequence and "
+    "the mandatory Illumina prefix in different rows. The model concatenates them "
+    "in the order specified by the table."
+}
+
+
 FORK_STRAND_1 = DS_PREFIX                      # printed identically, no modification
 FORK_STRAND_2_5P = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"   # after (PO4)-
 FORK_STRAND_2_3P = "ATCTCGTATGCCGTCTTCTGCTTG"            # after (NNNNNN)
@@ -67,7 +76,7 @@ DEFINITION = Definition(
         (role("nested viewpoint / Illumina end"), role("viewpoint"),
          role("contact reporter"), role("universal adapter end")),
         "Paired-end reads (R1/R2 FASTQs in the authors' package): Read 1 begins with the DS bait primer and pad (Supplementary Table 1), Read 2 begins at the dA junction and random sonication endpoint. Read lengths and whether the six-base adapter index was read are not given in the inspected sources.", False,
-        "The published ‘UMI’ is the genomic sonication endpoint, not a fixed-length random oligonucleotide. Supplementary Table 4 prints both forked-adapter strands, a six-base adapter index window, Universal Primer 2 and the US/DS bait primers; fork pairing is computed from those strands. The defining Online Methods were not available: dephosphorylation and heat release of the non-ligated adapter strand come from a related study's 3way 4C description (GEO GSE77553, C-walks paper), end repair and dA tailing are inferred (not stated in the inspected defining sources), and enzymes and cycle numbers remain unverified for the defining experiments. Supplementary Figure 1c reports linear Universal-Primer-2 products that are not sequenceable.")
+        "The published ‘UMI’ is the genomic sonication endpoint, not a fixed-length random oligonucleotide. Supplementary Table 4 prints both forked-adapter strands, a six-base adapter index window, Universal Primer 2 and the US/DS bait primers; fork pairing is computed from those strands. The defining Online Methods were not available: dephosphorylation and heat release of the non-ligated adapter strand come from a related study's 3way 4C description (GEO GSE77553, C-walks paper), end repair and dA tailing are inferred (not stated in the inspected defining sources), and enzymes and cycle numbers remain unverified for the defining experiments. The regional first-round G1p1 product and second PCR sites are inferred from the printed overlapping primers. Supplementary Figure 1c reports linear Universal-Primer-2 products that are not sequenceable.")
 
 
 # Substrate strands before adapter ligation. Both ends of a sheared fragment are random
@@ -108,6 +117,23 @@ def dephosphorylated_scene() -> Scene:
     return dA_tailed_scene(tailed_duplex(False),
                            "5-prime-dephosphorylated dA-tailed fragment "
                            "(related-study description; inferred)")
+
+
+def g1p1_first_amplicon() -> Construct:
+    """Infer the local nested arrangement from the two printed G1p1 primers."""
+    overlap = max(n for n in range(1, len(G1P1_DS) + 1)
+                  if G1P1_US.endswith(G1P1_DS[:n]))
+    return Construct([
+        Segment("G1p1 upstream primer start", G1P1_US[:-overlap], "gene", inferred=True),
+        Segment("G1p1 nested bait site", G1P1_US[-overlap:] + G1P1_DS[overlap:],
+                "gene", inferred=True),
+        *contact_parts()[2:],
+        Segment("reporter-side dA", "A", inferred=True),
+        Segment("strand 2 ligation arm", FORK_STRAND_2_5P, "r2"),
+        SAMPLE_INDEX,
+        Segment("UP2-installed terminal complement", revcomp(UNIVERSAL_PRIMER_2),
+                "p7", inferred=True),
+    ], name="Inferred first-round G1p1 UMI-4C amplicon")
 
 
 def released_adapter_template() -> Scene:
@@ -229,13 +255,12 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.OLIGO,
                             state=Segment("Universal Primer 2", UNIVERSAL_PRIMER_2, "p7"),
                             source=SUPPLEMENT)
-    first_forward = graph.input("nested1_viewpoint_primer", "upstream (US) bait primer, locus-specific",
-                                MaterialKind.OLIGO, source=SUPPLEMENT)
+    first_forward = graph.input("nested1_viewpoint_primer", "G1p1 upstream (US) bait primer",
+                                MaterialKind.OLIGO, state=Segment("G1p1 US", G1P1_US),
+                                source=SUPPLEMENT)
     nested = graph.product("nested_amplicon", "first-round UMI-4C amplicon",
                            MaterialKind.MOLECULAR,
-                           state=molecule("first-round locus-specific duplex",
-                                          ("US-primer flank", "contact DNA",
-                                           "universal-primer flank")), inferred=True)
+                           state=g1p1_first_amplicon(), inferred=True, source=SUPPLEMENT)
     graph.react("nested_pcr1", "First bait PCR: US primer + Universal Primer 2", StepKind.PCR,
                 ((released, InputRole.TEMPLATE),
                  (first_forward, InputRole.STRUCTURAL),
@@ -243,19 +268,26 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (nested,),
                 geometry=PCRGeometry.unavailable(
                     released.state, reason="The US bait primer is locus-specific; its use in the first round is inferred from the nested design (Supplementary Table 1 reads begin with the DS primer)."))
-    second_forward = graph.input("nested2_viewpoint_primer", "downstream (DS) bait primer with printed P5/Read 1 prefix",
-                                 MaterialKind.OLIGO, source=SUPPLEMENT)
+    second_forward = graph.input("nested2_viewpoint_primer", "G1p1 downstream (DS) bait primer with printed P5/Read 1 prefix",
+                                 MaterialKind.OLIGO,
+                                 state=Segment("G1p1 DS", DS_PREFIX + G1P1_DS),
+                                 source=SUPPLEMENT)
     library = graph.product("sequencing_library", "UMI-4C sequencing library",
                             MaterialKind.LIBRARY, state=final, inferred=True)
     linear = graph.product("linear_universal_products", "candidate linear Universal-Primer-2 extension products",
                            MaterialKind.MOLECULAR, source=SUPP_FIG1, inferred=True)
-    graph.react("nested_pcr2", "Second bait PCR: DS primer + Universal Primer 2", StepKind.PCR,
+    graph.react("nested_pcr2", "INFERRED — second G1p1 bait PCR on the first-round duplex", StepKind.PCR,
                 ((nested, InputRole.TEMPLATE),
                  (second_forward, InputRole.STRUCTURAL),
                  (universal, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library, linear),
-                geometry=PCRGeometry.unavailable(
-                    nested.state, reason="The DS bait sequence is locus-specific; only its Illumina prefix is universal."))
+                geometry=PCRGeometry.exact(
+                    nested.state,
+                    PCRPrimer("G1p1 DS", DS_PREFIX + G1P1_DS, len(G1P1_DS), inferred=True),
+                    PCRPrimer("Universal Primer 2", UNIVERSAL_PRIMER_2, len(UNIVERSAL_PRIMER_2)),
+                    statement="Supplementary Table 4 prints the G1p1 US/DS pair and Universal Primer 2. "
+                              "The observed US/DS sequence overlap supports the inferred nested site "
+                              "on first-round product."))
     graph.mark_terminal(Terminal(linear.id, Disposition.UNRESOLVED,
         "Supplementary Figure 1c quantifies linear (Universal-Primer-2-only) amplification in the final library and states such products are not compatible with Illumina sequencing; no physical separation is represented."))
     graph.sequence(library, SequencingPlan(

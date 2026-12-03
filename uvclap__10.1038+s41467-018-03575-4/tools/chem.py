@@ -4,15 +4,18 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Segment,Scene,feature
+from chemdraw import Construct,Segment,Scene,feature,revcomp
 import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import role
 SOURCE='PublishedPMC5861125 Results45–53/Methods171/183–201; publishedSI/MOESM1 FigS1originalp2 andTable7originalp12. Main/SI two originals; no predecessor recipe imported.'
 TAG='AGTCA'
 P5_PRIMER=il.TRUSEQ_P5_FULL
 P7_PATTERN=il.P7+'N'*6+il.TRUSEQ_READ2
+PCR_SAMPLE_INDEX=feature('uv_pcr_sample','sample_index','fixed')
+
 
 @dataclass(frozen=True)
 class TagLayout:
@@ -32,9 +35,9 @@ class TagLayout:
 def unknown(label):
     s=Scene();s.strand('mixture',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def op(g,key,x,label,reagent='Source catalysts/conditions; complete mixture inventory unassembled',kind=S.MAGIC):
+def op(g,key,x,label,reagent='Source catalysts/conditions; complete mixture inventory unassembled',kind=S.MAGIC,*,state=None):
     is_enzyme=kind in {S.DIGESTION,S.DEPROTEINIZATION,S.REVERSE_TRANSCRIPTION}
-    stock=g.input(key+'_stock',reagent,K.CATALYST if is_enzyme else K.CONDITION);y=g.product(key+'_product',label+'; companions/reagents retained until source separation',K.MOLECULAR)
+    stock=g.input(key+'_stock',reagent,K.CATALYST if is_enzyme else K.CONDITION);y=g.product(key+'_product',label+'; companions/reagents retained until source separation',K.MOLECULAR,state=state)
     kwargs={'reason':'Source-known operation; exact molecular geometry and full conditions remain unassembled.'}if kind==S.MAGIC else {}
     inp=[(x,R.TEMPLATE),(stock,R.CATALYST if is_enzyme else R.CONDITION)]
     if kind==S.REVERSE_TRANSCRIPTION:inp.append((g.input(key+'_primer','Source barcodedRTprimer; wholeoligo/modifiedendsunassembled',K.OLIGO),R.STRUCTURAL))
@@ -63,9 +66,36 @@ def protocol_graph():
     other=g.input('other_cdnas','Independent biologicalreplicate/condition/mockcontrolcDNAs; individualpreparations unassembled',K.MOLECULAR,primary=True);pool=g.product('cdna_pool','Source pooledcDNAs beforegel andjointPCR; no independentnormalization asserted',K.MOLECULAR);g.react('joint_pool','MixrelevantRTproducts before gel fractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
     x=separate(g,'urea_page',pool,'Source6percent/6MureaPAA fractionatescDNA; exact windows/fractionmembershipunassigned')
     x=op(g,'circle',x,'SourceCircLigasecDNAcircularization;fullmolecules/junction/reagentinventoryunassembled')
-    x=op(g,'linearize',x,'Source restrictionlinearization; sourceenzyme/site/cutgeometry not assigned',reagent='Source restrictionenzymestock;identityunassignedinthispass',kind=S.DIGESTION)
-    f=g.input('pcr_forward','PublishedScriptSeqforwardprimer',K.OLIGO,state=Construct([Segment('sourceScriptSeqP5',P5_PRIMER)]));r=g.input('pcr_reverse','PublishedScriptSeqindexedprimerpattern; sixfixedsampleindexbasesunassigned,notUMI',K.OLIGO,state=Construct([Segment('sourceP7',il.P7),Segment('PCRsampleindex','N'*6,placeholder=True,feature=feature('uv_pcr_sample','sample_index','fixed')),Segment('sourceRead2handle',il.TRUSEQ_READ2)]));e=g.input('pcr_catalyst','SourcePCRcatalyst/cycles notassignedinthispass',K.CATALYST);lib=g.product('library','Sourcejointlyamplifiedsequencingpreparation, originalDNA/primers/reagents remainunassembled',K.LIBRARY)
-    g.react('joint_pcr','SourcejointPCR of sizefractionated/circularized/linearized cDNA',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(unknown('FullsourcecDNA/RT/circle/linearization/PCRgeometryunassembled'),reason='CanonicalPCRbodies/patternknown; no wholelibraryconstructor imported.'))
+    precursor=Scene()
+    precursor.strand('linearized copy',[role('native cDNA end at restriction opening'),
+                                       role('barcoded cDNA path through circle closure'),
+                                       role('opposite native cDNA end at restriction opening')],
+                     label='Representative restriction-linearized cDNA strand')
+    x=op(g,'linearize',x,'Source restriction linearization of circularized cDNA',
+         reagent='Source restriction enzyme; identity unassigned for this route',
+         kind=S.DIGESTION,state=precursor)
+    f=g.input('pcr_forward','Published ScriptSeq forward primer',K.OLIGO,
+              state=Construct([Segment('source ScriptSeq P5',P5_PRIMER)]))
+    r=g.input('pcr_reverse','Published ScriptSeq reverse primer pattern',K.OLIGO,
+              state=Construct([Segment('source P7',il.P7),
+                               Segment('PCR sample index','N'*6,placeholder=True,feature=PCR_SAMPLE_INDEX),
+                               Segment('source Read 2 handle',il.TRUSEQ_READ2)]))
+    e=g.input('pcr_catalyst','Source PCR catalyst and cycles unassigned',K.CATALYST)
+    endpoint=Construct([
+        Segment('installed ScriptSeq forward primer',P5_PRIMER,inferred=True),
+        role('intervening cDNA including native primer overlap and barcode positions',inferred=True),
+        Segment('installed Read 2 handle complement',revcomp(il.TRUSEQ_READ2),inferred=True),
+        Segment('PCR sample index complement','N'*6,placeholder=True,inferred=True,feature=PCR_SAMPLE_INDEX),
+        Segment('installed P7 complement',revcomp(il.P7),inferred=True),
+    ],name='Inferred primer-defined uvCLAP PCR product')
+    lib=g.product('library','Source jointly amplified sequencing preparation with inferred primer-defined ends',
+                  K.LIBRARY,state=endpoint,inferred=True)
+    g.react('joint_pcr','INFERRED — joint PCR from size-fractionated linearized cDNA',
+            S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(lib,),
+            geometry=PCRGeometry.unavailable(
+                x.state,reason='The printed ScriptSeq oligos define the primer-derived product ends. '
+                               'Native RT/linker sequences and the exact opening site are unassigned, '
+                               'so the diagram leaves the input primer footprints open.'))
     g.sequence(lib,SequencingPlan(limitation='Sourcepairedend default; exactcycles/instrument/run/indexassignmentunassembled. Condition/replicate/sizefractiontags distinct. UMIeventdedup/backgroundpeakfiltering computational, not a preparation reaction.'))
     g.add_source_item(SourceItem('pending','FulloperationalRT/linker/circle/cut/PCR/run and sourcecoverage','Publishedselectedscope only; otherfiles/experiments/linkedpredecessors/vendororiginalsunread,notconfirmedabsent.'))
     return g

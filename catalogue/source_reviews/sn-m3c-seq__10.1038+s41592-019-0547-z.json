@@ -190,6 +190,21 @@
       ],
       "scope": "Independent critical implementation-only review and verified owner corrections; no newsource original, source-status upgrade, accepted absence or whole-chemistry certification.",
       "verification": "Owner reports focused suite/page/chemistry/sourceguard/schema/pairing passes after corrections; final parent focused/full-site validation follows."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Lee 2019 original PMC6765423 JATS lines 80, 144–150, original supplement-1 DOCX identity capsule only; Luo 2018 published Supplementary Methods RP-H order lines 864–878, PCR Primer Mix 1055–1063, Adaptase/PCR 1180–1222, Supplementary Table 2 6639 onward.",
+      "oligo_scraper": "Lee native bundle and Luo predecessor bundle re-scanned; verified invariant PCR 3-prime blocks in original published Table 2, using legible extracted rows.",
+      "findings": "Explicitly delegated native finishing supports P5 landing over 18 bases on the region copied from RP-H after successful initial P7-driven extension within the same 15-cycle PCR. Source-family partial reagent states preserve unassigned contact sample index members. Native P7 landing remains regional and no molecular tail length is inferred from computational trimming.",
+      "deferred": [
+        "Historical Adaptase chemistry original and native opposite-end junction",
+        "Lee sample-wise RP-H and dual-index allocation and acquisition cycles"
+      ],
+      "scope": "Local positive PCR repair only; no reads sampled or new absence claim.",
+      "verification": "Local 2 checks, geometry 18 nt on preceding copied state with no P7 hit, page build, pairing lint, chemistry, notes, source guard and source schema."
     }
   ]
 }

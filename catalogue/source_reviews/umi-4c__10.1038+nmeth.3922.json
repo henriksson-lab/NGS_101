@@ -156,6 +156,20 @@
       ],
       "scope": "Independent bounded review of the migration diff against on-disk supplements; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest pass (construction-only, no checks); build_page pass; lint_pairing 0 problem duplexes; selftest_source_oligos 3 checked/0 failed/2 inputs without exact states; build_docs 0 written/--check all up to date; protocol_graph builds (11 steps) and require_publishable passes"
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Local G1p1 second-round PCR repair only, inferred from printed overlapping primers. No public sequencing reads sampled.",
+      "locations": "Publisher defining article landing page, title/identity and Supplementary Information listing; original Supplementary Figure 1c legend and Supplementary Table 4 lines 2529–2641, particularly G1p1 upstream 2562, downstream 2577, universal primer/prefix 2591–2594 and G1p1 pad 2629.",
+      "findings": "The printed G1p1 US/DS 16-base overlap defines a candidate first-round product with a 23-base DS landing. The opposite first PCR endpoint is defined by the 21-base UP2. The DS's shared Illumina prefix is separately printed as a mandatory 5-prime addition. First PCR fallback remains open for phase and reaction evidence.",
+      "deferred": [
+        "Defining article Online Methods and actual first-cycle geometry",
+        "Directly delegated methods if named by the inaccessible Online Methods"
+      ],
+      "verification": "Page build, pairing lint, computed footprint checks, scoped chemistry, source oligo guard, Markdown, schema and diff."
     }
   ]
 }

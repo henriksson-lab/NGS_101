@@ -61,6 +61,21 @@
       ],
       "oligo_scraper": "Mandatoryscrape5candidatehits/3files,mainPDF/XMLsameoriginal;wholePCRpatterns verifiedinmain187,Table7rendered;noabsenceclaim.",
       "verification": "9localchecks pass;independentselectedcriticalreviewclosed,notfullsource/absenceaudit."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Local positive ScriptSeq PCR-end representation for the selected human prep. PCR landing remains unresolved and no complete page is claimed.",
+      "locations": "Published PMC5861125 JATS Methods line 171 and uvCLAP tri-barcode lines 183\u2013193; original Supplementary Fig. 1 p. 2 workflow and Table 7; Ilik et al. 2017 PMC5710142 version of record, Methods, uvCLAP paragraph.",
+      "findings": "The circularize/linearize/PCR order and ScriptSeq primer bodies are positive. Exact human RT/linker inputs and cut geometry remain unassembled. The earlier roX2 source names CircLigase II and BamHI for Drosophila MLE samples only. Attached the retained PCR fallback to the actual linearized cDNA state and showed inferred source-primer-derived amplicon ends, including the six-position sample index.",
+      "deferred": [
+        "Native human RT/linker reagent documents and exact cut geometry",
+        "Source-associated vendor original and exact cycles/library assignments",
+        "Unreviewed source materials per earlier bounded pass"
+      ],
+      "verification": "9 local tests, source guard, direct precursor identity and endpoint checks, scoped chemistry, Markdown, schema and diff."
     }
   ],
   "independent_implementation_recheck": {

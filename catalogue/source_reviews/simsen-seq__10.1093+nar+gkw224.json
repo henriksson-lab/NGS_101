@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4914102.1/PMC4914102.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain Methods65\u201375/Results79\u201393,Fig1originalPDFp4render /tmp/simsen20-fig1.png; protectedprimer/hairpinbody andsourceTmtext/caption independently retained"
+      "inspection_scope": "Publishedmain Methods65–75/Results79–93,Fig1originalPDFp4render /tmp/simsen20-fig1.png; protectedprimer/hairpinbody andsourceTmtext/caption independently retained"
     },
     {
       "id": "source2",
@@ -24,7 +24,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4914102.1/gkw224_Supplementary_Data.zip#nar-03291-met-g-2015-File006.docx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSIcaptionsS1\u2013S3,barcodingprincipleandcomparison/controlscope"
+      "inspection_scope": "PublishedSIcaptionsS1–S3,barcodingprincipleandcomparison/controlscope"
     }
   ],
   "bounded_checks": [
@@ -34,8 +34,8 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Cappedpublished-firstselectedoriginalreading;source-localprivateincompletegraph,notabsenceaudit",
-      "locations": "Publishedmain Methods65\u201375/Results79\u201393,Fig1originalPDFp4render /tmp/simsen20-fig1.png; protectedprimer/hairpinbody andsourceTmtext/caption independently retained; PublishedTableS1universalbarcoding/PCR/seqprimerrows,selectedTP2row;wholegenericforwardbody verified; PublishedSIcaptionsS1\u2013S3,barcodingprincipleandcomparison/controlscope",
-      "findings": "Distinctactualwetpreparationspositive; molecularbarcodes/sampleindexes/physicalfates/sourcevariantboundariesexplicit. Known lateroperationsretained,fullgeometryunassembled. Coordinatorcriticalreviewclosed: NOIRactualSIMethodspp1\u20132/TableS3originalconfirmed15basebarcodeandindependent5/6ntsampleindexes,physicalbeadremovalandDSreplacementbypass;SiMSenstem/sourcevariantcaveatsandCypherRCAcopy/primerbiotin/fractionsconsistent. Cypherupfrontnote/LIMITnowretainunassignedcloning/amplificationroute,withoutchangingactualgraph.",
+      "locations": "Publishedmain Methods65–75/Results79–93,Fig1originalPDFp4render /tmp/simsen20-fig1.png; protectedprimer/hairpinbody andsourceTmtext/caption independently retained; PublishedTableS1universalbarcoding/PCR/seqprimerrows,selectedTP2row;wholegenericforwardbody verified; PublishedSIcaptionsS1–S3,barcodingprincipleandcomparison/controlscope",
+      "findings": "Distinctactualwetpreparationspositive; molecularbarcodes/sampleindexes/physicalfates/sourcevariantboundariesexplicit. Known lateroperationsretained,fullgeometryunassembled. Coordinatorcriticalreviewclosed: NOIRactualSIMethodspp1–2/TableS3originalconfirmed15basebarcodeandindependent5/6ntsampleindexes,physicalbeadremovalandDSreplacementbypass;SiMSenstem/sourcevariantcaveatsandCypherRCAcopy/primerbiotin/fractionsconsistent. Cypherupfrontnote/LIMITnowretainunassignedcloning/amplificationroute,withoutchangingactualgraph.",
       "deferred": [
         "Complete source-specific molecular/end/read geometry and allremainingtarget/indexmembers",
         "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
@@ -49,8 +49,8 @@
       "reviewer": "bounded-publication-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published main67\u201375 andTableS1File008 universal/TP_2 rows; not whole-source or absence review.",
-      "locations": "PMC4914102 main67\u201375; publishedFile008 rows31/39\u201345.",
+      "scope": "Published main67–75 andTableS1File008 universal/TP_2 rows; not whole-source or absence review.",
+      "locations": "PMC4914102 main67–75; publishedFile008 rows31/39–45.",
       "findings": "ActualtypedPCR, AccuPrimeenzyme/BufferII,Q5copresentNT/buffer/polymerase, source-sequencer-readyDNAclass preservation throughcleanup/QA/pool, literalreviewinventory. Sourceprintedfullvariant/target/read scope remainsuncovered; no normalization recipe invented.",
       "deferred": [
         "Full sourcevariant/panel/target/primer/product/index/read geometry and applicablelinked-source/kit details.",
@@ -58,6 +58,20 @@
       ],
       "oligo_scraper": "Repeated /tmp/unlinked14-simsen-scraper.log; originalTableS1wholeorders andsourceMethods checked.",
       "verification": "16focusedchecks/privatebuild/pairing0 pass; normalgate now fails only originalunassembled item. No publicpromotion."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-500",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published Methods and Figure 2 legend, Table S1 TP_2 and universal oligo rows",
+      "oligo_scraper": "Bundle searched; verified TP_2 and both common primer orders against Table S1.",
+      "findings": "Computed inward primer placements on the selected TP_2 target and on the corresponding barcoded PCR1 duplex, carried through aliquoting into PCR2.",
+      "deferred": [
+        "Exact final acquisitions, full panel product set and study index assignment"
+      ],
+      "scope": "Representative TP_2 standard GG branch",
+      "verification": "16 local checks, source guard, private build and pairing passed"
     }
   ],
   "linked_information": {

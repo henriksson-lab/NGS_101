@@ -22,3 +22,18 @@ Whole publishedPCRpatterns,5′→3′:
 The model imports canonical Illumina bodies and marks the six-positionPCRsampleindex placeholder as a fixed sample identifier whose actual value is unassigned, not a UMI. Main187's line-wrap spaces were removed for comparison, not interpreted as extra bases. Source-verifiedPCRpatterns alone do not establish RT/circle/PCR landing geometry. The single displayed condition-tag prototype likewise does not complete the full barcode/UMI/read plan.
 
 The private graph preserves actual captured/unbound/matrix/gel fractions and source joint pooling. Source details beyond the selected outline, the full original-linked methods/vendor inventory and exact operational oligos remain ordinary unreviewed targets, not confirmed absent disclosures. No public schematic, complete-source review or two-reader absence claim is made.
+
+## Joint PCR precursor and product
+
+🟡 The PCR input shows a representative strand from the source restriction-
+linearized cDNA. Native primer footprints remain open. The product shows the
+ScriptSeq primer-derived ends and six-position PCR sample index, with the
+intervening cDNA and native primer overlaps left symbolic.
+
+The related roX2 study identifies CircLigase II and BamHI for its Drosophila
+MLE libraries. The uvCLAP article describes restriction linearization for the
+represented human preparation without naming the enzyme in that Methods
+section. The model leaves the human enzyme and opening site open. No
+Drosophila restriction geometry is assigned to the human route.
+[uvCLAP article](https://doi.org/10.1038/s41467-018-03575-4)
+[Related roX2 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5710142/)

@@ -2,8 +2,7 @@
 
 > **Evidence marking.** 🟢 verbatim from the source · 🟡 derived or inferred · 🔴 not
 > published / not available to us. Relationships marked 🟡 *(computed)* were worked out
-> with `lib/` while writing this note; they are not yet asserted in a self-test, because
-> this protocol has no `tools/` module yet.
+> with `lib/`. The diagram verifies the representative PCR geometry during construction.
 
 **itChIP-seq** — Ai S, Xiong H, Li CC, Luo Y, Shi Q, Liu Y, Yu X, Li C, He A. "Profiling
 chromatin states using single-cell itChIP-seq." *Nature Cell Biology* 21, 1164–1172
@@ -14,8 +13,9 @@ Other papers:
 
 - **Protocol Exchange** — Ai S et al. "itChIP — simultaneous indexing and
   tagmentation-based ChIP-seq" (2019), doi 10.21203/rs.2.11366/v1 as cited in the paper's
-  reference list (the catalogue holds pex-555/v1 with an unconfirmed DOI). This is the
-  bench protocol, and the source upstream drew from. **Not fetched.** 🔴
+  reference list. The [version 1 PDF](https://protocolexchange.researchsquare.com/article/pex-555/v1.pdf)
+  prints this DOI and identifies the companion article. Steps 26–29 define the custom
+  single-cell Nextera PCR, cleanup and sequencing recipe. 🟢
 - **Chemistry origin**: Amini S et al. 2014 (CPT-seq, *Nat Genet* 46:1343) — the T5/T7
   barcoded transposon design, cited by the paper for Supplementary Fig. 4a. Covered in
   [sci-ATAC-seq](../sci-atac-seq__10.1126+science.aab1601/01_sci-atac-seq.md).
@@ -41,11 +41,7 @@ Not obtained 🔴 (fetch by hand):
 | What | URL |
 |---|---|
 | Main text + **Methods** (paywalled) | https://www.nature.com/articles/s41556-019-0383-5 |
-| Protocol Exchange bench protocol (incl. its "Table 3" of Tn5 barcodes, TruSeq connector primers) | https://protocolexchange.researchsquare.com/article/pex-555/v1 |
-
-So: **no reaction conditions from the Methods** are available to us. What we have is the
-complete oligo table, the optimisation conditions in the Supplementary Figure 1 legend,
-and upstream's reading of the Protocol Exchange.
+The author bench protocol supplies the conditions used for the modeled custom Nextera route.
 
 ---
 
@@ -250,7 +246,7 @@ ME bottom (upstream)    /Phos/AGATGTGTATAAGAGACAG
 - Connector Primer R = TruSeq Read 2 **minus its first two bases `GT`** + the first 25 nt
   of connector B (57 nt). `GT` + its first 32 nt = **`illumina.TRUSEQ_READ2`** exactly.
   Upstream argues the `GT` should be there and draws it with `GT` 🟡 — consistent with
-  our computation, but the original Protocol Exchange text is unchecked 🔴.
+  our computation. Protocol Exchange step 31 prints the shorter sequence; the table below does not model this route.
 - Universal P5 primer = **`illumina.TRUSEQ_P5_FULL`** (P5 + TruSeq Read 1).
 - Indexed P7 primer = `illumina.P7` + i7 + the same `GT`-less TruSeq Read 2 stub;
   upstream again adds `GT`.
@@ -308,11 +304,10 @@ the order of steps follows upstream and the abstract.
 7. **Immunoprecipitate** with the antibody of interest (H3K4me3, H3K27ac, H3K27me3,
    Pol II, EZH2, P300 via bio-ChIP in the paper 🟢); **reverse crosslinks, purify DNA**
    🟡 (upstream).
-8. **Gap fill and amplify** (Nextera variant): one i5-N50x + one i7-N70x primer per
-   pool 🟡. The 9-nt gaps and the non-transferred ME_RC strand must first be filled /
-   displaced by a 72 °C extension, as in every Nextera PCR 🟡 (not stated). Cycle numbers
-   🔴 (Supp. Fig. 2d shows "PCR cycles" but the values are only in the figure).
-   **AMPure XP** size selection after PCR 🟢 (Supp. Fig. 4a legend).
+8. **Gap fill and amplify** (custom single-cell Nextera): Protocol Exchange step 26
+   gives a 5-minute 72 °C hold in 2× KAPA master mix followed by 18–20 PCR cycles. The
+   3′ S5 and S7 segments of i5-N501 and i7-N701 bind the representative gap-filled
+   T5/T7 duplex. AMPure XP cleanup and 200–1000 bp selection follow in step 27.
    **TruSeq variant instead of step 8** (upstream 🟡): first PCR with **Connector Primers F + R**, which
    prime on connector A and B and add TruSeq Read 1 / Read 2; purify; second PCR with the
    **Universal P5 primer** and an **Indexed P7 primer**. Upstream explains that same-end
@@ -350,13 +345,14 @@ Upstream's final library has the `GT` added and a 6-nt i7.
 
 | Read | Primer | Reads | Cycles needed |
 |---|---|---|---|
-| Read 1 | extended ME A | genomic insert, from the T5 end | 150 (stated) |
+| Read 1 | extended ME A | genomic insert, from the T5 end | 69 |
 | Index 1 | rc(extended ME B) | T7 barcode (rc of the oligo's barcode) · 27 nt connector B' · i7 | 43 |
 | Index 2 | grafted P5 | i5 · 21 nt connector A · T5 barcode | 37 |
-| Read 2 | extended ME B | genomic insert, from the T7 end | 150 (stated) |
+| Read 2 | extended ME B | genomic insert, from the T7 end | 69 |
 
-The index cycle numbers actually run, and whether the constant stretches were skipped
-with dark cycles (as in sci-ATAC-seq), are not in our sources 🔴.
+Protocol Exchange step 29 gives 69/43/37/69 cycles for the custom single-cell Nextera
+HiSeq 2500 route. The journal Reporting Summary gives paired-end 150 bp without a
+route-specific index mask. The workflow uses the explicitly identified bench recipe.
 
 **Variant B** (upstream 🟡): standard TruSeq primers. Read 1 (150) = connector A (21) ·
 T5 barcode (positions 22–29) · extended ME A (34) · insert from position 64. Index 1 =
@@ -367,8 +363,8 @@ T5 barcode (positions 22–29) · extended ME A (34) · insert from position 64.
 
 - 🔴 The Methods: fixation, SDS quench, nuclei sorting vs. bulk cell aliquots, IP and
   wash buffers, reverse crosslinking, PCR cycles — all behind the paywall.
-- 🔴 The Protocol Exchange text, including whether Connector Primer R and the Indexed P7
-  primer really lack the `GT` that completes TruSeq Read 2.
+- 🟡 Protocol Exchange steps 31 and 33 both print the shorter, GT-less TruSeq arms.
+  The actual molecules and sequencing behavior of that separate route remain open.
 - 🔴 What the "Forward/Reverse i5/i7 PCR primer" (connector A / B 21-mers) are used for.
 - 🔴 How the spike-in library is generated and used (normalisation?).
 - 🟡 Does the cell barcode also need the PCR i5/i7 (a third/fourth combinatorial level),

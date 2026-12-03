@@ -3,9 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import dna_window
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name,text):
@@ -22,16 +23,12 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        for arm in ('f','r'):
-            primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     g.react(key,label,kind,tuple(inputs)+tuple(additional),(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -71,7 +68,32 @@ def adapter(which):
 
 def index_primer(which):
     if which not in {'i5','i7'}:raise ValueError('source index type required')
-    sc=Scene();sc.strand(which,[Segment('platform',P5 if which=='i5' else P7),Segment('index','[source '+which+' member; length unassigned]',placeholder=True,feature=feature('matac.'+which,'sample_index','unknown')),Segment('entry',S5 if which=='i5' else S7)]);return sc
+    platform, anchor = (P5, S5) if which == 'i5' else (P7, S7)
+    return Construct([
+        Segment('platform', platform),
+        Segment('index', '[source '+which+' member; length unassigned]', placeholder=True,
+                feature=feature('matac.'+which, 'sample_index', 'unknown')),
+        Segment('entry', anchor),
+    ], name=which)
+
+def single_strand(reference):
+    sc = Scene()
+    sc.strand(reference.name, list(reference))
+    return sc
+
+def converted_anchor_projection():
+    a, b = adapter('a'), adapter('b')
+    protected_a = a.converted()[:len(S5)]
+    # Every C in the complementary end is newly copied with repair 5-mdCTP.
+    protected_b_copy = revcomp(b.sequence[:len(S7)])
+    if (protected_a, protected_b_copy) != (S5, revcomp(S7)):
+        raise ValueError('The selected protected intervals must retain the Table S3 primer sites')
+    return Construct([
+        Segment('retained A anchor', protected_a, inferred=True),
+        Segment('intervening converted sequence', '[converted insert and junctions]',
+                placeholder=True, inferred=True),
+        Segment('repair-copied B anchor', protected_b_copy, inferred=True),
+    ], name='Representative converted A-to-B single strand')
 
 def protocol_graph():
     g=ProtocolGraph('methyl-ATAC-seq',authority=SOURCE,representation='published_instance')
@@ -118,12 +140,62 @@ def protocol_graph():
     x=op(g,'fill',x,'SourceKlenowexo-minus37C30min end repair with5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, exact gaps unassembled')
     x=clean(g,'fill_cleanup',x,'Source1.8xAMPure cleanup')
     x=qc_split(g,'saved_ten_percent',x,'Source ten percent saved for QC PCR, remaining preparation for bisulfite')
-    x=op(g,'bisulfite',x,'SourceEZ DNA Methylation-Lightning D5030T conversion',reagent='Source historicalZymoD5030T, kit internals unreviewed',product='Bisulfite-converted recovered DNA population: selected unprotectedC→U, protectedC retained; other base chemistry/kit losses unassembled')
-    for key in ('i5','i7'):g.input(key,'Published '+key+' PCR primer family; exact study member unassigned',K.OLIGO,state=index_primer(key))
-    pcr_nt=g.input('pcr_nt','Actual PCR nucleotide functional class; composition unreviewed, no repair5mdCTP inherited',K.MOLECULAR)
-    pcr_buffer=g.input('pcr_buffer','Actual PfuTurboCx reaction-buffer class; recipe unreviewed',K.CONDITION)
-    enzyme=g.input('pfu','SourcePfuTurboCx',K.CATALYST);amp=g.product('amp','PCR DNA descendants plus source converted templates/unextended primers/remnants; no synthetic mark inheritance to PCR copies asserted',K.LIBRARY)
-    g.react('pcr','Source immediate13-cyclePfuTurboCx PCR after conversion',S.PCR,((x,R.TEMPLATE),(g.materials['i5'],R.STRUCTURAL),(g.materials['i7'],R.STRUCTURAL),(enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(Scene(),reason='Exact converted-end/product geometry and index members unassembled; source primer bodies known.'))
+    converted = converted_anchor_projection()
+    x=op(g,'bisulfite',x,'Source EZ DNA Methylation-Lightning D5030T conversion',
+         S.CHEMICAL_CONVERSION, reagent='Source historical Zymo D5030T',
+         product='Recovered converted population with representative single-strand anchor projection',
+         state=single_strand(converted),chemical_state=converted)
+    for key in ('i5','i7'):
+        primer=index_primer(key)
+        g.input(key,'Published '+key+' PCR primer family; exact study member unassigned',
+                K.OLIGO,state=single_strand(primer),chemical_state=primer)
+    pcr_nt=g.input('pcr_nt','Actual PCR nucleotide functional class; composition unreviewed, no repair 5-mdCTP inherited',K.MOLECULAR)
+    pcr_buffer=g.input('pcr_buffer','Actual PfuTurbo Cx reaction-buffer class; recipe unreviewed',K.CONDITION)
+    enzyme=g.input('pfu','Source PfuTurbo Cx',K.CATALYST)
+    for which in ('i5','i7'):
+        stock=g.materials[which]
+        for_first=g.product(which+'_copy','Contribution to representative PCR extension',
+                            K.OLIGO,state=stock.state,chemical_state=stock.chemical_state)
+        remaining=g.product(which+'_remaining','Primer remaining in the same PCR',
+                            K.OLIGO,state=stock.state,chemical_state=stock.chemical_state)
+        g.react(which+'_allocation','Account for primer contributions within the source PCR',
+                S.SPLIT,((stock,R.TEMPLATE),),(for_first,remaining))
+    representative=converted
+    for which, anchor in (('i7', S7),('i5', S5)):
+        primer=index_primer(which)
+        extension=PrimerExtension(
+            representative,primer,len(anchor),
+            'Conditional local footprint for a successfully repaired and converted A/B fragment.')
+        template=representative
+        representative=extension.product('Representative '+which+'-initiated PCR strand')
+        state=single_strand(representative)
+        if which == 'i5':
+            state=Scene()
+            state.strand('i7 copy',list(template))
+            state.anneal('i5 copy',list(representative),to='i7 copy',
+                         pair=('entry',list(template)[-1].name),
+                         unpaired=('platform',*(part.name for part in representative if part.placeholder)))
+        descendant=g.product(which+'_extended',representative.name,K.MOLECULAR,
+                             state=state,chemical_state=representative)
+        g.react(which+'_extension','INFERRED — extend '+which+' within the source PCR',
+                S.EXTENSION,((x,R.TEMPLATE),(g.materials[which+'_copy'],R.STRUCTURAL),
+                (enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
+                (descendant,),geometry=extension)
+        x=descendant
+    entry_start=representative.span('entry')[0]
+    entry_end=representative.top().upper().index(revcomp(S7),entry_start+len(S5))+len(S7)
+    core=Construct(dna_window(representative,entry_start,entry_end,prefix="",whole_placeholders=True),
+                   name='Local paired PCR core between the protected anchors')
+    amp=g.product('amp','PCR descendants plus converted templates and reaction companions',K.LIBRARY)
+    geometry=PCRGeometry.exact(
+        core,PCRPrimer('i5 annealing end',S5,len(S5)),
+        PCRPrimer('i7 annealing end',S7,len(S7)),
+        statement='Local sites on the descendant copied within the same 13-cycle PCR. '
+                  'Only the annealing ends are drawn because the index lengths remain unassigned.')
+    g.react('pcr','INFERRED — amplify the representative descendant within source 13-cycle PCR',
+            S.PCR,((x,R.TEMPLATE),(g.materials['i5_remaining'],R.STRUCTURAL),
+            (g.materials['i7_remaining'],R.STRUCTURAL),(enzyme,R.CATALYST),
+            (pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amp,),geometry=geometry)
     x=clean(g,'final_cleanup',amp,'Source1.8xAMPure cleanup')
     x=qc_split(g,'qubit',x,'SourceQubit measurement and retained sequencing preparation')
     g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},limitation='SourceNextSeq500single-end75bp; exact converted primer/cycle geometry unassembled. Computational exclusion of9nt atbothends does not physically trim DNA.'))

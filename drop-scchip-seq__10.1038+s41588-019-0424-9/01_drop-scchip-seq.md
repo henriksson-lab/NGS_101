@@ -41,3 +41,7 @@ Inspected: Original publisher paper PDF text1860–1900,1938–1954,2500–2511.
 Added explicit RNA-digestion boundary between random RT and PCR, with warning because exact reagent/products are unassigned. Source confirmsT7 amplification,50-base genomic R1 and100-cycle barcode R2 with first4dark; existing table-number discrepancy retained.
 
 Deferred: Original Supplementary Tables4/5 and PacI processing details; digestion reagent and exact products; biochemical binding and cleanup transitions. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Founding PCR copies
+
+The indexed SEQ5 primer uses the copied Read 2 arm on a representative RNA-depleted cDNA. Its first extension creates a complement to the SEQ4 handle. The forward SEQ5 primer pairs to that copied handle and completes the Read 1 arm. The unknown genomic interval includes the random-priming tract. The two panels show these sequence-supported contacts with the genomic interval left symbolic.

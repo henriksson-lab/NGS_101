@@ -5,10 +5,15 @@
     {
       "id": "article",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/s41592-021-01391-1",
-      "availability": "unavailable",
+      "locator": "Published Nature Methods article reproduced in University of Tübingen thesis, https://publikationen.uni-tuebingen.de/xmlui/bitstream/handle/10900/146011/rna_velocity_differentiation_process_models.pdf?isAllowed=y&sequence=1#page=120",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Defining Nature Methods full text is manual in local MANIFEST; search abstract is only a lead."
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "DOI/title, DisCo experimental procedure, Material and reagent list items 2, 4, 6 and 7",
+        "finding": "Published Methods link the exact bench PDF. The paper item 2 identifies ChemGenes lot 051917 Macosko-10-11; items 4 and 6 identify TSO and SMART primer. Item 7 provides a report of different cleanup and potentially different P5 SMART oligo from the bench PDF."
+      }
     },
     {
       "id": "supp1",
@@ -116,7 +121,7 @@
       "evidence": "Defining article Methods remain unavailable (subscription-gated; not in PMC/Europe PMC). The author protocol now read prints the SeqB read primer and P5 SMART PCR, so the Read 1 site is resolved from that protocol; the capture-bead oligo, Tn5 p7|ME adapter, i7 primer and Read 2/index primers are not printed in the three inspected originals. No absence accepted."
     }
   ],
-  "conclusion": "Author protocol now read (one reader); defining article Methods still unavailable; no missing claim accepted.",
+  "conclusion": "The journal Methods and bench protocol establish the first SMART copy. The bead-side priming footprint and the final library PCR geometry remain source-limited.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-03",
@@ -145,6 +150,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite (workflow + graph) and page pass; pairing 0 problems; chemistry 17 unresolved, 0 contradictory; source guard 3 checked (TSO, SMART PCR, P5 SMART PCR), 0 failed, 3 unrepresented (bead oligo, Tn5 p7|ME, i7 primer); review schema pass; Markdown built"
+    },
+    {
+      "round": "2026-12-03-disco-smart",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published article reproduced in University of Tübingen thesis, DisCo experimental procedure and Material and reagent list items 2, 4, 6–7; EPFL DisCo_protocol.pdf p. 2 and cDNA amplification / Tn5 tagmentation / library cleanup.",
+      "oligo_scraper": "Ran the source bundle scraper; confirmed four hits in the EPFL bench protocol, checked TSO and SMART primer against the published reagent list.",
+      "findings": "The first SMART extension now has computed single-strand geometry on the copied TSO. The model preserves the original and copied molecules in the same cDNA PCR tube and supplies the actual tagged precursor to the unresolved final-library PCR. The page identifies the source differences for P5 SMART and final cleanup and uses the bench-protocol values.",
+      "scope": "First TSO-side SMART copy of the bench route.",
+      "deferred": [
+        "Lot-specific bead oligo sequence, journal P5 SMART ordered oligo, and Buenrostro/predecessor verification of right-hand library geometry."
+      ],
+      "verification": "Local suite, graph/page build, pairing lint, source guard, review schema and diff whitespace."
     }
   ]
 }

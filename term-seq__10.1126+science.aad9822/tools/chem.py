@@ -7,13 +7,14 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -22,7 +23,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
+    if kind==S.PCR:
+        kwargs['geometry']=PCRGeometry.unavailable(
+            x.state,
+            reason='The selected native single-stranded cDNA carries the RT-primer-derived 5′ end and the '
+                   'second ligated adapter at 3′. Table S9 remains inaccessible, so exact PCR footprints are unassigned.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.REVERSE_TRANSCRIPTION,S.PCR} and not catalyst:
@@ -55,12 +60,30 @@ class TaggedEnd:
         if type(start)is not int or not 0<=start<len(self.rna):raise ValueError('Explicitretained3endfragmentrequired')
         return (self.rna[:start],TaggedEnd(self.rna[start:],self.adapter))
 def allocate(g,key,x,label):
-    used=g.product(key+'_used','Sourceallocatedfraction',K.MOLECULAR);rest=g.product(key+'_remainder','Sourceunallocatedremainder;fateunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No source storage/discardinstructionassumed.'));return used
+    used=g.product(key+'_used','Sourceallocatedfraction',K.MOLECULAR,state=x.state);rest=g.product(key+'_remainder','Sourceunallocatedremainder;fateunassigned',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No source storage/discardinstructionassumed.'));return used
+
+def native_cdna_scene(*, adapter_ligated: bool) -> Scene:
+    """Track a successful generic B. subtilis library strand in the source mixture."""
+    sc = Scene()
+    parts = [
+        role("RT primer-derived DNA", inferred=True),
+        role("RNA-derived cDNA; insert bases variable", inferred=True),
+    ]
+    if adapter_ligated:
+        parts.append(role("distinct second DNA adapter", inferred=True))
+    sc.strand("cdna", parts, label="selected single-stranded cDNA")
+    if adapter_ligated:
+        sc.junction("cdna", parts[1].name, parts[2].name, "cDNA 3′ adapter ligation")
+    sc.strand("other", [
+        role("co-carried unextended, unligated or fragmented material; fractions unassigned")
+    ], label="other material may remain")
+    return sc
+
 
 def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
     if kit not in {'Ribo-ZeroMRZB12424','MICROBExpressAM1905'}:raise ValueError('Actualsourcekitbranchrequired')
     g=ProtocolGraph('Term-seq — final2016mainMethods/'+kit,authority=SOURCE,representation='published_instance')
-    x=g.input('bacterial_pellet','Sourcefrozenbacterialpellet;organism/applicationnotindependentrecipe',K.MOLECULAR,primary=True)
+    x=g.input('bacterial_pellet','Selected frozen Bacillus subtilis 168 laboratory pellet',K.MOLECULAR,primary=True)
     x=op(g,'extract',x,'SourceFastprep/FastRNAPROblueRNAextraction',reagent='Source116025050kit;historicalinternalsunreviewed')
     x=qc_split(g,'rna_qc',x,'SourceQubitRNA/Tapestationanalyticalaliquots')
     x=op(g,'dnase',x,'SourceTURBODNasetreatment',S.DIGESTION,reagent='TURBODNaseAM2238',catalyst=True,product='RNAplusdigestedDNAandenzymaticremnantsuntilactualcleanup')
@@ -71,10 +94,12 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
     x=op(g,'ribodeplete',x,'Source'+kit+'rRNAdepletion',reagent='Historicalsourcekitinternals/separationfatesunassembled',product='SourceprocessedrRNA-depletedpreparationandunresolvedcompanionfractions;nomechanism/perfectdepletionorremnantdiscardinferred')
     x=op(g,'rt',x,'SourceadapterprimedAffinityScriptRT42C45min/75C15min',S.REVERSE_TRANSCRIPTION,reagent='SourceAffinityScript600559;TableS9primerunreviewed',product='cDNAplusoriginalRNA/DNAadaptertemplates,unextendedprimerandkitremnantsbeforeRNaseH')
     x=op(g,'rnase_h',x,'SourceRNaseH37C30min',S.DIGESTION,reagent='SourceRNaseHM0297',catalyst=True,product='cDNAplusRNAhydrolysisproducts,DNAadaptertemplates/freeprimersandkitremnantsuntilSPRI')
-    x=clean(g,'cdna_spri',x,'Source2.2xSPRIelute5.5ul')
+    x=clean(g,'cdna_spri',x,'INFERRED selected strand — recover cDNA in 5.5 µL after 2.2× SPRI',
+            state=native_cdna_scene(adapter_ligated=False))
     x=allocate(g,'cdna_allocate',x,'Source5ulof5.5ulcDNAintosecondligation')
-    x=op(g,'second_ligation',x,'SourcecDNA3endadapterligation23C4–8h',S.LIGATION,reagent='SourceT4RNL1conditionsasabove;distinctTableS9cDNAadapterunreviewed',product='Double-adaptercDNAclassesplusoriginalDNA/freeadapters/ligationremnants')
-    x=clean(g,'second_spri',x,'Source1.8xSPRIelute23ul')
+    x=op(g,'second_ligation',x,'INFERRED selected strand — ligate the distinct second adapter to cDNA 3′ end',S.LIGATION,reagent='Source T4 RNL1, 23 °C for 4–8 h; distinct Table S9 cDNA adapter unreviewed',product='Double-adaptercDNAclassesplusoriginalDNA/freeadapters/ligationremnants',
+         state=native_cdna_scene(adapter_ligated=True))
+    x=clean(g,'second_spri',x,'Source1.8xSPRIelute23ul',state=x.state)
     x=allocate(g,'pcr_allocate',x,'Source22ulof23ulligatedcDNAforPCR')
     x=op(g,'pcr',x,'SourceKAPAHiFiKK2601PCR16–18cycles',S.PCR,reagent='SourceKAPAready-mix/actualTableS9primerfamiliesunreviewed',product='SourcePCRcopiesplusoriginalcDNA/DNAadapter/unextendedprimersandreagents')
     x=clean(g,'final_spri',x,'Source0.9xSPRI')

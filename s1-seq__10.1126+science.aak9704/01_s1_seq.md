@@ -38,3 +38,7 @@ The source-owned graph is incomplete and has no page builder or finished marker.
 ## Bounded publication follow-up (2026-10-30)
 
 Bounded correction: source agarose is an actual molecular matrix contribution, not only a condition. The actual source low-cycle PCR supply boundary exposes polymerase, nucleotide and other functional components from the same aggregate preparation, without guessing a fresh named mastermix, doses, adapter bodies or platform. Its selected DNA loading contribution and untransferred stock are separate. The source order and resection-versus-native-DSB distinction remain. The genuine required2017Supplemental_material.pdf gate remains untouched; no later2018method, END-seq/BLESS recipe or sequencing configuration substituted. No public page was added or promoted.
+
+## PCR substrate
+
+Figure 1A places the first biotinylated adapter at the processed resection boundary and the second adapter at the opposite end after sonication and biotin enrichment. The private model carries a representative two-adapter fragment into PCR, with a paired genomic region and symbolic adapter regions. The 2017 supplementary methods remain inaccessible. Exact adapter strands, junctions and primer placements remain open.

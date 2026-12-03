@@ -91,12 +91,17 @@
     {
       "id": "protocol_exchange",
       "role": "linked_material",
-      "locator": "Ai et al Nature Protocol Exchange itChIP detailed protocol cited in note",
-      "availability": "unavailable",
+      "locator": "Version 1 bench protocol, https://protocolexchange.researchsquare.com/article/pex-555/v1.pdf, printed DOI 10.21203/rs.2.11366/v1",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Detailed Protocol Exchange original absent from local source bundle; reaction order still unverified.",
       "pass_2": null,
-      "discovered_from": "article"
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Title page and single-cell custom Nextera steps 26–29",
+        "finding": "Version 1 and printed DOI match the cited protocol. The single-cell custom Nextera route specifies KAPA hold, 18–20 PCR cycles, 200–1000 bp selection and a 69/43/37/69 HiSeq 2500 run."
+      }
     }
   ],
   "linked_information": {
@@ -121,7 +126,7 @@
       "evidence": "Only figures and tables are on disk; cached publisher page lacks Methods and detailed Protocol Exchange is absent."
     }
   ],
-  "conclusion": "Two independent readings of available publisher preview and supplements. Main article Methods and Protocol Exchange remain unavailable; reaction-order claims blocked.",
+  "conclusion": "The companion bench protocol is accessible and establishes the modeled custom Nextera PCR, cleanup and sequencing recipe. The full journal Methods and remaining linked chemistry stay open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-02",
@@ -135,6 +140,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-03-itchip-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published MOESM3 Supplementary Table 1 lines 1–26 and T7-1; published MOESM1 Supplementary Fig. 4a lines 74–77; versioned Protocol Exchange pex-555/v1 PDF title page and steps 26–29.",
+      "oligo_scraper": "Ran the bundle scraper and verified the two exact index oligo rows and the T5-1/T7-1 sequences in the publisher workbook.",
+      "findings": "The available companion route specifies a KAPA hold, 18–20 cycles, AMPure cleanup/selection and a custom HiSeq 2500 recipe. The graph derives both primer landings on the gap-filled T5/T7 fragment, adds the cleanup and uses the stated run lengths for this route.",
+      "scope": "Custom Nextera single-cell route. The separate TruSeq conversion is outside the graph.",
+      "deferred": [
+        "Full journal Methods, remaining linked chemistry and exact composition of alternative tagmentation products."
+      ],
+      "verification": "Graph construction, page build, pairing lint, source guard, review schema and diff whitespace."
     }
   ]
 }

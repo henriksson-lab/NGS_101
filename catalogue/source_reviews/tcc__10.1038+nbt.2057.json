@@ -44,6 +44,34 @@
       "reason": "Published TCC original in author first-party repository; why: Verify printed title/DOI before chemistry use.; HTTP 403",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "quail_pcr",
+      "role": "linked_material",
+      "locator": "Quail et al. 2008 published Nature Methods supplement, DOI 10.1038/nmeth.1270, https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_0",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "Supplementary Protocols 2, 4, 7 and 11",
+        "finding": "Quail gives a Platinum Pfx PE amplification scheme and separate qPCR primers. Corrected TCC specifies its own preparative composition and cycles; the listed Quail qPCR oligos belong only to quantification."
+      }
+    },
+    {
+      "id": "illumina_legacy_pe",
+      "role": "vendor",
+      "locator": "Illumina Oligonucleotide Sequences for Paired End (PE) DNA, obsolete, document 1000000002694 v22, https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_0",
+      "pass_1": {
+        "reviewer": "local_curator",
+        "date": "2026-12-03",
+        "locations": "PE Adapters, PE PCR Primer 1.0, PE PCR Primer 2.0",
+        "finding": "Exact vendor reference oligos support compatible two-stage copying. Their version and identity for the TCC experiment remain unconfirmed."
+      }
     }
   ],
   "linked_information": {
@@ -57,7 +85,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Privateincompletegraph/notesfromselectedoriginals;no publicpromotion/fullrevieworacceptedabsence.",
+  "conclusion": "The corrected TCC methods and cited Quail protocol establish preparative PCR conditions and distinguish qPCR. Illumina gives a compatible historical PE reference; the exact TCC kit identity and read geometry stay open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-18",
@@ -72,6 +100,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescans:ChIPexo1candidate/1file,Nexus20candidates/4convertedfiles,TCC0candidates/0sequence-positivefiles. Emptyhitsnotabsenteevidence. Nexuspublishedoligostablep17rendered/5P/terminalPS/actualTverified.",
       "verification": "27localchecks(8/9/10)pass;sourceguard5checked0failed0exempt,8unassembledinputs,3graphs;chemistry2established145unresolved0contradictory;3reviewschema1in_progress2blocked(actualbarriers);6note/refpagesbuilt. IndependentcriticalimplementationreviewclosedafterNexuspublishedSIcold70%postcutwashcaptioncorrectedfromAM80%;noabsenceaudit. Fetch75285polledterminalexit0;noactiveacquisition."
+    },
+    {
+      "round": "2026-12-03-tcc-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Corrected TCC supplementary methods pp. 43–45, Quail 2008 Supplementary Protocols 2, 4, 7 and 11, and Illumina obsolete PE DNA oligo table document 1000000002694 v22.",
+      "oligo_scraper": "Ran the TCC bundle scraper; no hits in the defining bundle. Verified candidate oligos against the Illumina vendor sequence table.",
+      "findings": "The preparative step retains an explicit limitation because no exact historical kit mapping was established. The fallback shows the compatible physical PE fork rather than an empty diagram. The local candidate model computes PE 2.0 copying from the ligated arm plus dA, then PE 1.0 copying from the first product.",
+      "scope": "Private candidate geometry, with no established assignment to TCC or public promotion.",
+      "deferred": [
+        "Exact kit or primer and adapter identity for the corrected TCC dataset, complete sequencing entry geometry, and final journal full-text applicability."
+      ],
+      "verification": "12 local checks, source guard, review schema and diff whitespace."
     }
   ],
   "source_revision_disposition": {

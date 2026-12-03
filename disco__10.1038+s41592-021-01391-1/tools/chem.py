@@ -1,24 +1,14 @@
 """Protocol-owned source, molecular workflow and reaction graph for DisCo.
 
-Source scope (bounded pass 2026-10-17). The defining Nature Methods article
-(doi:10.1038/s41592-021-01391-1) is subscription-gated and its Methods remain
-unread. The library stages, reagents and printed oligos below are taken from the
-authors' "DisCo step-by-step laboratory protocol" (EPFL Deplancke lab, PDF dated
-14 Sep 2021): p. 2 "Required primers"; "Reverse transcription"; "Exonuclease I
-treatment and bead elution"; "cDNA amplification"; "Tagmentation of cDNA with
-in-house Tn5"; "Purification of the tagmented library"; "Sequencing Strategy".
-That protocol describes itself as the authors' most up-to-date protocol; its
-equivalence to the published experiments is not established here.
-
-Not in the inspected originals: the capture-bead oligo sequence (cell-barcode and
-UMI lengths, constant bases), the Tn5 p7|ME adapter strands, the i7 index-primer
-bases (cited only as Buenrostro et al. 2013) and the Read 2 / index primers.
-Those stay explicit roles; PCR geometry is recorded as unavailable.
+The authors' EPFL bench protocol defines the displayed reaction conditions.
+The published Methods identify the bead lot and confirm the SMART primer and
+template-switch oligo. This model checks the first SMART primer extension on
+the copied TSO site, with the opposite bead-side site left sequence-unassigned.
 """
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Segment, feature, revcomp
 import illumina as il
 import rt
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
 from extended_protocols import Definition
@@ -33,6 +23,7 @@ AUTHOR_PROTOCOL = ("Bues, Biocanin, Pezoldt et al., DisCo step-by-step laborator
 # --- Oligos as printed in the author protocol, p. 2 "Required primers" ---------------
 # Source transcriptions, kept with their written modifications.
 TSO_AS_WRITTEN = "AAGCAGTGGTATCAACGCAGAGTGAATrGrGrG"
+PUBLISHED_METHODS = "Bues et al. 2022, published Methods, Material and reagent list items 2, 4 and 6–7"
 SMART_PCR_AS_WRITTEN = "AAGCAGTGGTATCAACGCAGAGT"
 P5_SMART_AS_WRITTEN = "AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGT*A*C"
 SEQB_AS_WRITTEN = "GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC"
@@ -85,6 +76,24 @@ def p5_smart_pcr() -> Construct:
                      name="P5 SMART PCR")
 
 
+
+def first_smart_extension() -> PrimerExtension:
+    template = Construct([
+        role("bead PCR handle; sequence unassigned"),
+        role("cell barcode", tag="cbc", molecular_feature=CELL_BARCODE),
+        role("UMI", tag="umi", molecular_feature=UMI_FEATURE),
+        role("bead poly(T)"),
+        role("antisense cDNA"),
+        Segment("copied TSO junction", revcomp(TSO_LINKER + "GGG"), "tso", inferred=True),
+        Segment("copied SMART handle", revcomp(SMART_PCR_AS_WRITTEN), "tso"),
+    ], name="Bead-bound template-switched cDNA")
+    return PrimerExtension(
+        template, smart_pcr_primer(), len(SMART_PCR_AS_WRITTEN),
+        "The printed SMART primer pairs to the copied TSO handle on the bead-bound first strand.")
+
+
+FIRST_SMART_COPY = first_smart_extension()
+
 SEQB = SPACER + rt.SMART_HANDLE + PRIMER_3P
 
 
@@ -123,17 +132,20 @@ def final_library() -> Construct:
 TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a> '
-          f'(full text not read: subscription-gated). Library chemistry from the authors\' '
+          f'. Displayed conditions follow the authors\' '
           f'<a href="https://www.epfl.ch/labs/deplanckelab/wp-content/uploads/2021/09/DisCo_protocol.pdf">'
           f'DisCo step-by-step laboratory protocol</a> (EPFL, Sep 2021).')
 SUMMARY = DEFINITION.summary
-CAVEAT = ("<b>Source scope.</b> The reaction steps, printed oligos and read lengths come from the "
-          "authors' step-by-step protocol, which describes itself as their most up-to-date version; "
-          "the defining Nature Methods Methods section was not available, so equivalence with the "
-          "published experiments (for example cDNA and library PCR cycle numbers) is not established. "
-          "The capture-bead oligo, the Tn5 p7|ME adapter, the i7 index primer and the Read 2/index "
-          "primers are not printed in the inspected sources; they are drawn as named roles, and the "
-          "two PCR geometries are recorded as unavailable.")
+CAVEAT = ("<b>Source scope.</b> Published Methods link the authors' bench protocol and "
+          "identify the ChemGenes bead lot 051917 (Macosko-10-11). The model derives the "
+          "first SMART primer extension from the published TSO and SMART primer. The "
+          "opposite bead-end priming footprint and the final library PCR geometry remain "
+          "sequence-unassigned. The bench PDF gives 0.7× AMPure for final library cleanup; "
+          "the journal reagent list gives 0.6× CleanPCR. The published item 7 text extraction "
+          "reads GCTGTCCGCGG and TATCAAGC within P5 SMART PCR. The bench PDF p. 2 "
+          "prints GCCTGTCCGCGG and TATCAACGC at those positions. The model uses the bench "
+          "sequence for its bench-protocol route. The ordered oligo for the journal experiments "
+          "remains unverified.")
 FINAL_LIBRARY = final_library()
 SEQ_PRIMERS = seq_primers()
 FINAL_CAPTION = ("Selected bead-end product: P5 SMART PCR primer (printed) — bead-derived cell barcode, "
@@ -259,8 +271,8 @@ def protocol_graph() -> ProtocolGraph:
                          state=tso(), source=proto + ", p. 2")
     switched = graph.product("switched_cdna", "bead-bound cDNA ending in the copied TSO",
                              MaterialKind.MOLECULAR, source=proto,
-                             state=molecule("template-switched cDNA", (
-                                 role("bead oligo(dT)"), role("antisense cDNA"), role("TSO complement"))))
+                             state=molecule("template-switched cDNA", tuple(FIRST_SMART_COPY.template)),
+                             chemical_state=FIRST_SMART_COPY.template)
     graph.react("template_switch", "Template switch onto the TSO (same RT reaction)",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso_in, InputRole.STRUCTURAL),
@@ -284,7 +296,7 @@ def protocol_graph() -> ProtocolGraph:
     elution = graph.input("bead_elution", "TE-SDS, 2x TE-TW, water washes; elute beads from cp-chip with water; pellet",
                           MaterialKind.CONDITION, source=proto)
     eluted = graph.product("eluted_beads", "eluted cDNA beads in PCR tube", MaterialKind.MOLECULAR,
-                           state=switched.state, source=proto)
+                           state=switched.state, chemical_state=FIRST_SMART_COPY.template, source=proto)
     exo_wash = graph.product("exo_wash", "Exo I mix and wash supernatant", MaterialKind.WASTE, source=proto)
     graph.react("elute", "Wash and elute beads from the cp-chip", StepKind.CLEANUP,
                 ((exo_beads, InputRole.TEMPLATE), (elution, InputRole.CONDITION)), (eluted, exo_wash), source=proto)
@@ -293,15 +305,29 @@ def protocol_graph() -> ProtocolGraph:
     smart = graph.input("smart_pcr_primer", "SMART PCR primer", MaterialKind.OLIGO,
                         state=smart_pcr_primer(), source=proto + ", p. 2")
     kapa_rm = graph.input("kapa_readymix", "2x KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST, source=proto)
+    first_copy = FIRST_SMART_COPY.product("SMART-primed copy of bead-bound cDNA")
+    first_pcr_copy = graph.product(
+        "first_pcr_copy", "first SMART-primed strands in the cDNA PCR tube",
+        MaterialKind.MOLECULAR, state=molecule(first_copy.name, tuple(first_copy)),
+        chemical_state=first_copy, source=PUBLISHED_METHODS)
+    original_beads = graph.product(
+        "original_cdna_beads", "bead-bound original cDNA retained in the same PCR tube",
+        MaterialKind.MOLECULAR, state=eluted.state, source=proto)
+    graph.react("first_smart_copy", "First SMART extension within the cDNA PCR",
+                StepKind.EXTENSION,
+                ((eluted, InputRole.TEMPLATE), (smart, InputRole.STRUCTURAL),
+                 (kapa_rm, InputRole.CATALYST)), (first_pcr_copy, original_beads),
+                geometry=FIRST_SMART_COPY, source=PUBLISHED_METHODS)
     amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads", MaterialKind.MOLECULAR, source=proto,
                               state=molecule("amplified cDNA", (role("bead PCR handle (SMART-primed; inferred)", inferred=True), role("cell barcode"), role("UMI"),
                                                                 role("poly(T)"), role("cDNA"), role("SMART handle"))))
-    graph.react("cdna_pcr", "SMART PCR: 4 cycles (65 °C anneal) + 15–19 cycles (67 °C)", StepKind.PCR,
-                ((eluted, InputRole.TEMPLATE), (smart, InputRole.STRUCTURAL), (kapa_rm, InputRole.CATALYST)),
+    graph.react("cdna_pcr", "Continue the same SMART PCR (total: 4 cycles at 65 °C anneal + 15–19 cycles at 67 °C)", StepKind.PCR,
+                ((first_pcr_copy, InputRole.TEMPLATE), (original_beads, InputRole.TEMPLATE),
+                 (smart, InputRole.STRUCTURAL), (kapa_rm, InputRole.CATALYST)),
                 (amplified,), source=proto,
                 geometry=PCRGeometry.unavailable(
-                    final, symmetric_species=True,
-                    reason="Single SMART PCR primer; the bead-end handle is not printed in the inspected sources, so its site is not computed."))
+                    first_pcr_copy.state, symmetric_species=True,
+                    reason="The initial TSO-side copy is computed above; the opposite bead-side priming footprint remains unassigned."))
     bead_removal = graph.input("bead_removal", "spin down capture beads and transfer the PCR supernatant",
                                MaterialKind.CONDITION, source=proto)
     soluble = graph.product("soluble_cdna", "bead-free amplified cDNA", MaterialKind.MOLECULAR,
@@ -345,7 +371,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((stopped, InputRole.TEMPLATE), (p5s, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
                  (kapa, InputRole.CATALYST)), (pcr_product,), source=proto,
                 geometry=PCRGeometry.unavailable(
-                    final,
+                    stopped.state,
                     reason="P5 SMART PCR is printed, but the bead-end template, Tn5 p7|ME adapter and i7 index-primer bases are not printed in the inspected sources."))
     ampure2 = graph.input("ampure_07x", "0.7x AMPure XP", MaterialKind.SELECTION, source=proto)
     library = graph.product("library", "DisCo sequencing library", MaterialKind.LIBRARY, state=final, source=proto)
@@ -359,7 +385,7 @@ def protocol_graph() -> ProtocolGraph:
 
     from_protocol("cp_chip_wash", "capture_beads", "bead_oligo_dt", "maxima_h", "rt", "tso",
                   "template_switch", "rt_wash", "rt_wash_step", "exo_i", "exo_digest_step",
-                  "bead_elution", "elute", "smart_pcr_primer", "kapa_readymix", "cdna_pcr",
+                  "bead_elution", "elute", "smart_pcr_primer", "kapa_readymix", "first_smart_copy", "cdna_pcr",
                   "bead_removal", "remove_beads", "ampure_06x", "cdna_cleanup", "tn5_p7_me", "tn5",
                   "tagment", "sds_stop", "stop_tn5", "p5_smart_pcr", "i7_index_primer", "kapa_hifi",
                   "library_pcr", "ampure_07x", "library_cleanup", "library")

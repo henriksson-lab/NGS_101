@@ -106,6 +106,18 @@
       ],
       "scope": "Independent code-only critical review; no new source search or original reading, no accepted absence claim and no complete molecular-proof claim.",
       "verification": "Read-only code/semantics and existing bounded source-scope inspection; parent/author own fresh focused checks."
+    },
+    {
+      "round": "molecular-audit-500",
+      "reviewer": "plac_repair",
+      "date": "2026-12-03",
+      "scope": "Human long-read ChIA-PET on-bead starting template and common Nextera indexing arms.",
+      "documents": 3,
+      "locations": "Li et al. 2017, PMC5537732 steps 49–56 and 57–68, especially PCR reagent/program tables at local text lines 680–715; Illumina Nextera DNA reference guide document 15027987-01, amplification pp. 17–18; Illumina “Sequences for Illumina Prep and Nextera Kits”, sections Nextera Transposase Adapters and PCR Primers.",
+      "findings": "The initial 72 °C hold is source-documented. The conditional S5/S7 heterologous bridge-bearing product retains the genomic stagger and shows opposed copying during the hold. Exact common arm docking is checked against the filled precursor, independent of unknown PPC and index-tail identities.",
+      "deferred": [
+        "Exact historical kit lot/transposome partners, PPC oligos, study-assigned i5/i7 member and width, actual product distribution and acquired index cycles. No public reads sampled."
+      ]
     }
   ]
 }

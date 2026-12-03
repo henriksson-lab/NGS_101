@@ -272,6 +272,20 @@
       ],
       "scope": "Independent branch-specific capped pass; source discrepancies/Adaptase uncertainty retained, no full validation or accepted absence.",
       "verification": "local suite5/5/page/pairing pass; chemistry0 established/0 conditional/14 unresolved/0 contradictory; source guard2 exact PCR oligos checked, random_primers symbolic/unrepresented; Markdown built/checked; review schema pass"
+    },
+    {
+      "round": "2026-12-03-scmethyl-hic-pcr",
+      "reviewer": "local_curator",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published PMC6765429 JATS lines 83–85 single-cell Methods; published MOESM1 Supplementary Protocol primer table lines 212–258 and workflow steps 9–16 lines 730–790; IDT xGen Adaptase successor guide Appendix A Figure 2 and Appendix B primer table.",
+      "oligo_scraper": "Ran the source bundle scraper and checked P5L_AD002, P5L_D501 and P7L_D701 in the 2019 published oligo table.",
+      "findings": "The random-primed AD002 single strand and actual Adaptase-treated PCR precursor are now shown. Initial P7L copying is inferred from source-described substrate polarity and keeps its unknown historical stub footprint. The 18-nt P5L overlap on the opposite-strand copy is verified by extension geometry. The modeled early copies are steps within one physical 17-cycle PCR.",
+      "scope": "Representative four-plex single-cell route. No historical 2019 Swift sequence is assigned from the successor guide.",
+      "deferred": [
+        "Contemporaneous Swift 33096 manual, exact historical P7L footprint, sample-specific index assignment and sequencing entry/cycles outside the verified Read 1 site."
+      ],
+      "verification": "Focused suite, page, pairing lint, source guard, review schema and diff whitespace."
     }
   ]
 }

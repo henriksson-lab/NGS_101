@@ -5,7 +5,6 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Scene,Segment
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
 from circular import CircularizationGeometry
 
 TITLE='Replicon-seq selected Mcm4-MNase/BrdU route'
@@ -24,7 +23,7 @@ def protocol_graph():
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
     def op(key,label,kind,reagent,product,oligos=()):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION} or key=='wall'
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION} or key=='wall'
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         if key=='wall':
@@ -35,7 +34,6 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -71,6 +69,7 @@ def selftest():
     c('RNAcleavagebeforeproteinworkup',g.steps['protein'].inputs[0].material,'rna_product')
     c('Physicalextractionafterproteolysis',g.steps['extract'].inputs[0].material,'protein_product')
     c('SourceKitafterDNAphysicalrecovery',g.steps['kit'].inputs[0].material,'extract_kept')
+    c('Selected Nanopore production route is PCR-free',any(step.kind is S.PCR for step in g.steps.values()),False)
     c('Wallhydrolysis is not DNA/RNA nuclease digestion',g.steps['wall'].kind,S.PERMEABILIZATION)
     c('Zymolyase catalyst role explicit',g.steps['wall'].inputs[1].role,R.CATALYST)
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)

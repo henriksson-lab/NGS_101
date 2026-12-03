@@ -11,5 +11,6 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import itchip  # noqa: F401  (import validates source assemblies and construct interlocks)
 from checks import Check
 
+itchip.protocol_graph()
 check = Check()
 check.report()

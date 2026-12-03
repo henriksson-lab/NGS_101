@@ -18,7 +18,7 @@ def inventory_state(label):return None
 
 from nextera import ME
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
-from chemdraw import revcomp,feature
+from chemdraw import complement_segments,revcomp,feature
 TAG_PREFIXES=('GGCACCGAAAA', 'CTCGGCGATAAA', 'GGTGGAGCATAA', 'CGAGCGCATTAA', 'AGCCCGGTTATA', 'TCGGCACCAATA', 'GCCTGTGGATTA', 'GCGACCCTTTTA', 'GCATGCGGTAAT', 'GCGTTGCCATAT', 'GGCCGCATTTAT', 'ACCGCCTCTATT', 'CCGTGCCAAAAT', 'TCTCCGGGAATT', 'CCGCGCTTATTT', 'CTGAGCTCGTTTT')
 def oligos(kind):
     tags=tuple(t+ME for t in TAG_PREFIXES)
@@ -41,10 +41,33 @@ def inventory_state(label):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def tagged_descendant(scene, left, right):
+    """Regional post-Adp2 duplex derived from one starting strand in Fig. 1C."""
+    tag_inventory = inventory_state('equal16')
+    left_tag = tag_inventory.strands[f'tag{left}'].segs
+    right_tag = tag_inventory.strands[f'tag{right}'].segs
+    insert = Segment('genomic fragment', 'X' * 40, placeholder=True)
+    paired = [*left_tag, insert, *complement_segments(right_tag, suffix=' complement')]
+    name = f'Adp2 strand {left}'
+    scene.strand(name, [Segment('Adp2 Read 2 arm', TRUSEQ_READ2[2:]), *paired],
+                 label='Representative Adp2-tagged copy')
+    scene.anneal(
+        f'Adp1 strand {right}', [Segment('Adp1 Read 1 arm', TRUSEQ_READ1),
+                       *complement_segments(paired, suffix=' copy')],
+        to=name, pair=('genomic fragment copy', 'genomic fragment'),
+        label='Adp1-tagged template',
+    )
+
+def paired_tagging_products():
+    scene = Scene()
+    tagged_descendant(scene, 1, 2)
+    tagged_descendant(scene, 2, 1)
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -55,8 +78,8 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='The Fig. 1C Adp1/Adp2 arms are shown on the representative incoming templates. Exact NEB kit primer variants and binding registers remain open.')
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
@@ -69,8 +92,9 @@ def protocol_graph():
     op('strip','Add2ulstopbuffer50C30min/70C15min',S.DEPROTEINIZATION,'Source printed300nMNaCl/45mMEDTA/0.01percentTriton/Qiagenprotease1mgml','Proteolyzed source transposition preparation; cleavage products/remnants retained')
     op('adp1','Add13ulQ5mix;72C3min/98C30s/62C5min/72C1min',S.EXTENSION,'Q5polymerase0.25ul/buffer/GCenhancer/Mg/dNTP/BSA','Source first tagged-strand extension products plus templates/unused primers',('Adp1 source16primer pool0.8ul50uMtotal',))
     op('exo1','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source first-extension preparation with cleaved primer fragments; no physical wash or perfect ssDNA specificity asserted')
-    op('adp2','Add4ulQ5mix;98C30s/62C5min/72C1min',S.EXTENSION,'Q5polymerase0.05ul/buffer/GCenhancer/dNTP','Source second tagged-strand extension products plus earlier species/reagents',('Adp2 source16primer pool1ul50uMtotal',))
-    op('exo2','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source doublytagged strand preparations plus primer fragments/reagents')
+    op('adp2','Add4ulQ5mix;98C30s/62C5min/72C1min',S.EXTENSION,'Q5polymerase0.05ul/buffer/GCenhancer/dNTP','Source second tagged-strand extension products plus earlier species/reagents',('Adp2 source16primer pool1ul50uMtotal',),
+       state=paired_tagging_products())
+    op('exo2','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source doublytagged strand preparations plus primer fragments/reagents',state=x.state)
     op('pcr','Add19ulQ5mix;98C20s;10cycles diploid/11haploid98C10s72C2min;72C2minfinal',S.PCR,'Q5polymerase0.2ul/buffer/GCenhancer/dNTP','Source amplified libraries; no fragment recovery/duplex fidelity guarantee',('NEBMultiplexUniversalPrimer5ul exacthistoricalidentityunassembled','NEBIndexPrimer5ulE7335S/E7500S/E7710S/E7730S exactidentityunassembled'))
     clean('column','DCC5columncleanup')
     qc('bioanalyzer','SourceBioanalyzer amplificationefficiency QC')

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Segment,Scene,feature
+from chemdraw import Construct,Segment,Scene,feature,revcomp
 import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
@@ -20,6 +20,32 @@ L3_MACRO='CTGAGATCGGAAGAGCGGTTCAG'+'A'*12+'/iAzideN/'+'A'*12+'/3Bio/-3′'
 def precursor_l5():
     """As-written precursor inventory, not the complete dye-conjugated ligation reagent."""
     s=Scene();s.strand('workbook precursor',[Segment('source DNA handle',L5_PRECURSOR_HANDLE),Segment('source L5 sample tag','TTAGGC',feature=feature('easy_l5_3','sample_index','fixed')),Segment('source RNA random window','N'*7,placeholder=True,feature=feature('easy_l5_random','umi','random'),note='Workbook7rN versus SI read-processing hexamer; RNA synthesis pattern, not seven ordinary DNA bases')],mod5='source azide precursor; final fluorophore coupling unassembled');return s
+
+def pcr_contacts():
+    """Conditional local contacts on the cDNA and its first PCR copy."""
+    p6_anchor = next(P6[i:] for i in range(len(P6))
+                     if L5_PRECURSOR_HANDLE.endswith(P6[i:]))
+    if not P3.endswith(RT):
+        raise ValueError('P3 3′ end must match the source RT primer')
+    scene = Scene()
+    scene.strand('cDNA contacts', [
+        Segment('RT primer', RT),
+        Segment('variable copied RNA and adapter boundaries', '[variable cDNA]', placeholder=True),
+        Segment('L5 primer site', revcomp(p6_anchor), inferred=True),
+        Segment('upstream L5 bases', revcomp(L5_PRECURSOR_HANDLE[:-len(p6_anchor)]), inferred=True),
+    ], label='INFERRED representative cDNA intervals')
+    scene.anneal('P6', [
+        Segment('P6 remaining 5′ portion', P6[:-len(p6_anchor)]),
+        Segment('P6 terminal footprint', p6_anchor),
+    ], to='cDNA contacts', pair=('P6 terminal footprint', 'L5 primer site'),
+       unpaired=('P6 remaining 5′ portion',), label='P6solexa')
+    scene.strand('daughter contact', [
+        Segment('copied RT primer', revcomp(RT), inferred=True),
+    ], label='INFERRED copy of RT-primer interval')
+    scene.anneal('P3', [Segment('P3 5′ tail', P3[:-len(RT)]), Segment('P3 terminal footprint', RT)],
+                 to='daughter contact', pair=('P3 terminal footprint', 'copied RT primer'),
+                 unpaired=('P3 5′ tail',), label='P3solexa')
+    return scene
 
 def unknown(label):
     s=Scene();s.strand('mixture',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -72,7 +98,7 @@ def protocol_graph():
     products=[]
     for i,t in enumerate(branches):
         f=g.input('p6_'+str(i),'SourceP6solexa aliquot',K.OLIGO,state=Construct([Segment('source P6',P6)]));r=g.input('p3_'+str(i),'SourceP3solexa aliquot',K.OLIGO,state=Construct([Segment('source P3',P3)]));e=g.input('pcr_enzyme_'+str(i),'SourcePrimeSTARMax/SYBR mix;Phusionalternative unselected;8reactionstockremainder unassembled',K.CATALYST);y=g.product('pcr_'+str(i),'PCRcopies plusoriginalDNA/primers/reagents',K.MOLECULAR)
-        g.react('amplify_'+str(i),'Workbook12–18cycles/exponentialstop;optional9+5–8 programme unselected',S.PCR,((t,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(unknown('Full RNA-derived/dye/primer-site geometry unassembled; source L5/P6handle mismatch unresolved'),reason='Whole source primer inventories do not establish an exact full-product assembly.'));products.append(y)
+        g.react('amplify_'+str(i),'Workbook12–18cycles/exponentialstop;optional9+5–8 programme unselected',S.PCR,((t,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(pcr_contacts(), reason='The terminal P6 footprint is compatible with the L5 precursor complement. The full P6 register at the handle discrepancy and the amplicon remain open.'));products.append(y)
     # Unknown aggregation is a declared boundary, never seven invented cleanup tubes.
     lib=g.product('library','Collection of source purified PCR recoveries; physical aggregation/run assignment unassembled',K.LIBRARY)
     removed=g.product('pcr_cleanup_removed','Source physically removed cleanup fractions; individual tube/pool assignment unassembled',K.WASTE)

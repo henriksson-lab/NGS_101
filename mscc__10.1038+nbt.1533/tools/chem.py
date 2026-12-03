@@ -19,7 +19,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -31,9 +31,25 @@ def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
+def tag_library_precursor():
+    """Regional A/tag/B duplex classes carried through the native PAGE step."""
+    sc = Scene()
+    for size in (18, 19):
+        name = f'{size} bp tag'
+        sc.strand(name, [
+            Segment('adapter A arm', '[adapter A]', placeholder=True),
+            Segment('genomic tag', 'N' * size, placeholder=True),
+            Segment('adapter B arm', '[adapter B]', placeholder=True),
+        ], label=f'Representative {name}')
+        sc.anneal(name + ' complement',
+                  [Segment('tag complement', 'n' * size, placeholder=True)],
+                  to=name, pair=('tag complement', 'genomic tag'),
+                  label='Genomic duplex portion')
+    return sc
+
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The source primers match adapters A and B. The complete oligo orders and binding registers remain open.'));return y
 
 from chemdraw import revcomp
 from adapter_ligation import reported_adapter_end
@@ -78,11 +94,11 @@ def graph_for_channel(channel='hpaii'):
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')
     x=cleanup(g,'ethanol_bst',x,'SourceethanolprecipitationafterBstextension')
     x=op(g,'mmei',x,'SourceMmeI/SAM37C2h/80C20min',S.DIGESTION,reagent='Source2UMmeI/50uMSAM/NEBuffer4',catalyst=True,product='18–19bpgenomic-tag-bearingselectedDNAplusbothdistalMmeIdaughters,uncutDNAandreagents;noinstantdistaldiscard')
-    geom=source_adapter('b');adapter=g.input('adapter_b','SourcecustomadapterBwith3NNcohesiveend;notUMI/fullbodyunreviewed',K.OLIGO,state=geom.scenes[0]);cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product('ligate_b_product','SourceA/tag/BlibraryclassesplusdistalDNA/freeadapters/reagentsuntilPAGE',K.MOLECULAR)
+    geom=source_adapter('b');adapter=g.input('adapter_b','SourcecustomadapterBwith3NNcohesiveend;notUMI/fullbodyunreviewed',K.OLIGO,state=geom.scenes[0]);cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor())
     g.react('ligate_b','SourceadapterB16C4h/65C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=geom)
     x=cleanup(g,'page',y,'Source6%non-denaturingTBE-PAGE~140bpbandpurification')
     if channel=='hpaii':
-        selected=g.product('pcr_input','Sourceapproximately80%gel-purifiedDNAforPCR',K.MOLECULAR);rest=g.product('gel_remainder','Sourceotherapproximately20%gel-purifiedDNA, laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source80%PCRallocationandindependentremainder',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
+        selected=g.product('pcr_input','Sourceapproximately80%gel-purifiedDNAforPCR',K.MOLECULAR,state=x.state);rest=g.product('gel_remainder','Sourceotherapproximately20%gel-purifiedDNA, laterfateunassigned',K.MOLECULAR,state=x.state);g.react('allocate_pcr','Source80%PCRallocationandindependentremainder',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
         x=unknown_pcr(g,'pcr',selected,'SourceiProof8cycles98C10s/67C15s/72C15s;98C30sinitial/72C5minfinal','SourceiProof/HFbuffer/dNTP/customA/Bprimersunreviewed');x=cleanup(g,'qiaquick',x,'SourceQIAquickPCRcleanup')
     lib=g.product('library','SourceMSCCphysicalsequencinglibrary;'+('PCR-amplified' if channel=='hpaii' else 'noPCRaftergelpurification')+';fulladapter/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='ActualIlluminaGenomeAnalyzerMSCC/HpaII,MspIcontrolandinverselibraries verifiedTableS7. 18–19bpgenomictagsnotrawreadcyclecount. Restriction-tagcounts/methylationestimationcomputational;nativeCnotphysicallyrewrittenasT,noperfectenzymespecificityorlinearcalibrationguaranteed.'))

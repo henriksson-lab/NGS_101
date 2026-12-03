@@ -33,12 +33,24 @@ def adaptor_scene(end='insert'):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
+def adapted_etipb_fragment():
+    scene = Scene()
+    scene.strand('fragment', [
+        Segment('left sequencing adaptor region', '[adaptor]', placeholder=True),
+        Segment('captured DNA', 'N' * 24, placeholder=True),
+        Segment('right sequencing adaptor region', '[adaptor]', placeholder=True),
+    ], label='Representative adapter-bearing eTIPb fragment')
+    scene.anneal('DNA complement', [Segment('captured DNA complement', 'n' * 24, placeholder=True)],
+                 to='fragment', pair=('captured DNA complement', 'captured DNA'),
+                 label='Captured DNA duplex portion')
+    return scene
+
 class Builder:
     def __init__(self,g,x):self.g=g;self.x=x
     def inp(self,key,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.inp(key,label,K.CATALYST,R.CATALYST)
-    def op(self,key,label,ports=(),kind=S.MAGIC,product=None,**kw):
-        y=self.g.product(key+'_product',product or 'Actual source preparation; whole heterogeneous molecules/end distributions/conversion/byproduct fates unassembled',K.MOLECULAR)
+    def op(self,key,label,ports=(),kind=S.MAGIC,product=None,state=None,**kw):
+        y=self.g.product(key+'_product',product or 'Actual source preparation; whole heterogeneous molecules/end distributions/conversion/byproduct fates unassembled',K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Source positive operation; exact occupied substrates/full molecular products, conversion and off-products remain unassembled, not an absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
@@ -86,12 +98,12 @@ def preparation_graph(branch='b'):
         else:
             inv=b.components(prefix+'_endprep_supplies','Actualon-beadendrepair/dA-tail/paired-endadaptor supplies aggregateinventory; packaging/dosesunassigned',[
                 ('adapters',K.OLIGO,R.STRUCTURAL,'Actualpaired-endsequencingadapterclass; wholebodies/ends/modsunassembled'),('catalysts',K.CATALYST,R.CATALYST,'Actualendrepair/tailing/ligationcatalystclasses; exactcomponentsunassigned'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actualendprep/tailing nucleotideinventoryclass; exactstocks/dosesunassigned'),('conditions',K.CONDITION,R.CONDITION,'Actualsourceon-beadendprepconditionsunassembled')])
-            b.op(prefix+'_library_adapter','Sourceon-beadendrepair/dA-tail/paired-endadapterligation',ports=inv)
+            b.op(prefix+'_library_adapter','Sourceon-beadendrepair/dA-tail/paired-endadapterligation',ports=inv,state=adapted_etipb_fragment())
             master=b.components(prefix+'_pcr_master','ONEactualIlluminaPCRmastermix; sourcevolumeunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'PCRenzymecomponentofsameactualmaster'),('nts',K.MOLECULAR,R.STRUCTURAL,'PCRnucleotidecomponentofsameactualmaster'),('buffer',K.CONDITION,R.CONDITION,'PCRbuffercomponentofsameactualmaster')])
             primers=b.components(prefix+'_primer_cocktail','ONEactualIlluminaPCRprimercocktail; volumeunassigned',[
                 ('forward',K.OLIGO,R.STRUCTURAL,'Actualcocktailforwardprimerclass, exactwholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'Actualcocktailreverseprimerclass, exactwholebody/indexunassembled')])
-            b.op(prefix+'_pcr','Source'+str(cycles)+'PCRcycles',ports=master+primers,kind=S.PCR,geometry=PCRGeometry.unavailable(unknown_scene(),reason='SourceactualPCRprimercocktail, wholebodies/occupiedprimersites/fullPCRmoleculesunassembled'))
+            b.op(prefix+'_pcr','Source'+str(cycles)+'PCRcycles',ports=master+primers,kind=S.PCR,geometry=PCRGeometry.unavailable(b.x.state, reason='The source describes paired-end adapter ligation before PCR. Exact adapter strands and primer-cocktail sites are open.'))
             b.cleanup(prefix+'_ampure','SourceAMPureXPpurification; ratio/elutionvolumeunassigned')
         b.allocate(prefix+'_bioanalyzer','ActualBioAnalyzerQCaliquot; amountunassigned','ActualanalyticalQCcontribution','SourcepostQCproductionstock',qc=True)
         b.allocate(prefix+'_loading','Actuallibraryallocationforsequencing; amountunassigned','Actualsequencingallocation','Untransferredlibrary stock/fateunassigned')

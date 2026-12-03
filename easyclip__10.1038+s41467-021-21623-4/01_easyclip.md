@@ -31,3 +31,7 @@ Published alternatives and unresolved discrepancies:
 - The selected L5 precursor handle is `CTTGTGTGTGTGAAGCGAAGGGTA`, while P6/RT-standard inventory uses `CTTGTGTGTGAAGCGAAGGGTA`. The original workbook strings preserve thisTG difference. Which source stock revision was paired is unassigned; the model does not silently delete bases or force perfect PCR annealing. This is an unresolved inventory relationship, not a proved universal publication error.
 
 No public schematic is promoted. A future public rendering must retain all these source locations, values, choices and uncertainties. Remaining work includes exact dye-conjugate/ends, operational PCR and read geometry, run and tube assignments, and directly cited ProtocolExchange revision1 DOI10.21203/rs.3.pex-1333/v1. irCLIP's prior adapter is explicitly listed in the workbook, but this does not authorize importing its full recipe. No source information is confirmed absent, and no complete source/linked-material audit has been performed.
+
+## Local PCR contacts
+
+The published workbook gives a P6solexa 3′ suffix compatible with the copied L5 precursor, even though the full workbook handles differ. The model pairs that suffix to the inferred cDNA complement. P3solexa ends in the printed RT primer sequence and can bind a descendant carrying its complement. The diagrams show these conditional contacts and leave the full P6 register and amplicon open.

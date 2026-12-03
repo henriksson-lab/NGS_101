@@ -19,3 +19,7 @@ Mandatory scraper found134 candidates in three converted files, with100 displaye
 🟢 ActualIlluminaGenomeAnalyzer sequencing and all three channel readouts are verified by TableS7. The source18–19bp genomic tag is not the full raw run length. Counting/normalization, reference uniqueness filters and methylation calibration are computational observations, not physical DNA editing or guaranteed quantitative yields. Optional cut reference requires explicit complementary DNA plus two caller-selected cut coordinates, retains both complete strand inventories and is inferred by default; it has noMmeI motif/offset defaults.
 
 Private incomplete graph. Mainpublished applicability and actual full adapter/primer/end/run geometry remain ordinary deferred original review. BSPP is a different chemistry in the same paper; no source-family recipe import or full-source/accepted missing-information audit.
+
+## HpaII PCR substrate
+
+The library Methods specify primers matching adapters A and B on the gel-purified DNA. The private model carries both representative 18- and 19-base genomic tag duplexes, with symbolic adapter arms, through gel purification and allocation to HpaII PCR. Complete oligo orders and binding registers remain open.

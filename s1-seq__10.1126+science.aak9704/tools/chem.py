@@ -37,6 +37,19 @@ class SelectedResectedEnd:
         # A declared boundary class, not a prediction of exactS1cleavagesites/ends.
         return self.duplex_part,self.tail
 
+def pcr_substrate():
+    """Regional diagram of the two-adapter fragment in Figure 1A."""
+    sc = Scene()
+    sc.strand('fragment', [
+        Segment('first adapter region', '[biotin adapter]', placeholder=True),
+        Segment('genomic duplex', 'N' * 24, placeholder=True),
+        Segment('second adapter region', '[second adapter]', placeholder=True),
+    ], label='Representative adapter-bearing fragment')
+    sc.anneal('genomic complement', [Segment('genomic complement', 'n' * 24, placeholder=True)],
+              to='fragment', pair=('genomic complement', 'genomic duplex'),
+              label='Genomic duplex portion')
+    return sc
+
 def protocol_graph():
     g=ProtocolGraph('S1-seq — sourcecoarseoperationalroute',authority=SOURCE,representation='published_instance')
     x=g.input('meiotic_dna','SourceyeastDNAwithresectedDSB3primetails/recombinationintermediates/backgroundDNA; exactpopulationunassigned',K.MOLECULAR,primary=True)
@@ -47,14 +60,14 @@ def protocol_graph():
     x=op(g,'extract',y,'Sourceextractionfromagaroseplugs',S.MAGIC,reagent='Actualplugextraction/recoverygeometrybehindSI',product='SourceextractedDNApreparation; partitionofdigestiondebris/freeadapterunreviewed')
     x=op(g,'sonicate',x,'Sourcepostlabelsonication',S.FRAGMENTATION,product='SourcefragmentedfirstadapterbearingDNA plusunlabelledDNA/fragment/reagentmaterial; genericnewendsnotmisidentifiedasoriginalresectionboundary')
     x=op(g,'biotin_recover',x,'Sourcepurificationofbiotinylatedfragments',S.MAGIC,reagent='Actualsourceaffinitycapture/recoverybehindgatedSI; noMyOneelutionorDTTdefault',product='SourcebiotinenrichedDNApreparation; exactbeads/recovery/retainedandremovedfatesunassembled')
-    a=g.input('second_adapter','Sourceoppositeendsecondadapter; fullbody/endgeometryunreviewed',K.ADAPTER);lig=g.input('second_ligase','Sourcesecondadapterligationreagentsunreviewed',K.CATALYST);y=g.product('second_ligated','SourcetwoadapterDNAclassesplusunligatedDNA/adapters/remnants',K.MOLECULAR)
+    a=g.input('second_adapter','Sourceoppositeendsecondadapter; fullbody/endgeometryunreviewed',K.ADAPTER);lig=g.input('second_ligase','Sourcesecondadapterligationreagentsunreviewed',K.CATALYST);y=g.product('second_ligated','Two-adapter DNA classes and ligation companions',K.MOLECULAR,state=pcr_substrate())
     g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
     f=g.input('forward','ActualsourceforwardPCRprimerclass,wholebodyunreviewed',K.OLIGO);r=g.input('reverse','ActualsourcereversePCRprimerclass,wholebodyunreviewed',K.OLIGO)
     supplies=g.input('pcr_supplies','ActualsourcePCRsupplyinventory; identities/doses/stockpackaging behindgatedSI, notnamedfreshmastermix',K.MOLECULAR)
     poly=g.product('polymerase','ActualsourcePCRcatalyticfunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotidefunction, identities/doses/provenanceunassembled',K.MOLECULAR);other=g.product('pcr_other','OtheractualsourcePCRsupplies',K.MOLECULAR)
     g.react('pcr_components','ActualPCRsupplyfunctions, notcommercialpremixorindividualfreshdoseclaim',S.GENERIC,((supplies,R.TEMPLATE),),(poly,nt,other),changes_molecule=False)
     out=g.product('amp','SourcelowcyclePCRDNAproducts plusoriginaltemplates/primers/reagents; noquantitativerecoveryclaim',K.MOLECULAR)
-    g.react('pcr','SourcelowcyclelibraryPCR',S.PCR,((y,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(scene('Exactsourceprimer/end/backbonegeometrybehindactualgatedSI'),reason='NoEND-seq/BLESSfamilyrecipeimportedfromsimilarsubstrateorreadout.'))
+    g.react('pcr','SourcelowcyclelibraryPCR',S.PCR,((y,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(y.state, reason='Figure 1A places the first biotin adapter and the second adapter at opposite ends. The 2017 supplementary methods remain inaccessible, so exact adapter junctions and primer sites remain open.'))
     loaded=g.product('loading_selected','ActualselectedlibraryDNAsequencing contribution; sourceamountunassigned',K.MOLECULAR);rest=g.product('loading_remainder','UntransferredsourcePCRDNAstock; laterfateunassigned',K.MOLECULAR)
     g.react('loading','SourceactualselectedDNA-librarycontribution, noentirestockconsumptionassumption',S.SPLIT,((out,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
     g.sequence(loaded,SequencingPlan(limitation='Actualsource deepsequencingandresectionendpointmapping; exactplatform/cycles/primersunreviewed. Genomicreadcoordinatesareinferredprocessed-boundarypositions,notnativeDSBcleavagepositionsoruniversalpreciseS1cuts.'))

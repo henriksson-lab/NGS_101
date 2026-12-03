@@ -91,3 +91,19 @@ Deferred: full single-cell precursor/vendor sources, especially the historical
 complete conversion/recovery/Adaptase molecular products, exact per-well
 primer/index choices and acquired cycle counts. This capped pass neither
 closes those source obligations nor establishes full chemistry validation.
+
+
+## Index-PCR precursor audit
+
+The published single-cell Methods identify the Adaptase-treated product as a single strand with
+the initial P5L random-primer handle at its 5′ end and the Adaptase-added region
+at its 3′ end. The diagram retains the /5SpC3/ native strand in the indexing PCR.
+The initial P7L copying direction is inferred from that orientation. The historical
+P7L footprint within the Swift 33096 junction remains sequence-unassigned.
+
+On the opposite copy, the 3′ end of the published D501 primer pairs to 18 bases
+copied from the published AD002 handle. The model checks that pairing, preserves
+the inline index and contact insert as the P5L primer extends, and shows both early
+copies as part of the one 17-cycle indexing PCR. The 2022 IDT successor manual
+supports this orientation and mechanism. Its R2 stub and synthetic tail do not
+establish the exact 2019 sequence.

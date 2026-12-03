@@ -26,3 +26,7 @@ Whole written adaptor orders, main174/actualPDFp11:
 🟢 Bead-bound fragments are end-repaired, dA-tailed and ligated to paired-end sequencing adapters. FifteenPCRcycles use an actual Illumina PCR master mix and actual primer cocktail: master enzyme/nucleotides/buffer and two primer classes are components of those existing physical supplies, not added fresh duplicate doses. Exact historical kit adapter/primer bodies and index assignment remain unassembled. AMPurecleanup, actual BioAnalyzerQC aliquot and physical sequencing allocation lead to HiSeq2000PE100. No unreported pooling ratio, reagent volume or read landing is supplied.
 
 Main188–190 filtering removes reads starting with ligation-adaptor sequence and selects uniquely mapped pairs computationally; this does not physically eliminate molecules from the prepared library. The source's intra/inter-complex inference and genomic chimera distance are not an atom map, a physical DNA length or a UMI. SP120ChIP, FAIRE, mRNA-seq and imaging controls remain separate branches. The cited earlier eTIP microarray procedure and historical kit documents remain ordinary unread, with no recipe inheritance or confirmed absence claim.
+
+## eTIPb PCR substrate
+
+The published eTIPb Methods specify on-bead end repair, dA tailing and paired-end adapter ligation before PCR. The private model carries a representative genomic duplex with symbolic sequencing adapters at its ends into PCR. These are the later sequencing adapters. Their exact strands and the primer-cocktail binding sites remain open.

@@ -11,7 +11,7 @@ import seqprimers as sp
 from adapter_ligation import CohesiveDuplex, cohesive_duplex
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
-                      duplex_rows, feature, revcomp)
+                      complement_segments, duplex_rows, feature, revcomp)
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -192,6 +192,32 @@ FINAL_LIBRARY = Construct([
     Segment("P5 unique portion reverse complement", revcomp(P5_UNIQUE), "p5"),
 ], name="Drop-scChIP-seq library")
 
+def _cdna_segments():
+    upstream = [*FINAL_LIBRARY.segments[2:-2]]
+    return [Segment("SEQ4 handle", RT_PRIMER[:-6], "r1"),
+            *complement_segments(upstream, suffix=" complement")]
+
+
+def _pcr_contacts():
+    scene = Scene()
+    cdna = _cdna_segments()
+    scene.strand("cDNA", cdna, label="Representative SEQ4-primed cDNA after RNA digestion")
+    reverse = FINAL_LIBRARY.segments[:3]
+    scene.anneal("indexed primer", reverse, to="cDNA",
+                 pair=("Read-2 primer site", cdna[-1].name),
+                 unpaired=("P7", "i7 sample index"), label="SEQ5 indexed primer")
+    copied_suffix = complement_segments(cdna[:-1], suffix=" copy")
+    scene.strand("first copy", [*reverse, *copied_suffix],
+                 label="First extension product")
+    part = RT_PRIMER[:-6]
+    if not FORWARD_PCR.endswith(part):
+        raise ValueError("SEQ5 forward primer must end with the SEQ4 handle")
+    scene.anneal("forward primer", [Segment("5′ tail", FORWARD_PCR[:-len(part)]),
+                                    Segment("3′ footprint", part)],
+                 to="first copy", pair=("3′ footprint", copied_suffix[-1].name),
+                 unpaired=("5′ tail",), label="SEQ5 forward primer")
+    return scene
+
 ACQUIRED_ROLES = ("Read 1", "Index 1 (i7)", "Read 2")
 SEQ_PRIMERS = sp.standard_primers(FINAL_LIBRARY, ACQUIRED_ROLES)
 READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 8, "Read 2": 100}
@@ -230,7 +256,7 @@ def workflow() -> Workflow:
              name="Random-primed cDNA",
              note="The six random bases are a priming tract, not a UMI. The 5′ arm supplies the partial Read-1 site.")
     wf.react("PCR with the exact P5 and indexed P7 primers",
-             duplex_rows(FINAL_LIBRARY, label="sequencing library"),
+             [*_pcr_contacts().rows(), *duplex_rows(FINAL_LIBRARY, label="sequencing library")],
              name="Final Illumina library",
              note="PCR completes the Read-1 site and adds P5, i7 and P7 while retaining the bead barcode beside the Read-2 site.")
     return wf
@@ -303,7 +329,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (cdna,))
     rna_digestion = graph.input("rna_digestion", "RNA digestion after reverse transcription", MaterialKind.CONDITION)
-    dna_only = graph.product("rna_depleted_cdna", "cDNA after source-described RNA digestion", MaterialKind.MOLECULAR)
+    cdna_state = Scene()
+    cdna_state.strand("cDNA", _cdna_segments())
+    dna_only = graph.product("rna_depleted_cdna", "cDNA after source-described RNA digestion",
+                             MaterialKind.MOLECULAR, state=cdna_state)
     graph.react("digest_rna", "Digest RNA before PCR", StepKind.MAGIC,
                 ((cdna, InputRole.TEMPLATE), (rna_digestion, InputRole.CONDITION)), (dna_only,),
                 reason="The inspected Methods specify RNA digestion after RT but its exact reagent and products remain unassigned in this pass.")
@@ -316,7 +345,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((dna_only, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="The final construct is exact, while this page does not expose both PCR-primer landing objects."))
+                    _pcr_contacts(), reason="The two founding contacts are shown on different template strands. The full occupied spans across the unknown insert are unresolved."))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
         read_lengths=READ_LENGTHS, read_uses=READ_USES))

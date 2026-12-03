@@ -19,3 +19,20 @@ Deferred: Own published MOESM1 and additional chemistry-relevant supplemental co
 The PCR output and all subsequent cleanup drawings explicitly retain possible co-carried original DNA and blocked native template lineages, with integrity/abundance/partition unassigned. The expected amplified library is a separate molecule population in that same state. Cleanup fractions therefore do not silently assert physical elimination of originals or native precursor templates.
 
 The local DpnII-cut scene draws both opposed5′ GATC cohesive ends, with cleavage-derived5′ phosphate/3′ hydroxyl groups at the cut termini. Outer flank end chemistry and sequence/length remain unassigned. Heat inactivation preserves that same cut state; it does not revert to an uncut chromatin drawing.
+
+## Regional indexing PCR check
+
+🟢 Lee 2019 Methods delegates methylome finishing to Luo 2018. The delegated
+Supplementary Methods give the RP-H handle, Adaptase treatment and the indexed
+PCR mix. Supplementary Table 2 gives the P5 and P7 families. The model uses
+their common 3′ blocks. The members allocated to the contact libraries remain
+unassigned. [Lee 2019](https://doi.org/10.1038/s41592-019-0547-z)
+[Luo 2018](https://doi.org/10.1038/s41467-018-06355-2)
+
+🟡 Conditional on a successful first extension from the Adaptase end reaching
+RP-H, the resulting copy provides an 18-base P5 site. Both the initial
+copy and the amplification belong to the same inherited 15-cycle indexing PCR.
+The P7 primer family's 3′ block is known from the table. The precise native
+Adaptase junction and corresponding P7 landing remain open. The regional
+diagram therefore shows the locally paired RP-H interval and a symbolic
+opposite end.

@@ -45,3 +45,17 @@ The generic Nextera constructor is removed. A locally declared conditional refer
 Independent chromatin loci now occupy separate rows until true bridge ligation. Actual source dA-prepared fragment ends accompany the known double-ended bridge geometry. Crosslink reversal remains before tagmentation. Actual tagged/captured contact precursors, with unresolved gap/strand geometry, feed PCR; the expected final indexed duplex is not used as template. Source PPC cocktail, initial72°C3min fill/copy phase and the generally≤13cycle ceiling are explicit. Native source Zymo post-Tn5 recovery, Ampure post-PCR cleanup and300–600bp BluePippin selection are now explicit. Non-bridge fragments are removed by physical bead washes; unresolved Tn5 product classes are not declared discarded.
 
 One original was read: published PMC5537732 JATS identity/overview92, source kit/linker reagents190/222, and procedural49–72 (55°C5min Tn5, Zymo recovery, M280 blocking/capture, PPC/i5/i7 PCR setup, initial extension, cleanups and sequencing). Mandatory bundle scraper hits were followed into the published source; no predecessor or newer kit revision was substituted. Full first-cycle copying/gap geometry, kit/index member/width and exact index acquisition remain deferred. This capped pass does not accept source absence or full molecular validation.
+
+### Initial on-bead fill-in and native PCR template
+
+🟡 The published steps 67–68 and the [Nextera DNA reference guide 15027987-01](https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf)
+establish the initial 72 °C hold in the assembled PCR. The schematic
+illustrates one eligible bridge-containing fragment with the two
+[Illumina Nextera transferred-arm sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm).
+The opposed 3′ ends are recessed after tagmentation. The fill-in view copies
+across the exposed genomic ends and the opposite transferred adapters to
+provide both shared S5 and S7 primer-binding sites. The paired inward
+geometry is checked on this precursor before the sample-index tails are
+added. The drawing omits nontransferred strand partners and shows a standard
+Nextera-compatible product class. The exact historical PPC strands, adapter
+lot, index members, index widths and other reaction products remain open.

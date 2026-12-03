@@ -47,6 +47,21 @@
       ],
       "oligo_scraper": "Mandatory scraper run; META8families/2files,Methyl5/1,Replicon0/0; originalMethylTableS1p9 visuallyinspected despitegarbledtext.",
       "verification": "21focusedchecks across3DNAgraphs pass;sourceguard49exact0failed5unassembled;chemistry50unresolved0contradictory. Independent selected-source critical review closed; no complete molecular-validation or accepted-absence claim."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Associated Replicon-seq PMC8995386 author manuscript, Methods line 144, Nanopore sequencing library preparation; Oxford Nanopore SQK-LSK110 GDE_9108_v110_revY_11Mar2026 Overview, https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/. Publisher article S1097276522001150 source route did not expose STAR Methods through the browser search view.",
+      "oligo_scraper": "Replicon-seq cache scraper run; absence of hits was not used as evidence.",
+      "findings": "The modified LSK109/110 production path is PCR-free. The only PCRGeometry.unavailable expression was dead code inside a helper. Removed that branch and added a check on the constructed graph.",
+      "deferred": [
+        "Published final STAR Methods and historical LSK109/110 guides",
+        "Source supplementary originals and commercial adapter geometry"
+      ],
+      "scope": "Removal of unused PCR fallback only. Current LSK110 vendor guide corroborates PCR-free route class without establishing historical revision equivalence.",
+      "verification": "Local suite, graph chemistry, source guard, notes build, schema, diff check."
     }
   ],
   "independent_implementation_review": {

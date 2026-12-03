@@ -24,7 +24,7 @@ The exact study index members and lengths remain unassigned; the model attaches 
 
 ## Limits and reproducibility
 
-The local graph covers source-known operations through acquisition with source-specific choices. It does not solve strand-specific tagmentation gaps, complete converted template/primer geometry, kit-internal conversion/recovery or all read cycles. `tools/chem.py` provides selected chemical classes and `tools/selftest.py` tests copying, mark constraints, saved-QC provenance and source transcription. No private preview or finished page is claimed. The source guard checks the drawn sequence states, not all source coverage.
+The local graph covers source-known operations through acquisition with source-specific choices. Whole-fragment conversion, strand-specific tagmentation gaps, kit-internal recovery and all read cycles remain open. `tools/chem.py` provides selected chemical classes and `tools/selftest.py` tests copying, mark constraints, saved-QC provenance and source transcription. No private preview or finished page is claimed. The source guard checks the drawn sequence states, not all source coverage.
 
 Directly named Picelli2014 Tn5 production, Adey/Shendure2012 assembly, Corces2017 Omni, Lu2015 T-WGBS, Suzuki2018 X-WGBS and historical manufacturer originals remain deferred at the cap. The downloaded published table and figure PDFs were inspected as selected above; superseded preprint is not active authority. `ref/MANIFEST.md` and the source-review JSON contain document locators, exact scopes, actual failed inventory URLs and open targets. No two-reader missing-information audit or accepted absence conclusion.
 
@@ -35,3 +35,22 @@ Directly named Picelli2014 Tn5 production, Adey/Shendure2012 assembly, Corces201
 SDS lysis buffer and actual100ug proteinaseK are distinct contributions. End repair receives actual5UKlenowexo-minus,0.5mMeach dATP/dGTP/dTTP/5-methyl-dCTP and buffer. Later PfuTurboCx PCR supplies have unreviewed composition and do not inherit protective5mdCTP or the Omni Q5 recipe. Known final DNA-library kind survives cleanup/Qubit allocation; single-end NextSeq75 is structured while index members/cycles remain unassigned.
 
 The saved ten-percent preconversion QC material and postconversion Qubit material remain separate from production. The original pending SourceItem stays required and uncovered. Historical Picelli/Omni/Zymo/Pfu references, whole converted substrates, source end/read geometry and complete diagnostic/QC details remain unresolved. No source coverage is generated and no ready page/builder is manufactured for this incomplete model. Source table wrapping was checked against the original and is not a publication error.
+
+## Protected PCR primer sites
+
+🟡 The inferred A/B representative uses one converted single strand. Table S3
+explicitly protects every C in the transferred A anchor. Its opposite B anchor
+is a repair-synthesized complement, whose Cs use the source 5-methyl-dCTP.
+The original states that this repair and the methylated adapters protect the
+primer sites through conversion. The model keeps the intervening converted
+sequence symbolic and computes the 15-base i7 landing and the 14-base i5 landing
+on its first copy. Both copying events occur within the source 13-cycle PCR.
+The paired descendant has the same local PCR footprints. The index portions
+and platform handles are 5′ primer tails. Exact experimental index members
+and lengths remain unassigned.
+
+Corces 2017 Online Methods confirms the inherited nuclei lysis, wash and
+transposition context. Spektor specifies the modified cleanup, methylated
+repair and PfuTurbo Cx PCR locally. This model remains a private incomplete
+graph. [Original methyl-ATAC-seq article](https://doi.org/10.1101/gr.245399.118)
+[Original Omni-ATAC article](https://doi.org/10.1038/nmeth.4396)

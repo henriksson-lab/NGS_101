@@ -52,6 +52,27 @@ def protein_library():
         s('P7 reverse complement', il.P7_RC, 'p7'),
     ], name='INFERRED — REAP protein strand coordinates from published Table 7')
 
+def protein_reporter(*, show_index_primer=False):
+    """Regional short reporter before sample indexing (Supplementary Fig. 3)."""
+    core = list(protein_library())[2:-1]
+    if P5_INDEX_PRIMER[-20:] != core[0].top[:20]:
+        raise ValueError('Table 6 indexed P5 primer must match the reporter Read 1 arm')
+    arm = [
+        Segment('indexed P5 footprint', core[0].top[:20], 'r1', inferred=True),
+        Segment('rest of antibody arm', core[0].top[20:], 'r1', inferred=True),
+    ]
+    scene = Scene.duplex([*arm, *core[1:],
+                          Segment('opposite primer region', 'N' * 8, placeholder=True, note='Schematic width; exact arm length open')],
+                         label='INFERRED pre-index protein reporter')
+    if show_index_primer:
+        scene.anneal('indexed P5 primer', [
+            Segment('P5 tail', P5_AS_WRITTEN, 'p5'),
+            list(protein_library())[1],
+            Segment('3′ indexed P5 footprint', P5_INDEX_PRIMER[-20:], 'r1'),
+        ], to='bottom', pair=('3′ indexed P5 footprint', "indexed P5 footprint'"),
+           unpaired=('P5 tail', 'S517 sample index'), label='Table 6 indexed P5 primer')
+    return scene
+
 PRIMERS = (
     sp.custom('Read 1','Custom TruSeq Read 2 reverse-complement primer', R1_PRIMER, SOURCE),
     sp.custom('Index 1 (i7)','Custom Nextera Read 1 primer', AB_PRIMER, SOURCE),
@@ -63,9 +84,9 @@ LENGTHS = {'Read 1':26,'Index 1 (i7)':8,'Read 2':10}
 
 def protocol_graph():
     g = ProtocolGraph('REAP-seq — partial protein-library branch', authority=SOURCE)
-    protein = g.input('protein_fraction','Short antibody-derived dsDNA in 0.6× SPRI supernatant (~155 bp), with free ssDNA',K.BIOLOGICAL,primary=True)
+    protein = g.input('protein_fraction','Short antibody-derived dsDNA in 0.6× SPRI supernatant (~155 bp), with free ssDNA',K.BIOLOGICAL,state=protein_reporter(),primary=True)
     exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
-    cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR)
+    cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
     g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
             ((protein,R.TEMPLATE),(exo,R.CATALYST)),(cleaned,))
     p5 = g.input('p5_index','P5 / P5-Sample_Index-Part_Rd1 primers (Table 6)',K.OLIGO)
@@ -76,7 +97,7 @@ def protocol_graph():
                     source=SOURCE+'; Table 7 arrangement reconstructed; Table 6 P7 orientation still to resolve')
     g.react('protein_pcr','Amplify protein reporters with sample index and flow-cell adapters',S.PCR,
             ((cleaned,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(lib,),
-            geometry=PCRGeometry.unavailable(protein_library(), reason='Main Methods inaccessible; Table 6 prints a P7 reverse-complement sequence. Exact PCR primer polarity and amplification stages await reconciliation. No source-error claim is made.'))
+            geometry=PCRGeometry.unavailable(protein_reporter(show_index_primer=True), reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. Its native use and the division between PCR stages remain open pending the main Methods.'))
     g.sequence(lib,SequencingPlan(library=protein_library(),primers=PRIMERS,
         acquired_roles=tuple(LENGTHS),read_lengths=LENGTHS,
         read_uses={'Read 1':'include','Index 1 (i7)':'include','Read 2':'include'},

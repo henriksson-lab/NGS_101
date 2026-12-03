@@ -17,7 +17,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/reap-seq__10.1038+nbt.3973/nbt.3973_41587_2017_BFnbt3973_MOESM5_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Discussion1\u201334; Fig2 caption194\u2013203; Fig3 caption233\u2013248; Tables6\u20137 3528\u20133678. Rendered original Table7 PDF page35 inspected. Rest of supplement not comprehensively reviewed."
+      "inspection_scope": "Discussion1–34; Fig2 caption194–203; Fig3 caption233–248; Tables6–7 3528–3678. Rendered original Table7 PDF page35 inspected. Rest of supplement not comprehensively reviewed."
     },
     {
       "id": "moesm6",
@@ -43,7 +43,7 @@
       "reviewer": "supplement-model-pass",
       "date": "2026-10-28",
       "scope": "Published supplementary protein chemistry and read layout; partial post-SPRI protein graph only",
-      "locations": "MOESM5 Discussion/Figs2\u20133/Tables6\u20137; rendered Table7 page35",
+      "locations": "MOESM5 Discussion/Figs2–3/Tables6–7; rendered Table7 page35",
       "documents": 1,
       "findings": "Ab barcode8; CBC14; UMI10; /5AmMC6/; A-ending barcode gets24dA otherwise25. Read1 CBC14+P7 12, custom i7 Ab8, i5 sample8, Read2 UMI10. Table6 P7 literal retained; PCR polarity unresolved, not declared publication error.",
       "deferred": [
@@ -57,7 +57,22 @@
         "Independent review"
       ],
       "verification": "Eleven local source/manufacturing/read-site checks pass and preview builds; partial graph publication deliberately blocked by uncovered cell-to-libraries source item. No exhaustive missing-information audit. Source-oligo guard counts zero exact structural-input strands; separate local external-source transcription checks cover key oligos.",
-      "oligo_scraper": "Full bundle scraped into /tmp/reap-primer-hits-worker.log; sequence hits checked against original Tables6\u20137/Fig2; rendered Table7 inspected."
+      "oligo_scraper": "Full bundle scraped into /tmp/reap-primer-hits-worker.log; sequence hits checked against original Tables6–7/Fig2; rendered Table7 inspected."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-500",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Published MOESM5 Supplementary Discussion, Figure 3 and Tables 6–7",
+      "oligo_scraper": "Bundle searched; verified printed P7 and indexed P5 against Table 6.",
+      "findings": "Substituted actual inferred pre-index duplex for final-library surrogate and showed checked indexed P5 terminal annealing.",
+      "deferred": [
+        "Main Methods, exact P7 polarity and amplification stages",
+        "Complete RNA branch"
+      ],
+      "scope": "Protein branch, pre-index template only",
+      "verification": "11 selftests, private page build, pairing lint and source schema passed"
     }
   ],
   "linked_information": {

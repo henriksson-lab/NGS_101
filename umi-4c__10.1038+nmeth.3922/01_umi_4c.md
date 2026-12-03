@@ -44,3 +44,14 @@ Schwartzman O et al. *UMI-4C for quantitative and targeted chromosomal contact p
 - The defining Online Methods remain unread (gated). Still to be checked there: enzymes, end repair and dA tailing, any dephosphorylation, strand release, PCR polymerase and cycles, cleanups, and acquired read lengths.
 - Whether the related-study 3way 4C details (C-walks, GSE77553) match the defining UMI-4C experiments.
 - Whether the six-base adapter window was used as a sample index in the defining runs.
+
+## G1p1 nested PCR geometry
+
+🟡 The published G1p1 US primer ends with 16 bases that also begin the DS
+targeting sequence. The representative first-round duplex places that overlap
+once and extends through the rest of the DS site. The second PCR checks the
+23-base DS and 21-base Universal Primer 2 footprints on this duplex. The
+published P5/Read 1 prefix is a 5′ tail of the DS primer. The first PCR
+precursor remains inferred from the related-work strand-release description.
+The defining Online Methods remain inaccessible, so exact first-cycle geometry
+and PCR conditions remain open. [Defining article and supplements](https://doi.org/10.1038/nmeth.3922)

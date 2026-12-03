@@ -20,6 +20,24 @@ Kalhor et al., *Genome architectures revealed by tethered chromosome conformatio
 
 🟢 OnC1beads: washes, historicalIlluminaPEadapter ligationRT20min, EDTA/washes/resuspend30µl. Allocate20µl toPfxPCR and retain the other10µl with unresolved fate; optional12/15/18cyclepilot comparison is not presumed performed. The chosen graph records the printed15cycleprofile, not a universal optimum. Source2%gel350–550bp/QIAgel50µlEB, analyticalqPCR aliquot and retainedproductionlibrary lead to actualGAIIxPE40. PCR copies, modified native/fill DNA and computational contact calls remain distinct. No perfectjunctionpurification is asserted.
 
+## What the historical paired-end reference resolves
+
+The corrected supplement names Illumina PE adapters and two PE primers without a
+catalogue number. Its cited Quail supplement describes paired-end adapters, Platinum
+Pfx amplification and a separate qPCR assay. The qPCR oligos belong to quantification.
+TCC retains its own bead-bound input, primer and magnesium concentrations, and cycling
+profile. [Quail et al., Supplementary Protocols 2, 4, 7 and 11](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf)
+
+The Illumina obsolete PE DNA sequence sheet supplies a compatible historical pair.
+On that reference, the 3′ end of PE Primer 2.0 pairs to the ligated 32-nt PE arm
+and the adjacent dA. PE Primer 1.0 then pairs to the copy of the other adapter arm.
+The model checks both pairings on explicit strands. This is a candidate reconstruction.
+The TCC supplement leaves the exact reagent identity and primer chemistry open.
+[Illumina historical paired-end oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
 ## Boundaries
 
-Private incomplete source-owned graph. HistoricalIllumina adapter/primer bodies, exactend/PCR/read geometry and directQuail/predecessororiginals remain unreviewed; no recipe equality is inferred from Hi-C resemblance. MboI and non-tetheredHi-C are source branches, not imported defaults or additional entries. No full-source or accepted missing-information audit.
+The private graph retains a preparative PCR geometry limitation pending confirmation of the
+historical Illumina PE kit or individual primer and adapter identities for this TCC library.
+Exact TCC read entry and full main-article applicability remain open. The model follows
+the corrected HindIII route. MboI and non-tethered Hi-C are separate source branches.

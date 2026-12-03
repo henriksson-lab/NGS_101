@@ -3,10 +3,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -31,9 +32,62 @@ def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
-def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+PE_REFERENCE = "Illumina obsolete Paired End DNA oligos, document 1000000002694 v22"
+PE_LIGATED_ARM = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+
+
+def historical_pe_parts(insert_marker):
+    return [
+        Segment("PE Read 1 fork", il.TRUSEQ_READ1[:-13], inferred=True),
+        Segment("PE stem complement", il.TRUSEQ_READ1[-13:-1], inferred=True),
+        Segment("adapter dT", il.TRUSEQ_READ1[-1:], inferred=True),
+        Segment("sheared TCC DNA", insert_marker * 36, placeholder=True),
+        Segment("fragment dA", "A"),
+        Segment("PE stem", PE_LIGATED_ARM[:12], inferred=True),
+        Segment("PE Read 2 fork", PE_LIGATED_ARM[12:], inferred=True),
+    ]
+
+
+def historical_pe_duplex():
+    """Vendor reference only. The defining TCC supplement does not identify a kit revision."""
+    template = Scene()
+    template.strand("strand", historical_pe_parts("X"),
+                    label="INFERRED — candidate legacy PE adapter-ligated TCC fragment")
+    template.anneal("complement", historical_pe_parts("x"), to="strand",
+                    pair=("sheared TCC DNA", "sheared TCC DNA"),
+                    unpaired=("PE Read 1 fork", "PE Read 2 fork"))
+    return template
+
+
+def historical_pe_copying():
+    """Compute copying on a physical vendor-reference strand and its first copy."""
+    template = Construct(historical_pe_parts("X"), name="candidate PE-ligated TCC strand")
+    primer2 = Construct([Segment("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2, inferred=True)],
+                        name="candidate PE PCR Primer 2.0")
+    first = PrimerExtension(template, primer2, 1 + len(PE_LIGATED_ARM),
+                            "PE 2.0 pairs to the candidate PE arm and junction dA.")
+    primer1 = Construct([Segment("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, inferred=True)],
+                        name="candidate PE PCR Primer 1.0")
+    second = PrimerExtension(first.product("candidate PE 2.0 first copy"), primer1,
+                             len(il.TRUSEQ_READ1),
+                             "PE 1.0 binds the copied Read 1 adapter arm.")
+    return first, second
+
+
+def preparative_pcr(g, template):
+    f = g.input("pcr_f", "Illumina paired-end PCR primer, forward species", K.OLIGO)
+    r = g.input("pcr_r", "Illumina paired-end PCR primer, reverse species", K.OLIGO)
+    enzyme = g.input("pcr_enzyme", "Platinum Pfx with dNTPs and MgSO4", K.CATALYST)
+    out = g.product("pcr_product", "PCR copies and template/reagent carryover", K.MOLECULAR)
+    geometry = PCRGeometry.unavailable(
+        historical_pe_duplex(),
+        reason="The corrected TCC methods do not name a kit number or primer revision. "
+               "The diagram shows a compatible candidate from " + PE_REFERENCE + ".")
+    g.react("pcr", "Platinum Pfx amplification with both Illumina PE primers (printed 15-cycle profile)",
+            S.PCR, ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (enzyme, R.CATALYST)), (out,), geometry=geometry)
+    return out
+
 
 SOURCE='PublishedMOESM22CORRECTED3July2012 firstpagecorrectionnotice/Methodspp38–45 lines1578–1942;DOI10.1038/nbt.2057. AssociatedAMNIHMS512052overviewonly;uncorrectedhistoricalSIexcluded.'
 @dataclass(frozen=True)
@@ -110,12 +164,12 @@ def protocol_graph():
     g.react('adapter_ligate','SourceadapterligationonC1beads',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
     x=op(g,'stop_adapter',y,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA');x=cleanup(g,'wash_adapter',x,'SourceB&Wtwice/TEtwice,resuspend30ul')
     chosen=g.product('pcr_input','Source20ulbeadsuspensionforprepPCR',K.MOLECULAR);rest=g.product('bead_remainder','Sourceother10ulbeadsuspension;optionalpilot/laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source30ulpreparation20ulPCRallocation',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Optionalpilot12/15/18cyclecomparisonoutsidechosenprinted15cycleprofile;notinferredconsumed.'))
-    x=unknown_pcr(g,'pcr',chosen,'SourcePlatinumPfxprinted15cycleprofile;sourceoptionalpilotoptimizationnotuniversal15assumption','SourcePlatinumPfx/PEprimers/dNTP/MgSO4')
+    x = preparative_pcr(g, chosen)
     x=cleanup(g,'gel',x,'Source2%gel350–550bpband/QIAgel/elute50ulEB')
     x=qc(g,'library_qpcr',x,'SourceqPCRquantificationaliquotandretainedlibrary')
     lib=g.product('library','Sourcesize-selectedTCCreadysequencinglibrary;completeadapter/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalphysicalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='CorrectedpublishedSIGAIIxpaired-end40bpeachend. ProteinIPBtetheringandnewDNA-biotincaptureareseparatechemicalhandles;computationalcontactclassificationnotphysicalDNAconversion/purity.'))
-    g.add_source_item(SourceItem('pending','Finalmainapplicability/fullIlluminaoligos/end/PCR/readgeometryanddirectQuail/predecessororiginals','PublishedSIcorrected3July2012active;earlierincorrectexperimentalprotocolhistoricalexcluded. OtherMboI/non-tetheredHiCsourcebranchesnotimported.'))
+    g.add_source_item(SourceItem('pending','Final main applicability, historical Illumina kit identity, exact TCC primer/adapter selection and sequencing geometry','PublishedSIcorrected3July2012active;earlierincorrectexperimentalprotocolhistoricalexcluded. OtherMboI/non-tetheredHiCsourcebranchesnotimported.'))
     return g
 def selftest():
     from checks import Check
@@ -131,5 +185,10 @@ def selftest():
     c('ExoIIIdebrisreachesshearingbeforecleanup',g.steps['shear'].inputs[0].material,'stop_exo_product')
     c('twoindependentbeadpreparationsretainphysicalwashes','prepare_t1' in g.steps and 'prepare_c1' in g.steps,True)
     c('prepPCRdoesnotconsumeentirebeadstock',{i.material for i in g.steps['pcr'].inputs if i.role==R.TEMPLATE},{'pcr_input'})
+    first, second = historical_pe_copying()
+    c("historical PE2 copies from the adapter and junction dA",
+      first.template.top()[first.site()[0]:first.site()[1]], "A" + PE_LIGATED_ARM)
+    c("historical PE1 copies from the PE2 product",
+      second.product().top().startswith(il.TRUSEQ_P5_FULL), True)
     c('sourcegeometrylimitsremainprivate',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

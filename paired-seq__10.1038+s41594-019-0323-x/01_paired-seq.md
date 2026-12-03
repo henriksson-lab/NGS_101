@@ -16,6 +16,21 @@
 4. 🟢 After lysis (NaCl, SDS, proteinase K, 55 °C 2 h; 1× SPRI), TdT adds poly(C); the nine-G tract in Anchor primes linear extension. PA-F and PA-R then preamplify the indexed molecules.
 5. 🟢 The material is divided. NotI cleaves the DNA architecture in the RNA aliquot, while SbfI cleaves the RNA architecture in the DNA aliquot; cleavage does not prove physical removal. Tn5-P5 retagmentation and N5XX/P7XX PCR complete both sequencing libraries.
 
+
+### Native PA-F/PA-R precursor
+
+🟡 The [cited TELP paper](https://doi.org/10.1093/nar/gku818), “TELP Library
+Preparation” and Fig. 1, establishes the role of the nine-G/H Anchor on a variable
+poly(C) tail. Paired-seq uses its own Anchor sequence and two published PA primers
+from Supplementary Table 1. In productive representatives of both modalities,
+PA-F anneals to the copied R04 Read 2 arm. The resulting strand carries the
+site for PA-R opposite the first part of the Anchor handle. The model derives
+both founding copies within the same mixed preamp and verifies both inward sites
+on each resulting duplex. It retains the four barcode features and the UMI.
+The nine displayed Gs are primer-encoded. The tail length and copied junction
+remain variable, and the original TELP cleanup and adapter ligation are outside
+the Paired-seq route.
+
 ## Read structure
 
 🟢 The defining run was paired-end `53 + 7 + 130` (Read 1 + i7 + Read 2). Read 1 is payload. Read 2 begins with the UMI and traverses BC4, BC3, BC2 and BC1; the phase blocks shift their first cycles across the published ranges 10–13, 47–50, 84–87 and 121–124. The page draws a published zero-phase member, for which those starts are cycles 11, 48, 85 and 124.
@@ -29,7 +44,7 @@ The N5XX oligo contains an 8-nt i5 sequence, but the stated defining run does no
 ## Open questions
 
 - Tn5-P5 loading: Methods does not state which adapter is loaded; AdaptorA in Table 1 is the likely candidate but is not assigned.
-- TELP predecessor (ref. 43) for the TdT/Anchor chemistry was not followed.
+- The first Anchor annealing register and exact TdT tail length remain unassigned.
 - Cleanupsteps now have separategraphproducts; quantitative recovery ofrestriction-cleaved opposite-modality fragments remains unassigned.
 - Extended Data Fig. 1a (read layout drawing) was not inspected; the JATS text was used.
 

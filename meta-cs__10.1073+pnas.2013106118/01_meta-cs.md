@@ -24,3 +24,7 @@ carrier TCAGGTTTTCCTGAA
 🟢 DCC5 cleanup precedes separateBioanalyzerQC and pooling of single-cell libraries. Sequential AMPures retain long fractions at0.6×, middle fractions by adding0.15× to the firstsupernatant(total0.75×), then short fractions by another0.15×. These are different size fractions, not three equal aliquots. The last supernatant's fate is unassigned. Long fractions useHiSeq2500PE250; middle/short useHiSeq4000PE150. Short fractions were sequenced only for340-2/3/4/5/13/14/15, so their selected-cell fate remains unresolved here. Source20%PhiX is a physical loading addition. Strand-agreement SNV filtering is computational, not physical removal or proof of perfect strand specificity.
 
 Open scope: source-specific Tn5/end/primer/index geometry, DatasetS2 run assignments, precursor originals and complete intermediate molecules. This is a private incomplete graph, not complete validation or accepted missing-information review.
+
+## PCR input after sequential strand tagging
+
+Figure 1C places Adp1 and Adp2 on opposite strands of each intermediate duplex before PCR. The two illustrative duplexes use the same pair of Dataset S1 META tags in opposite orientations and retain the tag identities. The graph carries these classes through the second exonuclease treatment into PCR. The insert sequence and historical NEB primer and index assignments remain open.

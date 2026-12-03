@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -14,20 +14,19 @@ class Operations:
         g=self.g;inputs=[(x,R.TEMPLATE)]
         if reagent:
             y=g.input(key+'_condition',reagent,reagent_kind);inputs.append((y,reagent_role))
-        y=g.product(key+'_out',label+'; preparation includes unremoved companion species',x.kind,state=state,chemical_state=chemical_state)
+        y=g.product(key+'_out',label+'; preparation includes unremoved companion species',x.kind,state=state if state is not None else x.state,chemical_state=chemical_state)
         g.react(key,label,kind,inputs,(y,),changes_molecule=kind is not S.GENERIC);return y
-    def join(self,key,inputs,label,state=None,chemical_state=None,kind=S.POOL,extras=(),outkind=K.MOLECULAR):
+    def join(self,key,inputs,label,state=None,chemical_state=None,kind=S.POOL,extras=(),outkind=K.MOLECULAR,geometry=None):
         g=self.g;y=g.product(key+'_out',label+'; reaction components remain until an explicit separation',outkind,state=state,chemical_state=chemical_state)
-        geom=PCRGeometry.unavailable(Scene(),reason='Actual source PCR; whole target/primer/product/read geometry unassembled.') if kind is S.PCR else None
-        g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 or kind is S.POOL else R.STRUCTURAL) for i,x in enumerate(inputs))+tuple(extras),(y,),geometry=geom);return y
+        g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 or kind is S.POOL else R.STRUCTURAL) for i,x in enumerate(inputs))+tuple(extras),(y,),geometry=geometry);return y
     def clean(self,key,x,label):
         g=self.g;z=g.input(key+'_selection',label,K.SELECTION)
         y=g.product(key+'_kept','Source physically retained fraction: '+label,x.kind)
         w=g.product(key+'_removed','Source physically removed fractions; exact composition/purity unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Only the source physical separation; no perfect selectivity asserted.');return y
     def split(self,key,x,label,other_label,other=Disposition.UNRESOLVED):
-        g=self.g;y=g.product(key+'_production',label,x.kind)
-        z=g.product(key+'_other',other_label,x.kind)
+        g=self.g;y=g.product(key+'_production',label,x.kind,state=x.state)
+        z=g.product(key+'_other',other_label,x.kind,state=x.state)
         g.react(key,'Source physical allocation: '+label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,other,other_label);return y,z
     def qc(self,key,x,label):
         g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',x.kind)
@@ -78,14 +77,48 @@ def primer_inventory():
 def sample_primer():
     return Construct([Segment('P7',il.P7),Segment('source6ntsampleindex','N'*6,placeholder=True,feature=INDEX),Segment('sourcePCRarm','GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')])
 
+TP2_FORWARD = "GACCTCAGGCGGCTCATAG"
+TP2_REVERSE = "GATTCCTCACTGATTGCTCTTAGGT"
+TP2_LENGTH = 139
+REVERSE_ARM = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+
+
+def tp2_geometry():
+    target = Construct([
+        Segment('TP_2 forward site', TP2_FORWARD),
+        Segment('TP_2 internal target', 'N' * (TP2_LENGTH - len(TP2_FORWARD) - len(TP2_REVERSE)),
+                placeholder=True),
+        Segment('TP_2 reverse site', revcomp(TP2_REVERSE)),
+    ], name='Table S1 TP_2 target')
+    barcoding = PCRGeometry.exact(
+        target, PCRPrimer('TP_2 protected forward', StandardProtectedPrimer(TP2_FORWARD).sequence,
+                          len(TP2_FORWARD)),
+        PCRPrimer('TP_2 reverse', REVERSE_ARM + TP2_REVERSE, len(TP2_REVERSE)),
+        statement='Table S1 TP_2 plus the standard universal primer bodies. The physical example assumes the standard GG forward ordering.',
+    )
+    barcode_product = Construct([
+        *primer_inventory().strands['source'].segs[:-1],
+        *target.segments,
+        Segment('copied reverse universal arm', revcomp(REVERSE_ARM)),
+    ], name='Representative TP_2 barcoded duplex')
+    library = PCRGeometry.exact(
+        barcode_product,
+        PCRPrimer('Illumina forward', il.NEBNEXT_UNIVERSAL_PRIMER, len(il.TRUSEQ_READ1)),
+        PCRPrimer('Indexed reverse', il.P7 + 'N' * 6 + REVERSE_ARM, len(REVERSE_ARM)),
+        statement='The PCR2 primers bind to the arms introduced by PCR1. The sample index remains unassigned.',
+    )
+    return barcoding, library
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
+    barcoding, library = tp2_geometry()
     x=g.input('dna','Source5–100nggDNAorcfDNA;DNAextraction/shearing/cell-versusplasmaapplicationnotforcedonepreparation',K.MOLECULAR,primary=True)
     f=g.input('forward','Sourcehairpin-protectedforwardprimerpool;shownstandardGGcomponentexampleonly,SMAnoGG/GGGvariantsandactualpanelallocationunassembled',K.OLIGO,state=primer_inventory())
     r=g.input('reverse','Sourceuniversalreverse-targetprimer;fullspecifictargetbodyunassembled',K.OLIGO)
     ap=g.input('accuprime','Actual source0.2UAccuPrimeTaqHighFidelity',K.CATALYST)
     ab=g.input('accuprime_buffer','Actual1xAccuPrimePCRBufferII contributions; internal nucleotide/formulation inventory unassembled',K.MOLECULAR)
-    x=o.join('barcode_pcr',(x,f,r),'AccuPrime3cyclebarcoding,98°C10s/62°C6min/72°C30s after98°C3min;newDNAcopiescarrysourcebarcodewhileoriginaltemplates/reagentsremain',kind=S.PCR,extras=((ap,R.CATALYST),(ab,R.STRUCTURAL)))
+    x=o.join('barcode_pcr',(x,f,r),'AccuPrime3cyclebarcoding,98°C10s/62°C6min/72°C30s after98°C3min;newDNAcopiescarrysourcebarcodewhileoriginaltemplates/reagentsremain',kind=S.PCR,extras=((ap,R.CATALYST),(ab,R.STRUCTURAL)),
+             state=library.template,geometry=barcoding)
     x=o.op('dilute_protease',x,'Add20µLTE/protease30ngperµL;65°C15mindigestsTaq,not physicalDNAcleanup','Actual20ulTE/protease contribution; sourcefinal30ngperul protease, not a new independent dose',kind=S.DEPROTEINIZATION,reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     x=o.op('inactivate',x,'95°C15mininactivatesprotease; fragments/unusedprimers/barcodedcopiesremain','Source95C15min physical conditions',kind=S.THERMAL_TREATMENT)
     x,rest=o.split('pcr2_allocate',x,'Source10µLbarcodingreactiontransferinto40µLPCR2','Otherbarcodingreactionaftertransfer;laterfateunassigned')
@@ -94,7 +127,7 @@ def protocol_graph():
     q5=g.input('q5_supplies','Actual source Q5HotStartHighFidelityMasterMix contribution for final1xPCR; stock volume/packaging unassigned',K.MOLECULAR)
     qp=g.product('q5_enzyme','Polymerase component of same actual Q5 supply',K.CATALYST);qn=g.product('q5_nucleotides','Copresent nucleotide component of same Q5 supply',K.MOLECULAR);qb=g.product('q5_buffer','Buffer component of same Q5 supply',K.CONDITION)
     g.react('q5_components','Inventory views of same actual Q5MasterMix contribution',S.MAGIC,((q5,R.TEMPLATE),),(qp,qn,qb),changes_molecule=False,reason='Functional inventory, not physical separation, extra fresh doses or a reconstructed vendor formulation.')
-    x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY)
+    x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library)
     x,rest=o.split('clean_allocate',x,'Source36µLPCR2productforpurification','OtherPCR2materialnotforcedintocleanup')
     x=o.clean('ampure',x,'Source0.83–1.0xAMPuredependingampliconlength;20µLTEelution')
     x=o.qc('fragment_analyzer',x,'SeparateFragmentAnalyzeranalyticalsizeassessment')

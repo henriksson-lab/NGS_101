@@ -62,10 +62,16 @@
     {
       "id": "spl_at_predecessor",
       "role": "predecessor",
-      "locator": "Original SPLAT method cited in published Methods line 131, reference 14",
-      "availability": "unavailable",
+      "locator": "Raine et al. 2017 version of record doi:10.1093/nar/gkw1110, PMC5389478",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact earlier SPLAT adapter geometry and naming not yet checked."
+      "pass_1": {
+        "reviewer": "cap_repair",
+        "date": "2026-12-03",
+        "locations": "NAR version of record p. 2, Adapter annealing and Library construction",
+        "finding": "The earlier source prints the same 3-prime ss1 adapter pair and uses two ligations plus differently specified PCR oligos. Only the matching ss1 sequence context applies to the scSPLAT adapter check."
+      }
+
     },
     {
       "id": "preprint_data_1",
@@ -263,6 +269,20 @@
       ],
       "scope": "Narrow independent code-only class-continuity review; no missing-information acceptance or source status change.",
       "verification": "Scoped chemistry scSPLAT2established3conditional12unresolved and SPLASH6conditional20unresolved;0contradictory. Review-schema checked."
+    },
+    {
+      "round": "2026-12-03-molecular-pcr",
+      "scope": "Conditional local PCR geometry based on a later compatible vendor family. No public reads or accepted absence claim.",
+      "reviewer": "cap_repair",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "scSPLAT published Methods line 131, published Supplemental Table S1 (local 2022 source package); SPLAT 2017 NAR version of record Methods p. 2; official NEB E7780 rev. 3 June 2024 pp. 11–12.",
+      "findings": "scSPLAT prints both template ends and names NEBNext dual-index primers. A current E7780 compatibility comparison supports conditional 20-base i7 binding on ligated ss1b and 26-base i5 binding on the first-copy complement of SSO_H. The 2017 SPLAT precursor matches the ss1 sequence pair but has separate PCR chemistry.",
+      "deferred": [
+        "Exact study NEBNext kit/revision/member assignment and full outer arm/index widths",
+        "Historical Zymo and linked low-volume conversion instructions"
+      ],
+      "verification": "Source transcription suite, public page build and pairing, model footprint/strand checks, source guard, chemistry, notes and source schema."
     }
   ]
 }

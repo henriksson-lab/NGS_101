@@ -12,9 +12,11 @@ named for the superseded bioRxiv preprint
 - Published JATS (PMC Cloud `PMC8986790.1.xml`, text twin lines 59, 63, 131–135): Results first
   section, Fig. 1 legend, Methods library preparation, adapter preparation and demultiplexing.
 - Published Supplementary Table S1 (MOESM1 text twin lines 1–150): SSO_H_1–32, ss1a, ss1b.
-- Not yet read: the original SPLAT method (Raine *et al.*, *NAR* 2017, doi:10.1093/nar/gkw1110,
-  reference 14), which the Methods cite for the adapter sequences; the snmC-seq2 low-volume
-  conversion protocol (reference 5); Zymo EZ Methylation Direct and NEBNext primer documents.
+- Original SPLAT 2017, Methods “Adapter annealing” and “Library construction”.
+  The paper reports the same ss1 sequence pair with a different library construction route.
+- NEB E7780 manual revision 3 (June 2024), pp. 11–12, primer-family arm compatibility.
+- Deferred originals include the snmC-seq2 low-volume conversion instructions and
+  the historical Zymo EZ Methylation Direct and study-specific NEBNext versions.
 
 ## Oligos (verbatim, published Table S1 / Methods)
 
@@ -61,8 +63,7 @@ clips 15 bases from the 5′ and 10 from the 3′ end of reads (computational, n
 
 🟡 The Methods say the SPLAT adapter was prepared "from oligo ss1a and ss2b (Supplementary
 Table S1)", but the same paragraph and Table S1 print only `ss1b`. The model uses the printed
-ss1b sequence (it pairs with ss1a); whether ss2b is a typo or a distinct reagent is open until
-the 2017 SPLAT paper is checked. The discrepancy is shown on the schematic page.
+ss1b sequence (it pairs with ss1a); the 2017 SPLAT Methods report the same ss1 sequence pair. The 2022 ss2b label remains unexplained. The discrepancy is shown on the schematic page.
 
 ## Protocol boundary
 
@@ -86,12 +87,15 @@ outer ends, selected members/index widths, complete PCR geometry and sequencing
 primer sites are explicit roles. Source PE150 and six-base inline Read1 barcode
 remain positive facts; computational clipping is not a physical selection.
 
-Deferred originals: cited2017SPLAT, linked low-volume conversion protocol and
-applicable Zymo/NEBNext documents. Historical missing-information status unchanged.
+Deferred originals include the linked low-volume conversion protocol and
+historical Zymo and study-specific NEBNext documents. Historical missing-information status unchanged.
 
 The two source post-PCR0.8×SPRI recoveries are separate successive graph steps. Native blocked ss-template/off-target classes are unresolved PCR outputs; copying does not erase them or prove their later removal.
 
 The [NEB E7780 manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf) provides a conditional vendor-family comparison.
-Its i7 primer suffix pairs to the published ss1b sequence on the native
-single-strand precursor. The study's exact kit member, index and complete
-first-cycle geometry remain unresolved.
+The compatible i7 arm has a 20-base footprint on the ligated ss1b arm.
+The representative extension within the source PCR pairs a new DNA strand
+to the blocked original. Its copied SSO_H tail supports the 26-base i5
+footprint. The model computes both local sites, while keeping the study's
+exact kit revision, primer members, index widths and complete outer arms open.
+The 2017 SPLAT PCR primers belong to a different two-ligation embodiment.
