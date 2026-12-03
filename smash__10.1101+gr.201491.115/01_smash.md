@@ -13,3 +13,18 @@ Inspected one published defining originalPMC4889966: Results36–50/Methods112�
 MainFig1caption says250–700bp enrichment, whereas the Results/Methods describe300–700bp. The graph follows the explicit bead-fraction operations rather than claiming perfect cutoffs. OriginalMethodsPDFp7 literally names Klenow fragment(3′→5′exo) for A addition without a minus sign. That wording is preserved and enzyme-form identity remains unassigned; no generic exo− recipe or confirmed publication-error conclusion is substituted.
 
 The adapter source is explicitly delegated to Iossifov2012(10.1016/j.neuron.2012.04.009); its original was not read in this capped pass. A source-positive intended3′A substrate fragment class is represented locally with an inferred/unassembled genomic body and typed substrate-owned end. Whole adapter/index bodies and occupied ligation junctions remain unassembled; the unavailable adapter interface does not assert that an unread predecessor failed to report them. PCR exposes functional forward/reverse primer classes from aggregate supplies with species counts/packaging/whole bodies unassigned. No extra free primer dose or canonical sequence is invented. Exact chimeric junctions and complete library/read landing remain unassembled. Source barcode labels imply sample identifiers, not UMIs. No canonical Illumina construct is imported by endpoint similarity. No accepted absence claim or complete source review is asserted.
+
+## Physical handling and predecessor review
+
+The Methods support separate mechanical shearing, end repair, dA tailing and
+indexed library pooling. The model now types these operations and preserves
+the unknown end distribution after repair. The published Klenow notation
+still leaves the exact enzyme variant open.
+
+The cited [Iossifov 2012 original](https://pmc.ncbi.nlm.nih.gov/articles/PMC3619976/)
+was checked at Experimental Procedures, Exome Capture and Sequencing and
+Validation. It establishes 8-base barcodes for its exome library and a
+separate validation branch. The exact SMASH barcode assignment and
+polymer architecture need the supplementary original and study evidence.
+The predecessor's exome capture and post-capture amplification are outside
+the SMASH workflow. No public reads were sampled.

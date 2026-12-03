@@ -33,3 +33,12 @@ The source's spacer C3 is a terminal chemical block, not an extra cytidine. Cano
 ## Remaining scope
 
 The actual cited [MethodS1](https://pmc.ncbi.nlm.nih.gov/articles/instance/6588483/bin/NIHMS1526211-supplement-1.pdf) is needed for a later direct-source pass; its retrieval is gated, not evidence that its details are absent. Full final-version equivalence, complete junctions/read masks, control-library allocation and quantitative recovery remain open. Private partial graphs and checks do not publish a complete schematic or establish reaction yield.
+
+## RT primer alignment
+
+The associated manuscript's m7G-seq Methods give the 19-base RNA adapter
+body and the 20-base RT primer. The last 19 primer bases pair with the
+adapter. The primer's first base remains as a 5′ extension in the local
+duplex, and the adapter retains its 3′ C3 block. The genomic RNA sequence
+and final PCR primer placement remain open. The final publisher article and
+its Method S1 still need to be checked against this manuscript.

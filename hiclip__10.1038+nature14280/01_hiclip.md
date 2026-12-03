@@ -56,3 +56,10 @@ justified by that referent alone. The later source 11 µl cDNA stock contributes
 MiSeq 196-cycle report must remain distinct from the separate ribosome/mRNA
 protocol's modifications and cycles. The model is unchanged and remains a
 private source-qualified prefix, with no accepted absence claim.
+
+
+## Publication readiness
+
+The high-RNase human STAU1 preview now follows the washed hybrid RNA into the source-reported downstream library path. It records RNA recovery, Rt15clip priming, RNA hydrolysis, denaturing-gel cDNA selection, CircLigase II treatment, Cut_oligo/BamHI reopening, precipitation, and the 5 µL PCR allocation from the 11 µL stock. The initial cDNA diagram retains the original primer-derived ends and labels the copied tract as variable. The three downstream oligos were checked against the accepted manuscript. The sequencing endpoint records the reported MiSeq kit and cycle count without assigning an exact read mask.
+
+The detailed version-of-record procedures were not recovered from the publisher route in this pass. Upstream capture and adapter preparation, the intervening radiolabel and stringent purification populations, and exact circle, linearization, PCR, and sequencing geometries remain open. The combined recovery boundary in the preview does not resolve those physical allocations. The later protocol article is a distinct revision and was not substituted. [Publisher article](https://doi.org/10.1038/nature14280) · [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/)

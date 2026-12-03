@@ -19,3 +19,18 @@
 ## Source limits and discrepancies
 
 🟡 Methods3.1 states20µMetoposide37°C20min; Figure5caption states20µM5min for displayedSSB/DSBprofiles. Both source locations/values are retained; intended per-figure exposure remains unresolved. A future public DSB schematic must show this comparison and the literal200mL concern. The graph starts at preparedHMWgDNA rather than inventing a specific precursor preparation resolving the exposure. Negative-label control recovery/quantification fromFigure2 is distinct from productionNGS; exact downstream control processing beyond shared selection remains opaque. Source predecessor24 and historicalvendor originals are ordinary unread. No complete source/reaction or accepted absence audit.
+
+## End geometry and cited method follow-up
+
+Sections 3.4 and 3.5 support distinct TdT tailing for the production and
+negative-control branches and a later library dA-tailing step. The latter
+shows a representative end-repaired duplex with unknown insert sequence and
+two opposing 3′ dA overhangs. The mixed TdT tail sequence and length remain
+unassigned, as do the exact historical adapter and primer landing sites.
+
+The cited [Kouzine et al. 2013 original](https://pmc.ncbi.nlm.nih.gov/articles/PMC3684982/)
+describes TdT-mediated biotin tailing and streptavidin selection in
+“A genome-wide map of ssDNA” and Figure 3A. Its upstream blocking and mung
+bean cleavage apply to that assay. The DSB method in section 3.4 labels its
+own input directly. The detailed prior Methods and manufacturer procedures
+remain open, and no public reads were sampled.

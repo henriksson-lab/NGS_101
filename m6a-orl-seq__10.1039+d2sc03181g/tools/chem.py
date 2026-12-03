@@ -7,14 +7,39 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-    StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem)
+    StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem,
+    AnnotationSlot, SourceClaim, SourceCoverage, SourceDiscrepancy)
 
-AUTHORITY = 'Published PMC9600483 mainFig1/Methods73–121; publishedESI10S20–S22/TableS1. ThirdanalyticalXLSXmetadataonly; closed3originalpass.'
+PAGE_FILE = 'm6a-orl-seq.html'
+TITLE = 'm6A-ORL-seq'
+NOTES = '01_m6a-orl-seq.html'
+AUTHORITY = 'Published Chemical Science PMC9600483, Figure 1 and Methods; published ESI section 10 and Table S1.'
+REVIEWED_SCOPE = (
+    'polya_rna', 'fragment', 'fragmentation_reagent', 'nitrosate', 'no_reactant',
+    'nitrosation_conditions', 'nitrosation_rcc', 'nitrosation_rcc_conditions',
+    'tdo_reduce', 'tdo', 'tdo_conditions', 'tdo_rcc', 'tdo_rcc_conditions',
+    'ba_label', 'ba_probe', 'ba_conditions', 'ba_rcc', 'ba_rcc_conditions',
+    'carrier', 'yeast_trna', 'c1_beads', 'binding_conditions', 'capture',
+    'bead_wash', 'bead_wash_conditions', 'dtt1', 'dtt1_conditions', 'dtt_release1',
+    'dtt2', 'dtt2_conditions', 'dtt_release2', 'eluate_pool', 'enriched_rcc',
+    'enriched_rcc_conditions', 'rna_qc_split', 'rna_library_transfer',
+    'pnk', 'pnk_enzyme', 'pnk_conditions', 'rna3_linker', 'rna3_ligate',
+    'rnl2', 'rna3_conditions', 'deadenylase', 'deadenylase_enzyme', 'recjf',
+    'recjf_enzyme', 'rna3_occ', 'rna3_occ_conditions', 'rt_transfer', 'rt_primer',
+    'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme',
+    'rna_hydrolysis', 'hydroxide', 'hydrolysis_conditions', 'cdna_occ',
+    'cdna_occ_conditions', 'dna5_transfer', 'dna5_adapter', 'dna5_ligate',
+    'rnl1', 'dna5_atp', 'dna5_conditions', 'dna5_occ', 'dna5_occ_conditions',
+    'qpcr_forward', 'qpcr_reverse', 'qpcr_master', 'qpcr_components',
+    'cycle_qc_split', 'cycle_qc_measure', 'pcr_transfer', 'q5_master',
+    'q5_components', 'neb_universal', 'neb_index', 'pcr', 'pcr_clean',
+    'pcr_clean_conditions', 'final_transfer', 'loading', 'load', 'library',
+)
 RNA_LINKER = INDEX2_PRIMER_RC[:19]
 RNA_LINKER_LENGTH = len(RNA_LINKER)
 RT_PRIMER = 'A' + revcomp(RNA_LINKER)
@@ -125,7 +150,7 @@ def protocol_graph():
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Remainder not automatically discarded'));x=y
     def qc(key,label,extra=()):
         nonlocal x
-        y=g.product(key+'_stock','Production stock after actual QC aliquot allocation; amount unassigned',K.MOLECULAR);a=g.product(key+'_aliquot',label,K.MOLECULAR)
+        y=g.product(key+'_stock','Production stock after actual QC aliquot allocation; amount unassigned',K.MOLECULAR);a=g.product(key+'_aliquot',label,K.QC if not extra else K.MOLECULAR)
         g.react(key+'_split',label,S.SPLIT,((x,R.TEMPLATE),),(y,a))
         if extra:
             z=g.product(key+'_assay','Source QC assay reaction; not production library',K.QC)
@@ -222,11 +247,55 @@ def protocol_graph():
     transfer('loading','Actualloadingaliquot; untransferredlibrarystockfateunassigned')
     lib=g.product('library','Selectedm6AORLHiSeqXTenlibrary; wholemolecules/index/readlandingunassembled',K.LIBRARY)
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourcePE150; exactNEBprimer/index/runmask/landingunassembled. N10fragmentbarcode notassumedUMI/cell/sample. N10sourceversushexamerprocessingdiscrepancy unresolved; analysisfiltersnotphysicalcleanup.'))
-    g.add_source_item(SourceItem('barcode_discrepancy','MainDataPreprocessing119 says randomdecamer(N10), then says trimrandomhexamer; ESI10dprintsN10.','Physicalmodel retainsN10randominlinefragmentbarcode only; no undocumented deduplication/indexinterpretation or N6replacement.'))
-    g.add_source_item(SourceItem('temperature_scope','ESI10cprogram25/42/52/4C is immediatelyfollowed by donotraiseabove37C handlingwarning.','Programretained; warninghandling-scopeambiguous, notrewrittenasglobaltemperaturecap.'))
-    g.add_source_item(SourceItem('chemistry_limits','MainFig1Bm6A→Tm6A DTTdisulfidecleavage retainsRNAthiolatedadduct; sidechanges/unreacted/m6Amclassesremain.','Noatommap/yieldprediction/exclusivem6Aspecificity; comparison/synthesis/predecessor/vendorbranchesnotmerged.'))
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='HiSeq X Ten paired-end 2 × 150. Exact NEB primer and index '
+                   'identities, index acquisition and primer landing remain open.'))
+    g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
+    g.add_source_item(SourceItem('barcode_discrepancy', 'Published barcode-length discrepancy', AUTHORITY))
+    g.cover_source_item(SourceCoverage('barcode_discrepancy', 'modelled', 'dna5_ligate'))
+    g.annotate(SourceDiscrepancy(
+        'dna5_ligate', 'Published barcode and trimming lengths differ',
+        (SourceClaim('Main Data Preprocessing and ESI 10d', 'Ten random adapter bases.'),
+         SourceClaim('Main Data Preprocessing', 'Removal of a random hexamer.')),
+        'The physical adapter retains the printed N10 fragment barcode.',
+        'Both the written adapter and the decamer description support its physical length.',
+        'Which bases were removed during preprocessing remains open.'))
+    g.add_source_item(SourceItem('temperature_scope', 'Published RT temperature wording', AUTHORITY))
+    g.cover_source_item(SourceCoverage('temperature_scope', 'modelled', 'rt'))
+    g.annotate(SourceDiscrepancy(
+        'rt', 'The scope of the 37 °C handling limit is unclear',
+        (SourceClaim('ESI 10c RT schedule', 'The protocol includes 42 °C and 52 °C holds.'),
+         SourceClaim('ESI 10c following instruction', 'The sample should remain at or below 37 °C.')),
+        'The model retains the stated RT schedule and the separate warning.',
+        'The source does not identify which handling operations the warning covers.',
+        'Specific handling steps subject to the 37 °C limit remain open.'))
+    g.add_source_item(SourceItem('chemistry_limits', 'Physical retained RNA adduct and byproducts', AUTHORITY))
+    g.cover_source_item(SourceCoverage('chemistry_limits', 'modelled', 'dtt_release2'))
+    g.add_source_item(SourceItem('preparative_primers', 'Study-specific preparative PCR oligos and indexing',
+        'Published ESI 10f names NEB universal/index primers but leaves the applicable primer set and index choice open.'))
     return g
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>m6A-ORL-seq</h1>',
+        f'<p><a href="{NOTES}">Research notes</a></p>',
+        info('Private preview of the 293T poly(A) RNA preparation. The published '
+             'ligations show their source-defined donor ends. Exact occupied cDNA, '
+             'preparative PCR primers and full sequencing-library geometry remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Reaction workflow</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>RT primer binding</h2>',
+        panel(rt_binding_scene().rows(),
+              caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check, Source, have
@@ -260,7 +329,9 @@ def selftest():
     c('QCmasteronephysicalstock',g.steps['qpcr_components'].inputs[0].material,'qpcr_master')
     c('NoNEBbodyborrowedbyname',g.materials['neb_universal'].state,None)
     c('Untransferredstocknotwaste',g.terminals['pcr_transfer_remainder'].disposition,Disposition.UNRESOLVED)
-    c('Privateincompletegraph',bool(g.publication_problems()),True)
+    c('Preparative primer source remains a required publication item',
+      g.publication_problems(),
+      ["authoritative source item 'preparative_primers' is not accounted for"])
     c.report()
 
 if __name__=='__main__':selftest()

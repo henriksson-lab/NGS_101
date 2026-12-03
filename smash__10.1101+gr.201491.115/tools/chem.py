@@ -33,7 +33,7 @@ def keep_supernatant(b,key,label,beadlabel):
     g=b.g;y=g.product(key+'_supernatant','Actualretainedsupernatant; recovery/sizeselectivityunassigned',K.MOLECULAR);w=g.product(key+'_bead_fraction','Actualremovedbead-boundfraction',K.WASTE);g.react(key,label,S.CLEANUP,((b.x,R.TEMPLATE),b.stock(key+'_beads',beadlabel,K.SELECTION,R.SELECTION),b.cond(key+'_condition','SourceRT5min; physicalfractionselectionnotperfectsizepurity')),(y,w));g.discard(w,'Actualbead-boundfractionexcludedbyselectedsourceoperation');b.x=y
 
 def polish(b,key):
-    b.op(key,'SourceendpolishRT30min',S.MAGIC,(b.stock(key+'_t4pol','ActualT4DNApolymerase'),b.stock(key+'_klenow','ActualDNApolymeraseIlargeKlenowfragment'),b.stock(key+'_pnk','ActualT4PNK'),b.stock(key+'_supplies','Actualendpolishbuffer/nucleotide/cofactorsupplies; identities/doses/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),reason='Sourcepositiveendpolish; actualheterogeneousfragmentends/filledproducts and reagentformulationsunassembled. No inferredperfectblunt5P/3OHpool.')
+    b.op(key,'Polish fragment ends',S.END_REPAIR,(b.stock(key+'_t4pol','ActualT4DNApolymerase'),b.stock(key+'_klenow','ActualDNApolymeraseIlargeKlenowfragment'),b.stock(key+'_pnk','ActualT4PNK'),b.stock(key+'_supplies','Actualendpolishbuffer/nucleotide/cofactorsupplies; identities/doses/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),product='End-polished DNA preparation; residual heterogeneous end classes remain unassigned')
 
 def ligase_supply(b,key):
     g=b.g;st=g.input(key+'_kit','ActualQuickLigationKitallocation; formulation/doseunassembled',K.MOLECULAR);enzyme=g.product(key+'_ligase','Ligationcatalystcomponentofsameactualkitallocation; completeformunassigned',K.CATALYST);other=g.product(key+'_supplies','Otheractualsamekitbuffer/cofactorcomponents; identities/dosesunassigned',K.MOLECULAR);g.react(key+'_parts','Copresentcomponentsofoneactualkitallocation; no extraexternalenzyme',S.GENERIC,((st,R.TEMPLATE),),(enzyme,other),changes_molecule=False);return((enzyme,R.CATALYST),(other,R.STRUCTURAL))
@@ -41,11 +41,11 @@ def clean(b,key,label):b.clean(key,label,extra=(b.stock(key+'_selection','Actual
 def ligation_geometry():
     sc=Scene();sc.strand('substrate',[Segment('Unassembledrepresentativegenomicfragment','[unassembledfragment]',placeholder=True,inferred=True),Segment('Source3primeAclass','A')]);sc.ligation_end('substrate','Source3primeAclass',kind='cohesive',polarity='3-prime',owner='substrate',text='Sourcepositiveintended3A-fragmentclass; wholefragment/endsdistributionunassembled, notperfectAtailing')
     ad=Scene();ad.strand('adapter',[Segment('Wholecitedadapterunassembled','[unassembledadapter]',placeholder=True)])
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,ad),'SourcepositiveA-tailedsubstrateclass/local3A retained; citedIossifovadapter/SIunread, wholeadapter/endmods/occupiedjunctionsunassembled. Noabsenceclaimorcanonicaladapterinherited.')
+    return AdapterLigationGeometry('unavailable','unavailable',(sc,ad),'SourcepositiveA-tailedsubstrateclass/local3A retained; cited Iossifov main text checked; exact adapter and supplement unresolved, wholeadapter/endmods/occupiedjunctionsunassembled. Noabsenceclaimorcanonicaladapterinherited.')
 
 def protocol_graph():
     b=B('SMASHinitialSSC-familysonication/restrictionpartialpreparation',AUTHORITY,'Actualselected1ugwholeblood-derivedSSCgenomicDNAin75ul10mMTris8.5');g=b.g
-    b.op('shear','SourceCovarisE210shearingtoabout100bp',S.MAGIC,(b.cond('covaris','ActualsourceCovarisprogramme delegatedmanufacturerparametersunassembled'),))
+    b.op('shear','Shear genomic DNA with Covaris E210',S.FRAGMENTATION,(b.cond('covaris','ActualsourceCovarisprogramme delegatedmanufacturerparametersunassembled'),))
     b.op('restriction','CviKI-1+NlaIII37C1hin90ulCutSmart',S.DIGESTION,(b.stock('cviki','ActualCviKI-1'),b.stock('nlaiii','ActualNlaIII'),b.cond('restriction_buffer','Actual1xCutSmart90ulreaction; enzymeallocationsunassigned')))
     b.op('concentrate','SpeedVacreducesvolumetoabout30ul',S.GENERIC,product='ActualconcentrateddigestedDNAstock; volumerecoveryunassigned')
     keep_supernatant(b,'short_select','Source2.5xAMPure removeslongfragments; RETAINsupernatant','Actual2.5xAMPureallocation')
@@ -53,7 +53,7 @@ def protocol_graph():
     polish(b,'polish1');clean(b,'polish1_clean','QIAquicknucleotideremovalkit/elute30ulwater')
     b.op('concatenate','SourcerandomintermolecularligationRT15min',S.MAGIC,ligase_supply(b,'concat'),product='ActualchimericDNApreparationwithphysicallyjoinedindependentgenomicintervals pluslinear/unligated/offproductclasses; wholejunctionsunassembled',reason='Positivephysicalfragmentligation, notchromatinproximityorcomputationalconcatenation. Wholepolishedends/fragmentidentities/circularandoffproductfatesunassembled.')
     clean(b,'concat_clean','1.6xAMPureXP');polish(b,'polish2')
-    b.op('a_tail','SourceKlenowAaddition37C30min',S.MAGIC,(b.stock('tail_klenow','PrintedKlenowfragment(3prime→5primeexo); sourceenzymeformunassigned'),b.stock('tail_supplies','ActualA-tailingreactionbuffer/nucleotidesupplies; identities/amounts/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),reason='SourcepositiveadditionofsingleAto3ends; actualPDFp7printsKlenowexo withoutminus. No inferredexo-minusvendorrecipe orcompleteenddistribution.')
+    b.op('a_tail','Add a single 3′ dA to polished fragments',S.TAILING,(b.stock('tail_klenow','PrintedKlenowfragment(3prime→5primeexo); sourceenzymeformunassigned'),b.stock('tail_supplies','ActualA-tailingreactionbuffer/nucleotidesupplies; identities/amounts/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),product='DNA preparation with 3′ dA-tailed fragments; Klenow variant and end distribution remain unassigned')
     clean(b,'tail_clean','1.6xAMPureXP')
     barcode=feature('smash.sample','sample_index','unknown',note='Sourcebarcodedsequencingadapters/samplemultiplexing; fullorders/orientation/widthunassembled, notUMI')
     ad=Scene();ad.strand('source',[Segment('Sourcebarcodedadapter','[wholebarcodedadapterunassembled]',placeholder=True,feature=barcode)])
@@ -68,7 +68,11 @@ def protocol_graph():
     b.op('pcr','Sourceeight-cyclePCR',S.PCR,((pol,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Sourceactual8PCRcycles; fullprimers/amplicons/occupiedsitesandthermocyclingunassembled. Functionalforward/reverseclasses doNOTassignspeciescounts/packagingorcanonicalsequence.'))
     qc(b,'library_qc','ActualBioanalyzerquantificationanalyticalallocation; amountunassigned');b.op('normalize','Sourcedilutionto10nM',S.GENERIC)
     b.split('sample_pool_select','Actualsampleallocationforindexedsequencingpool; amountunassigned','Selectedsampleshare','Untransferrednormalizedsamplestock')
-    b.op('pool','Sourceindexedmultiplexingpool; otheractualsampleallocationsunassembled',S.MAGIC,(b.stock('other_samples','Otheractualbarcodedlibraryallocations; count/volumes/sourceconstructsunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    other = g.input('other_samples', 'Other normalized indexed library aliquots', K.MOLECULAR)
+    pool = g.product('pool_product', 'Physical pool of sample-indexed libraries', K.MOLECULAR)
+    g.react('pool', 'Pool indexed libraries for multiplexed sequencing', S.POOL,
+            ((b.x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
+    b.x = pool
     b.split('loading','Actualloadingaliquotfrompreparedpool; amountunassigned','Selectedpooledloadingaliquot','Untransferredpreparedsequencingpool')
     lib=g.product('library','SourceSSCinitialSMASHsequencinglibrary; fullchimeras/adaptergeometryunassembled',K.LIBRARY);g.react('load','SelectedSSCHiSeq2000PE101; SKBR3PE150outsidechosenroute',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':101,'R2':101},limitation='PublishedinitialSSCbranch; wholeadapter/index/PCRprimerorders/landingunassembled. SMASHmapparsing/duplicatefiltering iscomputational, notDNAcleavage.'))
     g.add_source_item(SourceItem('size_scope','PublishedFig1caption250–700bp; Results/Methods300–700bp.','Actualbeadfractionoperationsrepresentedwithoutclaimingperfectcutoffs; no silent250/300repair.'))

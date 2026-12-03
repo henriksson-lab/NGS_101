@@ -72,6 +72,60 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
+def seqplex(g, template, experiment):
+    standard = experiment == 1
+    kit = 'SEQX' if standard else 'SEQXE'
+    source = f'Sigma-Aldrich {kit} technical bulletin, product description and procedure'
+    primers = g.input('wga_stock', 'SeqPlex primers with a semi-degenerate 3′ end and universal 5′ end',
+                      K.MOLECULAR)
+    catalyst = g.input('wga_synthesis_enzyme', 'SeqPlex library preparation enzyme E0531', K.CATALYST)
+    primed = g.product('wga_primed', 'overlapping copies flanked by universal priming regions',
+                       K.MOLECULAR, state=pop('overlapping copies bearing universal ends'))
+    g.react('wga', f'{kit} primer extension and displacement', S.EXTENSION,
+            ((template, R.TEMPLATE), (primers, R.STRUCTURAL), (catalyst, R.CATALYST)), (primed,))
+
+    primer = g.input('wga_pcr_primer', 'single universal amplification primer in kit amplification reagent',
+                     K.MOLECULAR)
+    polymerase = g.input('wga_pcr_enzyme', 'SeqPlex DNA polymerase SP300', K.CATALYST)
+    amplified = g.product('wga_amplified', 'amplified SeqPlex DNA', K.MOLECULAR,
+                          state=pop('amplified DNA with universal ends'))
+    geometry = PCRGeometry.unavailable(
+        primed.state, reason='The bulletin identifies a single primer species and universal landing regions. Exact bases and binding spans remain unresolved.',
+        symmetric_species=True)
+    g.react('wga_amplify', f'{kit} universal single-primer PCR', S.PCR,
+            ((primed, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            (amplified,), geometry=geometry)
+    recovered = cleanup(g, 'wga_pcr_clean', 'SeqPlex GenElute cleanup after amplification',
+                        amplified, amplified.state)
+
+    removal = g.input('wga_removal_enzyme', 'SeqPlex primer-removal enzyme ' +
+                      ('SP401' if standard else 'SR402'), K.CATALYST)
+    if standard:
+        state = pop('primer-removed DNA with unresolved end geometry and residual incompletely trimmed copies')
+    else:
+        state = Scene()
+        core = Segment('unknown paired region', 'XXXX', placeholder=True)
+        end = Segment('2-nt 3′ overhang', 'XX', placeholder=True, inferred=True, length_bp=2)
+        state.strand('top', [core, end], label='primer-removed DNA', mod5='p')
+        state.anneal('bottom', [core, end], to='top', pair=(core.name, core.name), label='', mod5='p')
+        state.strand('other', [role('release fragments, residual untrimmed DNA and reaction remnants')],
+                     label='other material')
+    trimmed = g.product('wga_trimmed', 'primer-removal reaction products', K.MOLECULAR, state=state)
+    caption = f'{kit} enzymatic primer removal'
+    if not standard:
+        caption = 'INFERRED — ' + caption + ' and expected end geometry'
+    g.react('wga_trim', caption, S.DIGESTION,
+            ((recovered, R.TEMPLATE), (removal, R.CATALYST)), (trimmed,))
+    cleaned = cleanup(g, 'wga_trim_clean', 'SeqPlex GenElute cleanup after primer removal',
+                      trimmed, state)
+    g.declare_reviewed_scope((
+        'wga_stock', 'wga_synthesis_enzyme', 'wga', 'wga_pcr_primer', 'wga_pcr_enzyme',
+        'wga_amplify', 'wga_pcr_clean_condition', 'wga_pcr_clean_step',
+        'wga_removal_enzyme', 'wga_trim', 'wga_trim_clean_condition', 'wga_trim_clean_step',
+    ), source)
+    return cleaned
+
+
 def native(g,x,limitation):
     # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
     g.sequence(x,SequencingPlan(limitation=limitation))
@@ -83,7 +137,7 @@ PAGE_FILE='nscr.html'
 TITLE='NSCR'
 NOTES='01_nscr.html'
 SOURCE='Published Methods151–157/Fig1 and Supplemental Methods49–54; 10.1101/gr.176099.114.'
-CAVEAT='Original experiment1/2 library branches remain distinct; WGAII chemistry and historical adapters/primers unassembled. RNA-DNA chimeras and brokenDNA background can both enter affinity capture. No ideal RNA-specific recovery or tag transfer to releasedDNA is asserted.'
+CAVEAT='Original experiment1/2 library branches remain distinct; SeqPlex steps follow the catalog-matched bulletins. The study kit lots are unresolved, and the experiment 2 end geometry is inferred from SEQXE. Historical library adapters and primers remain unresolved. RNA-DNA chimeras and brokenDNA background can both enter affinity capture. No ideal RNA-specific recovery or tag transfer to releasedDNA is asserted.'
 READOUT='Original HiSeq2000 PE50 experiment1 versus PE72 experiment2. Klenow random-primed duplex conversion is a yield assay explicitly omitted for NGS. The later detailed protocol is unreviewed and not a substitute for this acquisition.'
 PREVIEWS=(('Experiment1 preparation','library'),)
 def protocol_graph():
@@ -131,7 +185,7 @@ def experiment_graph(experiment):
     wga_input=g.product('wga_input','remaining R selected for WGA',K.MOLECULAR,state=released.state)
     g.react('split_r','Source unamplified R control aliquot separation before amplification',S.GENERIC,((released,R.TEMPLATE),(splitcond,R.CONDITION)),(control,wga_input),changes_molecule=False,reason='Physical source aliquot division, exact fraction unassigned.')
     g.mark_terminal(Terminal(control.id,Disposition.STORED,'Source saved unamplified R control; no synthetic library route assigned.'))
-    x=op(g,'wga','Source WGAII '+('SEQX experiment1' if experiment==1 else 'SEQXE experiment2')+'; NGS explicitly omits yield-assay Klenow conversion',S.MAGIC,wga_input,pop('source whole-genome-amplifiedDNA preparation plus remnants; internals unassembled'),'Aggregate actual original WGAII reagent allocations; packaging/stock count unassigned, no inferred Phi29 or PCR primer recipe',K.MOLECULAR,R.STRUCTURAL)
+    x = seqplex(g, wga_input, experiment)
     x=op(g,'library_prep','Source '+('NEBNextChIPSeq experiment1' if experiment==1 else 'IntegenXPrepXDNAChIP experiment2')+' library preparation',S.MAGIC,x,pop('source Illumina library preparation; historical geometry and workup internals unreviewed'),'Aggregate historical library reagent allocations; manufacturing/packaging unreviewed',K.MOLECULAR,R.STRUCTURAL)
     final=g.product('library','source sequencing library handoff',K.LIBRARY,state=x.state)
     cond=g.input('handoff_condition','source library handoff; no invented additional purification',K.CONDITION)
@@ -139,6 +193,6 @@ def experiment_graph(experiment):
     native(g,final,'Original HiSeq2000 paired-end'+str(50 if experiment==1 else 72)+' bases; historical priming sites/whole library unreviewed, no primer geometry fabricated.')
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.
-    g.declare_reviewed_scope(('cells','lysis_stock','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','column_collection','collect_c','aliquot_condition','split_r','wga_stock','wga','handoff_condition','handoff','library'),g.authority)
-    pending(g,'Original WGAII/NEBNextChIPSeq/IntegenXPrepX documents and detailed cited NSCR method')
+    g.declare_reviewed_scope(('cells','lysis_stock','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)
+    pending(g,'Exact SeqPlex primers and study revisions, historical NEBNextChIPSeq and IntegenXPrepX documents, and detailed NSCR method')
     return g

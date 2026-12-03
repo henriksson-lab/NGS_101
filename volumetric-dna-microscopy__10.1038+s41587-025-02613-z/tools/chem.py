@@ -99,13 +99,23 @@ def unknown_scene():
 def protocol_graph():
     b=B('Volumetric DNA microscopy enhanced-preRCA embryoRNA/proximitypreparation',AUTHORITY,'Actual24hpfzebrafishembryo, upstreamcultureoutsidegraph');g=b.g
     b.op('prepare','Pronase1mgml28C5min/PFA4percent4Cnight/methanolRT15–30min/-80C>=2h/rehydrate75-50-25percent/4xPBST',S.MAGIC,(b.stock('pronase','Actualsource1mgmlPronase'),b.cond('prep_conditions','Actualsourceorderedpreparationprogramme')))
-    b.op('permeabilize','ThermolabilePK5e-5UulRT12min/55C15min',S.MAGIC,(b.stock('thermo_pk','ActualsourcePK'),b.cond('pk_program','Actualprogramme')));b.clean('pk_wash','4xPBST5min')
+    b.op('permeabilize','ThermolabilePK5e-5UulRT12min/55C15min',S.PERMEABILIZATION,(b.stock('thermo_pk','ActualsourcePK'),b.cond('pk_program','Actualprogramme')));b.clean('pk_wash','4xPBST5min')
     b.op('pre_rt','20percentformamide/Superase/DTT/albumin4C1h65C10min/4C',S.MAGIC,(b.stock('pre_rt_carriers','ActualSuperase/albumin/DTTpreparation',K.MOLECULAR,R.STRUCTURAL),b.cond('pre_rt_buffer','SourcepreRTbuffer')));b.clean('pre_rt_rinse','Onewaterrinse')
     primer=oligo_input(b,'initial_rt_primer','21.068C-8N','Actual1uMRTprimer,N8primingNOTmoleculeUMI')
     b.op('initial_rt','400uMdNTP/32uMaminoallyldUTP/SSIII10Uul4C1h60C3min37Cnight50C1h',S.MAGIC,((primer,R.STRUCTURAL),b.stock('ssiii_initial','ActualSSIII'),b.stock('initial_nt','Actual400uMdNTP+32uMaminoallyldUTPembryorecipe',K.MOLECULAR,R.STRUCTURAL),b.stock('initial_carriers','Actualalbumin/Superase/DTT',K.MOLECULAR,R.STRUCTURAL),b.cond('initial_rt_buffer','FSbuffer;32nMSummaryinitialculturedcontextnotmerged')),reason='SourceRTmarking; occupiedRNA/cDNA/modifiedpositions/anchoringyieldunassembled.')
     b.op('initial_exo','ExoI1.43Uul4C1h37C1h removesprimer/displacedcDNA',S.DIGESTION,(b.stock('exo_initial','ActualExoI'),b.cond('exo_initial_buffer','SourceExoIbuffer')));b.clean('exo_initial_wash','3xPBST/water');tissue=b.x
-    long=oligo_input(b,'tn5_long','22tn5.003A','Actual100uMoligowithfirsttwoPS');short=oligo_input(b,'tn5_short','22tn5.MOS-3p','Actual100uMMEreverse3P, not5P');tn5_duplex()
-    b.x=long;b.op('tn5_prepare','Anneal1:195C2min/cool1Cmin70min;25uMduplex/1ugultagmentase23C30min/50percentglycerol-20C',S.MAGIC,((short,R.STRUCTURAL),b.stock('tagmentase','Actualtagmentase'),b.cond('tn5_loading','40mMTris8/50mMNaCl')),reason='SourcePS/3Pduplexinterfacecomputed, fulloccupieddimerunassembled.')
+    long=oligo_input(b,'tn5_long','22tn5.003A','Actual100uMoligowithfirsttwoPS');short=oligo_input(b,'tn5_short','22tn5.MOS-3p','Actual100uMMEreverse3P, not5P')
+    duplex = g.product('tn5_adapter_duplex', 'Annealed source adapter duplex', K.ADAPTER,
+                       state=tn5_duplex())
+    g.react('tn5_anneal', 'Anneal the long adapter and phosphorylated mosaic-end strand',
+            S.HYBRIDIZATION, ((long, R.TEMPLATE), (short, R.STRUCTURAL),
+            b.cond('tn5_anneal_conditions', 'Source Tris/NaCl annealing buffer and controlled cooling')),
+            (duplex,))
+    b.x = duplex
+    b.op('tn5_prepare', 'Load the adapter duplex onto the source transposase',
+         S.BINDING, (b.stock('tagmentase', 'Source transposase', K.MOLECULAR, R.STRUCTURAL),
+                     b.cond('tn5_loading', 'Source loading buffer and incubation')),
+         product='Prepared transposome mixture; adapter occupancy remains unassigned')
     b.split('tn5_working','Stock3:10then1:50reactionaddition','Actualtransposomeinput','Actualuntransferredstock');tn5=b.x;b.x=tissue
     b.op('tagment','4C1h55C1h afterRT',S.MAGIC,((tn5,R.STRUCTURAL),b.cond('tagment_buffer','MgCl2/Tris/DMF/PEG8000/ATP')),reason='Actualmodifiedtransposome, wholeRNA/cDNA/end/gapdistributionunassembled.');b.clean('tagment_wash','2xPBST/PBS')
     b.op('anchor','5mMBSPEG5PBSRT1h',S.CROSS_LINKING,(b.stock('bspeg','ActualBSPEG5',K.MOLECULAR,R.STRUCTURAL),b.cond('anchor_condition','Exactcrosslinkpositions/yieldunassembled')))

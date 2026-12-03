@@ -25,3 +25,22 @@ Discussion137 cites ARM-seq/DM-tRNA-seq for AlkB-enabled sequencing and older re
 The current four-step graph ends at recovered RNA. Accepted-manuscript Methods353 states subsequent cDNA-library construction and NextSeq500 sequencing, but that endpoint statement does not implement a DNA-producing library. Adjacent Methods349 names NEBNext Small RNA for the separate meRIP assay; its complete component applicability to TRAC is not established by adjacency. The required `unreviewed_full_chemistry` source item remains uncovered. Defining supplementary originals and applicable older cleavage/AlkB/library sources remain relevant; no later detailed protocol or current kit substitutes for them. Final VOR equivalence remains unverified.
 
 This read-only publication preflight rechecked the associated manuscript provenance79 and Methods345–353, and ran the mandatory bundle scraper (zero hits, not an absence finding). One original was inspected; no acquisition or model/build changes. Keep notes status until the real source and DNA-library obligations are fulfilled.
+
+## Dataset-linked library reconstruction — 2026-12-03
+
+The authors’ 2019 detailed protocol names NEBNext E7300S Kit Set 1 and specifies
+3′ adaptor attachment, RT primer annealing, 5′ adaptor attachment, ProtoScript II
+reverse transcription at 60 °C, indexed PCR and QIAquick purification. Step 62
+explicitly uses the 2018 study’s GSE112670 mouse embryonic stem-cell TRAC-seq
+samples as examples, mapping treated wild type to GSM3076144/SRR6936912 and
+pairing it with AlkB-only GSM3076142/SRR6936910. This supports an inferred
+library operation order for the 2018 graph. The 2019 protocol reports SE75,
+while the 2018 manuscript methods only identify the NextSeq 500 instrument.
+[Authors’ protocol, reagents and Steps 52–62](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/)
+[GSE112670](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112670)
+
+The RNA prefix now feeds a DNA library in the graph. The original paper's
+version of record and gated supplements, the historical E7300S guide and
+oligo identities, the full AlkB front end and older cleavage procedure sources
+remain open. Current kit documentation cannot establish the historical edition.
+No sequencing reads were sampled while the source review remains open.

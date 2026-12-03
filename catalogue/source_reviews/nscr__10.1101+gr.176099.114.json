@@ -27,6 +27,32 @@
         "locations": "Published Supplemental Methods49–54 including six-stepNSCR and control oligos51",
         "finding": "Selected cellular native preparation and control roles read; synthetic RNA-DNA controls are not library adapters."
       }
+    },
+    {
+      "id": "vendor_seqx",
+      "role": "vendor",
+      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/278/847/seqxbul.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_seqplex_checkpoint",
+        "date": "2026-12-03",
+        "locations": "05/12-1, Product Description p. 1, Procedure pp. 2–4 and FAQ p. 7",
+        "finding": "Experiment 1 SEQX: semi-degenerate priming, single-primer PCR, primer removal and two cleanups. Final ends remain unassigned."
+      }
+    },
+    {
+      "id": "vendor_seqxe",
+      "role": "vendor",
+      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/419/804/seqxebul.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_seqplex_checkpoint",
+        "date": "2026-12-03",
+        "locations": "06/14-1, Product Description p. 1, Procedure pp. 3–5 and Sequencing p. 5",
+        "finding": "Experiment 2 SEQXE: semi-degenerate priming, single-primer PCR, edition-specific primer removal and two cleanups. Post-removal class has 5′ phosphates and 2-base 3′ overhangs. Study revision is inferred from kit ID."
+      }
     }
   ],
   "linked_information": {
@@ -39,7 +65,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded publication hold retained after contained physical/source-inventory corrections. Original unreviewed_assembly is untouched and uncovered: Original WGAII/NEBNextChIPSeq/IntegenXPrepX documents and detailed cited NSCR method. Historical library_prep and library_prep_stock are also deliberately outside the current literal reviewed inventory. Typed handoff/physical reagent corrections do not establish full historical source/kit/end/primer assembly or complete library manufacturing.",
+  "conclusion": "Publication hold retained. Catalog-matched historical bulletins now support SeqPlex operation order and an inferred SEQXE end class. The exact study primers, historical library prep, and downstream oligo geometry remain open. No missing-information claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-11",
@@ -69,7 +95,22 @@
       ],
       "oligo_scraper": "16hits in1supplement representation; original selected control roles/chemistry read. No whole synthetic control sequence adopted as a native template/adapter.",
       "verification": "13focusedPASS; private buildPASS/pairing0problems; normalgatefalse with3actual failures. Combined chemistry32unresolved/0contradictory. No new sequences; no sourceguard rerun or further source-body reading. Produced leaderDNA remains unassembled and outside external-input-only source guard."
+    },
+    {
+      "round": "2026-12-03-nscr-seqplex",
+      "reviewer": "bounded_seqplex_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published original and the two catalog-matched historical Sigma-Aldrich bulletins.",
+      "locations": "Published library Methods and Figure 1; Sigma SEQX 05/12-1 Product Description, Procedure and FAQ; Sigma SEQXE 06/14-1 Product Description, Procedure and Sequencing.",
+      "findings": "Replaced the opaque WGA operation with kit-specific extension, single-primer PCR, cleanup, enzymatic primer removal and cleanup. Study kit lots and exact bases remain unresolved. SEQXE post-removal ends follow the catalog-matched bulletin as an inference. No native exact oligo was assigned.",
+      "deferred": [
+        "Historical NEBNext ChIP-Seq and IntegenX PrepX DNA ChIP kit manuals with study-relevant revisions. NEB E6200 v6.0 is a candidate only.",
+        "Research applicability of PMC4778562 and source SP1501/MB9001 end-labeling checks. Public reads remain deferred until procedural source review is complete."
+      ],
+      "oligo_scraper": "/tmp/nscr-audit-scraper.txt; source bundle rescanned, no exact native library sequence adopted.",
+      "verification": "13 self-tests passed. Private build and duplex pairing lint passed. Both branch graphs report the unaccounted assembly obligation and missing library_prep and library_prep_stock source entries."
     }
   ],
-  "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion."
+  "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."
 }

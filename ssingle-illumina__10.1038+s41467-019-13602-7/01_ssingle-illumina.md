@@ -53,3 +53,22 @@ assembly are not completed by these contained corrections. Unknown genomic
 sequence alone is not the blocker. An opaque final product cannot cover that
 actual molecular/source obligation; no completion marker or promotion is added.
 No new originals or accepted absence claim follow from this bounded attempt.
+
+## Bounded preparation and endpoint review — 2026-12-03
+
+Published common Methods 205–211 and Figure 2a distinguish the preparation of
+million-nucleus aliquots before SDS treatment and MNase digestion from the
+parallel no-MNase isolation used to check high-molecular-weight DNA. The graph
+now shows one representative aliquot before each treatment, preserves
+unmodeled siblings and gives the parallel DNA prep its own QC terminal. The
+paper does not specify the aliquot count or pooling policy for the selected
+library, so the model leaves those open. The figure's no-MNase comparison
+supports the QC assignment. [Published original](https://www.nature.com/articles/s41467-019-13602-7)
+
+Published Methods 223 support a paired-end 150 bp sequencing terminal. This
+labels the actual handoff while leaving run-primer and index geometry
+unresolved. Supplementary Note 1 and Supplementary Figure 1 describe
+nuclease validation of mapping specificity. Their assay oligos are outside
+this native-break route. The remaining SI scope plus the mixed-sugar
+copying, anchored PCR and complete run geometry still block publication.
+No public reads were sampled.

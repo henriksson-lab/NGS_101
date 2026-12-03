@@ -170,6 +170,21 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+    },
+    {
+      "id": "kapa_kr1351_v421",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-with-RiboErase-HMR-Technical-Data-Sheet.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Manufacturer KR1351 v4.21, effective March 2021",
+      "pass_1": {
+        "reviewer": "publication_audit",
+        "date": "2026-12-03",
+        "locations": "Title, version, effective date and Quick Notes",
+        "finding": "Plausible historical RiboErase version, with adapters sold separately. The study does not identify a revision or adapter stock."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

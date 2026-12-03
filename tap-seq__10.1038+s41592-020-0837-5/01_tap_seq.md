@@ -64,3 +64,12 @@ qualified upstream reference, explicitly stating the local TSO omission. Standar
 template-switched or amplified cDNA is not an equivalent input and is not imported.
 The full-assembly publication hold is unchanged. The separate Drop-seq route is
 not selected by this declaration.
+
+
+## Publication readiness
+
+The private preview now shows the two primer-derived ends of an intended PCR3 product. The forward segment uses the published Targeted10X primer sequence. The opposing segment uses the computed reverse complement of the published N7XX order, preserving an unspecified eight-base sample index. The displayed ends are an inferred product of the reaction. The original phosphorothioate linkages remain an ordering annotation on the forward primer reagent. The intervening cDNA length and sequence, target-panel pairing, and occupied bead-derived geometry remain open.
+
+The checked 10x CG00052 Rev D guide describes the standard v2 bead-derived identity and UMI architecture. TAP-seq Supplementary Information step 8 explicitly omits the standard template-switch oligo. Rev D establishes the vendor reference for comparison. The article does not specify the revision used, and the guide's template-switched cDNA and standard downstream workflow remain outside the selected input. [10x Chromium v2 user guide, Rev D](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)
+
+The published Table S1 exists and remains a model input for a subsequent target-specific reconstruction. The current model scope requires the intermediate and finished physical library assemblies before promotion.

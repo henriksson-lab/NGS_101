@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -11,8 +12,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -36,20 +37,20 @@ def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
 
 def source_a_end():
-    s=Scene();s.strand('top',[Segment('unknown local body','XXXX',placeholder=True,note='Schematic body only; full sequence/length unassigned'),Segment('source protruding dA','A')],mod3='OH')
-    s.anneal('bottom',[Segment('same body complement','xxxx',placeholder=True)],to='top',pair=('same body complement','unknown local body'))
-    s.overhang('top','source protruding dA',polarity='3-prime',owner='substrate',text='Source3primeA local substrate end only; whole fragment/adapter ends unassembled');return s
+    body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
+                              note='Schematic region; sequence and length unassigned')])
+    return dA_tailed_scene(repair_and_dA_tail(body), 'Representative end-prepared duplex')
 
 def protocol_graph():
     b=B('DSB-Seq2014 source-specific biotin/TdT preparation',AUTHORITY,'Source500ug preparedHCT116HMWgDNA; common3.1/3.2upstream extraction/ETOexposure outside graph',K.MOLECULAR);g=b.g;production=b.x
     # Separate actual500ug control preparation; never a fresh duplicate of production output.
     b.x=g.input('control_dna','Actual separate500ugHMWgDNA source negative-label control preparation',K.MOLECULAR,primary=True)
-    b.op('control_tail','Source negative-label tailing: substituteTTP forbiotin16dUTP',S.MAGIC,(b.stock('control_tdt','SourcecontrolTdT24000U',K.CATALYST,R.CATALYST),b.stock('control_dctp','Sourcecontrol0.5mMdCTP',K.MOLECULAR,R.STRUCTURAL),b.stock('control_ttp','SourceTTP substitutesbiotin16dUTP, exactsourceorderingretained',K.MOLECULAR,R.STRUCTURAL),b.cond('control_conditions','Source same3mlTdTbuffer37C30min exceptlabelsubstitution')),
-       reason='Positive source negative-label control; whole unlabelled tails/end distributions unassembled, not a zero-background assumption.')
+    b.op('control_tail','Source negative-label tailing: substituteTTP forbiotin16dUTP',S.TAILING,(b.stock('control_tdt','SourcecontrolTdT24000U',K.CATALYST,R.CATALYST),b.stock('control_dctp','Sourcecontrol0.5mMdCTP',K.MOLECULAR,R.STRUCTURAL),b.stock('control_ttp','SourceTTP substitutesbiotin16dUTP, exactsourceorderingretained',K.MOLECULAR,R.STRUCTURAL),b.cond('control_conditions','Source same3mlTdTbuffer37C30min exceptlabelsubstitution')),
+       product='Unlabelled tailing mixture; complete end distribution remains unassigned')
     b.op('control_workup','Source negative-label selection/recovery control; exact downstream processing/quantification allocation unassembled',S.MAGIC,(b.stock('control_preparation','Actual source parallelworkup/selectionpreparation; internalstocks/fractionsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='SourceResults2.2/Fig2 define a negative control of labeling andselection, but complete processing/terminalS1 allocation ofcontrol material unassembled.')
     g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceFig2 recovered-controlDNAquantification; not silently a productionsequencinglibrary.'));b.x=production
-    b.op('tdt','Source500ugDNA/3mlRochebuffer/24000UTdT37C30min',S.MAGIC,(b.stock('tdt_enzyme','SourceTdT24000U',K.CATALYST,R.CATALYST),b.stock('dctp','Source0.5mMdCTP tailing substrate',K.MOLECULAR,R.STRUCTURAL),b.stock('biotin_dutp','Source0.02mMBiotin16dUTP covalenttail label',K.MOLECULAR,R.STRUCTURAL),b.cond('tdt_conditions','Source3mlRocheTdTbuffer37C30min')),
-       reason='Source3primeendtailing positive; occupiedDNA3ends, mixed C/biotinU tail lengths and residual/unreacted classes unassembled.',product='Source biotin-nucleotide-containing3tails plus unreactedDNA/freeNTPs; no quantitative DSB specificity/yield claim')
+    b.op('tdt','Source500ugDNA/3mlRochebuffer/24000UTdT37C30min',S.TAILING,(b.stock('tdt_enzyme','SourceTdT24000U',K.CATALYST,R.CATALYST),b.stock('dctp','Source0.5mMdCTP tailing substrate',K.MOLECULAR,R.STRUCTURAL),b.stock('biotin_dutp','Source0.02mMBiotin16dUTP covalenttail label',K.MOLECULAR,R.STRUCTURAL),b.cond('tdt_conditions','Source3mlRocheTdTbuffer37C30min')),
+       product='Source biotin-nucleotide-containing3tails plus unreactedDNA/freeNTPs; no quantitative DSB specificity/yield claim')
     b.op('tdt_stop','SourceEDTA20mM stop',S.QUENCHING,(b.cond('edta','Source20mMfinalEDTA'),))
     b.clean('tail_clean','Sourcephenolchloroform/two2Mammoniumacetateethanolprecipitations; literal200mLTEresuspension(PDFverified), intendedvolumeunresolved')
     b.op('sonicate','SourceBioruptor30x30smedium/30siceintervals to200–400bp',S.FRAGMENTATION,(b.cond('sonication','Source physical sonication conditions'),))
@@ -62,7 +63,8 @@ def protocol_graph():
     b.clean('s1_clean','SourceQIAquickPCRpurification afterS1')
     b.op('end_repair','Local source3.5 EpicentreENDRepair45minRT',S.END_REPAIR,(b.stock('end_enzymes','Source1ulT4DNApolymerase+T4PNK mix',K.CATALYST,R.CATALYST),b.stock('end_dntps','Source0.25mMeachdNTP structuralpool',K.MOLECULAR,R.STRUCTURAL),b.stock('end_atp','Source1mMATP',K.MOLECULAR,R.STRUCTURAL),b.cond('end_buffer','Source33mMTrisacetate/66mMpotassiumacetate/10mMmagnesiumacetate/.5mMDTT')))
     b.clean('end_clean','Source purification afterend-repair; exactinternalworkupunassembled')
-    b.op('a_tail','Source15UKlenowexo-minus/.2mMdATP37C30min',S.TAILING,(b.stock('klenow','Source15UKlenowexo-minus',K.CATALYST,R.CATALYST),b.stock('datp','Source.2mMdATP covalentsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('atail_conditions','Source37C30min')),product='Source protruding3A candidateDNA classes plus incomplete/unreactedDNA andstocks; fullboth-endDNAunassembled')
+    b.op('a_tail','Source15UKlenowexo-minus/.2mMdATP37C30min',S.TAILING,(b.stock('klenow','Source15UKlenowexo-minus',K.CATALYST,R.CATALYST),b.stock('datp','Source.2mMdATP covalentsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('atail_conditions','Source37C30min')),product='Source dA-tailed DNA mixture; incomplete and unreacted molecules may remain',
+         state=source_a_end())
     geometry=AdapterLigationGeometry('unavailable','unavailable',(source_a_end(),unknown_scene()),'Known source local substrate3A preserved; wholehistoricalIlluminaadapter/strandends/sealedproducts unassembled, not source-sequenceabsence.')
     b.op('adapter_ligate','Source.1ulIlluminaadaptormix/1000UT4ligaseRT30min',S.LIGATION,(b.stock('adapters','Sourceactualhistorical.1ulIlluminaadaptormix, wholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL),b.stock('ligase','Source1000UT4DNAligase',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','SourceRT30min')),geometry=geometry)
     b.clean('postligation','SourceQIAquickPCRpurification')

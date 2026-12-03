@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -17,9 +17,9 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state):
+def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
+    out = g.product(ident, 'recovered source preparation', kind, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
@@ -56,7 +56,7 @@ NOTES='01_ssingle-illumina.html'
 SOURCE='<a href="https://doi.org/10.1038/s41467-019-13602-7">Cao et al. (2019)</a>; published PMC6925131 principle77/rationale93 and preparationMethods203–223.'
 CAVEAT='Selected K562 native-break Illumina route, including source cell-line SDS permeabilization. Optional SAP/nicking controls, PBMC handling and Helicos/SMS route are excluded. Native accessible3OH can include SSBs,DSBs and repair products; MNase-created3P is a distinct non-tailing class. Free dT50-rT3 primer has terminal RNA residues, whereas an extended product has a DNA3OH. Tail lengths, population yields, full RNA/DNA copying topology and final run/index assembly remain unassigned.'
 READOUT='Illumina paired-end150bp. Source Read1 beginsG10 and Read2 beginsT12; call the break at first base after Read2T12. Internal-priming/mapping/untailed-control filtering is computational. The Helicos-specific fill-and-lock offset is not applied here.'
-PREVIEWS=(('Selected Illumina preparation','library_loading'),)
+PREVIEWS=(('Selected Illumina preparation','library_loading'), ('Parallel no-MNase DNA quality check','hmw_dna_clean'))
 P5G10=il.NEBNEXT_UNIVERSAL_PRIMER+'G'*10+'HN'
 P7T12=il.P7+'CGTGAT'+il.TRUSEQ_READ2+'T'*12+'VN'
 SOURCE_OLIGO_EXCEPTIONS={'linear_primer':'Defining source specifies oligo-d(T)50-r(T)3 in prose, not a literal53T sequence. Model retains53physical thymine nucleotides with50deoxy/3ribo sugars; exactsourceprose, backbonewidth and sugarblocks checked locally. Narrow quantified mixed-sugar transcription exception, not replacement ofrTbyDNA-TorRNA-U.'}
@@ -107,18 +107,51 @@ class EndHistory:
 def step(g,i,label,kind,x,reagent,typ,port,state,extra=()):
     r=g.input(i+'_reagent',reagent,typ);y=g.product(i+'_product',label,K.MOLECULAR,state=state);g.react(i,label,kind,((x,R.TEMPLATE),(r,port))+tuple(extra),(y,));return y
 
+def million_nucleus_aliquot(g, key, nuclei, operation):
+    selected = g.product(key + '_selected', f'One million nuclei for {operation}',
+                         K.MOLECULAR, state=nuclei.state)
+    other = g.product(key + '_other', 'Other million-nucleus aliquots, when present',
+                      K.MOLECULAR, state=nuclei.state)
+    g.react(key, f'Prepare separate million-nucleus aliquots before {operation}', S.SPLIT,
+            ((nuclei, R.TEMPLATE),), (selected, other))
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Sibling aliquots outside this representative preparation.'))
+    return selected
+
+
+def recover_dna(g, prefix, template, state, *, kind=K.MOLECULAR):
+    protein = step(g, prefix + 'proteinase', 'Proteinase K at 55 °C and 65 °C',
+                   S.DEPROTEINIZATION, template, 'source proteinase K',
+                   K.CATALYST, R.CATALYST, template.state)
+    return cleanup(g, prefix + 'dna_clean', 'KCl/isopropanol precipitation, ethanol wash and VAHTS cleanup',
+                   protein, state, kind=kind)
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Published PMC6925131 native-break K562 Illumina branch; preparation203–223,rationale77/93')
     cells=g.input('cells','source K562 cells; native-break branch without optional nuclease/SAP controls',K.MOLECULAR,state=EndHistory('nuclei'),primary=True)
     fixed=step(g,'fix','1%formaldehyde10min',S.CROSS_LINKING,cells,'source formaldehyde fixation',K.CONDITION,R.CONDITION,cells.state)
     stopped=step(g,'quench','Source prints1.375Mglycine5min; no concentration correction invented',S.QUENCHING,fixed,'source glycine quench',K.CONDITION,R.CONDITION,fixed.state)
     nuclei=cleanup(g,'nuclei','Cell collection/PBSwash;PIPES/KCl/NP40lysis;MNase-buffer nuclear washes',stopped,stopped.state)
-    permeabilized=step(g,'sds','Cell-line0.3%SDS37C1h then1.8%Triton5min',S.THERMAL_TREATMENT,nuclei,'source cell-line permeabilization conditions',K.CONDITION,R.CONDITION,nuclei.state)
+    nuclei = million_nucleus_aliquot(g, 'sds_aliquot', nuclei, 'SDS permeabilization')
+    permeabilized=step(g,'sds','Cell-line0.3%SDS37C1h then1.8%Triton5min',S.PERMEABILIZATION,nuclei,'source cell-line permeabilization conditions',K.CONDITION,R.CONDITION,nuclei.state)
     nuclei=cleanup(g,'sds_clean','Collect nuclei and twoMNase-buffer washes',permeabilized,permeabilized.state)
+    control = g.product('hmw_nuclei', 'Parallel nuclei for no-MNase HMW DNA preparation',
+                        K.MOLECULAR, state=nuclei.state)
+    production = g.product('production_nuclei', 'Nuclei for the selected MNase preparation',
+                           K.MOLECULAR, state=nuclei.state)
+    g.react('preparation_paths', 'Represent parallel fragmented and no-MNase DNA preparations',
+            S.SPLIT, ((nuclei, R.TEMPLATE),), (production, control))
+    nuclei = million_nucleus_aliquot(g, 'mnase_aliquot', production, 'MNase digestion')
     digested=step(g,'mnase','MNase/RNAIf30min on ice; source150–500bp preparation',S.DIGESTION,nuclei,'source1200–3000U MNase and200U RNAIf',K.CATALYST,R.CATALYST,EndHistory('fragmented'))
     stopped=step(g,'stop_mnase','EDTA/SDS stop; products remain until DNA recovery',S.QUENCHING,digested,'source EDTA and nuclei lysis buffer',K.CONDITION,R.CONDITION,digested.state)
-    protein=step(g,'proteinase','ProteinaseK55C45min then65C45min; reverse crosslinking',S.DEPROTEINIZATION,stopped,'source proteinaseK',K.CATALYST,R.CATALYST,stopped.state)
-    dna=cleanup(g,'dna_clean','KCl/isopropanol precipitation;70%ethanol;2xVAHTS recovery',protein,EndHistory('fragmented'))
+    dna = recover_dna(g, '', stopped, EndHistory('fragmented'))
+    hmw_lysis = step(g, 'hmw_lysis', 'EDTA/SDS lytic permeabilization without MNase', S.PERMEABILIZATION, control,
+                     'source EDTA and nuclei lysis buffer', K.CONDITION, R.CONDITION, control.state)
+    hmw = recover_dna(g, 'hmw_', hmw_lysis, molecule(
+        'recovered unfragmented source DNA', (role('parallel high-molecular-weight DNA'),)), kind=K.QC)
+    g.mark_terminal(Terminal(hmw.id, Disposition.QC,
+                             'Source parallel HMW check, separate from the selected 100 ng MNase product.'))
     dna_qa=g.product('dna_qa','Actual source fragmentedDNA agarose/Qubit analytical allocations; amountsunassigned',K.QC)
     selected=g.product('tailing_input','Actual100ng selected fragmentedDNA for tailing',K.MOLECULAR,state=dna.state)
     source_stock=g.product('dna_stock','Untransferred source DNA stock; amount/fateunassigned',K.MOLECULAR,state=dna.state)
@@ -154,9 +187,15 @@ def protocol_graph():
     loading=g.product('library_loading','Actual IlluminaPE150 loadingcontribution; amountunassigned',K.LIBRARY)
     rest=g.product('untransferred_library','Untransferred source librarystock; amount/fateunassigned',K.LIBRARY)
     g.react('library_load_allocate','Actualsource loading allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualsource library remainder'))
-    g.mark_terminal(Terminal(loading.id,Disposition.UNRESOLVED,'Actualsource DNAloading; broadremainingSI/mixedRNA-DNA/primer/runassemblySourceItem remains unmet, notwaived.'))
+    g.sequence(loading, SequencingPlan(
+        limitation='The published Illumina run is paired-end 150 bp. Exact run-primer and index '
+                   'topology remains unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dna_allocate','dna_qa','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa','library_stock','library_load_allocate','library_loading','untransferred_library'),g.authority)
+    g.declare_reviewed_scope((
+        'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
+        'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',
+    ), g.authority)
     g.add_source_item(SourceItem('remaining_source_and_assembly','Remaining source SI and complete RNA/DNA/primer/run assembly','Published source SI and main Figure1/Methods; full original coverage and template/run reconstruction not completed.'))
     return g
 
@@ -177,4 +216,9 @@ def selftest():
     c('C-cap carries the actual C-tailTdT',g.steps['cap_c'].inputs[1].material,'polyc_reagent')
     c('Actual100ngsourceallocation precedes denaturation',g.steps['denature_a'].inputs[0].material,'tailing_input')
     c('Actual libraryQAfraction separate',g.terminals['library_qa'].disposition,Disposition.QC)
+    c('MNase digests one prepared million-nucleus aliquot',
+      g.steps['mnase'].inputs[0].material, 'mnase_aliquot_selected')
+    c('Parallel HMW check bypasses MNase and has a QC terminal',
+      (g.steps['hmw_lysis'].inputs[0].material, g.terminals['hmw_dna_clean'].disposition),
+      ('hmw_nuclei', Disposition.QC))
     c.report(exit_on_fail=True)

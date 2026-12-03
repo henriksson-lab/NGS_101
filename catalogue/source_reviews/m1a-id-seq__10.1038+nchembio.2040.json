@@ -55,6 +55,24 @@
         "finding": "Identity, antibody/RTstall/demethylation strategy; full Methods remain blocked."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_73941",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE73941",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Original series. GSM1906563 WT_IP_rep1 and GSM1906565 WT_Demethyl_rep1 treatment, extraction and data processing fields, matching ENA SRX1331382 to paired SRR2636907.",
+      "discovered_from": "source_1"
+    },
+    {
+      "id": "rrna_reference",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/nuccore/NR_003287.4",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Human 28S reference, positions 1313–1331 checked, aligned by the exact A1322 reference coordinate reported in Supplementary Figures 4–5.",
+      "discovered_from": "source_2"
     }
   ],
   "linked_information": {
@@ -77,7 +95,7 @@
   "open_questions": [
     "Actual full main procedure, exact demethylase/cofactor/workup, complete library oligos/end/run geometry. No absence claim."
   ],
-  "conclusion": "Bounded publication hold: blocked_source_scope. Real required definingMethods unavailable/unreviewed; selectedSIcomparisons do not supplyactualNGSlibraryworkflow. No source-obligationexclusion or absenceclaim.",
+  "conclusion": "The partial 28S comparison now has visible reference sequence and distinct native/demethylated reactions. Defining Methods are still unavailable and no full sequencing-library workflow is claimed.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-09",
@@ -106,6 +124,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked9-m1aid-scraper.log:5hits/1representation; sourcecontexts preserved, no sourceabsence inference.",
       "verification": "5existingfocusedchecksPASS; 2steps/2unresolved0contradictory; requiredsourceitemunchanged/uncovered andsequencingterminalmissing. No modelcodechange/publiccomplete marker."
+    },
+    {
+      "round": "2026-12-03-28s-reference",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published SI MOESM157 pp. 5–7, Figures 3–5; authors’ GEO GSE73941 original sample metadata GSM1906563/GSM1906565 and paired SRR2636907; NCBI 28S NR_003287.4 positions 1313–1331.",
+      "findings": "Explicit native and demethylated IP inputs; visible reference interval and separately inferred AMV stop and continuous-copy outcomes. GEO documents NEB modules and paired HiSeq read processing without exact kit identity, named demethylase or library oligos. Publisher PDF returned abstract-only HTML.",
+      "deferred": [
+        "Defining Methods full text; exact demethylase, intermediate recovery, NEB module identity, library oligos and acquisition layout.",
+        "Paired raw sample identity confirmed; raw read sampling remains pending the required original Methods review."
+      ],
+      "scope": "Source-supported 28S RT comparison only. No library endpoint or missing-information confirmation.",
+      "verification": "Mandatory bundle scraper, five local tests, private build, sequence gate, pairing lint and source schema checked."
     }
   ]
 }

@@ -39,7 +39,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded first source/model pass, not complete review or two-reader missing-information acceptance.",
+  "conclusion": "Keep notes status. Source-supported DNA preparation and PE150 handoff are now explicit, with the original remaining source and architecture obligation still open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-07",
@@ -56,6 +56,20 @@
       ],
       "oligo_scraper": "9hits in2files; main P5G10/P7T12 checked; source dT50-rT3 prose preserves RNA chemistry.",
       "verification": "Five local checks pass: two defining-source oligo transcriptions,terminal-rT source wording and publication/private-page guards. Build/pairing/schema pass; source guard2strands pass,one modified RNA/DNA primer unrepresented rather than flattened into DNA or exempted. Chemistry24unresolved,zero contradictory. Final scraper rerun9hits/2hitfiles."
+    },
+    {
+      "round": "2026-12-03-ssingle-ilm",
+      "reviewer": "bounded_ssingle_checkpoint",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Published original and its Supplementary Information. Native K562 Illumina route only.",
+      "locations": "Published common nuclear preparation and fragmentation Methods 205\u2013211, Fig. 2a, ILM Methods 219\u2013223 and Illumina analysis 229; MOESM1 Supplementary Note 1 and Figure 1 nuclease validation scope.",
+      "findings": "Represented million-nucleus allocations and a source-supported parallel no-MNase HMW QC preparation, with no numerical aliquot-count or pooling assumption. Declared the source paired-end 150 bp sequencing endpoint with historical run-primer geometry unassigned.",
+      "deferred": [
+        "Remaining applicable SI, mixed-sugar copying and full anchored-primer/run/index assembly. Validation-specific oligos stay outside the selected native route."
+      ],
+      "oligo_scraper": "/tmp/ssingle-checkpoint-oligos.txt, nine candidate sequences in two files. No unread or missing-sequence claim.",
+      "verification": "12/12 focused checks, private build and pairing lint passed. Two source primers pass transcription guard and the existing mixed-sugar input exemption remains. Graph publication gate has remaining_source_and_assembly as its only explicit failure."
     }
   ],
   "unlinked_page_adjudication": {

@@ -1,8 +1,10 @@
 """Bounded, source-local molecular workflow; not a complete protocol review."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
 from pcr import PCRGeometry
 from protocol_handoff import declare_input_origin
@@ -14,9 +16,22 @@ PAGE_FILE='chem.html'
 def unknown_template(label):
     return Construct([role(label+'; occupied length/sequence unassembled')])
 
+def adapted_product_scene(forward, reverse):
+    """Show primer-derived regions of an intended final PCR copy."""
+    forward_body = forward.state.strands['primer'].segs[0]
+    opposite_end = [replace(segment, inferred=True)
+                    for segment in complement_segments(reverse.state.segments)]
+    return Scene.duplex([
+        Segment('Forward primer-derived bases', forward_body.top, inferred=True),
+        Segment('Unassigned intervening length and sequence', 'N', placeholder=True),
+        *opposite_end,
+    ], on='Forward primer-derived bases',
+        label='Locally reconstructed PCR copy; full target and bead-derived sequence open')
+
+
 def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     sel=g.input(key+'_selection',selection,K.SELECTION)
-    kept=g.product(key+'_kept',label,kind,chemical_state=material.chemical_state)
+    kept=g.product(key+'_kept',label,kind,state=material.state,chemical_state=material.chemical_state)
     waste=g.product(key+'_waste','Separated material from '+key,K.WASTE)
     g.react(key,label,S.CLEANUP,((material,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste))
     g.discard(waste,'Removed only at this source-described physical separation; recovery is not predicted')
@@ -36,19 +51,20 @@ def pcr(g,key,template,forward,reverse,label,conditions):
         body=CROP_OUTER if key=='outer' else CROP_INNER
         crop=g.input(key+'_crop','SourceSI10µl12µM '+('CROPouter' if key=='outer' else 'CROPinner')+'; AM2µl differs; gene-relative excess not derived from unspecified panel count',K.OLIGO,state=Construct([Segment('CROP primer',body)]))
         ports.append((crop,R.STRUCTURAL))
-    out=g.product(key+'_product',label,K.MOLECULAR,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
-    g.react(key,label,S.PCR,ports,(out,),geometry=PCRGeometry.unavailable(unknown_template('unassigned target sequence'),reason='Study-specific target-pool substrates/full primer landing and final-strand assembly remain unimplemented; known universal/CROP polymers remain separate real inputs.'))
+    exact_reagent_ends = adapted_product_scene(f, r) if key == 'adapters' else None
+    out=g.product(key+'_product',label,K.MOLECULAR,state=exact_reagent_ends,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
+    g.react(key,('INFERRED — ' + label) if exact_reagent_ends else label,S.PCR,ports,(out,),geometry=PCRGeometry.unavailable(unknown_template('unassigned target sequence'),reason='Study-specific target-pool substrates/full primer landing and final-strand assembly remain unimplemented; known universal/CROP polymers remain separate real inputs.'))
     return out
 
 def aliquot(g,key,material,label):
-    selected=g.product(key+'_selected',label,material.kind,chemical_state=material.chemical_state)
+    selected=g.product(key+'_selected',label,material.kind,state=material.state,chemical_state=material.chemical_state)
     remainder=g.product(key+'_remainder','Untransferred '+key+' material',material.kind,chemical_state=material.chemical_state)
     g.react(key,label,S.SPLIT,((material,R.TEMPLATE),),(selected,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'The source specifies an aliquot; remaining reaction material is not claimed discarded.'))
     return selected
 SOURCE='https://doi.org/10.1038/s41592-020-0837-5; publishedSI MOESM1 steps16–41 andTableS6, associatedAMMethods189–207 comparison; finalVORprocedure equivalence unverified'
 TITLE='TAP-seq — 10x3primev2/CROP-seq branch'
-LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. Historical bead sequence, target-panel landing geometry and exact final-strand bases remain unassigned. CROP-seq and gene targets share the targeted library.'
+LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. The final PCR diagram represents the inferred primer-derived regions from the published orders. Historical bead sequence, target-panel landing geometry and the intervening product remain unassigned. CROP-seq and gene targets share the targeted library.'
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -74,17 +90,15 @@ def protocol_graph():
     declare_input_origin(g,'cdna',protocol='10x-chromium-single-cell-3-ge-v2',page='10x-3prime-v2.html',
         stage='Purified GEM-RT cDNA before targeted PCR; upstream template-switch oligo omitted',
         source='Published Supplementary Information MOESM1, Chromium run step 8 (PDF text lines 1226–1246); associated manuscript Methods Cell barcoding and reverse transcription (PMC7610614, line 191).',
-        limitation='TAP-seq deliberately omits the v2 RT primer containing the TSO. The linked standard Chromium v2 route is a reference preparation, not an equivalent substrate: its template-switched or amplified cDNA must not be imported. Exact historical guide revision remains unverified; no molecular state is inherited.')
+        limitation='TAP-seq deliberately omits the v2 RT primer containing the TSO. The linked standard Chromium v2 route is a reference preparation, not an equivalent substrate: its template-switched or amplified cDNA must not be imported. The Rev D guide is the checked reference, while the study does not identify a revision. The displayed upstream product inherits no molecular state from the ordinary v2 page.')
     return g
 
 def qc(g,key,stock,label):
     measured=g.product(key+'_qc',label,K.QC)
-    remaining=g.product(key+'_remaining','Remaining source stock after actualQC aliquot',stock.kind,chemical_state=stock.chemical_state)
+    remaining=g.product(key+'_remaining','Remaining source stock after actualQC aliquot',stock.kind,state=stock.state,chemical_state=stock.chemical_state)
     g.react(key,label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actual source QC aliquot; not sequenced or molecularly copied.'))
     return remaining
-
-def detail():return ''
 
 REVIEWED=('cdna', 'outer_forward', 'outer_reverse', 'outer_enzyme', 'outer_product', 'outer_cleanup_selection', 'outer_cleanup_kept', 'outer_cleanup_waste', 'outer_transfer_selected', 'outer_transfer_remainder', 'inner_forward', 'inner_reverse', 'inner_enzyme', 'inner_product', 'inner_cleanup_selection', 'inner_cleanup_kept', 'inner_cleanup_waste', 'inner_transfer_selected', 'inner_transfer_remainder', 'adapters_forward', 'adapters_reverse', 'adapters_enzyme', 'adapters_product', 'adapter_cleanup_selection', 'adapter_cleanup_kept', 'adapter_cleanup_waste', 'outer', 'outer_cleanup', 'outer_transfer', 'inner', 'inner_cleanup', 'inner_transfer', 'adapters', 'adapter_cleanup')
 def extra_checks(c,g):
@@ -122,9 +136,11 @@ def source_checks(c,g):
     c('Sample index role is structured',primer_state('Selected Illumina N7XX reverse index primer').get('sample index').feature.role,'sample_index')
 
 def render_page():
+    graph = protocol_graph()
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_tap_seq.html">Research notes</a></p>',
-        info(LIMIT),info(SOURCE_NOTICES),handoff_section(protocol_graph()),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['loading_selected']),'</div>'])
+        info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),'</div>'])
 
 def selftest():
     from checks import Check

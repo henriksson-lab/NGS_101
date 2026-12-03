@@ -53,6 +53,15 @@
         "locations": "PublishedDOIheader/Fig1–9captions, especially8–9 strandwash/disulfiderelease/polymeraseclasses",
         "finding": "Explicit5fC-AI-SH releasedclass; PCRcopybias ratherthanphysicalDNA-Tconversion. KnownqPCR/modelvalidationtables not adopted asTELPoligos."
       }
+    },
+    {
+      "id": "telp_published_original",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4381050/",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact Methods reference 23, DOI 10.1093/nar/gku818. Materials and Methods and Figure 1 specify 3′ poly(C) and the nine-G plus H anchor region. Local MightyAmp and indexed PCR changes are not inherited from the predecessor.",
+      "discovered_from": "original_1"
     }
   ],
   "linked_information": {
@@ -65,7 +74,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Knownoperations/acquisitionretainedwithsourcequalifiedpartialmolecularstates; completehistoricalpolymers/end/readgeometryunreviewed.",
+  "conclusion": "The original TELP route now supports a visible poly(C) tailing step. Study-specific adapted library assembly and source coverage remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-13",
@@ -94,6 +103,21 @@
       ],
       "oligo_scraper": "Mandatory closed-pass /tmp/unlinked31-fccet-scraper.log; actualTable10 selected originalZIP/XML /tmp/unlinked31-tettcr-workbook.json; no zero-hit absence inference.",
       "verification": "12 focusedchecksPASS; privatebuild andpairingPASS. Combinedguard9exact/0fail/8externalunknownstates; producedTELPoligoclasses also unassembled outsideexternalguard. Chemistry70unresolved/0contradictory. Existingrequireditems unchanged."
+    },
+    {
+      "round": "2026-12-03-telp-tailing",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Defining manuscript PMC4626315 JATS Methods 127–131, accession 155 and reference 23; published Peng et al. TELP PMC4381050 Materials and Methods, Figure 1 and Results library development.",
+      "findings": "Verified the original TELP 3′ poly(C) tail and nine-G anchor footprint and modeled the selected tail interval using physical TdT and dCTP inputs before the unresolved local finishing steps. The fC-CET-specific on-bead MightyAmp operation, NEBNext indexed PCR and three study branches remain locally declared.",
+      "deferred": [
+        "Exact oligo inventory including original TELP supplementary oligo table; scope of adoption and fC-CET-specific on-bead extension/ligation order.",
+        "Study-used MightyAmp/NEBNext documents and complete PCR/index/run layout. Original dataset GSE66144, SRP055375, PRJNA275968; raw reads not sampled.",
+        "Comparison with the full final published main text, including the printed DBCO concentration."
+      ],
+      "scope": "Bounded library front-end repair; does not establish a complete published schematic or missing-information conclusion.",
+      "verification": "Mandatory bundle scraper, 12 local tests, private build, sequence gate, pairing lint and source schema checked."
     }
   ]
 }

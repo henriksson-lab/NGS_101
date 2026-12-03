@@ -21,12 +21,26 @@ def ends(which):
     s.ligation_end('adapter','source_random10'if which=='dna'else'source_body',through='source_body',kind='single-strand',polarity='5-prime',owner='adapter',text='Source5rApp'if which=='rna'else'Source5P; blocked3C3')
     s.ligation_end('substrate','substrate',kind='single-strand',polarity='3-prime',owner='substrate',text='RNA after PNK/rSAP or nascent cDNA; full junction unassembled');return s
 
+def rt_duplex():
+    scene = Scene()
+    scene.strand('template', [
+        Segment('RNA insert', '[RNA insert]', placeholder=True),
+        Segment('linked adapter', RNA_BODY),
+    ], mod3='SpC3')
+    prefix_length = len(RT_PRIMER) - len(RNA_BODY)
+    scene.anneal('primer', [
+        Segment('primer 5-prime extension', RT_PRIMER[:prefix_length]),
+        Segment('priming interval', RT_PRIMER[prefix_length:]),
+    ], to='template', pair=('priming interval', 'linked adapter'))
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('mrna','Source4–6ug human mRNA after two polyA purification rounds; cell line unassigned',K.MOLECULAR,primary=True)
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
-    def op(k,label,kind,ins=(),geometry=None,product='Source molecular mixture, residual substrates and reagents retained until workup'):
+    def op(k,label,kind,ins=(),geometry=None,product='Source molecular mixture, residual substrates and reagents retained until workup',state=None):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR);kw={}
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state);kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind==S.MAGIC:kw['reason']='Source operation positive; complete reagents, molecular geometry or reaction allocation unassembled, not confirmed absent.'
         if kind==S.GENERIC:kw['changes_molecule']=False
@@ -36,8 +50,10 @@ def protocol_graph():
         c=g.input(k+'_condition',label,K.CONDITION);y=g.product(k+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR);w=g.product(k+'_waste','Source physical workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not perfect substrate specificity.');x=y
     def nt(k,label):return inp(k,label,K.MOLECULAR,R.STRUCTURAL)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
-    op('fragment','SourceAM8740 fragmentation into50–100nt; exact reaction unassembled',S.MAGIC)
-    op('decap','SourceTobaccoDecappingPlus2 standard procedure',S.MAGIC,(inp('decapping_stock','SourceTobaccoDecappingPlus2 preparation'),))
+    op('fragment', 'Fragment purified messenger RNA', S.FRAGMENTATION,
+       (cond('fragmentation_reagent', 'Source AM8740 fragmentation reagents'),),
+       product='Fragmented RNA, with source target length 50–100 nt')
+    op('decap','SourceTobaccoDecappingPlus2 standard procedure',S.CHEMICAL_CONVERSION,(inp('decapping_stock','SourceTobaccoDecappingPlus2 preparation'),))
     clean('decap_clean','SourceOligoCleanConcentrator')
     op('pnk','Source5ulPNK+5ul10xbuffer50ul37C1h,3prime dephosphorylation',S.DEPHOSPHORYLATION,(inp('pnk_enzyme','SourceT4PNK EK0032'),cond('pnk_buffer','Source B0201S buffer; no ATP addition specified here')))
     op('rsap','Source5ulrSAP50ulCutSmart37C1.5h;5prime/3prime dephosphorylation',S.DEPHOSPHORYLATION,(inp('rsap_enzyme','Source rSAP'),))
@@ -58,7 +74,9 @@ def protocol_graph():
     op('pk','SourceproteinaseK55C30min, referenced buffer207; one30min selected here, no extra second digestion inferred',S.DEPROTEINIZATION,(inp('pk_enzyme','SourceProteinaseK'),))
     clean('elute','Source save flowthrough/RNAcleanconcentrator; residual bead fraction physical')
     primer=g.input('rt_primer','Source1ul2uM '+RT_PRIMER,K.OLIGO,chemical_state={'source_ordering':RT_PRIMER})
-    op('rt_anneal','Source65C2min/immediateice',S.HYBRIDIZATION,((primer,R.STRUCTURAL),))
+    op('rt_anneal', 'Anneal the RT primer to the RNA-linked adapter', S.HYBRIDIZATION,
+       ((primer, R.STRUCTURAL), cond('rt_anneal_conditions', 'Source heat and rapid cooling')),
+       product='Local RT-primer duplex on adapter-bearing RNA', state=rt_duplex())
     t=g.product('rt_template','Same-tube RNA component',K.MOLECULAR);p=g.product('retained_rt_primer','Same-tube retained RT primer',K.OLIGO);g.react('rt_components','Same-tube components, not fractions/new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
     op('rt','Source1–2ulHIVRT+2ul10mMdNTP/AMVbuffer/RNaseOUT37C1h75C5min',S.REVERSE_TRANSCRIPTION,((p,R.STRUCTURAL),inp('hiv_rt','Source Recombinant HIV RT Worthington'),nt('rt_nt','Source2ul10mMdNTP mix; perbase/total convention unassigned')))
     clean('cdna_clean','SourceOligoCleanConcentrator')

@@ -39,3 +39,34 @@ The existing two-original source scope was reused without additional source read
 Closed scopes: Published PMC4381527 main XML/PDF: Methods151–157 native nascent-strand isolation, label/release/yield assay versus actualNGS, saved unamplifiedR control, WGAIISEQX/SEQXE and sourcePE50/PE72 acquisition; Published Supplemental_Information DOCX: Actual text49–54 synthetic RNAleader/DNA controls and complete six-stepNSCR: source lysis/TRIzol/400–2000fractions/thiophosphate+maleimide, F/W/R and postalkaliC physical collection.
 
 Private builders remain stable and have no finished-page markers. No new whole nucleotide sequence or shared architecture is introduced.
+
+## SeqPlex review — 2026-12-03
+
+🟢 Published Methods, “Next-generation sequencing of DNA methylation-independent
+replication origins” library paragraph, and Figure 1 name SEQX for experiment 1
+and SEQXE for experiment 2. Figure 1 identifies amplification as following kit
+instructions. These catalog IDs identify two SeqPlex kits.
+
+- [Sigma-Aldrich SEQX bulletin, 05/12-1](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/278/847/seqxbul.pdf).
+  Product Description p. 1 describes extension from a semi-degenerate 3′ priming
+  region with a universal 5′ tail and displacement of new templates. A single
+  common PCR primer amplifies the overlapping copies. The Procedure and FAQ
+  specify cleanup after amplification, enzymatic primer removal and cleanup
+  after primer removal, with residual primer possible.
+- [Sigma-Aldrich SEQXE bulletin, 06/14-1](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/419/804/seqxebul.pdf).
+  Product Description p. 1 describes the same operation order. Procedure and
+  Sequencing pp. 3–5 specify both cleanups, edition-specific primer removal,
+  and 5′ phosphorylation with a two-base 3′ overhang at each terminus after
+  successful removal. The model uses that end class for experiment 2 as a
+  catalog-matched inference because the study does not give a kit lot. SEQX
+  end geometry and overhang base identities remain open. The short
+  nuclease-sensitive motifs in either bulletin cannot identify the full primers.
+
+Follow-up remains open on the historical NEBNext ChIP-Seq and IntegenX PrepX
+DNA ChIP kit revisions, downstream sequencing oligos and their junctions, the
+SP1501/MB9001 end-labeling documentation, and the applicability of the
+[authors’ later detailed NSCR methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4778562/).
+The June 2016 NEB E6200 v6.0 manual is a candidate locator whose relationship
+to the study version remains unverified. No reads were sampled while the
+procedural source review remains open. The native reaction steps still lack an
+assigned exact sequence and the model remains a private preview.

@@ -11,7 +11,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round07",
         "date": "2026-10-29",
-        "locations": "Chemical rationale/enrichment24\u201332; genomic release/NGS32\u201336; ref17",
+        "locations": "Chemical rationale/enrichment24–32; genomic release/NGS32–36; ref17",
         "finding": "Associated accepted manuscript: oxidative amine-BTN tagging, streptavidin selection, complementary-strand release and HiSeq PE125. Exact SI/kit geometry deferred."
       }
     },
@@ -22,6 +22,23 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Canonical request returned Preparing-to-download gate; relevant original not inspected."
+    },
+    {
+      "id": "published_acs_si",
+      "role": "supplement",
+      "locator": "https://ndownloader.figshare.com/files/7563712",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "ACS Figshare record 4643818 identifies resource DOI 10.1021/jacs.6b12604, supplement DOI 10.1021/jacs.6b12604.s001 and publisher-verified MD5 8e45e3752c45fff130cc545da31054a8; pp. S2–S3 inspected."
+    },
+    {
+      "id": "swift_1s_plus",
+      "role": "linked_material",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Identified by the published SI. Swift 1S Plus for Illumina, DL-IL1SP-12/48, pp. 5–11 and indexed adapter table, source revision for the particular run unassigned.",
+      "discovered_from": "published_acs_si"
     }
   ],
   "linked_information": {
@@ -34,7 +51,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Required supporting_information remains genuinely unavailable/unreviewed: externalbundle onlyhas mainAM and manualPreparinggate for actualNIHMS860150SupportingInformationDOCX. That original covers exactgenomicchemicalreaction/workups/kitidentity obligations, not merely finalDNAgeometry. Main positivekitlibrary/PE125cannot waive the existing requiredsourceitem. Required source item and nonpublication state preserved. No whole-geometry blanket prerequisite, sourceabsence claim, fullreview or performance assertion.",
+  "conclusion": "The publisher supplement is now read and represented. This preview passes the visible-sequence gate and has a source-bounded sequencing endpoint, but exact study-specific kit and adapter/read provenance remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-07",
@@ -42,7 +59,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Published-first source pass; accepted manuscript identities explicit; no recipe inheritance by resemblance.",
-      "locations": "Chemical rationale/enrichment24\u201332; genomic release/NGS32\u201336; ref17",
+      "locations": "Chemical rationale/enrichment24–32; genomic release/NGS32–36; ref17",
       "findings": "Associated accepted manuscript: oxidative amine-BTN tagging, streptavidin selection, complementary-strand release and HiSeq PE125. Exact SI/kit geometry deferred.",
       "deferred": [
         "Supporting Information, full VOR and exact genomic reaction/workup scope.",
@@ -68,6 +85,20 @@
         "QC,selectedlibrary/NGSloadingcontributions anduntransferredstocks needsourceaccounting; no guaranteedcaptureyield/purity, mutation or base-exactlesioncall."
       ],
       "verification": "2preflight sourceboundary/no-marker checksPASS; actualnormalgate ['no terminal output is designated for sequencing', \"authoritative source item 'supporting_information' is not accounted for\"]; codeunchanged, no repeatedtests/builds/sourceacquisition."
+    },
+    {
+      "round": "2026-12-03-published-si-and-library",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Accepted manuscript PMC5440228 lines 26–36; publisher ACS SI DOI 10.1021/jacs.6b12604.s001 pp. S2–S3; Swift 1S Plus DL-IL1SP-12/48 guide pp. 5–11, including index table.",
+      "findings": "Publisher SI verifies genomic labeling inheritance, physical prelabel and post-release workup and the exact kit family. Applied genomic 10-minute release from main text rather than the synthetic AP assay duration. Modeled named Swift Adaptase, extension, adapter ligation, cleanups and PCR, and displayed the observed WT library telomere repeat unit. Kit candidate indexing table cannot establish study member choice.",
+      "deferred": [
+        "Final published main-text comparison and Greenberg chemical precedent (ref.17), a chemical lineage reference rather than the applied library route.",
+        "Study kit revision, full adapter/primer sequence and index/read geometry. PRJNA359996: ENA confirms paired SRR5140161; first 512 KiB per-mate FASTQ request failed to connect. NCBI fastq-dump -N 1 -X 1000 --split-spot --stdout SRR5140161 produced no reads before timeout."
+      ],
+      "scope": "Selected WT complementary-strand route. No missing-information claim and no catalogue promotion.",
+      "verification": "Mandatory bundle scraper, local suite, private page, visible-sequence gate, pairing lint and source schema checked."
     }
   ],
   "pending_linked_targets": [

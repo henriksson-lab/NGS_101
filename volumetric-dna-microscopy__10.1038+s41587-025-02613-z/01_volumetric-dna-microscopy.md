@@ -34,3 +34,13 @@ Deferred:
 
 
 🟡 Final narrow peer refinements retain known local5P/N6RNA-splinted adapter-only interfaces without asserting whole occupied products, and expose the actual source1mgmlPronase catalytic input.37focusedchecks include23independent originalTable3wholemodifiedordering fixtures. Three default-guard unrepresented inputs contain explicit nonidentifier N8RT/N6adapter priming windows; no false UMI feature or exemption masks this limitation.
+
+## Transposome preparation follow-up
+
+The published Tagmentation Methods and Supplementary Table 3 establish two
+separate operations. The two ordered oligos first form a duplex across the
+mosaic end. The annealed duplex is then loaded onto the transposase. The
+first product now displays the verified pairing and preserves the 3′
+phosphate on the short strand. The loading step leaves transposase occupancy
+and the downstream occupied RNA/cDNA geometry unassigned. Embryo
+permeabilization now uses its own reaction type.

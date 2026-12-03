@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10902396.1/PMC10902396.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain176\u2013206: sourcebarcodefactorymeaning/PacBiolookupcontext; selectedactivitylabel/stain/FACS/regrowth/DNAprep andResults82SE100.",
+      "inspection_scope": "Publishedmain176–206: sourcebarcodefactorymeaning/PacBiolookupcontext; selectedactivitylabel/stain/FACS/regrowth/DNAprep andResults82SE100.",
       "cached_original": "s41467-024-45630-3_PMC10902396.xml"
     },
     {
@@ -17,8 +17,17 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10902396.1/41467_2024_45630_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1Table3originalp15/render/tmp/ep34-table15.png; wholeF3\u20136/R3\u20136orders and upstreamF1N15/R1context verified. FullNNK/Zenodolibraryfactorynotopened.",
+      "inspection_scope": "PublishedSI1Table3originalp15/render/tmp/ep34-table15.png; wholeF3–6/R3–6orders and upstreamF1N15/R1context verified. FullNNK/Zenodolibraryfactorynotopened.",
       "cached_original": "s41467-024-45630-3_supp_41467_2024_45630_MOESM1_ESM.pdf"
+    },
+    {
+      "id": "zenodo_illumina_reference",
+      "role": "linked_material",
+      "locator": "https://zenodo.org/records/8388902/files/ill_ref.fa?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Explicit Methods/Data Availability record Zenodo v2 8388902. Read complete deposited Illumina reference and verified publisher MD5 eb90cd3f9ab672591d421a95f78d5073.",
+      "discovered_from": "source1"
     }
   ],
   "bounded_checks": [
@@ -27,9 +36,9 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedPMC10902396Methods176\u2013206/Results82; SI1Table3originalp15rendered/all8F3\u20136R3\u20136wholeorderingsverified. Selectedactivityreplicate; upstreambarcodefactory/PacBiolookup/expressionreadoutnotreconstructed.",
-      "locations": "Publishedmain176\u2013206: sourcebarcodefactorymeaning/PacBiolookupcontext; selectedactivitylabel/stain/FACS/regrowth/DNAprep andResults82SE100.; PublishedSI1Table3originalp15/render/tmp/ep34-table15.png; wholeF3\u20136/R3\u20136orders and upstreamF1N15/R1context verified. FullNNK/Zenodolibraryfactorynotopened.",
-      "findings": "PublishedEP-SeqselectedDAOxactivityreadout: antibody/Alexadye/BSAstocks\u2192tyramideHRPD-alaninealginateactivitylabel\u2192fourFACSbins\u2192regrowth/50Mcells\u2192zymolyase/GeneJET/whole15ulelute\u2192staggerprimerPCR/Nexteraindexing/NGSpool. Source15NcloneidentitynotNGSdedupUMI.",
+      "scope": "PublishedPMC10902396Methods176–206/Results82; SI1Table3originalp15rendered/all8F3–6R3–6wholeorderingsverified. Selectedactivityreplicate; upstreambarcodefactory/PacBiolookup/expressionreadoutnotreconstructed.",
+      "locations": "Publishedmain176–206: sourcebarcodefactorymeaning/PacBiolookupcontext; selectedactivitylabel/stain/FACS/regrowth/DNAprep andResults82SE100.; PublishedSI1Table3originalp15/render/tmp/ep34-table15.png; wholeF3–6/R3–6orders and upstreamF1N15/R1context verified. FullNNK/Zenodolibraryfactorynotopened.",
+      "findings": "PublishedEP-SeqselectedDAOxactivityreadout: antibody/Alexadye/BSAstocks→tyramideHRPD-alaninealginateactivitylabel→fourFACSbins→regrowth/50Mcells→zymolyase/GeneJET/whole15ulelute→staggerprimerPCR/Nexteraindexing/NGSpool. Source15NcloneidentitynotNGSdedupUMI.",
       "deferred": [
         "Source15NcalledUMI isupstreamclone/variantidentityreusedthroughgrowth; notfreshmolecular-deduplicationUMI. Fixedprimerstaggeringsnotbarcodes.",
         "Upstreammutagenesis/15Nfactory/Zenodo8388902andPacBiovariantlookupordinaryunreviewed; no fullplasmid/readconstruct inherited.",
@@ -38,6 +47,20 @@
       ],
       "verification": "47focusedPASS(Perturb22/EP25);two-graphguard6exact0fail0exceptions0unassembledintroducedinputs;6established128unresolved0contradictory. FullsourcefixturescheckadditionalproducedPCRinventory; notcompletechemicalvalidation. GLASSuncollected/nograph.",
       "oligo_scraper": "MandatoryscrapersPerturb205candidates/2representations;EP9/2;GLASS0/0emptybundle. Originalwholeoligosindependentlyverified, nonegativeinferencefromscraper."
+    },
+    {
+      "round": "2026-12-03-amplicon-reference",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published PMC10902396 JATS Methods 180–186, 206–214, 298–302; published Supplementary Table 3 p.15, F3–F6 and R3–R6; Zenodo v2 8388902 file ill_ref.fa, exact MD5 verified.",
+      "findings": "Verified complete primer transcriptions and invariant orientation around deposited 15-N clone-tag reference. Added exact representative F3/R3 PCR geometry and amplicon with preserved clone feature; pools remain actual four-member preparations. Private preview follows one activity bin through pre-index cleanup.",
+      "deferred": [
+        "Actual Nextera index oligos and assignment, acquired sequencing primer/geometry and full pool membership; Zenodo Illumina raw archive not sampled in this cap.",
+        "Upstream clone library provenance, full plasmid map and PacBio lookup route beyond the selected assay model."
+      ],
+      "scope": "Source-supported pre-index genotyping amplicon repair. No expansion of the upstream mutagenesis route and no finished-publication claim.",
+      "verification": "Mandatory bundle scraper, 27 local checks including reference transcription, private page, visible-sequence gate, pairing lint and source schema checked."
     }
   ],
   "pass_1": null,
@@ -51,8 +74,9 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round34",
     "date": "2026-10-30",
-    "scope": "SamepublishedPMC10902396main176\u2013206/82; samepublishedSI1actualTable3PDFp15 independently viewed, all8wholeF3\u20136/R3\u20136orderingfixtures checked. Two combined originals only.",
+    "scope": "SamepublishedPMC10902396main176–206/82; samepublishedSI1actualTable3PDFp15 independently viewed, all8wholeF3–6/R3–6orderingfixtures checked. Two combined originals only.",
     "findings": "Verified source15Ninstalled-upstreamclone/variantidentity (featurebarcode) instead of freshper-NGSmoleculededupUMI, fixedstaggerbasesnotidentifier, actualprotein-displayantibody/BSA/AF488tyramide/HRP/D-alanine/alginate molecular contributions andFACSphysical4bins. Binregrowth/50Maliquots/Zymolyasewallhydrolysis/whole15ulDNAelute+PCRstock18literalcycles/eightstaggeredwholeprimers/indexpool remain sourcequalified. Independentlookup/PacBio/factory/parallel-expressionroutes notinventedinside selectedactivitybranch. No criticaldefect found.",
     "verification": "25focusedchecks independently rerunPASS; no fullwhole-plasmid/reaction/source/absenceaudit."
-  }
+  },
+  "conclusion": "The deposited reference resolves representative pre-index amplicon geometry. Exact final indexing, acquisition and upstream preparation remain open."
 }

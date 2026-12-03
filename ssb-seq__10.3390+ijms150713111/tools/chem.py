@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import P7,TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -14,10 +15,9 @@ def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
 
 def a_tail_scene():
-    # One source-known local A-tailed end, not an assembled complete fragment.
-    s=Scene();s.strand('top',[Segment('fragment body','XXXX',placeholder=True,note='Schematic body only; length/sequence unassigned'),Segment('source protruding dA','A')],mod3='OH')
-    s.anneal('bottom',[Segment('body complement','xxxx',placeholder=True,note='Complement of same unknown schematic body')],to='top',pair=('body complement','fragment body'))
-    s.overhang('top','source protruding dA',polarity='3-prime',owner='substrate',text='Source3primeA at this local end; opposite end/full substrate unassembled');return s
+    body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
+                              note='Schematic region; sequence and length unassigned')])
+    return dA_tailed_scene(repair_and_dA_tail(body), 'Representative end-prepared duplex')
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source products','[unassembled]',placeholder=True)]);return s
@@ -26,9 +26,9 @@ def protocol_graph():
     g=ProtocolGraph('SSB-Seq2014 selected DIG branch',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','SourceHCT1168x10^7cells; cultureDMEM/10percentFCS outside selected molecular boundary',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(g.input(k,label,kind,**kw),role)
-    def op(k,label,kind,inputs=(),product='Source mixture including incomplete/off-target/unreacted classes; recovery/carryover unassigned',**kw):
+    def op(k,label,kind,inputs=(),product='Source mixture including incomplete/off-target/unreacted classes; recovery/carryover unassigned',state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR)
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(k,label):
@@ -51,9 +51,9 @@ def protocol_graph():
     clean('extract2','Source2xphenol/ethanol2Mammoniumacetate; resuspend1mlTE/RT12hgentlerotation')
     split('qc','Actualgel/NanoDropmeasurements separate fromproductionDNAstock',[('production','RetainedsourceHMWDNAstock',None),('gel','ActualgelsizeQCaliquot; amountunassigned',Disposition.QC),('nanodrop','ActualNanoDropND1000QCaliquot; amountunassigned',Disposition.QC)])
     split('label_input','Selectsource500ugDNAforDIGlabelreaction; controlreaction separate',[('selected','Source500ugDIG-branchDNA',None),('stock','UntransferredHMWDNAstock, mass/fateunassigned',Disposition.UNRESOLVED)])
-    op('nick_translation','Source1000U E.coliDNApolI16C40s withDIG/chainterminatornucleotides',S.MAGIC,
+    op('nick_translation','Source1000U E.coliDNApolI16C40s withDIG/chainterminatornucleotides',S.EXTENSION,
        (inp('pol1','SourceNEBE.coliDNApolymeraseI',K.CATALYST,R.CATALYST),inp('canonical_nts','Source200uM dATP/dGTP/dCTP; printed per-base/total convention unassigned',K.MOLECULAR,R.STRUCTURAL),inp('dig_dutp','Source20uMDigoxigenin11dUTP, covalentnucleotide label',K.MOLECULAR,R.STRUCTURAL),inp('dd_nts','Source117uM ddATP/ddGTP/ddCTP, actualchainterminators; printed per-base/total convention unassigned',K.MOLECULAR,R.STRUCTURAL),inp('nick_conditions','Source16C40s, fullbuffer/unreactedfractionsunassembled')),
-       reason='Source nicktranslation positive; occupied3OHnick geometry, DIGpatch lengths/DDtermination products and residue classes notassembled. Labeling does not report every SSB or prove quantitativeTop2specificity.',product='SourceDNApopulations with DIG-labelled patches/dd-terminated and unreacted molecules; exact product ends/polymers unassembled')
+       product='SourceDNApopulations with DIG-labelled patches/dd-terminated and unreacted molecules; exact product ends/polymers unassembled')
     op('stop_label','Source50uMEDTAstop; retain sourceunit literal',S.QUENCHING,(inp('stop_conditions','Source50uMEDTA'),))
     clean('label_clean','Sourcephenol then2xethanolprecipitation with2.5Mammoniumacetate')
     op('sonicate','SourceBioruptor30x30smedium/30siceintervals; mean200–400bp',S.FRAGMENTATION,(inp('sonication','SourceBioruptor physicalfragmentation'),))
@@ -66,7 +66,8 @@ def protocol_graph():
        product='Sourceend-repairedDNApopulation; intendedbluntclass, fullends/DDterminatorprocessing/yieldunassigned')
     clean('end_clean','Sourcepurification afterENDRepair; exactworkupunassembled')
     op('a_tail','Source15UKlenowexoMinus37C30min/.2mMdATP',S.TAILING,(inp('klenow','SourceKlenowexoMinus',K.CATALYST,R.CATALYST),inp('tail_nt','Source.2mMdATP',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','Source37C30min')),
-       product='SourceA-tailedfragmentclasses pluspartial/unreacted substrates; one local3A endrepresented separately, fullfragment unassembled')
+       product='Source dA-tailed DNA mixture; partial and unreacted substrates remain possible',
+       state=a_tail_scene())
     op('ligate','Source.1ulIlluminaadaptoroligomix/1000UT4ligaseRT30min',S.LIGATION,(inp('adapter','SourceactualIlluminaAdaptoroligomix; historicalwholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL),inp('ligase','SourceT4DNAligase1000U',K.CATALYST,R.CATALYST),inp('ligation_conditions','SourceRT30min; fullbufferunassembled')),
        geometry=AdapterLigationGeometry('unavailable','unavailable',(a_tail_scene(),),'Sourceknown substrate3A retained; adapteroligobody/endpolarityandfulltargetgeometry unassembled, notconfirmedabsent.'))
     clean('ligation_clean','SourceQIAquickPCRpurification')

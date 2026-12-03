@@ -1,6 +1,6 @@
 {
   "dir": "m6a-orl-seq__10.1039+d2sc03181g",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "main",
@@ -35,6 +35,15 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Analytical workbook identity relevant to source inventory; only firstsheetmetadata inspected, no claim about all chemistry relevance or contents."
+    },
+    {
+      "id": "m1a_map_author_manuscript",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated manuscript NIHMS915125, PMC5722686.1; version of record not available through the tested publisher route.",
+      "inspection_scope": "Local cached PMC XML, STAR Methods m1A-MAP, library-construction paragraph lines 176\u2013182. Confirms locally published modified 3\u2032 linker, RT primer and 5\u2032 adapter and the cleanup enzyme order. Uses TGIRT and written PCR primers; no PCR inheritance established. The prior eCLIP relation is historical ancestry for this pass."
     }
   ],
   "bounded_checks": [
@@ -56,6 +65,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundlerun /tmp/ngs36-orl-scraper.log bycoordinator; workerverified adopted ESIpart10modifiedwholelinkers/RT/TableS1FP-RP sourcepointers andactualoriginal tables. Model/HEXoligosnotadoptedaslibraryreagents.",
       "verification": "25localchecks pass;5sourceguardwholeinputschecked/0failed/0exempt/2unassembledNEBprimerinputs;39steps/40unresolved/0contradictory chemistry. Rootcriticalinventoryreview requestedfixes applied and rechecked; same3originalcapclosed."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published 293T poly(A) RNA sequencing branch and the directly cited 2017 library construction; reagent synthesis excluded.",
+      "locations": "Published Methods and ESI 10b\u2013f/Table S1. Associated m1A-MAP manuscript STAR Methods, m1A-MAP library-construction paragraph.",
+      "findings": "Fixed source inventory and QC typing, annotated the N10/hexamer and RT temperature wording, built a private visible-sequence preview. Predecessor corroborates several source-defined local components but not the named NEB PCR strands.",
+      "deferred": [
+        "Exact historical NEB primer set and study index choice; other applicable kit originals and full cDNA/PCR/library/read-primer geometry. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran on external bundle. The directly relevant ESI modified adapters and RT primer were checked in source text.",
+      "verification": "25 protocol tests including publication hold, private page build, pairing lint, visible reaction sequence and source-review checker."
     }
   ],
   "linked_information": {
@@ -73,7 +96,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositive privatepartial operational preparation with sourcequalifiedqualitativemarker/release/knownnarrowdonorends/localRTpairing. WholeRNA/chemical/PCR/readgeometry andconflictingwordingremainexplicit; notcomplete source/reaction validation oracceptedabsenceaudit.",
+  "conclusion": "Local visible-sequence preview and source inventory validated. Preparative NEB primer set and index specification remain unresolved; keep notes-only.",
   "implementation_review": {
     "reviewer": "coordinator_round36_critical_review",
     "date": "2026-10-30",

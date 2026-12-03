@@ -1,11 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-
-def unknown_scene(label='Unassembled whole molecular product'):
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
 def add(g,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):
     return (g.input(key,label,kind,**kw),role)
@@ -15,7 +13,7 @@ def opaque(g,key,label,x,ins=(),kind=S.MAGIC,state=None):
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
 def cleanup(g,key,label,x,carrier=None):
-    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
+    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
     ins=((x,R.TEMPLATE),condition(g,key+'_condition',label))
     if carrier is not None:ins+=(add(g,key+'_carrier',carrier),)
     g.react(key,label,S.CLEANUP,ins,(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
@@ -23,13 +21,12 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
     y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
-    a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
+    a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
-from chemdraw import feature
 from nextera import ADAPTOR_S5,ADAPTOR_S7
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 TITLE='EP-Seq: published selected activity-label/FACS-bin sequencing preparation'
-AUTHORITY='PublishedPMC10902396main176–206 andSI1Table3originalp15. Twooriginals only; upstreammutagenesis/lookup/PacBio/Zenodoandparallel expressionbranchunassembled, notinherited.'
+AUTHORITY='Published PMC10902396 Methods 176–206, Supplementary Table 3 and authors’ Zenodo v2 Illumina reference (8388902, ill_ref.fa).'
 F_TARGET='GGCCTTTTGCCCTGCAGGC';R_TARGET='GGAGGAGAGTCTTCCTTCGGAGGG'
 FORWARDS=[ADAPTOR_S5+x+F_TARGET for x in ('','T','AT','CAT')]
 REVERSES=[ADAPTOR_S7+x+R_TARGET for x in ('','T','AT','GAT')]
@@ -38,8 +35,39 @@ def primer_pool(which):
     s=Scene();arr=FORWARDS if which=='F'else REVERSES
     for i,v in enumerate(arr):s.strand(which+str(i+3),[Segment(which+'_source_'+str(i),v,note='Sourcefixed0–3ntread-diversitystagger, NOTamolecularidentifier')])
     return s
+# Author-deposited Illumina reference, Zenodo v2 record 8388902, ill_ref.fa.
+REFERENCE_LEFT = 'GGCCGCGCGGCCTTTTGCCCTGCAGGCC'
+REFERENCE_RIGHT = 'AGGGAACAAAAGCTGGCTAGTACGGATTAGAAGCCGCCGAGCGGGTGACAGCCCTCCGAAGGAAGACTCTCCTCCGTGC'
+TAG = Segment('source_clone_id', 'N' * 15, placeholder=True,
+              feature=feature('ep.variant_tag', 'feature_barcode', 'random',
+                              note='Authors’ 15-base clone/variant tag, shared across clone descendants.'))
+
+
 def clone_tag_class():
-    s=Scene();s.strand('plasmid_region',[Segment('left_flank','[plasmid flank unassembled]',placeholder=True),Segment('source_clone_id','N'*15,placeholder=True,feature=feature('ep.variant_tag','feature_barcode','random',note='Sourcecalls15N UMI; installedinupstreamlibraryfactoryandpropagatedthroughcellgrowth. Clone/variantidentity,notper-NGSmoleculededuplication.')),Segment('right_flank','[plasmid flank unassembled]',placeholder=True)]);return s
+    return Construct((role('upstream plasmid context'), Segment('left_flank', REFERENCE_LEFT),
+                      TAG, Segment('right_flank', REFERENCE_RIGHT),
+                      role('downstream plasmid context')), name='clone-tag reference interval')
+
+
+def representative_pcr(template):
+    forward = PCRPrimer('F3 representative', FORWARDS[0], anneal_nt=len(F_TARGET))
+    reverse = PCRPrimer('R3 representative', REVERSES[0], anneal_nt=len(R_TARGET))
+    return PCRGeometry.exact(
+        template, forward, reverse,
+        statement='All four forward and four reverse primers share their respective 3′ landing '
+                  'sequences. F3 and R3 show the no-stagger member of each equimolar pool.')
+
+
+def representative_amplicon():
+    start = REFERENCE_LEFT.index(F_TARGET)
+    reverse_site = revcomp(R_TARGET)
+    end = REFERENCE_RIGHT.index(reverse_site) + len(reverse_site)
+    return Construct((Segment('F3 Nextera-compatible tail', ADAPTOR_S5),
+                      Segment('left captured flank', REFERENCE_LEFT[start:]), TAG,
+                      Segment('right captured flank', REFERENCE_RIGHT[:end]),
+                      Segment('R3-derived Nextera-compatible tail', revcomp(ADAPTOR_S7))),
+                     name='representative F3/R3 amplicon before indexing')
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -65,25 +93,52 @@ def protocol_graph():
         bulk=g.input(k+'_pcr_stock','ActualPCRreagentpreparation:25ulNEBNextUltraIIQ5MasterMix+5uleach1uMequimolarF3–6/R3–6pool; sourceDNA15ul separatelycontributes',K.MOLECULAR)
         cat=g.product(k+'_pcr_enzyme','SamepreparedPCRcatalystcomponent',K.CATALYST);nt=g.product(k+'_pcr_nt','SamepreparedPCRnucleotidecomponent',K.MOLECULAR);f=g.product(k+'_forward_pool','Samepreparedsource4-memberforwardpool',K.OLIGO,state=primer_pool('F'));r=g.product(k+'_reverse_pool','Samepreparedsource4-memberreversepool',K.OLIGO,state=primer_pool('R'));buf=g.product(k+'_pcr_buffer','SamepreparedPCRbuffer',K.CONDITION)
         g.react(k+'_pcr_components','Copresentcomponentsofonepreparedreagentstock, notfreshduplicateadditions',S.GENERIC,((bulk,R.TEMPLATE),),(cat,nt,f,r,buf),changes_molecule=False)
-        amplified=g.product(k+'_amplicon','Sourceclone-tagampliconmixture; fullprimerlandings/unreactedproductsunassembled',K.MOLECULAR,chemical_state={'identifier_meaning':'Source15NclonevariantID preserved; fixedstaggerbasesnotUMI'})
-        g.react(k+'_pcr','SourceENTIRE15ulDNAelute+35ulPCRreagents,18cycles98C10s/72C30s/72C2minthenfinal72C2min, literalprogramme',S.PCR,((part,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Sourcewholeprimersknown; plasmidbarcodeflanks/completeamplicongeometryunassembled.'));part=amplified
+        amplified=g.product(k+'_amplicon','Sourceclone-tagampliconmixture; representative F3/R3 product with other stagger classes and unresolved residuals',K.MOLECULAR,state=representative_amplicon(),chemical_state={'identifier_meaning':'Source15NclonevariantID preserved; fixedstaggerbasesnotUMI'})
+        g.react(k+'_pcr','SourceENTIRE15ulDNAelute+35ulPCRreagents,18cycles98C10s/72C30s/72C2minthenfinal72C2min, literalprogramme',S.PCR,((part,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=representative_pcr(part.state));part=amplified
         part=cleanup(g,k+'_gel','Source1percentagaroseelectrophoresis/gelDNApurification',part);part=qc(g,k+'_quant','SourceDNAconcentrationanalyticalaliquot; method/volumeunassigned',part);part=cleanup(g,k+'_dna_clean','SourceDNACleanandConcentrator5secondpurification',part)
         part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),))
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))
     pool=g.product('indexed_pool','Sourceindexedactivitybinlibrarypool; otherstudypoolmembershipunassembled',K.MOLECULAR);g.react('pool_bins','Sourceindexed samples pooled; selectedfouractivitybincontributionsretained, noassumedequimolarity',S.POOL,tuple((p,R.TEMPLATE)for p in outputs),(pool,))
-    lib=g.product('library','Sourceactivity-binEP-SeqIlluminalibrarypool',K.LIBRARY);g.react('load','SourceNovaSeq6000SE100readout',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceResults82NovaSeq6000SE100; wholeindexprimers/amplicon/readlandingunassembled. Source15Nisupstreamcloneidentity,notper-NGSmoleculeUMI. PacBiolookup andparallel expression/replicatebranchesnotmerged.'))
-    g.add_source_item(SourceItem('unassembled','Upstreamnickingmutagenesis/barcodefactory/PacBiolookup/Zenodo8388902ordinaryunreviewed. Selectedactivityreplicateonly; actualsampleindexvalues/allstudypoolmembersandwholemoleculesunassembled.','Proximityfluorescencenotquantitativechemicalyieldproof.'));return g
+    lib=g.product('library','Sourceactivity-binEP-SeqIlluminalibrarypool',K.LIBRARY);g.react('load','SourceNovaSeq6000SE100readout',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceResults82NovaSeq6000SE100; Representative pre-index amplicon known; final index primers and sequencing-primer landing remain unassigned. Source15Nisupstreamcloneidentity,notper-NGSmoleculeUMI. PacBiolookup andparallel expression/replicatebranchesnotmerged.'))
+    g.add_source_item(SourceItem('unassembled','Upstream clone library preparation and PacBio lookup, exact sample indexes and study pool members remain unassembled. The Zenodo Illumina target is covered independently.','Proximityfluorescencenotquantitativechemicalyieldproof.'));return g
+
+PAGE_FILE = 'ep-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    graph = protocol_graph()
+    spine = workflow_from_protocol_graph(graph, 'bin1_dna_clean_kept')
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private preview of the activity-bin preparation through barcode amplicon cleanup. '
+             'The first bin illustrates the shared preparation. The primer geometry shows '
+             'the F3/R3 pair from the complete equimolar pools.'),
+        info(AUTHORITY), workflow_panel(spine),
+        '<p><a href="01_ep-seq.html">Research notes and remaining source review</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     import re
-    c=Check();g=protocol_graph();c('No freshDAOxenzymestock',any('freshDAOx'in m.label for m in g.materials.values()),False);c('Physicaltyramidelabelcontributes',g.materials['tyramide_488'].kind,K.MOLECULAR);c('Actual4FACSbinsplusuncollected',len(g.steps['facs'].outputs),5);c('Cloneidentityroleisfeaturebarcode',clone_tag_class().strands['plasmid_region'].segs[1].feature.role,'feature_barcode')
+    c=Check();g=protocol_graph();c('No freshDAOxenzymestock',any('freshDAOx'in m.label for m in g.materials.values()),False);c('Physicaltyramidelabelcontributes',g.materials['tyramide_488'].kind,K.MOLECULAR);c('Actual4FACSbinsplusuncollected',len(g.steps['facs'].outputs),5);c('Cloneidentityroleisfeaturebarcode',TAG.feature.role,'feature_barcode')
     for i in range(1,5):
         k='bin'+str(i);c('Wallhydrolysisnotnucleicacidcleavage '+k,g.steps[k+'_wall'].kind,S.PERMEABILIZATION);c('PCRuseswhole15ulsourceelute '+k,g.steps[k+'_pcr'].inputs[0].material,k+'_plasmid_product');c('SourcePCRNTsamepreparedstock '+k,g.producer_of(k+'_pcr_nt').id,k+'_pcr_components')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-024-45630-3_supp_41467_2024_45630_MOESM1_ESM.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41467-024-45630-3')):
         t=re.sub(r'\s+','',p.read_text())
         for k,v in SOURCE_PRIMERS.items():c('OriginalwholeTable3 '+k,v in t,True)
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    reference = p.with_name('ill_ref.fa')
+    if have(c, Source(reference, 'Zenodo v2 record 8388902, authors’ Illumina reference')):
+        lines = reference.read_text().splitlines()
+        c('Deposited Illumina reference and clone-tag position match',
+          ''.join(lines[1:]), REFERENCE_LEFT + TAG.top + REFERENCE_RIGHT)
+    c('The representative amplicon preserves the clone identifier',
+      [segment.feature.id for segment in representative_amplicon() if segment.feature],
+      [TAG.feature.id])
+    c('Privatepartial', bool(g.publication_problems()), True)
+    c.report()
 if __name__=='__main__':selftest()

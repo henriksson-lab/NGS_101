@@ -33,13 +33,13 @@ def adapter_scene():
 
 def protocol_graph():
     b=B('Mint-ChIP selected low-MNase pooled chromatin and four assay libraries',AUTHORITY,'Actual native sample cells20ulPBS; titration QC separate/outside production graph');g=b.g
-    b.op('digest','20ul2xlysis+MNase/10mMbutyrate; ice20min/37C10min',S.MAGIC,(b.stock('mnase','Source MNase M0247S'),b.cond('lysis','2x100mMTris8/300mMNaCl/2percentTriton/.2percentdeoxycholate/10mMCaCl2')))
+    b.op('digest','20ul2xlysis+MNase/10mMbutyrate; ice20min/37C10min',S.FRAGMENTATION,(b.stock('mnase','Source MNase M0247S'),b.cond('lysis','2x100mMTris8/300mMNaCl/2percentTriton/.2percentdeoxycholate/10mMCaCl2')))
     adapter=g.input('adapter_stock','Actual4ul annealed T7 adapter;500uM resuspended/250uM annealed frozenstock;12.5uM source ligation descriptor',K.MOLECULAR,state=adapter_scene(),chemical_state={'sample_index_1':feature('mint.sample','sample_index','unknown',note='Source index#1 sample identity; full bases/segment coordinate unassembled'),'five_prime_block':'Source5primeC3 spacer, non-nucleotide, no guessed other end','components':'T7 promoter/SBS3/sample barcode; duplex whole order unassembled'})
     geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene(),),'Source double-stranded T7 adapter and 5prime C3 block positive; whole strand order/substrate ends/occupied products unassembled.')
     b.op('ligation','40ul ligationmix/80ul total; RT2h',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('repair_ligase','ActualEndIt1.6ul+FastLink1.6ul enzyme mixes'),b.stock('ligation_nt','Actual1.5mMATP/1xNTPmix source wording; sugar composition unassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('ligation_buffer','1xkitbuffer/30mMEGTA/5mMbutyrate')),geometry=geometry)
     sample=b.op('sample_dilute','Add80ul dilutionbuffer +5mMbutyrate',S.GENERIC,(b.cond('sample_dilution','50mMTris8/150mMNaCl/1percentTriton/50mMEGTA/50mMEDTA/.1percentdeoxycholate'),))
     carrier=g.input('carrier_cells','Actual independent unlabeled carrier cells up to400000 perChIP',K.BIOLOGICAL);b.x=carrier
-    b.op('carrier_digest','Carrier lysed/digested concurrently at selected MNase condition',S.MAGIC,(b.stock('carrier_mnase','Actual separately allocated MNase'),b.cond('carrier_lysis','Source same lysis/ice20min/37C10min')))
+    b.op('carrier_digest','Carrier lysed/digested concurrently at selected MNase condition',S.FRAGMENTATION,(b.stock('carrier_mnase','Actual separately allocated MNase'),b.cond('carrier_lysis','Source same lysis/ice20min/37C10min')))
     b.op('carrier_no_adapter','Carrier receives40ulwater/30mMEGTA/5mMbutyrate, NO T7adapter',S.GENERIC,(b.cond('carrier_stop','Source carrier water/EGTA/butyrate; no ligase/adapters claimed'),))
     carrier=b.op('carrier_dilute','Carrier receives80ul dilutionbuffer',S.GENERIC,(b.cond('carrier_dilution','Source same dilutionbuffer+5mMbutyrate'),))
     other=g.input('other_indexed','Other actually indexed chromatin samples from SAME low-MNase pool; their upstream factories outside selected boundary',K.MOLECULAR)
@@ -53,9 +53,9 @@ def protocol_graph():
         bound=g.product(name+'_bound','Actual ProteinG retained fraction, occupancy/carryover unassigned',K.MOLECULAR);flow=g.product(name+'_flow','Actual nonretained fraction',K.WASTE)
         g.react(name+'_capture','25ulProteinG Dynabeads2–4h4C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock(name+'_beads','Actual25ulProteinG',K.SELECTION,R.SELECTION)),(bound,flow));g.discard(flow,'Source magnetic nonretained fraction');b.x=bound
         b.clean(name+'_wash','Source2xRIPA/1x360mMNaClRIPA/1x250mMLiCl/1xTE200ul each')
-        b.op(name+'_elute','62C1hDNAelution',S.MAGIC,(b.stock(name+'_pk','Actual.25mgmlProteinaseK'),b.cond(name+'_elution','10mMTris8/1mMEDTA/.1percentSDS/300mMNaCl')))
+        b.op(name+'_elute','Proteinase K treatment and DNA elution at 62°C for 1 h',S.DEPROTEINIZATION,(b.stock(name+'_pk','Actual.25mgmlProteinaseK'),b.cond(name+'_elution','10mMTris8/1mMEDTA/.1percentSDS/300mMNaCl')))
         b.clean(name+'_dna','1xSPRI >100bp')
-        b.op(name+'_ivt','HiScribeT7Quick37C2–16h',S.MAGIC,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),reason='Positive T7 RNA amplification, full occupied templates/abortive and untagged classes unassembled; unlabeled carrier not magically discarded.')
+        b.op(name+'_ivt','HiScribe T7 transcription at 37°C',S.TRANSCRIPTION,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),product='T7-derived RNA and residual DNA, including carrier DNA; transcript and template end details remain unassigned')
         b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))
         b.clean(name+'_rna','Source Silane RNA cleanup')
         b.op(name+'_rt','Source SSIII RT/50uM RTprimer randomhexamer+SBS12 region',S.MAGIC,(b.stock(name+'_rtmix','Actual SSIII FirstStrandSynthesisSuperMix; enzyme/nucleotide composition unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock(name+'_rtprimer','Actual50uM RTprimer; randomhexamer priming, NOT UMI; whole order unassembled',K.MOLECULAR,R.STRUCTURAL)))

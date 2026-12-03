@@ -1,6 +1,6 @@
 {
   "dir": "hiclip__10.1038+nature14280",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "read_1",
@@ -159,6 +159,15 @@
       "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "version_of_record",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/nature14280",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher-record landing/redirect and full-methods search. Detailed final Methods were not recovered; the cached original remains the NIH author manuscript.",
+      "reason": "Publisher PDF link redirected to an HTML landing with no accessible detailed Methods in this pass."
     }
   ],
   "linked_information": {
@@ -185,7 +194,7 @@
   "open_questions": [
     "Final VOR procedure applicability, upstream purification and downstream RT/circle/cut/PCR/read geometry unresolved. Selected A/B bridge class modeled locally; no inherited recipe."
   ],
-  "conclusion": "One capped source-limited pass; retain notes status. No finished schematic, full source completion or absent-information claim.",
+  "conclusion": "Private prefix extended to a limited library endpoint. Required final-version applicability and unassembled physical preparation stages still block publication.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
@@ -202,6 +211,20 @@
       ],
       "oligo_scraper": "Mandatory complete downloaded-bundle scan; selected source hits verified in Methods/original tables as noted.",
       "verification": "Local suites: CLASH4, hiCLIP8, Smart-seq-total9 checks pass. Across three graphs source guard3 exact input oligos pass; one typed modified TSO lacks Construct state. Chemistry audit11 unresolved claims,0contradictions; no shared reaction relations declared. Notes/ref docs build. Not validation of full preparation/readout."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Human STAU1 high-RNase adapter-gating and downstream non-pathogenic RNA library, associated manuscript only.",
+      "locations": "PMC4376666 Methods 151\u2013174, RNA isolation, cDNA synthesis, circularization/linearization, library PCR; High-throughput DNA sequencing line 206.",
+      "findings": "Now models the documented downstream path with representative Rt15clip-derived cDNA, source Cut_oligo and P5/P3 orders, size selection, physical recovery, PCR aliquot/remainder and limited sequencing declaration. No full junctions or normalized source-volume reinterpretation assigned.",
+      "deferred": [
+        "Detailed final published Methods; front-end physical producer, stringent purification/radiolabel allocations and recovery details; exact cDNA ends and primer/read geometry; independently review applicable Kiel/iCLIP originals. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran on external bundle; raw source checks verify selected RT and all three downstream oligos.",
+      "verification": "12 protocol checks, private page build, visible sequence, pairing lint and source-review checker. No finished marker."
     }
   ],
   "integration_verification": {

@@ -29,3 +29,16 @@ The limited private fix represents free m1A mononucleoside as an actual molecula
 Competitive elution remains separate from the ProteinaseK/TRIzol alternative. Total-RNA and poly(A)-RNA inputs are alternatives rather than an invented pool. Alkaline treatment changes selected m1A residues to m6A without removing methyl groups or assuming complete conversion; no Li-method demethylation, AMV recipe or universal RT mismatch is imported. Source50°C/60°C alternatives are not called a publication error.
 
 Only the same two closed originals were used, with no acquisition or expanded reading. Six focused checks and a temporary private graph render pass; no public builder or completion marker was added. Notes status remains a source-scope hold with no absence claim.
+
+## Competitive elution follow-up
+
+Published Supplementary Note 2 identifies free m1A as the competitor. The
+graph now treats elution as an extraction with two outputs: recovered RNA
+with possible competitor carryover and residual bead material with possible
+retained RNA. The rearranged and native branches consume the recovered
+fraction independently.
+
+The historical [NEB E7530 protocol](https://www.neb.com/en/protocols/2014/05/23/protocol-for-use-with-nebnext-ultra-rna-library-prep-kit-for-illumina-e7530)
+identifies a candidate library workflow for the named kit family. The
+associated manuscript does not specify enough to assign that revision,
+study adapter set or read-primer landing. No public reads were sampled.

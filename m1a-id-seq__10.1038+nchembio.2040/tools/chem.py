@@ -3,19 +3,63 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_model import role
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,Terminal,Disposition
+SOURCE = ('Li et al. (2016), doi:10.1038/nchembio.2040, published Supplementary Figures 4–5 '
+          'and author-deposited WT-IP and demethylated sample metadata.')
+PAGE_FILE = 'm1a-id-seq.html'
+TITLE = 'm1A-ID-seq — reverse-transcription comparison'
+# Source SI Figures 4–5 designate position 1322. The base window is from
+# human 28S RefSeq NR_003287.4 positions 1313–1331 (1-based).
+UPSTREAM = 'CCCGUCUUG'
+DOWNSTREAM = 'AACACGGAC'
+NATIVE = (*UPSTREAM, 'm1A', *DOWNSTREAM)
 
-def state(label):
-    sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
 
-def clean(g,key,current,procedure):
-    reagent=g.input(key+'_reagent',procedure,K.SELECTION)
-    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',K.MOLECULAR)
-    waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
-    g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
-SOURCE='Li et al.2016 DOI10.1038/nchembio.2040; published SI Fig3/5; main Methods unavailable. Published abstract scopes m1A-ID-seq; no complete library recipe claimed.'
+def rna_window(center):
+    return (
+        Segment('upstream reference interval', UPSTREAM),
+        role('m1A1322') if center == 'm1A' else Segment('A1322 after selected demethylation', 'A'),
+        Segment('downstream reference interval', DOWNSTREAM),
+    )
+
+
+def molecular_window(center, *, stage='input'):
+    scene = Scene()
+    scene.strand('rna', (role('upstream RNA context'), *rna_window(center),
+                        role('downstream RNA context')), label='Human 28S model interval')
+    if stage == 'selected stop':
+        first_dna = SelectedRNA(NATIVE).selected_stop(len(UPSTREAM))
+        scene.strand('cdna', (role('downstream DNA context'),
+                             Segment('copied downstream interval', first_dna, inferred=True)),
+                     label='Selected cDNA that stops before m1A1322')
+    if stage == 'selected copy':
+        demethylated = SelectedRNA(NATIVE).demethylated({len(UPSTREAM)})
+        first_dna = revcomp(''.join(demethylated.residues).replace('U', 'T'))
+        scene.strand('cdna', (role('downstream DNA context'),
+                             Segment('copied interval across A1322', first_dna, inferred=True),
+                             role('upstream DNA context')), label='Selected first-strand cDNA')
+    return scene
+
+
+def render_page():
+    from page import head, info
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private preview of the 28S rRNA comparison in Supplementary Figures 4–5. '
+             'The cDNA sequences are inferred selected outcomes for reference positions 1313–1331. Fragment ends and full '
+             'library assembly remain unassigned.'),
+        info(SOURCE),
+        '<h2>Native m1A sample</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'native_hybrid')),
+        '<h2>Demethylated comparison</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'hybrid')),
+        '<p><a href="01_m1a-id-seq.html">Research notes and remaining source review</a></p></main>',
+    ))
+
+
 @dataclass(frozen=True)
 class SelectedRNA:
     residues:tuple[str,...]
@@ -32,19 +76,44 @@ class SelectedRNA:
         return revcomp(''.join(suffix).replace('U','T'))
 
 def protocol_graph():
-    g=ProtocolGraph('m1A-ID-seq — published SI-qualified comparison',authority=SOURCE,representation='published_instance')
-    rna=g.input('ip_rna','Published SI immunoprecipitated m1A-containing RNA; exact prior fragmentation/capture/elution recipe blocked on main Methods',K.MOLECULAR,primary=True)
-    enzyme=g.input('demethylase','Source demethylation protein; exact enzyme identity/cofactors/temperature not established from selected SI alone',K.CATALYST)
-    treated=g.product('treated','Selected demethylated RNA plus unconverted/background RNA; released methyl-derived products retained, identities unassembled',K.MOLECULAR)
-    g.react('demethylate','Published SI Fig3 demethylation comparison, BSA omitted; exact recovery/order to RT unassembled',S.CHEMICAL_CONVERSION,((rna,R.TEMPLATE),(enzyme,R.CATALYST)),(treated,))
-    primer=g.input('rt_primer','Source AMV priming reagent; exact oligo/body/ends unreviewed',K.OLIGO)
-    rt=g.input('amv','Source AMV; SI Fig5b0.2mMdNTP/10mMMg optimized conditions',K.CATALYST)
-    hybrid=g.product('hybrid','Original RNA retained with selected cDNA; RT-stop/readthrough distribution not predicted',K.MOLECULAR)
-    g.react('rt','SI AMV comparison; copying does not alter physical RNA sequence',S.REVERSE_TRANSCRIPTION,((treated,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,))
-    g.mark_terminal(Terminal(hybrid.id,Disposition.UNRESOLVED,'Main Methods unavailable: exact intervening purification, sequencing-library assembly, adapters/PCR/run layout not read.'))
-    g.declare_reviewed_scope(['ip_rna','demethylase','demethylate','rt_primer','amv','rt'],SOURCE)
-    g.add_source_item(SourceItem('blocked_main','Defining main Methods and full library order','https://doi.org/10.1038/nchembio.2040'))
+    g = ProtocolGraph(TITLE, authority=SOURCE, representation='published_instance')
+    rna = g.input('ip_rna', 'IP-enriched RNA prepared for the demethylation comparison',
+                  K.MOLECULAR, primary=True, state=molecular_window('m1A'))
+    native = g.input('native_ip_rna', 'Untreated IP-enriched RNA from the native comparison',
+                     K.MOLECULAR, primary=True, state=molecular_window('m1A'))
+    enzyme = g.input('demethylase', 'Source demethylase; stock identity/cofactors remain unassigned',
+                     K.CATALYST)
+    treated = g.product('treated', 'Selected demethylated 28S RNA; residual RNA remains possible',
+                        K.MOLECULAR, state=molecular_window('A'))
+    g.react('demethylate', 'Remove the methyl group at the selected m1A1322 site',
+            S.CHEMICAL_CONVERSION, ((rna, R.TEMPLATE), (enzyme, R.CATALYST)), (treated,))
+    primer = g.input('rt_primer', 'Source AMV priming reagent; exact oligo and geometry unassigned',
+                     K.OLIGO)
+    rt = g.input('amv', 'AMV reverse transcriptase', K.CATALYST)
+    dntp = g.input('dntp', 'Source 0.2 mM dNTP substrate', K.MOLECULAR)
+    magnesium = g.input('magnesium', 'Source 10 mM Mg²⁺ condition', K.CONDITION)
+    reagents = ((primer, R.STRUCTURAL), (dntp, R.STRUCTURAL), (rt, R.CATALYST),
+                (magnesium, R.CONDITION))
+    hybrid = g.product('hybrid', 'Selected complementary copy across demethylated A1322',
+                       K.MOLECULAR, state=molecular_window('A', stage='selected copy'))
+    native_hybrid = g.product('native_hybrid', 'Native RNA with selected pre-m1A RT-stop product',
+                              K.MOLECULAR, state=molecular_window('m1A', stage='selected stop'))
+    g.react('rt', 'INFERRED — selected AMV copy across demethylated A1322',
+            S.REVERSE_TRANSCRIPTION, ((treated, R.TEMPLATE), *reagents), (hybrid,))
+    g.react('native_rt', 'INFERRED — selected AMV stop before native m1A1322',
+            S.REVERSE_TRANSCRIPTION, ((native, R.TEMPLATE), *reagents), (native_hybrid,))
+    for product in (hybrid, native_hybrid):
+        g.mark_terminal(Terminal(
+            product.id, Disposition.UNRESOLVED,
+            'NEB library modules are named in GEO; exact module identity, downstream assembly '
+            'and full acquisition layout require the original Methods.'))
+    g.declare_reviewed_scope(
+        ('ip_rna', 'native_ip_rna', 'demethylase', 'demethylate', 'rt_primer', 'amv', 'dntp',
+         'magnesium', 'rt', 'native_rt'), SOURCE)
+    g.add_source_item(SourceItem('blocked_main', 'Defining main Methods and full library order',
+                                 'https://doi.org/10.1038/nchembio.2040'))
     return g
+
 
 def selftest():
     from checks import Check

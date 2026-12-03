@@ -61,3 +61,12 @@ upstream sequencing libraries. The assay consumes a cDNA aliquot and determines
 the amplification schedule; it does not add a new biological identifier. Source
 section10f's preparative PCR remains a separate operation. Exact occupied
 whole-library geometry is still unassembled in this private model.
+
+
+## Publication readiness
+
+The selected 293T poly(A) RNA graph now has a working private preview. It displays the published adapter sequences in their ligation context, the local RT-primer duplex, and both published source discrepancies. The RNA concentration aliquot is typed as QC. The endpoint records paired-end 2 × 150 acquisition and leaves the index layout open.
+
+The cited m1A-MAP author manuscript describes the same modified 3′ linker, RT primer and 5′ adapter, and the same deadenylase-before-RecJf order. Its method specifies TGIRT, distinct cleanup and explicitly written PCR primers. The m6A-ORL-seq ESI instead specifies SuperScript III, OCC workups and named NEB universal/index reagents. The predecessor documents inheritance of those local library components. Its PCR primers do not establish the reagent identities or study index choices in m6A-ORL-seq. [m1A-MAP author manuscript, STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)
+
+The exact preparative NEB primer set and index choice remain unresolved and hold publication. The selected ESI's own library sequence and QC primers are preserved. Other historical kit details and complete physical library geometry also remain open.

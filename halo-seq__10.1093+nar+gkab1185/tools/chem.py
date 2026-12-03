@@ -42,7 +42,7 @@ def protocol_graph():
     dbf_environment=g.input('dbf_environment','Source1uM DBF-Halo ligand incubation15min37°C',K.CONDITION)
     current=op(g,'dbf',current,'DBFHaloligand1µM15min37°C',S.CHEMICAL_CONVERSION,reagent='Actual source DBF Halo ligand in HBSS',molecular_reagent=True,additional=((dbf_environment,R.CONDITION),),product='Selected covalent HaloTag–DBF proteinligand population plus unboundDBF/RNA/background; no RNA-biotin assigned')
     current=clean(g,'media_washes',current,'Source twicecomplete-mediawash10min37°C')
-    current=op(g,'pa',current,'Propargylamine1mM5min37°C',S.MAGIC,reagent='Actual source1mM propargylamine/HBSS molecular contribution',molecular_reagent=True,reason='Source exposure, exact distribution unassembled.')
+    current=op(g,'pa',current,'Propargylamine1mM5min37°C',S.GENERIC,reagent='Actual source1mM propargylamine/HBSS molecular contribution',molecular_reagent=True,changes_molecule=False,product='Cells incubated with propargylamine before illumination; intracellular distribution unassigned')
     current=op(g,'photolabel',current,'Source greenlight5min with HaloDBF/propargylamine',S.CHEMICAL_CONVERSION,reagent='Source green-light exposure5min; DBF and PA already supplied upstream, no fresh addition',product='Selected oxidized/PA-alkynylatedRNA classes plus unlabeled/background molecules and photochemistry products; adductstructure/site selectivity unassembled')
     current=clean(g,'trizol1',current,'SourceTrizolRNAextraction/20gaugeneedlehomogenization10passes',molecular_reagent=True)
     current=op(g,'dnase',current,'SourceDNaseI37°C30min',S.DIGESTION,reagent='source DNaseI',catalyst=True,product='RNA preparation plus DNAdigestionfragments, no physical discard at enzyme step')
@@ -62,8 +62,14 @@ def protocol_graph():
     beads=g.input('beads','SourcePiercestreptavidinmagneticbeads2h4°C then3B&Wwashes5min',K.SELECTION)
     bound=g.product('bound','SourcebiotinRNA-associatedbeads plus possible nonspecific/carryovermolecules',K.MOLECULAR);waste=g.product('capture_waste','Physicalcaptureflowthrough/washfractions; exact RNArecovery unquantified',K.WASTE)
     g.react('capture','SourceRNAstreptavidincapture',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(beads,R.SELECTION)),(bound,waste));g.discard(waste,'Actual sourcephysicalmagneticseparation/washes.')
-    current=op(g,'release',bound,'SourcePBS/Trizol37°C5–10min release',S.MAGIC,reagent='Actual source50ulPBS plus150ulTRIZOL; molecular supply grouping, packagingunassigned',molecular_reagent=True,reason='Source release known; exact biotin/adduct/bead dissociation geometry unassembled.')
-    current=clean(g,'bead_separation',current,'SourceelutedRNArecovery withoutmagneticbeads')
+    release_buffer = g.input('release_stock', 'Source PBS and TRIzol mixture', K.CONDITION)
+    released = g.product('bead_separation_kept', 'Eluted RNA fraction collected without beads', K.MOLECULAR)
+    bead_fraction = g.product('bead_separation_separated', 'Separated magnetic bead fraction', K.WASTE)
+    g.react('release', 'Recover RNA from the streptavidin beads with PBS and TRIzol',
+            S.EXTRACTION, ((bound, R.TEMPLATE), (release_buffer, R.CONDITION)),
+            (released, bead_fraction))
+    g.discard(bead_fraction, 'Physical bead fraction excluded from the eluate.')
+    current = released
     current=clean(g,'directzol',current,'SourceDirectZolkitRNAcleanup,10µlwaterelution; internal stepsopaque')
     library_input=g.product('rna_100ng','Actual100ng RNA allocated from source10ul eluate to library preparation',K.MOLECULAR)
     untransferred=g.product('rna_untransferred','Untransferred RNA stock from source10ul eluate; mass and later use unassembled',K.MOLECULAR)

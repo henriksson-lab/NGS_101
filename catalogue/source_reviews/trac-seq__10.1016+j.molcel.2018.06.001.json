@@ -72,6 +72,33 @@
       "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "detailed_trac_2019",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_trac_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Reagents, Steps 52–62 and Data Availability",
+        "finding": "Named E7300S, direct library operations, and example linkage to original GSE112670 treated/control samples. Sequence and index identities remain open."
+      }
+    },
+    {
+      "id": "geo_gse112670",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112670",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_trac_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Series identity, design, platform and sample list",
+        "finding": "Metadata confirms matching original murine TRAC-seq samples on NextSeq 500. No sequencing reads sampled."
+      },
+      "discovered_from": "read_1"
     }
   ],
   "linked_information": {
@@ -98,7 +125,7 @@
   "open_questions": [
     "Final VOR/defining supplements, detailed AlkB applicability, old reduction/aniline originals, exact adapter/end/PCR/read geometry. No RNA-site inference from sequence motif alone."
   ],
-  "conclusion": "One capped source-qualified local chemistry pass; notes status. No full source/chemical/readout completion, finished schematic or accepted missing-information claim.",
+  "conclusion": "Keep notes status. Dataset-linked 2019 library construction now informs the inferred 2018 graph. Exact study sequencing oligos and required source obligations remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-07",
@@ -128,6 +155,20 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scan; no zero-hit absence conclusion. Actual source context inspected only as recorded; no new oligo table authority adopted.",
       "verification": "No model changes or builds. Existing no-sequencing-terminal and required-source-item gates retained; notes/source-review documentation only."
+    },
+    {
+      "round": "2026-12-03-trac",
+      "reviewer": "bounded_trac_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Associated 2018 manuscript, 2019 authors’ detailed protocol and original GEO series metadata.",
+      "locations": "2018 Methods 349 and 353; 2019 Reagents, Steps 52–62 and Data Availability; GSE112670 series identity/design/samples.",
+      "findings": "Added an inferred operation chain to a purified DNA library endpoint. The 2019 method explicitly identifies 2018 TRAC-seq dataset examples. No modern NEB recipe or exact primers adopted.",
+      "deferred": [
+        "Version of record and original supplements, Wintermeyer and Zachau (1975) and Zueva et al. (1985), relevant AlkB predecessors, historical E7300S guide and exact oligo/end/read geometry."
+      ],
+      "oligo_scraper": "/tmp/trac-checkpoint-oligos.txt, zero hits in available bundle, no absence conclusion.",
+      "verification": "Standalone module self-test 5/5. ProtocolGraph has a sequencing terminal and retains required unreviewed_full_chemistry. No PAGE_FILE module or publication build."
     }
   ]
 }

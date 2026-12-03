@@ -3,7 +3,13 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Scene
+from pcr import PCRGeometry
+from protocol_graph import (
+    ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+    SequencingPlan, SourceItem,
+)
 SOURCE='Lin et al.2018 DOI10.1016/j.molcel.2018.06.001; accepted manuscript PMC6086580 Results101–103, Discussion137, Methods351–353; VOR/SI applicability unverified'
 
 @dataclass(frozen=True)
@@ -34,8 +40,67 @@ class SelectedSite:
     @property
     def downstream5(self):return 'phosphate' if self.cleaved else 'not assigned'
 
+LIBRARY_SOURCE = (
+    'Lin et al. 2019, 10.1038/s41596-019-0226-7, Steps 52–62; '
+    'Step 62 explicitly links the documented example to the original GSE112670 samples.'
+)
+
+
+def inferred_library(g, rna):
+    """Use the authors’ dataset-linked follow-up for the library operation order."""
+    def ligand(key, template, end):
+        adapter = g.input(key + '_adapter', f'{end} SR adaptor from NEBNext E7300S', K.ADAPTER)
+        enzyme = g.input(key + '_enzyme', f'NEBNext {end} ligation enzyme mix', K.CATALYST)
+        product = g.product(key + '_rna', f'RNA preparation after {end} adaptor attachment', K.MOLECULAR)
+        geometry = AdapterLigationGeometry(
+            'unavailable', 'unavailable', (Scene(),),
+            'Historical adaptor polymers and reactive ends remain unresolved.')
+        g.react(key, f'INFERRED — {end} SR adaptor ligation', S.LIGATION,
+                ((template, R.TEMPLATE), (adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                (product,), geometry=geometry)
+        return product
+
+    ligated = ligand('ligate_3', rna, '3′')
+    primer = g.input('sr_rt_primer', 'SR RT primer from NEBNext E7300S', K.OLIGO)
+    hybrid = g.product('rt_primed_rna', 'SR RT primer annealed to 3′ adaptor-bearing molecules',
+                       K.MOLECULAR)
+    g.react('anneal_rt_primer', 'INFERRED — anneal SR RT primer before 5′ adaptor ligation',
+            S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
+    ligated = ligand('ligate_5', hybrid, '5′')
+    rt = g.input('rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST)
+    cdna = g.product('cdna', 'First-strand cDNA reaction preparation', K.MOLECULAR)
+    # The primer port refers to the same annealed reagent, with no second addition.
+    g.react('reverse_transcribe', 'INFERRED — reverse transcribe adaptor-bearing RNA at 60 °C',
+            S.REVERSE_TRANSCRIPTION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)),
+            (cdna,))
+    forward = g.input('sr_pcr_primer', 'SR PCR primer, historical exact bases unresolved', K.OLIGO)
+    index = g.input('index_primer', 'One Set 1 index primer, study index identity unresolved', K.OLIGO)
+    polymerase = g.input('pcr_enzyme', 'LongAmp Taq in amplification mix', K.CATALYST)
+    amplified = g.product('amplified_library', 'Indexed double-stranded DNA library preparation', K.LIBRARY)
+    g.react('pcr', 'INFERRED — PCR with SR and index primers', S.PCR,
+            ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                Scene(), reason='Exact historical primer and template binding spans remain unresolved.'))
+    purification = g.input('library_cleanup_reagent', 'QIAquick PCR purification workup', K.SELECTION)
+    final = g.product('library', 'Purified DNA library preparation', K.LIBRARY)
+    waste = g.product('library_cleanup_waste', 'Separated library workup fractions', K.WASTE)
+    g.react('library_cleanup', 'INFERRED — clean up the amplified DNA library', S.CLEANUP,
+            ((amplified, R.TEMPLATE), (purification, R.SELECTION)), (final, waste))
+    g.discard(waste, 'QIAquick physical separation; partition unquantified.')
+    g.sequence(final, SequencingPlan(
+        limitation='The 2018 manuscript reports NextSeq 500. The dataset-linked 2019 protocol '
+                   'describes SE75; original read and index primer geometry remains unresolved.'))
+    g.declare_reviewed_scope((
+        'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
+        'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',
+        'sr_pcr_primer', 'index_primer', 'pcr_enzyme', 'pcr',
+        'library_cleanup_reagent', 'library_cleanup', 'library',
+    ), LIBRARY_SOURCE)
+
+
 def protocol_graph():
-    g=ProtocolGraph('TRAC-seq — reduction/aniline RNA prefix',authority=SOURCE,representation='published_instance')
+    g=ProtocolGraph('TRAC-seq — reduction/aniline route with inferred library construction',authority=SOURCE,representation='published_instance')
     prior=g.input('alkb_rna','Source WT/D135S-AlkB-treated smallRNA; upstream actual reactions/other-modification fractions unassembled',K.MOLECULAR,primary=True)
     hydride=g.input('hydride','0.1MNaBH4,30min on ice/in dark',K.CONDITION)
     carrier=g.input('free_m7gtp','1mM free m7GTP methylation carrier; separate from covalent RNA residues',K.MOLECULAR)
@@ -51,7 +116,7 @@ def protocol_graph():
     cleaved=g.product('cleaved','Selected downstreamRNA5′p after m7G, plus upstream/site-derived and uncut material retained in reaction',K.MOLECULAR,chemical_state={'downstreamRNA':'starts after selected m7G; source5′phosphate','other_material':'upstream and chemically changed site residue lineage retained; detailed structures/ends not assigned'})
     g.react('cleave','Source aniline-induced cleavage; not computational deletion of methylated G',S.CHEMICAL_CONVERSION,((ready,R.TEMPLATE),(aniline,R.CONDITION)),(cleaved,))
     final=precipitate('second_precipitation',cleaved)
-    g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,'Source cDNA library handoff; actual AlkB front-end, historical smallRNA adapter/end/PCR/read architecture and final VOR/SI applicability unassembled.'))
+    inferred_library(g, final)
     g.declare_reviewed_scope(['alkb_rna','hydride','free_m7gtp','reduce','first_precipitation_reagents','first_precipitation','aniline','cleave','second_precipitation_reagents','second_precipitation'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_full_chemistry','Defining supplementary originals, older cleavage chemistry, AlkB/historical kit and final read layout','Defining DOI10.1016/j.molcel.2018.06.001 and cited source methods'))
     return g

@@ -29,3 +29,17 @@ The main explicitly cites earlier DBF-mediated labeling/alkyne–click chemistry
 The Trizol and large-scale sodium-acetate/ethanol workups now carry molecular reagent roles. Source99's release supplies50ulPBS and150ulTrizol without claiming the biotin tag is cleaved. Source109's100ng library input is separated from the RNA remaining in the source10ul eluate; no total eluate mass, selected transfer volume or later stock use is invented.
 
 The pending_originals item remains uncovered. Historical KAPA/DirectZol/photochemistry originals, full library/adduct geometry, input/control arrays and detailed QA remain unresolved obligations. Known contributor classes or a DNA endpoint cannot substitute for this scope. No graph-generated source inventory, source exclusion, modern kit or later protocol is used to force publication. Closed source scopes remain unchanged; no originals were acquired or re-opened during implementation.
+
+## Physical recovery and kit follow-up
+
+The published Methods separate the propargylamine incubation from the
+subsequent light-driven conversion. The graph now tracks the incubation
+as mixing, followed by the chemical labeling step. After streptavidin
+selection, PBS/TRIzol elution yields separate RNA and magnetic bead
+fractions. Only the RNA eluate feeds the subsequent Direct-zol cleanup.
+
+The study names RNA HyperPrep and rRNA depletion without assigning a kit
+catalogue number. The historical [KAPA KR1351 v4.21 data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-with-RiboErase-HMR-Technical-Data-Sheet.pdf)
+identifies a RiboErase version and specifies adapters supplied separately.
+This identifies a candidate workflow but leaves the study kit and adapter
+pair unresolved. No public reads were sampled.

@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
+                            Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan)
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
 
@@ -19,15 +20,11 @@ def mixture(*species):
 
 def cleanup(g, ident, source, template, state):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
+    out = g.product(ident, 'recovered source preparation', template.kind, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -35,8 +32,6 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([info(READOUT), '</main>'])
@@ -52,15 +47,85 @@ def selftest():
 PAGE_FILE='og-seq.html'
 TITLE='OG-seq — oxidative biotin tagging and complementary-strand readout'
 NOTES='01_og-seq.html'
-SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36. Relevant SupportingInformation remains uninspected.'
-CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; exact constitutional chemistry and genomic reaction/workup conditions require SI. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. The historical ssDNA kit, full library and run/index geometry remain unassembled.'
+SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
+CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
 READOUT='Source HiSeq125-cycle paired-end v4, region-scale enrichment near150bp. A sequence read from the complementary strand is not a retained OG chemical base or an exact single-base lesion call. Untreated input control and Ogg1-knockout biological samples are separate source branches.'
-PREVIEWS=(('Selected OG enrichment and complementary-strand route','library'),)
+PREVIEWS = (('Selected OG enrichment and complementary-strand route', 'polish'),)
+SI_SOURCE = 'ACS Supporting Information 10.1021/jacs.6b12604.s001, pp. S2–S3'
+KIT_SOURCE = 'Swift Accel-NGS 1S Plus DNA Library Kit for Illumina, DL-IL1SP-12/48 manual pp. 5–11'
+INSERT = role('complement-derived mouse genomic interval')
+TAIL = role('variable Adaptase tail')
+FIRST_STUB = role('3′ truncated adapter')
+SECOND_STUB = role('5′ truncated adapter')
+KIT_SCOPE = (
+    'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix', 'extension',
+    'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligate_second',
+    'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_forward', 'index_reverse',
+    'pcr_mix', 'index_pcr',
+    'polish_condition', 'polish_step', 'polish',
+)
+
+def swift_library(g, template):
+    def stage(key, title, kind, prior, reagent_key, reagent_label, reagent_kind, reagent_role,
+              molecular_parts, *, geometry=None):
+        reagent = g.input(reagent_key, reagent_label, reagent_kind)
+        out = g.product(key + '_product', title, K.MOLECULAR,
+                        state=mixture((title, molecular_parts)))
+        g.react(key, title, kind, ((prior, R.TEMPLATE), (reagent, reagent_role)), (out,),
+                geometry=geometry, source=KIT_SOURCE)
+        return out
+
+    ready = stage('denature', 'Maintain single strands for Adaptase', S.THERMAL_TREATMENT,
+                  template, 'denaturation', 'Swift guide denaturation for fragmented DNA', K.CONDITION,
+                  R.CONDITION, (INSERT,))
+    ready = stage('adaptase', 'Repair, tail and install the first truncated adapter at the 3′ end',
+                  S.TAILING, ready, 'adaptase_mix', 'Proprietary Adaptase enzymes and reagents', K.CATALYST,
+                  R.CATALYST, (INSERT, TAIL, FIRST_STUB))
+    extended_state = mixture(
+        ('Adaptase-tagged original strand', (INSERT, TAIL, FIRST_STUB)),
+        ('Separate extension strand used for ligation', (role('complementary extension product'),)))
+    extension = g.input('extension_mix', 'Swift Extension enzyme and reagents; component sequences unassigned',
+                        K.CATALYST)
+    extended = g.product('extension_product', 'source extension mixture', K.MOLECULAR,
+                         state=extended_state)
+    g.react('extension', 'Copy the tagged strand to prepare for the second ligation', S.EXTENSION,
+            ((ready, R.TEMPLATE), (extension, R.CATALYST)), (extended,), source=KIT_SOURCE)
+    ready = cleanup(g, 'extension_cleanup', 'Post-extension SPRI cleanup', extended, extended.state)
+
+    geometry = AdapterLigationGeometry.unavailable(
+        'Swift guide specifies attachment at the 5′ end; ligation-ready adapter end chemistry remains unassigned.')
+    ligated = stage('ligate_second', 'Attach the second truncated adapter at the 5′ end',
+                    S.LIGATION, ready, 'ligation_mix', 'Swift second adapter and Ligation mixture',
+                    K.ADAPTER, R.STRUCTURAL, (SECOND_STUB, INSERT, TAIL, FIRST_STUB), geometry=geometry)
+    ready = cleanup(g, 'ligation_cleanup', 'Post-ligation SPRI cleanup', ligated, ligated.state)
+
+    forward = g.input('index_forward', 'Swift forward PCR reagent; index member and format unassigned',
+                      K.OLIGO)
+    reverse = g.input('index_reverse', 'Swift reverse PCR reagent; index member and format unassigned',
+                      K.OLIGO)
+    pcr = g.input('pcr_mix', 'Swift guide indexing PCR reagents', K.CONDITION)
+    # Main Results line 36 reports telomere repeat reads in the experiment.
+    # This is an observed library motif, with length and fragment ends left unspecified.
+    sequenced_motif = Segment('observed telomere repeat unit', 'TTAGGG')
+    indexed_state = mixture(
+        ('Representative library molecule containing a reported telomere repeat',
+         (role('full 5′ kit end'), role('insert context'), sequenced_motif,
+          role('insert context beyond motif'), TAIL, role('full 3′ kit end'))),
+        ('Possible other products', (role('unquantified background or residual molecules'),)))
+    indexed = g.product('index_pcr_product', 'complement-derived library after indexing PCR',
+                        K.LIBRARY, state=indexed_state)
+    g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,
+            ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION)),
+            (indexed,), geometry=PCRGeometry.unavailable(ready.state, reason='The manual gives '
+                'index sequences for several options; study-specific primer sites and index choice are unassigned.'),
+            source=KIT_SOURCE)
+    return cleanup(g, 'polish', 'Post-PCR SPRI cleanup', indexed, indexed.state)
+
 @dataclass(frozen=True)
 class OGState:
     stage:str
     def __post_init__(self):
-        if self.stage not in {'input','tagged','captured','released','bead_retained','library'}:
+        if self.stage not in {'input','tagged','captured','released','bead_retained'}:
             raise ValueError('unknown OG-seq molecular stage')
     def rows(self):
         sc=Scene()
@@ -71,34 +136,47 @@ class OGState:
             sc.strand('complement',[role('complementary genomic DNA; no covalent BTN tag assigned')],label='complementary strand; sequence unassigned')
         if self.stage=='released':
             sc.strand('carryover',[role('possible other nonbiotin DNA in released fraction; partition unquantified')],label='possible physical carryover, not assumed absent')
-        if self.stage=='library':
-            sc.strand('library',[role('unassembled source ssDNA-kit end'),role('complement-derived genomic copy'),role('opposite source kit end')],label='source library roles')
-            sc.strand('carryover',[role('nonselected/background-derived kit products; contribution unassigned')],label='possible background class')
         return sc.rows()
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority='Associated PMC5440228 main chemical/genomic route24–36; SI/kit boundaries unreviewed')
+    g=ProtocolGraph(TITLE,authority='Associated PMC5440228 main chemical/genomic route24–36 and ACS SI pp. S2–S3')
     dna=g.input('dna','extracted WT-MEF genomicDNA; Ogg1 knockout is a separate biological source',K.MOLECULAR,state=OGState('input'),primary=True)
-    shear=g.input('sonication','source sonication near150bp; exact genomic parameters await SI',K.CONDITION)
+    shear=g.input('sonication','Covaris S2 sonication near 150 bp per SI',K.CONDITION)
     fragmented=g.product('fragmented','fragmented DNA before labeling',K.MOLECULAR,state=dna.state)
     g.react('shear','Fragment genomicDNA before chemical tagging',S.FRAGMENTATION,((dna,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
-    reaction=g.input('reaction','K2IrBr6 and amine-PEG-biotin(BTN); source test5mM/20mM,pH8,75C30min; full genomic recipe unreviewed',K.CONDITION)
+    fragmented = cleanup(g, 'prelabel', 'Concentrate with Centricon-10 and exchange buffer on Bio-Spin P-6',
+                         fragmented, fragmented.state)
+    oxidant = g.input('oxidant', 'SI K₂IrBr₆ oxidant', K.CONDITION)
+    btn = g.input('btn', 'SI amine-terminated biotin–PEG', K.MOLECULAR)
+    reaction = g.input('reaction', 'SI genomic route uses the preceding AP labeling conditions',
+                       K.CONDITION)
     tagged=g.product('tagged','tagged genomic strands and their complements; reagents/workup unassigned',K.MOLECULAR,state=OGState('tagged'))
-    g.react('tag','Oxidize OG and trap with amine-BTN',S.CHEMICAL_CONVERSION,((fragmented,R.TEMPLATE),(reaction,R.CONDITION)),(tagged,))
-    beads=g.input('beads','source streptavidin-coated magnetic beads; original preparation/washes await SI',K.SELECTION)
+    g.react('tag','Oxidize OG and trap with amine-BTN',S.CHEMICAL_CONVERSION,((fragmented, R.TEMPLATE), (oxidant, R.CONDITION), (btn, R.STRUCTURAL),
+             (reaction, R.CONDITION)), (tagged,), source=SI_SOURCE)
+    tagged = cleanup(g, 'tag_cleanup', 'AP PCR cleanup removes excess free BTN from tagged-DNA preparation',
+                     tagged, tagged.state)
+    beads=g.input('beads','Dynabeads MyOne Streptavidin C1',K.SELECTION)
     captured=g.product('captured','captured labeled DNA with associated complementary strands',K.MOLECULAR,state=OGState('captured'))
     other=g.product('capture_other','nonretained capture material; exact fraction fate unassembled',K.MOLECULAR,state=molecule('other capture fraction',(role('other DNA/reagents; no perfect partition asserted'),)))
     g.react('capture','Affinity-isolate chemically biotinylated DNA',S.AFFINITY_CAPTURE,((tagged,R.TEMPLATE),(beads,R.SELECTION)),(captured,other))
-    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Source capture positive; full wash/disposal conditions remain unreviewed.'))
+    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Other capture fraction; recovery and later fate are unassigned.'))
     naoh=g.input('naoh','150mMNaOH20C10min',K.CONDITION)
     released=g.product('released','released complementary DNA for source library preparation',K.MOLECULAR,state=OGState('released'))
     retained=g.product('bead_retained','biotin-adduct strand remains bead-associated',K.MOLECULAR,state=OGState('bead_retained'))
     g.react('release','Release complementary DNA without copying/removing the covalent tagged strand into that fraction',S.STRAND_SEPARATION,((captured,R.TEMPLATE),(naoh,R.CONDITION)),(released,retained))
-    g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,'Labeled adduct stable to release conditions; this is not the complementary-strand sequencing substrate. Final disposal awaits SI.'))
-    kit=g.input('kit','source single-strandedDNA adaptor kit; identity and exact protocol unreviewed',K.CONDITION)
-    library=g.product('library','source complement-derived HiSeq library roles',K.LIBRARY,state=OGState('library'))
-    g.react('library_boundary','Historical ssDNA-kit library boundary',S.MAGIC,((released,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Source names ssDNA adaptor preparation and HiSeq endpoint; kit molecular steps, adapters, PCR and read/primer/index assembly are not reconstructed from similarity.')
-    g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq PE125 endpoint; complete molecular library and run geometry remain unresolved.'))
-    g.declare_reviewed_scope(('dna','sonication','shear','reaction','tag','beads','capture','naoh','release','kit','library_boundary'),g.authority)
-    g.add_source_item(SourceItem('supporting_information','Defining published SupportingInformation chemical/genomic recipe and kit identity','NIHMS860150-supplement-Supporting_Information.docx linked from PMC5440228; canonical request gated.'))
+    g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,'Labeled adduct stable to release conditions; this is not the complementary-strand sequencing substrate. Final disposal is unassigned.'))
+    ready = cleanup(g, 'release_cleanup', 'Bio-Spin P-6 exchange and Zymo ssDNA/RNA concentration',
+                    released, released.state)
+    library = swift_library(g, ready)
+    g.sequence(library, SequencingPlan(acquisition='unspecified', limitation=READOUT))
+    g.declare_reviewed_scope((
+        'dna', 'sonication', 'shear', 'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
+        'tag_cleanup_condition', 'tag_cleanup_step', 'beads', 'capture', 'naoh', 'release',
+        'release_cleanup_condition', 'release_cleanup_step',
+    ), g.authority)
+    g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
+    g.add_source_item(SourceItem('supporting_information', 'Defining chemical/genomic recipe', SI_SOURCE))
+    g.cover_source_item(SourceCoverage('supporting_information', 'modelled', 'tag'))
+    g.add_source_item(SourceItem('study_adapter_layout', 'Study-specific adapter/index/read assembly',
+                                 KIT_SOURCE + '; precise kit revision and library layout remain open.'))
     return g

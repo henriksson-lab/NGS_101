@@ -40,6 +40,32 @@
         "locations": "PublishedSI DOIidentity and Fig1\u20134captions, Tables2\u20133scope",
         "finding": "Publishedoriginal identified; data/results captions not treated as absentchemistryproof."
       }
+    },
+    {
+      "id": "vendor_bioprime",
+      "role": "vendor",
+      "locator": "https://assets.fishersci.com/TFS-Assets/LSG/manuals/18094011.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_puseq_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Catalog 18094-011, 18094011.pps, 2006-02-07, p. 1 Description, Components and Labeling Protocol",
+        "finding": "Random DNA octamers and Klenow large fragment. Pu-seq explicitly modifies the nucleotide mix and cleanup. Study kit revision remains unverified."
+      }
+    },
+    {
+      "id": "zhang2012",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/article/10.1186/1758-907X-3-9",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_puseq_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Methods, Library preparation steps 3 and 7\u20139",
+        "finding": "dUTP-directed selection after adapter attachment and before amplification. Zhang cDNA preparation, UDG variant and study oligos are outside the Pu-seq adaptation."
+      }
     }
   ],
   "linked_information": {
@@ -52,7 +78,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Capped sourcequalified privategraph throughknownoperations/acquisition; complete physicalends/library/readgeometry and independentlinkedsourceaudit unresolved.",
+  "conclusion": "Publication hold retained. BioPrime and Zhang roles were constrained to source-supported operations. Exact NEBNext kit polymers and final publication applicability remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-12",
@@ -67,6 +93,21 @@
       ],
       "oligo_scraper": "/tmp/puseq12-canonical-oligos.log; mandatory wholebundle scan returned0hits; no sequenceabsenceconclusion.",
       "verification": "21localchecks(6eSPAN/7SNS/8Pu)passed;3privatebuilds/scopeddocs and pairing0problems. Sourceguard0checked/0failed,3Puinputswithout exactstates;notexactoligovalidation. Chemistry0established/30unresolved/0contradictory. Fourfetchsessions35603/79241/9946/66750 terminalexit0; externalcachepreserved; noacquisitionrunning."
+    },
+    {
+      "round": "2026-12-03-puseq",
+      "reviewer": "bounded_puseq_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Deposited original author manuscript, matching Invitrogen BioPrime instructions and cited Zhang 2012 original.",
+      "locations": "Associated manuscript line 115; BioPrime p. 1; Zhang Methods Library preparation steps 3 and 7\u20139.",
+      "findings": "Typed BioPrime Klenow random-octamer extension and USER digestion. Retained Pu-seq-specific dUTP and cleanup. Octamer pool gives length and class with no exact fixed member. Zhang adapter and index recipes are not inherited.",
+      "deferred": [
+        "Version-of-record Methods (publisher access error).",
+        "Study-era NEBNext Ultra adapter and indexed primer manual and later Pu-seq protocol 10.1038/nprot.2015.116. Public reads remain deferred while procedural source review is open."
+      ],
+      "oligo_scraper": "/tmp/pu-seq-checkpoint-oligos.txt, bundle returned 0 candidate sequences; no absence conclusion.",
+      "verification": "14 self-tests, private build and pairing lint passed. 35 publication issues remain, including required historical_assembly and 34 source-inventory omissions."
     }
   ],
   "unlinked_page_adjudication": {

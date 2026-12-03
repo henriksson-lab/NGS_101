@@ -3,10 +3,17 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Segment,Scene,feature,revcomp
+from chemdraw import Construct, Segment, Scene, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from circular import CircularizationGeometry
+from pcr import PCRGeometry
 import illumina as il
+PAGE_FILE = 'hiclip.html'
+TITLE = 'hiCLIP — high-RNase STAU1 library'
+CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
+P5_SOLEXA = il.NEBNEXT_UNIVERSAL_PRIMER
+P3_SOLEXA = il.PE_PCR_PRIMER_2
 SOURCE='Sugimoto et al.DOI10.1038/nature14280; accepted manuscript PMC4376666 Methods104–140,160–174; published-version applicability unverified'
 A_RNA=revcomp(il.PE_READ2_ARM)[:20].replace('T','U')
 # Source-specific bridging linker; no inherited recipe.
@@ -88,7 +95,7 @@ def primer_scene():
     return sc
 
 def protocol_graph():
-    g=ProtocolGraph('hiCLIP — selected adapter-gating prefix',authority=SOURCE,representation='published_instance')
+    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     rna=g.input('bound_duplex','STAU1-associated RNA duplex on beads after source3′dephosphorylation; pairing/arm sequences variable',K.MOLECULAR,primary=True)
     a=g.input('adapter_a','Source PAGE-purified preadenylated A, terminal ddC retained',K.ADAPTER,state=Adapter('A').adenylate().construct(),chemical_state=Adapter('A').adenylate())
     b=g.input('adapter_b','Source PAGE-purified preadenylated B,3′phosphate blocked',K.ADAPTER,state=Adapter('B').adenylate().construct(),chemical_state=Adapter('B').adenylate())
@@ -110,10 +117,103 @@ def protocol_graph():
     joined=g.product('hybrid_rna','Conditional RNAarm1–B–RNAarm2–A product; terminal A ddC remains; alternative/unjoined products unassigned',K.MOLECULAR,chemical_state={'order':('RNAarm1','B','RNAarm2','A'),'A':activated.chemical_state['A'],'B':activated.chemical_state['B'].bridge()})
     g.react('second_ligation','Selected intraduplex bridge by B3′OH→otherRNA5′p; no yield prediction',S.PROXIMITY_LIGATION,((washed2,R.TEMPLATE),(ligase1,R.CATALYST)),(joined,),geometry=AdapterLigationGeometry.unavailable('Conditional terminal compatibility/order modeled locally; actual duplex3D arm placement and ligation geometry are unassembled.'))
     washed3=clean('washed_hybrid',joined,'Source washed hybrid/unjoined RNA population before stringent purification')
-    g.mark_terminal(Terminal(washed3.id,Disposition.UNRESOLVED,'Accepted-manuscript procedure applicability to final VOR unverified. Upstream capture, stringent purification/proteolysis, RT truncation/RNA hydrolysis, cDNA circle/BamHI/PCR and sequencing geometry remain unassembled.'))
-    g.declare_reviewed_scope(['bound_duplex','adapter_a','adapter_b','truncated_ligase','first_ligation','washed_first_wash','pnk','pnk_deblock','washed_pnk_wash','ligase1','second_ligation','washed_hybrid_wash'],SOURCE)
+    def stage(key, label, kind, template, extras=(), *, state=None, reason='', geometry=None):
+        output = g.product(key + '_product', label, K.MOLECULAR, state=state)
+        g.react(key, label, kind, ((template, R.TEMPLATE),) + tuple(extras), (output,),
+                reason=reason, geometry=geometry)
+        return output
+
+    isolated = stage('isolate_hybrid_rna', 'Select membrane-bound RNPs and recover hybrid RNA',
+                     S.MAGIC, washed3,
+                     reason='The intermediate purification, radiolabel allocation, membrane selection '
+                            'and extraction fates still require a granular model.')
+    rt = g.input('high_rnase_rt_primer', 'Rt15clip order from the high-RNase library',
+                 K.OLIGO, state=rt_primer(), chemical_state={'five_prime': 'P'})
+    ssiii = g.input('superscript_iii', 'SuperScript III', K.CATALYST)
+    dntps = g.input('rt_nucleotides', 'Source RT dNTP mix', K.MOLECULAR)
+    copied = Scene()
+    copied.strand('cDNA', [*rt_primer(), Segment('Unassigned RNA-derived cDNA', 'N',
+                                               placeholder=True, inferred=True)],
+                  mod5='P', label='Representative cDNA and the original primer-derived ends')
+    cdna = stage('reverse_transcribe', 'Reverse transcribe with Rt15clip', S.REVERSE_TRANSCRIPTION,
+                 isolated, ((rt, R.STRUCTURAL), (ssiii, R.CATALYST), (dntps, R.STRUCTURAL)),
+                 state=copied, reason='The source describes crosslink-associated stops; '
+                                      'the copied RNA sequence and stop site remain unassigned.')
+    alkali = g.input('alkali', 'NaOH and subsequent neutralization conditions', K.CONDITION)
+    hydrolyzed = stage('hydrolyze_rna', 'Hydrolyze RNA after RT and neutralize', S.CHEMICAL_CONVERSION,
+                       cdna, ((alkali, R.CONDITION),), state=copied)
+    gel = g.input('gel_size_selection', 'Denaturing gel selection of 100–300 nt cDNA', K.SELECTION)
+    selected = g.product('selected_cdna', 'Recovered size-selected single-stranded cDNA',
+                         K.MOLECULAR, state=copied)
+    rejected = g.product('gel_reject', 'Unselected gel material and physical workup fractions', K.WASTE)
+    g.react('select_cdna', 'Recover cDNA in the 100–300 nt window', S.SELECTION,
+            ((hydrolyzed, R.TEMPLATE), (gel, R.SELECTION)), (selected, rejected))
+    g.discard(rejected, 'Excluded by gel excision and subsequent purification.')
+    circ = g.input('circligase', 'CircLigase II', K.CATALYST)
+    circular = stage('circularize_cdna', 'Circularize the selected cDNA', S.CIRCULARIZATION,
+                     selected, ((circ, R.CATALYST),),
+                     geometry=CircularizationGeometry.unavailable(
+                         'Exact occupied cDNA and circle junction remain unassembled.'))
+    cut_oligo = g.input('cut_oligo', 'Published Cut_oligo',
+                        K.OLIGO, state=Construct([Segment('Cut_oligo', CUT_OLIGO)]))
+    annealed = stage('anneal_cut_oligo', 'Anneal the restriction-site oligo to circular cDNA',
+                     S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL),))
+    bamhi = g.input('bamhi', 'FastDigest BamHI', K.CATALYST)
+    linear = stage('linearize_cdna', 'Reopen the cDNA at the BamHI site',
+                   S.DIGESTION, annealed, ((bamhi, R.CATALYST),))
+    ethanol = g.input('linear_precipitation', 'Ethanol precipitation workup', K.SELECTION)
+    prec = g.product('linear_recovered', 'Recovered linearized cDNA stock', K.MOLECULAR)
+    supernatant = g.product('linear_waste', 'Physically removed precipitation fractions', K.WASTE)
+    g.react('recover_linear', 'Recover cDNA by ethanol precipitation', S.CLEANUP,
+            ((linear, R.TEMPLATE), (ethanol, R.SELECTION)), (prec, supernatant))
+    g.discard(supernatant, 'Removed during source precipitation and wash.')
+
+    allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR', K.MOLECULAR)
+    remainder = g.product('pcr_remainder', 'Remaining 6 µL cDNA stock', K.MOLECULAR)
+    g.react('allocate_pcr', 'Allocate 5 µL from the 11 µL cDNA stock', S.SPLIT,
+            ((prec, R.TEMPLATE),), (allocation, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred stock fate remains open.'))
+    forward = g.input('p5_solexa', 'Published P5Solexa oligo',
+                      K.OLIGO, state=Construct([Segment('P5Solexa', P5_SOLEXA)]))
+    reverse = g.input('p3_solexa', 'Published P3Solexa oligo',
+                      K.OLIGO, state=Construct([Segment('P3Solexa', P3_SOLEXA)]))
+    polymerase = g.input('pcr_polymerase', 'AccuPrime SuperMix 1 polymerase contribution', K.CATALYST)
+    library = g.product('library', 'Amplified hiCLIP library population', K.LIBRARY)
+    g.react('library_pcr', 'Amplify the hiCLIP library for 24 cycles', S.PCR,
+            ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(Construct([Segment('Unmapped linear cDNA', 'N',
+                                                               placeholder=True)]),
+                reason='The full linearized strands, exact primer landing and off-products remain open.'))
+    g.sequence(library, SequencingPlan(acquisition='unspecified',
+        limitation='The original hiCLIP Methods report MiSeq Reagent Kit v2 and 196 cycles. '
+                   'The exact acquired read mask and index layout remain open.'))
+    g.declare_reviewed_scope((
+        'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
+        'washed_first_wash', 'pnk', 'pnk_deblock', 'washed_pnk_wash', 'ligase1',
+        'second_ligation', 'washed_hybrid_wash', 'isolate_hybrid_rna', 'high_rnase_rt_primer',
+        'superscript_iii', 'rt_nucleotides', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
+        'gel_size_selection', 'select_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
+        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
+        'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
+    ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))
     return g
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_hiclip.html">Research notes</a></p>',
+        info('Private preview based on the associated author manuscript. The selected '
+             'adapter-bearing RNA population is followed through the high-RNase library. '
+             'Preparation and reaction details still require source reconciliation.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -134,5 +234,10 @@ def selftest():
         c('sourceA body and terminalddC transcribed',written in text,True)
         c('sourceB terminalphosphate transcribed','/5Phos/'+''.join('r'+x for x in B_RNA)+'/3Phos/' in text,True)
         c('sourceRT sample/UMI/body transcribed','/5Phos/NNTATTNNN'+RT_BODY in text,True)
+        for sequence in (CUT_OLIGO, P5_SOLEXA, P3_SOLEXA):
+            c('Downstream oligo matches the source ordering', sequence in text, True)
+    graph = protocol_graph()
+    c('Only the remaining published source and preparation scope blocks promotion',
+      graph.publication_problems(), ["authoritative source item 'unreviewed_final_vor' is not accounted for"])
     c.report()
 if __name__=='__main__':selftest()

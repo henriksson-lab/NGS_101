@@ -1,14 +1,12 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
-from dataclasses import dataclass
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from illumina import TRUSEQ_READ1
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry
 from page import head, info
 
 def mixture(*species):
@@ -25,10 +23,6 @@ def cleanup(g, ident, source, template, state, supplies=()):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
-
 def render_page():
     import html
     g = protocol_graph()
@@ -39,7 +33,10 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([info(READOUT),
+                  f'<p>The local linker interval is supported by the <a href="{HENIKOFF}">cited Henikoff method</a> '
+                  f'and the <a href="{ILLUMINA_LEGACY}">Illumina legacy oligo specification</a>.</p>',
+                  '</main>'])
     return '\n'.join(parts)
 
 def pop(label):
@@ -53,22 +50,44 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
-def pending(g,label):
-    g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
-
+def inferred_adapter_interval():
+    drawing = Scene()
+    drawing.strand('local legacy PE interval', [
+        Segment('Inferred legacy PE Read 1 handle', TRUSEQ_READ1, inferred=True),
+        Segment('Unassigned MNase fragment and opposite end', '…', placeholder=True),
+    ], label='INFERRED — local legacy PE adapter interval')
+    return drawing
 
 
 PAGE_FILE='mince-seq.html'
 TITLE='MINCE-seq'
 NOTES='01_mince-seq.html'
-SOURCE='Associated manuscriptNIHMS772603 maininitialResults/Fig1B/Methods1194–1198; DOI10.1016/j.cell.2016.02.062. ChemistrySIgated.'
-CAVEAT='SelectedS2 EdUpulse route;1hthymidinechase is separate sourcecondition. CovalentEdU-clickDNA labeling differs from selectedproteinoccupancy/inferred nucleosome maps. Exact publishedSI/linked librarygeometry unreviewed; no universal protection/capture/recovery assumed.'
-READOUT='Source input and streptavidin-enrichedDNA sequenced with fragment-capturing library described as25–500bp. Illumina acknowledgment establishes platform, but exact run/cycles/primers unreviewed. TandemH3-MINCEChIP validation not merged into baseline.'
-PREVIEWS=(('EdUpulse capture and parallelinput','library_output'),)
+SOURCE = ('MINCE-seq associated manuscript NIHMS772603, Fig. 1B and Methods; '
+          'the cited 2011 fragment-recovery library and October 2015 Illumina legacy oligo reference.')
+HENIKOFF = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/'
+ILLUMINA_LEGACY = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
+                   'illumina-adapter-sequences_1000000002694-00.pdf')
+REVIEWED_SCOPE = (
+    'cells', 'pulse', 'pulse_stock', 'fix_programme', 'fix', 'fix_stock',
+    'quench_programme', 'quench', 'quench_stock', 'fixed_wash_step', 'fixed_wash_condition',
+    'permeabilize', 'permeabilize_stock', 'bsa', 'bsa_wash_step', 'bsa_wash_condition',
+    'click_tag', 'click_ascorbate', 'click_copper', 'click_programme', 'click',
+    'click_wash_step', 'click_wash_condition', 'lysis', 'lysis_stock', 'mnase', 'mnase_stock',
+    'stop_pk', 'stop', 'stop_stock', 'organic_one_step', 'organic_one_condition',
+    'rnase', 'rnase_stock', 'organic_two_step', 'organic_two_condition',
+    'precipitate_step', 'precipitate_condition', 'input_split', 'beads', 'capture',
+    'bound_wash_step', 'bound_wash_condition', 'release', 'release_stock',
+    'release_organic_step', 'release_organic_condition', 'release_precip_step',
+    'release_precip_condition', 'library_input_prep', 'library_output_prep',
+    'kit_input', 'kit_output', 'library_input', 'library_output',
+)
+CAVEAT = ('Selected S2 EdU-pulse route. The inferred local adapter interval follows '
+          'the linked fragment-recovery method. The complete MINCE-seq library and '
+          'its associated supplement remain unverified.')
+READOUT = ('The input and streptavidin-enriched libraries were sequenced independently. '
+           'The original describes recovery of fragments from 25 to 500 bp. Exact '
+           'run cycles, oligo choices and indexing remain open.')
+PREVIEWS = (('Pulse pull-down library', 'library_output'), ('Pulse input library', 'library_input'))
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     x=g.input('cells','SourceS2 cellpreparation; no pooledcelltypes',K.BIOLOGICAL,state=pop('chromatinDNA/RNA/proteins and othercellmaterial'),primary=True)
@@ -106,10 +125,17 @@ def protocol_graph():
     x=cleanup(g,'release_organic','SourcePCIextractionafterPK/SDSbeadincubation',x,x.state)
     x=cleanup(g,'release_precip','SourceDNAprecipitation asabove',x,x.state)
     for branch,current in (('input',inp),('output',x)):
-        library=g.product('library_'+branch,'Source'+branch+'sequencinglibrary',K.LIBRARY,state=current.state)
+        library=g.product('library_' + branch, 'Source ' + branch + ' sequencing library',
+                          K.LIBRARY, state=inferred_adapter_interval(), inferred=True,
+                          source='Local legacy PE adapter interval inferred from the cited Henikoff 2011 '
+                                 'PE-930-1001 library and Illumina oligo document v00.')
         stock=g.input('kit_'+branch,'Source fragment-capturinglibrary25–500bp; exactSI/linkedrecipeunreviewed',K.CONDITION)
-        g.react('library_'+branch+'_prep','Source '+branch+' librarypreparationcontinuation',S.MAGIC,((current,R.TEMPLATE),(stock,R.CONDITION)),(library,),reason='Source endpointknown; preciseSI/linkedlibrary chemistry and wholeconstruct unreviewed.')
-        native(g,library,'SourceIlluminaNGS ofinputandpulldown; exactrun/primer/cyclegeometryunreviewed.')
+        g.react('library_'+branch+'_prep',f'INFERRED — {branch} library shows a local legacy adapter interval',S.MAGIC,((current,R.TEMPLATE),(stock,R.CONDITION)),(library,),reason='Source endpointknown; preciseSI/linkedlibrary chemistry and wholeconstruct unreviewed.')
+        g.sequence(library, SequencingPlan(
+            limitation='Illumina sequencing of the independent source libraries. Run '
+                       'cycles, read primer landing and index assignments remain open.',
+            acquisition='unspecified'))
+    g.declare_reviewed_scope(REVIEWED_SCOPE, SOURCE)
     g.add_source_item(SourceItem('gated_si','OriginalSupp_Info_and_tables.docx','https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx; PMCdownloadgate.'))
     return g
 
@@ -124,6 +150,7 @@ def selftest():
     c('Inputandpulldownareseparatesequencinglibraries',set(g.sequencing),{'library_input','library_output'})
     c('RNAcleavageprecedessecondphysicalextraction',g.steps['organic_two_step'].inputs[0].material,'rnase_product')
     c('PKdoesnotitselfdisposeofcapturemixture',g.steps['release'].outputs,('release_product',))
-    c('Bothlibrarybranchesremaingeometrylimited',bool(g.publication_problems()))
+    c('The original sequencing supplement remains the required graph source',
+      g.publication_problems(), ["authoritative source item 'gated_si' is not accounted for"])
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

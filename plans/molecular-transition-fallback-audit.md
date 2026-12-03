@@ -1,6 +1,6 @@
 # Molecular transition fallback audit
 
-Status: 280 distinct protocols have a recorded pass. The last CI-verified
+Status: 300 distinct protocols have a recorded pass. The last CI-verified
 checkpoint covered 260 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
@@ -250,6 +250,21 @@ restores the common primer-derived region on the dial-out PCR product and
 remains outside the distinct-protocol count. When promoting a protocol,
 verify its finder facets in the index build and explicitly mark values the
 model leaves unassigned.
+
+The 280-protocol checkpoint was pushed as `64b6e6de`.
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47169606247)
+completed successfully.
+
+The [next audit ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-280.tsv)
+records new bounded repairs and deferred source checks.
+
+Use a high count of geometry and reaction fallbacks to find private graphs
+with several repair opportunities. Start with a relation the original
+source can establish. In SCOPE-seq, the physical bead pools could be typed
+independently of the unresolved bead oligo and its DNA lookup. In G4RP-seq,
+the exact validation primers belonged to RT-qPCR, so their presence in a
+diagram did not resolve the sequencing-library sequence. Check that the
+visible sequence belongs to the workflow a page claims to document.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

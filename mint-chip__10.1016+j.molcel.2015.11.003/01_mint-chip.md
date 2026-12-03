@@ -21,3 +21,19 @@ Source investigation closed within the selected three-original ceiling before mo
 Deferred originals and applicability questions:
 
 - Historical EndIt/FastLink/HiScribe/SSIII/PfuUltra original vendor recipes unread at bounded limit; kit names do not authorize whole component inheritance.
+
+## Reaction-type follow-up
+
+Experimental Procedures and Figure 1A establish MNase fragmentation of
+sample and carrier chromatin, Proteinase K treatment before DNA recovery,
+and T7 transcription before DNase treatment. The graph now uses these
+reaction types directly. The transcription output retains the DNA template
+and carrier DNA until the downstream DNase step.
+
+The published article directs readers to Table S2 for the adapter and primer
+sequences. The supplement could not be inspected through the cached PMC route
+or the publisher PDF route. The author's resource page points to a separately
+versioned Mint-ChIP3 protocol. Its contents cannot establish the oligo set
+used in the 2016 paper without evidence connecting the versions.
+[Published article](https://doi.org/10.1016/j.molcel.2015.11.003) ·
+[Author's resources](https://vangalenlab.org/resources.html#mint-chip)

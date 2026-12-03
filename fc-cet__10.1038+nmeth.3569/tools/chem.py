@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -69,7 +69,7 @@ PAGE_FILE='fc-cet.html'
 TITLE='fC-CET'
 NOTES='01_fc-cet.html'
 SOURCE='AssociatedmanuscriptNIHMS714853 mainMethods93–131/Fig1e; publishedNature21September2015updateonlyauthoraffiliations; DOI10.1038/nmeth.3569.'
-CAVEAT='Physicalcyclized5fC-AI/tagremnant isdistinctfromPCRderivedTcall. MainprintsDBCO400mM; exactfinalVORunitapplicabilityunreviewed, notsilentlychangedtoµM. OriginalTELP/MightyAmpadaption internalgeometryunreviewed. Sourceupdatecorrectsaffiliations, notchemistry.'
+CAVEAT='Physicalcyclized5fC-AI/tagremnant isdistinctfromPCRderivedTcall. MainprintsDBCO400mM; exactfinalVORunitapplicabilityunreviewed, notsilentlychangedtoµM. The TELP predecessor supplies the poly(C) attachment and anchor-primer footprint. The exact order of the modified MightyAmp extension and adapter ligation remains unassigned. Sourceupdatecorrectsaffiliations, notchemistry.'
 READOUT='SourceHiSeq2500, suggested single-end100bporlonger; suggestionnotfixedsourceacquiredcycleclaim. SourcepreAIinput,AIinput,pulldownoutput separatelysequencedwithsamerecipe; exactAIinputclicksamplingpointunassembled. ValidationMiSeq150amplicons/fCAB/MABseparatefromgenome-wideTELProute.'
 PREVIEWS=(('Originalgenome-wideAIcaptureandlibrary','library_output'),)
 @dataclass(frozen=True)
@@ -87,6 +87,33 @@ class CyclizedDNA:
     def selected_first_copy(self):
         if self.stage=='native':raise ValueError('selectedmismatchcopyrequiresexplicitcyclizedsubstrate')
         return ''.join('A' if i in self.sites else {'A':'T','C':'G','G':'C','T':'A'}[b] for i,b in reversed(list(enumerate(self.reference))))
+
+TELP_SOURCE = ('Peng et al., TELP, doi:10.1093/nar/gku818, Materials and Methods '
+               'and Figure 1. fC-CET Methods ref. 23 delegates library construction to TELP.')
+ANCHOR_G_COUNT = 9
+
+
+def telp_tail(g, branch, current):
+    # The published primer footprint is a nine-G run. It identifies a matching
+    # tail interval on the selected extension-competent class, not total tail length.
+    tail_region = Segment('poly(C) interval paired by TELP anchor', 'C' * ANCHOR_G_COUNT)
+    tail_state = mixture(
+        ('Selected TELP-tailed source strand',
+         (role('fC-CET source DNA'), tail_region, role('remaining variable 3′ tail'))),
+        ('Other contents', (role('background molecules and reaction supplies'),)))
+    polymerase = g.input('telp_tdt_' + branch, 'TELP terminal deoxynucleotidyl transferase',
+                         K.CATALYST, source=TELP_SOURCE)
+    nucleotide = g.input('telp_dctp_' + branch, 'TELP dCTP tail substrate',
+                         K.MOLECULAR, source=TELP_SOURCE)
+    tailed = g.product('telp_tailed_' + branch, 'Source DNA bearing the TELP poly(C) tail',
+                       K.MOLECULAR, state=tail_state)
+    step = 'telp_tail_' + branch
+    g.react(step, 'Add a 3′ poly(C) tail for TELP anchoring', S.TAILING,
+            ((current, R.TEMPLATE), (polymerase, R.CATALYST), (nucleotide, R.STRUCTURAL)),
+            (tailed,), source=TELP_SOURCE)
+    g.declare_reviewed_scope((polymerase.id, nucleotide.id, step), TELP_SOURCE)
+    return tailed
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -119,11 +146,12 @@ def protocol_graph():
     g.react('collect','SourcephysicallycollectDTTsupernatant',S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(released,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Sourceultimatebeaddisposalunassigned.'))
     output=cleanup(g,'desalt','SourceMicroBioSpinP6removesDTTfromcollectedsupernatant',released,released.state)
     for branch,current in (('preai',preai),('ai',ai_input),('output',output)):
-        stock=g.input('telp_supplies_'+branch,'AggregateactualsourceTELP/MightyAmp-adaptation supplies; stockcount/packaging/internalorder unassembled',K.MOLECULAR)
+        current = telp_tail(g, branch, current)
+        stock=g.input('telp_supplies_'+branch,'Remaining source TELP/MightyAmp adaptation supplies; stock packaging and internal order unassigned',K.MOLECULAR)
         mighty=g.product('mighty_'+branch,'ActualcopresentMightyAmp primer-extensioncatalyst',K.CATALYST);oligos=g.product('telp_oligos_'+branch,'ActualsourceTELP primer/adaptor functionalinventory; exactwholebodies/species unreviewed',K.OLIGO);other=g.product('telp_other_'+branch,'OtheractualsourceTELP supplies includingextensionnucleotidefunctions; identities/doses unassembled',K.MOLECULAR)
         g.react('telp_components_'+branch,'ActualTELPsupplycomponents, notnew independentdoses orpremixclaim',S.GENERIC,((stock,R.TEMPLATE),),(mighty,oligos,other),changes_molecule=False)
         installed=g.product('telp_'+branch+'_product','Sourceadaptor-installed/copy-containingpreparation; occupiedstrands/ligatedjunctions/internalorderunassembled',K.MOLECULAR,state=pop('SourceTELP/MightyAmpadaptation withoriginalDNA/remnants retained'))
-        g.react('telp_'+branch,'SourceTELPcontinuationwithoneMightyAmpon-beadextensionbeforePCR; internalgeometryunassembled',S.MAGIC,((current,R.TEMPLATE),(mighty,R.CATALYST),(oligos,R.STRUCTURAL),(other,R.STRUCTURAL)),(installed,),reason='Actualsourceadaptation; no predecessorrecipe, stockpackaging or wholeoligobody borrowed.');current=installed
+        g.react('telp_'+branch,'SourceTELPcontinuationwithoneMightyAmpon-beadextensionbeforePCR; internalgeometryunassembled',S.MAGIC,((current,R.TEMPLATE),(mighty,R.CATALYST),(oligos,R.STRUCTURAL),(other,R.STRUCTURAL)),(installed,),reason='The source specifies one on-bead MightyAmp extension before indexed PCR. The relative order of this extension and ligation, exact primer bodies and bead/recovery operations are not assigned.');current=installed
         f=g.input('forward_'+branch,'SourceNEBindexedPCRprimer,wholepolymer/memberunreviewed',K.OLIGO);r=g.input('reverse_'+branch,'SourceNEBpairedPCRprimer,wholepolymerunreviewed',K.OLIGO)
         mix=g.input('pcr_mix_'+branch,'ActualsourceNEBNext2xPCRMasterMix',K.MOLECULAR)
         cat=g.product('enzyme_'+branch,'CopresentactualNEBNextmixpolymerase',K.CATALYST);nt=g.product('nt_'+branch,'CopresentactualNEBNextmixnucleotidecomponent',K.MOLECULAR);buf=g.product('pcr_buffer_'+branch,'CopresentactualNEBNextmixbuffer',K.CONDITION)
@@ -136,7 +164,11 @@ def protocol_graph():
         g.react('load_'+branch,'Actual selectedHiSeq2500contribution, noentirestockconsumptionassumption',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
         native(g,loaded,'SourceHiSeq2500;single-end100bporlongerissuggested,exactacquiredcycles/primergeometryunreviewed.')
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','alkali_stock','alkali','strand_wash_condition','strand_wash_step','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
-    g.add_source_item(SourceItem('original_telp','SourceTELPprotocol23andoriginalkitgeometry;finalVORmethodapplicability','ActualTELPpredecessor/kitversionnotreadincap;MightyAmpadaptationretainedlocally.'))
+    g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
+                                 TELP_SOURCE))
+    g.cover_source_item(SourceCoverage('telp_original', 'modelled', 'telp_tail_output'))
+    g.add_source_item(SourceItem('unresolved_telp_assembly', 'Study-specific TELP finishing order and '
+                                 'historical primer/kit geometry', SOURCE))
     return g
 
 def selftest():

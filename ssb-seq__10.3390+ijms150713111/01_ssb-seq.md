@@ -21,3 +21,14 @@
 ## Deferred source/model work
 
 🟡 Exact historical adaptor mix, effective PCR geometry, DD-terminated product processing/recovery, offproducts and full read layout remain unassembled. Directly linked manufacturer instructions and the later detailed2018chapter remain ordinary unread originals, not unavailable disclosures or accepted absence evidence. No original SI/linked-source absence audit was attempted; the retrieved bundle is not proof that any needed sequence is absent. The distinct DSB route was inspected for boundaries only and is not automatically another collected entry. A future public page must preserve the20min/5min source difference.
+
+## Nick translation and library-end follow-up
+
+Figure 1A and Methods sections 3.3 and 3.5 distinguish polymerase-driven
+nick translation from the subsequent library end repair and dA tailing.
+The graph now represents nick translation as extension with the existing
+DIG and chain-terminating nucleotide inputs. Patch length and exact
+termination sites remain unassigned. The library preparation displays
+both 3′ dA overhangs on a representative end-repaired duplex, with the
+unknown insert shown as paired DNA. Historical adapter and PCR landing
+geometry remain unresolved.

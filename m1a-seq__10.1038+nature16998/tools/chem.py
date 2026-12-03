@@ -34,7 +34,7 @@ class SelectedRNA:
             else:bases.append(comp[x])
         return ''.join(reversed(bases))
 
-COMMON_SCOPE=('rna','fragment_reagent','fragment','fragment_cleanup_reagent','fragment_cleanup','antibody_beads','ip','competitor','elute')
+COMMON_SCOPE=('rna','fragment_reagent','fragment','fragment_cleanup_reagent','fragment_cleanup','antibody_beads','ip','competitor','competitive_elution','elute')
 REARRANGEMENT_SCOPE=('alkali','dimroth','alkaline_cleanup_reagent','alkaline_cleanup')
 
 def graph_for_branch(rearranged=True):
@@ -49,7 +49,12 @@ def graph_for_branch(rearranged=True):
     competitor=g.input('competitor','Source free m1A mononucleoside molecular competitor; dose/packagingunassigned, notcovalentRNAconversion',K.MOLECULAR)
     out=g.product('eluted','Competitively eluted RNA plus possible m1A competitor/carryover',K.MOLECULAR)
     residual=g.product('residual_beads','Residual beads, possibly retained RNA and reagent background; partition unassembled',K.MOLECULAR)
-    g.react('elute','Published SI Note2 competitive elution branch; PK/TRIzol alternative not merged',S.MAGIC,((bound,R.TEMPLATE),(competitor,R.STRUCTURAL)),(out,residual),reason='Exact molecular binding and separation geometry not assembled.');current=out
+    elution = g.input('competitive_elution', 'Competitive release with free m1A',
+                      K.CONDITION)
+    g.react('elute', 'Competitively elute RNA from the antibody-bound fraction',
+            S.EXTRACTION, ((bound, R.TEMPLATE), (competitor, R.STRUCTURAL),
+                           (elution, R.CONDITION)), (out, residual))
+    current = out
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead material disposal/recovery unassembled.'))
     if rearranged:
         alkali=g.input('alkali','Associated AM50mMNa2CO3/2mMEDTApH10.4,1h at source50°C or60°C alternatives; no single temperature chosen',K.CONDITION)

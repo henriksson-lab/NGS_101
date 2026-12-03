@@ -1,6 +1,6 @@
 {
   "dir": "tap-seq__10.1038+s41592-020-0837-5",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "article",
@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7610614.1/PMC7610614.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "OnlineMethods189–207:10xv2RT,PCR1–PCR3,sequencing",
+      "inspection_scope": "OnlineMethods189\u2013207:10xv2RT,PCR1\u2013PCR3,sequencing",
       "local_file": "/husky/henriksson/NGS101_papers/sources/tap-seq__10.1038+s41592-020-0837-5/s41592-020-0837-5_PMC7610614.xml",
       "source_identity": "full-text JATS XML (PMC Cloud)",
       "md5": "bf3b232ceb8c4aed8e278bdfe8538e5b",
@@ -20,7 +20,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-020-0837-5/MediaObjects/41592_2020_837_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "TAP-seqPCR1–PCR3 workflow; version-compatibility scope distinguished",
+      "inspection_scope": "TAP-seqPCR1\u2013PCR3 workflow; version-compatibility scope distinguished",
       "local_file": "/husky/henriksson/NGS101_papers/sources/tap-seq__10.1038+s41592-020-0837-5/s41592-020-0837-5_41592_2020_837_MOESM1_ESM.pdf",
       "source_identity": "Springer supplementary file",
       "md5": "e662b9fb0de60b4a6825b02e82d4d554"
@@ -35,6 +35,14 @@
       "local_file": "/husky/henriksson/NGS101_papers/sources/tap-seq__10.1038+s41592-020-0837-5/s41592-020-0837-5_supp_EMS118361-supplement-Table_S6.xlsx",
       "source_identity": "supplementary file (PMC Cloud)",
       "md5": "8d312404aefdb7285ee9f30d6bba1c85"
+    },
+    {
+      "id": "chromium_v2_revd",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "CG00052 Rev D, standard v2 bead RT oligo and sequencing/library structure (text 1106\u20131140, 4528\u20134534). Compared only against TAP-seq MOESM1 Chromium run step 8, including TSO omission. No study revision equivalence established."
     }
   ],
   "bounded_checks": [
@@ -44,7 +52,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "Bounded primary source/local partial model; not a complete disclosure review",
-      "locations": "OnlineMethods189–207:10xv2RT,PCR1–PCR3,sequencing; TAP-seqPCR1–PCR3 workflow; version-compatibility scope distinguished; PublishedMOESM8 exact duplicate bymanifestMD5; all universal primer rows and thioatecomment",
+      "locations": "OnlineMethods189\u2013207:10xv2RT,PCR1\u2013PCR3,sequencing; TAP-seqPCR1\u2013PCR3 workflow; version-compatibility scope distinguished; PublishedMOESM8 exact duplicate bymanifestMD5; all universal primer rows and thioatecomment",
       "findings": "See protocol note for source-positive molecular distinction and explicit uncertainty.",
       "deferred": [
         "Historical10x3primev2 full input strands and source guide, no contemporary-kit substitution.",
@@ -60,14 +68,28 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Closed original set; bounded source-backed private assembly/physical-trace fixes. Required assembly obligation retained; no source acquisition, excluded coverage or public promotion.",
-      "locations": "s41592-020-0837-5_PMC7610614.xml(.txt): Methods189–207 fullstandard10xv2/CROP RTinput,PCR1/2/3,sequences/run. MainPDFnotopened.; s41592-020-0837-5_41592_2020_837_MOESM1_ESM.pdf: 10xv2/v3/NextGEM compatibilityandPCRworkflow; exactstep16table originalPDFp17 /tmp/unlinked7-tap-si17.png; extractedstep17cycles/step20–21washesscope.; s41592-020-0837-5_supp_EMS118361-supplement-Table_S6.xlsx: OriginalZIP/XMLsheet1actualrows2/6/7/8/10 forPartialRead1/CROPouter/CROPinner/Targeted10XPS/N7[X]8, wholeordering+notes verified; sourcecomments not a newfamilyrecipe.",
-      "findings": "The private model now uses the **published SI protocol** setting: representative 12-cycle PCR1 (the guide recommends titration over 11–14), 10 µl of 12 µM CROPouter/CROPinner, and once 300 µl plus twice 200 µl 80% ethanol washes. Associated-AM Methods 197–203 instead gives 11-cycle standard PCR1, 2 µl CROP primers and two ethanol washes. Those are source-version/protocol differences, not automatically errors within the final publication. No complete final-main/AM equivalence is asserted.  A **separate intrinsic source-table notice** is required: published SI actual PDF page 17, step 16 table lists 35 + 4 + 2.5 + 10 + 50 = **101.5 µl before water**, while the water row says **ad. 100 µl**. The original rendered table confirms the 10 µl CROPouter value. No negative water, silent volume correction or assumed molarity convention is applied. The nearby optional 5 µl GEM-RT side-reserve does not silently change the printed 35 µl table row.  Actual source CROP primers now enter as separate exact polymers alongside the still-unassembled gene pools. Each source 50 µl KAPA reagent is decomposed into copresent functional components, not fresh independent doses. Source Qubit aliquots, BioAnalyzer aliquot and loading/remainder are explicit. Existing cell identity/UMI and sample-index roles remain structured with unresolved coordinates; no 16+10 partition is inferred from the 26-cycle readout. The artificial 30-X target placeholder has been replaced by a length-unassigned molecular role.  The required `unassembled_source` item is unchanged and uncovered. Full gene-panel, intermediate and final-strand assemblies remain available-but-unimplemented, so this is a **blocked model scope**, not a source-absence claim or a newly unavailable document. No complete marker is emitted.",
+      "locations": "s41592-020-0837-5_PMC7610614.xml(.txt): Methods189\u2013207 fullstandard10xv2/CROP RTinput,PCR1/2/3,sequences/run. MainPDFnotopened.; s41592-020-0837-5_41592_2020_837_MOESM1_ESM.pdf: 10xv2/v3/NextGEM compatibilityandPCRworkflow; exactstep16table originalPDFp17 /tmp/unlinked7-tap-si17.png; extractedstep17cycles/step20\u201321washesscope.; s41592-020-0837-5_supp_EMS118361-supplement-Table_S6.xlsx: OriginalZIP/XMLsheet1actualrows2/6/7/8/10 forPartialRead1/CROPouter/CROPinner/Targeted10XPS/N7[X]8, wholeordering+notes verified; sourcecomments not a newfamilyrecipe.",
+      "findings": "The private model now uses the **published SI protocol** setting: representative 12-cycle PCR1 (the guide recommends titration over 11\u201314), 10 \u00b5l of 12 \u00b5M CROPouter/CROPinner, and once 300 \u00b5l plus twice 200 \u00b5l 80% ethanol washes. Associated-AM Methods 197\u2013203 instead gives 11-cycle standard PCR1, 2 \u00b5l CROP primers and two ethanol washes. Those are source-version/protocol differences, not automatically errors within the final publication. No complete final-main/AM equivalence is asserted.  A **separate intrinsic source-table notice** is required: published SI actual PDF page 17, step 16 table lists 35 + 4 + 2.5 + 10 + 50 = **101.5 \u00b5l before water**, while the water row says **ad. 100 \u00b5l**. The original rendered table confirms the 10 \u00b5l CROPouter value. No negative water, silent volume correction or assumed molarity convention is applied. The nearby optional 5 \u00b5l GEM-RT side-reserve does not silently change the printed 35 \u00b5l table row.  Actual source CROP primers now enter as separate exact polymers alongside the still-unassembled gene pools. Each source 50 \u00b5l KAPA reagent is decomposed into copresent functional components, not fresh independent doses. Source Qubit aliquots, BioAnalyzer aliquot and loading/remainder are explicit. Existing cell identity/UMI and sample-index roles remain structured with unresolved coordinates; no 16+10 partition is inferred from the 26-cycle readout. The artificial 30-X target placeholder has been replaced by a length-unassigned molecular role.  The required `unassembled_source` item is unchanged and uncovered. Full gene-panel, intermediate and final-strand assemblies remain available-but-unimplemented, so this is a **blocked model scope**, not a source-absence claim or a newly unavailable document. No complete marker is emitted.",
       "deferred": [
         "Actual gene panels/TableS1 and full occupied primer-pool/intermediate/final-strand assemblies, not unavailable disclosure documents.",
         "Historical10xv2 whole input architecture remains unassembled; current model begins at actual purified GEMRT cDNA."
       ],
       "oligo_scraper": "/tmp/unlinked7-tap-scraper.log:426hits/5representations; raw selected workbook rows/modified polymer contexts verified; no missing-information inference.",
       "verification": "21focusedPASS;16steps/19unresolved0contradictory. Requiredunassembled_source still onlypublicationfailure; privatebuildPASS/no complete marker; duplex0; combinedsourceguard10exact0failed0exemptions4externalwhole-unassembled inputs. Known produced/bead polymer classes additionally checked in original protocol fixtures."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Generic sequencing-library representation and vendor input context only.",
+      "locations": "Published MOESM1 Chromium step 8 and PCR3 steps; published Table S6 Targeted10X/N7XX; official Chromium v2 user guide CG00052 Rev D molecular architecture.",
+      "findings": "Calculated opposing primer-derived intervals in an intended PCR3 copy, with structured unknown 8-base index and unknown intervening length. Source-defined primer bonds were kept on the ordering source. Validated comparison to the standard v2 TSO-containing substrate without adopting that input state.",
+      "deferred": [
+        "Target-panel occupancy, Table S1 primer-to-transcript landing, full physical cDNA and amplification products, source-confirmed historical input version. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran whole-bundle scraper and checked relevant PCR3 primers in published Table S6, excluding perturbation reagents.",
+      "verification": "21 tests, private build, visible sequence, pairing lint, source review and source-oligo guard. Existing required full-assembly hold stays active."
     }
   ],
   "linked_information": {
@@ -85,5 +107,5 @@
     "scope": "Code/source-transcription guard follow-up, not a second independent source or absence review.",
     "outcome": "Quantified [X]8 variable notation now checked at its exact stated width; TAP4checked0failed0exemptions. Protocol polymers were not altered to satisfy matcher. Other scoped checks to be reconciled at integration."
   },
-  "conclusion": "BLOCKED MODEL SCOPE: available source pool/intermediate/final-strand assembly obligation remains unfulfilled; source-backed private components/physical traces improved, no source-absence or public promotion."
+  "conclusion": "Private preview repaired with local PCR3 primer-derived ends. Full source-supported target/occupied intermediates and final library remain a model scope hold; vendor revision applicability is limited."
 }

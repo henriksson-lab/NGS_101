@@ -31,3 +31,29 @@ Mandatory whole-bundle oligo scraper run; nohits are not evidence of missingsequ
 NaOH is a molecular contributor separate from the source55C2h environment. BioPrime copying exposes actual dATP/dCTP/dGTP/dUTP and generic copying/priming/buffer functional classes without inventing enzyme identity, primer sequence, priming positions or premix packaging. The later USER contribution is an enzyme catalyst. Separate PCR functional supplies retain unknown composition; the copy-stage dUTP substitution is not silently assigned to PCR. Final known DNA-library kind survives cleanup. USER fragments and original/copy templates are not deleted by the enzyme step.
 
 The original historical_assembly SourceItem remains required and uncovered. Exact BioPrime/NEBNext/Zhang2012 originals, final-VOR applicability, full adapter/end/primer/USER-substrate geometry and study index member remain unresolved. No canonical kit recipe, source absence, generated source inventory or endpoint-only promotion is claimed. SourcePE100HiSeq2500/PE150NextSeq500 contexts stay explicitly qualified; no new original was read or acquired during implementation.
+
+## Bounded BioPrime and strand-selection review — 2026-12-03
+
+🟢 The deposited author manuscript, Methods “Library production and sequencing,”
+specifies BioPrime according to the manufacturer’s instructions with a dUTP
+substitution and subsequent AMPure cleanup. The matching Invitrogen BioPrime
+DNA Labeling System catalog 18094-011 instruction sheet (18094011.pps, 7 February
+2006, p. 1 Description, Components, and Labeling Protocol) identifies the random
+DNA octamer pool and Klenow large fragment. 🟡 The model uses those kit roles as a
+catalog-matched inference because the study does not identify a revision. The
+octamer pool has no fixed member or mapped annealing position. The study's
+dUTP mix and cleanup take precedence over the guide's biotin-dCTP probe workflow.
+[Invitrogen instructions](https://assets.fishersci.com/TFS-Assets/LSG/manuals/18094011.pdf)
+
+🟢 Zhang et al. 2012, Methods “Library preparation” steps 3 and 7–9, confirms the
+adapted strategy of marking the copy strand with dUTP and targeting it after
+ligation and before PCR. Their cDNA route uses UDG and its own Y-adapter and
+indexed primers. Pu-seq explicitly substitutes the NEBNext workflow with delayed
+USER and kit multiplexing primers. The Zhang oligos cannot establish the Pu-seq
+oligo identities. [Zhang et al. original](https://link.springer.com/article/10.1186/1758-907X-3-9)
+
+The publisher article returned an access error during this pass. Final-version
+chemistry confirmation, the study-era NEBNext Ultra kit manual, the exact adapter
+and USER opening geometry, indexed primer members and the later Pu-seq protocol's
+applicability remain open. No reads were sampled while the procedural source
+review is open. The random pool does not supply a fixed sequence for publication.
