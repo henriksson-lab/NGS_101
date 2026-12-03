@@ -56,7 +56,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'native_hybrid')),
         '<h2>Demethylated comparison</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hybrid')),
-        '<p><a href="01_m1a-id-seq.html">Research notes and remaining source review</a></p></main>',
+        '<p><a href="01_m1a_id_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
 

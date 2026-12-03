@@ -122,7 +122,7 @@ def primer_landings(lib: Construct | None = None):
 # Native source-owned process declarations. Independent polymers are Scene rows;
 # role labels bound geometry rather than supplying a canonical kit shell.
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition)
 
 
@@ -175,6 +175,18 @@ def native_state(stage):
     return sc
 
 
+def first_suppression_copy(template: Scene) -> PrimerExtension:
+    second_strand = Construct(template.strands["second"].segs,
+                              name="Tagging-primer-extended DNA")
+    primer = Construct([seg("5′ G", SUPPRESSION_PRIMER[0]),
+                        seg("M annealing region", SUPPRESSION_PRIMER[1:])],
+                       name="5′-amine suppression primer")
+    return PrimerExtension(
+        second_strand, primer, len(M),
+        "The M region pairs to the second strand; the primer's 5′ G lies outside this first site.",
+    )
+
+
 def protocol_graph():
     source="https://doi.org/10.1186/gb-2013-14-4-r31; published WTA Methods/Table1/LIMprep; RNA-seq branch, not Quartz-Chip IVT"
     g=ProtocolGraph("Quartz-Seq native LIMprep",authority=source)
@@ -206,7 +218,7 @@ def protocol_graph():
         second=prod("second"+suffix,"actual tagging-primer-extended second DNA plus first originals","second")
         g.react("second_strand"+suffix,"Tagging:98°C130s/40°C1min;68°C5min",K.EXTENSION,((aliquot,R.TEMPLATE),(tag,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
         amp=prod("wta"+suffix,"suppression-PCR daughters plus unresolved originals/byproducts","wta")
-        g.react("suppression_pcr"+suffix,"Suppression PCR21cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual native second strands and first-strand originals enter single-species suppression PCR; variable tail and pan-like byproduct folding/geometry remain bounded.",symmetric_species=True))
+        g.react("suppression_pcr"+suffix,"Suppression PCR21cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="The supplementary binding view checks the M site on the native tagging-primer extension. Mixed original templates, variable tails and short-product folding remain unresolved.",symmetric_species=True))
         amps.append(amp)
     current=cleanup("wta_cleanup","MinElute purification (source alternative:AMPureXP)",amps[0])
     shear=inp("covaris","CovarisS220;20ng amplified cDNA",M.CONDITION)

@@ -3,14 +3,15 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head,info
 PAGE_FILE='chem.html'
 TITLE='ID-seq — source producer and two-stage reporter barcoding (partial)'
 SOURCE='Published DOI10.1038/s41467-018-04761-0, PMC6008431 Methods sample barcoding; published SI Note1/Fig1 and SupplementaryData3'
-LIMIT='Private partial model: antibody conjugation, modified released-dsDNA ends, complete PCR product strands and sequencing-primer/run geometry remain unassembled. A production template oligo is not silently equated with its manufactured antibody-linked dsDNA product.'
+PRODUCER_SOURCE = 'Cited van Buggenum et al. (2016), 10.1038/srep22675, Fig. 5 and Methods Production of TCO-PEG12-dsDNA'
+LIMIT='Private partial model: antibody conjugation, modified released-dsDNA ends, complete PCR product strands and sequencing-primer/run geometry remain unassembled. The inferred producer duplex and azide tails use the cited 2016 chemistry and the 2018 workbook FLD0001 component example.'
 WORKBOOK='s41467-018-04761-0_supp_41467_2018_4761_MOESM6_ESM.xlsx.txt'
 FORWARD=il.P5[:19]
 ANCHOR='ATCAGTCAACAGATAAGCG'
@@ -41,17 +42,62 @@ def unknown_scene():
 
 def cleanup(g,key,x,label):
     sel=g.input(key+'_selection',label,K.SELECTION)
-    kept=g.product(key+'_kept','Retained DNA after '+label,K.MOLECULAR)
+    kept=g.product(key+'_kept','Retained DNA after '+label,K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Physically removed '+key+' fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste));g.discard(waste,'Removed only at this source-described separation')
     return kept
 
+def producer_amplicon():
+    parts = list(production_template())
+    if not PRODUCTION_REVERSE[1:] == revcomp(parts[-1].top):
+        raise ValueError('Production reverse primer no longer matches the reference anchor')
+    parts.append(Segment('complement of the reverse primer 5′ base', revcomp(PRODUCTION_REVERSE[:1]),
+                         inferred=True))
+    return Construct(parts, 'Reference FLD0001 blunt production PCR amplicon')
+
+
+def azide_reporter():
+    top = list(producer_amplicon())
+    bottom = complement_segments(top, ' complement')
+    tail = Segment('terminal azido-dA', 'A', inferred=True)
+    state = Scene()
+    state.strand('top', [*top, tail], label='Selected reporter strand', mod3='azide-dA')
+    state.anneal('bottom', [*bottom, tail], to='top',
+                 pair=(bottom[0].name, top[-1].name), label='Complementary reporter strand',
+                 mod3='azide-dA')
+    return state
+
+
+def produce_reporter(g, templates):
+    forward = g.input('production_forward', '2018 workbook production forward primer', K.OLIGO,
+                      state=Construct([Segment('forward primer', FORWARD)]))
+    reverse = g.input('production_reverse', '2018 workbook production reverse primer', K.OLIGO,
+                      state=Construct([Segment('reverse primer', PRODUCTION_REVERSE)]))
+    pfu = g.input('producer_pfu', 'Pfu proofreading polymerase from cited production method', K.CATALYST)
+    reference = producer_amplicon()
+    blunt = g.product('producer_blunt', 'Blunt production PCR duplex', K.MOLECULAR, state=reference)
+    geometry = PCRGeometry.exact(
+        reference, PCRPrimer('production forward', FORWARD, len(FORWARD)),
+        PCRPrimer('production reverse', PRODUCTION_REVERSE, len(PRODUCTION_REVERSE)),
+        statement='Sites shown on the derived FLD0001 exponential-cycle duplex. The reverse primer’s first T is unpaired on the ordered template.')
+    g.react('producer_pcr', 'INFERRED — Pfu production PCR, reference FLD0001 duplex', S.PCR,
+            ((templates, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (pfu, R.CATALYST)), (blunt,), geometry=geometry)
+    recovered = cleanup(g, 'producer_pcr_clean', blunt, 'Cited production PCR column purification')
+    azide = g.input('producer_azido_datp', 'Azide-dATP from the cited production method', K.MOLECULAR)
+    klenow = g.input('producer_klenow', 'Klenow fragment lacking 3′→5′ exonuclease activity', K.CATALYST)
+    tailed = g.product('producer_azide_dna', 'Reporter with terminal azido-dA addition',
+                       K.MOLECULAR, state=azide_reporter())
+    g.react('produce_dna', 'INFERRED — add one 3′ azido-dA at each eligible end', S.TAILING,
+            ((recovered, R.TEMPLATE), (azide, R.STRUCTURAL), (klenow, R.CATALYST)), (tailed,))
+    return cleanup(g, 'producer_tailing_clean', tailed, 'Cited cleanup of azide-labeled DNA')
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     # Actual source physical producer interfaces; full modified-dsDNA/read assembly remains a required source item below.
-    templates=g.input('production_templates','Actual source production-oligo family; source reference components shown separately, no study member or N3-end position assigned',K.OLIGO,primary=True,chemical_state={'identity':'Source UMI15 and antibodyBarcode10; exact manufactured termini and selected family members unassembled'})
-    manufactured=g.product('manufactured_dna','Actual N3-dsDNA production output; full modified end/body relationship unassembled',K.MOLECULAR)
-    g.react('produce_dna','Source-reported N3-dsDNA production interface',S.MAGIC,((templates,R.TEMPLATE),),(manufactured,),reason='Defining main positively reports N3-dsDNA production and cites detailed2016 original. Exact source production chemistry, N3 position and modified duplex ends remain unassembled; no predecessor recipe inherited.')
+    templates=g.input('production_templates','Actual source production-oligo family; source reference components shown separately, no study member assigned',K.OLIGO,primary=True,chemical_state={'identity':'Source UMI15 and antibodyBarcode10; selected family members unassigned'})
+    manufactured = produce_reporter(g, templates)
     def reaction(key,x,label,kind,extras=()):
         y=g.product(key+'_product','Actual '+label+' preparation; complete chemical structures/side products unassembled',K.MOLECULAR)
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(extras),(y,),changes_molecule=kind is not S.GENERIC);return y
@@ -139,10 +185,16 @@ def protocol_graph():
     g.react('loading_allocate','Actual source sequencing allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Prepared library remainder'))
     g.sequence(loading,SequencingPlan(acquisition='unspecified',limitation='SourceNextSeq500 and approximately185bp DNAproducts. Numberofacquiredreadends, cyclecounts/indexmask/fullprimerlanding unassembled; no scID-run inheritance.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
+    g.declare_reviewed_scope((
+        'production_forward', 'production_reverse', 'producer_pfu', 'producer_pcr',
+        'producer_pcr_clean_selection', 'producer_pcr_clean', 'producer_azido_datp',
+        'producer_klenow', 'produce_dna', 'producer_tailing_clean_selection',
+        'producer_tailing_clean',
+    ), PRODUCER_SOURCE + '; ID-seq 2018 Supplementary Data 3 production template and primers.')
     g.add_source_item(SourceItem('unassembled_source','Remaining source and full reporter/read assembly',LIMIT))
     return g
 
-REVIEWED_TARGETS=tuple("""production_templates produce_dna manufactured_dna dbco_tco dna_environment dna_functionalize dna_functionalize_product antibody_family tetrazine_linker bbs antibody_functionalize antibody_functionalize_product conjugation_buffer conjugate conjugated quench_reagent quench_condition conjugate_quench conjugate_quench_product conjugate_pool conjugate_pool_product conjugate_affinity_selection conjugate_affinity conjugate_affinity_kept conjugate_affinity_waste citrate neutralization_tris elution_condition conjugate_elute conjugate_elute_product zeba_1_selection zeba_1 zeba_1_kept zeba_1_waste zeba_2_selection zeba_2 zeba_2_kept zeba_2_waste conjugate_qc_allocate conjugate_qc conjugate_stock cells pfa fix_condition fix fix_product cell_block_mix cell_block cell_block_product stain stained stain_wash_selection stain_wash stain_wash_kept stain_wash_waste well_array first_well other_wells
+REVIEWED_TARGETS=tuple("""production_templates dbco_tco dna_environment dna_functionalize dna_functionalize_product antibody_family tetrazine_linker bbs antibody_functionalize antibody_functionalize_product conjugation_buffer conjugate conjugated quench_reagent quench_condition conjugate_quench conjugate_quench_product conjugate_pool conjugate_pool_product conjugate_affinity_selection conjugate_affinity conjugate_affinity_kept conjugate_affinity_waste citrate neutralization_tris elution_condition conjugate_elute conjugate_elute_product zeba_1_selection zeba_1 zeba_1_kept zeba_1_waste zeba_2_selection zeba_2 zeba_2_kept zeba_2_waste conjugate_qc_allocate conjugate_qc conjugate_stock cells pfa fix_condition fix fix_product cell_block_mix cell_block cell_block_product stain stained stain_wash_selection stain_wash stain_wash_kept stain_wash_waste well_array first_well other_wells
 a_dtt a_release_condition a_release a_released a_cell_residual a_release_allocate a_pcr_input a_release_stock b_dtt b_release_condition b_release b_released b_cell_residual b_release_allocate b_pcr_input b_release_stock
 forward pfu pcr1_nts pcr1_buffer_stock pcr1_buffer_inventory pcr1_buffer pcr1_bsa a_well_primer a_spike a_well_pcr a_barcoded b_well_primer b_spike b_well_pcr b_barcoded plate_pool pool first_column_selection first_column first_column_kept first_column_waste exoi primer_digest digested heat exo_inactivation inactive plate_pcr_allocate plate_pcr_input plate_pcr_stock plate_reverse pcr2_pfu pcr2_nts pcr2_buffer_stock pcr2_buffer_inventory pcr2_buffer pcr2_bsa plate_pcr indexed second_column_selection second_column second_column_kept second_column_waste final_primer_digest final_digest pkis_size_selection_selection pkis_size_selection pkis_size_selection_kept pkis_size_selection_waste minelute_selection minelute minelute_kept minelute_waste qa_allocate final_qa final_stock loading_allocate loading library_stock""".split())
 
@@ -157,7 +209,7 @@ def render_page():
     def inventory(x):
         sc=Scene();sc.strand('oligo',x.segments,label=x.name);return sc.rows()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_id_seq.html">Research notes</a></p>',
-        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; actual manufactured N3-end/duplex and full read assembly remain unresolved.'),workflow_panel(workflow_from_protocol_graph(g,'loading')),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
+        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loading')),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
         panel(inventory(well_primer()),caption='Source well-primer FLD0151 inventory; source-field orientation preserved'),'</main>'])
 
 def selftest():

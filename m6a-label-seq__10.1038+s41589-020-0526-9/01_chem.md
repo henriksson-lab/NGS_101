@@ -17,3 +17,9 @@ The SI's Table1/2 synthetic probes and their analytical RT/PCR primers, locus-va
 ## Remaining source need
 
 The [actual final main](https://www.nature.com/articles/s41589-020-0526-9) core Methods are needed for a later pass. Its present response is a subscription preview. Full production chemistry, allocations, indexes and read masks remain unassembled; the uninspected reporting summary and result workbooks are ordinary deferred material, not invented missing disclosure documents.
+
+## Source-backed cyclization example
+
+🟢 Published Figure 5g identifies the QRICH1 site chr3:49057338 and its TGACA motif. Supplementary Table 4 associates the site with NM_017730. The two target-specific SELECT primer segments bracket A1103 in human RefSeq NM_017730.4. The preview shows reference positions 1094–1112 with the selected a6A at that site before cyclization and cyc-A after cyclization, following the source-described transformation in Supplementary Figure 4. The remaining transcript and fragment endpoints are unspecified. This selected molecule illustrates the conversion without estimating yield. [Figure 5](https://www.nature.com/articles/s41589-020-0526-9/figures/5), [RefSeq NM_017730.4](https://www.ncbi.nlm.nih.gov/nuccore/NM_017730.4)
+
+The site example gives the model a visible sequence-bearing reaction. Publication remains pending the core production Methods and the library construction and read details they may delegate.

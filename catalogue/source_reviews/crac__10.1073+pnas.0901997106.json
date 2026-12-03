@@ -1,6 +1,6 @@
 {
   "dir": "crac__10.1073+pnas.0901997106",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "source_1",
@@ -39,6 +39,24 @@
       },
       "pass_2": null,
       "source_version": "Published original; selected sections only"
+    },
+    {
+      "id": "publisher_si",
+      "role": "supplement",
+      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "Exact download obtained by following the article\u2019s Supporting Information link. No readable body yielded in this pass.",
+      "reason": "Earlier PNAS Table S5 link redirected to the main article; actual PDF download route inaccessible."
+    },
+    {
+      "id": "current_pmc_si",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2701050/bin/0901997106_0901997106SI.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "Current published PMC article Associated Data link. Cached article HTML independently embeds the same URL.",
+      "reason": "The correct attachment was identified but could not be opened using this route."
     }
   ],
   "linked_information": {
@@ -61,7 +79,7 @@
   "open_questions": [
     "Source-known Solexa operations through sequencing; original Sanger linker nucleotide blocks separately typed, never assigned to modified NGS adapters. SI TableS5 and exact Solexa geometry remain unreviewed."
   ],
-  "conclusion": "Capped first source/implementation pass only; notes status, no full publication or missing-information claim.",
+  "conclusion": "Private process preview repaired. PNAS and current PMC supplementary attachment routes identified but the SI body and Table S5 remain unread. Solexa oligos and preparation still block publication.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-08",
@@ -76,6 +94,20 @@
       ],
       "oligo_scraper": "Mandatory full downloaded bundle run; hits verified in source contexts. Empty output is not evidence of absence.",
       "verification": "17 local behavioral/transcription checks pass across3models. Source guard0checked/0failed/13inputs without exact states; chemistry audit43unresolved/0contradictory. Not full chemical validation."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 1,
+      "scope": "Published non-pathogenic budding yeast in vivo CRAC Solexa procedure only.",
+      "locations": "Published Figure 1A/1C and Materials and Methods; source-described U3 readout and original SI/Text and Table S5 link targets.",
+      "findings": "Added primary yeast producer, in-vivo crosslinking, cell extract, IgG capture and TEV eluate to the private preview. The graph source inventory now isolates the remaining SI issue. No Sanger/CLASH adapter inheritance or sequence invented.",
+      "deferred": [
+        "Exact published Solexa oligos, preparation and run details in the inaccessible SI/Text and Table S5. No public sequencing reads analyzed."
+      ],
+      "oligo_scraper": "Ran on available external bundle; no candidates found. This is not a missing-information conclusion.",
+      "verification": "Nine graph and source tests, private page build, pairing lint and source-review checker. No visible molecular sequence in the current preview."
     }
   ],
   "unlinked_page_adjudication": {

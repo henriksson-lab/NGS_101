@@ -148,9 +148,14 @@ def sequencing() -> str:
 
 
 def main() -> None:
+    graph = T.protocol_graph()
+    blocked_pcr = graph.steps["blocked_pcr"].geometry
     parts = [head("Tang 2009 library chemistry"), preamble(), oligos(),
              "<h2>Library construction</h2>",
-             protocol_graph_panels(T.protocol_graph(),cls="long"),sequencing()]
+             protocol_graph_panels(graph, cls="long"),
+             panel(blocked_pcr.rows(), cls="long",
+                   caption="The two amine-modified primers face inward on a representative purified cDNA duplex."),
+             sequencing()]
     OUT.write_text("\n".join(parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

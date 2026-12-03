@@ -19,12 +19,17 @@ READ_SPECS = (sp.read_spec('Read 1','50 or 40','Single-end cDNA sequence; Supple
 FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
 DT_SEQUENCE='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'VN'
 DT=(Segment('CDS primer',DT_SEQUENCE,placeholder=True),)
-TSO=(role('native SMARTer II A oligo'),)
-COPIED_TSO=(role('copied native SMARTer II A boundary'),)
-PREAMP_PRIMERS=Construct((role('native kit IS PCR primer'),))
+# PT5163-1 documents the directly related commercial follow-on. The study
+# predates the kit, so its revealed bases are a source-qualified inference.
+TSO_HANDLE = 'AAGCAGTGGTATCAACGCAGAGTAC'
+IS_PRIMER = TSO_HANDLE[:-2]
+TSO=(Segment('SMARTer II A handle', TSO_HANDLE, inferred=True),
+     Segment('Undisclosed TSO terminus', 'XXXXX', placeholder=True))
+COPIED_TSO=tuple(complement_segments(TSO))
+PREAMP_PRIMERS=Construct((Segment('IS PCR primer', IS_PRIMER, inferred=True),))
 AMPLIFIED=(role('native SMARTer-derived end'),role('amplified cDNA'),role('CDS-derived opposite end'))
 FINAL_LIBRARY=Construct((role('native Epicentre Nextera left end'),role('cDNA fragment'),role('native Epicentre Nextera opposite end')),name='original SMART-seq Tn5 library')
-def oligos(): return ('CDS primer — 5′-'+DT_SEQUENCE+'-3′','SMARTer II A and kit IS PCR primer: exact native bases remain unassigned in this pass.')
+def oligos(): return ('CDS primer — 5′-'+DT_SEQUENCE+'-3′','SMARTer II A handle and IS PCR primer follow the cited commercial manual; exact precommercial stock and undisclosed TSO terminus remain unassigned.')
 
 def single(label, parts):
     return molecule(label, tuple(parts))
@@ -55,7 +60,15 @@ def protocol_graph():
     pol=g.input('preamp_polymerase','Native kit cDNA amplification polymerase',M.CATALYST)
     amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,state=duplex('amplified',AMPLIFIED))
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
-    g.react('preamp','PCR preamplification: 12 cycles at 1 ng, 15 at 100 pg, 18 at 10 pg or single-cell input',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched_state,reason='Actual single-strand input is shown; native first-cycle conversion and complete primer-site geometry remain unvalidated.',symmetric_species=True))
+    initial_landing = single('Representative first PCR landing on switched cDNA', (
+        *DT, role('reverse-transcribed RNA'), COPIED_TSO[0],
+        Segment('copied TSO spacer', revcomp(TSO_HANDLE[-2:]), inferred=True),
+        Segment('copied IS primer site', revcomp(IS_PRIMER), inferred=True),
+    ))
+    initial_landing.anneal('is_primer', list(PREAMP_PRIMERS),
+                           to=next(iter(initial_landing.strands)),
+                           pair=('IS PCR primer', 'copied IS primer site'))
+    g.react('preamp','PCR preamplification: 12 cycles at 1 ng, 15 at 100 pg, 18 at 10 pg or single-cell input',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(initial_landing,reason='The cited follow-on guide supports the inferred first IS primer landing. Native stock and complete subsequent duplex geometry remain unverified.',symmetric_species=True))
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     clean=amp
     tn=g.input('transposome','Original Epicentre Nextera transposase and 5x HMW buffer; native oligos unassigned',M.ADAPTER)

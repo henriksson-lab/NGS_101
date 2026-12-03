@@ -13,10 +13,11 @@
       "pass_1": {
         "reviewer": "rna_round05_reader",
         "date": "2026-10-28",
-        "locations": "Title/DOI, original rendered FigS2(b) pageS10; captions916\u2013935; synthesis NoteS21\u2013S22 lines1040\u2013end",
+        "locations": "Title/DOI, original rendered FigS2(b) pageS10; captions916–935; synthesis NoteS21–S22 lines1040–end",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Rendered page S10 Figure S2b and captions S10–S11; the displayed 12-mer lacks printed bases in that figure."
     },
     {
       "id": "defining_article",
@@ -39,6 +40,22 @@
       "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_sample",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE63655 deposited GSM1554813, WT_Pulldown_Rep1, extraction and library metadata and SRA link. Positive operations and 50-base single-end run description; no iCLIP version specified."
+    },
+    {
+      "id": "bamhi_site",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-au/products/r0136-bamhi",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "BamHI recognition and staggered cleavage site only; no supplier or buffer assignment to CeU-seq from this reference."
     }
   ],
   "linked_information": {
@@ -56,13 +73,18 @@
     {
       "locator": "https://doi.org/10.1038/nchembio.1836",
       "scope": "Direct defining/predecessor/detailed source; not followed in this capped pass"
+    },
+    {
+      "locator": "https://doi.org/10.3791/2638",
+      "scope": "Contemporary detailed iCLIP candidate; verify the exact cited version and CeU-seq overrides against the defining full Methods before borrowing sequence."
     }
   ],
   "open_questions": [
-    "Defining article full Methods; preparative capture/workup, RT stop geometry, adapters/PCR/index/read layout; remaining SI tables/figures and workbook."
+    "Defining article full Methods; preparative capture/workup, RT stop geometry, adapters/PCR/index/read layout; remaining SI tables/figures and workbook.",
+    "Which iCLIP source/version and which local modifications apply to the CeU-seq production linker, RT and cut oligos, PCR primers and read/index structure?"
   ],
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
-  "conclusion": "One capped source-reading/model pass. Notes status; graph partial; no confirmed missing-information claim, second pass or completed read plan.",
+  "conclusion": "Private partial model of selected probe chemistry and author-deposited cDNA opening. Exact production oligos and complete full-text/source-version review remain open; no missing-information claim.",
   "bounded_checks": [
     {
       "round": "2026-10-28-ngs-expansion-05",
@@ -70,23 +92,37 @@
       "date": "2026-10-28",
       "documents": 1,
       "scope": "Defining originals/chemistry supplements first; source-qualified local molecular relations only",
-      "locations": "Title/DOI, original rendered FigS2(b) pageS10; captions916\u2013935; synthesis NoteS21\u2013S22 lines1040\u2013end",
+      "locations": "Title/DOI, original rendered FigS2(b) pageS10; captions916–935; synthesis NoteS21–S22 lines1040–end",
       "findings": "Defining article full Methods; preparative capture/workup, RT stop geometry, adapters/PCR/index/read layout; remaining SI tables/figures and workbook.",
       "deferred": [
         "https://doi.org/10.1038/nchembio.1836"
       ],
       "oligo_scraper": "Full downloaded bundle scanned with tools/scrape_primers.py; selected hits verified in originals, image figure inspected where stated."
+    },
+    {
+      "round": "2026-12-03-notes-holds",
+      "reviewer": "protocol-curation-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Publisher SI and actual deposited sample; local derivation checked against vendor enzyme documentation.",
+      "locations": "Rendered SI Figure S2b, captions S10–S11; GSM1554813 WT_Pulldown_Rep1 extraction and library fields; NEB BamHI recognition and cleavage site.",
+      "findings": "Depositor reports actual manufacturing and run order. The selected sequence-bearing branch derives the local BamHI site and cDNA termini; final library and exact delegated oligos remain unresolved.",
+      "deferred": [
+        "Defining Methods at https://doi.org/10.1038/nchembio.1836; modified iCLIP protocol identification (https://doi.org/10.3791/2638 is a candidate); pending result workbook."
+      ],
+      "oligo_scraper": "Complete available bundle scanned, 43 candidates across two files; validation probes remain outside production chemistry.",
+      "verification": "4 protocol self-tests passed. Private render, visible-sequence gate and pairing lint passed."
     }
   ],
-  "blocking_condition": "Defining main article/Methods inaccessible after publisher authorization failure; read publisher SI supports only selected label/click chemistry.",
+  "blocking_condition": "Defining Methods inaccessible. The deposited wild-type sample confirms the modified iCLIP workflow and reported acquisition, while the exact iCLIP revision, local oligos and read geometry remain unresolved.",
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_scope",
-    "source_scope": "Existingnchembio.1836_41589_2015_BFnchembio1836_MOESM157_ESM.pdf.txt916\u2013935 FigS2/S3captions: selectedN3CMC/DBCO-biotinlabelingandpulldown/readending relations. Contextualtextsearchforlibrary/methodlocations only, not full SIoriginal or reaction-layoutreview. PriororiginalFigS2pS10/S21\u201322synthesis checks retained aspriorreview, not newlyassertedindependentimageverification. No mainaccessrequest, resultworkbook orvendor/referencebodyopened.",
+    "source_scope": "Existingnchembio.1836_41589_2015_BFnchembio1836_MOESM157_ESM.pdf.txt916–935 FigS2/S3captions: selectedN3CMC/DBCO-biotinlabelingandpulldown/readending relations. Contextualtextsearchforlibrary/methodlocations only, not full SIoriginal or reaction-layoutreview. PriororiginalFigS2pS10/S21–22synthesis checks retained aspriorreview, not newlyassertedindependentimageverification. No mainaccessrequest, resultworkbook orvendor/referencebodyopened.",
     "originals_read": 1,
     "source_cap": 3,
     "source_investigation_closed": true,
-    "findings": "Existing source-review blocking_condition records defining main/Methods authorizationfailure; externalMANIFEST manual nchembio.1836 fulltext at actualDOI records noopenfulltext. AccessibleSIselectedcaptions establish chemicalevent/pulldown/readending signal but this pass doesnotestablish actualcompleteRNA\u2192DNA-library preparation, capture/workup/order/RT/adapter/PCR/readscope. Currenttwoeventprobegraph cannot be sequenced or source-cleared bylabelalone.",
+    "findings": "Existing source-review blocking_condition records defining main/Methods authorizationfailure; externalMANIFEST manual nchembio.1836 fulltext at actualDOI records noopenfulltext. AccessibleSIselectedcaptions establish chemicalevent/pulldown/readending signal but this pass doesnotestablish actualcompleteRNA→DNA-library preparation, capture/workup/order/RT/adapter/PCR/readscope. Currenttwoeventprobegraph cannot be sequenced or source-cleared bylabelalone.",
     "normal_gate": [
       "no terminal output is designated for sequencing",
       "graph input/step 'unreviewed_conditions' has no source-inventory item"

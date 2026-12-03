@@ -3,11 +3,15 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-SOURCE='Granneman et al.2009 DOI10.1073/pnas.0901997106; published PMC2688437 Fig1, main library1143–1149 and Solexa1171–1179; SI/TableS5 unavailable'
+PAGE_FILE = 'crac.html'
+TITLE = 'CRAC — in vivo yeast Solexa route'
+SOURCE = 'Granneman et al. 2009, published PMC2688437 Figure 1, Methods and Solexa Results.'
+SUPPLEMENT = 'https://pmc.ncbi.nlm.nih.gov/articles/instance/2701050/bin/0901997106_0901997106SI.pdf'
+
 
 @dataclass(frozen=True)
 class NucleotideBlock:
@@ -37,8 +41,31 @@ def unreviewed_end(label):
     return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Original Solexa linker identity/end chemistry is in uninspected SI/TableS5; not a source-absence claim.')
 
 def protocol_graph():
-    g=ProtocolGraph('CRAC — original in-vivo/Solexa route',authority=SOURCE,representation='published_instance')
-    prior=g.input('tev_eluate','In-vivo UV-crosslinked HTP-RNP TEV eluate; upstream exact dose/capture workup unassembled',K.MOLECULAR,primary=True)
+    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
+    cells = g.input('yeast', 'Source budding yeast cells from the in vivo CRAC experiment',
+                    K.BIOLOGICAL, primary=True)
+    uv = g.input('uv_conditions', 'Source in vivo UV crosslinking conditions', K.CONDITION)
+    crosslinked = g.product('crosslinked_cells', 'Yeast cells with covalent RNA–protein complexes',
+                            K.MOLECULAR)
+    g.react('crosslink', 'Crosslink RNA–protein complexes in intact yeast', S.CROSS_LINKING,
+            ((cells, R.TEMPLATE), (uv, R.CONDITION)), (crosslinked,))
+    extract = g.product('extract', 'Source cell extract for IgG capture', K.MOLECULAR)
+    g.react('extract_cells', 'Prepare cell extracts for the first affinity step',
+            S.MAGIC, ((crosslinked, R.TEMPLATE),), (extract,),
+            reason='Figure 1A establishes the extract input; exact historical workup remains open.')
+    igg = g.input('igg_beads', 'IgG bead affinity resin used in the original CRAC route', K.SELECTION)
+    retained = g.product('igg_retained', 'Bead-bound complexes after IgG capture', K.MOLECULAR)
+    capture_other = g.product('igg_other', 'Unretained IgG-capture material', K.MOLECULAR)
+    g.react('capture_igg', 'Capture tagged RNPs on IgG beads', S.AFFINITY_CAPTURE,
+            ((extract, R.TEMPLATE), (igg, R.SELECTION)), (retained, capture_other))
+    g.mark_terminal(Terminal(capture_other.id, Disposition.UNRESOLVED,
+                             'The detailed disposal and recovery accounting remain open.'))
+    tev = g.input('tev_protease', 'Source TEV protease', K.CATALYST)
+    prior = g.product('tev_eluate', 'Released in vivo crosslinked RNPs in the TEV eluate',
+                      K.MOLECULAR)
+    g.react('release_tev', 'Release affinity-captured complexes by TEV cleavage',
+            S.DEPROTEINIZATION, ((retained, R.TEMPLATE), (tev, R.CATALYST)), (prior,))
+
     rnase=g.input('rnases','Source RNaseA/T1 partial RNA digestion',K.CATALYST)
     dig=g.product('partial_digest','RNP-protected RNA fragments plus other cleaved/uncut RNA/protein material; no physical discard',K.MOLECULAR)
     g.react('trim_rna','Source partial RNA digestion before denaturing nickel capture',S.DIGESTION,((prior,R.TEMPLATE),(rnase,R.CATALYST)),(dig,))
@@ -88,10 +115,27 @@ def protocol_graph():
     g.react('pcr','Source PCR; no inferred cycle count or full primer geometry',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(Scene(),reason='Original Solexa template/primer polymers and strand assembly unreviewed.'))
     final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
-    g.declare_reviewed_scope(['tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','rt','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
-    g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer'),SOURCE)
-    g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry','PMC2688437 original SI index/PDF returned404'))
+    g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
+        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','rt','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
+    g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
+    g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry',SUPPLEMENT))
     return g
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_crac.html">Research notes</a></p>',
+        info('Private preview of the 2009 in vivo budding yeast protocol. The '
+             'Solexa branch used modified linkers. Their sequences are still under review.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_gel_kept')),
+        f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
+        'the Solexa oligos and detailed preparation.</p>',
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -108,7 +152,8 @@ def selftest():
         text=' '.join(source.path.read_text().split());c('original explicitly changes linkers for Solexa','linkers that are compatible with Illumina Solexa' in text,True)
     c('Guanidine is a molecular contribution',g.materials['guanidine'].kind,K.MOLECULAR)
     c('TCA is a molecular precipitation reagent',g.materials['tca_recovery_reagent'].kind,K.MOLECULAR)
-    c('Actual Solexa-specific SI item remains uncovered','unreviewed_original_si' in g.source_coverage,False)
+    c('The original Solexa-specific SI remains a required publication item',
+      g.publication_problems(), ["authoritative source item 'unreviewed_original_si' is not accounted for"])
     c('Copying NT components have actual supply provenance',g.producer_of('rt_nts').id,'rt_inventory')
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

@@ -3,8 +3,8 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified'):
     condition=g.input(key+'_condition',procedure,K.CONDITION)
@@ -20,7 +20,32 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
         condition=g.input(key+'_conditions',label+'; source conditions, not an extra reagent dose',K.CONDITION);inputs.append((condition,R.CONDITION))
     out=g.product(key+'_product',product or label+'; reaction products/remnants/carryover remain unassigned',K.MOLECULAR)
     g.react(key,label,kind,inputs,(out,),reason=reason,changes_molecule=changes_molecule);return out
-SOURCE='Fazal et al.2019 DOI10.1016/j.cell.2019.05.027; associated accepted-manuscript PMC6786773 Results93–99,Methods223/229/245/249. Final-VOR procedure applicability and gated published supplements unverified.'
+PAGE_FILE = 'apex-seq.html'
+TITLE = 'APEX-seq — mammalian poly(A) RNA library'
+PUBLISHED = ('https://static1.squarespace.com/static/5cb63ceb0b77bd52bea84443/t/'
+             '6228e7185945fa24ab28fe46/1646847779526/'
+             'Atlas%2Bof%2BSubcellular%2BRNA%2BLocalization%2BRevealed%2Bby%2BAPEX-seq.pdf')
+STRANDED_GUIDE = ('https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/'
+                  'truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf')
+V2_GUIDE = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
+            '004.TruSeq_RNA_SamplePrep_v2_Guide_15026495_A.pdf')
+SOURCE = 'Fazal et al. 2019, published Cell STAR Methods, associated manuscript and studied TruSeq manuals.'
+
+
+def poly_a_state(bound):
+    """A local window shared by both candidate kits, without assigning reagent lengths."""
+    scene = Scene()
+    width = 8
+    scene.strand('mRNA', [Segment('Unassigned transcript', 'N', placeholder=True),
+                          Segment('RNA poly(A) tail interval', 'A' * width)],
+                 label='Representative polyadenylated RNA')
+    if bound:
+        scene.anneal('bead oligo(dT)', [Segment('Bead oligo(dT) interval', 'T' * width)],
+                     to='mRNA', pair=('Bead oligo(dT) interval', 'RNA poly(A) tail interval'),
+                     label='Representative interval of bead-bound oligo(dT)')
+    return scene
+
+
 @dataclass(frozen=True)
 class SelectedDirectRNA:
     sequence:str
@@ -34,7 +59,7 @@ class SelectedDirectRNA:
         return self # this selected substrate contains a direct RNA adduct, not a protein-borne label
 
 def protocol_graph():
-    g=ProtocolGraph('APEX-seq — AM-qualified polyA-selected route',authority=SOURCE,representation='published_instance')
+    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Source HEK293T cells expressing location-specific APEX2; construct/compartment branch explicit but not sequence-assembled',K.BIOLOGICAL,primary=True)
     loaded=op(g,'load_bp',cells,'BP500µM30min37°C',S.MAGIC,reagent='source biotinphenol/media',reason='Source exposure known; intracellular distribution/association unassembled.',molecular=True)
     tagged=op(g,'label',loaded,'APEX2/H2O2final1mM1min direct RNA-labeling population',S.CHEMICAL_CONVERSION,reagent='Actual source H2O2 oxidant; APEX2 already in input cells, no fresh freeperoxidase',molecular=True,product='Selected covalent RNA/phenol-biotin adduct classes plus labeled proteins/unlabeled/background molecules; no perfect specificity')
@@ -47,9 +72,43 @@ def protocol_graph():
     g.react('capture','Source RNA-biotin capture after RNA extraction',S.AFFINITY_CAPTURE,((rna,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Actual source magnet/supernatant discard and washes.')
     digested=op(g,'proteinase',bound,'ProteinaseK/sarcosine42°C1h then55°C1h',S.DEPROTEINIZATION,reagent='source ProteinaseK20mg/ml10µl plus digestionbuffer/Ribolock',catalyst=True,product='RNA-containing preparation with directRNA adducts, digested bead-associated proteins and other remnants; no automatic physical disposal or RNA-adduct reversal')
     purified=clean(g,'rna_cleanup',digested,'Source RNA Clean&Concentrator-5 purification')
-    kit=g.input('truseq','Actual historicalTruSeqstrandedmRNA molecularsupplies includingpolyAselection; edition/oligos/internaltransitions/packagingunreviewed',K.MOLECULAR)
-    library=g.product('library','Source strandedpolyA-selected cDNA library; physical adapter/read/strand geometry unassembled',K.LIBRARY)
-    g.react('library_prep','Source named TruSeqstrandedmRNA handoff; MITOtotalRNAalternative not merged',S.MAGIC,((purified,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='Historical kit internals and molecular fates unassembled; no modern/predecessor recipe imported.')
+    oligo_dt = g.input('poly_a_beads', 'TruSeq oligo(dT) RNA purification beads', K.SELECTION)
+    selected_rna = g.product('poly_a_bound', 'Bead-bound polyadenylated RNA',
+                             K.MOLECULAR, state=poly_a_state(bound=True))
+    selection_waste = g.product('poly_a_unbound', 'Physical unbound and wash fractions', K.WASTE)
+    g.react('select_poly_a', 'Capture polyadenylated RNA on oligo(dT) beads',
+            S.AFFINITY_CAPTURE, ((purified, R.TEMPLATE), (oligo_dt, R.SELECTION)),
+            (selected_rna, selection_waste))
+    g.discard(selection_waste, 'Unbound and wash fractions of the RNA-selection step.')
+    elution_buffer = g.input('poly_a_elution_buffer', 'TruSeq poly(A) elution conditions',
+                             K.CONDITION)
+    eluted = g.product('poly_a_eluted', 'Eluted polyadenylated RNA', K.MOLECULAR,
+                       state=poly_a_state(bound=False))
+    post_elution_beads = g.product('poly_a_elution_beads', 'Residual beads and retained RNA',
+                                   K.MOLECULAR)
+    g.react('elute_poly_a', 'Recover polyadenylated RNA from the selection beads',
+            S.CLEANUP, ((selected_rna, R.TEMPLATE), (elution_buffer, R.CONDITION)),
+            (eluted, post_elution_beads))
+    g.mark_terminal(Terminal(post_elution_beads.id, Disposition.UNRESOLVED,
+                             'Residual material does not enter the library path.'))
+    kit = g.input('truseq', 'Named TruSeq library supplies; exact family remains discrepant',
+                  K.MOLECULAR)
+    library = g.product('library', 'Reported stranded cDNA library from poly(A)-selected RNA',
+                        K.LIBRARY)
+    g.react('library_prep', 'Prepare the RNA sequencing library', S.MAGIC,
+            ((eluted, R.TEMPLATE), (kit, R.STRUCTURAL)), (library,),
+            reason='The Methods name Stranded mRNA, and the resource table specifies RNA v2. '
+                   'The preparation-specific polymer identities, reactions and exact '
+                   'adapter and index assignments remain open.')
+    g.annotate(SourceDiscrepancy(
+        'library_prep', 'The published TruSeq kit identifiers differ',
+        (SourceClaim('Cell STAR Methods, APEX-seq library preparation',
+                     'TruSeq Stranded mRNA; libraries described as stranded.'),
+         SourceClaim('Cell Key Resources Table, Critical Commercial Assays',
+                     'TruSeq RNA Sample Preparation v2, RS-122-2001.')),
+        'The shared oligo(dT) selection is shown. The manual-specific downstream reactions remain open.',
+        'Separate Illumina manuals document both families and their use of oligo(dT) beads.',
+        'The exact kit used, its reagents and finished molecular structure remain unresolved.'))
     qa=g.product('miseq_qa','Source MiSeq library-QA contribution; aliquotamount/cyclesunassigned',K.LIBRARY)
     retained=g.product('library_after_qa','Preparedlibrary stock afteranalyticalallocation',K.LIBRARY)
     g.react('miseq_allocate','Allocate actualsourceMiSeq library qualitycheck',S.SPLIT,((library,R.TEMPLATE),),(qa,retained))
@@ -58,11 +117,36 @@ def protocol_graph():
     loaded=g.product('loaded_library','SourcegoodlibraryHiSeq4000loadingcontribution',K.LIBRARY)
     remainder=g.product('library_remainder','Untransferredpreparedlibrary stock; amount/presence/fateunassigned',K.LIBRARY)
     g.react('loading_allocate','Select actualmainruncontribution afterQA',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outsideselectedload'))
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='AM sourceMiSeqQC thenHiSeq4000PE75; full library/index/primer geometry and final-VOR applicability unverified.'))
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods report MiSeq QA, followed by HiSeq 4000 paired-end 2 × 75. Exact library, index and primer geometry remain open.'))
     g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_qc','loading_allocate'),SOURCE)
-    g.add_source_item(SourceItem('pending_vor','Published final Methods and gated chemistry supplements','https://doi.org/10.1016/j.cell.2019.05.027'))
-    g.add_source_item(SourceItem('pending_kit','Named historical extraction/TruSeq/RNAcleanup originals','AssociatedAMMethods229/245/249'))
+    g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a', 'poly_a_elution_buffer',
+                             'elute_poly_a', 'truseq', 'library_prep', 'loaded_library'),
+                             SOURCE)
+    g.add_source_item(SourceItem('pending_kit',
+        'Which named TruSeq workflow was used and applicable historical workup documents',
+        'Published STAR Methods and Key Resources Table disagree on the kit family.'))
     return g
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_apex_seq.html">Research notes</a></p>',
+        info(f'Private preview of the mammalian poly(A) route from the '
+             f'<a href="{PUBLISHED}">published article</a>. '
+             'Poly(A) selection shows an illustrative local duplex. '
+             'Full bead-oligo and RNA-tail lengths are unassigned.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '
+        f'<a href="{V2_GUIDE}">TruSeq RNA v2 guide</a></p>',
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check
@@ -73,5 +157,10 @@ def selftest():
     except ValueError:bad=True
     c('selected G-adduct relation cannot silently relabel C as G',bad,True)
     c('unlabeled molecule need not be labeled merely because G-rich',SelectedDirectRNA('GGGG').guanine_adducts,frozenset())
-    c('AM and kit boundaries prevent finished publication',bool(protocol_graph().publication_problems()),True);c('MiSeq QA material is separatedfrommainlibrary stock',protocol_graph().terminals['miseq_result'].disposition,Disposition.QC);c.report()
+    graph = protocol_graph()
+    c('The conflicting historical kit source remains required', graph.publication_problems(),
+      ["authoritative source item 'pending_kit' is not accounted for"])
+    c('MiSeq QA material is separate from main library stock',
+      graph.terminals['miseq_result'].disposition, Disposition.QC)
+    c.report()
 if __name__=='__main__':selftest()

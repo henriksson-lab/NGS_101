@@ -23,7 +23,7 @@
       "pass_1": {
         "reviewer": "rna_round08_reader",
         "date": "2026-10-29",
-        "locations": "Published non-manuscript JATS provenance57; Fig1 rationale63\u201389; Methods107\u2013131",
+        "locations": "Published non-manuscript JATS provenance57; Fig1 rationale63–89; Methods107–131",
         "finding": "Main/SI-qualified RNA chemical classes and conditional copying, source-known downstream library through PE101; actual correction contents unread so applicability remains provisional."
       },
       "pass_2": null,
@@ -39,7 +39,7 @@
       "pass_1": {
         "reviewer": "rna_round08_reader",
         "date": "2026-10-29",
-        "locations": "Published SI Methodspp3\u20136/source113\u2013280; mechanistic assaypp9\u201311/source476\u2013555; heat/Mg dependence",
+        "locations": "Published SI Methodspp3–6/source113–280; mechanistic assaypp9–11/source476–555; heat/Mg dependence",
         "finding": "Main/SI-qualified RNA chemical classes and conditional copying, source-known downstream library through PE101; actual correction contents unread so applicability remains provisional."
       },
       "pass_2": null,
@@ -149,11 +149,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd10.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd10.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "pass_1": {
+        "reviewer": "bounded_rbs_correction",
+        "date": "2026-12-03",
+        "locations": "Dataset S10 section headings A–C, representative sequence and primer rows; cross-checked against SI assay scopes",
+        "finding": "Optimization RNA, mechanistic oligos, and targeted validation primers are distinct from the main transcriptome-wide library."
+      },
+      "pass_2": null
     },
     {
       "id": "correction_13",
@@ -162,7 +166,7 @@
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6500115/fullTextXML",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "HTTP500; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read.",
+      "reason": "HTTP500; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read. This URL is an alternate route to the same original now read via PMC, as recorded on correction_14.",
       "pass_1": null,
       "pass_2": null
     },
@@ -171,10 +175,14 @@
       "role": "defining",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6500115/",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6500115/",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "No original article content; recaptcha gate; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded_rbs_correction",
+        "date": "2026-12-03",
+        "locations": "Original PMC6500115 printed correction body at p. 9136",
+        "finding": "Adds NIH funding acknowledgment R01 GM093099 for C.J.B.; there is no procedural amendment."
+      },
       "pass_2": null
     },
     {
@@ -184,7 +192,7 @@
       "original": "https://www.pnas.org/doi/10.1073/pnas.1905628116",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "HTTP403; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read.",
+      "reason": "HTTP403; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read. This URL is an alternate route to the same original now read via PMC, as recorded on correction_14.",
       "pass_1": null,
       "pass_2": null
     }
@@ -217,7 +225,7 @@
   "open_questions": [
     "Main/SI-qualified RNA chemical classes and conditional copying, source-known downstream library through PE101; actual correction contents unread so applicability remains provisional."
   ],
-  "conclusion": "Capped first source/implementation pass only; notes status, no full publication or missing-information claim.",
+  "conclusion": "Keep notes status. The correction has been read and changes funding only. Historical library geometry and the remaining linked procedural sources are open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-08",
@@ -225,7 +233,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining and chemistry originals first; correction attempted but unread",
-      "locations": "Published non-manuscript JATS provenance57; Fig1 rationale63\u201389; Methods107\u2013131; Published SI Methodspp3\u20136/source113\u2013280; mechanistic assaypp9\u201311/source476\u2013555; heat/Mg dependence",
+      "locations": "Published non-manuscript JATS provenance57; Fig1 rationale63–89; Methods107–131; Published SI Methodspp3–6/source113–280; mechanistic assaypp9–11/source476–555; heat/Mg dependence",
       "findings": "Main/SI-qualified RNA chemical classes and conditional copying, source-known downstream library through PE101; actual correction contents unread so applicability remains provisional.",
       "deferred": [
         "https://doi.org/10.1073/pnas.1905628116",
@@ -234,16 +242,30 @@
       ],
       "oligo_scraper": "Mandatory full downloaded bundle run; hits verified in source contexts. Empty output is not evidence of absence.",
       "verification": "17 local behavioral/transcription checks pass across3models. Source guard0checked/0failed/13inputs without exact states; chemistry audit43unresolved/0contradictory. Not full chemical validation."
+    },
+    {
+      "round": "2026-12-03-rbs-correction",
+      "reviewer": "bounded_rbs_correction",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published correction, publisher SI and Dataset S10. Defining main takeaway reused from prior verified pass.",
+      "locations": "PMC6500115 correction body; SI sequencing-library preparation pp. 5–6; Dataset S10 sections A–C.",
+      "findings": "Funding-only correction independently located and read; model correction hold retired. Explicit 3′ RNA/adaptor heating before Mg addition, separate 5′ adaptor heating, QA and separate sequencing loading stock implemented. Targeted validation sequences not imported into the transcriptome protocol.",
+      "deferred": [
+        "Historical Illumina v1.5 small RNA source adapter chemistry and exact RT/PCR/flowcell primer geometry, remaining relevant procedural material and independent review."
+      ],
+      "oligo_scraper": "/tmp/rbs-seq-checkpoint-oligos.txt; 211 candidates in seven files, assay roles checked against Dataset S10 and SI.",
+      "verification": "13 self-tests passed. All six fraction/treatment graphs retain only unreviewed_library_geometry as a graph publication issue. There is no PAGE_FILE build path."
     }
   ],
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_model_scope",
-    "source_scope": "pnas.1817334116_PMC6452723.xml.txt107\u2013131 actualRNAfractions/BS/library/specificvalidationandmechanisticboundaries. pnas.1817334116.sapp.pdf.txt190\u2013272 actualfractionQC/1thirdNBS/2thirdBS,2tubeTrissplit\u21926precipitationtubes\u219260\u00b5lpool/end-repair/adapter/RT/PCR/QC/laneplan. pnas.1817334116.sd10.pdf.txtfirst25lines/titleandsectionAoptimizationRNAoligos only; remainingDatasetS10notadjudicated. No originalcorrectioncontents read; existingactualfailedrequestrecords metadataonly. Nohistoricalvendor/otherdata/predecessor acquisition.",
+    "source_scope": "pnas.1817334116_PMC6452723.xml.txt107–131 actualRNAfractions/BS/library/specificvalidationandmechanisticboundaries. pnas.1817334116.sapp.pdf.txt190–272 actualfractionQC/1thirdNBS/2thirdBS,2tubeTrissplit→6precipitationtubes→60µlpool/end-repair/adapter/RT/PCR/QC/laneplan. pnas.1817334116.sd10.pdf.txtfirst25lines/titleandsectionAoptimizationRNAoligos only; remainingDatasetS10notadjudicated. No originalcorrectioncontents read; existingactualfailedrequestrecords metadataonly. Nohistoricalvendor/otherdata/predecessor acquisition.",
     "originals_read": 3,
     "source_cap": 3,
     "source_investigation_closed": true,
-    "blocker": "ActuallinkedCorrection DOI10.1073/pnas.1905628116/PMC6500115contents remainunread afterexistingrecordedHTTP500/reCAPTCHA/HTTP403attempts; no newretry. Itcannotbeclassifiedirrelevantfrommetadata. Originalrequired unread_correction andunreviewed_library_geometry itemsremain. Completehistoricaladapter/RT/PCR/readgeometryandDatasetS10scope notcompletedbycurrent14stepRNA\u2192PE101physicaloutline; literalterminalsourceinventoryalsoneedsrepair, notautotagging. Actual2desulfonation/6precipitation-tube producer/pool andmolecularBSreagents nowimplemented, butrequiredcorrection/fullgeometry andremainingfront-end/stock/QA scope remainunmet.",
+    "blocker": "ActuallinkedCorrection DOI10.1073/pnas.1905628116/PMC6500115contents remainunread afterexistingrecordedHTTP500/reCAPTCHA/HTTP403attempts; no newretry. Itcannotbeclassifiedirrelevantfrommetadata. Originalrequired unread_correction andunreviewed_library_geometry itemsremain. Completehistoricaladapter/RT/PCR/readgeometryandDatasetS10scope notcompletedbycurrent14stepRNA→PE101physicaloutline; literalterminalsourceinventoryalsoneedsrepair, notautotagging. Actual2desulfonation/6precipitation-tube producer/pool andmolecularBSreagents nowimplemented, butrequiredcorrection/fullgeometry andremainingfront-end/stock/QA scope remainunmet.",
     "verification": "13directfocusedPASS; noPAGE_FILE/build introduced; chemistry26steps27unresolved0contradictory; sourceguard0exactclaims0failed5unassembledexternaloligos. Actualcorrection/geometry/libraryinventorygateissuesremain.",
     "source_items_still_uncovered": true,
     "missing_information_claims": []

@@ -68,3 +68,11 @@ Fifteen focused checks and the private build pass. The existing actual Methods
 S1 download-gate record remains a source boundary; it was not retried, called
 irrelevant or converted into a confirmed absence claim. The matched source
 preparations and full source item continue to prevent publication.
+
+## First-strand adapter and PCR assembly (2026-12-03)
+
+The preview now tracks the RT primer at the 5′ end of the first-strand cDNA and ligates the 5′-phosphorylated adapter to the cDNA 3′ hydroxyl. The initial PCR reverse primer binds 21 of the 22 fixed adapter bases, starting at core position 2. Its extension copies the remaining first adapter base, the ten-base UMI, the insert and the RT-primer handle. The forward primer then binds the new copy of the RT-primer handle. The representative duplex carries both the UMI and the unassigned six-base index. The C3 block is terminal chemistry on the original donor and contributes no copied base. [Defining manuscript, STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/).
+
+The directly cited eCLIP original confirms the general RNA-end repair, RNA adapter, reverse transcription, cDNA 3′ adapter and silane-cleanup architecture. Its AffinityScript, ExoSAP-IT, qPCR and acquisition settings remain specific to eCLIP. The source-qualified m1A-MAP graph follows its own printed oligos and TGIRT procedure. [eCLIP original, eCLIP-seq library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4887338/).
+
+The defining Methods S1 is still unverified. A renewed PMC request returned HTML and the attempted Elsevier CDN PDF returned HTTP 404. The directly cited 2016 m1A-ID-seq immunoprecipitation method also remains open. Actual PCR conditions, exact index members, physical sequencing-primer geometry and final-version comparison remain outside the scope of this repair. The published manuscript identifies GSE102040; no raw reads were sampled before resolving those procedural sources.

@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "round07_coordinator",
         "date": "2026-10-29",
-        "locations": "Associated manuscript JATS144\u2013146,172,176\u2013180,184\u2013188,264\u2013272,324\u2013334,Figure1caption600\u2013608;Methods164\u2013166 \u0394N11 enzyme identity",
+        "locations": "Associated manuscript JATS144–146,172,176–180,184–188,264–272,324–334,Figure1caption600–608;Methods164–166 ΔN11 enzyme identity",
         "finding": "Three source input/IP-minus/IP-plus preparations and all named main-library operations represented; original oligos/modifications checked. Physical RNA state versus caller-selected DNA mismatch/arrest separate; exact complete strand/read geometry and final-VOR applicability unestablished."
       },
       "pass_2": null
@@ -34,7 +34,7 @@
     "pass_1": {
       "reviewer": "round07_coordinator",
       "date": "2026-10-29",
-      "locations": "Associated manuscript JATS144\u2013146,172,176\u2013180,184\u2013188,264\u2013272,324\u2013334,Figure1caption600\u2013608",
+      "locations": "Associated manuscript JATS144–146,172,176–180,184–188,264–272,324–334,Figure1caption600–608",
       "finding": "Three source input/IP-minus/IP-plus preparations and all named main-library operations represented; original oligos/modifications checked. Physical RNA state versus caller-selected DNA mismatch/arrest separate; exact complete strand/read geometry and final-VOR applicability unestablished."
     },
     "pass_2": null
@@ -50,7 +50,7 @@
       "scope": "Modified library predecessor; no full-recipe or RT inheritance."
     },
     {
-      "locator": "Associated article Methods164\u2013166, AlkB expression/purification; source \u0394N11 identity inspected",
+      "locator": "Associated article Methods164–166, AlkB expression/purification; source ΔN11 identity inspected",
       "scope": "Remaining in-article protein preparation and exact reagent characterization; no external disclosure document invented."
     },
     {
@@ -70,16 +70,30 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Defining associated manuscript before linked-source investigation; actual detailed protocol blocked.",
-      "locations": "Associated manuscript JATS144\u2013146,172,176\u2013180,184\u2013188,264\u2013272,324\u2013334,Figure1caption600\u2013608",
+      "locations": "Associated manuscript JATS144–146,172,176–180,184–188,264–272,324–334,Figure1caption600–608",
       "findings": "Three source input/IP-minus/IP-plus preparations and all named main-library operations represented; original oligos/modifications checked. Physical RNA state versus caller-selected DNA mismatch/arrest separate; exact complete strand/read geometry and final-VOR applicability unestablished.",
       "deferred": [
         "Published MethodsS1/finalVOR",
         "Directly cited IP/eCLIP/demethylase originals",
         "Full physical library/read mapping and independent reader"
       ]
+    },
+    {
+      "round": "2026-12-03-selected-pcr-assembly",
+      "reviewer": "visible_sequence_audit",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Defining manuscript PMC5722686 JATS 178–180, 268–272 and 320; cited eCLIP PMC4887338 Methods 121–123 and Fig. 1. Canonical SI and Elsevier CDN attempts yielded no validated Methods S1.",
+      "findings": "Verified all printed terminal oligos and derived initial reverse-primer binding to cDNA adapter core positions 2–22, copy of first adapter base/UMI/insert/RT handle, forward-primer copying and representative doubly ended library. Source-local C3 spacer chemistry remains separate from the copied sequence.",
+      "deferred": [
+        "Published Methods S1 and final article comparison; prior m1A-ID-seq IP Methods, unavailable on that protocol’s publisher route.",
+        "Exact PCR details, occupied study sample index values, run-primer layout and read sample. GSE102040 recorded."
+      ],
+      "scope": "Source-qualified molecular assembly repair. No completed publication or missing-information claim.",
+      "verification": "Mandatory bundle scraper, 17 local checks, private page and visible-sequence gate, pairing lint and source schema checked."
     }
   ],
-  "conclusion": "Capped chemistry-source reading supports private incomplete graph; relevant actual source blocked,no completed absence/source/chemical validation claim.",
+  "conclusion": "Selected 3′ adapter ligation and PCR product geometry are derived from published manuscript oligos. Methods S1, prior IP protocol and exact acquisition remain open.",
   "superseded_sources": [
     {
       "doi": "10.1101/202747",
@@ -95,7 +109,7 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_model_scope",
-    "source_scope": "j.molcel.2017.10.019_PMC5722686.xml.txt176\u2013180 actual40\u00b5gpolyAfragment/IP/10ngAlkBdemethylation,threeRNApreparations/fullprintedadapter/RT/cDNA/PCR/library/PE150route. ExistingmanifestmanualMethodsS1 andotherpublishedsupplementavailabilitycheckedonly; supersededpreprintrowsnotauthority ornewrequests. AssociatedAMnotwholeVORequivalence. No priorIP/eCLIP/otherlibraryoriginal opens.",
+    "source_scope": "j.molcel.2017.10.019_PMC5722686.xml.txt176–180 actual40µgpolyAfragment/IP/10ngAlkBdemethylation,threeRNApreparations/fullprintedadapter/RT/cDNA/PCR/library/PE150route. ExistingmanifestmanualMethodsS1 andotherpublishedsupplementavailabilitycheckedonly; supersededpreprintrowsnotauthority ornewrequests. AssociatedAMnotwholeVORequivalence. No priorIP/eCLIP/otherlibraryoriginal opens.",
     "originals_read": 1,
     "source_cap": 3,
     "source_investigation_closed": true,

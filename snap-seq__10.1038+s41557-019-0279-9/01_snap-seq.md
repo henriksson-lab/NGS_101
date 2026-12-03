@@ -43,3 +43,25 @@ gate still lacks a sequencing terminal and retains the unaccounted broad source
 item. It is not covered by an opaque kit or final-library label, excluded, or
 renamed to match the partial product. The page remains private with no completion
 marker. No new source, VOR access failure or accepted absence claim was added.
+
+## Bounded custom-adapter and endpoint review — 2026-12-03
+
+Published supplementary adapter-generation methods and Table 1 establish
+annealing of the written P5 and P7 strands. Their antiparallel overlaps each
+leave one 3′ dT on the top strand next to the phosphorylated bottom strand's
+5′ end. The graph derives both adapter ends from the published sequences.
+P5 annealing is an explicit preparation before ligation. The exact Klenow
+product end, historical kit-prepared substrate end and sealed junctions
+remain open. The protocol does not assign a chemical identity to the P7
+`Me` notation. Supplementary Figure 13 reports possibly dimer-derived
+bands in the amplified reaction, so successful adapter assembly does not
+imply a pure product. [Publisher supplementary information](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)
+
+The deposited author manuscript Methods specifies the sequencing handoff
+to MiSeq or NextSeq. The supplement documents 3′ read-adapter trimming and
+a downstream R1-based analysis, but the reviewed sections do not establish
+the complete run and index-cycle layout. The NEB E7645/E7103 manual located
+during this pass describes the kit-family end repair and dA-tailing.
+Its study-era applicability remains open. The final publication's full
+procedural comparison and linked kit versions remain required. No reads
+were sampled. [Author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589398/)

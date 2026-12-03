@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 300 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 260 protocols, and the original first 40 entries all
+Status: 320 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 300 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -265,6 +265,16 @@ independently of the unresolved bead oligo and its DNA lookup. In G4RP-seq,
 the exact validation primers belonged to RT-qPCR, so their presence in a
 diagram did not resolve the sequencing-library sequence. Check that the
 visible sequence belongs to the workflow a page claims to document.
+
+The [300-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-280.tsv)
+records 20 more distinct audits. The checkpoint was pushed as `3360b3f3` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47171692629).
+Several private drafts gained verified local sequences, while exact final
+library assembly or source coverage remains open. On the next pass,
+prioritize a complete route where the sources already establish the
+input, the products and the sequencing endpoint. For incomplete routes,
+record the specific source or missing molecular relation that would
+enable a later repair.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

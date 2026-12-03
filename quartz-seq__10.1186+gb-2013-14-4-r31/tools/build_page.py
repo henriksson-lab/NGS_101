@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import quartz_seq as Q
 import seqprimers as sp
-from chemdraw import Construct, Segment, oligo, protocol_graph_panels
+from chemdraw import Construct, Segment, oligo, panel, protocol_graph_panels
 from page import head, info, table
 
 
@@ -60,6 +60,10 @@ def sequencing() -> str:
 def main() -> None:
     graph = Q.protocol_graph()
     construction = "<h2>Library construction</h2>\n" + protocol_graph_panels(graph)
+    first_copy = Q.first_suppression_copy(graph.materials["second_1"].state)
+    construction += panel(first_copy.rows(),
+                          caption="Initial suppression-PCR binding on the tagging-primer extension. "
+                                  "The terminal G and 5′ amine belong to the newly incorporated primer.")
     page = "\n".join([head("Quartz-Seq library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>Quartz-Seq &mdash; poly(A)-tagging whole-transcript amplification</h1>',

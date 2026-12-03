@@ -150,7 +150,14 @@ def protocol_graph():
     bstate=Scene();bstate.strand("aup2",[Segment("AUP2",AUP2)],mod5="NH2-C6")
     a1=inp("aup1","NH2-C6-UP1",M.OLIGO,astate);a2=inp("aup2","NH2-C6-UP2",M.OLIGO,bstate)
     blocked=prod("blocked","amine-primer-derived daughters; prior templates distinct","blocked")
-    g.react("blocked_pcr","NH2-C6-UP1/UP2 PCR9cycles",K.PCR,((recovered,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST)),(blocked,),geometry=PCRGeometry.unavailable(recovered.state,reason="The amine resides on newly incorporated primer ends; original template strands are not retroactively amine-modified."))
+    blocked_geometry = PCRGeometry.exact(
+        amplified_cdna(),
+        PCRPrimer("NH2-C6-UP2", AUP2, len(AUP2)),
+        PCRPrimer("NH2-C6-UP1", AUP1, len(AUP1)),
+        statement="Both full primers face inward on the representative purified PCR daughter. "
+                  "Their 5′ amines are carried by newly synthesized strands.",
+    )
+    g.react("blocked_pcr","NH2-C6-UP1/UP2 PCR9cycles",K.PCR,((recovered,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST)),(blocked,),geometry=blocked_geometry)
     recovered=cleanup("blocked_cleanup","Purify amine-primer PCR products",blocked)
     shear=inp("covaris","Covaris S2; 200–500ng cDNA (0.5–3kb) to80–130bp",M.CONDITION)
     fragments=prod("fragments","sheared internal and end-blocked fragments","fragment")

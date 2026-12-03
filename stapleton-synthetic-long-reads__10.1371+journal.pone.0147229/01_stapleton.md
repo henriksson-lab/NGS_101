@@ -64,3 +64,29 @@ Inspected original scopes: Published PMC4720449 main XML/PDF: Methods183–205 g
 Remaining bounded physical/model work: Document model hold without broadening investigation. Retain exact required original source item. Replace graph-enumerating reviewed scope with literal independent source inventory only after reviewing actual modeled producer obligations; do not merely convert enumeration syntax while claiming unavailable molecular assembly. Preserve actual8tube LongAmp physical collection and prepared streptavidin bead stock, not scalar implicit whole-stock reactions. Source primer dose0.5mM is literal and must not be silently corrected to uM. Expose dTTP/dATP/biotin-dCTP/other dNTPs and BSA as actual molecular contributions distinct from enzyme catalyst labels/conditions; source whole oligo mods do not transfer automatically into newly synthesized products. Actual Bioanalyzer/qPCR fractions, selected run-pool contributions and untransferred main/pairing stock/loading remainders need explicit fates. Source main and pairing six-base indexes must differ, but exact sample values remain unassigned. Keep one-tube MG1655 route/its150x150 read example separate; do not infer generic two-tube read cycles or source experimental variant from a chosen adapter sequence. Cited SmartSeq2 originals belong to RNA branch and are not silently imported into selected genomic route.
 
 The private preview remains private, and the original required source item remains uncovered. No requested scope was excluded, renamed or covered with an opaque library endpoint. Existing runtime source-inventory enumeration is recorded as technical debt, not accepted as an independent source inventory. Source documents deferred in the closed capped pass remain unreviewed; their information is not claimed absent. No new sources or architecture work were undertaken.
+
+## Bounded physical-library review — 2026-12-03
+
+Published genomic Methods specify that the single-primer LongAmp preparation
+is split among eight tubes and recovered by gel purification. The shared
+library graph now follows eight independent PCR inputs and their collected
+products into that purification. The paper prints 0.5 mM for the Oligo 2
+dose. The graph does not assign a per-tube DNA quantity or alter the printed
+concentration. Source dTTP, dATP, adapter-extension nucleotides, biotin-dCTP
+and BSA are explicit inputs. Streptavidin beads are prepared before capture.
+[Published Methods](https://doi.org/10.1371/journal.pone.0147229)
+
+The main and pairing preparations now have separate analytical, loading and
+untransferred library fates. The two-tube sequencing pool takes the actual
+loading contributions after the distinct library workups. The single-tube
+path sequences its own loading aliquot. The current model leaves the
+historical primer binding and read lengths unresolved across variants.
+
+Published S1 Figure provides the one-strand illustrated adapter/read path
+and shows the 16-base molecule barcode followed by the illustrated CC
+spacer. The S13 ordering table supplies the oligo variants with their
+individual spacers and modifications. The figure's single displayed strand
+does not determine the complete USER-cleaved duplex, biotin fill product,
+circle closure or final library. No public sequencing reads were sampled.
+[S1 Figure](https://doi.org/10.1371/journal.pone.0147229.s001)
+[S13 Table](https://doi.org/10.1371/journal.pone.0147229.s030)

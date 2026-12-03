@@ -30,10 +30,16 @@
       "id": "conjugation2016",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/srep22675",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Source-cited detailed modified dsDNA/conjugation original;not read within cap.",
-      "reason": "Retrieval/reading deferred by bounded cap;not an observed access failure."
+      "inspection_scope": "Published original p. 6 Fig. 5 and p. 11 Production of TCO-PEG12-dsDNA and conjugation Methods.",
+      "original": "https://pure.tue.nl/ws/files/49991038/srep22675.pdf",
+      "pass_1": {
+        "reviewer": "bounded_idseq_producer",
+        "date": "2026-12-03",
+        "locations": "Fig. 5, p. 6; p. 11 Production of TCO-PEG12-dsDNA and conjugation chemistry",
+        "finding": "Pfu blunt production PCR and Klenow exo\u2212 azido-dA at DNA 3\u2032 ends with two physical purifications. Applies to ID-seq producer by explicit delegation; 2018 Data 3 supplies sequence basis and 2018 Methods precedence for conjugation differences."
+      }
     }
   ],
   "bounded_checks": [
@@ -54,6 +60,20 @@
       ],
       "verification": "Local suites:ID-seq9checks and LoopSeq13checks pass;both privatebuilds pass;sourceguard2checked0failed0exemptions;pairing0;scopedchemistry0established39unresolved0contradictory. Structural validity is not source or molecular completeness.",
       "oligo_scraper": "/tmp/multi-next-idseq-canonical-hits.log;216 hits across4 files,selected Data3 sequences verified against original workbook transcription."
+    },
+    {
+      "round": "2026-12-03-idseq-producer",
+      "reviewer": "bounded_idseq_producer",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published 2018 native ID-seq methods and workbook production components, plus cited published 2016 production method.",
+      "locations": "2018 PMC6008431 Methods 126 conjugation; Data 3 FW_primer, Production_barcode_RV, FLD0001 template; 2016 Figure 5 and p. 11 producer/adjacent conjugation procedures.",
+      "findings": "Modeled direct Pfu and Klenow exo\u2212 producer steps, both physical recoveries, a derived blunt reference duplex and opposing 3\u2032 azido-dA termini. Reference FLD0001 is not assigned to a specific experimental well.",
+      "deferred": [
+        "Complete post-coupling and DTT-released end structures; well/plate PCR, final sequencing primers and run structure; remaining SI and linked material including 2016 Table S1 for predecessor-specific validation oligos."
+      ],
+      "oligo_scraper": "/tmp/id-seq-checkpoint-oligos.txt covers the 2018 downloaded bundle. Ordered production primers verified against published Data 3.",
+      "verification": "13/13 focused checks, private build, pairing lint, source oligo guard and review schema passed. Required unassembled_source publication failure remains."
     }
   ],
   "linked_information": {
@@ -80,5 +100,6 @@
     "source_items_retained": true,
     "missing_information_claims": [],
     "implementation_scope": "Actual N3-dsDNA interface/conjugation/staining/release/wellcontributions/PCRstocks/perplatepool/QA/loading; literalcurator inventory replaces runtimeallnodecoverage. Plate25 referenceonly. Computedsource19bp anchor match+unpaired5primeT; actualmodifiedends/fullreadassembly unassigned."
-  }
+  },
+  "conclusion": "Keep notes status. The cited producer now supports explicit blunt PCR and azido-dA tails for the 2018 reference family. Full released reporter and read assembly remain open."
 }

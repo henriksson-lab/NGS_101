@@ -6,8 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, oligo, panel, revcomp
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -43,6 +43,16 @@ def paired_end_construct(left, right, *, name):
                       Segment('right entry reverse complement', revcomp(right[:-len(nx.ME)]), 's7', inferred=True)), name=name)
 
 PREAMP_TEMPLATE = paired_end_construct(ME_A, ME_B, name='INFERRED — A/B gap-filled fragment')
+_I7_COPY = PrimerExtension(
+    PREAMP_TEMPLATE, P7_POOL, len(nx.S7 + nx.ME[:7]),
+    "The 3′ end of the source-allowed Buenrostro i7 family pairs to the represented B arm.",
+)
+TOPOLOGY_PANELS = (
+    ("Candidate i7 primer binding",
+     panel(_I7_COPY.rows(),
+           caption="INFERRED — the Buenrostro i7 primer family can bind the gap-filled B arm. "
+                   "The eight-base index lies in the primer's 5′ extension.")),
+)
 FINAL_LIBRARY = Construct((role('universal i5-derived 5-prime region; configuration unassigned'),
     *PREAMP_TEMPLATE.segments,
     Segment('candidate i7 reverse complement', 'N' * 8, 'cbc', placeholder=True,
@@ -136,7 +146,7 @@ def protocol_graph():
     graph.react('pcr', 'INFERRED — amplify the represented A/B branch with universal i5 and barcoded i7 (article: 98 °C 30 s; 14 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min)', StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(PREAMP_TEMPLATE,
-                    reason='The exact universal i5 oligo and choice between the source-allowed Nextera/Buenrostro primer variants are not declared; selected i7 is unassigned.'))
+                    reason='The supplementary view checks the source-allowed Buenrostro i7 footprint. Exact universal i5 and the study-selected i7 primer remain unassigned.'))
     beads = graph.input('post_pcr_ampure', '1.1× AMPure XP beads, two 80% ethanol washes, 10 mM Tris pH 8.0 elution', MaterialKind.CONDITION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
                             inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')

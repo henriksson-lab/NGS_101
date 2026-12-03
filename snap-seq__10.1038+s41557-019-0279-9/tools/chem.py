@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -68,11 +68,30 @@ PCR_REVERSE=il.P7
 
 def p7_adapter():
     core=revcomp(P7_CORE)
-    if not P7_TOP.startswith(core):raise ValueError('source P7 oligos lack their supplied terminal overlap')
+    if P7_TOP != core + 'T':
+        raise ValueError('published P7 oligos do not leave a terminal 3′ T')
     sc=Scene();sc.strand('top',[Segment('P7 paired body',core),Segment('P7 source terminal base',P7_TOP[len(core):])],label='source P7top',mod5='Me(source notation; chemistry unassigned)')
     sc.anneal('bottom',[Segment('P7 body complement',P7_CORE),Segment('source TruSeqLT index','N'*6,placeholder=True,length_bp=6,feature=INDEX),Segment('P7 reverse flowcell sequence',revcomp(il.P7))],to='top',pair=('P7 body complement','P7 paired body'),label='source P7bottom',mod5='phosphate',mod3='C3 spacer')
-    sc.note('top','Input oligo overlap only; historical kit/genomic ligation ends and full strand assembly unreviewed.')
+    sc.overhang('top', 'P7 source terminal base', polarity='3-prime',
+                text='P7 3′ dT overhang')
+    sc.note('top', 'Adapter end derived from the published oligos. The historical genomic end preparation and sealed junction remain unresolved.')
     return sc
+
+def p5_adapter():
+    core = revcomp(P5_BOTTOM)
+    if not P5_TOP.endswith(core + 'T'):
+        raise ValueError('published P5 oligos do not leave a terminal 3′ T')
+    scene = Scene()
+    scene.strand('top', [Segment('P5 unpaired arm', P5_TOP[:-len(core)-1]),
+                         Segment('P5 paired body', core), Segment('P5 terminal dT', P5_TOP[-1])],
+                 label='source P5top')
+    scene.anneal('bottom', [Segment('P5 body complement', P5_BOTTOM)], to='top',
+                 pair=('P5 body complement', 'P5 paired body'), label='source P5bottom',
+                 mod5='phosphate')
+    scene.overhang('top', 'P5 terminal dT', polarity='3-prime', text='P5 3′ dT overhang')
+    scene.note('top', 'Adapter end derived from the published oligos. Exact Klenow-product end and sealed junction remain unresolved.')
+    return scene
+
 
 def reagent(name,seq,*,mod5='',mod3=''):
     sc=Scene();sc.strand('oligo',[Segment(name,seq)],label=name,mod5=mod5,mod3=mod3);return sc
@@ -140,7 +159,8 @@ def protocol_graph():
     p7=g.input('p7_adapter','source custom P7 duplex with six-base TruSeqLT index',K.ADAPTER,state=p7_adapter())
     lig=g.input('p7_ligation','source kit P7 ligation conditions; original kit revision unreviewed',K.CONDITION)
     adapted=g.product('p7_adapted','customP7-bearing labeled DNA',K.MOLECULAR,state=APHistory('p7'))
-    g.react('ligate_p7','Attach source customP7 duplex',S.LIGATION,((prepared,R.TEMPLATE),(p7,R.STRUCTURAL),(lig,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry('unavailable','unavailable',(p7_adapter(),),'Source input oligo overlap known; kit/genomic ligation-ready ends and complete sealed product not reconstructed.'))
+    g.react('ligate_p7','Attach source customP7 duplex',S.LIGATION,((prepared,R.TEMPLATE),(p7,R.STRUCTURAL),(lig,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
+        'cohesive', p7_adapter(), statement='Publisher SI Table 1 and adaptor annealing methods establish the P7 3′ dT adapter end. Exact historical genomic ends remain unresolved.'))
     sap=g.input('sap','3U SAP/CutSmart,37C30min',K.CATALYST)
     dephos=g.product('dephosphorylated','SAP-treated preparation before AP-specific hot cleavage',K.MOLECULAR,state=adapted.state)
     g.react('dephosphorylate','Dephosphorylate source preparation',S.DEPHOSPHORYLATION,((adapted,R.TEMPLATE),(sap,R.CATALYST)),(dephos,))
@@ -181,12 +201,16 @@ def protocol_graph():
     clean=cleanup(g,'ds_clean','Zymo DNAclean&concentrator5 purification',copied,copied.state)
     top=g.input('p5_top','source customP5top retains leadingG',K.OLIGO,state=reagent('P5top',P5_TOP))
     bottom=g.input('p5_bottom','source customP5bottom5-phosphate',K.OLIGO,state=reagent('P5bottom',P5_BOTTOM,mod5='phosphate'))
+    p5 = g.product('p5_adapter', 'Annealed custom P5 adapter', K.ADAPTER, state=p5_adapter())
+    g.react('anneal_p5', 'Anneal published P5 top and bottom strands', S.HYBRIDIZATION,
+            ((top, R.TEMPLATE), (bottom, R.STRUCTURAL)), (p5,))
     lig_stock=g.input('p5_ligase','Actual25µlBlunt/TA ligase master stock,22.5µlDNA/2.5µladapter;20°C30min',K.MOLECULAR)
     lig=g.product('p5_mix_enzyme','Actual ligase component of the same prepared master stock',K.CATALYST)
     lig_buffer=g.product('p5_mix_buffer','Copresent master-stock reaction-buffer components; exact formulation unassembled',K.CONDITION)
     g.react('p5_mix_inventory','Same prepared Blunt/TA stock components; no extra independent dose',S.GENERIC,((lig_stock,R.TEMPLATE),),(lig,lig_buffer),changes_molecule=False)
     ligated=g.product('p5_ligated','source customP5-bearing DNA; full sealed geometry unassembled',K.MOLECULAR,state=APHistory('p5_ligated'))
-    g.react('ligate_p5','Attach customP5 without importing another library geometry',S.LIGATION,((clean,R.TEMPLATE),(top,R.STRUCTURAL),(bottom,R.STRUCTURAL),(lig,R.CATALYST),(lig_buffer,R.CONDITION)),(ligated,),geometry=end_boundary('Source P5 strands and copied DNA supplied; full end geometry and sealed strand assembly not reconstructed'))
+    g.react('ligate_p5','Attach customP5 without importing another library geometry',S.LIGATION,((clean,R.TEMPLATE),(p5,R.STRUCTURAL),(lig,R.CATALYST),(lig_buffer,R.CONDITION)),(ligated,),geometry=AdapterLigationGeometry.known(
+        'cohesive', p5_adapter(), statement='Publisher SI Table 1 and adaptor annealing methods establish the P5 3′ dT adapter end. Exact extension product ends remain unresolved.'))
     clean=cleanup(g,'p5_clean','1.5xAMPure cleanup',ligated,ligated.state)
     forward=g.input('pcr_forward','source library forwardPCR primer',K.OLIGO,state=reagent('ForwardPCR',PCR_FORWARD))
     reverse=g.input('pcr_reverse','source library reversePCR primer',K.OLIGO,state=reagent('ReversePCR',PCR_REVERSE))
@@ -206,8 +230,10 @@ def protocol_graph():
     loading=g.product('library_loading','Actual MiSeq/NextSeq loading allocation; amountunassigned',K.LIBRARY)
     remainder=g.product('untransferred_library','Untransferred prepared library stock; amount/fateunassigned',K.LIBRARY)
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
-    g.mark_terminal(Terminal(loading.id,Disposition.UNRESOLVED,'Source-positive loading allocation; original required VOR/kit/strand/run assembly obligation remains unmet, not waived by a library label.'))
-    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','cold_naoh','cold_release','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
+    g.sequence(loading, SequencingPlan(
+        limitation='The source reports MiSeq or NextSeq. Study-specific cycle counts, '
+                   'complete read primer sites and sample index assignments remain unresolved.'))
+    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','cold_naoh','cold_release','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison and kit originals remain unreviewed.'))
     return g

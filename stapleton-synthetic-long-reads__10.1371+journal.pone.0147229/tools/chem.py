@@ -105,11 +105,12 @@ def variant_graph(variant):
     def op(key,x,label,kind,reagents=(),geometry=None):
         y=g.product(key+'_product',label+';reaction products persist to workup',K.MOLECULAR);kw={} if geometry is None else {'geometry':geometry}
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),**kw);return y
-    def clean(key,x,label):
-        sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',K.MOLECULAR);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
+    def clean(key,x,label,*,kind=K.MOLECULAR):
+        sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',kind);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical source separation only;no perfect recovery or specificity assumed.');return y
-    def pcr(key,x,primers,label,symmetric=False):
-        enzyme=inp(key+'_polymerase','Source LongAmpTaq40cycles for initial amplification' if key=='long_pcr' else 'Source PhusionHF18cyclelcPCR')
+    def pcr(key,x,primers,label,symmetric=False,enzyme=None):
+        if enzyme is None:
+            enzyme=inp(key+'_polymerase','Source Phusion HF for 18-cycle lcPCR')
         return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric))
     def ligate(key,x,adapter,label):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
@@ -122,34 +123,59 @@ def variant_graph(variant):
         x=op('rna_front',rna,'Source modified full-length RT/TSO procedure;products enter library quantification',S.REVERSE_TRANSCRIPTION,((rt,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)))
     else:
         dna=g.input('dna','Source genomic DNA',K.MOLECULAR,primary=True)
-        shear=inp('gtube','Source g-TUBE about10kb');x=op('input_shear',dna,'Fragment genomic DNA',S.FRAGMENTATION,((shear,R.CATALYST),))
+        shear=inp('gtube','Source g-TUBE about10kb',K.CONDITION);x=op('input_shear',dna,'Fragment genomic DNA',S.FRAGMENTATION,((shear,R.CONDITION),))
         repair=inp('input_end_repair','NEBNext End Repair Module');x=op('input_repair',x,'End repair',S.END_REPAIR,((repair,R.CATALYST),));x=clean('input_column',x,'Zymo column purification')
-        dt=inp('dt_tail_reagents','Klenowexo-/dTTP/PNK37C1h');x=op('dt_tail',x,'Add source dT tails',S.TAILING,((dt,R.CATALYST),))
+        dt = inp('dt_tail_reagents', 'Klenow exo− polymerase')
+        pnk = inp('dt_tail_pnk', 'Source polynucleotide kinase in the same dT tailing reaction')
+        dttp = inp('dt_tail_dttp', 'Source dTTP supply', K.MOLECULAR)
+        x = op('dt_tail', x, 'Add source dT tails', S.TAILING,
+               ((dt,R.CATALYST), (pnk,R.CATALYST), (dttp,R.STRUCTURAL)))
         adapter_state=Scene();adapter_state.strand('adapter',barcode_adapter().segments,mod5='phosphate')
         if variant.endswith('single_tube'):
             adapter_state.strand('alternate_adapter',barcode_adapter(True).segments,label='Second source sequencing-region variant for single-tube barcode pairing',mod5='phosphate')
         # Reagent formation is not a second substrate genome or copied dU chemistry.
         source1=inp('oligo1','Source5primephosphorylated barcode adapter;selected sequence inventory',K.OLIGO,state=adapter_state)
-        assembly=inp('adapter_extension','Klenowexo-/dNTPs37C60min after95C10min anneal')
+        assembly=inp('adapter_extension','Klenow exo− after the adapter annealing step')
+        adapter_dntps=inp('adapter_dntps','Source dNTPs for adapter extension',K.MOLECULAR)
         made=g.product('assembled_adapter','Source extended barcode-adapter preparation,complete duplex unassembled',K.ADAPTER)
-        g.react('make_adapter','Anneal and extend source barcode oligos',S.EXTENSION,((source1,R.TEMPLATE),(ol2,R.STRUCTURAL),(assembly,R.CATALYST)),(made,))
+        g.react('make_adapter','Anneal and extend source barcode oligos',S.EXTENSION,((source1,R.TEMPLATE),(ol2,R.STRUCTURAL),(assembly,R.CATALYST),(adapter_dntps,R.STRUCTURAL)),(made,))
         x=ligate('barcode_ligation',x,made,'Ligate source extended adapters to dT-tailed DNA')
         x=clean('barcoded_recovery',x,'Source optionalgel purification if necessary;elute inEB')
     # Both source front ends explicitly enter quantification/amplification here.
     chosen=g.product('chosen','Approximately100000 doubly barcoded molecule input',K.MOLECULAR);unused=g.product('untransferred','Untransferred quantified preparation',K.MOLECULAR)
     g.react('molecule_bottleneck','SourceqPCR/dilution-series estimate then dilute/select input',S.SPLIT,((x,R.TEMPLATE),),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred material not presumed disposed;no destructiveQC aliquot is returned to library.'))
-    x=pcr('long_pcr',chosen,(ol2,),'Single-primer LongAmpTaq PCR across eight tubes',True);x=clean('long_pcr_gel',x,'Qiagen gel purification')
+    aliquots = tuple(g.product(f'long_pcr_input_{i}', f'Source LongAmp PCR tube {i + 1} input',
+                               K.MOLECULAR) for i in range(8))
+    g.react('long_pcr_split', 'Divide source material among eight physical LongAmp PCR tubes',
+            S.SPLIT, ((chosen, R.TEMPLATE),), aliquots)
+    longamp = inp('long_pcr_polymerase', 'Source LongAmp Taq allocation across the eight PCRs')
+    long_pcr_ids = ('long_pcr', *(f'long_pcr_{i}' for i in range(1,8)))
+    reactions = tuple(pcr(key, material, (ol2,), 'Single-primer LongAmp PCR',
+                          symmetric=True, enzyme=longamp)
+                      for key, material in zip(long_pcr_ids, aliquots))
+    pooled = g.product('long_pcr_pool_product', 'LongAmp PCR products collected for source gel purification',
+                       K.MOLECULAR)
+    g.react('long_pcr_pool', 'Collect the eight PCR products for gel purification',
+            S.POOL, tuple((product, R.TEMPLATE) for product in reactions), (pooled,))
+    x = clean('long_pcr_gel', pooled, 'Qiagen gel purification')
     user=inp('user','USER enzyme37C30min');x=op('user_digest',x,'Remove dU-containing primer regions with USER;cleavage products remain',S.DIGESTION,((user,R.CATALYST),))
-    frag=inp('fragmentase','dsDNAfragmentase/BSA37C15min');x=op('random_break',x,'Source aboutone break on average;not exactlyone break per molecule',S.FRAGMENTATION,((frag,R.CATALYST),))
+    frag=inp('fragmentase','Source double-stranded DNA fragmentase')
+    bsa=inp('fragmentase_bsa','Actual BSA supplied before fragmentase',K.MOLECULAR)
+    x=op('random_break',x,'Fragment the USER-treated preparation',S.FRAGMENTATION,
+         ((frag,R.CATALYST),(bsa,R.STRUCTURAL)))
     stop=inp('edta','0.5MEDTA quench',K.CONDITION);x=op('stop_fragmentase',x,'Quench fragmentase',S.QUENCHING,((stop,R.CONDITION),));x=clean('fragment_cleanup',x,'0.8×AMPure cleanup')
     ecoli=inp('ecoli_ligase','E.coliDNAligase20C20min');x=op('nick_repair',x,'Source E.coliDNA ligase treatment',S.NICK_SEALING,((ecoli,R.CATALYST),))
-    fill=inp('biotin_fill_reagents','T4DNApolymerase+Klenow+50uMbiotin-dCTP20C10min');x=op('biotin_fill',x,'Initial biotin-dCTP-only treatment',S.END_REPAIR,((fill,R.CATALYST),))
+    fill=inp('biotin_fill_reagents','T4 DNA polymerase and Klenow')
+    biotin_dctp=inp('biotin_dctp','Source biotin-dCTP molecular supply',K.MOLECULAR)
+    x=op('biotin_fill',x,'Initial biotin-dCTP-only treatment',S.END_REPAIR,
+         ((fill,R.CATALYST),(biotin_dctp,R.STRUCTURAL)))
     dntp=inp('remaining_dntps','Then50uMdGTP,dTTP,dATP20C15min',K.MOLECULAR);x=op('complete_fill',x,'Add remaining three nucleotides;prior T4/Klenow enzymes retained,no fresh enzyme addition',S.END_REPAIR,((dntp,R.STRUCTURAL),(fill,R.CATALYST)));x=clean('fill_cleanup',x,'1×AMPure cleanup')
     ligase=inp('circle_ligase','T4DNAligase,1ng/uL,roomtemperature16–48h')
     x=op('circularize',x,'Source intramolecular dsDNA circularization;heterogeneous products retained',S.CIRCULARIZATION,((ligase,R.CATALYST),),CircularizationGeometry.known('double-strand intramolecular ligation',statement='Published mainMethods specifies T4DNA ligase on preceding end-treated DNA;exact heterogeneous closure coordinates/unreacted molecules remain unassembled.'))
     t5=inp('t5','T5exonuclease37C60min');x=op('t5_digest',x,'Digest accessible linear DNA;no complete purity assumed',S.DIGESTION,((t5,R.CATALYST),));x=clean('circle_column',x,'Zymo column purification')
-    covaris=inp('covaris','CovarisS2 to approximately500bp');x=op('circle_shear',x,'Fragment circular preparation',S.FRAGMENTATION,((covaris,R.CATALYST),))
-    beads=inp('streptavidin','DynabeadsM280streptavidin20C15min',K.SELECTION)
+    covaris=inp('covaris','Covaris S2 to approximately 500 bp',K.CONDITION);x=op('circle_shear',x,'Fragment circular preparation',S.FRAGMENTATION,((covaris,R.CONDITION),))
+    bead_stock=inp('streptavidin_stock','Source Dynabeads M-280 streptavidin',K.MOLECULAR)
+    beads=clean('streptavidin_prepare',bead_stock,'Prewash Dynabeads in B&W buffer',kind=K.SELECTION)
     bound=g.product('bound','Retained biotin-DNA/bead complex',K.MOLECULAR);waste=g.product('unbound','UnboundDNA and source wash fractions',K.WASTE)
     g.react('capture','Source streptavidin capture and washes',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,waste));g.discard(waste,'Physical magnet/wash separation only;capture efficiency not predicted.')
     if variant.endswith('two_tube'):
@@ -157,7 +183,9 @@ def variant_graph(variant):
         g.react('pair_split','Move15% beads to separate pairing tube',S.SPLIT,((bound,R.TEMPLATE),),(main,pair))
     else:main=bound;pair=None
     repair=inp('bead_repair_reagents','NEBNextEndRepair20C30min');main=op('bead_repair',main,'Bead-bound end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('bead_repair_wash',main,'Magnet-retain beadDNA and wash')
-    atail=inp('a_tail_reagents','Klenowexo-/dATP37C30min');main=op('a_tail',main,'Bead-bound dA tailing',S.TAILING,((atail,R.CATALYST),));main=clean('a_tail_wash',main,'Magnet-retain beadDNA and wash')
+    atail=inp('a_tail_reagents','Klenow exo− polymerase')
+    datp=inp('a_tail_datp','Source dATP supply for bead-bound DNA',K.MOLECULAR)
+    main=op('a_tail',main,'Bead-bound dA tailing',S.TAILING,((atail,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('a_tail_wash',main,'Magnet-retain beadDNA and wash')
     adapter34=inp('adapter34','Source annealed Oligo3+4 lcPCR adapter;exact annealed end geometry unassembled',K.ADAPTER,state=SourceAdapterPreparation((OL3,OL4)))
     main=ligate('main_ligation',main,adapter34,'Ligate Oligo3+4,roomtemperature15min');main=clean('main_ligation_wash',main,'Magnet-retain beadDNA and wash')
     five=inp('oligo5','Source mainPCRindex primer;index6 not assigned',K.OLIGO,state=index_primer())
@@ -168,6 +196,17 @@ def variant_graph(variant):
     main=pcr('main_pcr',main,primers,'Source18cyclelcPCR;single-tube addsOligo10 only inits own variant')
     main=clean('main_release',main,'Retain PCR supernatant;discard beads')
     main=clean('main_size',main,'Source0.7×AMPure OR500–900bpgel recovery;selection alternative not merged')
+    def library_allocations(key, stock, qc_note):
+        qc = g.product(key + '_qc', qc_note, K.QC)
+        loading = g.product(key + '_loading', 'Source contribution to the sequencing run', K.LIBRARY)
+        rest = g.product(key + '_stock', 'Untransferred library material, if any', K.LIBRARY)
+        g.react(key + '_allocate', 'Allocate library for quality assessment and sequencing', S.SPLIT,
+                ((stock,R.TEMPLATE),),(qc,loading,rest))
+        g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source library size and quantification assays.'))
+        g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred library stock.'))
+        return loading
+
+    main = library_allocations('main', main, 'Bioanalyzer size and qPCR cluster-forming DNA measurements')
     if pair is not None:
         sap=inp('sapi','SapI37C1h');pair=op('pair_sapi',pair,'Separate pairing tube SapI digest',S.DIGESTION,((sap,R.CATALYST),));pair=clean('pair_sapi_wash',pair,'Magnet-retain beadDNA and wash')
         adapter78=inp('adapter78','Source annealed Oligo7+8 Yadapter;exact annealed end geometry unassembled',K.ADAPTER,state=SourceAdapterPreparation((OL7,OL8)))
@@ -175,16 +214,57 @@ def variant_graph(variant):
         nine=inp('oligo9','Pairing index primer uses a DIFFERENT source6base index from Oligo5;terminalPS bond',K.OLIGO,state=IndexedPrimer(index_primer(True),(len(index_primer(True))-2,)))
         pair=pcr('pair_pcr',pair,(six,nine),'Pairing18cyclelcPCR')
         pair=clean('pair_release',pair,'Retain pairingPCR supernatant;discard beads');pair=clean('pair_size',pair,'1.8×AMPure pairing-library cleanup')
-        mixed=g.product('run_pool','Physical sequencing pool with1–5% pairing-library molecules',K.MOLECULAR)
+        pair = library_allocations('pair', pair, 'Gel and Bioanalyzer size checks and qPCR quantification')
+        mixed=g.product('run_pool','Physical sequencing pool with1–5% pairing-library molecules',K.LIBRARY)
         g.react('run_pooling','Mix pairing and main libraries at source1–5% pairing abundance',S.POOL,((main,R.TEMPLATE),(pair,R.TEMPLATE)),(mixed,));main=mixed
     g.sequence(main,SequencingPlan(acquisition='unspecified',limitation=LIMIT+' Source MiSeq/NextSeq/HiSeq standardprimer mixtures;exact final physical priming/read-plan geometry unresolved. E.coliMG1655Results150×150 example belongs to single-tubevariant;not silently assigned to generic two-tuberoute. Computational barcode-pairing does not physically join original genomes.'))
-    g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE);g.add_source_item(SourceItem('unassembled_source','Remaining source/variant and exact polymer/read assembly',LIMIT));return g
+    g.declare_reviewed_scope(COMMON_TARGETS, SOURCE)
+    g.declare_reviewed_scope(RNA_TARGETS if variant.startswith('rna') else DNA_TARGETS, SOURCE)
+    if pair is not None:
+        g.declare_reviewed_scope(PAIR_TARGETS, SOURCE)
+    else:
+        g.declare_reviewed_scope(('oligo10', 'main_loading'), SOURCE)
+    g.add_source_item(SourceItem('unassembled_source',
+                                 'Remaining source/variant and exact polymer/read assembly', LIMIT))
+    return g
+
+
+# Published Methods 184–189: common bottleneck through main limited-cycle PCR.
+COMMON_TARGETS = tuple("""
+    oligo2 molecule_bottleneck long_pcr_split long_pcr_polymerase long_pcr long_pcr_pool
+    long_pcr_gel_selection long_pcr_gel user user_digest fragmentase fragmentase_bsa
+    random_break edta stop_fragmentase fragment_cleanup_selection fragment_cleanup
+    ecoli_ligase nick_repair biotin_fill_reagents biotin_dctp biotin_fill remaining_dntps
+    complete_fill fill_cleanup_selection fill_cleanup circle_ligase circularize t5 t5_digest
+    circle_column_selection circle_column covaris circle_shear streptavidin_stock
+    streptavidin_prepare_selection streptavidin_prepare capture
+    bead_repair_reagents bead_repair bead_repair_wash_selection bead_repair_wash a_tail_reagents
+    a_tail_datp a_tail a_tail_wash_selection a_tail_wash adapter34 main_ligation_ligase
+    main_ligation main_ligation_wash_selection main_ligation_wash oligo5 oligo6
+    main_pcr_polymerase main_pcr main_release_selection main_release main_size_selection main_size
+    main_allocate
+""".split()) + tuple(f'long_pcr_{i}' for i in range(1, 8))
+# One source genomic front end and the separate explicitly scoped RNA handoff.
+DNA_TARGETS = tuple("""
+    dna gtube input_shear input_end_repair input_repair input_column_selection input_column
+    dt_tail_reagents dt_tail_dttp dt_tail_pnk dt_tail oligo1 adapter_extension adapter_dntps
+    make_adapter barcode_ligation_ligase barcode_ligation barcoded_recovery_selection barcoded_recovery
+""".split())
+RNA_TARGETS = ('rna', 'rt12', 'tso13', 'rt_reagents', 'rna_front')
+# Published Methods 191–193: separate barcode-pairing tube.
+PAIR_TARGETS = tuple("""
+    pair_split sapi pair_sapi pair_sapi_wash_selection pair_sapi_wash adapter78
+    pair_ligation_ligase pair_ligation pair_ligation_wash_selection pair_ligation_wash
+    oligo9 pair_pcr_polymerase pair_pcr pair_release_selection pair_release pair_size_selection
+    pair_size pair_allocate run_pooling run_pool
+""".split())
+
 
 def protocol_graph():return variant_graph('dna_two_tube')
 
 def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_stapleton.html">Research notes</a></p>',
-        ''.join('<h2>'+v+'</h2>'+workflow_panel(workflow_from_protocol_graph(variant_graph(v),'run_pool' if v.endswith('two_tube') else 'main_size_kept')) for v in ('dna_two_tube','rna_two_tube','dna_single_tube')),'</main>'])
+        ''.join('<h2>'+v+'</h2>'+workflow_panel(workflow_from_protocol_graph(variant_graph(v),'run_pool' if v.endswith('two_tube') else 'main_loading')) for v in ('dna_two_tube','rna_two_tube','dna_single_tube')),'</main>'])
 
 def selftest():
     from checks import Check
@@ -193,6 +273,10 @@ def selftest():
     c('Allvariants private',any(x.publishable for x in (g,single,rna)),False)
     c('No false completion marker','data-protocol-complete=' in render_page(),False)
     c('Initialsingle-primerPCR inputcount',len([x for x in g.steps['long_pcr'].inputs if x.role==R.STRUCTURAL]),1)
+    c('LongAmp pool receives eight independently produced PCR products',
+      len({g.producer_of(p.material).id for p in g.steps['long_pcr_pool'].inputs}), 8)
+    c('Sequencing pool uses the separately allocated library contributions',
+      tuple(p.material for p in g.steps['run_pooling'].inputs), ('main_loading', 'pair_loading'))
     c('USER precedes fragmentation',g.steps['random_break'].inputs[0].material,'user_digest_product')
     c('OtherdNTPs added after initial biotin-dCTP treatment',g.steps['complete_fill'].inputs[0].material,'biotin_fill_product')
     c('Pairing aliquot before main repair',g.steps['bead_repair'].inputs[0].material,'main_beads')

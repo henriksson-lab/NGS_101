@@ -473,3 +473,13 @@ Inspected: Original PMC4054835 JATS96,110,216,258–262.
 Added 21-cycle suppression PCR; Exonuclease I is digestion with unresolved fragment fate. Public notice qualifies separate RNase H activity drawing: the original adds RNase H in the tailing mixture.
 
 Deferred: Combining RNase H/TdT graph activities; exact oligo table and LIMprep intermediates; supplements. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Initial suppression-PCR binding
+
+The published Table 1 gives the M-tagging and 5′-amine suppression primers.
+The suppression primer's M sequence pairs with the copied M interval on
+the actual tagging-primer extension. Its leading G is unpaired on this
+first landing and enters the product with the primer. The displayed
+binding view derives from the physical second strand before suppression
+PCR. Variable tail length, short-product folding and later adapter-PCR
+fill geometry remain open.

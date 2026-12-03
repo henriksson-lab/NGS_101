@@ -4,9 +4,11 @@ Khoddami et al.(2019), *Transcriptome-wide profiling of multiple RNA modificatio
 
 ## Source identity and correction boundary
 
-🟢 Published non-manuscript PMC6452723 main, provenance57, Fig1/chemical rationale63–89, Methods107–131; published SI original pnas.1817334116.sapp.pdf, methodspp3–6 and mechanistic-assay discussionpp9–11. Full-bundle scraper run; adapter-trimming strings and validation primers are not substituted for actual library oligos. Other data workbooks and DatasetS10 original primer/oligo document remain deferred under the three-original cap.
+🟢 Published non-manuscript PMC6452723 main, provenance57, Fig1/chemical rationale63–89, Methods107–131; published SI original pnas.1817334116.sapp.pdf, methodspp3–6 and mechanistic-assay discussionpp9–11. Full-bundle scraper run; adapter-trimming strings and validation primers are not substituted for actual library oligos. Other data workbooks remain deferred. The follow-up below records the scoped Dataset S10 review.
 
-The actual linked correction is *Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution*, PNAS2019;116(18):9136, DOI10.1073/pnas.1905628116, PMID31010919/PMC6500115. Identity is verified from PubMed's erratum record only; PRINTED CORRECTION CONTENTS WERE NOT OBTAINED OR READ. Standard DOI retrieval gave EBI500 and no article content from PMC; normal PMC browsing showed recaptcha, and the PNAS DOI page returned403. No bypass attempted. All chemical/library statements below are a provisional main/SI-qualified model pending that correction; its contents are not assumed immaterial. Explicit uncovered correction/source inventory prevents finished publication.
+The published [correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6500115/) adds NIH
+grant R01 GM093099 to the acknowledgments. It leaves the experimental methods intact.
+The 2026-10-30 audit's earlier retrieval failures are recorded in the source ledger.
 
 ## Distinct physical and copying paths
 
@@ -24,7 +26,11 @@ Antarctic phosphatase37°C30min/65°C5min precedes PNK+ATP37°C60min and RNeasy 
 
 ## Deferrals and lineage
 
-Actual correction targets: https://doi.org/10.1073/pnas.1905628116 , https://pmc.ncbi.nlm.nih.gov/articles/PMC6500115/ and https://www.pnas.org/doi/10.1073/pnas.1905628116 . Correction relevance remains blocked until its original contents are read. DatasetS10, linked historical RNA-bisulfite/small-RNA originals and independent source review remain open. BID-seq explicitly cites RBS-seq for its Psi-adduct/deletion principle but changes chemistry and cytosine-conversion behavior; that supports a scoped RBS→BID component-strategy edge, not whole-library equivalence. No confirmed absent-information claim or finished schematic.
+Linked historical RNA-bisulfite and small-RNA library originals and independent
+source review remain open. BID-seq explicitly cites RBS-seq for its Ψ-adduct
+and deletion principle but changes chemistry and cytosine conversion. That
+citation supports the scoped RBS→BID strategy relationship. The complete
+library construction remains under review.
 
 ## Bounded physical-array correction with correction/geometry holds retained
 
@@ -51,3 +57,19 @@ Physical RNA residues and adducts retain their origins. A selected complementary
 cDNA omission does not delete a Ψ-BS residue from RNA, and a native m1A copying
 outcome is not silently predicted. No source absence claim follows from the
 bounded pass.
+
+
+## Correction and library handling review — 2026-12-03
+
+The SI pp. 5–6 separates heating the RNA with the 3′ adapter before MgCl₂
+addition from heating the 5′ adapter alone before ATP-dependent ligation.
+These are explicit operations in the updated graph, with the Bioanalyzer
+aliquot separate from the NaOH-denatured loading stock. None of those
+steps assigns the exact conformational state of each Ψ adduct.
+
+Dataset S10 sections A–C contain synthetic optimization RNA, oligos for
+probing the deletion mechanism, and MiSeq validation amplicons and primers.
+Their source-defined roles do not supply the actual transcriptome-wide
+HiSeq library polymers. The historical adapter sequences and modifications,
+barcoded RT and PCR geometry, and complete acquired run layout remain open.
+This pass sampled no public reads.

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -10,8 +10,8 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -29,6 +29,9 @@ from adapter_ligation import AdapterLigationGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_model import role
 import re
+PAGE_FILE = 'quantm-trnaseq.html'
+TITLE = 'QuantM-tRNA-seq — terminal capture and RT priming'
+
 SOURCE_ORDERS={'ad5_A':'TTCCAACTGGATACTGrGrA','ad5_G':'TTCCAACTGGATACTGrGrG','ad5_U':'TTCCAACTGGATACTGrGrU','ad5_C':'TTCCAACTGGATACTGrGrC','ad3':"/5'Phos/GTATCCAGTTGGAATTCTCGGGTGCCAAGG/3ddC/",'rt':"/5'phos/NNGATCGTCGGACTGTAGAACTCTGAACGTGT/iSp18/CCTTGGCACCCGAGAATT",'pcr_f':'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA','pcr_r':'CAAGCAGAAGACGGCATACGAGAT[BARCODE]GTGACTGGAGTTCCTTGGCACCCGAGA'}
 AD5_STEM='TTCCAACTGGATAC'
 AD3_STEM=revcomp(AD5_STEM)
@@ -51,11 +54,51 @@ def oligo_scene(name):
         s.strand('oligo',[Segment('ad3 stem',AD3_STEM),Segment('ad3 fixed tail',AD3_BODY[len(AD3_STEM):]),Segment('physical terminal ddC','C',note='Additional terminal dideoxycytidine nucleotide')],mod5='P',mod3='ddC')
         s.ligation_end('oligo','ad3 stem',kind='splinted',polarity='5-prime',owner='adapter',text='Source5P ligation leg, full tRNA junction unassembled')
     elif name=='rt':
-        s.strand('oligo',[Segment('source RT NN','NN',placeholder=True,note='Purpose unassigned, not automatically UMI'),Segment('source RT left DNA',RT_LEFT[2:]),role('nonnucleotide iSp18, not18bases'),Segment('source RT binding DNA',RT_BIND)],mod5='P')
+        s.strand('oligo', rt_parts(), mod5='P')
     elif name=='pcr_r':
         left,right=SOURCE_ORDERS[name].split('[BARCODE]');s.strand('oligo',canon(left)+[Segment('sample index','[BARCODE]',placeholder=True,feature=feature('quantm.sample','sample_index','unknown',note='Source template24compatibleindexes; actualvalue/lengthunassigned'))]+canon(right))
     else:s.strand('oligo',canon(SOURCE_ORDERS[name]))
     return s
+
+def rt_parts():
+    return (
+        Segment('source RT NN', 'NN', placeholder=True, note='Purpose unassigned'),
+        Segment('source RT left DNA', RT_LEFT[2:]),
+        role('nonnucleotide iSp18'),
+        Segment('source RT binding DNA', RT_BIND),
+    )
+
+
+def captured_trna_scene(*, with_rt_primer=False):
+    # Figure 1a shows both couplings. Data 1 supplies the representative rGrA
+    # adapter and RT oligo. Only the matching discriminator is inferred.
+    ad5_extension = SOURCE_ORDERS['ad5_A'][len(AD5_STEM):].replace('r', '')
+    trna_overhang = revcomp(ad5_extension).replace('T', 'U')
+    rt_site = revcomp(RT_BIND)
+    if not AD3_BODY.endswith(rt_site):
+        raise ValueError('QuantM RT primer does not match the source 3′ adapter tail')
+
+    scene = Scene()
+    scene.strand('captured', (
+        Segment('5′ adapter DNA', AD5_STEM + ad5_extension[:-2]),
+        Segment('5′ adapter rGrA', ad5_extension[-2:]),
+        role('tRNA body'),
+        Segment('selected discriminator', trna_overhang[0], inferred=True),
+        Segment('mature CCA', trna_overhang[1:]),
+        Segment('3′ adapter stem and linker', AD3_BODY[:-len(rt_site)]),
+        Segment('3′ adapter RT landing site', rt_site),
+        Segment('physical terminal ddC', 'C'),
+    ), label='Selected adapter-linked tRNA', mod3='ddC')
+    scene.junction('captured', '5′ adapter rGrA', 'tRNA body', 'Ligated tRNA 5′ end')
+    scene.junction('captured', 'mature CCA', '3′ adapter stem and linker', 'Ligated tRNA 3′ end')
+    if with_rt_primer:
+        primer = rt_parts()
+        scene.anneal('rt', primer, to='captured',
+                     pair=('source RT binding DNA', '3′ adapter RT landing site'),
+                     unpaired=tuple(segment.name for segment in primer[:-1]),
+                     label='RT primer', mod5='P')
+    return scene
+
 
 def adapter_scene():
     s=Scene();s.strand('ad5',[Segment('ad5 stem',AD5_STEM),Segment('CCA/discriminator overhang','TGGA')]);s.anneal('ad3',[Segment('ad3 stem',AD3_STEM),Segment('ad3 unpaired tail',AD3_BODY[len(AD3_STEM):]),Segment('ad3 ddC','C')],to='ad5',pair=('ad3 stem','ad5 stem'),mod5='P',mod3='ddC',unpaired=('ad3 unpaired tail','ad3 ddC'))
@@ -82,10 +125,10 @@ def protocol_graph():
     rna_component=g.product('heated_rna_component','RNA component of same heated RNA/adapter mixture; occupiedcomplexstateunassembled',K.MOLECULAR)
     adapter_component=g.product('heated_adapter_component','Copresent adapter components of same heated mixture; no newfreeadapteraddition, occupiedstatesunassembled',K.ADAPTER)
     g.react('heated_components','Same-tube heated mixture component inventory, not physicalfractions or fresh additions',S.GENERIC,((duplex,R.TEMPLATE),),(rna_component,adapter_component),changes_molecule=False);b.x=rna_component
-    b.op('capture_ligation','Source5UulRnl2/37C60min then4C60min, BOTHtRNAends',S.LIGATION,((adapter_component,R.STRUCTURAL),b.cat('rnl2','ActualsourceRnl2'),b.cond('rnl2_conditions','SourceRNA-ligasebuffer; fullmanufacturerrecipeunassembled')),geometry=AdapterLigationGeometry.known('splinted',adapter_scene(),statement='Known source14bp duplex and two ligation legs; representative rGrA/actual4variantmix, whole tRNA/occupied/sealed products unassembled.'),product='Source tRNA/adapter ligation preparation plusunligated/offtargetclasses; fullcovalentproductsunassembled')
+    b.op('capture_ligation','INFERRED — selected product of ligation at both tRNA ends',S.LIGATION,((adapter_component,R.STRUCTURAL),b.cat('rnl2','ActualsourceRnl2'),b.cond('rnl2_conditions','SourceRNA-ligasebuffer; fullmanufacturerrecipeunassembled')),geometry=AdapterLigationGeometry.known('splinted',adapter_scene(),statement='Known source14bp duplex and two ligation legs; representative rGrA/actual4variantmix, whole tRNA/occupied/sealed products unassembled.'),product='Ligation preparation with representative doubly sealed tRNA; other product classes unassigned',state=captured_trna_scene())
     b.clean('lig_precip','Sourceethanol/two75percentethanol/10ulwater',inputs=(b.stock('glycoblue_lig','ActualGlycoBluecarrier forligationprecipitation'),))
     rt=source_oligo(b,'rt_primer','rt')
-    b.op('rt_anneal','Source10pmolRTprimer/.5pmolul70C2min/.1Cs→37C',S.HYBRIDIZATION,((rt,R.STRUCTURAL),b.cond('rt_anneal_conditions','Actualsourceprogramme')))
+    b.op('rt_anneal','INFERRED — RT primer anneals to the selected ligated tRNA',S.HYBRIDIZATION,((rt,R.STRUCTURAL),b.cond('rt_anneal_conditions','10 pmol RT primer at 0.5 pmol/µL, 70 °C for 2 min, cool at 0.1 °C/s to 37 °C')),product='Representative tRNA RT priming complex',state=captured_trna_scene(with_rt_primer=True))
     rtstock=g.input('rt_inventory','Aggregate sourceSSIV reactioninventory; actualpackaging/NTdoseunassigned',K.MOLECULAR);enzyme=g.product('rt_ssiv','SourceSSIV component',K.CATALYST);nt=g.product('rt_nt','SourceRTnucleotideinventory, formulationunassembled',K.MOLECULAR)
     g.react('rt_inventory_components','Inventory grouping, notclaimedsourcepremix or extra enzymeaddition',S.GENERIC,((rtstock,R.TEMPLATE),),(enzyme,nt),changes_molecule=False)
     b.op('rt','SourceSSIV55C60min, carriedactualRTprimer',inputs=((enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
@@ -109,6 +152,23 @@ def protocol_graph():
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
     lib=g.product('library','SelectedQuantM sourcepoolNGSlibrary; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':110},limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
     return g
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private partial preview of published Figure 1a and Supplementary Data 1. '
+             'The terminal pairing selects a tRNA with an inferred U discriminator '
+             'for the published rGrA adapter. The tRNA body varies.'),
+        info('The article writes rGrT for one adapter variant. Supplementary Data 1 '
+             'lists the corresponding RNA order ending rGrU. The model follows that '
+             'published ordering table. The exact ordered stock remains unverified.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rt_anneal_product')),
+        '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

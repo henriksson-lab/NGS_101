@@ -6,9 +6,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
 from chromatin_epigenetics import strand_selection_rows
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -74,6 +74,32 @@ def indexed_primer_segments():
     return [seg("P7", il.P7, "p7"),
             seg("hexamer index", "N" * INDEX_NT, "cbc", placeholder=True),
             seg("PE Read 2 arm", PE_READ2, "r2")]
+
+
+PARENTAL_STRAND = Construct([
+    seg("PE adapter at 5′ end", PE_ADAPTER_BOTTOM),
+    seg("Unknown parental DNA", "X" * 36, placeholder=True),
+    seg("3′ dA ligation junction", "A"),
+    seg("PE adapter at 3′ end", PE_ADAPTER_TOP),
+], name="Representative ligated parental strand")
+_INDEXED_COPY = PrimerExtension(
+    PARENTAL_STRAND,
+    Construct(indexed_primer_segments(), name="Custom indexed PCR primer"),
+    1 + len(PE_ADAPTER_TOP),
+    "The indexed primer pairs to the historical PE arm and adjacent dA.",
+)
+_PE1_COPY = PrimerExtension(
+    _INDEXED_COPY.product("Indexed extension product"),
+    Construct(pe1_segments(), name="PE PCR Primer 1.0"),
+    len(PE_ADAPTER_BOTTOM),
+    "PE PCR Primer 1.0 pairs to the copied PE adapter arm.",
+)
+TOPOLOGY_PANELS = (
+    ("Initial indexed PCR extension",
+     panel(_INDEXED_COPY.rows(), caption="The custom primer pairs on intact parental DNA.")),
+    ("PE PCR Primer 1.0 extension",
+     panel(_PE1_COPY.rows(), caption="The historical PE PCR Primer 1.0 pairs to the copied adapter.")),
+)
 
 
 SEQ_PRIMERS = (
@@ -164,8 +190,10 @@ def protocol_graph():
                 geometry=adapter_geometry())
     damage=graph.input("hoechst_uv","Hoechst and UV strand-destruction condition",
                        MaterialKind.CONDITION)
+    parental_state = Scene()
+    parental_state.strand("parental", list(PARENTAL_STRAND), label=PARENTAL_STRAND.name)
     parental=graph.product("parental_templates","intact parental template strands",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=parental_state)
     nascent=graph.product("damaged_nascent","nicked BrdU-containing nascent strands",
                           MaterialKind.MOLECULAR)
     graph.react("destroy_nascent","Nick BrdU-containing nascent strands selectively",
@@ -173,9 +201,10 @@ def protocol_graph():
                 ((adapted,InputRole.TEMPLATE),(damage,InputRole.CONDITION)),
                 (parental,nascent))
     graph.mark_terminal(Terminal(nascent.id,Disposition.UNRESOLVED,"UV nicking reduces intact amplification templates; physical removal of nascent fragments is not established by nicking alone."))
-    pe1=graph.input("pe1_primer","Illumina PE 1.0 PCR primer",MaterialKind.OLIGO)
+    pe1=graph.input("pe1_primer","Illumina PE 1.0 PCR primer",MaterialKind.OLIGO,
+                    state=_PE1_COPY.primer)
     indexed=graph.input("indexed_primer","custom P7/index/PE2 PCR primer",
-                        MaterialKind.OLIGO)
+                        MaterialKind.OLIGO, state=_INDEXED_COPY.primer)
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
@@ -184,7 +213,7 @@ def protocol_graph():
                 ((parental,InputRole.TEMPLATE),(pe1,InputRole.STRUCTURAL),
                  (indexed,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The source gives the custom indexed primer and PE 1.0 by name; the historical PE1 PCR-primer base string is not independently transcribed here."))
+                    parental_state, reason="The companion views verify the successive primer sites on an intact parental strand; actual index identity and other substrate classes remain unresolved."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS), read_lengths={"Read 1":76,"Index 1 (i7)":7,"Read 2":76}))
     graph.declare_reviewed_scope((

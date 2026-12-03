@@ -35,3 +35,12 @@ The article also discusses pA–Tn5-associated *E. coli* DNA used for calibratio
 ## Source audit still in progress
 
 Accessible Picelli originals have replaced the earlier retrieval gap. Historical protocols.io versions have been recovered separately. The review retains the precise scopes of both readers and pending linked-source checks. Unassigned primer choices and sample mapping are model questions, not accepted claims that publication-wide information is absent.
+
+## Candidate indexed-primer binding
+
+The cited March 2019 workflow permits the Buenrostro i7 primer family.
+Its 3′ annealing region pairs to the represented B arm of the gap-filled
+A/B fragment. The eight-base barcode region lies in the primer's 5′
+extension. The binding view is conditional on that primer family and
+fragment class. The study-selected i7 member and the universal i5
+primer remain unresolved.

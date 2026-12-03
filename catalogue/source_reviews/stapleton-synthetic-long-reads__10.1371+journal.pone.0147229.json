@@ -43,6 +43,19 @@
       "relevance": "relevant",
       "inspection_scope": "Results139 explicitly modifiesSmartseq2ref27 forbarcodedRT/secondstrand;definingoriginal notread inthissourcepass,no hiddenrecipeimport.",
       "reason": "Results139 explicitly modifiesSmartseq2ref27 forbarcodedRT/secondstrand;definingoriginal notread inthissourcepass,no hiddenrecipeimport."
+    },
+    {
+      "id": "s1_figure",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1371/journal.pone.0147229.s001",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_stapleton_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Published S1 Figure sample preparation and resulting sequencing read",
+        "finding": "One displayed strand illustrates the 16-base molecule barcode, example CC spacer and retained target fragment. Whole detailed multi-strand junction and run assembly unresolved."
+      }
     }
   ],
   "bounded_checks": [
@@ -78,6 +91,20 @@
       ],
       "oligo_scraper": "43hits across4representations; entire bundle includes excluded preprint text, which was not adopted. Published S13 pointer/order/modification original verified independently.",
       "verification": "22focusedPASS/private buildPASS/pairing0problems; no finished-page marker; two original normal-gate failures remain"
+    },
+    {
+      "round": "2026-12-03-stapleton",
+      "reviewer": "bounded_stapleton_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published main article, published S13 oligo table and S1 Figure for generic library chemistry only.",
+      "locations": "Main Methods genomic preparation, two-tube pairing and single-tube differences (183–196); S13 oligo variant and index key; S1 Figure illustrated single strand and read.",
+      "findings": "Eight LongAmp PCRs now consume physically allocated material before their collection. Explicit bead preparation, nucleotide and BSA inputs, separate main/pairing QC and loading allocations, and literal source inventory. The S1 one-strand illustration does not determine all complete molecules.",
+      "deferred": [
+        "Complete USER, biotin-fill, circle and final strand/read architecture; remaining kit and upstream RNA-specific originals; assignment of source variants and exact study indexes. No reads sampled."
+      ],
+      "oligo_scraper": "/tmp/stapleton-checkpoint-oligos.txt, 43 candidates in four files. Key S13 order strings traced in original materials.",
+      "verification": "24 focused checks, private build and pairing lint pass. All three current graphs retain the required unassembled_source publication issue."
     }
   ],
   "linked_information": {
@@ -93,5 +120,5 @@
     "Historical kit sources and independentlinked-source review"
   ],
   "index_width_validation": "Source S13 Index=n-base key is parsed;both actual model primer feature widths are compared to that source value. Unknown-width generic matching alone cannot establish the width.",
-  "conclusion": "Bounded publication hold retained. Original required unassembled_source remains uncovered: Remaining source/variant and exact polymer/read assembly, with explicit complete dU/USER-cut/barcode/circle/biotin-bound products, end geometry and sequencing-primer assembly. Default genomic two-tube graph has positive source order but these original molecular obligations are not assembled. Fixing run_pool K.LIBRARY alone or replacing this requirement by generic continuity is insufficient. Current reviewed-scope declaration also enumerates graph materials/steps at runtime, not an independent literal inventory."
+  "conclusion": "Keep notes status. Source-supported physical library operations and allocations are explicit; complete modified products, sequence and remaining procedural sources are open."
 }

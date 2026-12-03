@@ -6,7 +6,7 @@ The selected page models the original Tn5 branch. The paper also prepares PE lib
 
 ## Source facts and molecular scope
 
-🟢 Methods print the CDS primer as `AAGCAGTGGTATCAACGCAGAGTACT(30)VN`. They name SMARTer II A and kit IS PCR reagents. Their native sequences remain unassigned in the current model; later SMART-seq2 oligos are not evidence of original kit identity.
+🟢 Methods print the CDS primer as `AAGCAGTGGTATCAACGCAGAGTACT(30)VN`. They name SMARTer II A and kit IS PCR reagents. The cited Clontech follow-on guide supports inferred local handles. The exact precommercial stock and the undisclosed TSO terminus remain unassigned.
 
 🟢 The original Tn5 route uses approximately 5 ng amplified cDNA, 55 C tagmentation for 5 min, PB stripping and SPRI XP purification at sample:beads 1:1.6, followed by nine cycles of standard Nextera PCR. It is the modified Epicentre Nextera preparation, rather than Nextera XT.
 
@@ -25,3 +25,14 @@ Read: PMC3467340 Methods; published Supplementary Figure 1; published Supplement
 ## Critical implementation follow-up (2026-10-18)
 
 Retained the independent RNA template beside first-strand and switched cDNA. The PCR output includes an RNA-derived molecular population with unresolved thermal fate and later cleanup recovery; this conceptual class distinction does not assert physical isolation. Copied TSO orientation was rechecked against complement_segments: it already reverses order and complements bases while preserving UMI feature identity.
+
+## First PCR landing
+
+The defining Methods state that the study libraries predate the commercial
+kit and identify its guide as a description of their approach. Clontech
+PT5163-1 (March 2011), Box 1 and Box 2, gives the SMARTer II A handle with
+five proprietary bases and the shorter IS PCR primer. The first PCR view
+now shows the IS primer paired to its copied site on the single-stranded
+cDNA. The unknown TSO bases and exact modifications are left unassigned.
+The guide supports this local inference. Exact precommercial reagents,
+the complete PCR duplex and the Epicentre indexing primers remain open.

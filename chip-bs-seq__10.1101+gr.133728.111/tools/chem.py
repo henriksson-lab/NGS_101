@@ -29,8 +29,21 @@ def protocol_graph():
         g.react(key + '_step', label, S.CLEANUP, ((material, R.TEMPLATE), (reagent, R.STRUCTURAL if molecular_reagent else R.SELECTION)), (retained, waste))
         g.discard(waste, 'Source physical separation; no ideal depletion or recovery claim.')
         return retained
-    dna = g.input('chromatin', 'Source H3K27me3-associated chromatin; harvesting/ChIP predecessor unreviewed', K.BIOLOGICAL, primary=True)
-    dna = operation('chip', 'Source anti-H3K27me3 ChIP and captured DNA isolation', S.MAGIC, dna, 'Actual anti-H3K27me3 molecular supply; cited Denissov2007 internals unreviewed', molecular_reagent=True, reason='Actual source identifies ChIP; exact upstream crosslinking, fragment and isolation geometry remains unreviewed. MethylCap is a separate precursor branch, not an antibody substitute.')
+    chromatin = g.input('chromatin', 'Prepared source chromatin for H3K27me3 capture',
+                        K.BIOLOGICAL, primary=True)
+    antibody = g.input('chip_reagent', 'Source anti-H3K27me3 affinity reagent', K.SELECTION)
+    captured = g.product('chip_bound', 'Capture fraction containing H3K27me3-associated chromatin',
+                         K.MOLECULAR)
+    unbound = g.product('chip_unbound', 'Nonretained ChIP fraction', K.MOLECULAR)
+    g.react('chip', 'Immunoprecipitate H3K27me3-associated chromatin', S.AFFINITY_CAPTURE,
+            ((chromatin, R.TEMPLATE), (antibody, R.SELECTION)), (captured, unbound))
+    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
+                             'The fate of nonretained chromatin is unassigned.'))
+    eluted = operation('chip_release', 'Release chromatin and reverse cross-links',
+                       S.THERMAL_TREATMENT, captured,
+                       'Elution and heat treatment from the cited ChIP procedure',
+                       output_label='Released DNA-containing mixture before extraction')
+    dna = recover('chip_material', eluted, 'Recover immunoprecipitated DNA')
     selected = g.product('chip_100ng','Actual100ng captured ChIP DNA allocated for source library preparation',K.MOLECULAR)
     unused = g.product('chip_stock','Untransferred captured DNA if any; amount/lateruse unassigned',K.MOLECULAR)
     g.react('chip_allocation','Source100ng capturedDNA input allocation',S.SPLIT,((dna,R.TEMPLATE),),(selected,unused))

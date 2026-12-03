@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from dataclasses import dataclass
+from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
 from page import head,info
 PAGE_FILE='chem.html'
@@ -25,24 +25,21 @@ def aliquot(g,key,x,label):
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
     return chosen
 
-def limit(g,x):
-    g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,LIMIT))
-    g.declare_reviewed_scope(REVIEWED,SOURCE)
-    g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
-    return g
-
 def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+        info('Private incomplete source model. '+LIMIT),
+        info(f'<a href="{ESI}">Published supplementary sequencing methods</a> report MiSeq v3, at least 50 Read 1 cycles and two 8-cycle index reads.'),detail(),
+        ''.join(f'<h2>{label}</h2>' + workflow_panel(workflow_from_protocol_graph(g, endpoint))
+                for label, endpoint in ENDPOINTS), '</main>'])
 
 def selftest():
     from checks import Check
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Unassembled source and endpoint remain unpublished',g.publishable,False)
+    c('Historical Nextera XT workflow remains a required source', g.publication_problems(),
+      ["authoritative source item 'unassembled_source' is not accounted for"])
     c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
@@ -55,11 +52,20 @@ import rt
 TITLE='Gel-seq — pre-separation RT and independent genomic/cDNA branches'
 NOTE='01_gel_seq.html'
 SOURCE='Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620–2624'
-LIMIT='Low-input100–1000cell route, not a single-cell barcode method. Historical SMART-Seqv4 oligos, full cDNA geometry, kit-specific AMPure workup and two NexteraXT library preparations/read layouts remain unassembled. Gel retention is qualitative source evidence, not a pore-size, diffusion or purity calculation.'
+LIMIT = ('The two fractions generate independent libraries. The RT diagram shows an '
+         'inferred primer-derived cDNA interval. The historical Nextera XT Rev E chemistry, '
+         'exact SMART-Seq reagent sequences and full library geometry remain open.')
+ESI = 'https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf'
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
 TRANSCRIBED=(RANDOM_PRIMER,)
-ENDPOINTS=('gdna_concentrated','cdna_purified_kept')
+ENDPOINTS = (('Genomic DNA library', 'genomic_loading'), ('Transcript-derived library', 'transcript_loading'))
+
+
+def random_primer_segments():
+    return [Segment('Source SMART priming handle', RANDOM_PRIMER[:-6]),
+            Segment('Random priming hexamer', 'N' * 6, placeholder=True)]
+
 @dataclass(frozen=True)
 class GelFraction:
     population:str
@@ -80,11 +86,22 @@ def protocol_graph():
     lys=g.input('lysis','SMART-Seqv4 lysis/RNase inhibitor;72°C3min',K.CONDITION)
     lysate=g.product('lysate','Coexisting genomic DNA and cellular RNA after lysis',K.MOLECULAR)
     g.react('lyse','Lyse cells while limiting genomic DNA shearing',S.GENERIC,((cells,R.TEMPLATE),(lys,R.CONDITION)),(lysate,),changes_molecule=False,reason='Physical cell lysis; no purification or DNA amplification is inferred')
-    primer=g.input('rt_primers','3prime SMART-Seq CDSPrimerII and source random hexamer+SMART handle',K.OLIGO)
+    primer = g.input('rt_primers', '3′ SMART-Seq CDS Primer II A', K.OLIGO)
+    random_primer = g.input('random_rt_primer', 'Source random hexamer with SMART handle',
+                            K.OLIGO, state=Construct(random_primer_segments()))
+    rt_scene = Scene()
+    rt_scene.strand('local cDNA', [*random_primer_segments(),
+                                  Segment('Unknown copied transcript', 'N', placeholder=True,
+                                          inferred=True)],
+                    label='INFERRED — cDNA from the random-primed subpopulation')
     tso=g.input('tso','Source SMART-Seqv4 oligos; polymers unassembled',K.OLIGO)
     enzyme=g.input('reverse_transcriptase','SMARTScribe;42°C90min then70°C10min',K.CATALYST)
-    mixed=g.product('mixed','Genomic DNA and template-switched RNA/cDNA hybrid populations before separation',K.MOLECULAR)
-    g.react('rt','Reverse transcribe RNA BEFORE gel separation; preserve genomic material',S.REVERSE_TRANSCRIPTION,((lysate,R.TEMPLATE),(primer,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)),(mixed,))
+    mixed=g.product('mixed','Genomic DNA and RNA/cDNA hybrid populations before separation',K.MOLECULAR,state=rt_scene)
+    g.react('rt', 'INFERRED — local cDNA interval after reverse transcription',
+            S.REVERSE_TRANSCRIPTION, ((lysate,R.TEMPLATE),(primer,R.STRUCTURAL),
+             (random_primer,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)), (mixed,),
+            reason='The source also uses CDS priming and template switching. The diagram does '
+                   'not assign all cDNA structures; genomic DNA remains in the sample.')
     gel=g.input('gel_device','Source4%T/3%C low-density and30%T/5%C high-density polyacrylamide layers;210V30min',K.SELECTION)
     gdna=g.product('gdna_gel','Excised genomic-DNA-containing gel region',K.MOLECULAR,state=G.scene(),chemical_state=G)
     cdna=g.product('cdna_gel','Separate excised RNA/cDNA-hybrid gel region',K.MOLECULAR,state=C.scene(),chemical_state=C)
@@ -107,13 +124,51 @@ def protocol_graph():
     twater=g.product('transcript_water','Evaporated transcript-fraction water',K.WASTE)
     g.react('transcript_concentration','Reduce RNA/cDNA sample volume to10µl',S.CLEANUP,((recovered['transcript'],R.TEMPLATE),(vacuum,R.CONDITION)),(tcon,twater));g.discard(twater,'Only water removal claimed')
     single=g.input('pcr_primer','Source PCRPrimerIIA12µM, one declared species; full polymer unassembled',K.OLIGO)
-    poly=g.input('pcr_mix','KAPA SYBRFast;20–30cycles chosen from qPCR curves',K.CATALYST)
+    stock = g.input('pcr_mix', 'Prepared 2× KAPA SYBR Fast qPCR master mix', K.MOLECULAR)
+    poly = g.product('pcr_polymerase', 'Polymerase supplied by the KAPA master mix', K.CATALYST)
+    dntps = g.product('pcr_nucleotides', 'Nucleotides from the same master mix', K.MOLECULAR)
+    dye = g.product('pcr_dye', 'SYBR dye from the same master mix', K.MOLECULAR)
+    mix_buffer = g.product('pcr_buffer', 'Buffer contribution from the master mix', K.CONDITION)
+    g.react('pcr_mix_inventory', 'Track the constituents of the one prepared master mix',
+            S.GENERIC, ((stock, R.TEMPLATE),), (poly, dntps, dye, mix_buffer),
+            changes_molecule=False)
+    water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',K.MOLECULAR)
-    g.react('cdna_pcr','Amplify cDNA before its NexteraXT library preparation',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST)),(amplified,),
+    g.react('cdna_pcr','Amplify cDNA for 20–30 cycles before Nextera XT',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(unknown('source SMART cDNA'),symmetric_species=True,reason='Source specifies one PCRPrimerIIA species; exact full historical cDNA handles/primer polymer are unassembled, not supplied by platform name.'))
-    clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered amplified cDNA; carryover unquantified','Original SMART-Seq manual AMPure procedure; detailed ratios unresolved')
-    g.mark_terminal(Terminal(gcon.id,Disposition.UNRESOLVED,'Half-volume original NexteraXT genomic library preparation/read geometry remains unassembled; concentration retained nonvolatile products'))
-    return limit(g,clean)
+    clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered amplified cDNA; carryover unquantified','SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned')
+    for branch, material in (('genomic', gcon), ('transcript', clean)):
+        kit = g.input(branch + '_xt_kit', 'Nextera XT library kit for half-volume reactions',
+                      K.CONDITION)
+        prepared = g.product(branch + '_library', f'Independent {branch} Nextera XT library',
+                             K.LIBRARY)
+        g.react(branch + '_xt_prep', f'Construct the {branch} Nextera XT library',
+                S.MAGIC, ((material, R.TEMPLATE), (kit, R.CONDITION)), (prepared,),
+                reason='The source explicitly delegates the half-volume library reactions '
+                       'to the Rev E guide. Exact kit operations and reagent polymers remain open.')
+        loading = g.product(branch + '_loading', f'{branch.title()} sequencing contribution', K.LIBRARY)
+        remainder = g.product(branch + '_library_stock', 'Unassigned untransferred library stock',
+                              K.LIBRARY)
+        g.react(branch + '_load_allocate', 'Allocate the prepared library for sequencing',
+                S.SPLIT, ((prepared, R.TEMPLATE),), (loading, remainder))
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The original does not establish remaining amount or fate.'))
+        g.sequence(loading, SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2'),
+            read_lengths={'Index 1': 8, 'Index 2': 8},
+            limitation='Supplemental sequencing methods report MiSeq v3, at least 50 '
+                       'Read 1 cycles and two 8-cycle index reads. Exact Read 1 count, '
+                       'additional read layout and primer/index identities remain open.'))
+
+    g.declare_reviewed_scope(REVIEWED + (
+        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', 'genomic_xt_kit',
+        'genomic_xt_prep', 'genomic_load_allocate', 'genomic_loading',
+        'transcript_xt_kit', 'transcript_xt_prep', 'transcript_load_allocate',
+        'transcript_loading'), SOURCE)
+    g.add_source_item(SourceItem('unassembled_source',
+        'Nextera XT Rev E library chemistry and sequencing geometry',
+        'Published Experimental methods reference 13 explicitly names guide 15031942 Rev E.'))
+    return g
+
 
 def detail():return panel(G.scene().rows(),caption='Genomic fraction')+panel(C.scene().rows(),caption='Separate transcript-derived fraction; no shared molecule is implied')
 def source_checks(c,g):

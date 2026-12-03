@@ -43,3 +43,10 @@ the explicitly modified Solexa linkers. No Sanger body, block or size window
 is assigned to the NGS route. RNA crosslink-associated copying errors are not
 physical RNA mutations/deletions. There is no PAGE_FILE builder, complete-page
 claim, source item exclusion or accepted missing-information audit.
+
+
+## Publication readiness
+
+The private preview now begins with the intact budding yeast route from Figure 1A. It follows UV crosslinking, cell extract, IgG capture and TEV release before the source-described Solexa steps. IgG flow-through has an unresolved fate, and the precursor capture/extraction workup remains partial. The Solexa adapter and PCR states retain unassigned bases until their orders can be verified.
+
+The actual PNAS download and the PMC article's corrected attachment URL were identified and tried. Neither yielded a readable SI body in this pass. Table S5 therefore remains a source requirement for the Solexa oligos, and the detailed procedures are still open. The preview has no sequence-bearing reaction or finished marker. [PNAS supplement](https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf) · [PMC attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/2701050/bin/0901997106_0901997106SI.pdf)

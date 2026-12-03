@@ -50,3 +50,14 @@ RAMPAGE selects 5′-complete capped transcripts and uses paired-end sequencing 
 - 🔴 Which of the 40 barcodes each sample of the defining study used. Genome Research Supplemental Methods/Table S1 (genome.cshlp.org) were not obtained; a supplementary URL guess returned 404. The Europe PMC supplement zip contains only figure images.
 - 🔴 The publisher's Supplementary File 1 was not read directly. The barcode list comes from the author's thesis reproduction of the typeset Table 25B.11.1, and its 40 strings match the TSO barcodes the thesis prints.
 - 🟡 PCR duplex geometry is not reconstructed: the page shows the PCR product as an endpoint.
+
+## Initial library PCR
+
+The detailed protocol's Synthetic oligonucleotides section supplies both
+PCR primers and their predecessor handles. The released native strand now
+shows the RT primer, symbolic cDNA and copied TSO. The 3′ end of rampage_F
+pairs to that copied TSO. The extension exposes the copied RT handle;
+rampage_R binds it through the terminal region shared with SBS8 and
+supplies the full SBS8 site. These views track an individual strand
+through initial copying. The study-specific inline barcode identity
+and other native product classes remain open.

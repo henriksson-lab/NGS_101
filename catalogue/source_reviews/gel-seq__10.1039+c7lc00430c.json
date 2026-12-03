@@ -1,6 +1,6 @@
 {
   "dir": "gel-seq__10.1039+c7lc00430c",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "article",
@@ -8,7 +8,7 @@
       "locator": "https://escholarship.org/content/qt4120h56x/qt4120h56x.pdf?t=pgbs82",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620–2624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
+      "inspection_scope": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620\u20132624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
       "local_file": "/husky/henriksson/NGS101_papers/sources/gel-seq__10.1039+c7lc00430c/qt4120h56x.pdf",
       "md5": "ef06a7224ea945bc256fa17583a057b4",
       "source_identity": "Institutional Gel-seq published article PDF; why: Original institutional copy identified after publisher body access failed; verify printed DOI/version before chemistry use."
@@ -26,10 +26,26 @@
       "id": "attempted-original-2",
       "role": "supplement",
       "locator": "https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published RSC supplemental PDF, p. 1 sample/control preparation and Sequencing and De-multiplexing; Table S1 p. 10 sample assignment."
+    },
+    {
+      "id": "smart_seq_manual",
+      "role": "vendor",
+      "locator": "https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed Clontech SMART-Seq v4 Ultra Low Input RNA Kit for Sequencing v012516, sections V.A\u2013V.C and VI.A; compared applicable cDNA cleanup to main Gel-seq. Differences in qPCR mix and samples are local article choices."
+    },
+    {
+      "id": "nextera_xt_rev_e",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/nextera-xt-library-prep-guide-15031942-e.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Original not read. Availability failure recorded by standard fetcher; no absence inference.",
-      "reason": "Published Gel-seq supporting information; why: Exact publisher-linked chemistry supplement target; record actual retrieval failure without substituting a later protocol.; HTTP 404"
+      "inspection_scope": "Cited exact Rev E guide identity established through VOR reference 13.",
+      "reason": "Known vendor route inaccessible in the bounded pass. No different document revision was applied."
     }
   ],
   "bounded_checks": [
@@ -39,7 +55,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Bounded published-first local partial model; versions kept separate; not full source review",
-      "locations": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620–2624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
+      "locations": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620\u20132624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
       "findings": "Source-positive molecular mechanism, physical fates and explicit unknowns recorded in protocol note.",
       "deferred": [
         "Publisher-linked original supporting information PDF returned404.",
@@ -55,13 +71,27 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Read-only bounded publication preflight; real required source/model obligations retained",
-      "locations": "qt4120h56x.pdf(.txt): Experimental text418–438, genomic/cDNA finishing477–504, exact cited manual identities987–990",
+      "locations": "qt4120h56x.pdf(.txt): Experimental text418\u2013438, genomic/cDNA finishing477\u2013504, exact cited manual identities987\u2013990",
       "findings": "Current endpoint is concentrated genomic DNA and amplified cDNA, before source-required two separate half-volume NexteraXT library preparations. Source chemistry/read assembly obligation not met. Original historical manuals are relevant unreviewed dependencies, not imaginary disclosure documents.",
       "deferred": [
         "unassembled_source"
       ],
       "oligo_scraper": "Mandatory existing-bundle scan completed. MULTI actual publishedSIp33 source orderings/stock panel viewed; no generic zero-hit absence inference.",
       "verification": "No model changes, acquisitions or builds. Documentation-only hold; required unassembled_source remains uncovered."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Non-pathogenic mammalian Gel-seq DNA and RNA-derived library branches.",
+      "locations": "Published VOR Experimental Methods and refs. 13\u201314; published ESI p. 1 sequencing and Table S1; Clontech SMART-Seq v4 v012516 sections V.A\u2013V.C and VI.A.",
+      "findings": "ESI resolves run platform, loading concentration, earliest Read 1 count and two eight-cycle index reads. Added separate half-volume library boundaries and sequencing allocations, source random-primer interval in the representative pre-separation cDNA and prepared master mix accounting.",
+      "deferred": [
+        "Exact historical Nextera XT guide and final library geometry remain open. No public reads analyzed."
+      ],
+      "oligo_scraper": "Ran on external source bundle and verified the source SMART-handle random-hexamer order in the published Methods.",
+      "verification": "Seven protocol checks, private page build, pairing lint, visible reaction sequence, source-oligo guard and source-review checker. No finished marker."
     }
   ],
   "linked_information": {
@@ -70,14 +100,14 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Publisher-linked original supporting information PDF returned404.",
-    "Original SMART-Seqv4 manual/oligos and cited NexteraXT manual; no laterJoVE revision substitution.",
-    "Exact RT/PCR substrate and kit library/run geometry."
+    "Exact Nextera XT chemistry from the cited guide 15031942 Rev E and study-primer/index choices.",
+    "Complete RNA/cDNA structures, SMART-Seq reagent sequences and exact acquired run layout."
   ],
   "integration_verification": {
     "date": "2026-10-29",
     "source_collected": true,
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
-  }
+  },
+  "conclusion": "Private preview repaired. Published ESI recovered and confirms sequencing bounds. Historical Nextera XT Rev E remains required; no public promotion."
 }

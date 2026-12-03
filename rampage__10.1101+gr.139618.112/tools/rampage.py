@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, feature, revcomp
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, complement_segments, feature, panel, revcomp
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -30,8 +30,8 @@ CAVEAT = ("The 40 six-base TSO barcodes are read from Table 25B.11.1 of the type
           "(the publisher's Supplementary File 1 remains behind PMC's download gate). "
           "Which barcode each sample of the defining study used is printed in that "
           "paper's Supplemental Methods/Table S1, which was not read, so the inline "
-          "barcode is drawn as a placeholder. The library PCR is shown as an endpoint "
-          "rather than reconstructed duplex geometry.")
+          "barcode is drawn as a placeholder. The initial PCR views follow the two "
+          "primer extensions on a representative native cDNA.")
 
 # Batut & Gingeras 2013, Synthetic oligonucleotides (PMC4372803 lines 188-228).
 TSO_HANDLE = "TAGTCGAACTGAAGGTCTCCAGCA"          # rampage_TS_** 5' part = rampage_r1
@@ -88,6 +88,28 @@ def tso_oligo():
 def rt_primer_oligo():
     return [seg("RT handle", RT_HANDLE, "r2"),
             seg("random 15-mer", "N"*15, placeholder=True, feature=RT_N15)]
+
+
+NATIVE_CDNA = Construct([
+    *rt_primer_oligo(),
+    seg("Unknown cDNA insert", "X" * 42, placeholder=True),
+    *complement_segments(tso_oligo()),
+], name="Representative released single-stranded cDNA")
+_FIRST_COPY = PrimerExtension(
+    NATIVE_CDNA, Construct([seg("rampage_F", RAMPAGE_F)], name="rampage_F"),
+    len(PCR_F_TAIL_3P), "rampage_F binds the copied TSO handle.",
+)
+_SECOND_COPY = PrimerExtension(
+    _FIRST_COPY.product("First rampage_F extension"),
+    Construct([seg("rampage_R", RAMPAGE_R)], name="rampage_R"),
+    RT_R_OVERLAP, "rampage_R binds the copied RT handle with its terminal overlap.",
+)
+TOPOLOGY_PANELS = (
+    ("Initial rampage_F extension", panel(_FIRST_COPY.rows(),
+                                           caption="rampage_F pairs on the copied TSO handle.")),
+    ("Initial rampage_R extension", panel(_SECOND_COPY.rows(),
+                                           caption="rampage_R pairs on the copied RT handle and supplies the full SBS8 site.")),
+)
 
 
 FINAL_LIBRARY = Construct([
@@ -212,7 +234,10 @@ def protocol_graph():
     graph.discard(unbound, "the supernatant and washes are discarded")
     naoh = graph.input("naoh", "50 mM NaOH 10 min RT, neutralised with Tris-HCl pH 7.0; AMPure XP",
                        MaterialKind.CONDITION)
-    released = graph.product("released", "eluted 5′-complete cDNA", MaterialKind.MOLECULAR)
+    released_state = Scene()
+    released_state.strand("native_cdna", list(NATIVE_CDNA), label=NATIVE_CDNA.name)
+    released = graph.product("released", "eluted 5′-complete cDNA", MaterialKind.MOLECULAR,
+                             state=released_state)
     beads = graph.product("spent_beads", "streptavidin beads", MaterialKind.WASTE)
     graph.react("release_cdna", "Alkaline elution of cDNA from the beads", StepKind.EXTRACTION,
                 ((captured, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (released, beads))
@@ -232,10 +257,9 @@ def protocol_graph():
                 ((released, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,
-                    reason=(f"rampage_R anneals through only the 3′ {RT_R_OVERLAP} bases of the "
-                            "rampage_RT handle and replaces the rest with its own tail; this "
-                            "compact model does not reconstruct the single-stranded cDNA as a PCR duplex.")))
+                    released_state,
+                    reason="The companion views check the successive rampage_F and rampage_R "
+                           "bindings on one selected strand; other native classes remain unresolved."))
     ampure = graph.input("size_selection", "AMPure XP 0.52× (remove large) then 0.70× (keep medium)",
                          MaterialKind.SELECTION)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,

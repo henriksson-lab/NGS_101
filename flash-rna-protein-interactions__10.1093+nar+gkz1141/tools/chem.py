@@ -2,7 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from page import head,info
+
+PAGE_FILE = "flash.html"
+TITLE = "FLASH selected human QKI XF2 library preparation"
+XF2_V1 = "https://www.protocols.io/view/flash-zv9f696.pdf"
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -97,6 +102,27 @@ def protocol_graph():
     b.aliquot('loading','Actuallibrarysubmittedforsequencing; loadingallocationunassigned')
     lib=g.product('library','SourceFLASHXF2sequencinglibraryclass; wholeduplex/readgeometryunassembled',K.LIBRARY);g.react('load','Sourcepairedendhigh-throughputsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceXF1–8pairedendprocessing main150; exactinstrument/cycles/productionprimerlandingunassembled. FiveNdedup/twoRYreplicatetags/fixedsixcondition distinct; originalRNAadaptertags copiedbeforeRNaseH.'))
     return g
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_flash.html">Research notes</a></p>',
+        info('Private preview of the human QKI XF2 library preparation reported in '
+             '<a href="https://doi.org/10.1093/nar/gkz1141">the article</a>. '
+             'The hairpin ligation step shows the source s-oligo with its nonnucleotide linker. '
+             'The analytical qPCR primers and production PCR stocks follow separate aliquots. '
+             'The production primer orders, complete circle and final read layout remain open.'),
+        info(f'The cited <a href="{XF2_V1}">XF2 v1 recipe</a> gives separate protocol settings. '
+             'For example, step 19 lists 10 µL Q5 mix and 19 µL water, while the article lists '
+             '20 µL mix and 8 µL water. The schematic follows the article formulation. '
+             'Step 21 labels the first 13 Read 2 bases for its general tag interpretation. '
+             'The study-specific processing rule distinguishes replicate positions from its UMI, '
+             'and their exact coordinate mapping remains open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

@@ -17,3 +17,11 @@ The terminalddC is a physical nucleotide, and iSp18 is a nonnucleotide spacer. P
 The95°C denaturation and37°C anneal consume the actual RNA together with all adapter oligos. A subsequent same-tube inventory decomposition supplies the retained RNA and adapter components to ligation; this does not assert physical separation, fresh adapter addition or a full occupied adapter/RNA state. The drawn local adapter geometry is a reference, not the whole reaction mixture.
 
 The main article cites Kurschat2005 (reference27, DOI10.1261/rna.2170705) for optimizing splinted ligation; YAMAT is reference25 and a comparator. This does not establish whole YAMAT ancestry or authorize importing its constructors. Neither predecessor original was opened in this pass.
+
+## Selected terminal-capture schematic
+
+🟡 Figure 1a and Supplementary Data 1 support a selected rGrA-adapter product. Its overhang is compatible with a U discriminator followed by mature CCA. The diagram marks the sealed joints from the adapter to the tRNA 5′ end and from tRNA CCA to the phosphorylated 3′ adapter. It also shows the 18-base RT primer landing on the 3′ adapter, with the RT tail and iSp18 spacer outside the paired region. The discriminator is inferred for this representative pairing, and the tRNA body varies.
+
+Reference 27, Kurschat et al., Figure 1 and Materials and Methods, uses a separate DNA splint and T4 DNA ligase to join RNA fragments. Pinkard et al. cite the splint strategy, then specify their own double-stranded adapter and RNA ligase 2. The predecessor contributes conceptual precedent without supplying the QuantM-tRNA-seq reagents or reaction conditions. [Kurschat et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC1370878/)
+
+The preview covers only terminal capture and RT priming. Full and truncated cDNA products, circularization and PCR geometry, actual index assignment and sequencing-primer landing are still open. The Rnl2, CircLigase and Q5 instructions explicitly invoked by the published Methods also require version-matched review. The cached source manifest records the separate Protocol Exchange item as inaccessible through the automated route. Its applicability has yet to be verified.

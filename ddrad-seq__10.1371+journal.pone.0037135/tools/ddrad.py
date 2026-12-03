@@ -6,8 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, Segment, feature
-from pcr import PCRGeometry
+from chemdraw import Construct, Row, Scene, Segment, feature, panel
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from restriction import ECORI, MSPI
@@ -32,6 +32,31 @@ P1_TOP = il.TRUSEQ_READ1 + INLINE
 P1_BOTTOM = ECORI.overhang + "CATGC" + il.INDEX2_PRIMER_RC
 P2_TOP = il.TRUSEQ_READ2
 P2_BOTTOM = MSPI.overhang + "AGATCGGAAGAGCGAGAACAA"
+PCR1 = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACG"
+PCR2 = "CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGC"
+
+
+def pcr_first_copies():
+    native = Construct([
+        Segment("P2.1 strand", P2_TOP),
+        Segment("Unknown restriction fragment", "X" * 34, placeholder=True),
+        Segment("P1.2 strand", P1_BOTTOM),
+    ], name="Representative ligated P2.1-to-P1.2 strand")
+    first = PrimerExtension(native, Construct([Segment("PCR1", PCR1)]), 21,
+                            "PCR1 occupies the P1.2 arm.")
+    second = PrimerExtension(first.product("First PCR1 extension"), Construct([
+        Segment("Indexed PCR2", PCR2),
+    ]), 23, "PCR2 occupies the copied P2.1 sequence.")
+    return first, second
+
+
+_FIRST_COPY, _SECOND_COPY = pcr_first_copies()
+TOPOLOGY_PANELS = (
+    ("Initial PCR1 extension", panel(_FIRST_COPY.rows(),
+                                     caption="PCR1 binds on the P1.2 arm of the ligated strand.")),
+    ("Indexed PCR2 extension", panel(_SECOND_COPY.rows(),
+                                      caption="PCR2 binds on the copied P2 arm and brings the i7 index.")),
+)
 
 # A source transcription is accepted only through the enzyme-derived end model.
 P1_END = ECORI.adapter_end(P1_BOTTOM[:len(ECORI.overhang)])
@@ -152,18 +177,22 @@ def protocol_graph():
                 ((ligated,InputRole.TEMPLATE),(size_rule,InputRole.SELECTION)),
                 (selected,offsize))
     graph.discard(offsize,"off-size fragments are excised away")
-    forward=graph.input("pcr_forward","P5-side library PCR primer",MaterialKind.OLIGO)
-    reverse=graph.input("pcr_reverse","indexed P7-side library PCR primer",
-                        MaterialKind.OLIGO)
+    forward=graph.input("pcr_forward","Published PCR1",MaterialKind.OLIGO,
+                        state=Construct([Segment("PCR1", PCR1)]))
+    reverse=graph.input("pcr_reverse","Published PCR2_Idx_1_ATCACG",
+                        MaterialKind.OLIGO, state=Construct([Segment("PCR2", PCR2)]))
     polymerase=graph.input("pcr_polymerase","Phusion DNA polymerase",MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
+    native_template = Scene()
+    native_template.strand("ligated_strand", list(_FIRST_COPY.template),
+                           label="Representative ligated P2.1-to-P1.2 strand")
     graph.react("library_pcr","Complete the outer arms and add the i7 index",
                 StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The final primer sites are exact; the compact graph does not reconstruct every strand of the pre-PCR P1/P2 product."))
+                    native_template, reason="The companion views check the successive primer sites on one P1/P2 strand. The model leaves other pre-PCR strand classes unresolved."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((

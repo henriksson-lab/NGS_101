@@ -41,3 +41,11 @@ Further work requires source-supported actual library preparation, without
 inferring it from SCARLET/validation oligos or declaring unreviewed information
 absent. The clicked Ψ-containing RNA retains its residue and backbone; neither
 biotin attachment nor a downstream reported RT event physically deletes it.
+
+## Production-library evidence from the deposited wild-type sample
+
+🟢 The authors' GSE63655 record for WT_Pulldown_Rep1 (GSM1554813, SRX768620) describes two poly(A) selections and rRNA depletion, followed by N₃-CMC labeling, carbonate treatment, DBCO–PEG4–biotin conjugation and streptavidin capture. Its library description names 3′ dephosphorylation, T4 RNA ligase 1 linker attachment, reverse transcription, denaturing PAGE, CircLigase II circularization, cut-oligo annealing, BamHI linearization, PCR and final gel purification. The deposited run description gives 50-base single-end sequencing. [Deposited sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
+
+🟡 The private diagram starts at the deposited circular cDNA intermediate. The local six-base duplex and resulting cDNA termini follow from the reported cut-oligo/BamHI operation and the enzyme recognition and cleavage site. The duplex view shows only the local binding window. [BamHI recognition and cut site](https://www.neb.com/en-au/products/r0136-bamhi)
+
+The deposited sample delegates library construction to a modified iCLIP method without identifying a revision or listing the oligos. The contemporary König et al. detailed iCLIP protocol is a follow-up candidate. The defining CeU-seq Methods are still needed to establish the exact delegate, local changes, linker and primer ends, identifier structure and read geometry before treating the route as a complete schematic. [Candidate iCLIP original](https://doi.org/10.3791/2638)

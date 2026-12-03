@@ -8,7 +8,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-020-0526-9/MediaObjects/41589_2020_526_MOESM31_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI31 actual rendered FigS4 originalPDFpage5/legend207. Analytical/validation table identities distinguished from production oligos."
+      "inspection_scope": "Published SI31 actual rendered FigS4 originalPDFpage5/legend207. Analytical/validation table identities distinguished from production oligos. Figure S4 selected cycling states and Table 4 QRICH1 chr3:49057338 row reviewed."
     },
     {
       "id": "source2",
@@ -16,8 +16,16 @@
       "locator": "https://www.nature.com/articles/s41589-020-0526-9",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Published main subscription preview: abstract661 and supplement labels1515\u20131535 read; full core Methods unavailable, not absent.",
-      "reason": "Published main subscription preview: abstract661 and supplement labels1515\u20131535 read; full core Methods unavailable, not absent."
+      "inspection_scope": "Published main subscription preview: abstract661 and supplement labels1515–1535 read; full core Methods unavailable, not absent. Official rendered Figure 5g separately accessible and identifies the QRICH1 site and motif.",
+      "reason": "Published main subscription preview: abstract661 and supplement labels1515–1535 read; full core Methods unavailable, not absent."
+    },
+    {
+      "id": "qrich1-reference",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/nuccore/NM_017730.4",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Human QRICH1 transcript variant 1 reference FASTA positions 1094–1112; Table 4 target-specific SELECT segments bracket A1103. Used for native flanks, not library oligos."
     }
   ],
   "bounded_checks": [
@@ -26,8 +34,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published SI31 actual rendered FigS4 originalPDFpage5/legend207. Analytical/validation table identities distinguished from production oligos.; Published main subscription preview: abstract661 and supplement labels1515\u20131535 read; full core Methods unavailable, not absent.",
-      "locations": "Published SI31 actual rendered FigS4 originalPDFpage5/legend207. Analytical/validation table identities distinguished from production oligos.; Published main subscription preview: abstract661 and supplement labels1515\u20131535 read; full core Methods unavailable, not absent.",
+      "scope": "Published SI31 actual rendered FigS4 originalPDFpage5/legend207. Analytical/validation table identities distinguished from production oligos.; Published main subscription preview: abstract661 and supplement labels1515–1535 read; full core Methods unavailable, not absent.",
+      "locations": "Published SI31 actual rendered FigS4 originalPDFpage5/legend207. Analytical/validation table identities distinguished from production oligos.; Published main subscription preview: abstract661 and supplement labels1515–1535 read; full core Methods unavailable, not absent.",
       "findings": "Published workflow-only source scope: metabolic allyl-labelling of RNA, anti-a6A enrichment/a6ATP elution and iodination-cyclization comparison libraries. Core Methods unavailable in the selected subscription preview.",
       "deferred": [
         "SI32 labelled Reporting Summary, left unopened; result workbooks uninspected, not labelled unavailable.",
@@ -36,6 +44,20 @@
       ],
       "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation.",
       "oligo_scraper": "Mandatorybundle runs m7G4candidates/1file,m6Alabel686/8,NmMut213/2. Only selected original scopes support facts; rendered NmMut adapter pages checked."
+    },
+    {
+      "round": "2026-12-03-notes-holds",
+      "reviewer": "protocol-curation-pass",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Selected site and reaction section; no complete methods or absence audit.",
+      "locations": "Published Figure 5g; original published supplement Figure S4 and Table 4; NM_017730.4 positions 1094–1112.",
+      "findings": "Selected QRICH1 reference window can be drawn in the cyclization comparison. Core molecular library methods are still unresolved.",
+      "deferred": [
+        "Published core Methods at source2; depositor series GSE131316 to reconcile alongside actual core Methods and delegated library instructions."
+      ],
+      "verification": "6 local checks passed, private preview built, sequence-step verifier passed and 0 problematic duplexes.",
+      "oligo_scraper": "Bundle rescanned. Table 4 provides locus validation; its oligos do not serve as production reagents."
     }
   ],
   "linked_information": {

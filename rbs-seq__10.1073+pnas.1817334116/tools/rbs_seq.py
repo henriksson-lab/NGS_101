@@ -7,7 +7,7 @@ from chemdraw import Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Methodspp3–6/9–11; linked correction10.1073/pnas.1905628116 CONTENTS UNREAD, applicability provisional'
+SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Methodspp3–6/9–11; correction 10.1073/pnas.1905628116 adds a funding acknowledgment'
 
 @dataclass(frozen=True)
 class RNA:
@@ -101,12 +101,34 @@ def graph_for_sample(fraction='polyA',bs=True):
     phosphorylated=g.product('phosphorylated','Source end-repaired RNA with reagent/carryover material retained',K.MOLECULAR)
     g.react('repair5','Source PNK+ATP treatment',S.PHOSPHORYLATION,((repaired,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL)),(phosphorylated,));scope+=['pnk','atp','repair5']
     prior=clean('rna_cleanup',phosphorylated,'Source RNeasyMinElute recovered RNA','Historical RNeasyMinElute protocol')
-    a3=g.input('adapter3','Illumina v1.5sRNA3′adapter; exact historical polymer/modifications unreviewed',K.ADAPTER);lig2=g.input('ligase2','T4RNA ligase2 truncated; sourcebuffer+MgCl2,22°C1h',K.CATALYST)
-    linked3=g.product('linked3','Source3′adapter-ligated RNA and residual substrates; no invented RNA deletion',K.MOLECULAR)
-    g.react('ligate3','Source70°C2min preanneal then3′ligation',S.LIGATION,((prior,R.TEMPLATE),(a3,R.STRUCTURAL),(lig2,R.CATALYST)),(linked3,),geometry=unreviewed_adapter_end('v1.5sRNA3′'));scope+=['adapter3','ligase2','ligate3']
-    a5=g.input('adapter5','Source Illumina5′adapter; historical sequence/ends unreviewed',K.ADAPTER);lig1=g.input('ligase1','Source T4RNA ligase withATP,20°C1h',K.CATALYST)
-    linked5=g.product('linked5','Source doubly-adapter-ligated RNA/carryover population',K.MOLECULAR)
-    g.react('ligate5','Source separately70°C2min-heated5′adapter then ligation',S.LIGATION,((linked3,R.TEMPLATE),(a5,R.STRUCTURAL),(lig1,R.CATALYST)),(linked5,),geometry=unreviewed_adapter_end('5′adapter'));scope+=['adapter5','ligase1','ligate5']
+    a3 = g.input('adapter3', 'Illumina v1.5 small RNA 3′ adapter', K.ADAPTER)
+    a3_heat = g.input('adapter3_heat', '70 °C for two minutes, then ice', K.CONDITION)
+    a3_mix = g.product('adapter3_prepared', 'RNA and 3′ adapter heated together before Mg addition', K.MOLECULAR)
+    g.react('heat_adapter3', 'Heat the RNA and 3′ adapter together', S.THERMAL_TREATMENT,
+            ((prior, R.TEMPLATE), (a3, R.STRUCTURAL), (a3_heat, R.CONDITION)), (a3_mix,))
+    lig2 = g.input('ligase2', 'Truncated T4 RNA ligase 2', K.CATALYST)
+    mg = g.input('ligase2_mg', 'Added MgCl₂ from the source stock', K.MOLECULAR)
+    buf3 = g.input('ligase2_buffer', 'Truncated T4 RNA ligase 2 reaction buffer at 22 °C', K.CONDITION)
+    linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates', K.MOLECULAR)
+    # The structural port identifies the same 3′ adapter already in the heated mix.
+    g.react('ligate3', 'Add MgCl₂ and ligate the 3′ adapter after preheating', S.LIGATION,
+            ((a3_mix, R.TEMPLATE), (a3, R.STRUCTURAL), (lig2, R.CATALYST),
+             (mg, R.STRUCTURAL), (buf3, R.CONDITION)), (linked3,),
+            geometry=unreviewed_adapter_end('v1.5 small RNA 3′'))
+    a5 = g.input('adapter5', 'Source Illumina 5′ adapter', K.ADAPTER)
+    a5_heat = g.input('adapter5_heat', '70 °C for two minutes, then ice', K.CONDITION)
+    a5_ready = g.product('adapter5_prepared', '5′ adapter heated in its own tube', K.ADAPTER)
+    g.react('heat_adapter5', 'Heat the 5′ adapter alone', S.THERMAL_TREATMENT,
+            ((a5, R.TEMPLATE), (a5_heat, R.CONDITION)), (a5_ready,))
+    lig1 = g.input('ligase1', 'T4 RNA ligase', K.CATALYST)
+    ligation_atp = g.input('ligase1_atp', 'ATP for the 5′ adapter ligation', K.MOLECULAR)
+    linked5 = g.product('linked5', 'Doubly ligated RNA and residual substrates', K.MOLECULAR)
+    g.react('ligate5', 'Ligate the separately heated 5′ adapter at 20 °C', S.LIGATION,
+            ((linked3, R.TEMPLATE), (a5_ready, R.STRUCTURAL), (lig1, R.CATALYST),
+             (ligation_atp, R.STRUCTURAL)), (linked5,), geometry=unreviewed_adapter_end('5′ adapter'))
+    scope += ['adapter3', 'adapter3_heat', 'heat_adapter3', 'ligase2', 'ligase2_mg',
+              'ligase2_buffer', 'ligate3', 'adapter5', 'adapter5_heat', 'heat_adapter5',
+              'ligase1', 'ligase1_atp', 'ligate5']
     primer=g.input('rt_primer','Source barcodedRTprimer; exact member, barcode/end/priming geometry unassembled',K.OLIGO);rt=g.input('ssii','SuperScriptII per source supplier procedure',K.CATALYST)
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((linked5,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
@@ -114,13 +136,26 @@ def graph_for_sample(fraction='polyA',bs=True):
     amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',K.MOLECULAR)
     g.react('pcr','Source15cycle PCR; exact template/primer geometry unassembled',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(Scene(),reason='Historical original full adapters, barcodedRT/PCR/run-primer sites unassembled.'));scope+=['pcr_forward','pcr_reverse','phusion','pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',K.LIBRARY)
-    alkali=g.input('naoh','Source NaOH flowcell-preparation denaturation; detailed mixture unassembled',K.CONDITION)
-    final=g.product('library','Source denatured DNA-library population, both strand/carryover fates unassigned',K.LIBRARY)
-    g.react('flowcell_denature','Source library denaturation before separate-lane sequencing',S.GENERIC,((purified,R.TEMPLATE),(alkali,R.CONDITION)),(final,),changes_molecule=False,reason='Source NaOH-mediated noncovalent strand denaturation; no heat or covalent transformation assigned.');scope+=['naoh','flowcell_denature']
-    g.sequence(final,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':101,'Read 2':101},limitation='Published main/SI report HiSeq2000PE101; full original library/run-primer/index geometry and correction applicability unassembled.'))
-    g.declare_reviewed_scope(scope,SOURCE)
-    g.add_source_item(SourceItem('unread_correction','Actual linked correction contents remain unread','https://doi.org/10.1073/pnas.1905628116'))
-    g.add_source_item(SourceItem('unreviewed_library_geometry','Original historical full oligos, DatasetS10 and exact heat/Mg/copy/read geometry','Published main/SI and directly cited historical protocols'))
+    qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC)
+    stock = g.product('library_stock', 'Library stock for lane loading following quality control', K.LIBRARY)
+    g.react('library_qc_allocate', 'Allocate Bioanalyzer quality-control and sequencing material',
+            S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock))
+    g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Source DNA-chip concentration and quality assessment.'))
+    alkali = g.input('naoh', 'NaOH molecular contribution for DNA denaturation', K.MOLECULAR)
+    condition = g.input('lane_condition', 'Denature and adjust to the source loading concentration', K.CONDITION)
+    final = g.product('library', 'Denatured library in a single loading stock', K.LIBRARY)
+    g.react('flowcell_denature', 'NaOH denaturation before separate-lane sequencing',
+            S.GENERIC, ((stock, R.TEMPLATE), (alkali, R.STRUCTURAL), (condition, R.CONDITION)),
+            (final,), changes_molecule=False,
+            reason='Noncovalent strand denaturation occurs in one loading stock with no physical strand fractionation.')
+    scope += ['library_qc_allocate', 'naoh', 'lane_condition', 'flowcell_denature', 'library']
+    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                    read_lengths={'Read 1': 101, 'Read 2': 101},
+                                    limitation='Published HiSeq 2000 PE101 with one lane per preparation. Historical library and index primer geometry remains unresolved.'))
+    g.declare_reviewed_scope(scope, SOURCE)
+    g.add_source_item(SourceItem(
+        'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',
+        'Published main and SI; directly cited historical library procedures and kit components.'))
     return g
 
 # Independent curator inventory: actual two desulfonation and six precipitation source tubes.
@@ -154,7 +189,9 @@ def selftest():
     c('Six physically produced10µl fractions pooled',len(g.steps['ethanol_pool'].inputs),6)
     c('Each pooled component has its own source precipitation producer',len({g.producer_of(x.material).id for x in g.steps['ethanol_pool'].inputs}),6)
     c('Bisulfite is a molecular reactant',g.materials['bs_reagent'].kind,K.MOLECULAR)
-    c('Actual correction source item remains uncovered','unread_correction' in g.source_coverage,False)
+    c('Mg is supplied only after the RNA and 3′ adapter heat step',
+      (g.steps['ligate3'].inputs[0].material, g.steps['ligate3'].inputs[3].material),
+      ('adapter3_prepared', 'ligase2_mg'))
     c('Actual full geometry source item remains uncovered','unreviewed_library_geometry' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

@@ -43,3 +43,14 @@ Inspected: Published PMC3580294 JATS116–126.
 Added15-cycle PhusionHF PCR and76/7/76 read lengths. UV-nicked BrdU fragments now unresolved rather than presumed physically discarded. Existing seven-N/hexamer published discrepancy remains visible.
 
 Deferred: Historical vendor adapter/primer originals,200–400bp gel-selection graph stages and exact index-base assignment; nicking efficiency not proven. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Initial parental-strand PCR
+
+The named PE PCR Primer 1.0 is printed in Illumina's paired-end oligo
+table. The Strand-seq Methods print the custom indexed primer's
+annealing region. In the representative intact parental strand, the
+custom primer pairs across the historical adapter and adjacent dA.
+Its extension copies the opposite adapter, which then accepts PE PCR
+Primer 1.0. The barcode remains symbolic because the source's hexamer
+description and seven printed N positions are both relevant to the
+readout. [Illumina paired-end oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

@@ -55,3 +55,12 @@ adapter annealing and pre-PCR strand geometry; same-end product propagation
 and a selected experimental run. Historical source readings remain historical.
 This is a bounded pass, not a new independent absence review or complete
 experimental validation.
+
+## Initial library PCR
+
+The published Sequences S1 worksheet gives both PCR1 and the selected
+PCR2_Idx_1_ATCACG. PCR1 pairs through its terminal 21 bases on the P1.2
+arm of one representative ligated strand. Its extension copies the
+P2.1 arm. The terminal 23 bases of PCR2 pair to that copy, bringing the
+index in the primer's 5′ extension. The fragment body is symbolic and
+the example leaves alternative strand and same-end product classes open.

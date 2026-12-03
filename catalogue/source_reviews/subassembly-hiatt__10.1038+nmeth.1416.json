@@ -22,10 +22,16 @@
       "id": "published_article",
       "role": "defining",
       "locator": "https://www.nature.com/articles/nmeth.1416",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Final published fullarticle/Methods not obtained/read;prior livepublisher opening redirected to inaccessibleIDP;indexedprimarytitle/abstractidentity available. Standardfetchreturned acceptedmanuscriptinstead.",
-      "reason": "Final published fullarticle/Methods not obtained/read;prior livepublisher opening redirected to inaccessibleIDP;indexedprimarytitle/abstractidentity available. Standardfetchreturned acceptedmanuscriptinstead."
+      "inspection_scope": "Final published author-lab PDF, Online Methods Subassembly library construction and Illumina sequencing, generic preparation only.",
+      "original": "https://shendure-web.gs.washington.edu/documents/hiatt_nature_methods_2010.pdf",
+      "pass_1": {
+        "reviewer": "bounded_subassembly_checkpoint",
+        "date": "2026-12-03",
+        "locations": "Published Online Methods, Subassembly library construction and Illumina sequencing",
+        "finding": "Confirms generic operation order, separate metagenomic aliquot and distinct main 20×76 versus tag-pairing 36×36 acquisitions."
+      }
     },
     {
       "id": "manuscript_si",
@@ -71,6 +77,20 @@
       ],
       "oligo_scraper": "6hits in1representation; actual published Table4 modification/row roles visually inspected",
       "verification": "12PASS via tools/protocol.py test in closed preflight. Actual39-step graph, four failures retained. No code changed, so no repeated builds/tests or new HTML/pairing acceptance claimed."
+    },
+    {
+      "round": "2026-12-03-subassembly",
+      "reviewer": "bounded_subassembly_checkpoint",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Final published Online Methods and detailed publisher Supplementary Protocol 2 for generic library chemistry.",
+      "locations": "Version-of-record PDF p. 5 Online Methods; published SI protocol Steps 8c, 8d, 9–16 and Table 4.",
+      "findings": "Modeled explicitly divided 8c and 14 replicate reactions and their per-branch workup. Step 14 within-branch pooling timing is inferred. Added reagent roles, optional merging PAGE QC and sequencing handoff, typed clean endpoint libraries and replaced runtime inventory with source-curated targets.",
+      "deferred": [
+        "Step 8d actual intervening cleanup/load geometry, full concatemer/breakpoint and run primer assembly, other SI scope, and historical kit documentation. Public sequencing reads were not sampled."
+      ],
+      "oligo_scraper": "/tmp/subassembly-hiatt-checkpoint-oligos.txt, six candidate sequences; source oligo guard also checked twelve exact inputs.",
+      "verification": "14/14 focused checks, private build, pairing lint and source guard passed. Explicit unassembled_source publication issue remains."
     }
   ],
   "linked_information": {
@@ -85,5 +105,5 @@
     "FullnativeDNA/concatemer/product/end/primer/read geometry and physicalmodifiedstrand propagation",
     "Independent source review"
   ],
-  "conclusion": "Bounded publication hold retained. Original required unassembled_source remains uncovered: Full molecular/read geometry and remaining original scope. Its source LIMIT explicitly includes heterogeneous source DNA, concatemer/breakpoint and final run-primer geometry, which the model has not assembled. Three endpoint K.MOLECULAR problems are not the only barriers. Source inventory is currently runtime enumeration of graph nodes, not independently reviewed literal inventory. The main article body on disk is explicitly associated accepted manuscript, while published SI independently supports this selected recipe; no final-main equivalence is asserted."
+  "conclusion": "Keep notes status. Final methods corroborate generic preparation and the private model now follows the replicate and material workup scope of Protocol 2. Full molecular/read geometry and remaining procedural sources are open."
 }

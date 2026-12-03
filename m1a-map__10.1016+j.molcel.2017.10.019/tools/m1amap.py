@@ -12,7 +12,8 @@ import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem
 
 PAGE_FILE = 'm1a-map.html'
@@ -91,6 +92,34 @@ def unassembled_ligation(which, group):
                                   'Source reagent known; exact RNA/cDNA substrate end geometry unreviewed, not asserted unreported.')
 
 
+def first_strand(group):
+    return Construct([Segment('RT-primer-derived 5′ end', RT_PRIMER), role('transcript-derived DNA')],
+                     name=group + ' first-strand cDNA')
+
+
+def strand_scene(construct, *, mod3=''):
+    scene = Scene()
+    scene.strand('cdna', list(construct), label=construct.name, mod3=mod3)
+    return scene
+
+
+def ligated_first_strand(group):
+    return Construct([*first_strand(group), *cdna_adapter(group)],
+                     name=group + ' adapter-ligated first-strand cDNA')
+
+
+def paired_copy(group):
+    primer = reverse_primer(group)
+    first = PrimerExtension(
+        ligated_first_strand(group), primer, len(CDNA_CORE) - 1,
+        'Printed reverse primer initiates on the C3-blocked first strand.',
+        template_mod3='C3 spacer')
+    second = PrimerExtension(
+        first.product(), Construct([Segment('PCR forward primer', PCR_F)]), len(RT_PRIMER),
+        'Printed forward primer binds the reverse-primer-generated copy of the RT handle.')
+    return first, second.product(group + ' selected PCR duplex reference')
+
+
 def protocol_graph():
     g = ProtocolGraph('m1A-MAP — source input/IP/demethylase library branches', authority=SOURCE,
                       representation='published_instance')
@@ -101,9 +130,9 @@ def protocol_graph():
     def react(key, label, kind, inputs, outputs, **kwargs):
         return g.react(key, label, kind, inputs, outputs, **kwargs)
 
-    def cleanup(key, material, label, procedure, kind=K.MOLECULAR):
+    def cleanup(key, material, label, procedure, kind=K.MOLECULAR, state=None):
         condition = inp(key + '_procedure', procedure, K.SELECTION)
-        kept = g.product(key, label, kind)
+        kept = g.product(key, label, kind, state=state if state is not None else material.state)
         reject = g.product(key + '_waste', 'Physical purification rejects; exact composition/recovery unquantified', K.WASTE)
         react(key + '_cleanup', procedure, S.CLEANUP, ((material, R.TEMPLATE), (condition, R.SELECTION)), (kept, reject))
         g.discard(reject, 'Source-described physical separation; no perfect molecular-class removal asserted')
@@ -175,12 +204,23 @@ def protocol_graph():
         after_exo = g.product(key('after_exo'), 'Reaction after excess-primer digestion, including RNA and soluble products', K.MOLECULAR)
         react(key('digest_primer'), 'Source RT-primer processing', S.DIGESTION,
               ((cdna_mix, R.TEMPLATE), (exoi, R.CATALYST)), (after_exo,))
-        cdna = cleanup(key('cdna_clean'), after_exo, 'Silane-recovered cDNA population; source RNA/carryover fate unquantified', 'Source silane-bead cDNA purification')
-        adapter = inp(key('cdna_adapter'), '5′phosphorylated N10/core adapter,3′C3 spacer', K.ADAPTER, state=adapter_scene('cdna', group))
+        cdna = cleanup(key('cdna_clean'), after_exo, 'Silane-recovered cDNA population; source RNA/carryover fate unquantified', 'Source silane-bead cDNA purification',
+                       state=strand_scene(first_strand(group), mod3='OH'))
+        adapter_input = adapter_scene('cdna', group)
+        adapter_input.ligation_end('adapter', 'random molecular barcode', kind='single-strand',
+                                   polarity='5-prime', text='5′ phosphate donor')
+        adapter = inp(key('cdna_adapter'), '5′phosphorylated N10/core adapter,3′C3 spacer',
+                      K.ADAPTER, state=adapter_input)
         ligase1 = inp(key('ligase1'), 'High-concentration T4 RNA ligase1,25°C overnight', K.CATALYST)
-        adapted = g.product(key('adapted'), 'Source cDNA-adapter ligation products and residual reaction material', K.MOLECULAR)
+        adapted_scene = strand_scene(ligated_first_strand(group), mod3='C3 spacer')
+        adapted_scene.junction('cdna', 'transcript-derived DNA', 'random molecular barcode',
+                               'ligation to cDNA 3′ end')
+        adapted = g.product(key('adapted'), 'Selected adapter-ligated first-strand cDNA',
+                            K.MOLECULAR, state=adapted_scene)
         react(key('cdna_ligation'), 'Source cDNA3′adapter ligation', S.LIGATION,
-              ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase1, R.CATALYST)), (adapted,), geometry=unassembled_ligation('cdna', group))
+              ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase1, R.CATALYST)), (adapted,), geometry=AdapterLigationGeometry.known(
+                  'single-strand', adapter_input, cdna.state,
+                  statement='cDNA 3′ hydroxyl attaches to the 5′ phosphorylated adapter.'))
         adapted = cleanup(key('adapted_clean'), adapted, 'Silane-recovered adapted cDNA', 'Source silane purification after cDNA ligation')
         forward = inp(key('pcr_f'), 'Printed unindexed forward PCR primer', K.OLIGO, state=Construct([Segment('PCR forward', PCR_F)]))
         reverse = inp(key('pcr_r'), 'Printed reverse PCR primer with unknown6base sample index', K.OLIGO, state=reverse_primer(group))
@@ -189,10 +229,15 @@ def protocol_graph():
         pcr_nt=g.product(key('pcr_nts'),'Copresent actual PCR nucleotide functional class; no extra dose',K.MOLECULAR)
         pcr_buffer=g.product(key('pcr_buffer'),'Copresent PCR buffer functional class; formulation unreviewed',K.CONDITION)
         react(key('pcr_mix_inventory'),'Actual supply-class bookkeeping, not physical separation or a claimed premix factory',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False)
-        amplified = g.product(key('amplified'), 'Library PCR population; full genomic strand/product geometry unassembled', K.MOLECULAR)
+        _, duplex = paired_copy(group)
+        amplified = g.product(key('amplified'), 'Selected amplified duplex with UMI and sample index',
+                              K.MOLECULAR, state=duplex)
         react(key('pcr'), 'Amplify source library with printed primers', S.PCR,
               ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)), (amplified,),
-              geometry=PCRGeometry.unavailable(Scene(), reason='Full RNA/cDNA strand assembly and historical detailed MethodsS1 remain unreviewed; known binding subrelations are not complete PCR validation.'))
+              geometry=PCRGeometry.unavailable(
+                  adapted.state, reason='Incoming material is single-stranded. The separate '
+                  'initial reverse-primer landing is exact; the forward primer lands after this copy. '
+                  'The cycling program remains unassigned.'))
         library = cleanup(key('library'), amplified, '8%TBE-gel recovered library', 'Source8%TBE-gel purification',kind=K.LIBRARY)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
                                          limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. Exact physical run-primer landing and index acquisition remain unassembled.'))
@@ -209,11 +254,13 @@ LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_c
 
 def render_page():
     g = protocol_graph()
+    first_copy, _ = paired_copy('input')
     return ('<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model') +
             '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
             info('Private incomplete associated-manuscript model. Input/IP-minus/IP-plus are separate; IP is not perfectly pure and AlkB is not assumed to erase every modification. '
-                 'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. Full MethodsS1 and final strand/read geometry remain unassembled.') +
-            panel(rt_binding_scene().rows(), caption='Computed printed linker/RT-primer binding; one unpaired5′primer base, not a repaired source sequence.') +
+                 'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. The first PCR copy and the expected duplex are derived from the printed oligos. Methods S1, the cycling program and physical sequencing-primer geometry remain open.') +
+            panel(rt_binding_scene().rows(), caption='Printed linker and RT-primer binding with a 5′ primer overhang.') +
+            panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
             ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_library'))
                     for name in ('input', 'minus', 'plus')) + '</main></html>')
 
@@ -236,6 +283,11 @@ def selftest():
       (mismatch.physical_cdna_base,mismatch.rna_status),('C','m1A'))
     c('Arrest does not manufacture a DNA nucleotide',SelectedRTOutcome('m1A',None).physical_cdna_base,None)
     c('A control RNA is not constrained to perfect copying',SelectedRTOutcome('A','C').physical_cdna_base,'G')
+    initial_copy, duplex = paired_copy('example')
+    c('Initial reverse primer leaves the first adapter base to be copied',
+      initial_copy.site()[0] - ligated_first_strand('example').span('source cDNA-adapter core')[0], 1)
+    c('Derived PCR duplex preserves both identifier roles',
+      [segment.feature.role for segment in duplex if segment.feature], ['umi', 'sample_index'])
     c('Library branches and unknown source keep publication blocked',protocol_graph().publishable,False)
     g=protocol_graph()
     c('Actual gel-purified DNA outputs typed as libraries',tuple(g.materials[k+'_library'].kind for k in ('input','minus','plus')),(K.LIBRARY,)*3)

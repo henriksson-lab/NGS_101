@@ -39,3 +39,14 @@ Final analytical-gel and Quant-iT allocations are separate from retained product
 bisulfite conversions before post-conversion PCR diagnostics. The model
 keeps physical uracil distinct from thymine reported after copying.
 Conversion occupancy and historical inter-treatment workup remain open.
+
+## Cited ChIP recovery method
+
+The [Denissov et al. 2007 original](https://pmc.ncbi.nlm.nih.gov/articles/PMC1852848/)
+describes affinity capture, elution, cross-link reversal and DNA extraction
+under “ChIP and ChIP cloning.” The ChIP-BS graph now represents capture,
+subsequent release and DNA recovery separately. The ChIP-BS article
+establishes the study antibody and library preparation. The predecessor's
+anti-TBP reagent, sequential recapture and cloning steps are outside
+the modeled route. Original methylated adapter polymers and final PCR
+landing sites remain open.

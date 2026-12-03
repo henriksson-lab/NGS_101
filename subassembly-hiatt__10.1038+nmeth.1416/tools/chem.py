@@ -11,9 +11,9 @@ from adapter_ligation import AdapterLigationGeometry
 from page import head,info
 PAGE_FILE='chem.html'
 TITLE='Subassembly — published metagenomic preparation'
-SOURCE='Published NatureMethods DOI10.1038/nmeth.1416 SI MOESM439,Table4 printedp11 and Protocols1–3;mainPMC2848820 is an accepted manuscript,not substituted for published chemistry'
+SOURCE='Published NatureMethods DOI10.1038/nmeth.1416 SI MOESM439,Table4 printedp11 and Protocols1–3;final published Online Methods checked for the generic library and sequencing overview'
 SI='nmeth.1416_41592_2010_BFnmeth1416_MOESM439_ESM.pdf.txt'
-LIMIT='Private incomplete model. Native fragment-end tags are not synthetic random UMIs. Complete heterogeneous source-DNA,concatemer,breakpoint and final run-primer geometry remain unassembled. Published SI owns this preparation;accepted-manuscript overview is version-qualified separately.'
+LIMIT='Private incomplete model. Native fragment-end tags are not synthetic random UMIs. Complete heterogeneous source-DNA,concatemer,breakpoint and final run-primer geometry remain unassembled. The published supplement specifies the selected preparation and its distinct tag-pairing branch. The timing of pooling within each Step 14 branch is inferred.'
 AD1='TCGCAATACAGAGTTTACCGCATT'
 AD2='CTCTTCCGCATCTCACAACCTACT'
 BP='CTCGGCATTCCTGCTGAACCGCTCTTCCGATCT'
@@ -80,21 +80,56 @@ def protocol_graph():
         y=g.product(key+'_product',label+';reaction species remain until workup',K.MOLECULAR)
         kw={} if geometry is None else {'geometry':geometry}
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),**kw);return y
-    def clean(key,x,label):
-        sel=reagent(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained DNA after '+label,K.MOLECULAR);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
+    def clean(key,x,label,*,kind=K.MOLECULAR):
+        sel=reagent(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained DNA after '+label,kind);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical column/gel workup;no quantitative purity/recovery assumed');return y
-    def pcr(key,x,f,r,label):
-        enzyme=reagent(key+'_polymerase','Source iProofHF/SYBR real-time PCR' if key=='merging_pcr' else 'Source Phusion Hot-Start/SYBR real-time PCR')
-        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='Source primers known;full target/concatemer and heterogeneous product geometry unassembled.'))
+    def pcr(key, x, f, r, label, *, mix=None):
+        if mix is None:
+            prefix = 'iproof' if key == 'merging_pcr' else key
+            if key == 'merging_pcr':
+                stock = reagent('iproof_stock', 'Actual iProof HF master mix', K.MOLECULAR)
+                enzyme = g.product('iproof_polymerase', 'Polymerase component of iProof HF', K.CATALYST)
+                dntps = g.product('iproof_dntps', 'dNTPs in the same iProof master mix', K.MOLECULAR)
+                buffer = g.product('iproof_buffer', 'Buffer in the same iProof master mix', K.CONDITION)
+                g.react('iproof_inventory', 'Components of the single iProof master mix', S.GENERIC,
+                        ((stock, R.STRUCTURAL),), (enzyme, dntps, buffer), changes_molecule=False)
+            else:
+                enzyme = reagent(prefix + '_polymerase', 'Phusion Hot-Start polymerase')
+                dntps = reagent(prefix + '_dntps', 'Source separately added dNTP mix', K.MOLECULAR)
+                buffer = reagent(prefix + '_buffer', 'Source Phusion HF buffer', K.CONDITION)
+            dye = reagent(prefix + '_sybr', 'Source SYBR Green I reporter', K.MOLECULAR)
+            mix = ((enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION),
+                   (dye, R.STRUCTURAL))
+        return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), *mix),
+                  PCRGeometry.unavailable(
+                      Scene(), reason='Source primers known; heterogeneous product and primer landing geometry unresolved.'))
     def split(key,x,labels):
         ys=tuple(g.product(key+'_'+str(i),label,K.MOLECULAR) for i,label in enumerate(labels))
         g.react(key,'Take independent physical aliquots',S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+    def replicate_pcr(key, template, f, r, count, label):
+        aliquots = split(key + '_allocate', template, tuple(
+            f'Separate source PCR input {i + 1}' for i in range(count)))
+        mix = (
+            (reagent(key + '_polymerase', 'Phusion Hot-Start polymerase'), R.CATALYST),
+            (reagent(key + '_dntps', 'Source separately added dNTP mix', K.MOLECULAR), R.STRUCTURAL),
+            (reagent(key + '_buffer', 'Source Phusion HF buffer', K.CONDITION), R.CONDITION),
+            (reagent(key + '_sybr', 'Source SYBR Green I reporter', K.MOLECULAR), R.STRUCTURAL),
+        )
+        reactions = tuple(pcr(f'{key}_{i}', x, f, r, label, mix=mix)
+                          for i, x in enumerate(aliquots))
+        pooled = g.product(key + '_pooled', 'Actual pool of separate PCR reaction products', K.MOLECULAR)
+        pool_label = ('Pool the separate Step 8c PCR products' if count == 8 else
+                      'INFERRED — group the four same-primer products for the branch workup')
+        g.react(key + '_pool', pool_label, S.POOL,
+                tuple((x, R.TEMPLATE) for x in reactions), (pooled,))
+        return pooled
+
     dna=g.input('dna','Metagenomic source DNA;source extraction/enrichment outside graph',K.MOLECULAR,primary=True)
-    shear=reagent('bioruptor','Source Bioruptor sonication');x=op('shear',dna,'Fragment source DNA',S.FRAGMENTATION,((shear,R.CATALYST),))
+    shear=reagent('bioruptor','Source Bioruptor sonication',K.CONDITION);x=op('shear',dna,'Fragment source DNA',S.FRAGMENTATION,((shear,R.CONDITION),))
     x=clean('shear_cleanup',x,'QIAquick purification')
     repair=reagent('endit','Epicentre End-It DNA End Repair kit,source45min roomtemperature');x=op('repair1',x,'End repair',S.END_REPAIR,((repair,R.CATALYST),));x=clean('repair1_cleanup',x,'QIAquick purification')
     x=clean('input_size',x,'Metagenomic400–500bp6%TBE selection/ethanol recovery')
-    taq=reagent('taq','Source Taq/dATP70C20min');x=op('atail1',x,'Add terminal3primeA',S.TAILING,((taq,R.CATALYST),));x=clean('atail1_cleanup',x,'QIAquick purification')
+    taq=reagent('taq','Source Taq polymerase'); datp=reagent('datp','Source dATP for terminal A addition',K.MOLECULAR);x=op('atail1',x,'Add terminal3primeA',S.TAILING,((taq,R.CATALYST),(datp,R.STRUCTURAL)));x=clean('atail1_cleanup',x,'QIAquick purification')
     adapters=reagent('tag_adapters','Annealed Ad1/Ad1_rc andAd2/Ad2_rc;two source T-tailed adapters',K.ADAPTER,state=AdapterMixture((SourceOligo('Ad1',AD1),SourceOligo('Ad1_rc',revcomp(AD1[:-1]),True),SourceOligo('Ad2',AD2),SourceOligo('Ad2_rc',revcomp(AD2[:-1]),True)),(adapter_scene(AD1,'Ad1'),adapter_scene(AD2,'Ad2'))))
     ligase=reagent('quick_ligase','NEB Quick Ligase,roomtemperature15min')
     geom=AdapterLigationGeometry.known('cohesive',adapter_scene(AD1,'Ad1'),adapter_scene(AD2,'Ad2'),statement='Published Table4 exact paired cores,top3primeT andbottom5primeP;Protocol2step6 ligates to A-tailed DNA. Full source insert/product geometry unassembled.')
@@ -106,35 +141,86 @@ def protocol_graph():
     x=pcr('bottleneck_pcr',chosen,a,b,'Step8a log-phase-monitored bottleneck PCR');x=clean('bottleneck_cleanup',x,'QIAquick cleanup')
     x=clean('metagenomic_resizing',x,'Metagenomic-only500–600bp size selection')
     x=pcr('after_resizing_pcr',x,a,b,'Repeat8a after metagenomic resizing');x=clean('resized_pcr_cleanup',x,'QIAquick cleanup')
-    x=pcr('bulk_reamp',x,a,b,'Step8c amplification in eight reactions,pool products');x=clean('bulk_cleanup',x,'Pool andQIAquick purify')
+    bulk_input, bulk_rest = split('bulk_input', x, ('10 µl metagenomic template for Step 8c',
+                                                    'Untransferred resized PCR stock'))
+    g.mark_terminal(Terminal(bulk_rest.id, Disposition.UNRESOLVED, 'Source remainder outside Step 8c.'))
+    x = replicate_pcr('bulk_reamp', bulk_input, a, b, 8, 'Step 8c bulk real-time PCR')
+    x = clean('bulk_cleanup', x, 'QIAquick purification after pooling')
     main,pair,rem=split('readout_split',x,('Main concatemer preparation aliquot','Optional metagenomic TDRG merging aliquot','Unallocated amplified source material'))
     g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source aliquot remainder not assigned a disposal fate.'))
     f1=reagent('f1','Source Illum_amp_f_Ad1',K.OLIGO,OLIGOS['f1']);f2=reagent('f2','Source Illum_amp_f_Ad2',K.OLIGO,OLIGOS['f2']);rm=reagent('merge_r','Source Illum_amp_r_Ad2',K.OLIGO,OLIGOS['merge_r']);rbp=reagent('rbp','Source Illum_amp_r',K.OLIGO,OLIGOS['rbp'])
     pair=pcr('merging_pcr',pair,f1,rm,'Optional8d iProofHF merging-library PCR;Ad1_seq/Ad2_seq36×36readout')
-    g.sequence(pair,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':36,'Read 2':36},limitation='Published SI8d separate36×36merging-library sequencing,Ad1_seq/Ad2_seq;exactfullproduct/primeracquisition geometry and workup not assembled. No physical merge with main molecular library implied.'))
+    pair_qc = g.product('merging_qc_sample', 'Step 8d PAGE analytical sample', K.QC)
+    pair_stock = g.product('merging_qc_stock', 'Step 8d PCR stock for sequencing', K.MOLECULAR)
+    g.react('merging_qc', 'Allocate Step 8d material for the reported PAGE check',
+            S.SPLIT, ((pair, R.TEMPLATE),), (pair_qc, pair_stock))
+    g.mark_terminal(Terminal(pair_qc.id, Disposition.QC, 'Source PAGE check aliquot.'))
+    pair_library = g.product('merging_library', 'Step 8d merging library for sequencing', K.LIBRARY)
+    g.react('merging_handoff', 'Step 8d reported sequencing handoff', S.GENERIC,
+            ((pair_stock, R.TEMPLATE),), (pair_library,), changes_molecule=False,
+            reason='The source reports sequencing after the gel check. Intervening cleanup and loading preparation remain unresolved.')
+    g.sequence(pair_library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 36, 'Read 2': 36},
+        limitation='Published Step 8d tag-pairing run, with Ad1_seq and Ad2_seq. Gel QC is reported; actual cleanup and primer landing remain unresolved.'))
     # Concatemerization is intermolecular joining, not a source circularization recipe.
     main=op('concatemerize',main,'Step9 blunt-ligate phosphorylatedPCR products into high-molecular-weight concatemers',S.LIGATION,((main,R.STRUCTURAL),(ligase,R.CATALYST)),unknown_geometry('The existing PCR-product population supplies both ligating partners;no new primer or adapter is added. Heterogeneous full concatemer end/strand population unassembled.'))
-    main=op('reshear',main,'Step10 Bioruptor fragmentation of concatemers',S.FRAGMENTATION,((shear,R.CATALYST),));main=clean('reshear_cleanup',main,'QIAquick purification')
+    main=op('reshear',main,'Step10 Bioruptor fragmentation of concatemers',S.FRAGMENTATION,((shear,R.CONDITION),));main=clean('reshear_cleanup',main,'QIAquick purification')
     main=op('repair2',main,'Step11 End-It end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('repair2_cleanup',main,'QIAquick purification')
-    main=op('atail2',main,'Step12 Taq3primeA tailing',S.TAILING,((taq,R.CATALYST),));main=clean('atail2_cleanup',main,'QIAquick purification')
+    main=op('atail2',main,'Step12 Taq3primeA tailing',S.TAILING,((taq,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('atail2_cleanup',main,'QIAquick purification')
     bp=reagent('breakpoint_adapter','Illum_rev/Illum_rev_rc;source terminalPS bond andbottom5primeP',K.ADAPTER,state=AdapterMixture((SourceOligo('Illum_rev',BP,ps_after=(len(BP)-2,)),SourceOligo('Illum_rev_rc',revcomp(BP[:-1]),True)),(adapter_scene(BP,'breakpoint',True),)))
     main=op('breakpoint_ligation',main,'Step13 breakpoint-adjacent adaptor ligation',S.LIGATION,((bp,R.STRUCTURAL),(ligase,R.CATALYST)),AdapterLigationGeometry.known('cohesive',adapter_scene(BP,'breakpoint',True),statement='Published source calls T-tailed adapter;Table4 two oligos pair with a3primeT overhang. Full insert/junction unassembled.'))
     main=clean('breakpoint_cleanup',main,'QIAquick purification')
     left,right,unused=split('end_pcr_split',main,('Ad1-targeted PCR aliquot','Ad2-targeted PCR aliquot','Untransferred breakpoint-ligation preparation'))
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred source eluate not presumed discarded.'))
     for key,y,fp in (('ad1',left,f1),('ad2',right,f2)):
-        y=pcr(key+'_readout_pcr',y,fp,rbp,'Step14 separate endpoint-specific log-phasePCR')
+        y=replicate_pcr(key+'_readout_pcr',y,fp,rbp,4,'Step 14 endpoint-specific log-phase PCR')
         y=clean(key+'_pcr_cleanup',y,'QIAquick purification')
         y=clean(key+'_readout_size',y,'Step15 metagenomic300–450bp size selection')
-        y=pcr(key+'_final_pcr',y,fp,rbp,'Step15 finalPCR for adequate sequencing material');y=clean(key+'_final_cleanup',y,'QIAquick purification')
+        y=pcr(key+'_final_pcr',y,fp,rbp,'Step15 finalPCR for adequate sequencing material');y=clean(key+'_final_cleanup',y,'QIAquick purification',kind=K.LIBRARY)
         g.sequence(y,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':76},limitation='Published SI16:20bp native tagRead1/76bp breakpointRead2;Ad1_seq orAd2_seq plusIllum_seq_r. Full final run geometry unassembled.'))
-    g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
+    g.declare_reviewed_scope(REVIEWED_TARGETS, SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full molecular/read geometry and remaining original scope',LIMIT));return g
+
+# Protocol 2, Steps 1–8: source preparation, selection, and bottleneck.
+REVIEWED_TARGETS = tuple("""
+    dna bioruptor shear shear_cleanup_selection shear_cleanup endit repair1
+    repair1_cleanup_selection repair1_cleanup input_size_selection input_size
+    taq datp atail1 atail1_cleanup_selection atail1_cleanup tag_adapters
+    quick_ligase tag_ligation ligated_size_selection ligated_size bottleneck
+    ad1_amp ad2_amp bottleneck_pcr_polymerase bottleneck_pcr_dntps
+    bottleneck_pcr_buffer bottleneck_pcr_sybr bottleneck_pcr
+    bottleneck_cleanup_selection bottleneck_cleanup
+    metagenomic_resizing metagenomic_resizing_selection
+    after_resizing_pcr_polymerase after_resizing_pcr_dntps after_resizing_pcr_buffer
+    after_resizing_pcr_sybr after_resizing_pcr resized_pcr_cleanup_selection resized_pcr_cleanup
+    bulk_input bulk_reamp_allocate bulk_reamp_polymerase bulk_reamp_dntps
+    bulk_reamp_buffer bulk_reamp_sybr bulk_reamp_pool bulk_cleanup_selection bulk_cleanup
+    readout_split f1 f2 merge_r rbp iproof_stock iproof_inventory iproof_sybr
+    merging_pcr merging_qc merging_handoff merging_library
+    concatemerize reshear reshear_cleanup_selection reshear_cleanup repair2
+    repair2_cleanup_selection repair2_cleanup atail2 atail2_cleanup_selection atail2_cleanup
+    breakpoint_adapter breakpoint_ligation breakpoint_cleanup_selection breakpoint_cleanup
+    end_pcr_split
+""".split())
+# Fixed replicate counts from Steps 8c and 14; endpoint preparation from Steps 14–16.
+REVIEWED_TARGETS += tuple(f'bulk_reamp_{i}' for i in range(8))
+REVIEWED_TARGETS += tuple(
+    f'{end}_{suffix}' for end in ('ad1', 'ad2')
+    for suffix in (
+        'readout_pcr_allocate', 'readout_pcr_polymerase', 'readout_pcr_dntps',
+        'readout_pcr_buffer', 'readout_pcr_sybr', 'readout_pcr_0', 'readout_pcr_1',
+        'readout_pcr_2', 'readout_pcr_3', 'readout_pcr_pool', 'pcr_cleanup_selection',
+        'pcr_cleanup', 'readout_size_selection', 'readout_size', 'final_pcr_polymerase',
+        'final_pcr_dntps', 'final_pcr_buffer', 'final_pcr_sybr', 'final_pcr',
+        'final_cleanup_selection', 'final_cleanup', 'final_cleanup_kept',
+    )
+)
+
 
 def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_subassembly.html">Research notes</a></p>',
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,e)) for e in ('ad1_final_cleanup_kept','ad2_final_cleanup_kept','merging_pcr_product')),panel(native_tag_scene().rows(),caption='Native-fragment identifier component,not an added random barcode'),'</main>'])
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,e)) for e in ('ad1_final_cleanup_kept','ad2_final_cleanup_kept','merging_library')),panel(native_tag_scene().rows(),caption='Native-fragment identifier component,not an added random barcode'),'</main>'])
 
 def selftest():
     from checks import Check
@@ -142,6 +228,11 @@ def selftest():
     c=Check();g=protocol_graph();c('Private incomplete source model',g.publishable,False);c('No false completion marker','data-protocol-complete=' in render_page(),False)
     c('Merging branch derives from preconcatemer aliquot',g.steps['merging_pcr'].inputs[0].material,'readout_split_1')
     c('ReadoutPCRs physically separate',[i.material for i in g.steps['end_pcr_split'].inputs],['breakpoint_cleanup_kept'])
+    c('Bulk pool uses independently produced Step 8c reactions',
+      len({g.producer_of(p.material).id for p in g.steps['bulk_reamp_pool'].inputs}), 8)
+    c('Each endpoint pool uses four independent reactions',
+      [len({g.producer_of(p.material).id for p in g.steps[key + '_readout_pcr_pool'].inputs})
+       for key in ('ad1', 'ad2')], [4, 4])
     c('Native tag not marked random synthesis',native_tag_scene().strands['tag'].segs[0].feature.encoding,'unknown')
     p=sources_root()/Path(__file__).resolve().parents[1].name/SI
     if p.exists():

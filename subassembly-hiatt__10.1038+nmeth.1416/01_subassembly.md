@@ -6,9 +6,9 @@ Hiatt et al. (2010), *Parallel, tag-directed assembly of locally derived short s
 
 The authoritative preparation source in this pass is the **published publisher supplementary PDF**, `nmeth.1416_41592_2010_BFnmeth1416_MOESM439_ESM.pdf`, manifest MD5 `26bb14af6e4c525034e9b54afa9cb32a`. Inspected: Supplementary Protocols 1–3, the metagenomic route in detailed Protocol 2, and Table 4. The rendered original Table 4, printed p. 11 / PDF p. 12, was inspected to resolve row assignment, line wraps, 5′ phosphates and the terminal phosphorothioate bond. The standard source fetcher and full-bundle oligo scraper were run; Table 4 establishes the sequences and modifications.
 
-PMC2848820 is an **accepted author manuscript**, not the final published article. Its Introduction/native-tag explanation and Methods overview were read as version-qualified orientation. The published SI supplies the actual modeled operations and oligos; no complete equivalence of the two article versions is claimed. The final article's full Methods remain uninspected. The PMC manuscript supplement download is gated, while the publisher SI is available; their complete equivalence has not been established from a filename.
+PMC2848820 is an **accepted author manuscript**, not the final published article. Its Introduction/native-tag explanation and Methods overview were read as version-qualified orientation. The published SI supplies the actual modeled operations and oligos; no complete equivalence of the two article versions is claimed. The follow-up below records the scoped final published Methods review. The PMC manuscript supplement download is gated, while the publisher SI is available; their complete equivalence has not been established from a filename.
 
-This is a capped two-original pass, not a full source/linked-material or missing-information review. The private graph follows the **published SI metagenomic route**, with its separate merging-library output. The P. aeruginosa branch has different initial/final size ranges and omits metagenomic-specific resizing; it is not silently mixed into this instance.
+The initial two-original pass and the follow-up cover selected procedural sections. Full linked-source review remains open. The private graph follows the **published SI metagenomic route**, with its separate merging-library output. The P. aeruginosa branch has different initial/final size ranges and omits metagenomic-specific resizing; it is not silently mixed into this instance.
 
 ## What identifies a molecule
 
@@ -67,3 +67,26 @@ Inspected sources: Published publisher SI MOESM439 PDF: Actual Table4 originalPD
 Remaining actual source/model obligations: Document original model/source hold, no exclusions or semantic narrowing. Replace current graph-enumerating source coverage with literal independently reviewed actual recipe inventory; do not imply that syntax-only replacement establishes missing geometry. Expose actual dATP/dNTP/SYBR supplies separately from enzyme catalyst labels; sonication is a physical condition, not a catalyst. Preserve known5P/PS input orders as physical modifications, not modified residues copied automatically into all products. Actual8reaction source reamplification collection, aliquots/QC/cleanup/concentration and separate endpoint loading remainders need explicit stock allocations; no single finished product is cloned to generate unrelated library members. Do not attach sequencing directly to optional merging PCR reaction mixture without its physical source workup/readout scope. Type finished libraries only where actual corresponding preparation/QC is represented. Retain unknown native/concatemer/genomic junction and run-primer geometry; full final article comparison/cited historical kit originals remain separate actual obligations, not claims that material is absent.
 
 No module changes are made in this adjudication. Fixing the terminal type or changing generic operations to opaque transformations would not establish the original required molecular scope. A future model pass must use an independently reviewed literal source inventory, rather than treating existing runtime enumeration of graph nodes as source evidence. The broad required item remains uncovered; unknown components are not renamed, excluded or covered by a library label. Genuine linked originals and full geometry remain unreviewed/unassembled, not confirmed absent. No sources were acquired and no architecture expansion was undertaken. Existing private builders and normal publication holds remain intact.
+
+## Bounded library preparation review — 2026-12-03
+
+The final published Online Methods confirm the generic end-preparation,
+bottleneck PCR, concatemer fragmentation and breakpoint-adapter order.
+Its Illumina sequencing paragraph confirms the main 20×76 acquisition and
+a separate 36×36 tag-pairing run. The updated graph uses the detailed
+publisher supplement for per-reaction scope. [Final published article, author-lab copy](https://shendure-web.gs.washington.edu/documents/hiatt_nature_methods_2010.pdf#page=5)
+
+Supplementary Protocol 2, Steps 8c and 14, specifies eight bulk
+reamplifications and four endpoint PCR reactions per Ad1 or Ad2 primer
+combination. Each modeled reaction consumes an independent aliquot before
+the corresponding branch workup. Step 8c specifies pooling before
+purification. Grouping the Step 14 reactions within each branch at the
+depicted stage is an inference. The added dNTPs, SYBR Green and buffer
+contributions are separate from catalyst roles. The two final endpoint
+DNA libraries are typed after the source QIAquick purification.
+
+For optional Step 8d, the supplement documents PAGE assessment and the
+sequencing handoff. The intervening preparation for flow-cell loading
+remains unresolved. Full concatemer, breakpoint and run-primer geometry
+and related historical kit documentation also remain open. No reads were
+sampled in this pass.

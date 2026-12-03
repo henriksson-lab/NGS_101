@@ -11,7 +11,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round07",
         "date": "2026-10-29",
-        "locations": "Methods105\u2013115; chemistry/assay rationale and Figure1\u20132 captions445\u2013449",
+        "locations": "Methods105–115; chemistry/assay rationale and Figure1–2 captions445–449",
         "finding": "Associated accepted manuscript: HIPS/CuAAC tagging, room-temp complementary-strand release vs hotAP cleavage, negative second capture and source library steps."
       }
     },
@@ -24,8 +24,21 @@
       "pass_1": {
         "reviewer": "expansion_dna_round07",
         "date": "2026-10-29",
-        "locations": "Adapter annealing196\u2013200; extraction240\u2013245; Table1~635\u2013665/caption713; controlN10 dedup282\u2013284/1241\u20131251",
+        "locations": "Adapter annealing196–200; extraction240–245; Table1~635–665/caption713; controlN10 dedup282–284/1241–1251",
         "finding": "Published source custom oligos/modifications,6nt sample index and different P5top/PCR sequences; N10 controls not generalized to genomicUMIs."
+      }
+    },
+    {
+      "id": "neb_e7645_candidate",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded_snap_checkpoint",
+        "date": "2026-12-03",
+        "locations": "E7645/E7103, Figure 1 and §1 End Prep",
+        "finding": "End repair, phosphorylation and dA-tailing in located kit-family manual. Study era version and custom-adapter exception remain unverified, so no substrate geometry inherited."
       }
     }
   ],
@@ -39,7 +52,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded first source/model pass, not complete review or two-reader missing-information acceptance.",
+  "conclusion": "Keep notes status. Source oligos now support both adapter ends and the source Methods support a sequencing handoff. Full version-of-record, kit, substrate, and run geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-07",
@@ -47,7 +60,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Published-first source pass; accepted manuscript identities explicit; no recipe inheritance by resemblance.",
-      "locations": "Methods105\u2013115; chemistry/assay rationale and Figure1\u20132 captions445\u2013449; Adapter annealing196\u2013200; extraction240\u2013245; Table1~635\u2013665/caption713; controlN10 dedup282\u2013284/1241\u20131251",
+      "locations": "Methods105–115; chemistry/assay rationale and Figure1–2 captions445–449; Adapter annealing196–200; extraction240–245; Table1~635–665/caption713; controlN10 dedup282–284/1241–1251",
       "findings": "Associated accepted manuscript: HIPS/CuAAC tagging, room-temp complementary-strand release vs hotAP cleavage, negative second capture and source library steps.; Published source custom oligos/modifications,6nt sample index and different P5top/PCR sequences; N10 controls not generalized to genomicUMIs.",
       "deferred": [
         "Exact probe/adduct constitution and complete adapter/primer/product/run/index assembly.",
@@ -56,6 +69,20 @@
       ],
       "oligo_scraper": "64hits in2supplement representations; publisher Table1 used, associated SI not merged.",
       "verification": "Ten local checks pass including six publisherSI oligo/modification transcriptions,correct negative-selection/cold-versus-hot routing and publication/private-page guards. Source guard7strands pass,zero failures/exemptions; build/pairing/schema pass. Chemistry2established input-pairing claims,24unresolved,zero contradictory; no full reaction validator claim."
+    },
+    {
+      "round": "2026-12-03-snap-heLa",
+      "reviewer": "bounded_snap_checkpoint",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Deposited accepted manuscript, published Supplementary Information and revision-identified NEB kit-family candidate; native HeLa AP route only.",
+      "locations": "Accepted manuscript library preparation/quantification Methods 105–115; published MOESM1 custom-adapter generation, Table 1, Supplementary Figure 13, and sequencing data processing; NEB E7645/E7103 Fig. 1/§1.",
+      "findings": "Derived the 3′ dT cohesive adapter ends for both written duplexes and implemented P5 annealing. Declared sequencing handoff while leaving exact historical substrate chemistry and run geometry open.",
+      "deferred": [
+        "Full version-of-record procedures, exact historical kit editions, substrate and sealed-junction geometry, exact PCR landing sites and sample/run layout. No read sampling until procedural sources are checked."
+      ],
+      "oligo_scraper": "/tmp/snap-checkpoint-oligos.txt, 64 candidates in 2 files. Native oligo claims checked against source Table 1.",
+      "verification": "14/14 focused checks, private build, pairing lint and source guard passed. Graph retains explicit vor_and_kit_assembly hold."
     }
   ],
   "pending_linked_targets": [
@@ -70,7 +97,7 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_model_scope",
-    "source_scope": "s41557-019-0279-9_PMC6589398.xml.txt105\u2013115 actualHIPS/CuAAC/NEBcustomP7/SAP/firstcapture/cold-hotAPfractionation/negativecapture/extension/P5/Q5/KAPAquantification and inputvariantboundary. PublishedMOESM1.pdf.txt196\u2013201 actualadapterannealingstockrecipe and635\u2013665 Table1modifiedbody/index/P5leadingGtext. Existingpriorimage/modificationtranscriptions retained aspriorchecks, notnewlayoutproof; no completeVORcomparison orwholeSIequivalence.",
+    "source_scope": "s41557-019-0279-9_PMC6589398.xml.txt105–115 actualHIPS/CuAAC/NEBcustomP7/SAP/firstcapture/cold-hotAPfractionation/negativecapture/extension/P5/Q5/KAPAquantification and inputvariantboundary. PublishedMOESM1.pdf.txt196–201 actualadapterannealingstockrecipe and635–665 Table1modifiedbody/index/P5leadingGtext. Existingpriorimage/modificationtranscriptions retained aspriorchecks, notnewlayoutproof; no completeVORcomparison orwholeSIequivalence.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,

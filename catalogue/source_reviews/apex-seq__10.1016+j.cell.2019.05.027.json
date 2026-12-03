@@ -1,6 +1,6 @@
 {
   "dir": "apex-seq__10.1016+j.cell.2019.05.027",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "source_1",
@@ -177,11 +177,35 @@
       "pass_1": {
         "reviewer": "rna_round10_reader",
         "date": "2026-10-29",
-        "locations": "Provenance71; Results93–99; Methods223/229/245/249",
+        "locations": "Provenance71; Results93\u201399; Methods223/229/245/249",
         "finding": "Direct RNA labeling and source-known RNA extraction/capture/proteinase/cleanup/TruSeq/PE75 route; not APEX-RIP protein-label capture. Actual chemical adduct and full final-VOR/supplement/kit geometry unassembled."
       },
       "pass_2": null,
       "source_version": "Associated accepted manuscript NIHMS1531987; final-VOR applicability unverified"
+    },
+    {
+      "id": "final_cell",
+      "role": "defining",
+      "locator": "https://static1.squarespace.com/static/5cb63ceb0b77bd52bea84443/t/6228e7185945fa24ab28fe46/1646847779526/Atlas%2Bof%2BSubcellular%2BRNA%2BLocalization%2BRevealed%2Bby%2BAPEX-seq.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Author-lab mirror of printed Cell final article. STAR Methods, Enrichment of biotinylated RNA and APEX-seq library preparation, e4\u2013e5; Critical Commercial Assays row of Key Resources Table."
+    },
+    {
+      "id": "truseq_stranded_e",
+      "role": "vendor",
+      "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina TruSeq Stranded mRNA Sample Preparation Guide 15031047 Rev E, oligo(dT) isolation and Table 11 kit IDs. Source as named in article narrative; exact kit revision unconfirmed."
+    },
+    {
+      "id": "truseq_rna_v2_a",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/004.TruSeq_RNA_SamplePrep_v2_Guide_15026495_A.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev A, RS-122-2001 Set A and Purify and Fragment mRNA. Source family corresponding to the resource table. No kit-specific downstream chemistry inherited."
     }
   ],
   "linked_information": {
@@ -216,7 +240,7 @@
   "open_questions": [
     "Exact full molecular adduct, strand/end/library/run geometry and named historical kit/predecessor scope remain unassembled; no absence claim."
   ],
-  "conclusion": "Capped source-qualified notes/local model only. No finished schematic, complete source review, full molecular/readout validation or accepted missing-information claim.",
+  "conclusion": "Final publication inspected and private preview repaired. Conflicting primary-source library kit identifiers and complete library chemistry remain a publication hold.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-10",
@@ -224,7 +248,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Defining and chemistry originals first; no recursive predecessor chase",
-      "locations": "Provenance71; Results93–99; Methods223/229/245/249",
+      "locations": "Provenance71; Results93\u201399; Methods223/229/245/249",
       "findings": "Direct RNA labeling and source-known RNA extraction/capture/proteinase/cleanup/TruSeq/PE75 route; not APEX-RIP protein-label capture. Actual chemical adduct and full final-VOR/supplement/kit geometry unassembled.",
       "deferred": [
         "https://doi.org/10.1016/j.cell.2019.05.027",
@@ -249,6 +273,20 @@
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed in closed preflight. No sequencing oligos newly asserted from qPCR/construct workbooks; superseded preprint not authority. No zero-hit absence inference.",
       "verification": "6focusedchecksPASS; existingmodule/selftestentrypoints preserved; temporaryprivateHTMLrenderPASS. Combinedguard0eligible0failed0exempt0unknownexternaloligos (notoligovalidation); chemistry43unresolved0contradictory/pairing0. No complete marker or publicpromotion."
+    },
+    {
+      "round": "publication-readiness-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Existing non-pathogenic mammalian poly(A)-selected library only, no assay engineering changes.",
+      "locations": "Final Cell printed e4\u2013e5 and Critical Commercial Assays; Illumina manuals 15031047 E and 15026495 A, kit IDs and oligo(dT) selection.",
+      "findings": "Identified conflict between the published Stranded mRNA narrative and RS-122-2001 RNA v2 resource-table designation. Showing only the shared vendor-supported oligo(dT) capture and recovery, representative poly(A) sequence and verified run outcome.",
+      "deferred": [
+        "Exact study kit, historical RNA purification/extraction details, library strands and study adapter/index members. No public sequencing reads analyzed."
+      ],
+      "oligo_scraper": "Ran on external bundle. Validation and superseded-preprint oligos were not treated as source NGS reagents.",
+      "verification": "Six tests, private page build, visible reaction sequence, pairing lint and source-review checker. No completion marker."
     }
   ]
 }

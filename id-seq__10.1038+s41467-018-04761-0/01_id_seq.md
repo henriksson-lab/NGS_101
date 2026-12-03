@@ -78,3 +78,27 @@ It is not a newly observed access failure or a confirmed information absence.
 The normal source item must remain until actual matching molecular/read scope
 is reconstructed; it must not be renamed, excluded or mapped to an unrelated
 opaque factory merely to pass the publication gate.
+
+## Cited reporter production — 2026-12-03
+
+The 2018 conjugation Methods explicitly delegates dsDNA production and
+functionalization to van Buggenum et al. (2016). The cited Figure 5 and
+“Production of TCO-PEG12-dsDNA” Methods describe Pfu production of a blunt
+duplex, column cleanup, Klenow exo− addition of one azido-dA at each eligible
+3′ end, another column cleanup, and DBCO-PEG12-TCO coupling by SPAAC.
+[2016 cited original, pp. 6 and 11](https://pure.tue.nl/ws/files/49991038/srep22675.pdf)
+
+🟡 The ID-seq graph reconstructs these producer steps using the 2018 Data 3
+production primers and the FLD0001 template as a reference example. The 5′ T
+on the production reverse primer lacks a pairing base on the ordered 19-base
+anchor. PCR subsequently copies that T, producing its complementary A in
+the duplex before azido-dA tailing. The two terminal azido-dA residues are
+shown on opposite ends. The 2016 immuno-PCR barcode sequences and conjugation
+incubations have their own scope. The 2018 paper supplies the ID-seq oligos
+and its assay-specific four-hour antibody coupling.
+
+Full post-coupling and DTT-released reporter chemistry, well and plate
+amplicons, and sequencing-primer/run geometry remain unresolved. The
+published 2016 main article points to Table S1 for its own validation
+oligos. Its remaining linked material has not been fully audited. No public
+reads were sampled while the source review remains open.
