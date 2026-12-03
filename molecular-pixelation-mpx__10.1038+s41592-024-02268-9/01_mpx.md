@@ -36,3 +36,17 @@ The source RCA, gap-fill and Q5 preparations retain their known contributing fun
 🟢 Published MOESM4 workbook Table S5 oligos (original sheet14, A2:D12) supplies pixel, splint, RCA-primer, GFP, PCR and BC1 orders. The original modification columns distinguish 5′ phosphate and BC1 3′ Azido-PEG4. Source transcription tests check those raw workbook cells; Table S4 maps BC1 to CD274.
 
 🟡 Two-repeat RCA excerpts are computed reverse complements with retained UPI feature identities. Their finite copy count, circle closure classes and reporter inventory drawings are explanatory. Exact occupied gap-fill geometry, final intact amplicon and read/index landing remain unassembled. This bounded presentation pass does not complete the source audit or promote chemistry validation.
+
+## Checked A and B pixel-template closure
+
+The published Methods section “Rolling circle amplification template preparation” and Table S5
+(sheet 14, rows 2–5) establish each phosphorylated Pix_PL and Pix_PLT
+splint. Both splints pair to adjacent terminal windows on the same
+linear template. The A windows use both complete fixed arms. The B
+windows include only the first 22 bases of its longer 5′ arm, leaving
+the remaining bases with the loop. The diagram shows the aligned nick
+and derives the closed backbone with the same UPI and arm order.
+
+This resolves the pixel-preparation closure. The later GFP-mediated
+reporter reactions still lack checked complete gap-fill and seal
+trajectories in the graph.

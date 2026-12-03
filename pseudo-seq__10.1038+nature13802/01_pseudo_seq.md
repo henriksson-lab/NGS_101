@@ -88,3 +88,17 @@ The spacer-containing circle and exact PCR path remain unassembled. PCR uses tha
 actual circle boundary rather than the expected library as its geometry template.
 Read type/cycle counts/sequence-primer landing remain unassigned. These source and
 geometry boundaries remain open; no publication-wide absence conclusion is made.
+
+## Ligation and closure landmarks
+
+The defining Methods, “Pseudo-seq Library Preparation” (PMC4224642 text
+lines 60–64), identify both single-strand ends for the RNA adapter join.
+The donor base order and bonded end are known. The same source prints a
+5′ phosphate while describing a preadenylated adapter, so its activation
+remains disputed.
+
+The 5′-phosphorylated RT primer and the cDNA extension's 3′ hydroxyl
+provide the CircLigase junction. The representative circle keeps both
+printed non-nucleotide spacers and the variable stop-defined extension.
+PCR primer landing and polymerase passage at the spacers remain
+unassigned.

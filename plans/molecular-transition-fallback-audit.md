@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 20 distinct protocols have a recorded pass, with one sci-CAR-seq
-recheck. The first 40 entries preserve the original priority ranking.
+Status: 40 distinct protocols have a recorded pass, with one sci-CAR-seq
+recheck. The original first 40 entries all have recorded dispositions.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 
@@ -16,8 +16,9 @@ model and rendering paths have been checked.
 Start with clear candidates in the first 40 and move through other uses
 of unavailable geometry, MAGIC and unresolved molecular handoffs. Then
 review the rest of `catalogue/ours.tsv`, using the presentation audit and
-input/source inventories to help order entries. Compare slugs in the
-round ledgers with the catalogue between rounds. Include protocols without
+input/source inventories to help order entries. Compare slugs with a completed disposition in the round
+ledgers against the catalogue between rounds. The baseline has 839 catalogue
+entries, including 332 notes-only entries. Include protocols without
 fallback hits and record whether a protocol already passes, was fixed,
 is source-blocked or is still notes-only. A protocol with multiple flagged
 steps gets one count for its first recorded audit and may have follow-ups.
@@ -112,6 +113,67 @@ the [first 20-protocol checkpoint](../catalogue/curation_rounds/2026-12-03-molec
 Continue with SEC-seq, GAGE-seq and EpiDamID to test vendor-linked reagent
 evidence and how PCR references are tied to the actual substrate.
 
+## Reagent handoffs batch
+
+SEC-seq and GAGE-seq now show ligation-ready ends and the products that
+feed PCR. EpiDamID derives a representative PCR duplex from the stated
+cDNA precursor. MPX checks its A and B splinted pixel-template closures;
+the separate reporter transfer still needs a trajectory. See the [reagent
+handoffs ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-reagent-handoffs.tsv).
+
+## Compound steps batch
+
+MOLseq checks two representative joins with an intervening photocleavage.
+MC-4C checks proximity ligation and subsequent circle closure on separate
+selected states. CROPseq-multi stages the reactions supported by the
+source, with padlock arm and seal coordinates still open. Flex derives
+a local copy through AB8 from the checked gel-bead landing; the physical
+antibody-oligo attachment remains unresolved. See the [compound steps
+ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-compound-steps.tsv).
+
+Next compare Stereo-seq and nano-COP for delegated native handoffs,
+and 10x Multiome and ChIL-seq for checked PCR precursors. Record exactly
+which architecture or source revision a representative geometry uses.
+
+## Native handoffs batch
+
+Stereo-seq checks both splint arms on a candidate circle while leaving
+native MDA initiation open. Nano-COP distinguishes supportive RT and
+motor attachment across cleanup, with kit-specific ends still unassigned.
+Multiome separates the initial gap-fill hold and pooled PCR, and ChIL-seq
+shows the two checked first copies on the selected cDNA. See the [native
+handoffs ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-native-handoffs.tsv).
+
+Track the primer-stock boundary as a shared design question. Multiome's
+one named stock currently supplies two unresolved priming roles because
+the graph models known primer species or symmetric sites. Compare other
+source-declared primer pools before changing this contract.
+
+The next eight ranks will close the first 40. Take Seq-Scope, DOGMA-seq,
+TEA-seq and Pseudo-seq first. Then take NG Capture-C, MIRACL-seq, POINT and
+DNBSEQ library circularization for the 40-protocol checkpoint.
+
+## End boundaries and catalogue expansion
+
+Seq-Scope follows the eluted single strand through two checked first
+copies and matched indexing sites. DOGMA-seq and TEA-seq start with the
+study's cited kit revision and show the catalog-linked local adapter
+junctions. Pseudo-seq shows the RNA ligation roles and preserves both
+non-nucleotide spacers in its representative closed cDNA. See the [end
+boundaries ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-end-boundaries.tsv).
+
+NG Capture-C narrows the indexing handoff. MIRACL-seq stages the supported
+steps of its catalog-linked guide. POINT records a historical kit source
+blocker, and DNBSEQ records a regional topology with open splint register. The [checkpoint
+ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-checkpoint-40.tsv)
+keeps source-limited outcomes visible.
+
+After the ranked 40, use the same source-first triage on fresh fallback hits.
+Start with SHARE-seq, MATQ-seq, scDamID and scRRBS. Their flagged steps test
+source-known primer arms, single-primer cycling, a finished-library proxy
+and an unverified material transfer. Give each source blocker a concrete
+next source before moving to the next independent protocol.
+
 ## Review and disposition
 
 1. Read the graph input, fallback declaration, output, and visible step together. Identify the first change the output requires. Record the incoming molecule classes separately from the tubes, droplets, or aliquots that contain them.
@@ -147,22 +209,22 @@ Use the numbered batches below as the intake order. Assign each worker non-overl
 | 7 | [sci-Hi-C](../sci-hi-c__10.1038+nmeth.4155/tools/scihic.py#L183) | Adapter ligation unavailable, replaced | Both families have checked conserved end pairing across all 96 published members. A1 remains the complete adapter example. |
 | 8 | [Small-seq](../small-seq__10.1038+nbt.3701/tools/smallseq.py#L302) | Adapter ligation unavailable, replaced | Both adapter additions show checked single-strand ends and the joined strand. |
 | 9 | [MARIO](../mario__10.1038+ncomms12023/tools/chem.py#L200) | Adapter ligation and preamplification fallbacks replaced | Both RNA ligation end pairs and DP5/DP3 copying are checked. The post-DSN PCR substrate remains unresolved. |
-| 10 | [SEC-seq](../sec-seq__10.1038+s41467-023-39367-8/tools/sec_seq.py#L232) | Adapter ligation unavailable | Compare the cited CG000317 p. 72 reagent and sealed junction with the actual ligation-ready strands. |
+| 10 | [SEC-seq](../sec-seq__10.1038+s41467-023-39367-8/tools/sec_seq.py#L232) | Adapter ligation unavailable, replaced | Checked the guide adapter stem and both local joined boundaries in a representative GEX precursor. |
 
 ### Batch 2 — Compound reactions and first-cycle copying
 
 | Rank | Protocol and model locator | Fallback | Audit target |
 | ---: | --- | --- | --- |
-| 11 | [GAGE-seq](../gage-seq__10.1101+2023.07.20.549578/tools/gage_seq.py#L200) | Adapter ligation unavailable | Check the printed F-TNA/TA and reverse components and blocker geometry. Track the gap-filled product before index PCR where supported. |
-| 12 | [EpiDamID](../epidamid__10.1016+j.molcel.2022.03.009/tools/epidamid.py#L212) | PCR unavailable | Trace the primer-derived final DamID reference back to an explicit pre-PCR state. |
-| 13 | [Molecular Pixelation (MPX)](../molecular-pixelation-mpx__10.1038+s41592-024-02268-9/tools/chem.py#L111) | MAGIC | Trace gap fill and ligation of antibody-associated reporters in the same reaction. Review the pixel-template closure independently. |
-| 14 | [MOLseq](../molseq__10.1038+s41598-026-41186-y/tools/chem.py#L125) | MAGIC | Extend the local splint work into one complete ligation–photocleavage cycle, then check what enters the next cycle. |
+| 11 | [GAGE-seq](../gage-seq__10.1101+2023.07.20.549578/tools/gage_seq.py#L200) | Adapter ligation unavailable, replaced for the two P5 caps | Checked both caps and traced the local preprimer landing. Opposite primer and blocker geometry remain open. |
+| 12 | [EpiDamID](../epidamid__10.1016+j.molcel.2022.03.009/tools/epidamid.py#L212) | PCR unavailable, replaced for DamID PCR | Three checked copies connect the representative cDNA precursor to its duplex. |
+| 13 | [Molecular Pixelation (MPX)](../molecular-pixelation-mpx__10.1038+s41592-024-02268-9/tools/chem.py#L111) | MAGIC remains for reporter transfer | Checked both independent pixel-template closures. The gap-fill and seal trajectories remain open. |
+| 14 | [MOLseq](../molseq__10.1038+s41598-026-41186-y/tools/chem.py#L125) | MAGIC, replaced for two representative cycles | Checked L2 and L4 joins and the intervening photocleavage. Final SmartSeq3 attachment remains open. |
 | 15 | [scSPRITE](../scsprite__10.1101+2020.08.11.242081/tools/scsprite.py#L107) | Adapter ligation unavailable, narrowed | Checked five joins. The Y-even physical ligating strand and final PCR sites remain open. |
-| 16 | [CROPseq-multi](../cropseq-multi__10.1101+2024.03.17.585235/tools/chem.py#L286) | MAGIC | Separate padlock hybridization, gap filling, sealing, and RCA into molecular states where the selected source supports them. |
-| 17 | [MC-4C](../mc-4c__10.1038+s41588-018-0161-5/tools/chem.py#L55) | MAGIC | Trace the first ligation and later circle closure. Audit the separate overlap-PCR boundary used to prepare the T7 template. |
-| 18 | [10x Fixed RNA Profiling (Flex)](../10x-fixed-rna-profiling-flex/tools/flex.py#L266) | MAGIC | Check the claimed antibody multiplexing barcode attachment in the GEM and the provenance of the final readout. |
-| 19 | [Stereo-seq](../stereo-seq__10.1016+j.cell.2022.04.003/tools/stereo_seq.py#L248) | MAGIC | Inspect the printed splint/MDA primer and separate strand selection, closure, and RCA. Record the exact vendor revision where the article delegates chip preparation. |
-| 20 | [nano-COP](../nano-cop__10.1016+j.molcel.2019.11.017/tools/nano_cop.py#L159) | MAGIC | Review the supportive RT and motor-adapter handoffs separately. Determine which incoming RNA/adapter regions are already known. |
+| 16 | [CROPseq-multi](../cropseq-multi__10.1101+2024.03.17.585235/tools/chem.py#L286) | MAGIC, replaced for optical phases | Hybridization, copying, sealing and RCA are distinct. Exact arm and seal geometry remain open. |
+| 17 | [MC-4C](../mc-4c__10.1038+s41588-018-0161-5/tools/chem.py#L55) | MAGIC, replaced for two ligations | Checked DpnII proximity and HindIII closure. Guide-template overlap PCR remains open. |
+| 18 | [10x Fixed RNA Profiling (Flex)](../10x-fixed-rna-profiling-flex/tools/flex.py#L266) | MAGIC remains for antibody-oligo attachment | Checked inferred gel-bead primer landing and local copy through AB8, without assigning the physical attachment. |
+| 19 | [Stereo-seq](../stereo-seq__10.1016+j.cell.2022.04.003/tools/stereo_seq.py#L248) | MAGIC, narrowed | Checked both terminal splint sites on a candidate F-strand circle. Native MDA initiation and the separate chip-DNB guide remain open. |
+| 20 | [nano-COP](../nano-cop__10.1016+j.molcel.2019.11.017/tools/nano_cop.py#L159) | MAGIC, replaced for supportive RT and motor ligation | Shows cleanup between RT and attachment. Historical priming and ligating geometry remain open. |
 
 ### Batch 3 — Regional PCR and precursor states
 
@@ -171,7 +233,7 @@ Use the numbered batches below as the intake order. Assign each worker non-overl
 | 21 | [sci-CAR-seq](../sci-car-seq__10.1126+science.aau0730/tools/sci_car.py#L241) | PCR unavailable, replaced | Both printed primer arms are checked on representative filled templates after the 72 °C hold. Insert and mixture occupancy remain variable. |
 | 22 | [easySHARE-seq](../easyshare-seq__10.7554+eLife.110034/tools/chem.py#L216) | PCR unavailable, replaced | Checked the two cDNA first copies and both primer sites on representative filled RNA and ATAC targets. |
 | 23 | [Microbe-seq](../microbe-seq__10.1126+science.abm1483/tools/microbe_seq.py#L134) | PCR unavailable, narrowed | The provisional preprint model shows gap fill and one checked bead landing, with bulk indexing tied to the derived precursor. |
-| 24 | [10x Chromium Single Cell Multiome ATAC + Gene Expression](../10x-chromium-single-cell-multiome-atac-gene-expression/tools/multiome.py#L160) | PCR unavailable | Separate the guide-supported gap-fill phase and preamplification. Keep the undisclosed preamp primer sequences as a distinct source limitation. |
+| 24 | [10x Chromium Single Cell Multiome ATAC + Gene Expression](../10x-chromium-single-cell-multiome-atac-gene-expression/tools/multiome.py#L160) | PCR unavailable, narrowed | Initial gap fill and cycling are visible in one program. Composition and sites of the named primer stock remain unassigned. |
 | 25 | [scDam&T-seq](../scdam-t-seq__10.1038+s41587-019-0150-y/tools/chem.py#L359) | PCR unavailable, replaced | Both cDNA classes have checked first and later copies in the same reaction. Other components stay with the mix. |
 | 26 | [HRF-Seq](../hrf-seq__10.1093+nar+gku167/tools/chem.py#L164) | PCR unavailable, replaced | Pilot complete. The blocked ss precursor, first copy, and subsequent reverse site are represented in one PCR program. |
 | 27 | [SMART-seq3](../smart-seq3__10.1038+s41587-020-0497-0/tools/chem.py#L74) | PCR unavailable, replaced for cDNA preamplification | Checked the asymmetric first copies and both sites on the derived duplex. Post-tagmentation indexing remains open. |
@@ -184,12 +246,12 @@ Use the numbered batches below as the intake order. Assign each worker non-overl
 | Rank | Protocol and model locator | Fallback | Audit target |
 | ---: | --- | --- | --- |
 | 31 | [G&T-seq](../g-t-seq__10.1038+nmeth.3370/tools/gt_seq.py#L121) | PCR unavailable, replaced for WTA | Two checked first copies use one physical ISPCR primer and yield the symmetric PCR substrate. |
-| 32 | [ChIL-seq](../chil-seq__10.1038+s41596-020-0375-8/tools/chem.py#L271) | PCR unavailable | Check the printed Ad1_noMX and Ad2_index relationships to ss cDNA and mark the unresolved probe/template-switch span. |
-| 33 | [Seq-Scope](../seq-scope__10.1016+j.cell.2021.05.010/tools/chem.py#L234) | PCR unavailable | Use the eluted N9-tailed ssDNA to check first-cycle assembly, then carry forward the actual pre-index product. |
-| 34 | [DOGMA-seq](../dogma-seq__10.1038+s41587-021-00927-2/tools/dogma_seq.py#L262) | Adapter ligation unavailable | Locate the applicable adaptor oligos and derive the pre-index ligation-ready state independently of the printed finished-library diagram. |
-| 35 | [TEA-seq](../tea-seq__10.7554+eLife.63632/tools/tea_seq.py#L239) | Adapter ligation unavailable | Trace the PN-2000094 handoff in the cited revision and check the pre-index substrate. Compare the representational gap with DOGMA-seq. |
-| 36 | [Pseudo-seq](../pseudo-seq__10.1038+nature13802/tools/chem.py#L143) | Adapter ligation and circularization unavailable | Reconcile the donor-end discrepancy, then check the source-supported closure landmarks and separate any base-level uncertainty. |
-| 37 | [NG Capture-C](../ng-capture-c__10.1038+nmeth.3664/tools/chem.py#L145) | PCR unavailable | Resolve whether the sample index enters on the TruSeq adapter or a PCR primer before assigning a local product. |
-| 38 | [MIRACL-seq](../miracl-seq__10.1016+j.cell.2020.08.003/tools/chem.py#L136) | MAGIC | Verify the cited GemCode v2 guide revision and split the supported RT, amplification, fragmentation, and ligation stages. |
-| 39 | [POINT](../point__10.1016+j.molcel.2021.02.034/tools/point.py#L128) | MAGIC | Inspect the historical directional library handoff and determine which stages can be reconstructed for the selected POINT preparation. |
-| 40 | [DNBSEQ library circularization](../dnbseq-library-circularization/tools/dnbseq.py#L94) | Circularization unavailable | Check whether the known ssDNA and splint-assisted closure roles support a regional end model while leaving selected oligo bases unresolved. |
+| 32 | [ChIL-seq](../chil-seq__10.1038+s41596-020-0375-8/tools/chem.py#L271) | PCR unavailable, replaced | Shows both checked primer copies and the paired duplex. The probe/template-switch span stays symbolic. |
+| 33 | [Seq-Scope](../seq-scope__10.1016+j.cell.2021.05.010/tools/chem.py#L234) | PCR unavailable, replaced | Two checked first copies derive the PCR1 reference used for paired indexing sites. |
+| 34 | [DOGMA-seq](../dogma-seq__10.1038+s41587-021-00927-2/tools/dogma_seq.py#L262) | Adapter ligation unavailable, replaced for GEX | Checked local PN-2000094 geometry and carried the joined product into indexing. |
+| 35 | [TEA-seq](../tea-seq__10.7554+eLife.63632/tools/tea_seq.py#L239) | Adapter ligation unavailable, replaced | Checked the PN-2000094 pair, both local bonds, the SPRI handoffs and TT landmarks. |
+| 36 | [Pseudo-seq](../pseudo-seq__10.1038+nature13802/tools/chem.py#L143) | Ligation and closure geometry available regionally | Known end roles and a representative spacer-containing circle are visible. Donor activation remains disputed. |
+| 37 | [NG Capture-C](../ng-capture-c__10.1038+nmeth.3664/tools/chem.py#L145) | PCR unavailable, narrowed | Shows the actual indexing precursor and regional P5/P7 sites. The primer-borne index is catalog-linked inference. |
+| 38 | [MIRACL-seq](../miracl-seq__10.1016+j.cell.2020.08.003/tools/chem.py#L136) | MAGIC, replaced for guide-supported stages | Same-catalog historical guide supports the staged path and a representative A:T join. Study revision and both PCR geometries remain open. |
+| 39 | [POINT](../point__10.1016+j.molcel.2021.02.034/tools/point.py#L128) | MAGIC, historical source blocker | Visible input and output bracket an unresolved historical kit edition and adapter set. |
+| 40 | [DNBSEQ library circularization](../dnbseq-library-circularization/tools/dnbseq.py#L94) | Circularization topology available | The regional ssDNA circle preserves adapter order; selected strand and splint register remain open. |

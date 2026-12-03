@@ -29,3 +29,12 @@ MGI dual-barcode standard PCR product. This is a caller-selected compatible
 preparation, not arbitrary Illumina dsDNA and not a uniquely identified upstream
 protocol. Whole adapter/end compatibility remains kit-specific and unassembled;
 no automatic input-state import or guessed producer link is added.
+
+## Region-level closure
+
+The MGIEasy Dual Barcode Circularization Kit User Manual 7.0, sections
+1.1–1.2 and 3.1, establishes the library class, denaturation, single-strand
+circularization, and the named splint and ligase reagents. The model
+preserves the selected representative strand's adapter–insert–adapter
+order through ring closure. The sequence of the splint, its paired
+register, and which denatured strand enters the circle remain unassigned.

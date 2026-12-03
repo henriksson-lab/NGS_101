@@ -6,8 +6,8 @@ processing, tissue, RT, second strand, library PCR) and analysis lines 341-343.
 """
 from __future__ import annotations
 
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import role
@@ -46,6 +46,14 @@ def seed_parts():
             Segment('capture dT30',sc.POLYT+sc.DRAI[:3])]
 
 
+def eluted_reference():
+    """PCR-eligible N9 daughter; any farther extension is left symbolic."""
+    return Construct([
+        *complement_segments(sc.second_strand_duplex().segments[1:]),
+        role("possible further copied seed 5′ region; extension extent unassigned"),
+    ], "Representative eluted N9-primed strand")
+
+
 def native(stage):
     scene=Scene()
     if stage=='seed':
@@ -64,12 +72,12 @@ def native(stage):
         if stage in ('captured','hybrid','cleared'):
             scene.strand('RNA',[role('original tissue mRNA body; RNA nucleotides'),role('RNA polyA hybridized to capture dT')],label='independent RNA template; not covalently joined to array DNA')
         if stage=='second':
-            scene.strand('second_DNA',[*complement_segments(list(sc.pcr1_product())),role("possible further copied seed 5-prime region; 3-prime extension extent unassigned")],label='PCR-eligible N9-primed DNA daughter reference; original surface DNA remains separate')
+            scene.strand('second_DNA',list(eluted_reference()),label='PCR-eligible N9-primed DNA daughter reference; original surface DNA remains separate')
         scene.strand('residuals',[role('possible unextended DNA, unbound RNA/oligos or hydrolysis products; class-specific recovery unresolved')])
     elif stage=='rna':
         scene.strand('RNA',[role('tissue mRNA'),role('polyA RNA')],label='released tissue RNA plus possible other tissue polymers')
     elif stage=='eluted':
-        scene.strand('eluted_DNA',[*complement_segments(list(sc.pcr1_product())),role("possible further copied seed 5-prime region; 3-prime extension extent unassigned")],label='eluted single-stranded daughter reference; further extension extent and recovery unresolved')
+        scene.strand('eluted_DNA',list(eluted_reference()),label='eluted single-stranded daughter reference; further extension extent and recovery unresolved')
         scene.strand('residuals',[role('possible detached DNA/free oligos; class-specific recovery unresolved')])
     elif stage in ('pcr1','pcr2'):
         con=sc.pcr1_product() if stage=='pcr1' else FINAL_LIBRARY
@@ -87,10 +95,11 @@ def _strip(seq):
 
 def _cleanup(graph, reviewed, ident, label, template, selection_label, kept_label,
              waste_label, waste_reason, state=None, kind=StepKind.CLEANUP,
-             material=MaterialKind.MOLECULAR):
+             material=MaterialKind.MOLECULAR, chemical_state=None):
     matrix = graph.input(ident + "_matrix", selection_label, MaterialKind.SELECTION)
     kept = graph.product(ident + "_kept", kept_label, material,
-                         state=state if state is not None else template.state)
+                         state=state if state is not None else template.state,
+                         chemical_state=chemical_state)
     waste = graph.product(ident + "_waste", waste_label, MaterialKind.WASTE)
     graph.react(ident, label, kind,
                 ((template, InputRole.TEMPLATE), (matrix, InputRole.SELECTION)),
@@ -220,22 +229,50 @@ def _local_graph():
     graph.discard(surface, "remains attached to the HDMI-array, which is not used further")
     purified = _cleanup(graph, r, "ampure_18", "AMPure XP 1.8× cleanup", eluted,
                         "AMPure XP 1.8×, 40 µL elution", "purified second strand",
-                        "AMPure supernatant", "not bound by the beads")
+                        "AMPure supernatant", "not bound by the beads",
+                        state=eluted.state.rows(), chemical_state=eluted_reference())
     kapa = graph.input("kapa_pcr1", "KAPA HiFi HotStart ReadyMix, 13–15 cycles", MaterialKind.CATALYST)
     f1 = graph.input("pcr1_forward", "first-round forward primer (3′ phosphorothioates)",
                      MaterialKind.OLIGO, state=exact["pcr1_forward"])
     r1 = graph.input("pcr1_reverse", "first-round reverse primer (3′ phosphorothioates)",
                      MaterialKind.OLIGO, state=exact["pcr1_reverse"])
+    first = PrimerExtension(eluted_reference(), f1.state, len(sc.PCR1_FORWARD),
+                            "The first forward primer binds the copied TR1 site on the eluted N9 strand.")
+    forward_copy = first.product("Representative PCR1 forward copy")
+    forward_scene = Scene()
+    forward_scene.strand("forward copy", list(forward_copy))
+    copied = graph.product("pcr1_forward_copy", forward_copy.name, MaterialKind.MOLECULAR,
+                           state=forward_scene, chemical_state=forward_copy)
+    graph.react("copy_pcr1_forward", "Extend the forward primer on the eluted strand",
+                StepKind.EXTENSION, ((purified, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
+                                     (kapa, InputRole.CATALYST)), (copied,), geometry=first)
+    reverse = PrimerExtension(forward_copy, r1.state, len(sc.PCR1_REVERSE),
+                              "The first reverse primer can bind after copying the N9 primer's Read 2 handle.")
+    reverse_copy = reverse.product("Representative PCR1 reverse copy")
+    paired = graph.product("pcr1_paired", "Reference with both first-round sites", MaterialKind.MOLECULAR,
+                           state=native("pcr1"), chemical_state=reverse_copy)
+    graph.react("copy_pcr1_reverse", "Extend the reverse primer on the first copy",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                                     (kapa, InputRole.CATALYST)), (paired,), geometry=reverse)
+    pcr1_reference = sc.pcr1_product()
+    verified_core = Construct(complement_segments(reverse_copy.segments))
+    if not PrimerExtension.matches_reference(verified_core, pcr1_reference):
+        raise ValueError("first-round sequence or identifier order differs from the checked copies")
+    geometry1 = PCRGeometry.exact(
+        pcr1_reference, PCRPrimer("PCR1 forward", sc.PCR1_FORWARD), PCRPrimer("PCR1 reverse", sc.PCR1_REVERSE),
+        statement="Paired sites on the representative first-round duplex derived from the two copies.")
+    graph.annotate(DetailView(paired.id, "Both first-round PCR sites", geometry1.statement, state=geometry1.rows()))
     pcr1 = graph.product("pcr1", "first-round PCR product", MaterialKind.MOLECULAR,
-                         state=native("pcr1"))
-    graph.react("pcr1_amplify", "First-round library PCR", StepKind.PCR,
-                ((purified, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
-                 (r1, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (pcr1,),
-                geometry=PCRGeometry.unavailable(purified.state, reason="Actual incoming template is eluted ssDNA with N9 primer tail, not the surface duplex. First-cycle two-primer assembly remains unassigned; source primer sequences retained."))
+                         state=native("pcr1"), chemical_state=pcr1_reference)
+    graph.react("pcr1_amplify", "Continue first-round library PCR",
+                StepKind.PCR, ((paired, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
+                               (r1, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
+                (pcr1,), geometry=geometry1)
     pcr1_clean = _cleanup(graph, r, "ampure_12", "AMPure XP 1.2× cleanup", pcr1,
                           "AMPure XP 1.2×", "purified first-round product",
                           "AMPure supernatant", "not bound by the beads")
-    pcr2_template=graph.product("pcr2_template","10µl2nM PCR1 physical aliquot",MaterialKind.MOLECULAR,state=pcr1_clean.state)
+    pcr2_template=graph.product("pcr2_template","10µl2nM PCR1 physical aliquot",MaterialKind.MOLECULAR,state=pcr1_clean.state,
+                                 chemical_state=pcr1_reference)
     remainder=graph.product("pcr1_remainder","unsampled PCR1 preparation",MaterialKind.MOLECULAR,state=pcr1_clean.state)
     aliquot=graph.input("pcr2_aliquot_condition","source10µl of2nM first-round product",MaterialKind.CONDITION)
     graph.react("aliquot_pcr2","Allocate template for indexing PCR",StepKind.SPLIT,((pcr1_clean,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(pcr2_template,remainder))
@@ -246,12 +283,18 @@ def _local_graph():
                      state=exact["pcr2_forward"])
     r2 = graph.input("pcr2_reverse", "second-round P7 / 8-mer index reverse primer",
                      MaterialKind.OLIGO,state=Construct([Segment("sourceP7",sc.PCR2_REVERSE_5P),Segment("source8merindex","N"*8,feature=feature("seqscope_i7","sample_index","unknown")),Segment("sourceRead2andPS3end",sc.PCR2_REVERSE_3P,note="Two phosphorothioate bonds before terminal G,A on original primer; not copied as chemical bonds")],"native indexed reverse primer"))
+    geometry2 = PCRGeometry.exact(
+        pcr1_reference, PCRPrimer("PCR2 forward", sc.PCR2_FORWARD),
+        PCRPrimer("PCR2 indexed reverse", r2.state.top()),
+        statement="The source primers bind the PCR1 reference within the physical cleaned aliquot.")
+    graph.annotate(DetailView(pcr2_template.id, "Indexing primer sites on the PCR1 precursor",
+                              geometry2.statement, state=geometry2.rows()))
     library = graph.product("pcr2", "indexed Seq-Scope library", MaterialKind.LIBRARY,
                             state=native("pcr2"))
     graph.react("pcr2_amplify", "Second-round indexing PCR", StepKind.PCR,
                 ((pcr2_template, InputRole.TEMPLATE), (f2, InputRole.STRUCTURAL),
                  (r2, InputRole.STRUCTURAL), (kapa2, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(pcr2_template.state, reason="Actual cleaned PCR1 mixture enters indexing PCR. Exact primer sites on the reference can be computed separately; native mixture/PS-lineage assembly remains unassigned."))
+                geometry=geometry2)
     gel = _cleanup(graph, r, "gel_select", "Gel-excise 400–850 bp (Zymoclean)", library,
                    "agarose gel, Zymoclean Gel DNA Recovery", "400–850 bp library",
                    "out-of-range gel products", "outside the excised 400–850 bp window",
@@ -282,7 +325,7 @@ def _local_graph():
               "reverse_transcribe", "exo1_tissue", "exo1_tissue_digest", "proteinase_k",
               "digest_tissue", "naoh_rna", "strip_rna", "random_primer", "klenow",
               "second_strand_synthesis", "naoh_elute", "elute_second_strand", "kapa_pcr1",
-              "pcr1_forward", "pcr1_reverse", "pcr1_amplify", "kapa_pcr2", "pcr2_forward",
+              "pcr1_forward", "pcr1_reverse", "copy_pcr1_forward", "copy_pcr1_reverse", "pcr1_amplify", "kapa_pcr2", "pcr2_forward",
               "pcr2_reverse", "pcr2_amplify", "ampure_final_kept"))
     graph.declare_reviewed_scope(r, AUTHORITY)
     return graph.require_publishable()

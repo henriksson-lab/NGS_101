@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -38,6 +38,10 @@ FEATURE_AMPLIFICATION_HANDLE = "GCAGC" + "GTCAGATGTGTATAAGAGACAG"
 TSO = "AAGCAGTGGTATCAACGCAGAGTACAT"
 ROLES = ("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2")
 
+# CG000317 Rev E, Appendix p. 72, PN-2000094. Short oligo written 5′→3′.
+GEX_ADAPTER_LONG = il.INDEX1_PRIMER
+GEX_ADAPTER_SHORT = il.STEM_COMPLEMENT + "T"
+
 def _identity_segments(branch):
     return (
         Segment("cell barcode", "B" * 16, "cbc", placeholder=True,
@@ -55,11 +59,57 @@ def gex_precursor():
     return Construct((Segment("GEX bead handle", GEX_BEAD_HANDLE, "r1"),
                       *_identity_segments("gex"),
                       Segment("poly(dT)", "T" * 30),
-                      Segment("VN anchor", "VN", placeholder=True, length_bp=2),
+                      Segment("VN anchor", "VN", placeholder=True, bottom="BN", length_bp=2),
                       Segment("cDNA insert", "X" * 40, placeholder=True),
                       Segment("terminal dA", "A"),
-                      Segment("ligated TruSeq Read 2 arm", il.INDEX1_PRIMER, "r2")),
+                      Segment("ligated TruSeq Read 2 arm", GEX_ADAPTER_LONG, "r2")),
                      name="CG000317 GEX adaptor-ligated PCR precursor")
+
+def gex_adapter_parts():
+    stem = Segment("short adapter stem", GEX_ADAPTER_SHORT[:-1], "r2")
+    tip = Segment("adapter dT", GEX_ADAPTER_SHORT[-1], "r2")
+    return stem, tip
+
+
+def gex_adapter_scene():
+    stem, tip = gex_adapter_parts()
+    scene = Scene()
+    scene.strand("long", [Segment("partial Read 2 arm", GEX_ADAPTER_LONG, "r2")],
+                 label="PN-2000094 long strand")
+    scene.anneal("short", [stem, tip], to="long", pair=(stem.name, "partial Read 2 arm"),
+                 label="PN-2000094 short strand")
+    scene.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime",
+                       text="3′ dT overhang")
+    return scene
+
+
+def gex_ligation(prepared):
+    scene = gex_adapter_scene()
+    stem, tip = gex_adapter_parts()
+    da = Segment("terminal dA", prepared.three_prime_overhang)
+    # This window checks the overlap with the actual dA end; the full insert is
+    # already drawn in the preceding end-preparation product.
+    scene.anneal("recipient", [role("GEX cDNA flank"), da], to="short",
+                 pair=(da.name, tip.name), above=True, label="prepared GEX end")
+    scene.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime",
+                       owner="substrate", text="recipient 3′ dA")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", scene,
+        statement="CG000317 Rev E Appendix p. 72 prints both PN-2000094 strands "
+                  "and the ligation product. The adapter's 3′ dT pairs with the "
+                  "prepared cDNA's 3′ dA.")
+    long_arm = Segment("ligated TruSeq Read 2 arm", GEX_ADAPTER_LONG, "r2")
+    reference = Construct([*prepared.insert, da, long_arm],
+                          name="CG000317 GEX adaptor-ligated PCR precursor")
+    sealed = Scene()
+    sealed.strand("top", reference.segments, label="GEX ligated strand")
+    recipient = complement_segments(prepared.insert.segments)
+    sealed.anneal("bottom", [stem, tip, *recipient], to="top",
+                  pair=(stem.name, long_arm.name), label="GEX strand with short adapter arm")
+    sealed.junction("top", da.name, long_arm.name)
+    sealed.junction("bottom", tip.name, recipient[0].name)
+    return geometry, sealed, reference
+
 
 def secretion_precursor():
     return Construct((Segment("feature amplification handle", FEATURE_AMPLIFICATION_HANDLE, "r1"),
@@ -221,17 +271,17 @@ def protocol_graph():
                       state=dA_tailed_scene(prepared_state))
  g.react("prepare_gex_ends", "End-repair and dA-tail GEX fragments", StepKind.END_REPAIR,
          ((fragmented,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(prepared,))
- adaptor = g.input("gex_adaptor", "CG000317 PN-2000094 adaptor oligos", MaterialKind.ADAPTER, source=GUIDE)
+ adaptor = g.input("gex_adaptor", "CG000317 PN-2000094 adaptor oligos", MaterialKind.ADAPTER,
+                   state=(GEX_ADAPTER_LONG, GEX_ADAPTER_SHORT), source=GUIDE)
  ligase = g.input("gex_ligase", "adaptor ligation enzyme", MaterialKind.CATALYST)
- sealed = Scene()
- sealed.strand("top",gex_precursor().segments,label="GEX ligated strand")
- sealed.junction("top","terminal dA","ligated TruSeq Read 2 arm")
- ligated = g.product("gex_ligated", "GEX adaptor-ligated PCR precursor", MaterialKind.MOLECULAR, state=sealed)
+ geometry, sealed, ligated_reference = gex_ligation(prepared_state)
+ ligated = g.product("gex_ligated", "GEX adaptor-ligated PCR precursor", MaterialKind.MOLECULAR, state=sealed,
+                     chemical_state=ligated_reference)
  g.react("ligate_gex_adaptor", "Ligate the GEX Read 2 adaptor", StepKind.LIGATION,
          ((prepared,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
-         geometry=AdapterLigationGeometry.unavailable("The PN-2000094 reagent and sealed junction are published in CG000317 p72; its complete ligation-ready end geometry has not been reconstructed in this model."))
+         geometry=geometry)
  reviewed.extend(("fragmentation","fragment_gex","gex_endprep","prepare_gex_ends","gex_adaptor","gex_ligase","ligate_gex_adaptor"))
- _indexed_branch(g,"rna",ligated,gex_precursor(),RNA,RNA_SEQ_PRIMERS,reviewed,"Gene-expression library")
+ _indexed_branch(g,"rna",ligated,ligated_reference,RNA,RNA_SEQ_PRIMERS,reviewed,"Gene-expression library")
  _indexed_branch(g,"sec",amplified_sec,secretion_precursor(),SEC,SEC_SEQ_PRIMERS,reviewed,"Secretion-tag library")
  g.declare_reviewed_scope(reviewed,SOURCE)
  return g.require_publishable()

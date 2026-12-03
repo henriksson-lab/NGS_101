@@ -22,6 +22,13 @@ if have(c, guide, label="CG000317 complete final-product transcription"):
         product = product.replace("cDNA_Insert", "X" * 40)
         product = re.sub(r"N(\d+)", lambda m: "N" * int(m[1]), product)
         expanded.append(product.replace("-", ""))
+    start = text.index("ProtocolStep3.3–AdaptorLigation")
+    end = text.index("LigationProduct", start)
+    pn2000094 = text[start:end]
+    c("PN-2000094 long strand matches the guide",
+      f"5’-{M.GEX_ADAPTER_LONG}-3’" in pn2000094)
+    c("PN-2000094 short strand matches the guide's reversed orientation",
+      f"3’-{M.GEX_ADAPTER_SHORT[::-1]}-5’" in pn2000094)
     c("GEX endpoint matches a complete original guide product", M.RNA.top().replace("B", "N") in expanded)
     c("secretion endpoint matches a complete original guide product", M.SEC.top().replace("B", "N") in expanded)
 if have(c, article, label="published human ASC read lengths"):

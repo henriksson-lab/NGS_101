@@ -1,10 +1,10 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, feature
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 import illumina as il
 from pcr import PCRGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
 from rna_end_readout import StopReadout
 
@@ -35,7 +35,7 @@ SEQ_PRIMERS = ()
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
 SEQUENCING_ENDING = 'The defining experiment sequenced the amplified library on an Illumina HiSeq 2000.'
-SEQUENCING_UNAVAILABLE = 'Library oligos are source printed; this model has not reconstructed the spacer-containing circular template or sequencing-primer landing. Read acquisition remains unassigned.'
+SEQUENCING_UNAVAILABLE = 'The source prints the library oligos. Primer extension through the spacer-containing template and sequencing-primer landing remain unassigned.'
 
 def oligos():
     return ('3′ adapter — 5′-/5Phos/TGGAATTCTCGGGTGCCAAGG/3ddC/-3′', 'RT primer — 5′-/5Phos/GATCGTCGGACTGTAGAACTCTGAACCTGTCGGTGGTCGCCGTATCATT/iSp18/CACTCA/iSp18/GCCTTGGCACCCGAGAATTCCA-3′', 'PCR forward — 5′-AATGATACGGCGACCACCGA-3′', 'indexed PCR reverse — 5′-CAAGCAGAAGACGGCATACGAGATXXXXXXGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA-3′')
@@ -91,7 +91,8 @@ def rt_priming_scene():
 
 def _select(graph, identifier, template, label, excluded_label):
     criterion = graph.input(identifier + "_gel", label, MaterialKind.SELECTION, source=PSEUDO_SOURCE)
-    selected = graph.product(identifier + "_product", label + " fraction", MaterialKind.MOLECULAR, state=template.state)
+    selected = graph.product(identifier + "_product", label + " fraction", MaterialKind.MOLECULAR,
+                             state=template.state, chemical_state=template.chemical_state)
     excluded = graph.product(identifier + "_excluded", excluded_label, MaterialKind.WASTE)
     graph.react(identifier, label, StepKind.SELECTION,
                 ((template, InputRole.TEMPLATE), (criterion, InputRole.SELECTION)), (selected, excluded), changes_molecule=False)
@@ -138,38 +139,60 @@ def protocol_graph() -> ProtocolGraph:
                   junctions=(("CMC-treated RNA fragment", PSEUDO_ADAPTER.name, "reported RNA–adapter junction"),))
     tagged = graph.product("ligate_product", "reported adapter-ligated RNA (donor activation unresolved)",
                            MaterialKind.MOLECULAR, state=tagged_state)
+    acceptor = Scene()
+    acceptor.strand("RNA", [role("repaired RNA fragment")], mod3="OH")
+    acceptor.ligation_end("RNA", "repaired RNA fragment", kind="single-strand",
+                          polarity="3-prime", owner="substrate")
+    adapter_state.ligation_end("adapter", PSEUDO_ADAPTER.name, kind="single-strand",
+                               polarity="5-prime", text="donor 5′ end; activation disputed")
+    ligation = AdapterLigationGeometry.known(
+        "single-strand", adapter_state, acceptor,
+        statement="The reported bond joins the RNA 3′ hydroxyl to the adapter 5′ end. "
+                  "The printed phosphate and prose adenylation differ.")
     graph.react("ligate", "Ligate the reported 3′ adapter (published activation conflict)", StepKind.LIGATION,
                 ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-                (tagged,), geometry=AdapterLigationGeometry.unavailable("Methods call the donor preadenylated but print /5Phos/; "
-                    "ATP-free ligation does not resolve which donor activation was actually used. Exact end state stays unresolved."))
+                (tagged,), geometry=ligation)
     primer = graph.input("rt_primer", "5′-phosphorylated RT primer with two internal /iSp18/ spacers", MaterialKind.OLIGO,
                           state=rt_primer_state(), source=PSEUDO_SOURCE)
     enzyme = graph.input("rt_enzyme", "AMV-RT M5108, 42 °C 1 h, source RT buffer/dNTP/MgCl₂", MaterialKind.CATALYST)
-    cdna_state = molecule("stop-defined single-strand cDNA", (*rt_primer_parts(),
-                           role("cDNA extension ending at a Ψ-dependent stop")))
-    cdna = graph.product("rt_product", "truncated Pseudo-seq cDNA", MaterialKind.MOLECULAR, state=cdna_state)
+    linear = Construct((*rt_primer_parts(), role("cDNA extension ending at a Ψ-dependent stop")),
+                       name="Representative stop-defined single-strand cDNA")
+    cdna_state = Scene()
+    cdna_state.strand("linear cDNA", list(linear), mod5="phosphate", mod3="OH")
+    cdna = graph.product("rt_product", "truncated Pseudo-seq cDNA", MaterialKind.MOLECULAR,
+                         state=cdna_state, chemical_state=linear)
     graph.react("rt", "Reverse-transcribe with AMV-RT", StepKind.REVERSE_TRANSCRIPTION,
                 ((tagged, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (cdna,))
     short = _select(graph, "cdna_size", cdna, "8% urea-TBE PAGE: recover truncated cDNA",
                     "cDNA and primer outside the recovered band")
     ligase_c = graph.input("circle_enzyme", "CircLigase CL4115K", MaterialKind.CATALYST)
-    circle = graph.product("circle_product", "circularized stop cDNA (spacer/junction geometry not assembled)",
-                            MaterialKind.MOLECULAR, state=molecule("circle boundary", (role("circularized spacer-containing cDNA"),)))
+    closure = circularize_ssdna(linear, five_prime_phosphate=True)
+    circle = graph.product("circle_product", "Representative spacer-containing cDNA circle",
+                           MaterialKind.MOLECULAR,
+                           state=closure.rows("INFERRED — CircLigase 3′ hydroxyl to 5′ phosphate"),
+                           chemical_state=closure, inferred=True)
     graph.react("circle", "Circularize selected single-strand cDNA", StepKind.CIRCULARIZATION,
                 ((short, InputRole.TEMPLATE), (ligase_c, InputRole.CATALYST)), (circle,),
-                geometry=CircularizationGeometry.unavailable("5′ phosphate and primer spacers are source known; "
-                    "this model has not reconstructed the circular template and amplification path through its DNA components."))
+                geometry=CircularizationGeometry.known(
+                    "single-strand intramolecular ligation",
+                    statement="The RT primer supplies the 5′ phosphate and the extended cDNA "
+                              "supplies the 3′ hydroxyl. Both non-nucleotide spacers stay in the circle."),
+                relations=(MolecularRelation.CIRCLE_CLOSURE,))
     forward = graph.input("library_forward", "source PCR forward", MaterialKind.OLIGO,
                            state=Construct((PSEUDO_FWD,)), source=PSEUDO_SOURCE)
     reverse = graph.input("library_reverse", "source indexed PCR reverse (six-base sample index)", MaterialKind.OLIGO,
                            state=PSEUDO_REV_STATE, source=PSEUDO_SOURCE)
     pol = graph.input("library_polymerase", "Phusion M0530", MaterialKind.CATALYST)
     amplified = graph.product("library_amplified", "Pseudo-seq PCR products", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    circle_reference = Scene()
+    circle_reference.strand("circle traversal", list(closure.linear),
+                            label="One traversal of the single-stranded cDNA circle")
+    circle_reference.note("circle traversal", "The 3′ end returns to the 5′ end.")
     graph.react("library_pcr", "Amplify circularized cDNA with Phusion and printed indexed primers", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                 (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(circle.state,
-                    reason="Exact PCR primers are supplied, but the spacer-containing circular template and primer landing "
-                           "have not been reconstructed; the final product cannot establish its own input geometry."))
+                 (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(circle_reference,
+                    reason="Exact PCR primers are printed. The initial landings and passage through "
+                           "the two non-nucleotide spacers remain unassigned."))
     purified = _select(graph, "library_size", amplified, "Gel purify PCR products before sequencing",
                         "PCR products outside the selected library band")
     library = graph.product("library_library", "Pseudo-seq Illumina library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)

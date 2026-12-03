@@ -3,14 +3,14 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
 import nextera as nx
 import seqprimers as sp
 from multimodal_spatial import modality_split
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -124,6 +124,25 @@ def mixed_population(label, *populations):
     return sc
 
 
+def atac_gap_window(*, filled):
+    """One local schematic gap. Extent and exact transferred ends are unassigned."""
+    template = [
+        seg("exposed template", "X" * 10, placeholder=True, inferred=True),
+        seg("existing duplex", "X" * 14, placeholder=True, inferred=True),
+    ]
+    copy = complement_segments(template if filled else template[1:])
+    scene = Scene()
+    scene.strand("ATAC template", template)
+    scene.anneal("ATAC complementary strand", copy, to="ATAC template",
+                 pair=("existing duplex'", "existing duplex"))
+    if filled:
+        scene.mark("ATAC complementary strand", "exposed template'", "newly copied region")
+    else:
+        scene.mark("ATAC template", "exposed template", "template across a local gap")
+    return scene
+
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     nucleus=g.input("nucleus","nucleus containing accessible chromatin and poly(A) RNA",MaterialKind.BIOLOGICAL,state=mixed_population("intact nucleus","accessible chromatin","poly(A) RNA"),primary=True)
@@ -153,11 +172,34 @@ def protocol_graph():
     gem_waste=g.product("gem_waste","partitioning oil, leftover reagents and primers removed by bead cleanup",MaterialKind.WASTE)
     g.react("recover","Quench, break GEMs and purify (Dynabeads, SPRIselect)",StepKind.CLEANUP,((barcoded,InputRole.TEMPLATE),(quench,InputRole.CONDITION)),(recovered,gem_waste),changes_molecule=False)
     g.discard(gem_waste,"Rev G Step 3: silane beads purify products from leftover biochemical reagents and primers; supernatants are removed.")
-    pre_f=g.input("preamp_primers","Pre-Amp Primers PN-2000271",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (bases not printed)")
-    pre_r=g.input("preamp_primers_2","Pre-Amp Primers PN-2000271 (second end)",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (bases not printed; one mix, primer count unknown)")
-    pre_pol=g.input("preamp_mix","Pre-Amp Mix PN-2000270",MaterialKind.CATALYST)
-    preamp=g.product("preamp","pre-amplified ATAC and cDNA products",MaterialKind.MOLECULAR,state=recovered.state)
-    g.react("preamp_pcr","Pre-Amplification PCR: 72 °C 5 min gap fill, then 7 cycles",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre_f,InputRole.STRUCTURAL),(pre_r,InputRole.STRUCTURAL),(pre_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(recovered.state,reason="Rev G names Pre-Amp Primers PN-2000271 but does not print them; the guide states that this PCR fills gaps and amplifies both modalities."))
+    pre_primers = g.input("preamp_primers", "Pre-Amp Primers PN-2000271 (one primer stock)",
+                          MaterialKind.OLIGO, inferred=True,
+                          source=SOURCE+" Step 4.1; individual primers unassigned")
+    pre_other_end = g.input("preamp_primers_2", "PN-2000271 unresolved opposite priming role (same stock)",
+                            MaterialKind.OLIGO, inferred=True, source=SOURCE+" Step 4.1")
+    pre_pol = g.input("preamp_mix", "Pre-Amp Mix PN-2000270/2000274", MaterialKind.CATALYST)
+    pre_reagents = ((pre_primers, InputRole.STRUCTURAL),
+                    (pre_other_end, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST))
+    filled = g.product("preamp_filled", "mixed ATAC and cDNA preparation after the initial hold",
+                       MaterialKind.MOLECULAR,
+                       state=mixed_population("after the initial hold", "selected gap-filled ATAC fragments",
+                                              "co-carried barcoded cDNA"), inferred=True)
+    g.react("preamp_fill", "INFERRED — fill gaps at the initial 72 °C hold",
+            StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents), (filled,),
+            source=SOURCE+" Step 4 overview and Step 4.2")
+    g.annotate(DetailView(recovered.id, "INFERRED — local ATAC template before gap fill",
+                          "Schematic region in the mixed preparation. Native ends and gap length are unassigned.",
+                          state=atac_gap_window(filled=False)))
+    g.annotate(DetailView(filled.id, "INFERRED — copied ATAC region after gap fill",
+                          "The barcoded cDNA remains in the same reaction. The window shows one copied ATAC region.",
+                          state=atac_gap_window(filled=True)))
+    preamp = g.product("preamp", "pre-amplified ATAC and cDNA products",
+                        MaterialKind.MOLECULAR, state=mixed_population(
+                            "pre-amplified products", "ATAC DNA", "barcoded cDNA"))
+    g.react("preamp_pcr", "Amplify both modalities in the same program for seven cycles",
+            StepKind.PCR, ((filled, InputRole.TEMPLATE), *pre_reagents), (preamp,),
+            geometry=PCRGeometry.unavailable(filled.state,
+                reason="Rev G names PN-2000271 as one stock; individual primer identities and locations remain unassigned."))
     atac=g.product("atac_branch","40 µl pre-amplified aliquot for ATAC",MaterialKind.MOLECULAR,state=preamp.state)
     rna=g.product("rna_branch","35 µl pre-amplified aliquot for cDNA amplification",MaterialKind.MOLECULAR,state=preamp.state)
     g.react("split","Split the pre-amplified product into ATAC and cDNA aliquots",StepKind.SPLIT,((preamp,InputRole.TEMPLATE),),(atac,rna),changes_molecule=False)
@@ -174,7 +216,7 @@ def protocol_graph():
     adapted=g.product("adapted","adaptor-ligated cDNA fragments",MaterialKind.MOLECULAR,
         state=molecule("Multiome GEX pre-index input",(role("adaptor-ligated cDNA; exact physical ends unassigned"),)))
     g.react("ligate","Adaptor ligation",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable("CG000338 Rev G names Adaptor Oligos PN-2000094 but prints neither its strands nor its ligating ends; the final library alone does not establish reagent geometry."))
-    reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","recover","gem_waste","preamp_primers","preamp_primers_2","preamp_mix","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
+    reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","recover","gem_waste","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.
     gex_f=g.input("gex_forward","Dual Index TT Set A i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)

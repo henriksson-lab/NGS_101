@@ -59,3 +59,17 @@ the alternative assay routes are an explicit preparation boundary.
 remain unassembled. The source selects a kit identifier without a revision; the
 cached Rev A is a candidate, not proof of the study's revision. No sequence-absence
 claim or completed full chemistry audit follows from this ownership migration.
+
+## Optical readout stages
+
+The defining v2 preprint (Fig. 4A and text 482–485, Methods 886–912
+and 930–937) places both the iBAR and its linked spacer inside the
+padlock gap. The supplementary oligo workbook, sheet `oligos`, identifies
+the four source padlock variants. Both optical branches now follow the
+retained cDNA through padlock binding, gap copying and sealing in one
+reaction inventory. A separate amplification step consumes the circular
+padlock class after the intervening washes and feeds the existing
+spatial SBS readout.
+
+The intermediate diagrams identify the captured roles. Specific arm placements,
+copied endpoints, and the ligated junction remain unassigned in this bounded pass.

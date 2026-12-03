@@ -78,11 +78,23 @@ def protocol_graph():
     # Pixel preparation is an independent reagent branch; intact cells are not circularized.
     pixels=[]
     for letter,ntps in [('a','Source0.75mM dAUGC or dNTPs; exact per-pixel formulation unassigned'),('b','Source0.75mM dAUGC or dNTPs; exact per-pixel formulation unassigned')]:
-        template=g.input(letter+'_template','Source300nM template oligo; exact sequence and UPI variable window unassembled',K.OLIGO)
-        pad=g.input(letter+'_padlock','Source200nM padlock; exact source sequence/end modification unassembled',K.OLIGO)
+        pixel = letter.upper()
+        parts = pixel_parts(pixel)
+        _, _, splint, _ = PIXEL_ORDERS[pixel]
+        template = g.input(letter+'_template', '5′-phosphorylated Pix_PL with variable UPI',
+                           K.OLIGO, state=Construct(parts, name=pixel+' Pix_PL'))
+        pad = g.input(letter+'_padlock', 'Pix_PLT closure splint',
+                      K.OLIGO, state=Construct([Segment('Pix_PLT', splint)]))
         lig=g.input(letter+'_ligase','Source400UT4ligase/1mMATP/33mMTrisAc7.9/10mMMgAc/66mMKAc/.1percentTween20/1mMDTT50ul37C30min→75C10min',K.CATALYST)
-        circle=g.product(letter+'_circle_mix','Source circularized templates plus unclosed/linear substrates; exact closure geometry unassembled',K.MOLECULAR)
-        g.react(letter+'_circle','Source independent pixel-template circularization',S.CIRCULARIZATION,((template,R.TEMPLATE),(pad,R.STRUCTURAL),(lig,R.CATALYST)),(circle,),geometry=CircularizationGeometry.unavailable('Source circle operation; selected oligo source tables not read within cap.'))
+        circle = g.product(letter+'_circle_mix',
+                           'Closed pixel-template class and co-carried linear material',
+                           K.MOLECULAR, state=pixel_rows(pixel, 'circle'))
+        pixel_closure_scene(pixel)
+        g.react(letter+'_circle', 'Seal the aligned pixel-template ends', S.CIRCULARIZATION,
+                ((template, R.TEMPLATE), (pad, R.STRUCTURAL), (lig, R.CATALYST)),
+                (circle,), geometry=CircularizationGeometry.known(
+                    'splinted single-strand ligation',
+                    statement='Table S5 Pix_PLT pairs to both ends of phosphorylated Pix_PL.'))
         ex=g.input(letter+'_ex','SourceExoI10U/ExoIII20U37C30min→85C20min',K.CATALYST);dig=g.product(letter+'_ex_product','Source circle-enriched mixture including digested linear DNA and reaction companions',K.MOLECULAR)
         g.react(letter+'_exonuclease','Sourcetemplate exonuclease treatment, not physical cleanup',S.DIGESTION,((circle,R.TEMPLATE),(ex,R.CATALYST)),(dig,))
         used_circle=g.product(letter+'_circle_used','Sourcecircle-preparationaliquotgivingfinal5nMtemplatein75ulRCA; actualvolume/yieldunassigned',K.MOLECULAR)
@@ -218,16 +230,32 @@ def pixel_parts(letter):
          Segment(letter+' UPI','N'*25,'cbc',feature=feature('mpx.pixel_'+letter.lower(),'molecular_complex_barcode','random',note='Pixel neighborhood identifier; not a preassigned cell barcode')),
          Segment(letter+' second arm',right))
 
+def pixel_closure_scene(letter):
+    left, _, right = pixel_parts(letter)
+    _, _, splint, _ = PIXEL_ORDERS[letter]
+    split = len(splint) - len(right)
+    left_tip = Segment(left.name, left.top[:split])
+    scene = Scene()
+    scene.strand('splint', [Segment('5′ splint arm', splint[:split]),
+                            Segment('3′ splint arm', splint[split:])],
+                 label=letter+' Pix_PLT')
+    scene.anneal('template start', [left_tip], to='splint',
+                 pair=(left.name, '5′ splint arm'), mod5='phosphate')
+    scene.anneal('template end', [right], to='splint',
+                 pair=(right.name, '3′ splint arm'), mod3='OH')
+    scene.note('splint', 'Terminal windows of one Pix_PL strand flank the nick. '
+                        'The UPI and any unpaired arm extension lie outside this view.')
+    return scene
+
+
 def pixel_rows(letter,kind):
- parts=pixel_parts(letter);_,_,splint,primer=PIXEL_ORDERS[letter]
+ parts=pixel_parts(letter)
  if kind=='circle':
   return list(closed_circle(letter+' circular RCA-template class',parts,
-       closure_label='INFERRED — closed template backbone; yield and occupied splint geometry unassembled').rows())
+       closure_label='INFERRED — Pix_PL 3′ end joined to its 5′ end').rows())
  sc=Scene()
  if kind=='linear':
-  sc.strand('padlock',list(parts),label=letter+' Pix_PL · 5′ phosphate')
-  sc.strand('splint',[Segment(letter+' PLT',splint)],label=letter+' Pix_PLT · separate oligo')
-  sc.note('splint','Source RCA-primer order (separate reagent inventory): '+primer+'. Its dosing/occupied initiation complex is unassembled here; this row does not add an extra primer to the ligation tube.')
+  return pixel_closure_scene(letter).rows()
  else:
   # Display two repeated copies only as an explicitly inferred finite excerpt.
   from dataclasses import replace
@@ -298,7 +326,7 @@ def render_page():
       info('Source: <a href="https://doi.org/10.1038/s41592-024-02268-9">Molecular pixelation: spatial proteomics of single cells by sequencing</a>, published main and Supplementary Protocol. This page selects the main-article fixed-cell route. Antibody conjugates are prepared stocks; CD3 capping, rituximab and uropod perturbations are separate experiments.'),
       '<h2>Published instruction differences</h2>',info(SOURCE_DIFFERENCES),
       '<h2>Molecular components</h2><p>The antibody cocktail contains 80 conjugates. Each independent A/B pixel factory circularizes source template/padlock oligos, treats linear substrates with exonucleases, allocates circle preparation to phi29 RCA and treats remaining free nucleotides with rSAP. The assay then uses selected portions of these pixel stocks; it does not circularize the cells or consume every prepared stock in full.</p>',
-      '<p>Protein identifiers, antibody-oligo UMIs, pixel UPIs and eight-base sample indexes have distinct meanings. UPIs describe molecular neighborhoods, not predetermined cell barcodes. Selected literal pixel, gap-fill, PCR and BC1 orders from published Table S5 are shown below. Whole occupied complexes, sealed junctions, final amplicon order and primer landing remain unassembled; no complete construct is substituted for them.</p>',
+      '<p>Protein identifiers, antibody-oligo UMIs, pixel UPIs and eight-base sample indexes have distinct meanings. UPIs describe molecular neighborhoods, not predetermined cell barcodes. Selected literal pixel, gap-fill, PCR and BC1 orders from published Table S5 are shown below. The pixel-template ends are checked on their printed splints. Reporter complexes, reporter junctions and final PCR geometry remain unassembled.</p>',
       '<h2>Step by step</h2><p>INFERRED — the two pixel-factory diagrams show literal source oligos and a computed repeat excerpt. Reporter diagrams separate retained and newly acquired components; they do not claim assembled occupied complexes, exact gap-fill junctions or a complete final amplicon.</p>',
       *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Independent A-pixel reagent factory','Independent B-pixel reagent factory','Cell-bound reporter: two successive neighborhood-labeling reactions'))),
       '<h2>Published gap-fill and indexing oligos</h2>',table(('Oligo','Source order, 5′ to 3′'),tuple(GFP_ORDERS.items())+tuple(PCR_ORDERS.items())),

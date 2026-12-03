@@ -18,3 +18,20 @@
 ## Final readout
 
 Read 1 contains the 16-nt GemCode cell barcode and 10-nt UMI; Read 2 reports transcript-derived sequence and i7 identifies the library. 🔴 The paper prints neither the acquired read configuration for the droplet libraries (only “Illumina NextSeq 500” and Cell Ranger v2.0) nor the sample-index members used; an earlier model value of 26 Read 1 cycles was a vendor-style assumption and has been removed. A barcode can describe several nuclei in an overloaded GEM, so molecular barcoding alone does not resolve multiplets.
+
+## Catalog-linked v2 preparation
+
+PMC8358727 STAR Methods lines 1074–1086 name GemCode v2 and the
+manufacturer workflow, and Key Resources lines 2968–2972 identify
+Chromium v2 kit PN-120237. CG00052 Rev D lists that same kit. Its GEM-RT
+and library preparation sections and CG000108 Rev A Figure 4 supply a
+reference for the staged model. The study's working guide revision
+remains unassigned.
+
+The diagram follows template switching within GEM-RT, recovery and cDNA
+amplification, then fragmentation and end preparation within one reaction.
+The size-selected reference retains the bead identifiers. The source
+adapter has a 12-base stem and a 3′ dT, and the model marks the bond to
+the selected dA-tailed fragment. The actual representative adapter-ligated
+state feeds indexing. First-cycle cDNA priming and paired index sites
+remain open, along with study-specific index choices.

@@ -74,3 +74,20 @@ The local graph owns the named reagents, source order, physical branch decisions
 ## Implementation read-table correction — 2026-10-18
 
 The local read table explicitly retains source PE150 for both branches and the conditional DNA read1 start. Each index row says acquisition/cycles unassigned and handling Undetermined; omitting an index-primer geometry no longer produces a negative acquisition assertion in the table. Physical index feature identities and R1/R2 binding geometry remain intact. This implementation-only correction references the existing three-original migration scope; no originals were re-read.
+
+## Local Hi-C P5 cap and preamplification site
+
+Published Supplementary Table 1a prints both phosphorylated forward P5
+cap variants and the common reverse oligo. Supplementary Methods
+“scHi-C sequencing library construction” (text lines 92–111) names the
+two caps and Hi-C-AD1-Block in the post-separation ligation. The end classes
+follow Supplementary Fig. S1a (text lines 535–548). The checked local
+assembly pairs 13 bases of the source-written strands and aligns the 5′
+TNA or TA end to a compatible restriction end. The selected product strand
+marks the bond from the genomic 3′ hydroxyl to the adapter 5′ phosphate.
+
+The capped-end view checks the 20-base 3′ landing of
+Nextera-P5-pre-primer on the representative capped strand. Native
+blocker placement, reciprocal sealing, the opposite preamplification
+site on that same contact molecule and the subsequent tagmented
+pre-index ends remain open.

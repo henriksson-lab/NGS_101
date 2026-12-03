@@ -3,10 +3,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 TITLE="Stereo-seq"
@@ -24,7 +25,7 @@ CAVEAT=("The published Cell STAR Methods print the chip, capture, template-switc
         "Table capture oligo (lines 1412–1414) prints 21 T followed by V; the model uses "
         "the printed short oligo. The MOSTA full capture-probe table instead prints 23 T followed by V (local HTML text 1276–1279), while its body prints the same short 21T–V oligo as Cell. Full probe and short ligation input are distinct molecular states; their tail-length difference is unresolved. The in-house Tn5 loading "
         "adapter and exact final junction remain unresolved, so the final construct "
-        "is not constructed base by base. Physical circle and primer-binding geometry remain model questions. "
+        "is not constructed base by base. The inferred sequencing-library circle uses the phosphorylated F strand; the published MDA primer is same-sense with the R-derived terminal region of that strand. The native initiation geometry remains open. "
         "Chip generation follows Cell Methods 'Generation of Stereo-seq chips': splint ligation, AMPure, 12-cycle "
         "DNB F/R PCR, then RCA/loading and SE25 CID decoding delegated to the MGI DNBSEQ-Tx manual (unidentified revision); "
         "that DNB step is a warned boundary, and the PCR polymerase is not named.")
@@ -32,7 +33,7 @@ SPATIAL=feature("coordinate_identifier","spatial_barcode","unknown")
 UMI_FEATURE=feature("molecular_identifier","umi","random")
 SEQ_PRIMERS=()
 FINAL_LIBRARY=None
-SEQUENCING_ENDING="The article reports DNB generation and prints library-splint, MDA and read-primer bases. It assigns CID to Read 1 cycles 1–25 and MID to cycles 26–35; Read 2 is cDNA. Sample-specific run lengths refer to its Table S1, which remains under review. Exact physical circle, primer-binding sites and the source-matched Tn5 junction are not constructed here."
+SEQUENCING_ENDING="The article reports DNB generation and prints library-splint, MDA and read-primer bases. It assigns CID to Read 1 cycles 1–25 and MID to cycles 26–35; Read 2 is cDNA. Sample-specific run lengths refer to its Table S1, which remains under review. The terminal splint pairing supports the selected sequencing-library circle reference. Native initiation and the source-matched Tn5 junction remain unresolved."
 
 
 CID_PRECURSOR=("TGTGAGCCAAGGAGTTGNAACTGCTGACGTACTGAGAGGCATGGCGACCTTATCAG"+
@@ -110,6 +111,32 @@ def chip_ligation_geometry():
 
 def chip_linear_template():
     return Construct(_oligo1_segments()+_oligo2_segments(),name="linear ligated CID template (oligo1–oligo2)")
+
+
+def sequencing_circle_reference():
+    """Check the printed splint against the phosphorylated library-F strand."""
+    f_tip = Segment("library F 5′ end", LIBRARY_F[:12], inferred=True)
+    r_tip = Segment("copied library R 3′ end", revcomp(LIBRARY_R[:11]), inferred=True)
+    reference = Construct([
+        f_tip,
+        Segment("rest of library F", LIBRARY_F[12:], inferred=True),
+        Segment("variable spatial-library insert", "[variable spatial-library insert]",
+                placeholder=True, inferred=True),
+        Segment("rest of copied library R", revcomp(LIBRARY_R[11:]), inferred=True),
+        r_tip,
+    ], name="Inferred phosphorylated F-strand library reference")
+    ready = Scene()
+    ready.strand("splint", [Segment("F pairing arm", LIBRARY_SPLINT[:12]),
+                             Segment("R pairing arm", LIBRARY_SPLINT[12:])],
+                 label="Published library splint")
+    ready.anneal("F-strand start", [f_tip], to="splint",
+                 pair=(f_tip.name, "F pairing arm"), mod5="phosphate")
+    ready.anneal("F-strand end", [r_tip], to="splint",
+                 pair=(r_tip.name, "R pairing arm"), mod3="OH")
+    ready.note("splint", "Both windows come from the same representative library strand. "
+                         "The variable insert lies outside this local view.")
+    return ready, circularize_ssdna(reference, five_prime_phosphate=True)
+
 
 
 def roles(name):
@@ -243,11 +270,38 @@ def protocol_graph():
     g.react("cleanup_library", "Purify the amplified library with beads", StepKind.CLEANUP,
             ((linear, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (purified, cleanup_waste))
     g.discard(cleanup_waste, "Source-reported AMPure cleanup; no exact excluded molecular species assigned.")
+    closure_scene, circle_reference = sequencing_circle_reference()
+    splint_stock = g.input("library_splint", "Published sequencing-library splint",
+                           MaterialKind.OLIGO,
+                           state=Construct([Segment("library splint", LIBRARY_SPLINT)]))
+    closure_ligase = g.input("library_closure_ligase", "Inferred nick-sealing activity; enzyme unassigned",
+                             MaterialKind.CATALYST, inferred=True)
+    circle = g.product("library_circle", "Inferred closed F-strand library class",
+                       MaterialKind.MOLECULAR, inferred=True,
+                       state=circle_reference.rows("INFERRED — library 3′ end joined to F 5′ end"),
+                       chemical_state=circle_reference)
+    other_library = g.product("other_library_classes", "Co-carried library material with unassigned topology",
+                              MaterialKind.MOLECULAR)
+    g.react("close_library", "INFERRED — close the F-strand library reference on its splint",
+            StepKind.CIRCULARIZATION, ((purified, InputRole.TEMPLATE),
+                                       (splint_stock, InputRole.STRUCTURAL),
+                                       (closure_ligase, InputRole.CATALYST)), (circle, other_library),
+            geometry=CircularizationGeometry.known("splinted single-strand ligation",
+                statement="Both terminal windows of the phosphorylated F-strand reference "
+                          "pair to the printed sequencing-library splint."))
+    g.annotate(DetailView(purified.id, "INFERRED — sequencing-library terminal pairing",
+                          "The oligo table supports the two sides of one candidate nick. "
+                          "Native strand selection remains open.", state=closure_scene))
+    mda = g.input("mda_primer", "Published Stereo-seq MDA primer",
+                  MaterialKind.OLIGO, state=Construct([Segment("MDA primer", MDA_PRIMER)]))
     library = g.product("library", "Reported sequencing DNB endpoint", MaterialKind.LIBRARY,
-                        state=roles("sequencing DNB; physical circle unconstructed"))
-    g.react("form_dnbs", "Reported DNB generation", StepKind.MAGIC,
-            ((purified, InputRole.TEMPLATE),), (library,),
-            reason="The published article reports DNB generation and prints a library splint/MDA primer. Complete strand selection, circularization and RCA geometry are not reconstructed; no generic platform adapter or polymerase is assigned by analogy.")
+                        state=roles("sequencing DNB; native copy geometry unresolved"))
+    g.react("form_dnbs", "Reported amplification to the sequencing DNB endpoint", StepKind.MAGIC,
+            ((circle, InputRole.TEMPLATE), (other_library, InputRole.TEMPLATE),
+             (mda, InputRole.STRUCTURAL)), (library,),
+            reason="The published MDA primer is same-sense with the R-derived end on the "
+                   "inferred F-strand circle. Its pairing partner, order of strand selection "
+                   "and initiation of native DNB amplification remain unresolved.")
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope((
         "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "ligate_cid_oligos", "chip_ampure", "purify_cid",
@@ -256,5 +310,5 @@ def protocol_graph():
         "tissue_rna", "capture_rna", "reverse_transcriptase", "reverse_transcribe",
         "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment",
         "cdna_primer", "kapa", "amplify", "tn5", "loaded_adapter", "fragment", "sds", "stop",
-        "library_f", "library_r", "library_pcr", "cleanup_beads", "cleanup_library", "form_dnbs", "library"), SOURCE)
+        "library_f", "library_r", "library_pcr", "cleanup_beads", "cleanup_library", "library_splint", "library_closure_ligase", "close_library", "mda_primer", "form_dnbs", "library"), SOURCE)
     return g.require_publishable()

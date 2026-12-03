@@ -1,14 +1,15 @@
 """10x Chromium Fixed RNA Profiling / Flex probe-pair chemistry."""
 from __future__ import annotations
 import sys
+from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 seg=Segment
@@ -174,6 +175,19 @@ def barcoded_rna_scene():
     return sc
 
 
+def antibody_barcode_copy(primer):
+    copied_names = ("gel-bead capture terminus", "AB8 antibody multiplex barcode",
+                    "protein N5", "protein constant 1")
+    copied_region = [replace(part, inferred=True) for part in PROTEIN_LIB
+                     if part.name in copied_names]
+    template = Construct(complement_segments(copied_region),
+                         "Inferred AB capture-side template window")
+    return PrimerExtension(
+        template, primer, len(GEL_BEAD_TERMINUS),
+        "CG000674 Rev C describes the Gel Bead primer binding the AB capture sequence. "
+        "Appendix p. 85 supports the local complementary window through AB8. "
+        "The model stops before the attachment to the antibody oligo.")
+
 def reporter_mixture(label, *, amplified):
     sc=Scene()
     sc.strand("probe population",[role("preamplified probe reporters; physical ends unassigned" if amplified else "barcoded probe reporters")],label=label+": probe population")
@@ -267,9 +281,15 @@ def protocol_graph():
             ((occupied_antibody,InputRole.TEMPLATE),(occupied_ab,InputRole.STRUCTURAL)),(protein_joined,),
             reason="CG000674 Rev C says the two oligos attach inside GEMs; their physical end geometry and bond formation have not yet been reconstructed from checked sources.",
             source="10x CG000674 Rev C Inside Individual GEMs, lines 1155–1165")
+    local_copy = antibody_barcode_copy(bead.state)
+    copy_reference = local_copy.product("Inferred copied AB capture-side window")
+    g.annotate(DetailView(protein_joined.id, "INFERRED — gel-bead primer on the AB capture-side window",
+                          local_copy.statement, state=local_copy.rows()))
     protein_barcoded=g.product("protein_barcoded","cell-barcode/UMI-tagged antibody feature reporter",MaterialKind.MOLECULAR,
-                               state=molecule("barcoded protein reporter",(role("cell barcode"),role("UMI"),role("antibody feature barcode"))))
-    g.react("barcode_protein","Extend gel-bead primer on antibody capture oligo inside the GEM",StepKind.EXTENSION,
+                               state=molecule("Representative barcoded protein reporter", (
+                                   *copy_reference, role("antibody feature barcode and distal reporter region"))),
+                               inferred=True)
+    g.react("barcode_protein","Extend the gel-bead primer on the attached AB capture region inside the GEM",StepKind.EXTENSION,
             ((protein_joined,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
             (protein_barcoded,),source="10x CG000674 Rev C GEM Generation and CG000529 Rev C p. 4")
     reviewed=["cell","antibody_oligo","label_antibody","fixative","fix","left_probe","right_probe","hybridize",

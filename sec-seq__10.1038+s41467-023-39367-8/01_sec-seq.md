@@ -35,9 +35,14 @@ has not been imported into the main human ASC model. Capture of two analytes
 shares cell identity, while transcript and tag molecules have separate UMIs.
 
 The GEX graph now includes cDNA amplification, fragmentation, end repair/A-tailing,
-and Read 2 adapter ligation before dual-index PCR. The ligated junction is marked.
-The exact ligation-ready PN-2000094 end geometry is a remaining model gap and
-produces a validation warning; it is not claimed absent from published sources.
+and Read 2 adapter ligation before dual-index PCR. The ligation-ready state uses the printed PN-2000094 duplex from
+CG000317 Rev E, Appendix p. 72. Its short strand pairs over 12 bases and
+presents a 3′ dT, which pairs with the prepared cDNA’s 3′ dA in the cropped
+ligation-ready view. The printed product in the same figure supports both
+strand junctions. The same assembled product provides the PCR reference.
+The published SEC-seq JATS Methods (human ASC paragraph, text line 268)
+names CG000317. The exact study revision and independent oligo end
+modifications remain unassigned.
 
 ## Apparent cross-guide TT prefix inconsistency
 

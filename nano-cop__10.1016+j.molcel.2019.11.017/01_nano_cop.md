@@ -2,7 +2,12 @@
 
 Drexler et al., *Molecular Cell* (2020), [doi:10.1016/j.molcel.2019.11.017](https://doi.org/10.1016/j.molcel.2019.11.017).
 
-This is an accepted-manuscript-qualified preparation. The selected poly(I) graph now follows the source through supportive RT, motor-adapter attachment, two RNA cleanups and flow-cell loading of native RNA. Complete occupied molecular geometry, final published procedural applicability and gated supplements remain unresolved. Poly(A) and no-tailing alternatives remain separate source-local prefixes.
+The selected poly(I) preparation follows the original through supportive
+reverse transcription, motor-adapter ligation, two RNA cleanups, and direct
+sequencing of native RNA. The published STAR Methods confirm this sequence
+of operations. Exact occupied geometry and per-sample kit assignments
+remain unverified. Poly(A) and no-tailing alternatives remain separate
+source-local prefixes.
 
 ## Sources and actual reading
 
@@ -48,3 +53,23 @@ The selected source500ng RNA contribution and final loading contribution retain 
 The partial C10 recognition view places unknown context on both sides: it does not assign a reviewed whole TableS4 oligo, terminal polarity or exact ligation-ready end. Supportive RT remains an opaque source-positive RNA-to-cDNA operation with exact priming/nucleotide relation unassembled, avoiding a guessed fresh primer. Motor attachment likewise does not select an unreported fresh ligase or modern motor identity. RNA001 versus RNA002 and rRNA-kit alternatives remain unresolved sample assignments from unread TableS1; this is not a whole-version-equivalence claim.
 
 A literal reviewed input/step inventory covers the selected Methods160/176 operations only. No SourceItem was deleted or excluded. The existing alternative A/no-tail prefixes retain their earlier limitations. This follow-up uses the same one accepted-manuscript original and mandatory cached-bundle scraper, with no acquisition or source expansion.
+
+
+## Supportive reverse transcription and motor-adapter ligation
+
+The [published article PDF](https://dhmg.amu.edu.pl/uploads/molcell2022.pdf),
+STAR Methods p. e4 (“Oxford Nanopore direct RNA library preparation and
+sequencing”), confirms the accepted manuscript's order. SuperScript III
+copies the ligated RNA into supportive cDNA. RNAClean XP cleanup supplies the
+precursor for ligation of the separate sequencing adapter with its preloaded
+motor protein. Another RNAClean XP cleanup follows. The model shows these
+as reverse transcription and ligation, with the native RNA and supportive
+cDNA distinguished in the handoff. The first adapter stays with the RNA.
+The RT-initiating oligo, its landing and copy extent, and the accepting
+strand and reactive ends for the motor-adapter ligation remain unverified.
+
+The authors' [2021 protocol extension](https://doi.org/10.1038/s41596-020-00469-y)
+provides oligo orders for its SQK-RNA002 C10 preparation in Materials and
+Box 4. The selected 2020 poly(I) example still needs Table S4 to establish
+which exact custom adapter was used. The later orders are a separate
+source-qualified follow-up.

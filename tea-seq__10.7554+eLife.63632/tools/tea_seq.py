@@ -5,10 +5,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 CELL=feature("tea_cell","cell_barcode","whitelist",whitelist="10x Multiome bead barcode")
 RNA_I5=feature("tea_rna_i5","sample_index","unknown")
@@ -30,7 +31,7 @@ def rna_bead_primer():
     return Construct([Segment("partial TruSeq Read 1",PARTIAL_R1,"r1"),
         Segment("cell barcode","N"*16,"cbc",placeholder=True,feature=CELL),
         Segment("RNA UMI","N"*12,"umi",placeholder=True,feature=RNA_UMI),
-        Segment("poly(dT)","T"*30),Segment("VN anchor","VN",placeholder=True,length_bp=2)])
+        Segment("poly(dT)","T"*30),Segment("VN anchor","VN",placeholder=True,bottom="BN",length_bp=2)])
 
 
 def rna_library():
@@ -92,7 +93,7 @@ NOTES="01_tea-seq.html"
 SOURCE='<a href="https://doi.org/10.7554/eLife.63632">Swanson et al., <i>eLife</i> (2021)</a>.'
 MULTIOME_GUIDE='<a href="https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf">10x CG000338 Rev A, Sequences appendix, p. 80</a>'
 SUMMARY="Oligo-tagged antibodies are combined with a 10x Single Cell Multiome workflow so RNA, surface epitopes and accessible chromatin share one cell identity but become three sequencing libraries."
-CAVEAT="The cited "+MULTIOME_GUIDE+" prints both gel-bead scaffolds and complete GEX/ATAC library layouts. The authors' forward-indexing joint run acquires 50/10/16/90 cycles; the per-library tables below use their demultiplexing masks. This workflow is confirmed by their bench protocol step 80 and 10x CG000373 Rev A. The ADT endpoint is derived from the original Table 5 PCR primers; exact loaded ADT Read 2 and Index 1 oligos are not established here. Individual barcode members and selected TotalSeq-A tag sequences remain unresolved."
+CAVEAT="The cited "+MULTIOME_GUIDE+" prints both gel-bead scaffolds and complete GEX/ATAC library layouts. The authors' forward-indexing joint run acquires 50/10/16/90 cycles; the per-library tables below use their demultiplexing masks. This workflow is confirmed by their bench protocol step 80 and 10x CG000373 Rev A. The GEX adaptor and TT primer footprints use the catalog-linked 10x CG000317 Rev B p. 70 geometry. The ADT endpoint is derived from the original Table 5 PCR primers; exact loaded ADT Read 2 and Index 1 oligos are not established here. Individual barcode members and selected TotalSeq-A tag sequences remain unresolved."
 CAVEAT += (" <strong>Apparent vendor-guide inconsistency:</strong> CG000338 Rev A p.80 prints "
            "the GEX P5-side prefix AATGATACGGCGACCACCGAGATCT (25 bases) before i5. "
            "<a href='https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000317_ChromiumNextGEMSingleCell3_v3.1_CellSurfaceProtein_RevE.pdf'>CG000317 Rev E p.72</a> "
@@ -127,6 +128,57 @@ def adt_precursor():
     return Construct([Segment("partial Read 1",PARTIAL_R1,"r1"),
         *ADT.segments[2:7],Segment("copied ADT capture handle",revcomp(ADT_CAPTURE),"r2")],
         name="TEA-seq pre-index ADT cDNA")
+
+
+# CG000317 Rev B p. 70 prints these same catalogue parts. The TEA-seq article
+# names the parts, and CG000338 Rev A p. 80 corroborates the resulting layout.
+GEX_ADAPTER_GUIDE = "10x CG000317 Rev B Appendix p. 70"
+GEX_TT_FORWARD_ARM = il.TRUSEQ_READ1[:24]
+GEX_TT_REVERSE_ARM = il.TRUSEQ_READ2[:21]
+
+
+def gex_ligation(prepared):
+    long = Segment("PN-2000094 long Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True)
+    stem = Segment("PN-2000094 short stem", il.STEM_COMPLEMENT, "r2", inferred=True)
+    tip = Segment("adapter dT", "T", inferred=True)
+    da = Segment("terminal dA", prepared.three_prime_overhang, inferred=True)
+    ready = Scene()
+    ready.strand("long", [long], label="INFERRED PN-2000094 long strand")
+    ready.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
+                 label="INFERRED PN-2000094 short strand")
+    ready.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime")
+    ready.anneal("recipient", [role("GEX cDNA flank"), da], to="short",
+                 pair=(da.name, tip.name), above=True, label="prepared GEX 3′ end")
+    ready.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime",
+                       owner="substrate")
+    reference = Construct([*prepared.insert, da, long],
+                          name="TEA-seq representative adaptor-ligated GEX precursor")
+    sealed = Scene()
+    sealed.strand("top", reference.segments, label=reference.name)
+    recipient = complement_segments(prepared.insert.segments)
+    sealed.anneal("bottom", [stem, tip, *recipient], to="top",
+                  pair=(stem.name, long.name), label="short adapter on complementary strand")
+    sealed.junction("top", da.name, long.name)
+    sealed.junction("bottom", tip.name, recipient[0].name)
+    return AdapterLigationGeometry.known(
+        "cohesive", ready, statement=GEX_ADAPTER_GUIDE +
+        " illustrates the article's PN-2000094 and compatible dA/dT junction. "
+        "CG000338 Rev A p. 80 corroborates the resulting GEX layout."), sealed, reference
+
+
+def gex_index_geometry(reference):
+    forward_site = PARTIAL_R1[:13]
+    if not GEX_TT_FORWARD_ARM.endswith(forward_site):
+        raise ValueError("TT forward footprint must be at the source primer's 3′ end")
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer("TT forward binding footprint", forward_site, len(forward_site), inferred=True),
+        PCRPrimer("TT reverse binding footprint", GEX_TT_REVERSE_ARM,
+                  len(GEX_TT_REVERSE_ARM), inferred=True),
+        statement=GEX_ADAPTER_GUIDE + " gives the TT Set A 3′ arms. "
+        "Both binding footprints face inward on this representative GEX precursor. "
+        "The selected index pair and disputed P5 prefix remain unassigned to the physical primers.")
+
 
 
 def _index_library(g,prefix,template,final,primers,lengths,reviewed,*,geometry,
@@ -228,20 +280,47 @@ def protocol_graph():
  g.react("rna_repair","End-repair GEX fragments",StepKind.END_REPAIR,
          ((fragments,InputRole.TEMPLATE),(endrepair,InputRole.CATALYST)),(repaired,))
  tailase=g.input("rna_a_tailing","GEX A-tailing enzyme mixture",MaterialKind.CATALYST)
- tailed=g.product("rna_tailed","A-tailed GEX fragments",MaterialKind.MOLECULAR,state=repaired.state)
+ prepared = repair_and_dA_tail(Construct(
+     [*rna_bead_primer(), Segment("cDNA insert", "X" * 40, placeholder=True)],
+     name="Representative selected GEX fragment"), inferred=True)
+ tailed = g.product("rna_tailed", "A-tailed GEX fragments", MaterialKind.MOLECULAR,
+                    state=dA_tailed_scene(prepared), chemical_state=prepared, inferred=True)
  g.react("rna_tail","A-tail GEX fragments",StepKind.TAILING,
          ((repaired,InputRole.TEMPLATE),(tailase,InputRole.CATALYST)),(tailed,))
- adapter=g.input("rna_adapter","GEX Adapter Oligos PN-2000094",MaterialKind.ADAPTER)
+ selected = g.product("rna_ligation_input", "Selected A-tailed GEX fragments", MaterialKind.MOLECULAR,
+                      state=tailed.state, chemical_state=prepared, inferred=True)
+ prespri = g.input("rna_preligation_spri", "0.6×/0.8× SPRIselect", MaterialKind.CONDITION)
+ prewaste = g.product("rna_preligation_waste", "Unretained SPRI material", MaterialKind.WASTE)
+ g.react("rna_prepare_ligation", "Select A-tailed GEX fragments before ligation", StepKind.CLEANUP,
+         ((tailed, InputRole.TEMPLATE), (prespri, InputRole.CONDITION)), (selected, prewaste),
+         changes_molecule=False)
+ g.discard(prewaste, "Unretained material from pre-ligation SPRI selection.")
+ adapter = g.input("rna_adapter", "GEX Adapter Oligos PN-2000094", MaterialKind.ADAPTER,
+                   source=GEX_ADAPTER_GUIDE, inferred=True)
  ligase=g.input("rna_ligase","GEX DNA ligase",MaterialKind.CATALYST)
- adapted=g.product("rna_adapted","adapter-ligated GEX fragments",MaterialKind.MOLECULAR,state=tailed.state)
- g.react("rna_ligate","Ligate the GEX sequencing adapter (after 0.6×/0.8× SPRI; 20°C 15 min)",StepKind.LIGATION,
-         ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),
-         geometry=AdapterLigationGeometry.unavailable("The article names PN-2000094 and the guide prints the finished library; its ligation-ready end geometry is not assembled in this model."))
+ geometry, sealed, reference = gex_ligation(prepared)
+ adapted=g.product("rna_adapted","INFERRED adapter-ligated GEX fragments",MaterialKind.MOLECULAR,
+                   state=sealed, chemical_state=reference, inferred=True)
+ g.react("rna_ligate","Ligate the GEX sequencing adapter (20°C 15 min)",StepKind.LIGATION,
+         ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+         (adapted,), geometry=geometry)
+ gex_input = g.product("rna_index_input", "Cleaned adaptor-ligated GEX fragments",
+                       MaterialKind.MOLECULAR, state=sealed, chemical_state=reference, inferred=True)
+ postspri = g.input("rna_postligation_spri", "0.8× SPRIselect", MaterialKind.CONDITION)
+ postwaste = g.product("rna_postligation_waste", "Unretained SPRI material", MaterialKind.WASTE)
+ g.react("rna_clean_ligated", "Clean adaptor-ligated fragments before indexing", StepKind.CLEANUP,
+         ((adapted, InputRole.TEMPLATE), (postspri, InputRole.CONDITION)), (gex_input, postwaste),
+         changes_molecule=False)
+ g.discard(postwaste, "Unretained material from post-ligation SPRI cleanup.")
  reviewed.extend(("rna_fragmentation_enzyme","rna_fragment","rna_end_repair","rna_repair",
-                  "rna_a_tailing","rna_tail","rna_adapter","rna_ligase","rna_ligate"))
- _index_library(g,"rna",adapted,RNA,SEQ_PRIMERS,READ_LENGTHS["RNA library"],reviewed,
-     conditions="after 0.8× SPRI; Dual Index TT Set A, 14 cycles; 0.6×/0.8× SPRI",
-     geometry=PCRGeometry.unavailable(adapted.state,reason="The completed GEX product is printed in CG000338 Rev A; a selected TT primer pair and its precursor sites have not been declared in this graph."))
+                  "rna_a_tailing","rna_tail","rna_preligation_spri","rna_prepare_ligation",
+                  "rna_adapter","rna_ligase","rna_ligate","rna_postligation_spri","rna_clean_ligated"))
+ gex_geometry = gex_index_geometry(reference)
+ g.annotate(DetailView(gex_input.id, "INFERRED — paired GEX index-PCR footprints",
+                       gex_geometry.statement, state=gex_geometry.rows()))
+ _index_library(g,"rna",gex_input,RNA,SEQ_PRIMERS,READ_LENGTHS["RNA library"],reviewed,
+     conditions="Dual Index TT Set A, 14 cycles; 0.6×/0.8× SPRI",
+     geometry=gex_geometry)
  _index_library(g,"atac",atac,ATAC,ATAC_P,READ_LENGTHS["ATAC library"],reviewed,
      conditions="SI-PCR Primer B + Sample Index Plate N Set A, 9 cycles; 0.6×/1.6× SPRI",
      geometry=PCRGeometry.unavailable(atac.state,reason="The completed ATAC product is printed in CG000338 Rev A; the barcoded pre-index duplex and selected sample-index primer pair are not yet assembled in this graph."))

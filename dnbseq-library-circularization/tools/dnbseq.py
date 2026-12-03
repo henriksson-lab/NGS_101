@@ -5,9 +5,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, circle_rows, feature
+from chemdraw import Construct, Row, Scene, circle_rows, feature
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
-from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 
 TITLE = "DNBSEQ library circularization and DNA-nanoball preparation"
@@ -36,15 +36,26 @@ LINEAR = Construct([seg("adapter A / primer site", "X" * 16, "r1", placeholder=T
 CIRCLE = circularize_ssdna(LINEAR, five_prime_phosphate=True)
 RCA = rolling_circle(CIRCLE, "X" * 16, copies=3)
 
+def closure_components():
+    scene = Scene()
+    scene.strand("library strand", list(LINEAR),
+                 label="Representative denatured dual-barcode library strand")
+    scene.strand("splint", [seg("kit splint", "[Dual Barcode Splint Buffer]",
+                                placeholder=True)],
+                 label="Splint reagent, sequence and register unassigned")
+    scene.note("library strand", "The selected strand's terminal adapter regions are joined into the circle.")
+    return scene
+
+
+
 def sections():
     upstream=AdapterLigationGeometry.unavailable("The circularization kit accepts several upstream library-prep inputs; the checked UDB/UMI adapter trimming sequences do not establish every ligation-facing end geometry.")
-    circular=AdapterLigationGeometry.unavailable("The DNB-preparation manual describes splint-assisted circle closure but does not disclose the splint bases or the aligned adapter-end sequences.")
     return [
         ("Denature the indexed double-stranded library",
-         upstream.rows()+[Row(chunks=[("indexed dsDNA → heat/alkali → one adapter-bearing ssDNA strand", None, False)])],
+         upstream.rows()+[Row(chunks=[("indexed dsDNA → heat denaturation → adapter-bearing single strands", None, False)])],
          "Upstream fragmentation, repair, adapter ligation and PCR produce the platform library; 1 pmol of that dual-barcode PCR product (minimum 0.5 pmol) is taken to 48 µL in TE and heat-denatured at 95 °C for 3 min, then chilled on ice."),
         ("Splint-ligate the strand into a closed circle",
-         circular.rows()+circle_rows(CIRCLE.linear, closure_label="splint ligation"),
+         closure_components().rows()+circle_rows(CIRCLE.linear, closure_label="INFERRED — terminal adapter regions joined"),
          "12.1 µL of Dual Barcode Splint Buffer plus DNA Rapid Ligase is added and incubated at 37 °C for 30 min; a complementary splint aligns the two adapter ends so the closure joins the final adapter segment back to the first. A 4 µL Digestion Buffer/Digestion Enzyme reaction (37 °C, 30 min, stopped with 7.5 µL Digestion Stop Buffer) then removes molecules that did not close; the manual does not name the enzyme."),
         ("Copy the circle into a compact DNA nanoball",
          RCA.rows("rolling-circle product before compaction")+
@@ -91,8 +102,15 @@ def protocol_graph():
                 StepKind.CIRCULARIZATION,
                 ((strand, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (circle,),
-                geometry=CircularizationGeometry.unavailable(
-                    "The manual specifies splint-assisted ssDNA closure but does not disclose the aligned adapter and splint bases."))
+                geometry=CircularizationGeometry.known(
+                    "splinted single-strand ligation",
+                    statement="Manual 7.0 §3.1 combines a denatured dual-barcode PCR product, "
+                              "Dual Barcode Splint Buffer and DNA Rapid Ligase to produce ssCir. "
+                              "The specific strand and paired register are unassigned."),
+                relations=(MolecularRelation.CIRCLE_CLOSURE,))
+    graph.annotate(DetailView(strand.id, "Regional closure inputs",
+                              "Kit-specific base pairing remains unassigned.",
+                              state=closure_components()))
     exonuclease = graph.input("digestion_enzyme",
                               "kit Digestion Enzyme (2.6 µL) in Digestion Buffer (1.4 µL); 37 °C for 30 min, stopped with Digestion Stop Buffer",
                               MaterialKind.CATALYST, inferred=True,

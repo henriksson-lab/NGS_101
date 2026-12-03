@@ -5,6 +5,7 @@ import seqprimers as sp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
 from pcr import PCRGeometry
+from circular import CircularizationGeometry
 
 # The defining v2 Methods direct-capture section selects GEM-X 5′ v3 and a
 # dual-index 28/10/10/90 run. Exact bead barcode/UMI boundaries remain unassigned
@@ -248,10 +249,8 @@ IN_SITU_READOUT = ("In situ sequencing by synthesis with MiSeq Nano v2 incorpora
 def _in_situ_branch(graph, prefix, template, label, reviewed):
     """Optical pooled-screen readout: in situ RT, padlock gap-fill ligation, RCA and SBS.
 
-    The defining Methods read these branches by in situ sequencing, not by PCR and
-    short-read sequencing.  Primers and reagents are named as printed; padlock geometry
-    and the rolling-circle product are not assembled base by base, so that span is an
-    explicit unmodelled step.
+    Follow the optical readout at the level of molecular roles. The selected
+    stages preserve the shared gap-fill and ligation reagent inventory.
     """
     src = graph.authority + " (" + IN_SITU_METHODS + ")"
     rt_primers = graph.input(prefix + "_rt_primers",
@@ -268,31 +267,81 @@ def _in_situ_branch(graph, prefix, template, label, reviewed):
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((template, InputRole.TEMPLATE), (rt_primers, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
+    streptavidin = graph.input(prefix + "_streptavidin", "Streptavidin",
+                               MaterialKind.SELECTION, source=src)
+    anchored = graph.product(prefix + "_anchored", label + " streptavidin-bound cDNA",
+                             MaterialKind.MOLECULAR, state=cdna.state)
+    graph.react(prefix + "_bind_streptavidin", "Bind streptavidin to the biotinylated cDNA",
+                StepKind.BINDING,
+                ((cdna, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
+                (anchored,), source=src)
+    fixation = graph.input(prefix + "_fixation", "Formaldehyde/glutaraldehyde post-fixation",
+                           MaterialKind.CONDITION, source=src)
+    fixed = graph.product(prefix + "_fixed", label + " retained cDNA after post-fixation",
+                          MaterialKind.MOLECULAR, state=anchored.state)
+    graph.react(prefix + "_postfix", "Post-fix the streptavidin-bound preparation",
+                StepKind.CROSS_LINKING,
+                ((anchored, InputRole.TEMPLATE), (fixation, InputRole.CONDITION)),
+                (fixed,), source=src)
+
     padlocks = graph.input(prefix + "_padlocks",
                            "5′-phosphorylated padlock probes oRW963 (spacer/iBAR 1) and oRW968, "
-                           "oRW964 or oRW966 (spacer/iBAR 2), 0.1 µM each",
+                           "oRW964 or oRW966 (spacer/iBAR 2)",
                            MaterialKind.OLIGO, source=src)
-    enzymes = graph.input(prefix + "_gapfill_rca_enzymes",
-                          "RNase H, TaqIT polymerase and Ampligase (gap fill and ligation); "
-                          "Phi29 DNA polymerase (RCA)",
-                          MaterialKind.CATALYST, source=src)
+    polymerase = graph.input(prefix + "_gapfill_enzymes", "TaqIT polymerase and RNase H",
+                             MaterialKind.CATALYST, source=src)
+    ligase = graph.input(prefix + "_ligase", "Ampligase", MaterialKind.CATALYST, source=src)
+    gapfill_mix = graph.input(prefix + "_gapfill_conditions",
+                              "Shared padlock gap-fill and ligation solution",
+                              MaterialKind.CONDITION, source=src)
+    enzymes = ((polymerase, InputRole.CATALYST), (ligase, InputRole.CATALYST),
+               (gapfill_mix, InputRole.CONDITION))
+    hybrid = graph.product(
+        prefix + "_padlock_hybrid", label + " cDNA with bound padlock",
+        MaterialKind.MOLECULAR,
+        state=molecule("Padlock-bound class; exact arm placements unassigned",
+                       (GUIDE, role("linked guide spacer"))))
+    graph.react(prefix + "_padlock_bind", "Hybridize the padlock around the iBAR and spacer",
+                StepKind.HYBRIDIZATION,
+                ((fixed, InputRole.TEMPLATE), (padlocks, InputRole.STRUCTURAL), *enzymes),
+                (hybrid,), source=src)
+    filled = graph.product(
+        prefix + "_padlock_filled", label + " gap-filled padlock class",
+        MaterialKind.MOLECULAR,
+        state=molecule("Copied interval roles; bases and nick coordinate unassigned",
+                       (GUIDE, role("linked guide spacer"))))
+    graph.react(prefix + "_padlock_copy", "Copy the gap in the shared padlock reaction",
+                StepKind.EXTENSION, ((hybrid, InputRole.TEMPLATE), *enzymes),
+                (filled,), source=src)
+    closed = graph.product(
+        prefix + "_padlock_closed", label + " closed padlock class",
+        MaterialKind.MOLECULAR,
+        state=molecule("Circular padlock retains the copied interval",
+                       (GUIDE, role("linked guide spacer"))))
+    graph.react(prefix + "_padlock_seal", "Seal the copied padlock in the same reaction",
+                StepKind.CIRCULARIZATION, ((filled, InputRole.TEMPLATE), *enzymes),
+                (closed,), source=src,
+                geometry=CircularizationGeometry.known(
+                    "gap-sealing probe closure",
+                    statement="The source describes gap filling followed by padlock ligation. "
+                              "The exact arm placements and sealed junction remain unassigned."))
+    phi29 = graph.input(prefix + "_rca_polymerase", "Phi29 DNA polymerase",
+                        MaterialKind.CATALYST, source=src)
     rolonies = graph.product(prefix + "_rca_product", label + " rolling-circle amplicons in situ",
                              MaterialKind.LIBRARY,
                              state=molecule(label + " RCA product",
                                             (GUIDE, role("linked guide spacer"),
                                              role("padlock SBS-primer site"))))
-    graph.react(prefix + "_padlock_rca",
-                "Streptavidin and post-fixation, padlock gap fill and ligation, then RCA (not modelled base by base)",
-                StepKind.MAGIC,
-                ((cdna, InputRole.TEMPLATE), (padlocks, InputRole.STRUCTURAL),
-                 (enzymes, InputRole.CATALYST)), (rolonies,),
-                reason=("The Methods give streptavidin binding and 3% formaldehyde/0.1% glutaraldehyde "
-                        "post-fixation, gap fill and ligation at 37 °C then 45 °C, and 16 h Phi29 RCA at "
-                        "30 °C. The padlock arm landing sites and the gap-filled span are not assembled "
-                        "in this role-level graph."))
+    graph.react(prefix + "_rca", "Amplify the padlock circle after the intervening washes",
+                StepKind.EXTENSION,
+                ((closed, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)),
+                (rolonies,), source=src)
     graph.sequence(rolonies, SequencingPlan(limitation=label + ": " + IN_SITU_READOUT))
-    reviewed.extend((rt_primers.id, rt.id, prefix + "_rt", padlocks.id, enzymes.id,
-                     prefix + "_padlock_rca", rolonies.id))
+    reviewed.extend((rt_primers.id, rt.id, prefix + "_rt", streptavidin.id,
+                     prefix + "_bind_streptavidin", fixation.id, prefix + "_postfix",
+                     padlocks.id, polymerase.id, ligase.id, gapfill_mix.id,
+                     prefix + "_padlock_bind", prefix + "_padlock_copy",
+                     prefix + "_padlock_seal", phi29.id, prefix + "_rca", rolonies.id))
     return rolonies
 
 

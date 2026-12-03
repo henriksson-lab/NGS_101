@@ -4,17 +4,17 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Scene,Segment,Construct,revcomp,feature,complement_segments,
                      MolecularState,Workflow,workflow_panel)
 from protocol_model import role,closed_circle
-from restriction import DPNII
+from restriction import DPNII, RestrictionEnzyme
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
-from adapter_ligation import AdapterLigationGeometry
+from circular import CircularizationGeometry
 from pcr import PCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -47,12 +47,23 @@ def clean(b,key,label,beads='ActualsourceAMPureXPallocation'):
     b.clean(key,label,extra=(b.stock(key+'_selection',beads,K.SELECTION,R.SELECTION),))
 def protocol_graph():
     b=B('MC-4C selectedfetal-liverHS2longcontactpreparation',AUTHORITY,'Actualsourcepreparedcrosslinkedfetal-liverchromatin; initialfixation/regular4Cbaseconditionsoutsidepartialgraph');g=b.g
-    b.op('first_digest','SourceDpnIIdigestion500ul',S.DIGESTION,(b.stock('dpnii','ActualDpnII'),b.cond('first_digest_conditions','Completefirstdigestionconditionsunassembled; MboIHAP1alternativeoutsidegraph')))
-    b.op('first_ligation','Sourcefirstligation2ml',S.MAGIC,(b.stock('first_ligation_preparation','Actualsourcefirstligationpreparation; catalyst/wholeends/conditionsunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('first_digest','SourceDpnIIdigestion500ul',S.DIGESTION,(b.stock('dpnii','ActualDpnII'),b.cond('first_digest_conditions','Completefirstdigestionconditionsunassembled; MboIHAP1alternativeoutsidegraph')), state=class_scene('fragments'))
+    b.op('first_ligation', 'Proximity-ligate DpnII fragments', S.PROXIMITY_LIGATION,
+         (b.stock('first_ligation_preparation', 'Ligase in the first 3C ligation preparation'),),
+         geometry=ligation_tips(DPNII),
+         state=class_scene('concatemer'),
+         product='Contact concatemers and other first-ligation material; example junctions shown')
     b.op('reverse_crosslink','Sourcecrosslinkreversal beforeDNAprecipitation',S.MAGIC,(b.cond('reverse_crosslink_conditions','Delegatedregular4Cconditionsunassembled'),))
     clean(b,'first_precip','Actual20ulPbeads/2mlisopropanol/2x80percentEtOH/resuspendsecondaryrestrictionbuffer','Actual20ulNucleoMagPbeads')
-    b.op('hindiii','SourceHS2HindIIIsecondarydigestovernight/heatinactivate',S.DIGESTION,(b.stock('hindiii_stock','ActualHindIII'),b.cond('hindiii_conditions','Sourceappropriatebuffer/overnight; Man1ASacIalternativeoutsidegraph')))
-    b.op('circularize','SourcedilutedligationDNA5ngul',S.MAGIC,(b.stock('second_ligation_preparation','Actualsourcecircularizationpreparation, catalyst/ends/wholeproductsunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('hindiii','SourceHS2HindIIIsecondarydigestovernight/heatinactivate',S.DIGESTION,(b.stock('hindiii_stock','ActualHindIII'),b.cond('hindiii_conditions','Sourceappropriatebuffer/overnight; Man1ASacIalternativeoutsidegraph')), state=ligation_tips(HINDIII))
+    b.op('circularize', 'Circularize secondary HindIII fragments by dilute ligation',
+         S.CIRCULARIZATION,
+         (b.stock('second_ligation_preparation', 'Ligase in the diluted circularization preparation'),),
+         geometry=CircularizationGeometry.known(
+             'double-strand intramolecular ligation',
+             statement='The selected HS2 secondary digestion and dilute ligation support a representative HindIII-end closure.'),
+         state=class_scene('circle'),
+         product='Closed multi-contact class plus other ligation material; example circle shown')
     clean(b,'circle_precip','Pbeads10ulperml/2x80percentEtOH','ActualNucleoMagPbeadallocation');clean(b,'column','QiagenPCRpurificationremovesresidualPbeads','ActualsourceQiagenPCRpurificationcolumn/reagents')
     b.split('cas9_template','Actual20ugtemplateallocatedfrompreparedMC4Cstock','Actual20ugCas9input','ActualuntransferredMC4Cstock');template=b.x;rnps=[]
     for name in ('gRNA_A_template','gRNA_VP_template','gRNA_B_template'):
@@ -115,6 +126,20 @@ def _publication_scope(g):
         g.declare_reviewed_scope(('pcr'+str(number)+'_stock','pcr'+str(number)+'_components','pcr'+str(number)),AUTHORITY)
     return g.require_publishable()
 
+HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
+
+
+def ligation_tips(enzyme):
+    """Show the paired 5′ ends of a representative staggered restriction cut."""
+    scene = Scene()
+    forward = Segment('first exposed tip', enzyme.overhang, inferred=True)
+    reverse = Segment('second exposed tip', revcomp(enzyme.overhang), inferred=True)
+    scene.strand('left', [forward], label=enzyme.name + ' 5′ tip', mod5='phosphate')
+    scene.anneal('right', [reverse], to='left', pair=(reverse.name, forward.name),
+                 label='opposing 5′ tip', mod5='phosphate')
+    return scene
+
+
 def contact_parts():
     return [role('viewpoint end toward contacts',inferred=True),
             Segment('first DpnII ligation junction',DPNII.site,inferred=True),
@@ -135,9 +160,14 @@ def class_scene(kind):
         sc.note('b2','Separate restriction fragments; occupied contacts / ligation probability unassembled.'if kind=='fragments'else'Uncut genomic interval references in crosslinked chromatin, not pre-created restriction fragments; exact loci / contacts unassembled.')
         return sc
     if kind=='circle':
+        start = Segment('HindIII 5′ end continuation', HINDIII.site[HINDIII.top_cut:],
+                        inferred=True)
+        end = Segment('HindIII recessed 3′ end', HINDIII.site[:HINDIII.top_cut],
+                      inferred=True)
+        parts = (start, *contact_parts(),
+                 role('viewpoint interval between inverse primers; VP guide target', inferred=True), end)
         return closed_circle('INFERRED — one reference strand of a duplex multi-contact circle',
-            tuple(contact_parts()+[role('viewpoint interval between inverse primers; VP guide target',inferred=True)]),
-            closure_label='secondary ligation closure; exact HindIII junction unassembled')
+                             parts, closure_label='HindIII site restored across the closure')
     if kind=='amplicon':
         parts=[Segment('HS2 FWD primer-derived end',ORDERS['FWD'],'r1')]+contact_parts()+[
             Segment('HS2 REV primer-derived end',revcomp(ORDERS['REV']),'r2')]
@@ -153,6 +183,9 @@ def class_scene(kind):
     bottom=complement_segments(parts);sc.strand('top',parts,label='INFERRED contact DNA')
     sc.anneal('bottom',bottom,to='top',pair=(bottom[-1].name,parts[0].name),
               unpaired=tuple(p.name for p in bottom if p.is_role_token()),label='DNA complement')
+    if kind == 'concatemer':
+        sc.junction('top', 'viewpoint end toward contacts', 'first DpnII ligation junction',
+                    'new phosphodiester bond on the reference strand')
     if kind=='linearized':sc.note('bottom','VP-guide cleavage opens the circle between the inverse-primer sites; contact-spanning primer directions now converge on a linear template.')
     return sc
 
@@ -163,12 +196,17 @@ def molecular_walkthrough():
     def step(title,kind,note):w.react(title,class_scene(kind).rows(),name=title,note=note)
     step('1a · DpnII restriction digestion in crosslinked chromatin','fragments',
          'Digest source crosslinked chromatin to create restriction fragments. The unknown interval references are not declared exact genomic cuts, positions or contacts. Subsequent joining is a separate operation below.')
+    w.react('1b ready · Pair two DpnII ends', ligation_tips(DPNII).rows(),
+            name='INFERRED — DpnII cohesive alignment')
     step('1b · Proximity ligation retains multi-contact concatemers','concatemer',
-         'Published Results and Figure1 describe 3C-derived DNA concatemers containing fragments captured in spatial proximity. The fetal-liver route uses DpnII in 500 µl and a 2 ml first ligation. Canonical DpnII junctions are shown, but actual genomic fragment identities/orientations, ligation ends and regular4C conditions remain unassembled. Brackets are variable classes, not an invented genomic sequence.')
+         'Published Results and Figure1 describe 3C-derived DNA concatemers containing fragments captured in spatial proximity. The fetal-liver route uses DpnII in 500 µl and a 2 ml first ligation. Canonical DpnII junctions are shown, but the genomic fragments are symbolic. The representative join restores the DpnII site. The precise conditions follow the cited regular 4C protocol.')
     step('2 · Reverse crosslinks and purify; digest with HindIII overnight','concatemer',
          'Release ligation products from the chromatin complexes, precipitate on NucleoMag P-beads and perform the secondary digest. The source uses HindIII for HS2; SacI for Man1A is a different branch. This trims the original long concatemers into PCR-compatible multi-contact templates; exact HindIII coordinates remain unassigned.')
+    w.react('3 ready · Pair the terminal HindIII overhangs', ligation_tips(HINDIII).rows(),
+            name='INFERRED — HindIII cohesive alignment',
+            note='The two drawn tips belong to opposite ends of one secondary-digested duplex.')
     step('3 · Heat-inactivate the enzyme; dilute ligation at DNA 5 ng/µl','circle',
-         'The secondary restriction fragments are circularized by diluted ligation. A circle can contain the viewpoint and several contact fragments. The drawn reference-strand order is illustrative; source-specific fragment lengths and exact closure bases are not established by this region-level map. Purify on P-beads and a Qiagen PCR column.')
+         'The secondary restriction fragments are circularized by diluted ligation. A circle can contain the viewpoint and several contact fragments. The local closure restores the HindIII site. The displayed genomic fragment order and lengths are schematic. Purify on P-beads and a Qiagen PCR column.')
     step('4 · Three Cas9/guide preparations cut viewpoint and flanking targets','linearized',
          'The Results distinguish two purposes: the viewpoint guide cuts between the outward-facing inverse-PCR primers to reduce rolling-circle amplification, while flanking-fragment guides suppress abundant uninformative templates. Thus Cas9 is not simply a perfect removal step. Each source guide allocation is 600 ng with 15 pmol Cas9 in 300 µl for 30 min at room temperature; add all three to 20 µg template for 3–6 h at 37°C. Actual occupied targets and cleavage products remain unassembled.')
     step('5 · SDS inactivate Cas9, purify and allocate 96 separate PCRs','linearized',
@@ -188,7 +226,7 @@ def render_page():
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     g=protocol_graph()
     return assemble_page(g,[head('MC-4C'),'<main class="wrap" data-protocol-complete="true"><h1>MC-4C</h1><p>Long-read multi-contact chromatin libraries with viewpoint-specific amplification and Cas9 depletion of uninformative template classes.</p><p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining published article</a> · <a href="01_mc-4c.html">Research note</a></p>',
-      caveat('Selected published fetal-liver HS2 preparation, beginning with prepared crosslinked chromatin. Regular4C base conditions, occupied genomic contact molecules, complete guideRNA bodies, ligation/PCR products and historical ONT adapters/kit-flowcell assignment remain unassembled. Partial DNA guide-template primers below are not reconstructed functional guideRNAs. The workflow records source operations and actual stocks, not complete reaction validation or perfect Cas9 depletion.'),
+      caveat('Selected published fetal-liver HS2 preparation, beginning with prepared crosslinked chromatin. Regular4C base conditions, occupied genomic contact molecules, complete guideRNA bodies, whole PCR products and historical ONT adapters/kit-flowcell assignment remain unassembled. Partial DNA guide-template primers below are not reconstructed functional guideRNAs. The workflow records source operations and actual stocks, not complete reaction validation or perfect Cas9 depletion.'),
       '<h2>Step by step: contacts → circles → viewpoint-spanning reads</h2>',
       '<p>The visible workflow distinguishes a multi-contact concatemer, a secondary-digest circle, Cas9-opened template and the bounded PCR product. Its bracketed regions are inferred molecular classes, not measured genomic coordinates. Exact source primer boundaries are shown only where amplification contributes those primers.</p>',
       workflow_panel(molecular_walkthrough(),caption='MC-4C selected HS2 route: proximity ligation, circularization, Cas9 opening, inverse PCR and long-read library boundary'),

@@ -8,21 +8,21 @@ import seqprimers as sp
 from chil_chem import AD1_NOMX as CHIL_AD1_NOMX
 from chil_chem import AD2_INDEX as CHIL_AD2_INDEX
 from chil_chem import CHIL_V1_FW, CHIL_V1_RV, MEDSB_FW, MEDSB_RV, READ2_N11
-from pcr import PCRGeometry
-from protocol_graph import InputRole
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, InputRole
 from protocol_graph import MaterialKind
 from protocol_graph import ProtocolGraph
 from protocol_graph import SequencingPlan
 from protocol_graph import StepKind
 from protocol_model import molecule as role_molecule, role
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 
 DEFINITION = SimpleNamespace(
     title="ChIL-seq — chromatin integration labeling", doi="10.1038/s41596-020-0375-8",
     source_label="Handa et al., Nature Protocols (2020)",
     summary="An oligo-conjugated antibody targets chromatin; nearby Tn5 integration and T7 transcription linearly amplify target-proximal DNA before sequencing.",
     sequencing="51-cycle single-end sequencing begins at the ChIL-probe-derived side. The Ad2 8-nt sample index is acquired for demultiplexing; its acquired cycle count is unassigned.",
-    caveat=("INFERRED — the final primer/probe-derived endpoint and compatible canonical Nextera sequencing sites are reconstructed locally from source-printed physical inputs; the actual single-strand RT precursor has incomplete full-site geometry. Source scope: the defining Nature Protocols article (Handa et al. 2020, Procedure Steps 11\u201384, "
+    caveat=("INFERRED — the final primer/probe-derived endpoint and compatible canonical Nextera sequencing sites are reconstructed locally from source-printed physical inputs; the first two PCR copies are shown on a representative RT product. Source scope: the defining Nature Protocols article (Handa et al. 2020, Procedure Steps 11\u201384, "
             "Reagent setup, Figs. 1\u20132) and its Supplementary Information (Table 4 oligos) were read. Drawn: "
             "sequential in situ Tn5 (90 ng/well) then 20 nM MEDS-B loading, 37\u00b0C transposition in TAPS-DMF, "
             "SDS stop, in situ fill-in with T4 DNA polymerase + T4 DNA ligase + dNTPs (RT, 30 min), overnight "
@@ -31,7 +31,7 @@ DEFINITION = SimpleNamespace(
             "with Ad1_noMX + Ad2_index (12\u201317 cycles; 17 for \u22641k cells), two 1:1 AMPure XP cleanups, "
             "E-Gel 250\u2013350-bp size selection and MinElute, then 51-cycle single-end sequencing. The "
             "SMART-Seq v4 oligonucleotide is a proprietary kit component (sequence unassigned here; kit manual deferred); its template-switched "
-            "cDNA end lies outside the Ad1_noMX priming site and is not drawn. The 8-nt Ad2 index is read for "
+            "cDNA end beyond the Ad1_noMX binding site is left symbolic. The 8-nt Ad2 index is read for "
             "demultiplexing, but the index-read cycle count is not stated. The optional MinElute pooling of "
             "libraries and the multitarget (mtChIL-seq, v3 probes, Ad1_mt, dual-index) branch are not drawn. "
             "Supplement caption slips that do not change the drawn library: Supplementary Fig. 4e cites "
@@ -118,12 +118,14 @@ def rt_primer_parts():
 
 
 def first_strand_cdna():
-    scene = role_molecule("single-strand ChIL first-strand cDNA", (
-        *rt_primer_parts(), role("antisense target-proximal cDNA"),
-        role("copied probe region; full priming span unassigned"),
-        role("template-switch-derived cDNA end; sequence unassigned")))
-    scene.note("molecule", "Actual single-strand RT output; the later indexed PCR product is a separate state.")
-    return scene
+    ad1_arm = CHIL_AD1_NOMX[len(il.P5):]
+    probe_span = CHIL_V1_FW[CHIL_V1_FW.index(ad1_arm):]
+    return Construct((
+        *rt_primer_parts(), role("target-proximal genomic DNA; variable length"),
+        Segment("copied probe mosaic-end suffix", revcomp(probe_span[len(ad1_arm):]), "me", inferred=True),
+        Segment("copied probe Ad1 site", revcomp(ad1_arm), "r1", inferred=True),
+        role("distal probe and template-switch region", inferred=True),
+    ), name="Inferred representative ChIL first-strand cDNA")
 
 
 FINAL_LIBRARY, SEQ_PRIMERS = final_library()
@@ -132,7 +134,7 @@ SPEC = SimpleNamespace(
     SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>; published Supplementary Table4.',
     SUMMARY=DEFINITION.summary, CAVEAT=DEFINITION.caveat,
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS,
-    FINAL_CAPTION="INFERRED — source Ad1_noMX/probe extension and Read2+N11/Ad2_index-derived product. N11 is a random-priming footprint, not a UMI. Exact full-site geometry of the actual preceding ss cDNA is unassigned.",
+    FINAL_CAPTION="INFERRED — source Ad1_noMX/probe extension and Read2+N11/Ad2_index-derived product. N11 is a random-priming footprint, not a UMI. The representative RT precursor provides the checked Ad1_noMX site and installs an Ad2_index site after copying.",
     SEQUENCING_INTRO=DEFINITION.sequencing,
     READ_LENGTHS={"Read 1":51}, SEQUENCING_ENDING="", SEQUENCING_UNAVAILABLE="",
     oligos=chil_oligos,
@@ -240,9 +242,11 @@ def _local_graph(d, final, primers):
     rt = graph.input("library_rt_enzyme",
                      "SMARTScribe reverse transcriptase, 42\u00b0C 90 min then 70\u00b0C 10 min",
                      MaterialKind.CATALYST, source=proc + "46\u201348")
+    rt_reference = first_strand_cdna()
     cdna = graph.product("library_cdna", "ChIL target-proximal cDNA",
                          MaterialKind.MOLECULAR,
-                         state=first_strand_cdna())
+                         state=role_molecule(rt_reference.name, tuple(rt_reference)),
+                         chemical_state=rt_reference, inferred=True)
     graph.react("library_rt", "Reverse-transcribe ChIL RNA with Read2+N11",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna_pure, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
@@ -262,15 +266,47 @@ def _local_graph(d, final, primers):
                                  "SeqAmp DNA polymerase; 95\u00b0C 1 min, 12\u201317 \u00d7 (98\u00b0C 10 s, "
                                  "65\u00b0C 30 s, 68\u00b0C 3 min), 72\u00b0C 10 min",
                                  MaterialKind.CATALYST, source=proc + "49A")
+    ad1_copy = PrimerExtension(
+        rt_reference, forward.state, len(CHIL_AD1_NOMX) - len(il.P5),
+        "The Ad1_noMX 3′ arm pairs to the copied v1 probe upstream of the variable cDNA insert.")
+    ad1_reference = ad1_copy.product("Representative ChIL copy carrying an Ad2_index site")
+    copied = graph.product("ad1_copy", ad1_reference.name, MaterialKind.MOLECULAR,
+                           state=role_molecule(ad1_reference.name, tuple(ad1_reference)),
+                           chemical_state=ad1_reference, inferred=True)
+    graph.react("copy_ad1", "INFERRED — extend Ad1_noMX on probe-derived cDNA",
+                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                     (pcr_polymerase, InputRole.CATALYST)), (copied,),
+                geometry=ad1_copy, source=proc + "49A")
+    ad2_arm = CHIL_AD2_INDEX[len(il.P7) + 8:]
+    ad2_copy = PrimerExtension(
+        ad1_reference, reverse.state, len(ad2_arm),
+        "Ad2_index pairs to the copied Read2+N11 primer handle and supplies the selected index tail.")
+    indexed_reference = ad2_copy.product("Representative ChIL duplex with Ad1 and Ad2 sites")
+    library_orientation = Construct(complement_segments(indexed_reference.segments))
+    if not PrimerExtension.matches_reference(library_orientation, final):
+        raise ValueError("ChIL first-copy duplex must preserve the library sequence and index placement")
+    duplex = graph.product("ad2_duplex", indexed_reference.name, MaterialKind.MOLECULAR,
+                           state=indexed_reference, inferred=True)
+    graph.react("copy_ad2", "INFERRED — extend Ad2_index on the Ad1 copy in the same PCR",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                                     (pcr_polymerase, InputRole.CATALYST)), (duplex,),
+                geometry=ad2_copy, source=proc + "49A")
+    geometry = PCRGeometry.exact(
+        indexed_reference,
+        PCRPrimer("Ad2_index 3′ arm", ad2_arm, len(ad2_arm)),
+        PCRPrimer("Ad1_noMX", CHIL_AD1_NOMX, len(CHIL_AD1_NOMX) - len(il.P5)),
+        statement="Both primer binding arms face inward on the derived duplex. "
+                  "The Ad2 5′ tail carries the sample index and is shown in the preceding extension.")
+    graph.annotate(DetailView(duplex.id, "INFERRED — paired PCR sites on the representative duplex",
+                              geometry.statement, state=geometry.rows()))
     library = graph.product("library_library", "ChIL target-proximal sequencing library",
                             MaterialKind.LIBRARY, state=final)
-    graph.react("library_pcr", "INFERRED endpoint — amplify and index the ChIL-seq library", StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+    graph.react("library_pcr", "INFERRED — continue amplification in the same PCR",
+                StepKind.PCR,
+                ((duplex, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
                  (pcr_polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    cdna.state, reason="Source-printed Ad1_noMX and Ad2_index act on actual single-strand RT cDNA. Its full copied probe span and template-switch end are unassigned; the expected indexed product is not used as the PCR template."),
-                source=proc + "49A")
+                geometry=geometry, source=proc + "49A")
     ampure = graph.input("ampure", "AMPure XP beads 1:1 (with 10\u00d7 lysis buffer), twice; "
                          "27 \u00b5l EB", MaterialKind.SELECTION, source=proc + "50\u201361")
     cleaned = graph.product("library_cleaned", "AMPure-purified ChIL library",
@@ -294,13 +330,13 @@ def _local_graph(d, final, primers):
     graph.sequence(selected, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=("Read 1", "Index 1 (i7)"),
-        read_lengths={"Read 1": 51}, limitation="Canonical Nextera sequencing sites are a compatible reference on the source-primer/probe-derived endpoint; exact full-site RT precursor geometry remains unresolved. Index1 is acquired for demultiplexing, with no acquired cycle count assigned."))
+        read_lengths={"Read 1": 51}, limitation="Canonical Nextera sequencing sites are a compatible reference on the source-primer/probe-derived endpoint; the template-switch region outside the checked primer site remains unresolved. Index1 is acquired for demultiplexing, with no acquired cycle count assigned."))
     reviewed = ["chromatin", "antibody", "bind", "tn5", "transposome", "taps_dmf", "tagment",
                 "fill_in_enzymes", "post_transposition", "t7_polymerase", "transcribe",
                 "dnase", "dnase_digest", "rna_dnase", "rneasy", "rna_cleanup", "library_rt_primer",
                 "library_tso", "library_rt_enzyme", "library_rt",
                 "library_forward", "library_reverse", "library_polymerase",
-                "library_pcr", "library_library", "ampure", "ampure_cleanup",
+                "copy_ad1", "copy_ad2", "library_pcr", "library_library", "ampure", "ampure_cleanup",
                 "egel", "size_selection", "library_selected"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

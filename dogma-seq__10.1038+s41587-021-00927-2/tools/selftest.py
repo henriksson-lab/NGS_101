@@ -4,4 +4,14 @@ import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import dogma_seq as M
 from checks import Check
-c=Check(); c("three separately sequenced modalities",len(M.FINAL_LIBRARIES),3); c.report()
+c = Check()
+c("three separately sequenced modalities", len(M.FINAL_LIBRARIES), 3)
+g = M.protocol_graph()
+ligation = g.steps["rna_ligate"]
+c("GEX ligation checks both cohesive 3′ ends",
+  [(end.owner, end.polarity) for scene in ligation.geometry.scenes
+   for end in scene.ligation_ends],
+  [("adapter", "3-prime"), ("substrate", "3-prime")])
+c("GEX indexing uses the drawn ligated precursor",
+  g.steps["rna_pcr"].geometry.template is g.materials["rna_adapted"].state)
+c.report()

@@ -43,3 +43,19 @@ The article actually names an **MGI DNBSEQ-Tx sequencer manual** for initial arr
 
 🟢 Tissue sections are methanol-fixed (−20 °C, 40 min) and permeabilized with 0.1% pepsin in 0.01 M HCl at 37 °C for 12 min before capture (lines 1692–1699); the capture step now carries that condition. The final AMPure purification uses 0.6× and 0.15× bead ratios (line 1724). Remaining open items are unchanged: Table S1 read lengths, the MGI manual revision, the in-house Tn5 loading adapter and the final DNB circle.
 
+
+## Sequencing-library splint and MDA geometry
+
+The Cell Key Resources Table (local text lines 1440–1467) prints the
+phosphorylated Library F primer, Library R primer, library splint and
+MDA primer. The STAR Methods (lines 1719–1725) take the bead-purified
+library into DNB generation. The sequence check pairs the splint with
+the 5′ terminal 12 bases of Library F and the 3′ terminal 11 bases
+derived from Library R. The F-strand circle shown is an inference from
+these ends and the 5′ phosphate. The insert and co-carried library
+classes remain symbolic.
+
+The MDA primer is same-sense with the R-derived terminal sequence of
+this inferred circle. That observation leaves the native pairing
+partner and initiation order open. The separate chip CID DNB preparation
+continues to cite the MGI DNBSEQ-Tx manual without a specified revision.

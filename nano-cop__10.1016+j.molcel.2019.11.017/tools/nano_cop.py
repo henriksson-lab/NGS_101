@@ -5,7 +5,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
-SOURCE='Drexler et al.2020 doi:10.1016/j.molcel.2019.11.017, accepted manuscript JATS54–56,160,176; VOR applicability unverified'
+SOURCE = ('Drexler et al. 2020, doi:10.1016/j.molcel.2019.11.017, accepted manuscript JATS 54–56, 160, 176; '
+          'selected library operations confirmed in the published STAR Methods, p. e4.')
+NATIVE_PREP = 'Drexler et al. 2020, published STAR Methods p. e4, Oxford Nanopore direct RNA library preparation and sequencing.'
+
 
 @dataclass(frozen=True)
 class NativeRNA:
@@ -101,13 +104,45 @@ def selftest():
 PAGE_FILE='nano_cop.html'
 SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','column_dnase','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
+def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
+    from chemdraw import Scene
+    from protocol_model import role
+
+    scene = Scene()
+    scene.strand('native RNA', [role('native transcript'), role('3′ poly(I) tail'),
+                               role('ligated C10 recognition adapter')],
+                 label='Native RNA with its first adapter')
+    if supportive_cdna:
+        scene.strand('supportive cDNA', [role('RNA-templated cDNA; copied span unspecified')],
+                     label='Supportive cDNA; separate strand', rev=True)
+    if motor_attached:
+        scene.strand('sequencing adapter', [role('sequencing adapter with preloaded motor')],
+                     label='Attached motor-adapter component')
+        scene.note('sequencing adapter', 'Ligation into the prepared complex is reported; the reactive ends and exact joined strand are unassigned.')
+    return scene
+
+
+def motor_ligation_geometry():
+    scene = prepared_rna_scene(supportive_cdna=True)
+    from protocol_model import role
+
+    scene.strand('incoming adapter', [role('incoming sequencing adapter with motor')],
+                 label='Preloaded motor-adapter reagent')
+    return AdapterLigationGeometry(
+        'unavailable', 'unavailable', (scene,),
+        'The source reports ligation to the cleaned RT preparation. The kit adapter ends, '
+        'accepting strand and occupied junction remain unresolved.')
+
+
+
 def selected_graph():
     from protocol_graph import MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
     from chemdraw import Scene,Segment
     g=ProtocolGraph('nano-COP — source poly(I) native-RNA sequencing',authority=SOURCE,representation='published_instance')
     def inp(k,label,kind=K.MOLECULAR,**kw):return g.input(k,label,kind,**kw)
     def clean(k,x,supply,label):
-        keep=g.product(k+'_kept',label+' retained RNA-containing material; recovery/carryover unassigned',K.MOLECULAR)
+        keep=g.product(k+'_kept',label+' retained RNA-containing material; recovery/carryover unassigned',K.MOLECULAR,
+                       state=x.state)
         waste=g.product(k+'_waste','Actual '+label+' physical rejects',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(supply,R.SELECTION)),(keep,waste));g.discard(waste,'Actual source physical workup; no perfect molecular depletion asserted');return keep
     rna=inp('labelled_chr_rna','Source prepared4sU-labelled chromatin-associated RNA;8min pulse/fractionation upstream of this boundary',primary=True)
@@ -151,20 +186,31 @@ def selected_graph():
     sc=Scene();sc.strand('rna',[Segment('nativeRNA','[unassemblednativeRNA]',placeholder=True),Segment('polyI','[sourcepolyI;lengthunassigned]',placeholder=True)],label='Source substrate class; exact terminal/junction state unassembled')
     sc.strand('adapter',[Segment('adapter5context','[5primecontextunassembled]',placeholder=True),Segment('C10recognition','C'*10),Segment('adapter3context','[3primecontextunassembled]',placeholder=True)],label='SourceC10 recognition, not a reconstructed ordered adapter or assigned polarity')
     geometry=AdapterLigationGeometry('unavailable','unavailable',(sc,),'PolyI/C10 recognition is source-positive; actual TableS4 fulloligos, ends and occupied junction remain unassembled, not asserted absent.')
-    joined=g.product('adapter_rna','Source adapter-ligated nativeRNA mixture; exact junction/unligatedfractions unassigned',K.MOLECULAR,chemical_state=NativeRNA().tailed('I').ligated())
+    joined=g.product('adapter_rna','Source adapter-ligated nativeRNA mixture; exact junction and retained species unassigned',K.MOLECULAR,
+                     state=prepared_rna_scene(),chemical_state=NativeRNA().tailed('I').ligated())
     g.react('ligate','Source C10adapter ligation topolyI RNA',S.LIGATION,((chosen,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligsup,R.STRUCTURAL),(lc,R.CONDITION)),(joined,),geometry=geometry)
     ssiii=inp('ssiii','Actual source SuperScriptIII supportive RT',K.CATALYST)
-    rtsup=inp('rt_supplies','Actual source-recommended RT molecular supplies; priming relationship within adapter preparation, individualidentities/doses and stockpackaging unassembled')
-    supported=g.product('supported_rna','NativeRNA withsupportivecDNA andotherretainedreaction species; RNAis sequenced, cDNAis not',K.MOLECULAR,chemical_state=NativeRNA().tailed('I').ligated().reverse_transcribed())
-    g.react('supportive_rt','Source supportive reverse transcription',S.MAGIC,((joined,R.TEMPLATE),(ssiii,R.CATALYST),(rtsup,R.STRUCTURAL)),(supported,),reason='Source explicitly reports supportive cDNA toreduceRNAsecondarystructure. Exact retainedprimer/nucleotide relation is unassembled; no new free primer addition or wholeDNAproduct asserted.')
+    rtsup = inp('rt_supplies', 'RT supplies, including unassigned priming and nucleotide contributions',
+                source=NATIVE_PREP)
+    supported = g.product('supported_rna', 'Adapter-bearing native RNA with supportive cDNA',
+                          K.MOLECULAR, state=prepared_rna_scene(supportive_cdna=True),
+                          chemical_state=NativeRNA().tailed('I').ligated().reverse_transcribed())
+    g.react('supportive_rt', 'Copy native RNA into supportive cDNA', S.REVERSE_TRANSCRIPTION,
+            ((joined, R.TEMPLATE), (ssiii, R.CATALYST), (rtsup, R.STRUCTURAL)),
+            (supported,), source=NATIVE_PREP)
     x=clean('support_clean',supported,inp('first_xp','Actual first AgencourtRNACleanXP purification',K.SELECTION),'Source cleanup aftersupportiveRT')
     loaded=inp('loaded_motor_adapter','Actual source sequencing-adapter preparation withpreloadedmotorprotein; RNA001/002 sampleassignment unassigned',K.ADAPTER)
     ad=g.product('motor_adapter_component','Adapter component ofsameactualpreloadedstock; wholeordering unassembled',K.ADAPTER)
     motor=g.product('motor_component','Copresent preloadedmotorprotein component ofsameactualstock; identity/stoichiometry unassembled',K.MOLECULAR)
     g.react('motor_inventory','Inventory components ofONEsourcepreloadedmotor-adapterstock, notfreshseparateproteinaddition',S.GENERIC,((loaded,R.TEMPLATE),),(ad,motor),changes_molecule=False)
     ms=inp('motor_ligation_supplies','Actual source motor-adapter ligation supplies; freshenzymeidentity/dose/packaging not assigned')
-    prepared=g.product('motor_rna','Source motor-adapter-ligated nativeRNA preparation withsupportivecDNA; wholeoccupiedconstruct unassembled',K.MOLECULAR,chemical_state={'sequenced_polymer':'RNA','supporting_cDNA':'copresent,notsequenced','motor':'sourcepreloadedproteinretained;wholejunctionunassembled'})
-    g.react('motor_ligate','Source attachment ofsequencingadapter withpreloadedmotor',S.MAGIC,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(motor,R.STRUCTURAL),(ms,R.STRUCTURAL)),(prepared,),reason='Main176 explicitly ligates sequencingadapter withpreloadedmotor. Fulladapter/reagent/occupiedRNA geometry remains unassembled; no unreported freshligaseidentity.')
+    prepared = g.product('motor_rna', 'Motor-adapter-ligated native RNA with supportive cDNA',
+                         K.MOLECULAR, state=prepared_rna_scene(supportive_cdna=True, motor_attached=True),
+                         chemical_state={'sequenced_polymer': 'RNA', 'supporting_cDNA': 'copresent, not sequenced',
+                                         'motor': 'preloaded protein; exact occupied junction unassigned'})
+    g.react('motor_ligate', 'Ligate the sequencing adapter carrying its preloaded motor', S.LIGATION,
+            ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (motor, R.STRUCTURAL), (ms, R.STRUCTURAL)),
+            (prepared,), source=NATIVE_PREP, geometry=motor_ligation_geometry())
     x=clean('motor_clean',prepared,inp('second_xp','Actual second AgencourtRNACleanXP purification',K.SELECTION),'Source secondRNAcleanup')
     eb=inp('elution_buffer','Actual source ElutionBuffer contribution; exactvolume/composition unassigned')
     eluted=g.product('eluted','ElutionBuffer-resuspended sourceRNAsequencing preparation',K.MOLECULAR)
@@ -183,10 +229,34 @@ def selected_graph():
     return g.require_publishable()
 
 def render_page():
-    from page import head,info
-    from protocol_views import assemble_page,WorkflowSection
-    g=protocol_graph()
-    return assemble_page(g,(head('nano-COP'),'<main class="wrap" data-protocol-complete="true"><h1>nano-COP</h1><p>4sU-selected chromatin RNA receives a source poly(I) tail and custom C10 adapter, supportive cDNA, and a preloaded-motor sequencing adapter. The prepared native RNA is sequenced directly.</p><p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">Drexler et al. (2020)</a> · <a href="01_nano_cop.html">Research notes</a></p>',info('Accepted-author-manuscript preparation, Methods160/176; final published version equivalence is unverified. This selects the poly(I) branch without assigning a particular sample or choosing RNA001 versus RNA002 from unread TableS1. Full custom TableS4 adapter orderings, exact ligation-ready ends, occupied RNA/cDNA/motor geometry and historical kit details remain unassembled. C10 is a reported recognition segment, not a complete adapter or invented end.'),'<p>Supportive cDNA remains copresent and is not the sequenced substrate. No native RNA base is rewritten as unmodified U. The poly(A) and no-tailing alternatives remain separately qualified unresolved prefixes. No current ONT kit or Illumina comparison-library recipe is substituted.</p>','<h2>Read setup</h2><p>FLO-MIN106; 48 hours using MINKNOW direct-RNA defaults. Exact base-cycle, index and physical primer declarations are unassigned.</p>','<details><summary>Source preparation, retained stocks and physical fractions</summary>',WorkflowSection('Selected poly(I) native-RNA preparation'),'</details></main>'))
+    from chemdraw import panel
+    from page import head, info
+    from protocol_views import assemble_page, WorkflowSection
+
+    g = protocol_graph()
+    def state_panel(identifier, caption):
+        return panel(g.materials[identifier].state.rows(), caption=caption)
+
+    return assemble_page(g, (
+        head('nano-COP'),
+        '<main class="wrap" data-protocol-complete="true"><h1>nano-COP</h1>'
+        '<p>4sU-selected chromatin RNA receives a poly(I) tail and custom C10 adapter, '
+        'supportive cDNA, and a preloaded-motor sequencing adapter. The prepared native RNA '
+        'is sequenced directly.</p><p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">'
+        'Drexler et al. (2020)</a> · <a href="01_nano_cop.html">Research notes</a></p>',
+        info('The accepted manuscript and published STAR Methods agree on the selected poly(I) '
+             'library-preparation steps. Table S1 kit assignments and Table S4 adapter orders '
+             'remain unverified. The strand views show reported roles with symbolic sequence regions.'),
+        '<h2>Native RNA preparation</h2>',
+        state_panel('adapter_rna', 'The custom C10 adapter is ligated to the poly(I)-tailed RNA.'),
+        state_panel('supported_rna', 'SuperScript III copies RNA into a supportive cDNA strand. '
+                    'The priming position and copied span remain unassigned. RNAClean XP cleanup follows.'),
+        state_panel('motor_rna', 'Ligate the sequencing adapter with its preloaded motor to the '
+                    'cleaned preparation. The reactive ends remain unassigned.'),
+        '<h2>Read setup</h2><p>FLO-MIN106; 48 hours using MinKNOW direct RNA defaults. The pore '
+        'reads the native RNA. The cDNA provides support.</p>',
+        '<details><summary>Source preparation, retained stocks and physical fractions</summary>',
+        WorkflowSection('Selected poly(I) native-RNA preparation'), '</details></main>'))
 
 _prefix_selftest=selftest
 def selftest():

@@ -23,7 +23,7 @@ Online Methods (author manuscript supplement-01) unless stated.
 3. 🟢 Heat-inactivate at 65 °C, then ligate overnight at 16 °C with high-concentration T4 DNA ligase (Thermo Scientific) (lines 46–49).
 4. 🟢 Proteinase K de-crosslinking at 65 °C overnight, RNase, phenol-chloroform and ethanol precipitation give the "3C library" (lines 50–59).
 5. 🟢 Sonicate 5 µg to 200 bp on a Covaris S220 (lines 80–83).
-6. 🟢 NEBNext reagents (E6000/E6040/E7335/E7500; E7370 Ultra for low cell numbers) for end repair, dA-tailing, adaptor ligation and PCR indexing with Illumina TruSeq indexed adapters; AMPure XP 1:1.8 cleanups; 6–8 Herculase II cycles "when adding the Truseq indices"; libraries prepared in duplicate and pooled after indexing (lines 83–94, 204–207). 🔴 Adapter strands, end geometry and PCR primer sequences are not printed. 🟡 The wording leaves open whether the index sits on the ligated adapter or is added by the PCR primer; the graph keeps the PCR primers and adapter geometry unavailable.
+6. 🟢 NEBNext reagents (E6000/E6040/E7335/E7500; E7370 Ultra for low cell numbers) for end repair, dA-tailing, adaptor ligation and PCR indexing with Illumina TruSeq indexed adapters; AMPure XP 1:1.8 cleanups; 6–8 Herculase II cycles "when adding the Truseq indices"; libraries prepared in duplicate and pooled after indexing (lines 83–94, 204–207). 🔴 Adapter strands, end geometry and PCR primer sequences are not printed. 🟡 The indexed PCR product appears after Herculase cycling and before pooling. The catalog-linked NEB workflow supports a primer-borne index, with the physical study oligos still unassigned.
 7. 🟢 Capture round 1: 1.5–2 µg library (or 1–2 µg each of exactly equimolar pooled indexed libraries) with 5 µg COT DNA and 1,000 pmol each NimbleGen HE universal and index-specific blocking oligo, dried, resuspended in NimbleGen hybridization buffer/component A, denatured 95 °C, hybridized with 13 pmol biotinylated oligo pool at 47 °C for 64–72 h (lines 95–116, 161–172).
 8. 🟢 Bind to M270 streptavidin beads (47 °C, 45 min); SeqCap EZ Wash Buffer I, two stringent washes at 47 °C, Wash Buffers I–III (lines 120–140). The uncaptured library is discarded in the supernatants.
 9. 🟢 PCR directly from the beads with SeqCap EZ Post-Capture LM-PCR master mix and Post LM-PCR oligos (18 cycles) or the KAPA mix of SeqCap EZ accessory kit v2 (14 cycles), in two reactions; AMPure XP cleanup (lines 141–146). Fig. 1a legend: "PCR from beads using adapter P5&7 sequences". 🔴 Those oligo sequences are vendor reagents not printed here.
@@ -48,7 +48,7 @@ Online Methods (author manuscript supplement-01) unless stated.
 ## Open questions
 
 - Publisher-version Online Methods (paywalled) not compared with the accepted-manuscript supplement.
-- TruSeq adapter/index identity, NEBNext kit protocol and NimbleGen SeqCap EZ (HE blockers, Post LM-PCR oligos) vendor originals not read.
+- Study-specific TruSeq adapter and index identity, historical lot assignment, and the NimbleGen SeqCap EZ HE blockers and Post LM-PCR oligos.
 - Index read length and acquired cycles for the deposited GEO GSE67959 runs not checked.
 - Capture-C predecessor (Hughes et al. 2014) and the CapSequm/captureC tools not followed.
 
@@ -63,3 +63,17 @@ Three originals were inspected: accepted-manuscript PMC4724891 JATS Results 59 a
 Independent chromatin DNA regions and probe molecules occupy separate Scene strands. A local DpnII contact constructor preserves GATC; a supplied explicit dA-tailed duplex replaces the generic endpoint helper. The native ligation product precedes index PCR and remains distinct from the expected indexed endpoint. Both post-capture PCR geometries use their preceding denatured, probe-bound captured material; original probe/template fractions remain unresolved through PCR and cleanup rather than disappearing by amplification. The source-written 120-base 5′-biotin Hba-1 probe is now a graph reagent, alongside other independently synthesized pool members; a generic target cannot assign its exact binding coordinate.
 
 The page preserves the reported enrichment discrepancy without encoding a yield. It declares source alternatives of MiSeq 150-base and HiSeq 100-base paired-end reads, with index acquisition unassigned. Native historical TruSeq/NEBNext and SeqCap EZ oligo geometry, exact index placement/widths, publisher-version Methods comparison and the separately cited predecessor/vendor originals remain deferred. This capped migration is not a complete protocol review or an accepted absence audit.
+
+
+## Indexing PCR provenance
+
+The accepted-manuscript Online Methods, Supplementary Methods p. 18
+(text lines 83–94), order adapter ligation, Herculase II PCR indexing, then
+pooling. The [NEB E6000 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale6000.pdf)
+§1.8A identifies the cited E7335 and E7500 sets as using an index primer
+and a universal primer on previously ligated DNA. This supports a
+primer-borne index as an inference for the study's hybrid workflow;
+the catalog link does not identify a study-specific oligo, its site,
+or the index width. Figure 1a identifies P5 and P7 as the adapter regions
+used to amplify from the capture beads. The graph marks these regions
+on the selected captured template with exact primer footprints left open.

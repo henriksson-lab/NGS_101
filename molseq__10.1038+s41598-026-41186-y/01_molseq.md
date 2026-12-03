@@ -71,3 +71,20 @@ establish actual historical Tn5/gap-fill products, complete cellular RT/PCR
 occupancy, cycle programmes or final index-primer identities. Those unresolved
 physical graph boundaries remain. Published buffer/run wording is retained; no
 complete source or missing-information audit is asserted.
+
+## Representative ligation and photocleavage cycle
+
+Published Fig. 2A and Methods lines 130–134 show an incoming letter
+joining through a splint, followed by reagent washes, photocleavage,
+and a separate wash. Supplementary Fig. 2 specifies that iSpPC
+photocleavage leaves a 5′ phosphate on the retained body. Fig. 4
+illustrates the L2/L4 barcode, and Supplementary Table 1 gives the
+modified letter and Splint21/42 orderings.
+
+The graph and visible trace follow L2 joining the capture handle and
+exposing its 5′ end. Splint42 then pairs incoming L4 with that same
+retained L2 end. The covalent chain reads L4–L2–handle from 5′ to 3′.
+Each selected cleavage produces a retained exposed chain and
+cap/linker-derived material before wash. Their detailed byproduct
+chemistry, the full illumination and splint schedule, and the final
+SmartSeq3 attachment geometry remain unresolved.

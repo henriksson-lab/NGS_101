@@ -79,3 +79,13 @@ Removed shared PCR-finishing recipe and its final-product primer-site assumption
 Source scope: 10x CG000338 RevG original: §5.1 SI-PCRPrimerB PN-2000128, §7.5 TT sample-index PCR, sequencing tables around lines5150–5178 and Appendix pp80–81 around lines5890–5950; catalog-linked CG000168 RevA Appendix SI-PCRPrimerB line3411. Existing RevB/RevG discrepancy source checks rerun without replacing their prior located reviews.
 
 Deferred: Physical Pre-AmpPrimers PN-2000271 and cDNA/index primer mixtures, full transposome/adaptor states and ATAC barcode-joining mechanism remain unassigned; Complete intermediate PCR products and input-output molecular relations remain unresolved; RevB/RevF guide differences beyond the existing scoped P5 discrepancy were not re-reviewed; later revisions are not substitutes for cited RevG. This bounded check establishes neither complete chemistry validation nor confirmed source absence.
+
+## Joint gap fill and preamplification
+
+CG000338 Rev G Step 4 describes filling gaps and amplifying both
+modalities. Step 4.2 gives an initial 72 °C hold followed by seven
+cycles. The graph shows the local inferred ATAC gap changing across the
+hold and preserves barcoded cDNA in the same preparation. Cycling consumes
+that mixed product with the same reagent inventory. The gap diagram is
+symbolic. PN-2000271 is one named stock, and individual primer sequences
+and template landings remain unassigned.

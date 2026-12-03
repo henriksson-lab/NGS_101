@@ -1,5 +1,7 @@
 """Local source and reaction model for miracl-seq."""
-from chemdraw import Construct, Scene, Segment, Workflow, feature
+from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
+from adapter_ligation import AdapterLigationGeometry
+import rt
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
 from pcr import PCRGeometry
@@ -36,6 +38,23 @@ def raisin_particle() -> Scene:
                             role("ribosome-bound poly(A) RNA")], label="retained exterior RNA")
     sc.note("ribosome", "CHAPS/salt extraction retains nucleus-associated ribosomes and mRNA")
     return sc
+
+V2_GUIDE = (
+    "CG00052 Rev D Steps 1.5, 2.2, and 3.1–3.5; CG000108 Rev A Fig. 4. "
+    "PN-120237 matches study Key Resources; its working guide revision is unassigned."
+)
+
+
+def v2_adapter_geometry():
+    scene = Scene()
+    scene.strand("long", [Segment("Read 2 adapter", il.INDEX1_PRIMER, "r2")])
+    scene.anneal("short", [Segment("stem complement", il.STEM_COMPLEMENT),
+                            Segment("3′ dT", "T")], to="long",
+                 pair=("stem complement", "Read 2 adapter"))
+    scene.ligation_end("short", "3′ dT", kind="cohesive", polarity="3-prime")
+    return AdapterLigationGeometry.known(
+        "cohesive", scene,
+        statement="CG000108 Rev A Fig. 4 shows PN-220026 with 12 paired bases and a 3′ dT tip.")
 
 def gemcode_v2_library() -> tuple[Construct, tuple]:
     """The standard 10x v2 endpoint used by droplet RAISIN and MIRACL-seq."""
@@ -82,10 +101,9 @@ SPEC = SimpleNamespace(
     NOTES="01_miracl_seq.html",
     SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2020.08.003">Drokhlyansky et al., Cell (2020)</a>.',
     SUMMARY="MIRACL-seq deliberately overloads GemCode v2 droplets with unsorted RAISIN nuclei, increasing rare-cell recovery while computationally removing heterotypic multiplets.",
-    CAVEAT=("MIRACL-seq changes partition loading, not the GemCode v2 oligo chemistry; the final construct therefore uses the standard v2 molecular endpoint "
-            "from the 10x CG000108 technical note. The paper states only that the kits were used \"following the manufacturer’s protocol\"; "
-            "the kit steps between barcoded RT and sample-index PCR are a warned boundary, the study's sample-index members are unassigned, "
-            "and no droplet read lengths are printed (NextSeq 500, Cell Ranger v2.0)."),
+    CAVEAT=("INFERRED — the catalog-linked CG00052 Rev D stages and CG000108 Rev A layouts "
+            "illustrate the reported v2 kit handoff. The working revision, selected sample-index "
+            "members and acquired read lengths remain unassigned."),
     FINAL_LIBRARY=final,
     SEQ_PRIMERS=primers,
     # The defining paper prints NextSeq 500 and Cell Ranger v2.0 for the droplet arm but
@@ -115,28 +133,103 @@ def _miracl_graph(spec):
                 ((particles, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
                 (occupied, unresolved), changes_molecule=False)
     graph.discard(unresolved, "does not yield a usable gel-bead barcode partition")
-    bead_primer = graph.input("bead_primer", "GemCode-v2 barcode/UMI oligo(dT) bead primer",
-                              MaterialKind.OLIGO)
+    partial_r1 = Segment("partial Read 1 handle", il.TRUSEQ_READ1[-22:], "r1")
+    bead_parts = [partial_r1, Segment("16-nt cell barcode", "B" * 16, "cbc", placeholder=True,
+                                     feature=CELL_BARCODE),
+                  Segment("10-nt UMI", "U" * 10, "umi", placeholder=True, feature=UMI),
+                  Segment("poly(dT)30", "T" * 30), Segment("V", "V", placeholder=True),
+                  Segment("N", "N", placeholder=True)]
+    bead_primer = graph.input("bead_primer", "v2 barcode/UMI oligo(dT) bead primer",
+                              MaterialKind.OLIGO, state=Construct(bead_parts), inferred=True, source=V2_GUIDE)
     rtase = graph.input("reverse_transcriptase", "droplet reverse transcriptase",
                         MaterialKind.CATALYST)
-    cdna = graph.product("barcoded_cdna", "partition-barcoded RAISIN transcript cDNA",
-                         MaterialKind.MOLECULAR,
-                         state=_scene("barcoded first strand", role("16-nt cell barcode",
-                             molecular_feature=CELL_BARCODE), role("10-nt UMI",
-                             molecular_feature=UMI), TRANSCRIPT))
+    fragment_parts = [*bead_parts, Segment("transcript-derived insert", "X" * 36, placeholder=True)]
+    first_parts = [*fragment_parts, Segment("terminal C tract", "CCC", inferred=True)]
+    cdna = graph.product("barcoded_cdna", "representative partition-barcoded first strand",
+                         MaterialKind.MOLECULAR, state=_scene("first strand", *first_parts), inferred=True)
     graph.react("reverse_transcribe", "Lyse in GEMs and perform barcoded reverse transcription",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((occupied, InputRole.TEMPLATE), (bead_primer, InputRole.STRUCTURAL),
                  (rtase, InputRole.CATALYST)), (cdna,))
-    kit = graph.input("gemcode_v2_kit", "GemCode v2 Chip and Library kit reagents (manufacturer's protocol)",
-                      MaterialKind.CONDITION)
-    ligated = graph.product("adapter_ligated", "amplified, fragmented, Read 2 adapter-ligated barcoded cDNA",
-                            MaterialKind.MOLECULAR)
-    graph.react("kit_processing", "Template switching, cDNA amplification, fragmentation, size selection and Read 2 adapter ligation",
-                StepKind.MAGIC, ((cdna, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (ligated,),
-                reason="The paper names only amplification, shearing and 5′ adaptor attachment following the manufacturer's "
-                       "protocol; the applicable CG00052 user-guide revision was not read in this pass, so these kit "
-                       "intermediates are not reconstructed.")
+    switch_dna = rt.SMART_HANDLE + "ACAT"
+    tso = graph.input("template_switch_oligo", "TSO PN-310354", MaterialKind.OLIGO,
+                      state=Construct([Segment("TSO", switch_dna + "GGG")]),
+                      inferred=True, source=V2_GUIDE)
+    switched_parts = [*first_parts, Segment("copied TSO", revcomp(switch_dna), inferred=True)]
+    switched = graph.product("switched_cdna", "representative switched first strand",
+                             MaterialKind.MOLECULAR, state=_scene("switched strand", *switched_parts),
+                             inferred=True)
+    graph.react("template_switch", "INFERRED — copy the opposite handle during GEM-RT",
+                StepKind.TEMPLATE_SWITCHING,
+                ((cdna, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
+                 (rtase, InputRole.CATALYST)), (switched,), source=V2_GUIDE)
+    gem_recovery = graph.input("gem_recovery", "GEM break and post-GEM-RT recovery",
+                               MaterialKind.CONDITION, source=V2_GUIDE)
+    recovered = graph.product("recovered_cdna", "pooled barcoded first strands",
+                              MaterialKind.MOLECULAR, state=switched.state)
+    graph.react("recover_cdna", "Recover pooled barcoded cDNA from GEMs", StepKind.EXTRACTION,
+                ((switched, InputRole.TEMPLATE), (gem_recovery, InputRole.CONDITION)),
+                (recovered,), changes_molecule=False)
+    cdna_f = graph.input("cdna_forward", "v2 cDNA forward primer", MaterialKind.OLIGO,
+                         state=Construct([partial_r1]), inferred=True, source=V2_GUIDE)
+    cdna_r = graph.input("cdna_reverse", "v2 cDNA reverse primer", MaterialKind.OLIGO,
+                         state=Construct([Segment("cDNA reverse", switch_dna)]), inferred=True, source=V2_GUIDE)
+    cdna_pol = graph.input("cdna_polymerase", "v2 cDNA amplification mix", MaterialKind.CATALYST)
+    amplified = graph.product("amplified_cdna", "representative duplex after cDNA amplification",
+                              MaterialKind.MOLECULAR,
+                              state=Scene.duplex(switched_parts, label="Amplified barcoded cDNA"),
+                              inferred=True)
+    graph.react("amplify_cdna", "Amplify full-length barcoded cDNA", StepKind.PCR,
+                ((recovered, InputRole.TEMPLATE), (cdna_f, InputRole.STRUCTURAL),
+                 (cdna_r, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(recovered.state, reason="Both vendor primer sequences are known. "
+                    "The first and later template strands are not checked in this pass."), source=V2_GUIDE)
+    fragmentase = graph.input("fragmentase", "v2 Fragmentation Enzyme Blend",
+                              MaterialKind.CATALYST, source=V2_GUIDE)
+    fragmented = graph.product("fragmented_cdna", "representative barcode-bearing cDNA fragment",
+                               MaterialKind.MOLECULAR,
+                               state=Scene.duplex(fragment_parts, label="Fragment retaining bead identifiers"),
+                               inferred=True)
+    graph.react("fragment_cdna", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
+                ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)),
+                (fragmented,), source=V2_GUIDE)
+    end_mix = graph.input("end_prep_mix", "end repair and dA-tailing reaction components",
+                          MaterialKind.CATALYST, source=V2_GUIDE)
+    dA = Segment("3′ dA", "A", inferred=True)
+    tailed = graph.product("tailed_cdna", "representative end-prepared fragment",
+                           MaterialKind.MOLECULAR,
+                           state=Scene.duplex([*fragment_parts, dA], label="dA-tailed fragment",
+                                              bottom=complement_segments(fragment_parts)),
+                           inferred=True)
+    graph.react("prepare_ends", "INFERRED — end-repair and dA-tail in the fragmentation reaction",
+                StepKind.END_REPAIR,
+                ((fragmented, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (tailed,), source=V2_GUIDE)
+    beads = graph.input("size_selection_beads", "guide double-sided SPRIselect size selection",
+                        MaterialKind.SELECTION, source=V2_GUIDE)
+    selected = graph.product("selected_cdna", "size-selected ligation substrate", MaterialKind.MOLECULAR,
+                             state=tailed.state)
+    rejected = graph.product("size_selection_rejects", "fragment classes outside the guide selection",
+                             MaterialKind.WASTE)
+    graph.react("select_cdna", "Size-select end-prepared fragments", StepKind.SELECTION,
+                ((tailed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (selected, rejected), changes_molecule=False, source=V2_GUIDE)
+    graph.discard(rejected, "Excluded by the reference SPRIselect workflow.")
+    ligation = v2_adapter_geometry()
+    adapter = graph.input("read2_adapter", "v2 Read 2 adapter PN-220026",
+                          MaterialKind.ADAPTER, state=ligation.scenes[0], inferred=True, source=V2_GUIDE)
+    ligase = graph.input("adapter_ligase", "v2 ligation mix", MaterialKind.CATALYST)
+    ready = Scene()
+    adapter_arm = Segment("Read 2 adapter", il.INDEX1_PRIMER, "r2")
+    ready.strand("barcode-bearing strand", [*fragment_parts, dA, adapter_arm],
+                 label="Representative adaptor-ligated barcode-bearing strand")
+    ready.junction("barcode-bearing strand", dA.name, adapter_arm.name, "reported ligation junction")
+    ligated = graph.product("adapter_ligated", "representative adapter-ligated cDNA before indexing",
+                            MaterialKind.MOLECULAR, state=ready, inferred=True)
+    graph.react("ligate_read2", "INFERRED — ligate the dT Read 2 adaptor to dA-tailed cDNA",
+                StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                                    (ligase, InputRole.CATALYST)),
+                (ligated,), geometry=ligation, source=V2_GUIDE)
     forward = graph.input("library_forward", "P5 – partial Read 1 sample-index PCR primer (vendor kit)",
                           MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "P7 – sample index – partial Read 2 primer (study member unassigned)",
@@ -149,11 +242,14 @@ def _miracl_graph(spec):
                 ((ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    spec.FINAL_LIBRARY, reason="The adapter-ligated substrate is behind an unreconstructed kit boundary "
-                    "and the study's sample-index members are not printed."))
+                    ready, reason="The representative post-ligation strand is shown. Exact initial paired "
+                    "index landings and the study member remain unassigned."))
     graph.sequence(library, SequencingPlan(library=spec.FINAL_LIBRARY, primers=tuple(spec.SEQ_PRIMERS)))
     reviewed = ["raisin_particles", "overload_condition", "partition", "bead_primer",
-                "reverse_transcriptase", "reverse_transcribe", "gemcode_v2_kit", "kit_processing",
+                "reverse_transcriptase", "reverse_transcribe", "template_switch_oligo", "template_switch",
+                "gem_recovery", "recover_cdna", "cdna_forward", "cdna_reverse", "cdna_polymerase",
+                "amplify_cdna", "fragmentase", "fragment_cdna", "end_prep_mix", "prepare_ends",
+                "size_selection_beads", "select_cdna", "read2_adapter", "adapter_ligase", "ligate_read2",
                 "library_forward", "library_reverse", "library_polymerase", "library_pcr",
                 "library_library"]
     graph.declare_reviewed_scope(reviewed, source)

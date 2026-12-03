@@ -12,12 +12,13 @@ used for each EpiDamID plate is not assigned.
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,oligo,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from damid import DamMarkedGATC
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind)
+from illumina import P7
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, MolecularRelation,
+                            ProtocolGraph, SequencingPlan, StepKind)
 
 # Rang et al. 2022 Key Resources (PMC9153956 JATS text lines 574-593; mmc4 2206-2246)
 ADRT="CTAATACGACTCACTATAGGGCAGCGTGGTCGCGGCCGAGGA"
@@ -92,27 +93,49 @@ TAGGED=Construct([Segment("top six-base fork",DAMID2_FORK_TOP),
                   Segment("opposite DpnI end adapter","X"*18,placeholder=True,inferred=True)],
                  name="DamID2-adapter-ligated fragment (top strand)")
 
-def _final_library():
- overlap=RNA_PCR_1[-21:]
- i=DAMID2_TOP.find(overlap)
- if i<0:raise ValueError("RNA PCR primer 1 does not overlap the DamID2 adapter")
- after=DAMID2_TOP[i+len(overlap):DAMID2_TOP.index("NNN")]
- tail=RANDOMHEX_RT[1:-6]   # 3'-terminal 21 nt of the RandomhexRT tail
- if not RNA_PCR_INDEX.endswith(tail):
-  raise ValueError("RNA PCR index primer does not end in the RandomhexRT tail")
- anneal=RNA_PCR_INDEX[len("CAAGCAGAAGACGGCATACGAGAT")+len(RNA_PCR_INDEX_EXAMPLE):]
+RP1_ANNEAL = RNA_PCR_1[-21:]
+RANDOMHEX_TAIL = RANDOMHEX_RT[:-6]
+RPI_ANNEAL = RANDOMHEX_TAIL[1:]
+RPI_INDEX_END = len(P7) + len(RNA_PCR_INDEX_EXAMPLE)
+if not RNA_PCR_INDEX.startswith(P7 + RNA_PCR_INDEX_EXAMPLE) or not RNA_PCR_INDEX.endswith(RPI_ANNEAL):
+ raise ValueError("RNA PCR index primer does not match the printed example and RandomhexRT tail")
+RP1_PRIMER = Construct([Segment("RNA PCR primer 1", RNA_PCR_1, "p5")], "RNA PCR primer 1")
+RPI_PRIMER = Construct([
+ Segment("P7", P7, "p7"),
+ Segment("Example sample index", RNA_PCR_INDEX_EXAMPLE, "cbc", feature=SAMPLE_INDEX, inferred=True),
+ Segment("RNA index primer handle", RNA_PCR_INDEX[RPI_INDEX_END:], "r2"),
+], "RNA PCR index primer")
+
+def _damid_rt_precursor():
+ # Select the adapter-proximal aRNA region capable of carrying the RP1 window.
+ # Its distal fragment boundary and the T7 initiation register are unassigned.
+ _, match, remaining = DAMID2_CORE.partition(RP1_ANNEAL)
+ if not match:
+  raise ValueError("RNA PCR primer 1 has no site in the cited DamID2 example")
+ transcribed_dna = [
+  Segment("retained RA5 binding region", match, "r1", inferred=True),
+  Segment("adapter RA5 remainder", remaining, "r1"),
+  *TAGGED.segments[2:-1],
+ ]
  return Construct([
-  Segment("P5 / RNA PCR primer 1",RNA_PCR_1,"p5"),
-  Segment("adapter RA5 remainder",after,"r1"),
-  _umi("UMI part 1"),_bc("barcode part 1",DAMID2_BC1),_umi("UMI part 2"),
-  _bc("barcode part 2",DAMID2_BC2),Segment("restored GATC","GATC"),
-  Segment("Dam-marked genomic insert","X"*30,placeholder=True),
-  Segment("random-hexamer copy","N"*6,placeholder=True),
-  Segment("RandomhexRT / index-primer arm (reverse complement)",revcomp(anneal),"r2"),
-  Segment("example index (reverse complement; boundary inferred)",revcomp(RNA_PCR_INDEX_EXAMPLE),"cbc",feature=SAMPLE_INDEX,inferred=True),
-  Segment("P7 (reverse complement)",revcomp("CAAGCAGAAGACGGCATACGAGAT"),"p7"),
- ],name="EpiDamID DamID-branch library (derived from printed primers and cited adapter)")
-FINAL_LIBRARY=_final_library()
+  Segment("RandomhexRT tail", RANDOMHEX_TAIL, "r2"),
+  Segment("random hexamer", "N" * 6, placeholder=True),
+  *complement_segments(transcribed_dna),
+ ], "Representative single-stranded DamID randomhexRT cDNA")
+
+def _single_strand(reference):
+ scene = Scene()
+ scene.strand("strand", list(reference), label=reference.name)
+ return scene
+
+DAMID_RT_PRECURSOR = _damid_rt_precursor()
+FIRST_COPY = PrimerExtension(DAMID_RT_PRECURSOR, RP1_PRIMER, len(RP1_ANNEAL),
+ "On the representative RandomhexRT cDNA, RNA PCR primer 1 binds the RA5-derived window.")
+SECOND_COPY = PrimerExtension(FIRST_COPY.product("RNA PCR primer 1 copy"), RPI_PRIMER, len(RPI_ANNEAL),
+ "The index primer binds the copied RandomhexRT handle through its 3′ 21 bases.")
+THIRD_COPY = PrimerExtension(SECOND_COPY.product("Indexed RNA PCR primer copy"), RP1_PRIMER, len(RNA_PCR_1),
+ "The indexed reverse strand now carries the complete RNA PCR primer 1 site.")
+FINAL_LIBRARY = THIRD_COPY.product("EpiDamID DamID-branch library (derived from checked copies)")
 SEQ_PRIMERS=()
 
 TITLE="EpiDamID — histone-targeted adenine recording with scDam&T-seq"
@@ -121,9 +144,9 @@ SOURCE='<a href="https://doi.org/10.1016/j.molcel.2022.03.009">Rang and de Luca 
 SUMMARY="A histone-binding domain or mintbody recruits Dam in living cells, leaving m6A at nearby GATC sites. In each sorted cell, barcoded CEL-Seq2 primers copy mRNA; DpnI then cuts methylated GATC and barcoded T7 DamID2 adapters are ligated, so both branches are amplified together by T7 transcription and finished as one CEL-Seq2 library."
 CAVEAT=("<b>Model correction.</b> AdRt/AdRb/AdR_PCR printed in the EpiDamID Key Resources are the Vogel 2007 adapters “for m6A-PCR”, used to check Dam methylation by gel during clone screening; an earlier version of this page wrongly drew them as the scDam&amp;T-seq DamID2 adapter. "
         "The DamID2 adapter is not printed in the EpiDamID paper; the drawn adapter is the single example in the cited Markodimitraki 2020 protocol (barcode TGCA-TATG), and the plate barcode sets are not assigned. "
-        "INFERRED — the final DamID library is assembled by sequence overlap of the printed RNA PCR primers, RandomhexRT and that adapter; the source prints no complete final strand or sequencing primers. "
+        "INFERRED — the PCR model follows the representative DamID random-primed cDNA whose adapter-derived site survived fragmentation. The exact T7 start, insert sequence and fragment boundaries remain unassigned. "
         "The transcript (CEL-Seq2) branch shares the same outer arms but is not drawn base by base here.")
-FINAL_CAPTION="DamID-branch library derived from the printed RNA PCR primer 1 (3′ 21 nt matching the adapter RA5 region), the cited DamID2 adapter example and the RandomhexRT tail contained in the RNA PCR index primer."
+FINAL_CAPTION="DamID-branch library derived by successive copies from the RandomhexRT cDNA, with both RNA PCR primer sites present in the representative duplex."
 SEQUENCING_ENDING="Libraries were sequenced on NextSeq 500 (75-base reads) or NextSeq 2000 (100-base reads); reads are demultiplexed by the barcode at the start of R1."
 SEQUENCING_UNAVAILABLE="The EpiDamID paper does not name the sequencing primers or paired-end configuration; primer landing is therefore not computed. Read 1 is stated to begin with the UMI/barcode."
 
@@ -140,7 +163,7 @@ def oligos():
 def protocol_graph():
  source="Defining source: https://doi.org/10.1016/j.molcel.2022.03.009 (STAR Methods, Single-cell Dam&T-seq)"
  cited=source+"; DamID2 adapter example from cited Markodimitraki et al. 2020 (doi:10.1038/s41596-020-0314-8)"
- derived=cited+" (final strand assembled by sequence overlap; not printed)"
+ derived=cited+" (inferred reference derived using the printed PCR primers)"
  graph=ProtocolGraph("EpiDamID",authority=source)
  chromatin=graph.input("chromatin","sorted single cell: chromatin and mRNA",MaterialKind.BIOLOGICAL,
                        primary=True,state=mark_scene())
@@ -201,17 +224,49 @@ def protocol_graph():
              StepKind.REVERSE_TRANSCRIPTION,
              ((fragmented,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
               (rt,InputRole.CATALYST)),(cdna,))
- p5=graph.input("p5_primer","RNA PCR primer 1",MaterialKind.OLIGO,source=source,state=RNA_PCR_1)
- p7=graph.input("p7_primer","RNA PCR index primer",MaterialKind.OLIGO,source=source,state=RNA_PCR_INDEX)
- polymerase=graph.input("pcr_polymerase","library PCR (8–10 cycles; polymerase per CEL-Seq2)",MaterialKind.CATALYST)
- library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,
+ p5=graph.input("p5_primer","RNA PCR primer 1 (terminal phosphorothioate)",MaterialKind.OLIGO,
+               source=source,state=RP1_PRIMER)
+ p7=graph.input("p7_primer","RNA PCR index primer (terminal phosphorothioate)",MaterialKind.OLIGO,
+               source=source,state=RPI_PRIMER)
+ polymerase=graph.input("pcr_polymerase","Library PCR mix (8–10 cycles)",MaterialKind.CATALYST)
+ precursor=graph.product("damid_ss_cdna", DAMID_RT_PRECURSOR.name, MaterialKind.MOLECULAR,
+                        state=_single_strand(DAMID_RT_PRECURSOR), chemical_state=DAMID_RT_PRECURSOR,
+                        source=derived, inferred=True)
+ companion=graph.product("other_cdna", "Co-resident transcript-derived and other molecular classes",
+                         MaterialKind.MOLECULAR)
+ graph.react("track_cdna_classes","Track representative DamID cDNA in the mixed preparation",
+             StepKind.GENERIC, ((cdna,InputRole.TEMPLATE),), (precursor,companion),
+             changes_molecule=False,source=derived)
+ current=precursor
+ for key, label, primer, extension in (
+     ("primer1_copy", "Extend primer 1 on random-primed DamID cDNA", p5, FIRST_COPY),
+     ("indexed_copy", "Extend the index primer from the newly copied RT handle", p7, SECOND_COPY),
+     ("damid_duplex", "Copy the indexed strand to complete the duplex", p5, THIRD_COPY),
+ ):
+  reference=FINAL_LIBRARY if extension is THIRD_COPY else extension.product(extension.primer.name+" copy")
+  state=reference if extension is THIRD_COPY else _single_strand(reference)
+  copied=graph.product(key, reference.name, MaterialKind.MOLECULAR,
+                       state=state, chemical_state=reference, source=derived, inferred=True)
+  graph.react(key+"_extend", label+" in the same PCR mix", StepKind.EXTENSION,
+              ((current,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
+               (polymerase,InputRole.CATALYST)),(copied,),geometry=extension,source=derived)
+  current=copied
+ geometry=PCRGeometry.exact(
+     FINAL_LIBRARY, PCRPrimer("RNA PCR primer 1", RNA_PCR_1),
+     PCRPrimer("RNA PCR index primer", RNA_PCR_INDEX),
+     statement="Both full PCR primer sites face inward on the derived DamID duplex.")
+ graph.annotate(DetailView(current.id,"Paired DamID PCR primer sites",geometry.statement,state=geometry.rows()))
+ amplified=graph.product("amplified_damid", FINAL_LIBRARY.name, MaterialKind.MOLECULAR,
+                        state=FINAL_LIBRARY, source=derived, inferred=True)
+ graph.react("library_pcr","Amplify the representative DamID duplex in the same PCR",
+             StepKind.PCR, ((current,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                            (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+             (amplified,), geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,), source=derived)
+ library=graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,state=FINAL_LIBRARY,
                        source=derived,inferred=True)
- graph.react("library_pcr","PCR-complete the CEL-Seq2-style library",StepKind.PCR,
-             ((cdna,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
-              (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-             geometry=PCRGeometry.unavailable(
-                 FINAL_LIBRARY,reason="The pre-PCR cDNA duplex is not drawn; the final DamID strand is assembled by sequence overlap of printed primers and the cited adapter."),
-             source=derived)
+ graph.react("account_library_classes","Track both molecular branches in the shared library",
+             StepKind.GENERIC,((amplified,InputRole.TEMPLATE),(companion,InputRole.TEMPLATE)),
+             (library,),changes_molecule=False,source=derived)
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
      acquired_roles=("Read 1",),read_lengths={"Read 1":75},
@@ -222,5 +277,6 @@ def protocol_graph():
      "dpni","dpni_digest","damid2_adapter","ligase","adapter_ligation","pool_beads",
      "pool_cleanup","t7_polymerase","ivt","fragmentation_condition","fragmentation",
      "rt_primer","reverse_transcriptase","reverse_transcription","p5_primer","p7_primer",
-     "pcr_polymerase","library_pcr","library"),source)
+     "pcr_polymerase","track_cdna_classes","primer1_copy_extend","indexed_copy_extend",
+     "damid_duplex_extend","library_pcr","account_library_classes","library"),source)
  return graph.require_publishable()

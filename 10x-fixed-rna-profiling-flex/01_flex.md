@@ -47,3 +47,14 @@ Replaced shared PCR-finishing recipe with a local native graph of mixed-populati
 Source scope: 10x CG000674 RevC original §3.1 recovery lines3640–3680, §3.2 eight-cycle preamp PN-2000953 lines3697–3810, §3.3 SPRI1.8× lines3816–3898, §4.1 TS/§5.1 TN sample-index PCR, §4.2/§5.2 SPRI1.0×, sequencing28/10/10/90 lines4920–4951 and Appendix p85; CG000621 RevD Table7 around1124–1146 custom25bp LHS/RHS architecture; CG000529 RevC p4 around480–494 TotalSeq-C capture oligo.
 
 Deferred: Complete commercial WTA physical LHS/RHS oligos, AB001–AB016 physical assignments and attachment mechanism remain unassigned; Actual Pre-AmpPrimersC and TS/TN sample-index primers and complete preamplification product ends remain unavailable; the corresponding PCR geometries are deliberately source limited; Source fixation guide CG000478 and other revisions were not re-read in this capped pass; their prior scope is preserved. This bounded check establishes neither complete chemistry validation nor confirmed source absence.
+
+## Protein barcode capture-side window
+
+CG000674 Rev C, “Inside Individual GEMs” (text lines 1155–1165), places
+gel-bead priming on the Antibody Multiplexing Barcode capture sequence
+in the attached complex. Appendix p. 85 gives the corresponding product
+constant and the order through AB8. The model checks the primer's 3′ site
+and shows the inferred local copy through AB8 with its GEM barcode and
+UMI. The physical mechanism of antibody-oligo attachment and the complete
+native AB oligo remain unresolved. The local view stops before that
+attachment boundary.

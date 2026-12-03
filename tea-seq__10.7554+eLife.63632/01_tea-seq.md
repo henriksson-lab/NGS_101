@@ -74,3 +74,21 @@ be inferred. TEA's model retains its explicitly cited CG000338 Rev A layout;
 SEC-seq retains its separately identified CG000317 layout. Both public pages
 state the conflict. The physical prefix in the historical experiments remains
 unverified.
+
+## GEX adapter-ligation and indexing precursor
+
+The article's TEA-seq library-preparation Methods (PMC8034981 text
+lines 759–761) name PN-2000094, the preligation SPRI selection, the
+postligation cleanup and Dual Index TT Set A. The cited CG000338 Rev A
+guide names PN-2000094 in Step 7.3 and shows the GEX library on p. 80.
+10x CG000317 Rev B p. 70 illustrates both PN-2000094 strands, their
+ligation product and the TT Set A primer arms. The shared catalogue
+identity and consistent insert-side layout support this representative
+end model for TEA-seq.
+
+The page shows an inferred dA/dT pair, the two local ligation bonds,
+and the actual stage at which the resulting precursor enters indexing.
+The model checks inward TT primer footprints of 13 and 21 bases.
+The selected sample indexes and the disputed P5 prefix remain
+unassigned to the physical primers. The local geometry describes the
+fragment class retaining the bead handle.

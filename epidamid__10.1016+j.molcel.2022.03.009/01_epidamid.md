@@ -20,3 +20,22 @@ Defining paper: Rang and de Luca et al., *Molecular Cell* (2022), [doi:10.1016/j
 - DamID2 and CEL-Seq2 barcode sets per plate (Markodimitraki 2020 Supplementary Tables 1–2 not read in this pass).
 - The CEL-Seq2 transcript branch is carried through the graph but not drawn base by base.
 - Rooijers 2019 four-base-fork adapter variant and Hashimshony 2016 CEL-Seq2 library-prep details (RT enzyme, PCR polymerase) not re-read.
+
+## Derived PCR precursor and copies
+
+The published Key Resources (PMC9153956 JATS text lines 585–593) prints
+RandomhexRT and both RNA PCR primers. The single-cell STAR Methods (line
+853) connects fragmentation to the CEL-Seq2-derived library preparation.
+The cited scDam&T-seq protocol prints the DamID2 example (PMC7779467 JATS
+lines 284–288) and places random-hexamer RT before indexing (lines 868–927).
+
+The representative DamID first strand carries the RandomhexRT tail,
+random hexamer and the reverse complement of the insert and retained
+adapter region. RNA PCR primer 1 can pair through a 21-base RA5 window on
+that strand. Its copy exposes a 21-base site for the index primer. Copying
+the indexed strand produces the representative duplex with both full
+primer sites. The index boundary remains inferred, and the identifier
+features derive from the same cited example as the ligation. The copies
+are phases within one PCR mixture. This view selects the DamID class,
+with the co-resident transcript-derived class outside the checked window.
+Exact T7 initiation, fragment ends and insert length are unassigned.

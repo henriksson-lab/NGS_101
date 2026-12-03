@@ -199,3 +199,17 @@ Independent implementation review also separated the antibody-bound probe from
 nearby genomic DNA before integration. Binding is noncovalent; the later
 Tn5-integrated DNA remains an ordered molecular construct. No new originals were
 read in this correction.
+
+## Checked early PCR copies on the v1 route
+
+Handa et al. (2020) Fig. 1 and Procedure Steps 43–49A place Read2+N11
+on the first-strand synthesis reaction and Ad1_noMX and Ad2_index in
+one PCR. Published Supplementary Table 4 supplies the ChILv1 probe and
+all three oligo orders. The representative cDNA retains the printed
+Read2+N11 arm and the inferred complement of the relevant v1-probe
+interval. Ad1_noMX first binds that copied probe site. Ad2_index then
+binds the newly copied Read2 arm and installs the variable sample index.
+The derived duplex checks both inward primer sites and agrees with the
+displayed endpoint in library orientation. The variable genomic insert,
+distal probe region, and template-switch end outside the checked site
+remain symbolic. N11 is the random-priming footprint.

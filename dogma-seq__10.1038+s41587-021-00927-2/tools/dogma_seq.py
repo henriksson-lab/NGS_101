@@ -11,16 +11,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from endprep import dA_tailed_scene, repair_and_dA_tail
+from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 
 ARTICLE = '<a href="https://doi.org/10.1038/s41587-021-00927-2">Mimitou et al., <i>Nature Biotechnology</i> (2021)</a>'
 SOURCE = "Defining source: " + ARTICLE + "."
 GUIDE = ('<a href="https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/'
          'CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf">10x CG000338 Rev A, Appendix p. 79</a>')
+
+ADAPTER_GUIDE = (
+    '<a href="https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/'
+    'CG000317_ChromiumNextGEMSingleCell3_v3.1_CellSurfaceProtein_RevE.pdf">'
+    '10x CG000317 Rev E, Appendix p. 72</a>'
+)
+# The guide for DOGMA-seq names the reagent by part number. The cross-guide
+# diagram supplies the structure for that component only.
+ADAPTER_LONG = il.INDEX1_PRIMER
+ADAPTER_STEM_COMPLEMENT = il.STEM_COMPLEMENT
 
 CELL = feature("dogma_cell", "cell_barcode", "whitelist", whitelist="10x Multiome gel-bead barcode")
 RNA_UMI = feature("dogma_rna_umi", "umi", "random")
@@ -52,7 +64,7 @@ def _cell():
 def rna_bead_primer():
     return Construct([Segment("partial TruSeq Read 1", PARTIAL_R1, "r1"), _cell(),
                       Segment("UMI", "N" * 12, "umi", placeholder=True, feature=RNA_UMI),
-                      Segment("poly(dT)", "T" * 30), Segment("VN anchor", "VN", placeholder=True, length_bp=2)],
+                      Segment("poly(dT)", "T" * 30), Segment("VN anchor", "VN", placeholder=True, bottom="BN", length_bp=2)],
                      name="Multiome gel-bead RNA primer PN-2000261")
 
 
@@ -71,6 +83,38 @@ def rna_library():
                       Segment("i7 reverse complement", "N" * 10, "cbc", placeholder=True, feature=RNA_I7),
                       Segment("P7 reverse complement", il.P7_RC, "p7")], name="DOGMA-seq gene-expression library")
 
+
+
+def rna_ligation(prepared):
+    long = Segment("TruSeq Read 2 arm", ADAPTER_LONG, "r2", inferred=True)
+    stem = Segment("short adapter stem", ADAPTER_STEM_COMPLEMENT, "r2", inferred=True)
+    tip = Segment("adapter dT", "T", inferred=True)
+    da = Segment("dA junction", prepared.three_prime_overhang, inferred=True)
+    scene = Scene()
+    scene.strand("long", [long], label="PN-2000094 long strand")
+    scene.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
+                 label="PN-2000094 short strand")
+    scene.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime",
+                       text="3′ dT overhang")
+    scene.anneal("fragment", [Segment("cDNA flank", "X" * 10, placeholder=True), da],
+                 to="short", pair=(da.name, tip.name), above=True,
+                 label="Representative prepared cDNA end")
+    scene.ligation_end("fragment", da.name, kind="cohesive", polarity="3-prime",
+                       owner="substrate", text="3′ dA")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", scene,
+        statement="CG000338 Rev A §7.3 names PN-2000094; CG000317 Rev E p. 72 "
+                  "prints the same-part adaptor and a matching ligation product. "
+                  "The DOGMA-seq pairing is inferred by part number.")
+    product = Scene()
+    product.strand("top", [*prepared.insert, da, long],
+                   label="INFERRED barcode-retaining GEX precursor")
+    recipient = complement_segments(prepared.insert.segments)
+    product.anneal("bottom", [stem, tip, *recipient], to="top",
+                   pair=(stem.name, long.name))
+    product.junction("top", da.name, long.name)
+    product.junction("bottom", tip.name, recipient[0].name)
+    return geometry, product
 
 def atac_precursor():
     return Construct([Segment("P5", il.P5, "p5"), _cell(), Segment("10x spacer", ATAC_SPACER),
@@ -130,8 +174,8 @@ CAVEAT = ("The cited " + GUIDE + " prints both gel-bead primers and the final AT
           "small-RNA handle named in Methods, omitting the conjugate's unresolved poly(A) length and any linker. "
           "The acquired read cycles are not stated in the inspected article sections (the guide's p68 cycle "
           "recommendations are not assumed to be the run), and the tag-library Read 2/Index 1 primers are not printed; "
-          "no cycle counts are assigned. The gene-expression P5 prefix is transcribed as the 25 printed bases; another "
-          "10x guide was reported in this repository's TEA-seq audit to print 29 bases (not re-checked here). "
+          "no cycle counts are assigned. The GEX ligation view uses the same-part adaptor drawing in "
+          + ADAPTER_GUIDE + "; the prepared end and barcode-retaining fragment are representative. "
           "Hashtag (HTO additive/D7xx) libraries and the optional post-cDNA-amplification tag route are not drawn.")
 ADT_LIMITATION = ("Read 2 and Index 1 primers for the small-RNA arm of the tag library are not printed in the "
                   "inspected sources, so their binding sites and antibody-barcode cycles are not asserted.")
@@ -251,19 +295,27 @@ def protocol_graph():
             ((cdna_in, InputRole.TEMPLATE), (cdna_primers, InputRole.STRUCTURAL), (cdna_reverse, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)), (cdna,),
             geometry=PCRGeometry.unavailable(pool, reason="Commercial cDNA primer sequences are not printed in the inspected sources."))
     frag = g.input("rna_fragmentation", "fragmentation, end-repair and A-tailing enzymes", MaterialKind.CATALYST)
-    tailed = g.product("rna_tailed", "fragmented, end-repaired, A-tailed cDNA", MaterialKind.MOLECULAR, state=cdna.state)
+    fragment = Construct([*rna_bead_primer(),
+                          Segment("variable cDNA flank", "X" * 32, placeholder=True, inferred=True)],
+                         name="Representative barcode-retaining cDNA fragment")
+    prepared = repair_and_dA_tail(fragment, inferred=True)
+    tailed = g.product("rna_tailed", "fragmented, end-repaired, A-tailed cDNA",
+                       MaterialKind.MOLECULAR, state=dA_tailed_scene(prepared), inferred=True)
     g.react("rna_fragment", "Fragment, end-repair and A-tail cDNA", StepKind.FRAGMENTATION,
             ((cdna, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (tailed,))
-    adapter = g.input("rna_adapter", "10x GEX adaptor", MaterialKind.ADAPTER)
+    adapter = g.input("rna_adapter", "10x Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
+                      source="CG000338 Rev A §7.3; same-part strands in CG000317 Rev E p. 72")
     ligase = g.input("rna_ligase", "DNA ligase", MaterialKind.CATALYST)
-    adapted = g.product("rna_adapted", "adaptor-ligated GEX fragments", MaterialKind.MOLECULAR, state=cdna.state)
-    g.react("rna_ligate", "Ligate the GEX adaptor", StepKind.LIGATION,
-            ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
-            geometry=AdapterLigationGeometry.unavailable("The guide prints the finished library; the adaptor's ligation-ready end geometry was not inspected."))
+    geometry, sealed = rna_ligation(prepared)
+    adapted = g.product("rna_adapted", "adaptor-ligated barcode-retaining GEX fragment",
+                        MaterialKind.MOLECULAR, state=sealed, inferred=True)
+    g.react("rna_ligate", "Ligate the GEX adaptor to the dA-tailed end", StepKind.LIGATION,
+            ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry)
     reviewed.extend(("cdna_primers", "cdna_reverse", "cdna_polymerase", "amplify_cdna", "rna_fragmentation", "rna_fragment",
                      "rna_adapter", "rna_ligase", "rna_ligate"))
     _endpoint(g, "rna", adapted, RNA, RNA_P, reviewed,
-              geometry=PCRGeometry.unavailable(adapted.state, reason="Dual-index TT primer sequences were not inspected; the guide prints the finished library."))
+              geometry=PCRGeometry.unavailable(adapted.state, reason="CG000338 Rev A provides the finished library and names TT Set A. The precise historical primer sites remain unassigned."))
     _endpoint(g, "atac", atac, ATAC, ATAC_P, reviewed,
               geometry=PCRGeometry.unavailable(atac.state, reason="Multiome ATAC sample-index primer sequences were not inspected; the guide prints the finished library."))
     fwd = PCRPrimer("SI-PCR", SI_PCR, anneal_nt=13)
@@ -276,5 +328,15 @@ def protocol_graph():
               geometry=PCRGeometry.exact(adt.state, fwd, rev,
                                          statement="Methods/MOESM1 print SI-PCR and RPI-x (KAPA, 10 cycles); precursor uses the printed Multiome RNA bead primer."),
               limitation=ADT_LIMITATION)
+    g.annotate(SourceDiscrepancy(
+        "rna_library", "Two 10x layouts give different GEX P5 flanks for TT Set A",
+        (SourceClaim("CG000338 Rev A §7.5 and Appendix p. 79",
+                     "TT Set A PN-1000215; the illustrated prefix before i5 is 25 nt."),
+         SourceClaim("CG000317 Rev E Appendix p. 72",
+                     "TT Set A PN-1000215; the printed primer begins with the 29-nt P5.")),
+        "The endpoint uses the 25 bases shown in the DOGMA-seq-cited guide.",
+        "The article specifies CG000338 Rev A and reports no change to the GEX indexing procedure.",
+        "The native historical index-primer structure remains unassigned."))
+
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

@@ -39,4 +39,22 @@ if have(c,table,label="whole ADT amplification primers from original table"):
     c("whole ADT-i7 primer matches Table 5",M.il.P7+"N"*8+M.ADT_I7_ARM,bases("ADT-i7 Primer"))
     c("whole ADT-Rev-AMP matches Table 5",M.ADT_CAPTURE[:-1],bases("ADT-Rev-AMP"))
 
+# This original is shared with the curation cache for Prox-seq.
+adapter_guide = Source(data_root() / "sources" / "prox-seq__10.1038+s41592-022-01684-z" /
+    "CG000317_ChromiumNextGEMSingleCell3-v3.1_CellSurfaceProtein_RevB.pdf.txt",
+    "10x CG000317 Rev B Appendix p. 70")
+if have(c, adapter_guide, label="catalog-linked GEX adapter and TT primer arms"):
+    guide_text = re.sub(r"\s+", "", adapter_guide.path.read_text())
+    adapter_text = guide_text.split("PN-2000094PartialRead2", 1)[-1].split("LigationProduct", 1)[0]
+    c("p. 70 prints the long adapter strand", M.il.INDEX1_PRIMER in adapter_text)
+    c("p. 70 prints the short adapter bottom order", (M.il.STEM_COMPLEMENT + "T")[::-1] in adapter_text)
+    c("p. 70 prints the TT forward arm", "N10-" + M.GEX_TT_FORWARD_ARM + "-3" in guide_text)
+    c("p. 70 prints the TT reverse arm", "N10-" + M.GEX_TT_REVERSE_ARM + "-3" in guide_text)
+
+graph = M.protocol_graph()
+geometry = graph.steps["rna_pcr"].geometry
+precursor = graph.materials["rna_index_input"]
+c("GEX PCR checks the product carried through the post-ligation cleanup",
+  geometry.template is precursor.chemical_state)
+
 c.report()

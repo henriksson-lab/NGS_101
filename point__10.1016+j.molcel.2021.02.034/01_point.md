@@ -45,3 +45,14 @@ The graph starts with the source-prepared nuclear/chromatin pellet, preserving t
 Actual4150TapeStation RNA size analysis is an analytical allocation distinct from production stock. Source RNA contributes to90°C10min fragmentation, then the explicitly opaque historical E7760S library handoff. Its product is a source-reported PCR DNA-library class, not RNA relabelled as directly sequenced. SmallRNA loss is placed in the kit's physical workup, not automatically at the fragmentation reaction. RNA/library stock classes have unassigned quantities and presence; no nonzero leftover or full-stock transfer is asserted. A selected DNA contribution proceeds to sourceNovaSeq6000 with no invented run cycles or primer geometry.
 
 The constructor's literal source inventory was checked against the actual Methods, rather than generated from graph-node enumeration. No existing required source item was removed, excluded or renamed. POINT-5's random-N6/template-switch kit and POINT-nano's poly(A)/SPRI/direct-cDNA kit remain separate RNA-prefix models; completion of this selected POINT-seq preparation is not completion of those alternatives or of the historical kit's inner molecular relations. No missing sequence or reaction detail is declared absent.
+
+## Historical directional library handoff
+
+The defining STAR Methods POINT-seq paragraph (PMC8122139 text line 493)
+identifies a fragmented RNA input and PCR library output under the
+NEBNext Ultra II Directional RNA workflow. The publicly retrieved
+[NEB E7760/E7765 manual, version 7.0_4/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf?rev=7b7833e3bb9548a5ac1086cba557ba1b)
+postdates the study and distinguishes multiple input and adapter options.
+The next source target is the applicable E7760S edition and adapter/index
+set used for this study. The visible handoff brackets that evidence
+boundary with the study's RNA input and DNA library output.

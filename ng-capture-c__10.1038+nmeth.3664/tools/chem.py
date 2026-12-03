@@ -6,12 +6,17 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_model import molecule, role
-from protocol_graph import (SourceClaim, SourceDiscrepancy, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition)
+from protocol_graph import (DetailView, SourceClaim, SourceDiscrepancy, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition)
 
 TITLE="NG Capture-C — next-generation Capture-C"
 SOURCE='Davies et al., <a href="https://doi.org/10.1038/nmeth.3664">Nature Methods (2016)</a>; PMC4724891 accepted manuscript and Online Methods; published Supplementary Data probe workbook.'
 SUMMARY="DpnII 3C contacts are sonicated and converted with NEBNext reagents and TruSeq indexed adapters, then selected by two rounds of biotin-probe hybridization, streptavidin capture and PCR from beads."
-CAVEAT="Native TruSeq adapter strands, index width/placement and PCR primer species remain unassigned. The expected sequencing library is distinct from the actual pre-index-PCR ligation product and denatured captured templates. The published Hba-1 probe is shown as an example; capture pools vary by viewpoint."
+NEB_INDEX_REFERENCE = ("NEB E6000 manual §1.8A, E7335/E7500 oligo sets: an index-bearing primer "
+                       "and a universal primer are added to adapter-ligated DNA.")
+CAVEAT = ("The Online Methods place indexing in the first Herculase II PCR, before pooling. "
+          "The cited NEBNext catalog sets support a primer-borne index as an inference. The authors "
+          "also call their adapters TruSeq indexed, so the exact physical oligos, index width and "
+          "landing positions remain unassigned. The published Hba-1 probe is one capture-pool example.")
 SEQUENCING="Mostly MiSeq150nt paired-end, with one HiSeq100nt paired-end run. Index acquisition and cycles remain unassigned. DpnII digestion and identical-coordinate PCR-duplicate removal in analysis are computational, not physical molecular disposal."
 READ_SPECS=(sp.read_spec("Read 1","unassigned","150nt MiSeq or100nt HiSeq source alternatives; viewpoint/reporter fragment","include"),sp.read_spec("Read 2","unassigned","Opposite fragment end,150nt MiSeq or100nt HiSeq alternatives","include"),sp.read_spec("Index 1 (i7)","unassigned","TruSeq sample index; native acquisition recipe unassigned","undetermined"))
 HBA_PROBE="GATCCATGGTAGCACAGGGCAGCTAAGATGCAAGTCTGAAGGAGGAGTCTGGCGAGCTGCTCCTGCAGTTCCCTGGACCCAGAAGGATGAGCTAGCAGATTCACTTGAGCCAAAGGATTC"
@@ -31,7 +36,7 @@ def independent_regions(label):
   sc.strand(name,[role(name+" chromatin DNA; native ends unassigned")],label=label)
  return sc
 
-FINAL_LIBRARY=Construct([role("P5-containing TruSeq left end; native geometry unassigned"),*contact_parts(),role("indexed TruSeq right end; native index placement unassigned",molecular_feature=feature("ngcapture_sample_index","sample_index","unknown",note="Sample index carried within unresolved TruSeq end; native position, width and bases unassigned"))],name="NG Capture-C source-limited indexed target library")
+FINAL_LIBRARY=Construct([role("P5-containing TruSeq left end; native geometry unassigned"),*contact_parts(),role("P7-containing TruSeq end; associated i7 position inferred", inferred=True, molecular_feature=feature("ngcapture_sample_index","sample_index","unknown",note="PCR-borne i7 role inferred from catalog-linked E7335/E7500 sets; exact position, width and bases unassigned"))],name="NG Capture-C source-limited indexed target library")
 SEQ_PRIMERS=()
 
 def probe_pool():
@@ -43,6 +48,8 @@ def probe_pool():
 def captured_state():
  sc=Scene()
  sc.strand("captured library strand",list(FINAL_LIBRARY),label="denatured target strand; captured orientation/extent unassigned")
+ sc.mark("captured library strand", FINAL_LIBRARY.segments[0].name, "P5 adapter region used by capture PCR")
+ sc.mark("captured library strand", FINAL_LIBRARY.segments[-1].name, "P7 adapter region used by capture PCR")
  sc.strand("biotin capture probe",[role("pool member complementary to chosen viewpoint",length_bp=120)],label="independent 5′-biotinylated probe; no covalent attachment",mod5="Biosg")
  sc.note("biotin capture probe","Hybridization retains target molecules; the generic pool does not assign a base-resolved binding coordinate")
  return sc
@@ -119,7 +126,7 @@ def protocol_graph() -> ProtocolGraph:
     adapter_ligase = graph.input("adapter_ligase", "NEBNext adapter-ligation reagents",
                                  MaterialKind.CATALYST)
     adapted = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
-                            MaterialKind.MOLECULAR, state=molecule("actual ligated pre-index-PCR fragment",(role("native ligated TruSeq left adapter end"),*contact_parts(),role("native ligated TruSeq right adapter end; index incorporation stage unassigned"))))
+                            MaterialKind.MOLECULAR, state=molecule("actual ligated pre-index-PCR fragment",(role("native ligated TruSeq left adapter end"),*contact_parts(),role("native ligated TruSeq right adapter end"))))
     graph.react("adapter_ligation", "Ligate TruSeq adapters (AMPure XP 1:1.8 cleanups)",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE),
@@ -133,8 +140,8 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST)
     forward = graph.input("index_forward_primer", "library PCR primer 1 (sequence not printed)",
                           MaterialKind.OLIGO)
-    reverse = graph.input("index_reverse_primer", "library PCR primer2; index incorporation stage unassigned",
-                          MaterialKind.OLIGO)
+    reverse = graph.input("index_reverse_primer", "INFERRED — index-bearing library PCR primer role",
+                          MaterialKind.OLIGO, inferred=True, source=NEB_INDEX_REFERENCE)
     indexed = graph.product("indexed_library", "indexed 3C library",
                             MaterialKind.MOLECULAR, state=final)
     graph.react("index_pcr", "Index and amplify the 3C library", StepKind.PCR,
@@ -144,10 +151,12 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (indexed,),
                 geometry=PCRGeometry.unavailable(
                     adapted.state, reason=(
-                        "The Online Methods say libraries were indexed with TruSeq indexed adapters "
-                        "using NEBNext reagents for adaptor ligation and PCR indexing, and that 6–8 "
-                        "Herculase II cycles added the TruSeq indices; whether the index enters on "
-                        "the adapter or the PCR primer, and the primer sequences, are not printed.")))
+                        "The Online Methods report indexing with Herculase II after ligation. "
+                        "The catalog-linked NEB sets suggest a primer-borne index; the study's "
+                        "physical ligated strands and primer footprints remain unassigned.")))
+    graph.annotate(DetailView(adapted.id, "Indexing starts from the ligated 3C fragment",
+                              "TruSeq end identities remain at region level. " + NEB_INDEX_REFERENCE,
+                              state=adapted.state))
 
     beads = graph.input("streptavidin_beads",
                         "M270 streptavidin beads with SeqCap EZ wash buffers (47 °C stringent washes)",
@@ -206,8 +215,8 @@ def protocol_graph() -> ProtocolGraph:
                      (lm_polymerase, InputRole.CATALYST)), (amplified,residual),
                     geometry=PCRGeometry.unavailable(
                         bound.state, reason=(
-                            "Fig. 1a legend: PCR from beads uses the adapter P5 and P7 sequences; "
-                            "the SeqCap EZ post-LM-PCR oligo sequences are vendor reagents not printed in the source.")))
+                            "Figure 1a identifies the P5 and P7 adapter regions used for PCR from beads. "
+                            "The exact SeqCap primer oligos and footprints on those regions remain unassigned.")))
         graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR copies captured templates without consuming their probe-bound original strands; their exact partition through AMPure recovery is unassigned."))
         template = amplified
     graph.sequence(template,SequencingPlan(final,acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING))

@@ -67,3 +67,18 @@ Corrected PCR1 input: the actual eluted single-stranded second-strand mixture su
 The first-run 25-cycle HDMI20 read and bottom-tile reverse-complement whitelist join stay distinct from the second-run HDMI20/N9/i7 acquisition. Source paired-end range is 100–150 bases; exact dataset cycles, i7 read length, pooled companion libraries/ratios and library recovery by molecular class remain unassigned. Copying N9 into Read1, polyA trimming, mapping and UMI collapse are computational operations, not physical separation.
 
 Deferred: on-instrument bridge/linearization and complete anchored-end chemistry; full native SBS/cleavage geometry; source-specific PCR first-cycle products and PS bond inheritance by individual daughter; detailed capture/second-strand recovery; dataset acquisition and actual pooled-library identities/ratios; unread published supplements and complete linked-source review. HDMI32/EcoRI alternatives are not expanded. This bounded migration leaves existing absence dispositions unchanged.
+
+## From the N9-primed strand to indexing
+
+The published STAR Methods (JATS text lines 271–281) specify random
+priming, NaOH elution, and both PCR primer pairs. The representative
+eluted strand carries the N9 primer's Read 2 handle at its 5′ end and
+retains a copied TR1 site. PCR1 forward binds first. Its copy supplies
+the site for PCR1 reverse in the same mix. The two checked copies
+reproduce the reference duplex with its spatial identifier and N9 UMI.
+
+The second-round primer sites are checked on that first-round reference
+within the physical PCR1 aliquot. The representative views leave
+copy-length variation and unselected molecular classes unassigned.
+Phosphorothioate bonds remain attached to original primers and to
+molecules that directly incorporate them.

@@ -13,6 +13,7 @@ from nextera import ADAPTOR_S5,ADAPTOR_S7
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,
                             SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition)
 from pcr import PCRGeometry,PCRPrimer
+from adapter_ligation import AdapterLigationGeometry
 HANDLE='AGAGAATGGATAGGTTGTGT'
 LETTERS={'L1':HANDLE,'L2':'ATGGAAGAGATGTGTTAGGT','L3':'TAGGTTGTGTAGAGAATGGA','L4':'TGTGTTAGGTATGGAAGAGA'}
 SPLINTS={'12':'TCTCTTCCATACACA','21':'TCCATTCTCTACCTA','31':'TCCATTCTCTTCCAT','42':'TCTCTTCCATTCTCT'}
@@ -52,6 +53,16 @@ class PhotoLetter:
 
 def letter(name):
     return PhotoLetter(name,'T'*20,LETTERS[name])
+
+def letter_scene(name):
+    reagent = letter(name)
+    scene = Scene()
+    scene.strand(name, [Segment('T20 cap', reagent.cap),
+                        role('iSpPC photocleavable spacer'),
+                        Segment(name+' body', reagent.body, feature=reagent.identifier_feature)],
+                 mod3='OH')
+    return scene
+
 
 def literal_scene(seq,mod5='',mod3=''):
     s=Scene();s.strand('oligo',[Segment('source ordering',seq)],mod5=mod5,mod3=mod3);return s
@@ -93,7 +104,7 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR, state=x.state, inferred=x.inferred)
         w=g.product(key+'_waste','Source removed wash/cleanup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),inp(key+'_condition',label)),(y,w));g.discard(w,'Source physical separation, not perfect molecular specificity.');x=y
     def pcr(key,label,forward=None,reverse=None,enzyme='Source catalyst component; historical identity unassembled'):
@@ -116,17 +127,56 @@ def protocol_graph():
        ((p,R.STRUCTURAL),(tso,R.STRUCTURAL),inp('rt_nts','Source1.875mMdNTPmix(25mMeachstock); convention unassigned',K.MOLECULAR,R.STRUCTURAL),
         inp('maxima','SourceMaximaHMinus',K.CATALYST,R.CATALYST),inp('rt_conditions','Source1xMaximaRTbuffer'),inp('murine_inhibitor','Actual source murineRNaseinhibitor600Uml contribution',K.MOLECULAR,R.STRUCTURAL),inp('rnasin_plus','Actual source RNasinPlus600Uml contribution, distinct from murine inhibitor',K.MOLECULAR,R.STRUCTURAL)),product='SourcecDNA/RNA/template-switch classes and residual reagents; complete products unassembled')
     clean('rt_wash','Source2xSSCtwice/PBStwice afterRT')
-    # Local descriptor checks before building the opaque source-specific schedule.
-    local_interface(LETTERS['L2'],HANDLE,SPLINTS['21'])
-    local_interface(LETTERS['L4'],LETTERS['L2'],SPLINTS['42'])
-    letters=g.input('letter_aliquots','Source per-round letter aliquots0.4uM; separate staged supplies, not an invented one-pot mixture',K.ADAPTER,
-        chemical_state={'source_photo_letters':tuple(letter(k)for k in LETTERS),'whole_spatial_schedule':'unassembled','source_orderings':tuple(letter(k).ordering for k in LETTERS)})
-    splints=g.input('splint_aliquots','Source per-round splint supplies0.4uM; actual occupancy/pool membership/schedule unassembled',K.OLIGO,chemical_state={'source_table_orderings':SPLINTS})
-    op('spatial_barcoding','Source iterative light-controlled splinted ligation/365nm cleavage/washes; whole round schedule unassembled',S.MAGIC,
-       ((letters,R.STRUCTURAL),(splints,R.STRUCTURAL),inp('barcoding_atp','Actual source ATP2mM supplementation; stock-versus-final convention unassigned',K.MOLECULAR,R.STRUCTURAL),inp('barcoding_dtt','Actual source DTT2mM supplementation; stock-versus-final convention unassigned',K.MOLECULAR,R.STRUCTURAL),inp('quickligase','SourceQuickLigase40Uul',K.CATALYST,R.CATALYST),
-        inp('barcoding_conditions','Source1xligationbuffer/.1percentTriton,RT1h dark;2xstock LITERAL132nMTris/20mMMg/15percentPEG,ATP/DTT contributions exposed separately;DMD3mWmm2/30s forspatialexperiments')),
-       product='Source spatially barcoded cDNA plus failed/off-target/intact/cleaved populations; cap/linker wash fates and whole molecules unassembled',
-       reason='Source light exposes5P on retained letter; exact chronological letter/splint/ROI schedule, full PC-bearing products and byproduct chemistry not assembled. Local21/42 interfaces do not establish a full co-culture barcode path.')
+    def letter_step(name, chain, key):
+        previous = LETTERS[chain[-1]] if chain else HANDLE
+        incoming = LETTERS[name]
+        splint = checked_splint(incoming, previous)
+        geometry = AdapterLigationGeometry.known(
+            'splinted', local_interface(incoming, previous, splint),
+            statement='Supplementary Table 1 splint pairs to the incoming 3′ end '
+                      'and the retained 5′ end across the nick.')
+        adapter = g.input(key+'_letter', name+' in a separate capped-letter aliquot',
+                          K.ADAPTER, state=letter_scene(name),
+                          chemical_state={'source_ordering': letter(name).ordering})
+        bridge = g.input(key+'_splint', 'Selected source splint for '+name,
+                         K.OLIGO, state=literal_scene(splint))
+        result = g.product(key+'_product',
+                           'Capped '+name+' chain; other cellular classes co-carried',
+                           K.MOLECULAR, state=chain_scene((*chain, name), uncaged=False),
+                           inferred=True)
+        g.react(key, 'INFERRED representative ligation of '+name, S.LIGATION,
+                ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(bridge,R.STRUCTURAL),*supplies),
+                (result,), geometry=geometry)
+        return result
+
+    supplies = (inp('barcoding_atp','Actual source ATP2mM supplementation; stock-versus-final convention unassigned',K.MOLECULAR,R.STRUCTURAL),
+                inp('barcoding_dtt','Actual source DTT2mM supplementation; stock-versus-final convention unassigned',K.MOLECULAR,R.STRUCTURAL),
+                inp('quickligase','SourceQuickLigase40Uul',K.CATALYST,R.CATALYST),
+                inp('barcoding_conditions','Source per-ligation conditions; staged aliquots, literal 132nM Tris stock'))
+    def uncage_letter(chain, prefix, output_key):
+        name = chain[-1]
+        light = g.input(prefix+'_light', 'Patterned 365 nm light for the selected region', K.CONDITION)
+        uncaged = g.product(prefix+'_uncaged_chain', 'Representative exposed '+name+' 5′ phosphate',
+                            K.MOLECULAR, state=chain_scene(chain), inferred=True)
+        cap = g.product(prefix+'_cap', 'Released T20 cap and linker-derived material',
+                        K.MOLECULAR, state=separated_cap_scene(name), inferred=True)
+        g.react(prefix+'_photocleave', 'Expose the retained '+name+' 5′ phosphate', S.CHEMICAL_CONVERSION,
+                ((x,R.TEMPLATE),(light,R.CONDITION)), (uncaged,cap))
+        kept = g.product(output_key, 'Washed preparation with the representative uncaged chain',
+                         K.MOLECULAR, state=uncaged.state, inferred=True)
+        wash = g.product(prefix+'_wash_product', 'Source post-cleavage wash fractions', K.WASTE)
+        g.react(prefix+'_wash', 'Wash after irradiation', S.CLEANUP,
+                ((uncaged,R.TEMPLATE),(cap,R.TEMPLATE),
+                 inp(prefix+'_wash_condition','Source PBS then water washes')), (kept,wash))
+        g.discard(wash, 'Removed wash fractions; cap clearance and co-carried classes remain unassigned.')
+        return kept
+
+    x = letter_step('L2', (), 'first_letter')
+    clean('first_letter_wash', 'Wash after representative L2 ligation')
+    x = uncage_letter(('L2',), 'first_uncage', 'uncaged_l2_kept')
+    x = letter_step('L4', ('L2',), 'next_letter')
+    clean('next_letter_wash', 'Wash after representative L4 ligation')
+    x = uncage_letter(('L2','L4'), 'spatial_barcoding', 'spatial_barcoding_product')
     tag=g.input('smart3_tag','Source finalSmartSeq3sequence '+SMART3,K.OLIGO,state=literal_scene(SMART3))
     op('final_tag','Source final ligation ofSmartSeq3sequence tobarcodedcDNA',S.MAGIC,((tag,R.STRUCTURAL),inp('final_tag_preparation','Source final ligation preparation; exact historical stock/splint unassembled',K.MOLECULAR,R.STRUCTURAL)),reason='Main168/SIFig1 source finaltag positive; whole target end/splint and sealed construct unassembled, not filled from another SmartSeq recipe.')
     solution=g.product('extracted_solution','Source50ul aspiratedDNA-containingextraction solution; recovery/carryover unassigned',K.MOLECULAR)
@@ -166,6 +216,14 @@ def checked_splint(incoming,prior):
     return matches[0]
 
 
+def separated_cap_scene(name):
+    scene = Scene()
+    scene.strand('released cap', [Segment('T20 cap', letter(name).cap, inferred=True),
+                 role('linker-derived material; exact chemistry unassigned', inferred=True)],
+                 label='INFERRED — released classes')
+    return scene
+
+
 def chain_scene(names=(),*,uncaged=True):
     prior=HANDLE
     for name in names:
@@ -174,7 +232,9 @@ def chain_scene(names=(),*,uncaged=True):
     sc=Scene();parts=[Segment(name,LETTERS[name],inferred=True,feature=letter(name).identifier_feature)for name in reversed(names)]
     parts += [Segment('prior RT capture handle',HANDLE,inferred=True),role('continuing cDNA; omitted',inferred=True)]
     sc.strand('chain',parts,label='INFERRED — retained local DNA chain',mod5='P' if uncaged else 'T20/iSpPC/ cap (not drawn)')
-    if names and not uncaged:sc.note('chain','Only the retained DNA body is drawn; source whole T20–linker–body order is listed below')
+    for left, right in zip(parts, parts[1:len(names)+1]):
+        sc.junction('chain', left.name, right.name, 'letter ligation junction')
+    if names and not uncaged:sc.note('chain','The retained DNA body remains attached to its source T20/iSpPC cap.')
     return sc
 
 
@@ -186,7 +246,8 @@ def local_ligation_trace():
     w.react('Ligase joins L2 to the prior handle',chain_scene(('L2',),uncaged=False).rows(),
             name='INFERRED — one capped letter body added to the retained chain',
             note='Incoming3′OH joins prior5′P. The newly outer letter retains its T20/photocleavable cap, preventing a free outer5′phosphate until light cleavage. This is a conditional product order, not a quantitative cellular ligation result.')
-    w.react('365 nm light exposes the retained L2 5′phosphate',chain_scene(('L2',)).rows(),
+    w.react('365 nm light exposes the retained L2 5′phosphate',
+            [*chain_scene(('L2',)).rows(), *separated_cap_scene('L2').rows()],
             name='INFERRED — retained L2 body is ready for another supplied letter',
             note='The separated T20cap/linker-derived material is not the retained barcode and is not silently converted to DNA bases. Physical washing follows light; intact/off-target/damaged classes and clearance yields remain unassigned.')
     w.react('Splint42 aligns incoming L4 with retained L2',local_interface(LETTERS['L4'],LETTERS['L2'],SPLINTS['42']).rows(),
@@ -195,6 +256,10 @@ def local_ligation_trace():
     w.react('Ligase extends the local chain with L4',chain_scene(('L2','L4'),uncaged=False).rows(),
             name='INFERRED — 5′L4–L2–prior handle3′, with a new outer cap',
             note='Incoming letters prepend at the5′end; addition chronology and displayed5′to3′sequence order differ. These two interfaces alone do not establish the full co-culture illumination, splint-pool or cap history.')
+    w.react('Wash and expose the retained L4 end for a possible next join',
+            [*chain_scene(('L2','L4')).rows(), *separated_cap_scene('L4').rows()],
+            name='INFERRED — exposed local L4–L2 chain in the retained preparation',
+            note='The demonstrated photocleavage mechanism is applied to the representative L4 end. The final adapter attachment remains a separate source-limited step.')
     return w
 
 
@@ -274,6 +339,10 @@ def selftest():
     c('PC is non-nucleotide, not added to DNA length',letter('L2').nucleotide_count,40)
     c('Cleaved class retains downstream DNA with5P',letter('L2').cleaved_class()['retained_DNA'],LETTERS['L2'])
     c('Separated cap persists as a distinct class',letter('L2').cleaved_class()['separated_cap_DNA'],'T'*20)
+    c('The next letter consumes the washed, exposed L2 chain',
+      g.steps['next_letter'].inputs[0].material, 'uncaged_l2_kept')
+    c('Photocleavage separates the cap from the retained chain',
+      g.steps['first_uncage_photocleave'].outputs, ('first_uncage_uncaged_chain','first_uncage_cap'))
     c('RT uses retained primer',g.steps['rt'].inputs[0].material,'rt_template')
     c('FinalTag follows actualbarcodingboundary',g.steps['final_tag'].inputs[0].material,'spatial_barcoding_product')
     root=sources_root()/Path(__file__).resolve().parents[1].name
@@ -298,11 +367,14 @@ def selftest():
 PAGE_FILE='molseq.html'
 REVIEWED_TARGETS=(
  'cells','pfa','pfa_reagent','fix','rt_primer','hybridization','hybridize','primer_wash_condition','primer_wash','retained_components','tso','rt_nts','maxima','rt_conditions','murine_inhibitor','rnasin_plus','rt','rt_wash_condition','rt_wash',
- 'letter_aliquots','splint_aliquots','barcoding_atp','barcoding_dtt','quickligase','barcoding_conditions','spatial_barcoding','smart3_tag','final_tag_preparation','final_tag','extraction_condition','extract',
+ 'barcoding_atp','barcoding_dtt','quickligase','barcoding_conditions','first_letter_letter','first_letter_splint','first_letter',
+ 'first_letter_wash','first_letter_wash_condition','first_uncage_light','first_uncage_photocleave','first_uncage_wash','first_uncage_wash_condition',
+ 'next_letter_letter','next_letter_splint','next_letter','next_letter_wash','next_letter_wash_condition',
+ 'spatial_barcoding_light','spatial_barcoding_photocleave','spatial_barcoding_wash','spatial_barcoding_wash_condition','smart3_tag','final_tag_preparation','final_tag','extraction_condition','extract',
  'ld_pcr_stock','ld_pcr_components','ld_pcr','ld_clean_condition','ld_clean','xt_preparation','tagment',
  'enrich_stock','enrich_components','enrich','enrich_clean_condition','enrich_clean','index_pcr_stock','index_pcr_components','index_pcr','index_clean_condition','index_clean','loading_allocation','load','library')
 def _publication_scope(g):
-    g.cover_source_item(SourceCoverage('selected','modelled','spatial_barcoding'))
+    g.cover_source_item(SourceCoverage('selected','modelled','spatial_barcoding_wash'))
     g.declare_reviewed_scope(REVIEWED_TARGETS,AUTHORITY)
     return g.require_publishable()
 
@@ -312,7 +384,7 @@ def render_page():
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     g=protocol_graph()
     return assemble_page(g,[head('MOLseq'),'<main class="wrap" data-protocol-complete="true"><h1>MOLseq</h1><p>Light-controlled DNA-letter ligation records spatial selections on cDNA before transcriptome library preparation.</p><p><a href="https://doi.org/10.1038/s41598-026-41186-y">Defining published article</a> · <a href="01_molseq.html">Research note</a></p>',
-      caveat('Selected published U2OS/MEF spatial-transcriptome preparation. Whole occupied cellular RNA/cDNA, chronological letter/splint/ROI schedule, complete photocleavage byproducts, final PCR molecules and sequencing-primer landings remain unassembled. Local nick views below describe source-supported reagent interfaces; they are not a reconstructed full spatial barcode or a quantitative ligation/photolysis claim.'),
+      caveat('Selected published U2OS/MEF spatial-transcriptome preparation. Whole occupied cellular RNA/cDNA, chronological letter/splint/ROI schedule, complete photocleavage byproducts, final PCR molecules and sequencing-primer landings remain unassembled. The L2-to-L4 trace follows a representative retained chain through the source-supported local joins and cleavage. The full spatial schedule remains unresolved.'),
       caveat('INFERRED — the walkthrough uses source-derived molecular classes and conditional primer/local-interface references. It does not invent a full co-culture barcode schedule, cellular transcript, historical Tn5 reaction or exact final index recipe.'),
       '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
       '<h2>How one local letter extension works</h2>',workflow_panel(local_ligation_trace()),

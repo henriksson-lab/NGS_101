@@ -76,3 +76,26 @@ are vendor recommendations, not the authors' run.
 - PMC author-manuscript protocol supplement vs MOESM1; BioLegend TotalSeq-A conjugate structure.
 - 10x Dual Index TT and ATAC Single Index N primer sequences for exact endpoint geometry.
 - Missing-information claims remain blocked (no two-reader gate in this pass).
+
+
+## GEX adaptor end and pre-index junction
+
+The published Methods, “Transposition and barcoding for DOGMA-seq”
+(PMC8763625 XML text 252–260), select CG000338 Rev A and specify changes
+to preamplification, aliquots and protein-tag PCR. The cited Rev A guide
+§7.1 prepares A-tailed cDNA and §7.3 names Adaptor Oligos PN-2000094.
+CG000317 Rev E Appendix p. 72 draws both strands of PN-2000094 and the
+GEX ligation product. The rendered original checks the orientation of
+the 12-base stem and the short strand's 3′ dT. Its long arm matches
+the Read 2 arm printed in the Rev A completed library.
+
+The same-part comparison supports the inferred local dA:dT pairing and
+two sealed bonds on a representative barcode-retaining precursor.
+Native fragment lengths, the distant end and oligo end modifications
+remain unassigned. The index PCR consumes that precursor.
+
+The Rev A Appendix p. 79 finished GEX library prints 25 P5 bases before
+i5. The Rev E Appendix p. 72 prints a 29-base P5 for TT Set A,
+PN-1000215, also named in Rev A. The endpoint follows the DOGMA-seq-cited
+Rev A layout. This discrepancy leaves the historical physical index
+primer unresolved.
