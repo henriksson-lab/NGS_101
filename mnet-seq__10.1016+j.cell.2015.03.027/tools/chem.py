@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, feature, MolecularState, Workflow, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, MolecularState, Workflow, workflow_panel
 from pcr import PCRGeometry
 from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot
 from protocol_model import role
@@ -15,10 +15,11 @@ NOTES="01_mnet_seq.html"
 SOURCE=('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.03.027">Nojima et al., Cell (2015)</a>, '
         'Methods and original Extended Experimental Procedures; '
         '<a href="https://doi.org/10.1038/nprot.2016.012">2016 successor protocol</a> distinguished below.')
+DATED_RA3 = "https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/software_documentation/basespace/small-rna-v1-0-release-notes-15061994-a.pdf#page=2"
 SUMMARY=("MNase solubilizes native chromatin. Pol II immunoprecipitation recovers protected RNA; on-bead phosphorylation "
          "prepares its 5′ end before extraction and gel selection. TruSeq Small RNA library preparation supports paired reads whose "
          "Read 2 first base reports the RNA 3′ end, including cotranscriptional processing intermediates.")
-CAVEAT=("This declaration selects the defining 2015 mNET-seq route. Ordered library adapters, physical sequencing primers, "
+CAVEAT=("The 2015 mNET-seq route shows the inferred RA3 junction using the kit-family bases confirmed in dated April 2015 Illumina documentation. Ordered adapter modifications, physical sequencing primers, "
         "selected index member and acquisition cycle counts remain unassigned model data. Dated 2011 and current manufacturer "
         "documents provide positive kit-family information; they do not establish the exact revision used in this experiment. "
         "The 2016 successor specifies reagents and gives additional transfer/gel details that are not automatically assigned to 2015. "
@@ -39,7 +40,10 @@ def state(name,*parts):
 
 
 RNA=state("selected RNA","variable protected RNA with informative 3-prime hydroxyl")
-LIGATED=state("two-adapter RNA","unassembled 5-prime adapter","variable protected RNA","unassembled 3-prime adapter")
+RA3 = Segment("TruSeq Small RNA RA3", il.TRUSEQ_SMALL_RNA_RA3, inferred=True)
+PROTECTED_INSERT = role("variable protected RNA")
+LINKED3 = Construct((PROTECTED_INSERT, RA3), name="3′-adapter-ligated RNA")
+LIGATED = Construct((role("unassembled 5′ adapter"), *LINKED3.segments), name="two-adapter RNA")
 CDNA=state("first-strand cDNA","unassembled adapter-derived cDNA tract","variable RNA-derived cDNA","unassembled opposite adapter-derived tract")
 FINAL_LIBRARY=Construct([role("unassigned outer adapter/primer region"),
                          role("variable protected-RNA-derived interval"),
@@ -53,6 +57,17 @@ def oligos():
     return ["Manufacturer family comparator only — not selected 2015 oligos: RA5 (RNA, 5′→3′) "
             +il.TRUSEQ_SMALL_RNA_RA5.replace('T','U'),
             "Manufacturer family comparator only: RA3 (DNA, 5′→3′) "+il.TRUSEQ_SMALL_RNA_RA3]
+
+
+def ra3_ligation_ready():
+    scene = Scene()
+    scene.strand("rna", (PROTECTED_INSERT,), mod5="P", mod3="OH", label="Selected RNA")
+    scene.strand("ra3", (RA3,), label="INFERRED — kit-family RA3")
+    scene.ligation_end("rna", PROTECTED_INSERT.name, kind="single-strand",
+                       polarity="3-prime", owner="substrate")
+    scene.ligation_end("ra3", RA3.name, kind="single-strand", polarity="5-prime",
+                       owner="adapter")
+    return scene
 
 
 def protocol_graph():
@@ -94,12 +109,17 @@ def protocol_graph():
     g.react("select_rna","Gel-select the source 35–100-nt RNA interval",StepKind.SELECTION,
             ((rna,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(sized,excluded))
     g.discard(excluded,"RNA outside the selected gel interval is excluded from the excised band.")
-    adapter3=g.input("adapter3","TruSeq Small RNA 3-prime adapter; actual ordered reagent unassigned",MaterialKind.ADAPTER)
+    adapter3=g.input("adapter3","TruSeq Small RNA RA3; kit-family bases inferred in this study",
+                     MaterialKind.ADAPTER, inferred=True,
+                     state=role_scene(Construct((RA3,)), "INFERRED — kit-family RA3"))
     ligase3=g.input("ligase3","kit-family 3-prime RNA-adapter ligase",MaterialKind.CATALYST)
-    linked3=g.product("linked3","3-prime adapter-bearing RNA",MaterialKind.MOLECULAR)
-    g.react("ligate3","Ligate the kit-family 3′ RNA adapter",StepKind.LIGATION,
+    linked3=g.product("linked3", LINKED3.name, MaterialKind.MOLECULAR, state=LINKED3)
+    g.react("ligate3","INFERRED — ligate the kit-family RA3 sequence at the RNA 3′ end",StepKind.LIGATION,
             ((sized,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(linked3,),
-            geometry=AdapterLigationGeometry.unavailable("The model has not assigned the exact 2015 adapter strands/modifications. Manufacturer-family bases are displayed separately as a comparator, not proof of this selected reagent."))
+            geometry=AdapterLigationGeometry.known("single-strand", ra3_ligation_ready(),
+                statement="The published route names TruSeq Small RNA. The 2011 kit guide establishes "
+                          "3′ adapter ligation, and Illumina April 2015 release notes establish "
+                          "the family bases. Actual terminal modifications and reagent lot remain open."))
     adapter5=g.input("adapter5","TruSeq Small RNA 5-prime adapter; actual ordered reagent unassigned",MaterialKind.ADAPTER)
     ligase5=g.input("ligase5","kit-family 5-prime RNA-adapter ligase with ATP",MaterialKind.CATALYST)
     linked5=g.product("linked5",LIGATED.name,MaterialKind.MOLECULAR,state=LIGATED)
@@ -179,13 +199,16 @@ def walkthrough():
     add('5 · Wash, extract and select35–100nt RNA',protected_rna_scene(phosphorylated=True,isolated=True),
         'INFERRED — recovered source RNA end class',
         'Wash once in1mlNET-2 after kinase, thenTrizol extraction.8%acrylamide/7M urea gel; recover35–100nt interval using1MNaOAc/1mMEDTA and75%ethanol precipitation. Physical selection excludes other gel fractions; mapping/trimming later is a separate computation. Kinase occurs before extraction, not on a newly added isolated-RNA stock.')
-    add('6 · Convert recovered RNA through the source small-RNA kit interface',role_scene(LIGATED,'Source adapter-bearing RNA roles; whole ends unassembled'),
-        'Source2015 kit-family route; actual historical polymers remain unassigned',
-        'The defining paper names TruSeq Small RNA library preparation. The existing source-qualified kit-family model distinguishes adapter-bearing RNA, RT and PCR roles; it does not identify the actual2015 ordered adapter/index members or complete occupied junctions. Dated2011 manufacturer information and the2016 successor supply useful references but cannot silently assign their exact enzymes, transfer amounts or gel intervals to this experiment.')
-    add('7 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
+    add('6 · Attach RA3 to the informative RNA 3′ end', role_scene(LINKED3, 'INFERRED — protected RNA joined to RA3'),
+        'INFERRED — kit-family RA3 bases immediately follow the RNA end',
+        'The defining paper delegates library preparation to the TruSeq Small RNA kit. Illumina documentation dated April 2015 names the same RA3 bases as the current sequence table. The precise terminal modifications of the ordered adapter remain open.')
+    add('7 · Attach the 5′ adapter', role_scene(LIGATED, 'INFERRED — selected RNA with both adapters'),
+        'INFERRED — retain RA3 as the opposite 5′ adapter is added',
+        'The 2011 kit guide describes ligation of the 5′ adapter after RA3. The exact ordered 5′ adapter sequence and end modifications remain open.')
+    add('8 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
         'Source prepared DNA library; no invented barcode width or primer sequence',
         'Source RNA is converted to cDNA and PCR library through its named kit boundary. Complete historical RT/PCR primer polymers and read entry remain unassembled. The manufacturer family has a six-base RPI reference, which does not assign an index member or acquisition programme to the selected2015 library. No eight-base default or UMI is introduced.')
-    add('8 · Paired sequencing reports the protected RNA3′end',role_scene(FINAL_LIBRARY,'Same source library roles before acquisition'),
+    add('9 · Paired sequencing reports the protected RNA3′end',role_scene(FINAL_LIBRARY,'Same source library roles before acquisition'),
         'Source Read2 first-base relation; exact cycles/primer footprint unassembled',
         'The defining study reports paired HiSeq2000/2500 data. Read2 first base gives the informative RNA3′end andRead1 gives strand direction. Actual acquired cycle/index masks remain unassigned; the separate ChrRNA-seq51base statement is not borrowed. RNA-processing intermediates can also contribute3′ends, so not every mapped end is equated to an elongating polymerase. Adapter trimming/read filtering do not physically remove library molecules.')
     return w
@@ -197,6 +220,7 @@ def render_page():
     g=protocol_graph()
     return assemble_page(g,[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>mNET-seq</h1>',
         '<p>'+SUMMARY+'</p>',info(SOURCE),info(CAVEAT),
+        info(f'<a href="{DATED_RA3}">Illumina Small RNA v1.0 release notes, April 2015</a> report the RA3 bases for the named kit family.'),
         info('INFERRED — visible RNA end references describe a selected informative PolII-associated class with unassigned biological sequence; whole occupied2015 library polymers/geometry remain unassembled.'),
         AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
         '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),AnnotationSlot.AFTER_WORKFLOW,

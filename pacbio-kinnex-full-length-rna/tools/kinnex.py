@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature
 from concatemer import SegmentedArray
 from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
@@ -28,7 +28,7 @@ SOURCE = ('Commercial defining source: PacBio <a href="https://www.pacb.com/wp-c
 SUMMARY = ("Full-length cDNA is copied in eight parallel orientation-specific PCRs; the "
            "products assemble into ordered eight-insert arrays whose terminal adapters "
            "form nuclease-resistant SMRTbell templates for HiFi sequencing.")
-CAVEAT = ("PacBio's Kinnex index FASTA confirms the four six-base terminal-adapter barcodes. "
+CAVEAT = ("PacBio's Kinnex index FASTA confirms the four six-base terminal-adapter barcode choices. One index is selected per library and shared by both terminal adapters. "
           "The official MAS8 reference FASTA gives nine short segmentation motifs (A–H and Q), "
           "and the SMRT Link guide prints Iso-Seq v2 cDNA primer-trimming references. "
           "These analysis references do not establish complete Kinnex PCR primer constructs, "
@@ -83,6 +83,23 @@ KINNEX_PCR_CYCLES = 9    # 103-238-700 Rev09 step 4.1 PCR program
 ARRAY_FORMATION = (45, 60)
 DNA_REPAIR = (45, 30)
 NUCLEASE = (37, 15)
+
+
+def array_formation_rows():
+    indexes = Scene()
+    for name, bases in KINNEX_TERMINAL_BARCODES.items():
+        barcode = Segment('terminal-adapter index core', bases, 'cbc',
+                          feature=feature('kinnex_terminal_index', 'sample_index', 'whitelist',
+                                          whitelist='PacBio Kinnex adapter indexes bcM0001–bcM0004'))
+        indexes.strand(name, [barcode], label=f'Alternative terminal index {name}')
+    return (*dumbbell_rows(SMRTBELL), *indexes.rows())
+
+
+def oriented_pool_state():
+    pool = Scene()
+    for mix, insert in zip(KINNEX_PRIMER_MIXES, INSERTS, strict=True):
+        pool.strand(mix, list(insert), label=f'Unjoined PCR product, mix {mix}')
+    return pool
 
 
 def polymerase_cycle() -> Construct:
@@ -220,13 +237,13 @@ def protocol_graph():
         oriented.append(product)
         reviewed.append(step_id)
     pooled = graph.product("pooled_products", "equal-volume pool of eight oriented products",
-                           MaterialKind.MOLECULAR, state=tuple(ARRAY.rows()))
+                           MaterialKind.MOLECULAR, state=oriented_pool_state())
     graph.react("pool_eight", "Pool exactly 23 µL of each of the eight oriented products",
                 StepKind.POOL, tuple((x, InputRole.TEMPLATE) for x in oriented), (pooled,),
                 changes_molecule=False, source=SOURCE + " (step 4.2)")
     pool_beads = graph.input("pool_beads", "1.05X SMRTbell cleanup beads", MaterialKind.CONDITION)
     pooled_clean = graph.product("pooled_clean", "purified pooled Kinnex PCR products",
-                                 MaterialKind.MOLECULAR, state=tuple(ARRAY.rows()))
+                                 MaterialKind.MOLECULAR, state=pooled.state)
     _bead_cleanup(graph, "pool_cleanup", "Purify the pool with 1.05X beads", pooled,
                   pool_beads, pooled_clean,
                   "103-238-700 Rev09 step 4.2: 193 µL beads to 184 µL, 40 µL elution; "
@@ -236,14 +253,14 @@ def protocol_graph():
     assembly_components = graph.input(
         "assembly_components", "Kinnex adapter bc01–04 mix (one per library); junction ends from the primer mixes",
         MaterialKind.ADAPTER, inferred=True,
-        source=SOURCE + " (step 5.1; junction and terminal-adapter bases unverified)")
+        source=SOURCE + " (step 5.1; PacBio index FASTA lists the core of each alternative adapter pair)")
     assembly_enzyme = graph.input("assembly_enzyme", "Kinnex enzyme in Kinnex array and repair buffer",
                                   MaterialKind.CATALYST)
     ligase = graph.input("array_ligase", "Kinnex ligase", MaterialKind.CATALYST)
     closed = graph.product(
         "closed_array", "Kinnex arrays with terminal adapters (full and partial arrays)",
-        MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
-        source=SOURCE + " (junction and terminal-adapter bases unverified)")
+        MaterialKind.MOLECULAR, state=array_formation_rows(), inferred=True,
+        source=SOURCE + " (kit-defined index alternatives; whole adapter arms and junctions unresolved)")
     graph.react(
         "assemble_array", "INFERRED — 'Kinnex primer digestion/ligation' (45 °C 60 min) assembles the ordered array and ligates terminal adapters",
         StepKind.LIGATION,

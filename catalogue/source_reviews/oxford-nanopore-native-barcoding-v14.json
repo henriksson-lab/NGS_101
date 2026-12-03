@@ -127,6 +127,21 @@
       ],
       "scope": "Independent implementation-only review, zero new originals. No source absence/status upgrade.",
       "verification": "Focused suites7/3/27 pass; all3pages build; chemistry3established27conditional39unresolved0contradictions; sourceguard5checked0failed0unknown; pairing0; staticOUTdiscovery passes; schema checked after append."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Generic non-pathogenic genomic DNA route. One published kit member used to show a local barcoded product.",
+      "locations": "ONT NBE_9169_v114_revX_15Jul2026, printed revision line 187 and NB01 forward/reverse table lines 452–459; kit24 product description lines 256–258 and 290; CHTD_500_v1_revAV_24July2026 sections 14–16, native barcode and Native Adapter entries.",
+      "findings": "NB01 is a source-confirmed retained 24-base barcode in the ligation product; it is now drawn on one local reference strand with symbolic flanks. The analysis contexts were not used to assign full physical barcode-adapter strands.",
+      "oligo_scraper": "Reran source-bundle scraper and exact NB01 search, then verified separate forward/reverse columns in the defining source.",
+      "deferred": [
+        "Exact complete barcode adapter, occupied hook and motor assembly.",
+        "Cited NEB Blunt/TA and Quick Ligation module originals remain follow-up targets. Public reads not analyzed and no new absence claim accepted."
+      ],
+      "verification": "Page builds with 6 visible sequence steps; 27 checks pass and pairing lint reports zero problematic duplexes.",
+      "reviewer": "protocol-curation"
     }
   ]
 }

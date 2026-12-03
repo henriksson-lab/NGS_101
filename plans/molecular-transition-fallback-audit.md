@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 220 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 200 protocols, and the original first 40 entries all
+Status: 240 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 220 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -222,7 +222,22 @@ sequence-bearing workflows by default. The 220-protocol checkpoint
 ledger records 20 local publication-gate passes. The latest repairs
 cover spinDrop, SLAM-seq, PRO-cap, scEND5-seq, TCP-seq, and QuRIE-seq.
 Source limitations for the exact library geometry stay in their
-individual reviews. The next parallel check starts with TIRTL-seq.
+individual reviews. The checkpoint was pushed as `19677b3d`.
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47161506278)
+completed successfully.
+
+The [next ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-220.tsv)
+starts with independent review of TIRTL-seq, m6A-SAC-seq, and Ribo-seq.
+Check whether the source-supported sequence belongs in an actual
+incoming or produced molecular state before considering a display-only change.
+
+Several recent failures came from exact reagent sequences that were already
+declared in inventory and disappeared from the reaction product view.
+Check the material handed to the next step for retained primer or adapter
+regions. A product can carry a supported local sequence while the original
+primer landing or the opposite ligation junction remains open. Use the
+existing model for those local views. Consider a shared change when the same
+verified transition repeatedly cannot represent its actual input and product.
 
 The geometry fallbacks and unresolved reaction steps are emergency remedies for a specific evidence or model boundary. Start with steps that install a junction, strand, handle, or identifier. Prioritize a specific product drawn without its precursor and a local transition for which the current code cites usable sequence or end evidence. Retain a smaller set of source-limited controls to test the distinction.
 

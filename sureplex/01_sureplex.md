@@ -25,3 +25,8 @@ The Guidance Note describes a **36-cycle short-read recipe with single- or dual-
 ## Bounded migration scope
 
 This implementation uses the parent's three-original source handoff, with the same named source spans checked for identity, native amplification/NT/PCR/normalization and control/short-read qualifications. It adds no fourth original, recursive source hunt or missing-information acceptance. Single-index preparation, native primer chemistry, normalization-bead mechanism and run-specific details remain deferred; historical review status is preserved.
+
+
+## Regional N701 example
+
+The VeriSeq PGS v05 guide identifies N701 among the i7 primers in the dual-indexed preparation. Illumina’s [Nextera DNA indexes table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera-DNAIndexes.htm) gives the physical N701 bases as `TCGCCTTA` and the sample-sheet orientation as `TAAGGCGA`. The schematic shows the physical interval on one representative PCR product strand, inferred from the matching identifier. It leaves the flanks, sample assignment, exact VeriSeq lot, and the identity of the strand recovered by normalization open.

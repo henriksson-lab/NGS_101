@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Segment
+from chemdraw import Construct, Scene, Segment, feature, strand_row
 from dumbbell import (Dumbbell, smrtbell_circuit, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
@@ -25,6 +25,13 @@ SMRTBELL = Dumbbell(INSERT, HAIRPIN_PLACEHOLDER, HAIRPIN_PLACEHOLDER,
                     name="SMRTbell library", insert_overhang="A", adapter_overhang="T",
                     # Derived from the dA-tailed insert; neither inspected source prints it.
                     overhang_inferred=True)
+INDEX_SOURCE = ("https://www.pacb.com/wp-content/uploads/Technical-overview-"
+                "PureTarget-repeat-expansion-panel-library-preparation-using-PureTarget-kit.pdf#page=39")
+PLATE_96A_BC2002 = Segment(
+    "bc2002 index core", "TGCATGTCATGAGTAT", "cbc",
+    feature=feature("smrtbell_adapter_index", "sample_index", "fixed",
+                    note="Representative choice from SMRTbell adapter plate 96A."),
+)
 END_PREP_TIMES = ((37, 30), (65, 5))
 LIGATION = (20, 30)
 NUCLEASE = (37, 15)
@@ -55,6 +62,13 @@ def polymerase_cycle() -> Construct:
 FINAL_LIBRARY = polymerase_cycle()
 
 
+def ligation_product_rows():
+    indexes = Scene()
+    indexes.strand("bc2002", [PLATE_96A_BC2002],
+                   label="Optional plate 96A: bc2002 index core at each terminal adapter")
+    return (strand_row(FINAL_LIBRARY), *indexes.rows())
+
+
 def protocol_graph():
     authority = ('Commercial protocol: PacBio WGS/metagenome procedure '
                  '<a href="https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf">102-166-600 Rev09</a>.')
@@ -73,8 +87,8 @@ def protocol_graph():
                        source=authority + " (adapter bases proprietary; 3-prime T inferred)")
     ligase = g.input("ligase", "SMRTbell ligase", MaterialKind.CATALYST)
     closed = g.product("closed", "closed SMRTbell molecules", MaterialKind.MOLECULAR,
-                       state=FINAL_LIBRARY, inferred=True,
-                       source=authority + " (hairpin bases proprietary)")
+                       state=ligation_product_rows(), inferred=True,
+                       source=authority + " (indexed adapter option: " + INDEX_SOURCE + ")")
     g.react("ligate", "Ligate a hairpin to each insert end", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (closed,), geometry=HAIRPIN_END)

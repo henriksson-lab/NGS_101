@@ -4,21 +4,27 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import reported_adapter_end
-from chemdraw import Segment
+from chemdraw import Construct, Scene, Segment, oligo
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from nanopore_library import motor_library, motor_sequencing_plan, role
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
 from protocol_model import molecule, role as molecular_role
 
 TITLE = "Oxford Nanopore Direct cDNA Sequencing — SQK-DCS109"
 NOTES = "01_direct-cdna.html"
+VENDOR_PROTOCOL = ('Oxford Nanopore <a href="https://content.protocols.io/files/c2egbafcf.pdf">Direct cDNA Sequencing</a> '
+                   '(DCS_9090_v109_revL_14Aug2019, last update 22 December 2020).')
+VNP_EVIDENCE = ('<a href="https://doi.org/10.1038/s41592-022-01714-w">Begik et al., Nature Methods</a>, '
+                'Methods “Annealing-based dcDNA-seq library preparation with TGIRT”; printed DCS109-derived VNP.')
 SOURCE = ('Commercial protocol: Oxford Nanopore <a href="https://nanoporetech.com/document/chemistry-technical-document">Chemistry Technical Document</a> '
           '(CHTD_500_v1_revAV_24July2026, historical "Direct cDNA Sequencing Kit" SQK-DCS109 section) and kit comparison in the Oxford Nanopore '
-          '<a href="https://store.nanoporetech.jp/sites/default/files/s3/literature/product-brochure.pdf">product brochure</a> (BR_1009(EN)_V5_30Nov2020, "Which RNA kit?").')
+          '<a href="https://store.nanoporetech.jp/sites/default/files/s3/literature/product-brochure.pdf">product brochure</a> (BR_1009(EN)_V5_30Nov2020, "Which RNA kit?"). ' + VENDOR_PROTOCOL)
 SUMMARY = "Poly(A) RNA is reverse-transcribed with strand switching, RNA is removed and second-strand DNA is synthesized. The PCR-free duplex cDNA is end-repaired, dA-tailed and ligated to a motor-loaded dT-overhang sequencing adapter."
-CAVEAT = ("SQK-DCS109 is a historical commercial protocol. Its kit-specific protocol, with reagent names and conditions, was not obtained, so RT-primer, strand-switching-primer and sequencing-adapter bases are unverified. "
-          "The technical document's adapter-sequence table lists sequences \"for our current kits\" (LA, NA, RA, RTP, SSPII and others); none is assigned to SQK-DCS109, so none is used here. "
-          "The vendor gives the 100 ng poly(A) RNA input (or 70–200 ng of prepared cDNA) and the order: RT primer annealing, strand-switching RT, RNase-cocktail RNA removal, second-strand synthesis, dA tailing and dT-tailed adapter ligation. "
-          "End repair is inferred from the statement that the duplex is \"treated similarly to gDNA\". No PCR or rapid-attachment tag is introduced, unlike cDNA-PCR.")
+CAVEAT = ("INFERRED — the historical manual names VNP. The drawn VNP sequence is the one Begik et al. report in their "
+          "SQK-DCS109-derived annealing method, which changes the reverse transcriptase and adds a complementary oligo. "
+          "The correspondence of its sequence to the packaged Rev L primer is inferred. The workflow follows the vendor "
+          "manual for the unbarcoded route, with no PCR. Exact SSP, PR2 and sequencing-adapter bases remain unassigned. "
+          "The RNA input route shown starts from 100 ng poly(A) RNA. The manual also allows 70–200 ng prepared cDNA to enter at end preparation.")
 FINAL_LIBRARY = motor_library([
     role("dT sequencing-adapter end", "[dT sequencing-adapter end]", "r2"),
     Segment("dT:dA ligation junction", "T", bottom="A"),
@@ -28,61 +34,136 @@ SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 SEQUENCING_ENDING = "There is no synthesis sequencing primer. A motor in the ligated sequencing adapter presents one strand of the PCR-free duplex cDNA to the pore. The adapter-ligated end enters first."
 SEQUENCING_UNAVAILABLE = ("Nanopore sequencing is motor-driven; SQK-DCS109 adapter bases "
-                          "and the motor-bearing strand remain unverified pending the kit-specific guide.")
+                          "and the motor-bearing strand are unassigned.")
 FINAL_CAPTION = "The motor-bearing dT adapter is ligated to dA-tailed PCR-free duplex cDNA."
 ADAPTER_END = reported_adapter_end(
     "SQK-DCS109 sequencing adapter", kind="cohesive", polarity="3-prime",
     terminal_sequence="T",
     statement="The historical kit uses a dT-overhang sequencing adapter on dA-tailed cDNA.")
 
+# Begik et al. report these bases in an adaptation of SQK-DCS109. The
+# vendor manual documents the component name, but does not print its bases.
+VNP_HANDLE = Segment("VNP 5′ handle", "ACTTGCCTGTCGCTCTATCTTC", "r1", inferred=True)
+VNP_DT = Segment("VNP dT tract", "T" * 20, "r1", inferred=True)
+VNP_ANCHOR = Segment("VNP degenerate VN anchor", "VN", "r1", placeholder=True, inferred=True)
+VNP_PARTS = (VNP_HANDLE, VNP_DT, VNP_ANCHOR)
+RNA_BODY = molecular_role("transcript and variable 3′ anchoring context")
+RNA_TAIL = Segment("paired region of RNA poly(A) tail", "A" * len(VNP_DT.top), "r1", inferred=True)
+CDNA_PARTS = (*VNP_PARTS, molecular_role("first-strand cDNA"),
+              molecular_role("copied SSP region; sequence unassigned"))
+CDNA = Construct(CDNA_PARTS, name="strand-switched first-strand sequence")
+
+
+def vnp_sequence():
+    return "".join(part.top for part in VNP_PARTS)
+
+
+def oligos():
+    return (oligo("INFERRED — Rev L VNP assignment", VNP_PARTS, mods="/5Phos/"),)
+
+
+def _hybrid(*, extended):
+    scene = Scene()
+    scene.strand("poly(A) RNA", (RNA_BODY, RNA_TAIL))
+    # Draw only the known A:T duplex; transcript and VN anchor pairing
+    # depend on the input transcript and are left schematic.
+    parts = CDNA_PARTS if extended else VNP_PARTS
+    scene.anneal("cDNA" if extended else "VNP", parts,
+                 to="poly(A) RNA", pair=(VNP_DT.name, RNA_TAIL.name), mod5="P",
+                 unpaired=tuple(part.name for part in parts if part != VNP_DT))
+    return scene
+
+
+def _cleanup(g, key, template, beads, wash, elution, *, source):
+    selection = g.input(key + "_beads", beads + " AMPure XP; " + wash, MaterialKind.SELECTION, source=source)
+    kept = g.product(key + "_cleaned", template.label + "; purified in " + elution,
+                     template.kind, state=template.state)
+    waste = g.product(key + "_waste", "AMPure supernatant and washes", MaterialKind.WASTE)
+    g.react(key, "AMPure XP cleanup; elute in " + elution, StepKind.CLEANUP,
+            ((template, InputRole.TEMPLATE), (selection, InputRole.SELECTION)), (kept, waste),
+            changes_molecule=False, source=source)
+    g.discard(waste, "Discarded during bead purification.")
+    return kept
+
+
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
-    rna = g.input("rna", "poly(A) RNA", MaterialKind.MOLECULAR,
-                  state=molecule("poly(A) RNA", (molecular_role("transcript"),
-                                                  molecular_role("poly(A) tail"))),
+    rna = g.input("rna", "100 ng poly(A) RNA", MaterialKind.MOLECULAR,
+                  state=molecule("poly(A) RNA", (RNA_BODY, molecular_role("poly(A) tail"))),
                   primary=True)
-    primer = g.input("rt_primer", "annealed RT primer (poly(A) priming inferred; bases unverified)",
-                     MaterialKind.OLIGO, inferred=True,
-                     source=SOURCE + " (primer bases unverified)")
-    ssp = g.input("strand_switch_primer", "strand-switching primer (bases unverified)",
-                  MaterialKind.OLIGO, inferred=True,
-                  source=SOURCE + " (strand-switching primer added before RT; bases unverified)")
-    rt = g.input("rt", "strand-switching reverse transcriptase", MaterialKind.CATALYST)
-    hybrid = g.product("hybrid", "full-length RNA:cDNA hybrid", MaterialKind.MOLECULAR)
-    g.react("reverse_transcribe", "Make first-strand cDNA by strand switching",
+    primer = g.input("rt_primer", "VNP reverse transcription primer",
+                     MaterialKind.OLIGO, state=vnp_sequence(),
+                     inferred=True, source=VNP_EVIDENCE)
+    dntps = g.input("dntps", "dNTPs", MaterialKind.MOLECULAR)
+    annealed = g.product("annealed", "RNA with annealed VNP", MaterialKind.MOLECULAR,
+                         state=_hybrid(extended=False), inferred=True)
+    g.react("anneal_vnp", "INFERRED — VNP annealing geometry (65 °C, 5 min, then snap-cool)",
+            StepKind.HYBRIDIZATION, ((rna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                                     (dntps, InputRole.STRUCTURAL)),
+            (annealed,), source=VENDOR_PROTOCOL)
+    ssp = g.input("strand_switch_primer", "SSP strand-switching primer; exact bases unassigned",
+                  MaterialKind.OLIGO, source=VENDOR_PROTOCOL)
+    rt = g.input("rt", "Maxima H Minus Reverse Transcriptase", MaterialKind.CATALYST)
+    strand_switch_buffer = g.input("strand_switch_buffer", "RT buffer and RNaseOUT; pre-incubate with SSP at 42 °C for 2 min",
+                                   MaterialKind.CONDITION)
+    hybrid = g.product("hybrid", "strand-switched RNA:cDNA hybrid", MaterialKind.MOLECULAR,
+                       state=_hybrid(extended=True), inferred=True)
+    g.react("reverse_transcribe",
+            "INFERRED — show the VNP region after strand-switching RT (42 °C, 90 min; 85 °C, 5 min)",
             StepKind.REVERSE_TRANSCRIPTION,
-            ((rna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-             (ssp, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (hybrid,))
-    rnase = g.input("rnase", "RNase cocktail", MaterialKind.CATALYST)
-    single = g.product("single_cdna", "single-stranded full-length cDNA",
-                       MaterialKind.MOLECULAR)
-    g.react("remove_rna", "Digest the RNA template", StepKind.DIGESTION,
-            ((hybrid, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (single,))
-    second_pol = g.input("second_strand_polymerase", "second-strand DNA polymerase",
+            ((annealed, InputRole.TEMPLATE), (ssp, InputRole.STRUCTURAL),
+             (rt, InputRole.CATALYST), (strand_switch_buffer, InputRole.CONDITION),
+             (dntps, InputRole.STRUCTURAL)),
+            (hybrid,), source=VENDOR_PROTOCOL)
+    rnase = g.input("rnase", "RiboShredder or RNase Cocktail Enzyme Mix", MaterialKind.CATALYST)
+    first_strand = Scene()
+    first_strand.strand("first strand", CDNA_PARTS, mod5="P")
+    single = g.product("single_cdna", "single-stranded cDNA",
+                       MaterialKind.MOLECULAR, state=first_strand, inferred=True)
+    g.react("remove_rna", "INFERRED — cDNA after RNA digestion (37 °C, 10 min)",
+            StepKind.DIGESTION, ((hybrid, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
+            (single,), source=VENDOR_PROTOCOL)
+    clean_first = _cleanup(g, "clean_first", single, "17 µL", "two 70% ethanol washes",
+                           "20 µL water", source=VENDOR_PROTOCOL)
+
+    pr2 = g.input("pr2", "PR2 second-strand primer; exact bases unassigned", MaterialKind.OLIGO)
+    second_pol = g.input("second_strand_polymerase", "LongAmp Taq 2× Master Mix",
                          MaterialKind.CATALYST)
-    duplex = g.product("duplex", "full-length duplex cDNA", MaterialKind.MOLECULAR)
-    g.react("second_strand", "Synthesize the second cDNA strand", StepKind.EXTENSION,
-            ((single, InputRole.TEMPLATE), (second_pol, InputRole.CATALYST)), (duplex,))
-    end_mix = g.input("end_prep_mix", "dA-tailing (end-prep) enzymes; repair component inferred",
+    duplex = g.product("duplex", "duplex cDNA", MaterialKind.MOLECULAR, state=CDNA, inferred=True)
+    g.react("second_strand",
+            "INFERRED — show VNP region after PR2-directed second-strand synthesis (94 °C, 1 min; 50 °C, 1 min; 65 °C, 15 min)",
+            StepKind.EXTENSION, ((clean_first, InputRole.TEMPLATE), (pr2, InputRole.STRUCTURAL),
+                                (second_pol, InputRole.CATALYST)), (duplex,), source=VENDOR_PROTOCOL)
+    clean_duplex = _cleanup(g, "clean_duplex", duplex, "40 µL", "two 70% ethanol washes",
+                            "21 µL water", source=VENDOR_PROTOCOL)
+
+    end_mix = g.input("end_prep_mix", "NEBNext Ultra II End Prep enzyme mix and buffer",
                       MaterialKind.CATALYST)
-    tailed = g.product("tailed", "end-repaired dA-tailed duplex cDNA",
-                       MaterialKind.MOLECULAR)
-    g.react("end_prep", "End-prep and dA-tail the duplex cDNA (treated like gDNA)", StepKind.END_REPAIR,
-            ((duplex, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
-    adapter = g.input("adapter", "motor-loaded dT sequencing adapter",
-                      MaterialKind.ADAPTER, inferred=True,
-                      source=SOURCE + " (adapter bases unverified)")
-    ligase = g.input("ligase", "sequencing-adapter ligase", MaterialKind.CATALYST)
+    tailed = g.product("tailed", "end-repaired dA-tailed duplex cDNA", MaterialKind.MOLECULAR,
+                       state=dA_tailed_scene(EndPreparedDuplex(
+                           CDNA, five_prime_phosphate=True, three_prime_overhang="A",
+                           overhang_inferred=False), label="end-prepared cDNA"), inferred=True)
+    g.react("end_prep",
+            "INFERRED — show VNP region after end repair and dA tailing (20 °C, 5 min; 65 °C, 5 min)",
+            StepKind.END_REPAIR,
+            ((clean_duplex, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+            (tailed,), source=VENDOR_PROTOCOL)
+    clean_tailed = _cleanup(g, "clean_end", tailed, "60 µL", "two 70% ethanol washes",
+                            "30 µL water", source=VENDOR_PROTOCOL)
+    adapter = g.input("adapter", "SQK-DCS109 Adapter Mix; motor-loaded dT end",
+                      MaterialKind.ADAPTER, source=VENDOR_PROTOCOL)
+    ligase = g.input("ligase", "NEB Blunt/TA Ligase Master Mix", MaterialKind.CATALYST)
     library = g.product("library", "motor-adapted PCR-free cDNA library",
                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
-                        source=SOURCE + " (adapter bases unverified)")
-    g.react("ligate", "Ligate the motor-loaded dT adapter", StepKind.LIGATION,
-            ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (library,), geometry=ADAPTER_END)
-    g.sequence(library, motor_sequencing_plan(
+                        source=SOURCE + " (complete adapter bases unassigned)")
+    g.react("ligate", "Ligate the motor-loaded dT adapter (room temperature, 10 min)",
+            StepKind.LIGATION,
+            ((clean_tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)), (library,), geometry=ADAPTER_END,
+            source=VENDOR_PROTOCOL)
+    clean_library = _cleanup(g, "clean_library", library, "40 µL", "two Wash Buffer washes",
+                             "25 µL Elution Buffer", source=VENDOR_PROTOCOL)
+    g.sequence(clean_library, motor_sequencing_plan(
         FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(("rna", "rt_primer", "strand_switch_primer", "rt", "reverse_transcribe", "rnase",
-                              "remove_rna", "second_strand_polymerase", "second_strand",
-                              "end_prep_mix", "end_prep", "adapter", "ligase", "ligate",
-                              "library"), SOURCE)
+    g.declare_reviewed_scope(tuple(g.materials) + tuple(g.steps), SOURCE)
     return g.require_publishable()

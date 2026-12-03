@@ -29,6 +29,8 @@ Conditions are from 103-238-700 Rev09, sections 2–7 (round 2026-10-17-breadth-
 
 🟢 PacBio’s [technical overview](https://www.pacb.com/wp-content/uploads/Technical-overview-Kinnex-kits-for-single-cell-RNA-full-length-RNA-and-16S-rRNA-sequencing.pdf), p. 27, and its [Kinnex index FASTA](https://www.pacb.com/wp-content/uploads/Kinnex_barcoded_adapter_indexes.fasta_.zip) both give the terminal-adapter barcode cores: bcM0001 `ACAGTC`, bcM0002 `ATGACG`, bcM0003 `CACGTG`, bcM0004 `CATCGC`. The [multiplexing resource page](https://www.pacb.com/multiplexing/) links that archive to the Kinnex full-length RNA kit 103-072-000 and distinguishes these sample indexes from the A–H concatenation identities.
 
+The array-formation reaction shows these cores as four alternatives. Rev09 step 5.1 selects one index per preparation, and the technical overview p. 27 places that same index in both terminal adapters. Individual sample assignments, physical barcode placement within an adapter and full arms remain open. The eight PCR populations are drawn separately in their pool and its cleanup, before the array-formation reaction joins them.
+
 🟢 The official [MAS-Seq Adapter v3 (MAS8) FASTA](https://downloads.pacbcloud.com/public/dataset/Kinnex-full-length-RNA/REF-MAS_adapters/MAS-Seq_Adapter_v3/mas8_primers.fasta), records A–H and Q, gives the short **analysis reference motifs** below. Its adjacent `MAS-Seq_Adapter_v3.barcodeset.xml` names `mas8_primers.fasta` as the BarcodeSet resource. The SMRT Link guide p. 102 explains that a segmentation FASTA is an ordered list of adapter recognition sequences. The guide's custom-FASTA *example* prints 16-base prefixes for A–E; the versioned MAS8 dataset FASTA gives 17-base A–H records and a 14-base Q record. These are different reference contexts, not evidence that the physical ligation junction or full PCR oligo has one length or the other.
 
 | Motif | 5′→3′ analysis reference |
@@ -114,3 +116,5 @@ scope checks; the historical file reads do not complete the linked-source audit.
 The Kinnex sequencing primer binds a terminal-adapter site whose bases remain unverified. Polymerase circles
 the closed array repeatedly to produce HiFi sequence; ordered segmentation junctions split
 that consensus molecule back into its eight full-length cDNA segments.
+
+The 2026-12-03 recheck compared the original cached Rev09 step 5.1, the PacBio 103-343-700 Rev02 figure on p. 27, and the official index FASTA. The source-qualified index cores are shown in the visible ligation workflow. No public sequencing reads were analyzed.

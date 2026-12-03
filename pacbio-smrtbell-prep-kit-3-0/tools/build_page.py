@@ -27,7 +27,7 @@ def render() -> str:
         '<h1>PacBio SMRTbell prep kit 3.0 &mdash; closed dumbbell libraries</h1>',
         '<p class="research-notes"><a href="01_smrtbell-prep-kit-3-0.html">Research notes</a></p>',
         info('Commercial protocol: PacBio WGS/metagenome procedure <a href="https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf">102-166-600 Rev09</a>.'),
-        caveat('The adapter terminal T drawn at the four junctions is inferred from the dA-tailed insert and PacBio&rsquo;s &ldquo;Overhang&rdquo; adapter design; procedure 102-166-600 Rev09 and training 102-390-900 Rev03 do not print it. Hairpin, adapter-index and sequencing-primer bases are proprietary placeholders.'),
+        caveat(f'The adapter terminal T drawn at the four junctions is inferred from the dA-tailed insert and PacBio&rsquo;s &ldquo;Overhang&rdquo; adapter design; procedure 102-166-600 Rev09 and training 102-390-900 Rev03 do not print it. The optional plate 96A branch shows the bc2002 core as a representative index choice. <a href="{S.INDEX_SOURCE}">PacBio&rsquo;s plate reference</a> identifies this core. Full hairpin arms and sequencing-primer bases remain unresolved.'),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
         '<h2>Prepare the insert and close both ends</h2>',
         '<h3>(1) Shear, repair damage and ends, and dA-tail</h3>',

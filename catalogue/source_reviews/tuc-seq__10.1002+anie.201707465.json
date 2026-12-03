@@ -376,6 +376,19 @@
       ],
       "scope": "Capped bounded pass on the original SI plus abstract and chapter correction; main article still unread, so status remains deferred; no accepted missing-information claim.",
       "verification": "suite (graph construction) pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/8 unresolved/0 contradictory over 7 steps with library_preparation MAGIC warning; source guard 0 exact checked, 0 failed, 3 inputs without exact states (hexamers; fw/rv primers carry unprinted overhang role tokens); Markdown built; audit --check pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-220",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Original Supporting Information, amplicon method lines 716–724 and Table 4 lines 27481–27484. Bundle scraper run.",
+      "findings": "Shows representative primer-derived eGFP product ends using both Table 4 cores, and uses the actual first-strand cDNA for the unresolved PCR geometry.",
+      "deferred": [
+        "Main Experimental Section; original cDNA primer landings, barcode overhangs and GATC finishing."
+      ],
+      "scope": "Regional amplicon only. No public reads sampled or absence claim.",
+      "verification": "Normal build, graph construction, pairing lint and visible-sequence gate."
     }
   ]
 }

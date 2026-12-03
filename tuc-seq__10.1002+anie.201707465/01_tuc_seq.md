@@ -68,3 +68,8 @@ The [later detailed TUC-seq chapter](https://doi.org/10.1007/978-1-4939-9822-7_1
 ## Remaining source gate
 
 No missing-information claim is accepted. The original main article (Experimental Section), the barcode overhang sequences, actual later chapter/correction contents and named chemistry-relevant linked sources remain explicit in the review. Library selection and historical reagent identities are model questions until supported by an actual original; a later common readout cannot supply an unobserved reaction route.
+
+
+## Primer-derived eGFP amplicon
+
+The amplicon method and Supporting Table 4 place the published eGFP primer cores at the ends of the PCR product. The workflow shows one representative strand with the forward core and the copied reverse core. The insert sequence, primer landing positions on original cDNA, and barcode overhangs remain open. The actual first-strand cDNA is the declared PCR substrate.

@@ -69,6 +69,21 @@ UBI = role("BOA-derived unique bridging identifier", tag="umi", length_bp=10,
 I7 = role("8-nt i7 index", tag="cbc", length_bp=8,
           molecular_feature=feature("sample_index", "sample_index", "unknown"))
 
+
+HASH_HANDLE = "CCTTGGCACCCGAGAATTCCA"
+ANTIBODY_HANDLE = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+ANTIBODY_CAPTURE = "GCTTTAAGGCCGGTCCTAGC"
+TAG_TERMINUS = Segment("terminal *A*A", "AA", note="Two terminal phosphorothioate linkages as printed")
+HASH_TAG = (Segment("hash handle", HASH_HANDLE), HASH,
+            Segment("non-A anchor B", "B", placeholder=True), Segment("poly(A) tract", PHOSPHO_HASH_A_TAIL),
+            TAG_TERMINUS)
+ANTIBODY_TAG = (Segment("antibody-tag handle", ANTIBODY_HANDLE), UMI_5, ANTIBODY, UMI_3,
+                Segment("BOB-binding tract", ANTIBODY_CAPTURE), TAG_TERMINUS)
+ATAC_V11_GUIDE = (
+    "https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/"
+    "CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf"
+)
+
 TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a> '
@@ -78,7 +93,7 @@ CAVEAT = ("INFERRED — final endpoint role order; exact bead and bridge junctio
           "TotalSeq-B-style antibody tags, the 3′-blocked blocking oligo, the P5 primer and two "
           "indexed P7 families, and the 34/8/16/34 run. BOA and BOB are named but not reprinted; "
           "their sequences are taken from the cited ASAP-seq method. The 10x scATAC v1.1 gel-bead "
-          "oligo and ATAC library steps follow the vendor kit (not printed), so the cell-barcode "
+          "oligo and ATAC library steps follow the vendor kit. CG000209 Rev G documents the same-kit oligo; the study revision remains open, so the cell-barcode "
           "end and the ATAC branch are drawn at role level. The free TotalSeq-A spike-in, SSB "
           "pre-binding and the Phospho-seq-multi (10x Multiome) variant are described in the notes, "
           "not drawn. The author step-by-step PDFs were unreachable in this pass.")
@@ -109,7 +124,7 @@ SEQUENCING_INTRO = ("Libraries pooled at 25% ADT, 10% HTO, 65% ATAC; NextSeq 550
                     "Output kit: 34 bp Read 1, 8 bp i7, 16 bp i5, 34 bp Read 2.")
 SEQUENCING_ENDING = DEFINITION.endpoint
 SEQUENCING_UNAVAILABLE = ("Run lengths are published; the 10x scATAC bead oligo that supplies "
-                          "the cell-barcode end is not printed, so primer landing is not asserted.")
+                          "the cell-barcode end is only documented for the same-kit guide comparator, so exact study primer landing remains open.")
 
 
 def population_state(label, *populations):
@@ -120,13 +135,23 @@ def population_state(label, *populations):
     return sc
 
 
+def tag_state(*, include_antibody=False):
+    """Show the published oligo bodies retained on the conjugated antibodies."""
+    scene = Scene()
+    scene.strand("hash", HASH_TAG, mod5="antibody-linked", label="TotalSeq-A-style hash tag")
+    if include_antibody:
+        scene.strand("adt", ANTIBODY_TAG, mod5="antibody-linked", label="TotalSeq-B-style antibody tag")
+    scene.strand("chromatin", (role("accessible chromatin"),), label="Cellular DNA")
+    return scene
+
+
 def oligos():
     return (
-        "<b>TotalSeq-A-style hashing tag</b> — 5′-/5AmMC12/CCTTGGCACCCGAGAATTCCA"
+        "<b>TotalSeq-A-style hashing tag</b> — 5′-/5AmMC12/" + HASH_HANDLE +
         "[15-nt antibody barcode]B" + PHOSPHO_HASH_A_TAIL + "*A*A-3′",
         "<b>TotalSeq-B-style antibody tag</b> — "
-        "5′-/5AmMC12/GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT[10-nt UMI]"
-        "[15-nt antibody barcode][9-nt UMI]GCTTTAAGGCCGGTCCTAGC*A*A-3′",
+        "5′-/5AmMC12/" + ANTIBODY_HANDLE + "[10-nt UMI]"
+        "[15-nt antibody barcode][9-nt UMI]" + ANTIBODY_CAPTURE + "*A*A-3′",
         "<b>30-nt blocking oligo</b> — 5′-" + PHOSPHO_BLOCKER_N + "/3ddC/-3′",
         "<b>Bridge oligo A (BOA, ASAP-seq)</b> — 5′-" + PHOSPHO_BOA + "/3InvdT/-3′",
         "<b>Bridge oligo B (BOB, ASAP-seq)</b> — 5′-" + PHOSPHO_BOB + "/3InvdT/-3′",
@@ -142,7 +167,7 @@ def oligos():
 def workflow():
     return chain(population_state('fixed permeabilized cell',(role("accessible chromatin"),),(role("intracellular phosphoproteins"),)), (
         ("Block (with hashing antibodies and 3′-blocked N29 oligo), then stain with DNA-tagged antibodies",
-         population_state('tagged cell',(ANTIBODY,),(role("phosphoprotein epitope"),),(HASH,)),
+         tag_state(include_antibody=True),
          "Click-conjugated (mTz/TCO) antibodies carry TotalSeq-A or TotalSeq-B style tags."),
         ("Tagment; add BOA and BOB to the barcoding mix; 5 min 40 °C before GEM incubation",
          population_state('capturable branches',(role("tagmented accessible DNA"),),(role("bridge-bound antibody tag"),)),
@@ -174,8 +199,8 @@ def _p7(name, tail):
 def protocol_graph() -> ProtocolGraph:
     d = DEFINITION
     source = f"{d.citation}; doi:{d.doi}; PMC11794950 Methods"
-    vendor = ("10x Chromium Single Cell ATAC v1.1 user guide (kit 100175), named in the Methods; "
-              "not read in this pass")
+    vendor = (f"10x Chromium Single Cell ATAC v1.1 user guide CG000209 Rev G, kit PN-1000175 "
+              f"({ATAC_V11_GUIDE}); same kit, exact study revision remains open")
     asap = "ASAP-seq, Mimitou et al. 2021, PMC8763625 JATS line 234 (cited bridge method)"
     graph = ProtocolGraph(d.title, authority=source)
     cells = graph.input("cells", "fixed, permeabilized cells", MaterialKind.BIOLOGICAL,
@@ -188,7 +213,7 @@ def protocol_graph() -> ProtocolGraph:
                           state=Construct([Segment("N29", PHOSPHO_BLOCKER_N, placeholder=True,
                                                    length_bp=29), Segment("terminal dideoxyC", "C", note="/3ddC/: no 3′ OH")], name="blocking oligo"))
     hashed = graph.product("hashed_cells", "blocked, hashed cells", MaterialKind.MOLECULAR,
-                           state=population_state('hashed cell',(HASH,),(role("accessible chromatin"),)))
+                           state=tag_state())
     unbound_hash = graph.product("unbound_hash", "unbound hashing antibody", MaterialKind.WASTE)
     graph.react("block_hash", "Block 30 min RT with hashing antibodies and blocking oligo; wash",
                 StepKind.BINDING,
@@ -199,7 +224,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.SELECTION)
     stained = graph.product("stained_cells", "antibody-tagged hashed cells",
                             MaterialKind.MOLECULAR,
-                            state=population_state('tagged cell',(ANTIBODY,),(HASH,),(role("accessible chromatin"),)))
+                            state=tag_state(include_antibody=True))
     unbound = graph.product("unbound_antibodies", "unbound antibody tags", MaterialKind.WASTE)
     graph.react("stain", "Pool hashed cells; stain 1 h RT; wash twice; 1x nuclei buffer; 40 µm filter",
                 StepKind.BINDING,
@@ -235,7 +260,7 @@ def protocol_graph() -> ProtocolGraph:
                 (gems, failed), changes_molecule=False)
     graph.mark_terminal(Terminal(failed.id, Disposition.UNRESOLVED,
         "Empty or ambiguous GEMs can yield molecules; a failed cell assignment does not establish physical removal."))
-    bead = graph.input("bead_oligo", "10x scATAC gel-bead barcode oligo (not printed)",
+    bead = graph.input("bead_oligo", "10x scATAC gel-bead barcode oligo; exact experimental revision unassigned",
                        MaterialKind.OLIGO, source=vendor)
     gem_pol = graph.input("gem_polymerase", "10x GEM barcoding enzyme", MaterialKind.CATALYST,
                           source=vendor)
@@ -246,7 +271,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((gems, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (gem_pol, InputRole.CATALYST)), (barcoded,),
-                reason="Bridge-oligo capture geometry with the unprinted bead oligo is not "
+                reason="Bridge-oligo capture geometry with the actual study bead oligo is not "
                        "derived here.")
     silane = graph.input("silane_beads", "silane beads; 43.5 µl Elution Solution I",
                          MaterialKind.SELECTION, source=vendor)
@@ -281,7 +306,7 @@ def protocol_graph() -> ProtocolGraph:
                 source=vendor,
                 geometry=PCRGeometry.unavailable(
                     atac.state, reason="ATAC library proceeds 'normally as written' in the "
-                                         "10x scATAC v1.1 kit; primers are not printed."))
+                                         "10x scATAC v1.1 kit; exact study primer assignment remains open."))
     graph.sequence(atac_lib, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
                                             acquired_roles=ACQUIRED_ROLES,
                                             read_lengths=READ_LENGTHS))
@@ -323,7 +348,7 @@ def protocol_graph() -> ProtocolGraph:
                     geometry=PCRGeometry.unavailable(
                         inp.state,
                         reason="P5 and P7 are published, but the P5-side template end comes "
-                               "from the unprinted 10x bead oligo."))
+                               "from the study’s revision-specific 10x bead oligo."))
         beads = graph.input(key + "_spri", "1.6× SPRI beads; elute 20 µl EB", MaterialKind.SELECTION)
         lib = graph.product(key + "_library", "Phospho-seq " + label + " library",
                             MaterialKind.LIBRARY, state=endpoint)

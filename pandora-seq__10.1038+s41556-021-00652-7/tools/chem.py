@@ -1,5 +1,5 @@
 """PANDORA source-owned native pretreatment and historical-kit boundaries."""
-from chemdraw import Construct,Scene,feature
+from chemdraw import Construct,Scene,Segment,feature
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -9,7 +9,7 @@ TITLE='PANDORA-seq — pan-small-RNA sequencing'
 NOTES='01_pandora_seq.html'
 SOURCE='Shi et al., Nature Cell Biology(2021), <a href="https://doi.org/10.1038/s41556-021-00652-7">doi:10.1038/s41556-021-00652-7</a>; published PMC8236090 Methods RNA isolation/treatments/library preparation.'
 SUMMARY='Pre-size-selected small RNA undergoes terminal repair and internal demethylation, then the source NEBNext E7330S adapter/RT/PCR route.'
-CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The exact oligos listed as2025 comparators belong to a later E7330 manual, not verified2021 molecular states. The Takara ligation-validation assay is a separate experiment. Historical kit geometry remains unassigned.'
+CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The inferred 3′ adapter comes from the same catalogue number in the 2025 manual. The separate Takara assay in the paper corroborates the bases. The historical NEB lot, remaining oligos and complete library geometry remain unassigned.'
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='Source SE50 generally; sperm-head libraries useSE75. Sample-specific index acquisition/width and exact historical sequencing-primer sites remain unassigned.'
@@ -18,7 +18,9 @@ SEQUENCING_UNAVAILABLE='Native E7330S kit end/junction and primer-binding geomet
 READ_SPECS=(sp.read_spec('Read 1','50;75 for sperm heads','small-RNA sequence after kit adapter; exact site unassigned','include'),sp.read_spec('Index 1 (i7)',None,'Acquisition and selected index species/width unassigned','undetermined'),sp.read_spec('Index 2 (i5)',None,'Presence/acquisition unassigned for historical kit branch','undetermined'))
 FINAL_LIBRARY=Construct([role('E7330S flow-cell/read end; historical bases unassigned'),role('15–45nt small-RNA-derived DNA'),role('opposite E7330S end; sample index placement unassigned',molecular_feature=feature('pandora_sample','sample_index','unknown'))],name='PANDORA source-limited historical E7330S endpoint')
 FINAL_CAPTION='Expected kit endpoint only; actual first-strand cDNA is the PCR input. No2025 index sequence or width is assigned.'
-oligos = lambda: ('2025 comparator only — NEBNext E7330 3′ SR adapter — 5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′',
+SR3_BASES = 'AGATCGGAAGAGCACACGTCT'
+
+oligos = lambda: ('2025 comparator only — NEBNext E7330 3′ SR adapter — 5′-rApp'+SR3_BASES+'-NH2-3′',
  '2025 comparator only — NEBNext E7330 5′ SR adapter — '
  '5′-rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC-3′',
  '2025 comparator only — NEBNext E7330 SR RT primer — 5′-AGACGTGTGCTCTTCCGATCT-3′',
@@ -27,12 +29,23 @@ oligos = lambda: ('2025 comparator only — NEBNext E7330 3′ SR adapter — 5�
  "2025 comparator only — NEBNext E7330 index 1 PCR primer (kit example; experiment's index choice unstated) — "
  '5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′')
 
+def sr3_segment():
+ return Segment('E7330S 3′ SR adapter', SR3_BASES, inferred=True)
+
+def sr3_donor():
+ sc = Scene()
+ sc.strand('donor', [sr3_segment()], mod5='App', mod3='NH₂')
+ sc.ligation_end('donor', 'E7330S 3′ SR adapter', kind='single-strand',
+                 polarity='5-prime', owner='adapter',
+                 text='Preadenylated adapter donor')
+ return sc
+
 def rna_scene(label,*,repaired=False,demethylated=False,adapters=0):
  sc=Scene();parts=[]
  if adapters==2:parts.append(role('2021 E7330S5′SR adapter; bases unassigned'))
  parts.append(role('small RNA; AlkB-treated, residual modification distribution unassigned' if demethylated else 'small RNA; internal modifications heterogeneous'))
- if adapters:parts.append(role('2021 E7330S3′SR adapter; bases/modifications unassigned'))
- sc.strand('RNA',parts,label=label,mod5='P' if repaired and adapters<2 else '',mod3='OH' if repaired and adapters==0 else '')
+ if adapters:parts.append(sr3_segment())
+ sc.strand('RNA',parts,label=label,mod5='P' if repaired and adapters<2 else '',mod3='NH₂' if adapters else 'OH' if repaired else '')
  if adapters:sc.junction('RNA',parts[-2].name,parts[-1].name,'RNA ligation')
  if adapters==2:sc.junction('RNA',parts[0].name,parts[1].name,'RNA ligation')
  return sc
@@ -62,10 +75,10 @@ def protocol_graph():
  selected=g.product('library_rna','15–45nt treated RNA for library preparation',MaterialKind.MOLECULAR,state=demeth.state)
  off=g.product('library_offsize','RNA outside15–45nt excision',MaterialKind.WASTE)
  g.react('library_size_select','Reselect15–45nt RNA for source library preparation',StepKind.SELECTION,((recovered,InputRole.TEMPLATE),(second_size,InputRole.SELECTION)),(selected,off));g.discard(off,'Not present in excised library-preparation gel stripe.')
- a3=g.input('three_adapter','2021 NEBNextE7330S3′SR adapter; historical physical oligo unassigned',MaterialKind.ADAPTER)
+ a3=g.input('three_adapter','E7330S 3′ SR adapter inferred from vendor catalogue number',MaterialKind.ADAPTER,state=sr3_donor())
  l3=g.input('three_ligation_system','Source3′adapter system;70°C2min,25°C1h or sperm16°C18h',MaterialKind.CATALYST)
  lig3=g.product('three_ligated','3′adapter-ligated RNA',MaterialKind.MOLECULAR,state=rna_scene('3′adapted RNA',repaired=True,demethylated=True,adapters=1))
- g.react('three_ligation','Ligate source3′adapter before RT-primer annealing',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(a3,InputRole.STRUCTURAL),(l3,InputRole.CATALYST)),(lig3,),geometry=AdapterLigationGeometry.unavailable('Historical2021 E7330S adapter end/modification geometry is not verified; later2025 manual and Takara validation assay are not substituted.'))
+ g.react('three_ligation','INFERRED — ligate the E7330S 3′ adapter before RT-primer annealing',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(a3,InputRole.STRUCTURAL),(l3,InputRole.CATALYST)),(lig3,),geometry=AdapterLigationGeometry.known('single-strand', a3.state, statement='Regional single-strand donor geometry inferred from the same catalogue number; 2021 lot unverified.'))
  primer=g.input('rt_primer','HistoricalE7330S RT primer;physical sequence unassigned',MaterialKind.OLIGO)
  anneal=g.input('anneal_conditions','75°C5min,37°C15min,15°C15min',MaterialKind.CONDITION)
  annealed=rna_scene('RNA/RT-primer mixture',repaired=True,demethylated=True,adapters=1);annealed.strand('RTprimer',[role('separate source RT primer; binding geometry unassigned')],label='RNA-bound/free primer population unresolved')

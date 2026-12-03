@@ -234,8 +234,8 @@
   "missing_claims": [
     {
       "claim": "TIRTL-seq V/C and indexing primers are undisclosed",
-      "disposition": "blocked",
-      "evidence": "Published Supplementary Data 1 contains them; predecessor and protocol versions still need two-reader review."
+      "disposition": "resolved",
+      "evidence": "Published Supplementary Data 1 prints the complete current V/C and well-index primer families; the remaining predecessor and manual-variant checks are separate questions."
     }
   ],
   "conclusion": "Published primer family and dual-index workflow independently checked. Linked 96-well manual names further primer workbooks and Smart-seq3xpress index predecessor not yet obtained; review remains blocked.",
@@ -257,6 +257,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest passes (construction only, 0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 5 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published JATS PMC12791010 Results line 118 and Methods lines 214–226; published MOESM3 Supplementary Data 1, all V/C primer prefixes and A1 rows at lines 119 and 505 of the i5/i7 sheets.",
+      "oligo_scraper": "Ran the source bundle scraper. Verified all 88 V and 24 C primer prefixes and both complete A1 UDI oligos directly in the published workbook. Excluded the superseded preprint oligo workbook.",
+      "findings": "The PCR-I product now uses the shared Nextera tails, and PCR-II has exact primer-binding geometry for the published A1 pair. The C-to-V construct uses the reverse complement of the V-side tail and i7/P7 sequence. The TCR and plate ID remain unresolved at base level. Howie et al. 2015 is the ref. 21 design predecessor; its source table remained inaccessible via publisher and mirror routes checked, so no ancestral bases are imported.",
+      "deferred": [
+        "Howie et al. 2015, DOI 10.1126/scitranslmed.aac5624, original primer table comparison.",
+        "Additional 96-well protocol source dependencies and exact 384-well read cycles."
+      ],
+      "scope": "Published 384-well amplification and one example well UDI combination. The manual 96-well primer/revision audit remains open.",
+      "verification": "Local suite and page build passed; 3 visible sequence-bearing steps; pairing no issues; published workbook verified both A1 primers and all PCR-I prefixes; source guard checked 2 oligos with 0 failures."
     }
   ]
 }

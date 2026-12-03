@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Construct, Row, Scene, complement_segments, MolecularState, Workflow, workflow_panel
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, MolecularState, Workflow, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info, table
@@ -42,6 +42,43 @@ def restriction_hierarchy():
     return primary, secondary
 
 
+def cohesive_ends(*, secondary=False):
+    """Show the two products locally at one cut, with sample flanks unknown."""
+    core, secondary_site = restriction_hierarchy()
+    prefix, suffix = (secondary_site[0], secondary_site[-1]) if secondary else ("", "")
+    left = Segment("upstream flank", "XXX" + prefix, placeholder=True)
+    right = Segment("downstream flank", suffix + "XXX", placeholder=True)
+    top_overhang = Segment("upstream 3′ extension", core)
+    bottom_overhang = Segment("downstream 3′ extension", core)
+    left_bottom = complement_segments((left,))
+    right_bottom = complement_segments((right,))
+    sc = Scene()
+    sc.strand("upstream", (left, top_overhang), label="Upstream product")
+    sc.anneal("upstream_bottom", left_bottom, to="upstream",
+              pair=(left_bottom[0].name, left.name))
+    sc.note("upstream_bottom", "Separate products from the same cut")
+    sc.strand("downstream", (right,), label="Downstream product")
+    sc.anneal("downstream_bottom", (*right_bottom, bottom_overhang), to="downstream",
+              pair=(right_bottom[0].name, right.name))
+    sc.overhang("upstream", top_overhang.name, polarity="3-prime", owner="substrate",
+                text="3′ CATG extension")
+    sc.overhang("downstream_bottom", bottom_overhang.name, polarity="3-prime",
+                owner="substrate", text="3′ CATG extension")
+    return sc
+
+
+def ligated_junction():
+    """Show the restored NlaIII junction class without assigning its genomic flanks."""
+    parts = (Segment("anchor flank", "XXX", placeholder=True),
+             Segment("restored NlaIII junction", restriction_hierarchy()[0]),
+             Segment("captured flank", "XXX", placeholder=True))
+    bottom = complement_segments(parts)
+    sc = Scene()
+    sc.strand("joined", parts, label="One sealed primary junction")
+    sc.anneal("complement", bottom, to="joined", pair=(bottom[-1].name, parts[0].name))
+    return sc
+
+
 PCR_COUNT = 8
 PCR_ALIQUOT_UL = 25
 
@@ -75,13 +112,11 @@ def protocol_graph():
     accessible=_qc(g,"undigested_qc",accessible,"5µl")
     nla=g.input("nla","NlaIII; primary CATG recognition motif",K.CATALYST)
     fragments=g.product("fragments","crosslinked primary restriction fragments",K.MOLECULAR,
-        state=Drawing(tuple(Row(chunks=[(label,None,False)]) for label in (
-            "Anchor-containing restriction-fragment class; exact bases, cuts and primer coordinates unassigned",
-            "Physically associated captured-fragment classes; separate molecules before proximity ligation"))))
+        state=cohesive_ends())
     g.react("digest_primary","Digest crosslinked DNA with NlaIII",S.DIGESTION,[(accessible,R.TEMPLATE),(nla,R.CATALYST)],[fragments])
     fragments=_qc(g,"digested_qc",fragments,"5µl")
     ligase=g.input("ligase","Actual first Roche ligase addition: 20U, SI step24",K.CATALYST)
-    contact_state=duplex("INFERRED source-described chimeric class", "anchor-containing primary fragment", "captured primary fragments; count and order unassigned")
+    contact_state=ligated_junction()
     contact=g.product("contact","proximity-ligated chimeric DNA",K.MOLECULAR,state=contact_state)
     g.react("proximity","INFERRED molecule order — ligate proximal primary fragments",S.PROXIMITY_LIGATION,
         [(fragments,R.TEMPLATE),(ligase,R.CATALYST)],[contact])
@@ -96,7 +131,7 @@ def protocol_graph():
     g.discard(extraction_waste,"Supplementary Protocol steps29–37 transfer the aqueous fraction and retain the DNA pellet. No molecule-specific recovery or depletion is asserted.")
     nsp=g.input("nsp","NspI; secondary RCATGY recognition motif",K.CATALYST)
     trimmed=g.product("trimmed","secondary restriction-fragment classes",K.MOLECULAR,
-        state=duplex("INFERRED secondary fragment order", "anchor fragment context", "captured NlaIII fragments; individual cut coordinates unassigned"))
+        state=cohesive_ends(secondary=True))
     g.react("digest_secondary","INFERRED fragment arrangement — trim at NspI sites",S.DIGESTION,[(clean,R.TEMPLATE),(nsp,R.CATALYST)],[trimmed])
     trimmed=_qc(g,"secondary_digest_qc",trimmed,"5µl")
     secondary_ligase=g.input("secondary_ligase","Actual second Roche ligase addition: 100U, SI step44; not recovered first ligase",K.CATALYST)
@@ -105,7 +140,8 @@ def protocol_graph():
         state=circle("INFERRED chimeric circle order", "anchor fragment context", "captured fragments"))
     g.react("circularize","INFERRED circle layout — re-ligate secondary fragments",S.CIRCULARIZATION,
         [(trimmed,R.TEMPLATE),(secondary_ligase,R.CATALYST),(diluted,R.CONDITION)],[circular],
-        geometry=CircularizationGeometry.unavailable("The original identifies NspI fragment self-ligation. A generic locus does not specify selected cleavage coordinates or exact junction bases; exact end geometry is not assigned merely from the intended circle."))
+        geometry=CircularizationGeometry.known("double-strand intramolecular ligation",
+            statement="Dilution promotes self-ligation of NspI fragments through their 3′ CATG cohesive ends. Segment order and the actual occupied locus remain unspecified."))
     purified=g.product("purified","purified circular TLA templates",K.MOLECULAR,state=circular.state)
     cleanup_waste=g.product("cleanup_waste","removed precipitation/column fractions",K.WASTE)
     g.react("cleanup_circles","Precipitate and column-purify circular templates",S.CLEANUP,[(circular,R.TEMPLATE)],[purified,cleanup_waste])
@@ -181,18 +217,18 @@ def walkthrough(g):
     add('1 · Formaldehyde fixation, glycine quench and cell lysis',separate('INFERRED — crosslinked proximity'),
         'INFERRED — genomic contexts remain distinct DNA polymers',
         'The tissue-culture recipe is for 10 million cells: add 56 µl 37% formaldehyde to the 1 ml cell suspension, incubate 10 min at room temperature, then add 400 µl 1 M glycine and put on ice. Wash, lyse and expose chromatin with SDS/Triton. Crosslinks preserve physical proximity; they do not create a DNA ligation junction.')
-    add('2 · NlaIII digestion: 400 U, overnight at 37°C',separate('INFERRED — primary restriction fragments'),
+    add('2 · NlaIII digestion: 400 U, overnight at 37°C',g.materials['fragments'].state,
         'INFERRED — separate primary fragments retained in crosslinked material',
-        'NlaIII recognizes CATG. Take separate 5 µl undigested and digested controls and examine digestion; these analytical aliquots do not enter the production stock again. The genomic cut positions, fragment count and off-products are not assigned in this generic class view.')
+        'NlaIII cleaves to leave 3′ CATG cohesive ends. The two products are shown around one cut. Take separate 5 µl undigested and digested controls and examine digestion; these analytical aliquots do not enter the production stock again. The genomic cut positions, fragment count and off-products are not assigned in this generic class view.')
     add('3 · First ligation joins DNA fragments held in proximity',g.materials['contact'].state,
         'INFERRED — covalent chimeric DNA appears after ligation',
-        'After 65°C for 20 min enzyme inactivation, add source ligation buffer/water and 20 U Roche ligase; incubate more than 2 h at room temperature. A 10 µl ligation-control aliquot is removed. One selected chimeric class contains the anchor plus captured primary fragments, whose biological origin, order and count vary.')
+        'After 65°C for 20 min enzyme inactivation, add source ligation buffer/water and 20 U Roche ligase; incubate more than 2 h at room temperature. A 10 µl ligation-control aliquot is removed. One selected chimeric class contains the anchor plus captured primary fragments, whose biological origin, order and count vary. The local sealed junction regenerates CATG.')
     add('4 · Reverse crosslinks and purify the ligated DNA',g.materials['clean'].state,
         'INFERRED — DNA ligation joins remain after protein removal',
         'Proteinase K overnight at 65°C reverses crosslinks; RNase A 10 min at 37°C precedes phenol/chloroform extraction and ethanol precipitation. Retain the purified DNA. Protein crosslinks are removed while the DNA–DNA junctions formed during ligation persist.')
     add('5 · NspI digestion trims the chimeric DNA',g.materials['trimmed'].state,
         'INFERRED — secondary fragments can retain several primary fragments',
-        'The source adds 5 µl NspI in a 500 µl digestion, overnight at 37°C. Its RCATGY recognition class contains the NlaIII CATG core, so only a subset of primary sites is cut again. This preserves fragment interiors and multiple captured fragments. Approximate 2 kb products describe the source population, not a fixed molecular length or selected genomic map.')
+        'The source adds 5 µl NspI in a 500 µl digestion, overnight at 37°C. Its RCATGY recognition class contains the NlaIII CATG core and yields the same 3′ CATG cohesive ends, so only a subset of primary sites is cut again. This preserves fragment interiors and multiple captured fragments. Approximate 2 kb products describe the source population, not a fixed molecular length or selected genomic map.')
     add('6 · Dilute and ligate again to form circular PCR templates',g.materials['circular'].state,
         'INFERRED — covalently joined chimeric circle class',
         'Inactivate NspI at 65°C for 25 min. The detailed recipe dilutes to 14 ml and adds a fresh 100 U Roche ligase for overnight ligation at 16°C; the main Methods describe 5 ng/µl DNA to favor intramolecular closure. Precipitate, QIAquick purify and quantify. This is a second ligase addition, not the recovered first stock. Circle ordering is schematic; exact junctions and retained nick states are not established for an occupied molecule.')
@@ -216,8 +252,8 @@ def render_page():
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
         '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
-        info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. No study-specific anchor pair, target map or clone is selected; exact cleavage/ligation and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
-        info("NlaIII recognizes CATG. The NspI recognition class RCATGY retains that core and therefore re-cuts only a subset of primary sites. TLA keeps captured fragment interiors, then fragments its larger PCR products for sequencing; it does not use the 4C adapter-tailed inverse-PCR endpoint."),
+        info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. No study-specific anchor pair, target map or clone is selected. The CATG cohesive ends and restored core are known locally. Genomic cleavage coordinates and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
+        info("<a href='https://enzymefinder.neb.com/'>NEB Enzyme Finder</a> documents both enzymes’ 3′ CATG extensions. NlaIII recognizes CATG. The NspI recognition class RCATGY retains that core and therefore re-cuts only a subset of primary sites. TLA keeps captured fragment interiors, then fragments its larger PCR products for sequencing; it does not use the 4C adapter-tailed inverse-PCR endpoint."),
         '<h2 id="preparation">From spatial proximity to an anchor-spanning library</h2>',
         "<p>Crosslinking preserves proximity before DNA is digested and ligated. NspI trimming and a second ligation produce circular chimeric template classes. Outward primers on an anchor-containing fragment amplify across the circle; the resulting products undergo a separate, unassigned Illumina library preparation.</p>",
         workflow_panel(walkthrough(g)),

@@ -156,6 +156,19 @@
       ],
       "scope": "Independent criticalimplementation-onlyreview; authorimplemented requestedcorrections, reviewer made no chemistrycode edits. No sourceexpansion orhistoricalstatusupgrade.",
       "verification": "5originaltranscriptionchecks;19steps;0established31unresolved0contradictory. Fourpagesbuild;combined62steps2established81unresolved0contradictory; sourceguard17checked0failed0skip9inputswithout exactstates;pairing0; schema/whitespace checkedafterrecordwrite."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-220",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 1,
+      "locations": "Original PMC6279253 JATS primer table lines 267–269 and Procedure step 93, text lines 839–841. Bundle scraper run.",
+      "findings": "Shows both regions derived from the published GP12 and PE1Sb primers on the second PCR product. The diversity tract remains variable.",
+      "deferred": [
+        "Exact original primer footprints, intervening cassette sequence and inDrops-derived component geometry."
+      ],
+      "scope": "Regional sequence view for the actual lineage PCR product. No public reads sampled.",
+      "verification": "Normal build, five checks, pairing lint and sequence gate."
     }
   ]
 }

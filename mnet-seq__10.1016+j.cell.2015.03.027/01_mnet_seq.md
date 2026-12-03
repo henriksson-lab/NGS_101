@@ -26,7 +26,7 @@ The former repository model extracted RNA before a generic kinase reaction. It a
 - RP1: `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA`.
 - RPI: `CAAGCAGAAGACGGCATACGAGAT[6 bases]GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`.
 
-These are source-positive manufacturer-family data, displayed separately from actual 2015 reagent assignment. They do not identify a selected sample index, exact historical modifications or the physical sequencing primers for that experiment. The declaration leaves the ordered 2015 endpoint unassembled; it does not call these sequences unpublished.
+These are source-positive manufacturer-family data. The visible workflow uses the April 2015 confirmation below for the inferred RA3 junction. They do not identify a selected sample index, exact historical modifications or the physical sequencing primers for that experiment. The declaration leaves the ordered 2015 endpoint unassembled; it does not call these sequences unpublished.
 
 🟢 The separately recovered [Nojima et al. 2016 detailed protocol](https://doi.org/10.1038/nprot.2016.012), PMC5152764, is a successor. Its author PDF steps 69–95 names deletion-mutant ligase for RA3, wild-type ligase for RA5, SuperScript III, RP1/RPI, a partial RT transfer with a retained remainder and final gel selection of 150–230-bp product excluding 120–125-bp background. Those enzyme, transfer and gel details are not automatically assigned to the 2015 implementation. The difference from the 2011 manufacturer guide is retained as source-version context, not labelled a publication error.
 
@@ -83,3 +83,7 @@ no imported human NET-seq circularization/linker route is reinstated, and no
 complete molecular or missing-information validation is claimed.
 
 The defining Results83 also explicitly identifies MNase-generated RNA5′OH. The selected post-MNase reference now shows that5′OH-to5′P change; it does not assign a5′OH to the initial uncut RNA.
+
+## RA3 sequence in the original library route
+
+The 2015 article’s extended methods name TruSeq Small RNA, and Illumina’s April 2015 Small RNA v1.0 release notes list the same TruSeq Small RNA adapter bases as the current RA3 sequence table. The workflow now shows the inferred 5′ end of the RA3 DNA attached at the protected RNA 3′ end and retains it during the subsequent 5′ ligation. The exact ordered modifications, RA5 strand, primer and index assignments, and sequencing acquisition remain open. [April 2015 Illumina release notes](https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/software_documentation/basespace/small-rna-v1-0-release-notes-15061994-a.pdf#page=2) · [Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

@@ -104,11 +104,18 @@
     {
       "id": "10x_atac_v1_1",
       "role": "vendor",
-      "locator": "https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-next-gem-single-cell-atac-reagent-kits-v1-1",
-      "availability": "unavailable",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The preprint Methods specifically inherit 10x ATAC v1.1 and catalog number 100175; revision-matched official guide remains to be checked.",
-      "discovered_from": "preprint_methods"
+      "reason": "Same-kit guide reviewed; the exact study revision remains open.",
+      "discovered_from": "preprint_methods",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "10x CG000209 Rev G cover, PN-1000175 contents pp. 6–7, cleanup steps 3.1o and 3.2d pp. 36–37, sequencing p. 14 and appendix Step 2.5 PN-2000210",
+        "finding": "Same-kit manual verifies the baseline elution and first-SPRI locations and prints the gel-bead oligo architecture. Actual historical study revision and occupied Phospho-seq-specific tag junction are not established."
+      },
+      "pass_2": null
     },
     {
       "id": "asap_seq",
@@ -408,6 +415,19 @@
         "Existing unassigned source/geometry boundaries and linked-source review targets remain open."
       ],
       "verification": "2 original-source checks passes; page builds; chemistry 0 established/0 conditional/18 unresolved/0 contradictory. Combined five-protocol guard:17 exact checked,0 failed,1 existing inherited-source exemption,23 inputs without exact states. Pairing0 problems; review schema/diff check pass."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Published mammalian 10x scATAC v1.1 branch; no full linked-source or absence review.",
+      "locations": "Published PMC11794950 JATS Methods text 213–217 and 241–245; cited ASAP-seq PMC8763625 JATS line 234; original 10x CG000209 Rev G kit contents, step 3 and oligonucleotide appendix.",
+      "findings": "Published full tagged-antibody DNA is retained through the hashing, staining and tagmentation panels with distinct barcode/UMI features. Verified the same-kit cleanup baseline and bead oligo comparator; no exact study version or full junction claim.",
+      "deferred": [
+        "Exact historical 10x revision, selected occupied bridge junction and remaining author-linked protocols; no sequencing reads sampled or new absence claim accepted."
+      ],
+      "verification": "Three visible sequence steps; page build, both local checks and pairing lint pass.",
+      "reviewer": "protocol-curation"
     }
   ]
 }

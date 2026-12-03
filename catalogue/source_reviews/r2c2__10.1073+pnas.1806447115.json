@@ -119,6 +119,19 @@
       ],
       "scope": "Capped source pass; not a full two-reader review or acceptance of missing information.",
       "verification": "local suite/page pass; pairing pass; chemistry no contradictions; source guard 0 checked, 2 unrepresented; review schema pass"
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-220",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original PMC6166824 Materials and Methods (DNA Splint Amplification and R2C2 Sample Preparation); published Supplementary Table S3, text lines 378 and 386.",
+      "findings": "ISPCR and the Lambda_F_ISPCR tail are reverse complements. Shows the inferred shared ISPCR-side interval in the assembly product and repeats.",
+      "deferred": [
+        "Exact cDNA boundary and opposite splint overlap, lambda backbone and historical ONT adapter ends."
+      ],
+      "scope": "Regional circle product in the actual SIRV route. No read analysis or absence claim.",
+      "verification": "Normal build, three checks, pairing lint and sequence gate."
     }
   ]
 }

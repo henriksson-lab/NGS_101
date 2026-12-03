@@ -74,10 +74,9 @@ pooled at 4 nM each and sequenced to at least 100 reads per gRNA (sorted droplet
 Reads are trimmed with Cutadapt between the anchors ACACCG … GTTTTAG and counted
 with MAGeCK.
 
-🔴 The protocol names no sequencer, read length or cycle plan, so the page asserts no
-read geometry. 🔴 The lentiCRISPRv2 sequence between the two primer sites is not
-printed, so the amplicon interior and the final library stay role-level and the PCR
-geometry is declared unavailable rather than computed.
+The PCR product diagram shows the reverse complement of the source primer’s fixed P7 sequence at the indexed end of the displayed strand. The sample index remains unassigned. The amplicon interior, primer landing sites and read geometry remain open in this pass. The sequencing method specifies depth but gives no instrument, read length or cycle plan in the inspected section.
+
+The 2026-12-03 recheck compared the defining Oligonucleotides list and PCR/sequencing sections with the original Science study’s sorted-droplet readout. The terminal region comes from the explicit Nature Protocols primer order. No public reads were analyzed.
 
 ## Open questions
 

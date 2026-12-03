@@ -10,7 +10,7 @@ TITLE='scGESTALT — matched lineage and transcriptome libraries'
 NOTES='01_scgestalt.html'
 SOURCE='<a href="https://doi.org/10.1038/s41596-018-0058-x">Raj andGagnon,NatureProtocols2018</a>, procedure82–105,Fig3 and originalSupplementaryTable2.'
 SUMMARY='inDrops cell-indexed cDNA supplies IVT RNA. Physicalaliquots retain all transcript classes:9µl is fragmented for expression;5µl ofunfragmented remainder undergoes randomhexamerRT and three source PCR rounds for lineage readout.'
-CAVEAT='The defining protocol names/refers to inDrops source73 for native capture, RT, second-strand and expression finishing components. Known operations are retained but those exact source components/first-cycle geometry remain bounded; no generic adapters or expectedfinal-template substitution. GP12N9 adds sequence diversity, not aUMI. Both aliquots retain transcriptmixtures and originalDNA/copy/offproduct recovery is unresolved except actual cleanup fractions. Published PCRround2 cycle rows2–9 followed16/17 and R1PCR supplementary-table crossreference inconsistencies remain public below.'
+CAVEAT='The defining protocol names/refers to inDrops source73 for native capture, RT, second-strand and expression finishing components. Known operations are retained but those exact source components/first-cycle geometry remain bounded; no generic adapters or expectedfinal-template substitution. The round-2 product depicts the primer-derived regions and leaves the full cassette and initial landing sites unassigned. GP12N9 adds sequence diversity, not aUMI. Both aliquots retain transcriptmixtures and originalDNA/copy/offproduct recovery is unresolved except actual cleanup fractions. Published PCRround2 cycle rows2–9 followed16/17 and R1PCR supplementary-table crossreference inconsistencies remain public below.'
 CELL1=feature('scgestalt.cell1','cell_barcode','combinatorial',group='cell',part='1')
 CELL2=feature('scgestalt.cell2','cell_barcode','combinatorial',group='cell',part='2')
 UMI=feature('scgestalt.umi','umi','random')
@@ -27,7 +27,9 @@ def native_state(stage):
  rna=stage in ('RNA','IVTRNA','fragmentedRNA')
  parts=[role(('original' if stage=='RNA' else 'newlytranscribedIVT')+'RNA withphysicalU; mixtureoflineageandcellulartranscripts' if rna else 'actual '+stage+' DNA; full nativegeometry/ends unassigned')]
  if stage!='RNA':parts+=identifiers()
- if stage in ('PCR2','indexed'):parts.append(role('GP12N9 sequence-diversity footprint; notUMI',length_bp=9))
+ if stage == 'PCR2':
+  parts = [*GP12.segments, *parts, Segment('copied PE1Sb core', revcomp(PE1SB.segments[0].top), inferred=True)]
+ if stage == 'indexed':parts.append(role('GP12N9 sequence-diversity footprint; notUMI',length_bp=9))
  if stage in ('indexed','expressionPCR'):parts.append(role('installedR1-PCRix sampleindex',length_bp=8,molecular_feature=SAMPLE))
  if stage=='duplex':parts.insert(0,role('nativeT7promoter DNAduplex; bases/extentunassigned'))
  if stage in ('duplex','PCR1','PCR2','indexed','expressionPCR'):
@@ -118,7 +120,7 @@ def scgestalt_graph(definition) -> ProtocolGraph:
     nested2_forward = graph.input('lineage_nested2_forward', 'inDrops_GP12 (N9 diversity)', MaterialKind.OLIGO, state=GP12)
     nested2_reverse = graph.input('lineage_nested2_reverse', 'inDrops_PE1Sb', MaterialKind.OLIGO, state=PE1SB)
     short = graph.product('lineage_short_amplicon', 'short array–cell-ID amplicon with GP12 arm', MaterialKind.MOLECULAR, state=native_state('PCR2'))
-    graph.react('lineage_nested_pcr2', 'PCR round 2:8µl recoveredround1input; GP12 + PE1Sb,Phusion (60 °C anneal; cycle count ambiguous)', StepKind.PCR, ((nested, InputRole.TEMPLATE), (nested2_forward, InputRole.STRUCTURAL), (nested2_reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (short,), geometry=PCRGeometry.unavailable(nested.state, reason='The barcode-array and PE1 bead bases are unassigned in inspected scope, so primer landing is not assembled.'))
+    graph.react('lineage_nested_pcr2', 'INFERRED — PCR round 2 primer-derived ends; 8 µl recovered input, Phusion at 60 °C anneal', StepKind.PCR, ((nested, InputRole.TEMPLATE), (nested2_forward, InputRole.STRUCTURAL), (nested2_reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (short,), geometry=PCRGeometry.unavailable(nested.state, reason='The barcode-array and PE1 bead bases are unassigned in inspected scope, so primer landing is not assembled.'))
     short = _ampure(graph, 'pcr2_cleanup', 'Purify round-2 PCR (0.6× AMPure XP)', short, '0.6×')
     lineage_library = graph.product('lineage_library', 'scGESTALT lineage library', MaterialKind.LIBRARY, inferred=True, state=native_state('indexed'))
     graph.react('lineage_final_pcr', 'Final PCR on 1:10 diluted eluate: R1-PCRix + R2-PCR, KAPA HiFi (2 cycles 55 °C, 6–8 cycles 65 °C)', StepKind.PCR, ((short, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL), (r2, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (lineage_library,), geometry=PCRGeometry.unavailable(short.state, reason='R1-PCRix overlaps the GP12 arm and R2-PCR the PE1 overlap, but the bead PE1/cell-ID native component geometry is deferred to inDrops ref. 73.'))

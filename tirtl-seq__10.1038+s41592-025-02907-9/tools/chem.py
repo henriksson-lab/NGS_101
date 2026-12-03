@@ -1,5 +1,8 @@
 from types import SimpleNamespace
-from chemdraw import feature
+from chemdraw import Segment, feature, revcomp
+import illumina as il
+import nextera as nx
+from pcr import PCRGeometry, PCRPrimer
 from protocol_model import chain
 
 from readout_protocols import Construct, Definition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, _authority, _unavailable, molecule, role
@@ -55,34 +58,35 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
     pcr1 = graph.product(
         "pcr1_product", "plate-barcoded TCR C-to-V amplicons",
         MaterialKind.MOLECULAR,
-        state=molecule("PCR-I products", PCR1_PARTS))
+        state=PCR1_AMPLICON)
     graph.react(
         "pcr1", "Multiplex PCR I in the RT well (20 cycles, 59 C anneal)",
         StepKind.PCR,
         ((cdna, InputRole.TEMPLATE), (vc_forward, InputRole.STRUCTURAL),
          (vc_reverse, InputRole.STRUCTURAL), (pcr1_polymerase, InputRole.CATALYST)),
         (pcr1,), geometry=_unavailable(
-            pcr1.state,
-            "V/C primer identities depend on the receptor segment; the model does not select one panel row as a universal amplicon."),
+            cdna.state,
+            "The V/C binding coordinates depend on the TCR transcript; the PCR-I product below shows the shared primer tails."),
         source=f"{source}; {METHODS}; {SUPP1}")
 
     pcr2_forward = graph.input("pcr2_forward",
                                "well-specific i5 PCR-II primer (P5 + 10-nt i5 + Read 1 arm)",
-                               MaterialKind.OLIGO, source=f"{source}; {SUPP1}, sheet i5_PCRII_forward")
+                               MaterialKind.OLIGO, state=A1_FORWARD.sequence, source=f"{source}; {SUPP1}, sheet i5_PCRII_forward (A1 example)")
     pcr2_reverse = graph.input("pcr2_reverse",
                                "well-specific i7 PCR-II primer (P7 + 10-nt i7 + Read 2 arm)",
-                               MaterialKind.OLIGO, source=f"{source}; {SUPP1}, sheet i7_PCRII_reverse")
+                               MaterialKind.OLIGO, state=A1_REVERSE.sequence, source=f"{source}; {SUPP1}, sheet i7_PCRII_reverse (A1 example)")
     pcr2_polymerase = graph.input("pcr2_polymerase", "Q5 Hot Start High-Fidelity DNA polymerase",
                                   MaterialKind.CATALYST, source=f"{source}; {METHODS}")
-    indexed = graph.product("well_indexed_products", "well-indexed TIRTL-seq amplicons",
-                            MaterialKind.MOLECULAR, state=molecule("PCR-II products", FINAL_PARTS))
+    indexed = graph.product("well_indexed_products", "well-indexed TIRTL-seq amplicons (well A1 example shown)",
+                            MaterialKind.MOLECULAR, state=final)
     graph.react(
         "pcr2", "Indexing PCR II on ~1:10 diluted PCR-I product (15 cycles)",
         StepKind.PCR,
         ((pcr1, InputRole.TEMPLATE), (pcr2_forward, InputRole.STRUCTURAL),
          (pcr2_reverse, InputRole.STRUCTURAL), (pcr2_polymerase, InputRole.CATALYST)),
-        (indexed,), geometry=_unavailable(
-            final, "The page records the published i5/i7 well-UDI primer roles but not one selected well pair."),
+        (indexed,), geometry=PCRGeometry.exact(
+            pcr1.state, A1_FORWARD, A1_REVERSE,
+            statement="Supplementary Data 1 well A1 example. The 3′ Nextera arms of the A1 primers bind the shared PCR-I tails, leaving P5/P7 and the well indexes as 5′ primer tails."),
         source=f"{source}; {METHODS}; {SUPP1}")
     beads = graph.input("ampure_1x", "1X AMPure XP beads", MaterialKind.SELECTION,
                         source=f"{source}; {METHODS}")
@@ -108,23 +112,32 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
 def protocol_graph():
     d = DEFINITION
     final = FINAL_LIBRARY
-    primers = SEQ_PRIMERS
-    key = 'tirtl-seq'
     return _tirtl_graph(d, final)
 
-WELL_I5 = role("well i5 index (10 nt)", tag="cbc", molecular_feature=feature(
-    "well_udi_i5", "sample_index", "unknown", group="well_udi", part="i5"))
-WELL_I7 = role("well i7 index (10 nt)", tag="cbc", molecular_feature=feature(
-    "well_udi_i7", "sample_index", "unknown", group="well_udi", part="i7"))
+# Supplementary Data 1 supplies this pair at well A1. The i7 index
+# is printed in the physical reverse primer's 5′→3′ orientation.
+A1_I5 = "TTGGTACGCG"
+A1_I7 = "ATAGGCGCTC"
+A1_FORWARD = PCRPrimer("A1 i5", nx.n5xx_primer(A1_I5), anneal_nt=len(nx.S5))
+A1_REVERSE = PCRPrimer("A1 i7", nx.n7xx_primer(A1_I7), anneal_nt=len(nx.S7))
+WELL_I5 = Segment("well A1 i5", A1_I5, "cbc", feature=feature(
+    "well_udi_i5", "sample_index", "fixed", group="well_udi", part="i5"))
+WELL_I7 = Segment("well A1 i7 (reverse complement on this strand)", revcomp(A1_I7), "cbc",
+                  feature=feature("well_udi_i7", "sample_index", "fixed",
+                                  group="well_udi", part="i7"))
 PLATE_BARCODE = role("plate barcode", tag="cbc",
                      molecular_feature=feature("plate_barcode", "sample_index", "unknown"))
-# Orientation follows Supplementary Data 1: the C-segment primers carry the Nextera
-# Read 1 (TCGTCGGCAGCGTC...) arm and the plate barcode, the V-segment primers the
-# Nextera Read 2 (GTCTCGTGGGCTCGG...) arm; i5 primers end in the Read 1 arm, i7 in Read 2.
-PCR1_PARTS = (role("Nextera Read 1 arm"), PLATE_BARCODE, role("C-segment primer site"),
-              role("TCR CDR3 / V(D)J region (antisense)"), role("V-segment primer site"),
-              role("Nextera Read 2 arm"))
-FINAL_PARTS = (role("P5"), WELL_I5) + PCR1_PARTS + (WELL_I7, role("P7"))
+# Draw the C-to-V strand. The V-segment primer installs the Read 2 arm
+# on the opposite strand, so its copied form belongs here.
+PCR1_PARTS = (
+    Segment("Nextera Read 1 arm", nx.ADAPTOR_S5, "r1"),
+    PLATE_BARCODE, role("C-segment primer site"),
+    role("TCR CDR3 / V(D)J region (antisense)"), role("V-segment primer site"),
+    Segment("Nextera Read 2 arm (reverse complement)", revcomp(nx.ADAPTOR_S7), "r2"),
+)
+PCR1_AMPLICON = Construct(PCR1_PARTS, name="PCR-I product with shared Nextera tails")
+FINAL_PARTS = (Segment("P5", il.P5, "p5"), WELL_I5, *PCR1_PARTS,
+               WELL_I7, Segment("P7 (reverse complement)", il.P7_RC, "p7"))
 SEQUENCING_LIMITATION = (
     "The Methods state NovaSeq sequencing at 300,000 reads per well for the 384-well protocol "
     "but do not print read lengths or index-read cycles. The protocols.io 96-well v2 protocol "
@@ -149,21 +162,21 @@ def _tirtl():
     ))
 
 d = DEFINITION
-FINAL_LIBRARY = Construct(FINAL_PARTS, name="TIRTL-seq final library")
+FINAL_LIBRARY = Construct(FINAL_PARTS, name="TIRTL-seq final library, well A1 example")
 SPEC = SimpleNamespace(
     TITLE=d.title, NOTES=d.notes,
     SOURCE=f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>.',
-    SUMMARY=d.summary, CAVEAT="", FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(),
+    SUMMARY=d.summary, CAVEAT="The indexing reaction shows the published well A1 primer pair. The plate barcode and receptor-specific C/V regions vary with the plate and transcript.", FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(),
     FINAL_CAPTION=d.endpoint, SEQUENCING_INTRO=d.endpoint, READ_LENGTHS=None,
     SEQUENCING_ENDING=d.endpoint + " " + SEQUENCING_LIMITATION,
-    SEQUENCING_UNAVAILABLE=("Supplementary Data 1 publishes the full V/C primer and well-specific UDI families. The examples above identify source-known arms; one exact library depends on the chosen TCR segment, plate and well."),
+    SEQUENCING_UNAVAILABLE=("Supplementary Data 1 publishes the full V/C primer and well-specific UDI families. The A1 example shows exact indexing-primer attachment; the selected TCR insert, plate barcode and loaded sequencing primers remain unassigned."),
     workflow=_tirtl, oligos=lambda: (
         "<p>Published Supplementary Data 1, representative PCR I primers (5′→3′):</p>",
         "<p>P7_TRAV01-1: GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTCATTCCTTAGTCGCTCTGATAGTTATGGTTA</p>",
         "<p>TIRTL_alpha_P5_ID01: TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG<cbc>TCCTTCG</cbc>AGCTGGTACACGGCAGGGTC</p>",
         "<p>The marked window is positions 34&ndash;40, the bases that differ among the 12 alpha (and 12 beta) plate-ID rows. The Methods describe 6- or 8-nt plate barcodes; the supplement does not mark the barcode boundary.</p>",
-        "<p>Published Supplementary Data 1, example well A1 i5 PCR II primer: AATGATACGGCGACCACCGAGATCTACAC<cbc>TTGGTACGCG</cbc>TCGTCGGCAGCGTC</p>",
-        "<p>Published Supplementary Data 1, example well A1 i7 PCR II primer: CAAGCAGAAGACGGCATACGAGAT<cbc>ATAGGCGCTC</cbc>GTCTCGTGGGCTCGG</p>",
+        f"<p>Published Supplementary Data 1, example well A1 i5 PCR II primer: {il.P5}<cbc>{A1_I5}</cbc>{nx.S5}</p>",
+        f"<p>Published Supplementary Data 1, example well A1 i7 PCR II primer: {il.P7}<cbc>{A1_I7}</cbc>{nx.S7}</p>",
     ),
 )
 SPEC.protocol_graph = protocol_graph

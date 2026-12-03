@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Results line 83; Methods 199\u2013216; supplementary XML inventory and cited Nojima 2013 reference",
-        "finding": "Read defining route: MNase, EGTA stop, soluble supernatant, Pol II immunoprecipitation, T4 PNK 3-prime phosphatase-minus plus ATP on beads, wash/extract, 35\u2013100-nt gel selection, TruSeq Small RNA kit. First base of Read 2 is informative; Read 1 supplies directionality. Analysis trimming and mapping are not physical molecule removal."
+        "locations": "Results line 83; Methods 199–216; supplementary XML inventory and cited Nojima 2013 reference",
+        "finding": "Read defining route: MNase, EGTA stop, soluble supernatant, Pol II immunoprecipitation, T4 PNK 3-prime phosphatase-minus plus ATP on beads, wash/extract, 35–100-nt gel selection, TruSeq Small RNA kit. First base of Read 2 is informative; Read 1 supplies directionality. Analysis trimming and mapping are not physical molecule removal."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Results line 83; Methods 199\u2013216; supplementary XML inventory and cited Nojima 2013 reference",
-        "finding": "Fresh full-bundle scraper then original JATS 83 and 199\u2013216 read. Confirms on-bead kinase before extraction and preserved native 3-prime hydroxyl, source RNA interval and Read 2 interpretation."
+        "locations": "Results line 83; Methods 199–216; supplementary XML inventory and cited Nojima 2013 reference",
+        "finding": "Fresh full-bundle scraper then original JATS 83 and 199–216 read. Confirms on-bead kinase before extraction and preserved native 3-prime hydroxyl, source RNA interval and Read 2 interpretation."
       }
     },
     {
@@ -30,14 +30,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Extended methods 2458\u20132510; processing 2511\u20132545; siRNA/validation RT-PCR 2460\u20132479; ChIP primer table 2585 onward; Figure S1 caption 2823\u20132838",
+        "locations": "Extended methods 2458–2510; processing 2511–2545; siRNA/validation RT-PCR 2460–2479; ChIP primer table 2585 onward; Figure S1 caption 2823–2838",
         "finding": "Document S1 includes the article and supplemental methods/figures. Read exact selected biochemical route and separate NEBNext chromatin-RNA comparator. siRNAs, validation RT-PCR and ChIP primers have distinct roles, not sequencing-library assignments. Numerical acquisition cycles in Figure S1 top panel belong to ChrRNA comparator, not silently to mNET-seq. Other figure contents still need complete scoped inspection."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Extended methods 2458\u20132510; processing 2511\u20132545; siRNA/validation RT-PCR 2460\u20132479; ChIP primer table 2585 onward; Figure S1 caption 2823\u20132838",
-        "finding": "Independently read actual methods 2497\u20132510 and Figure S1 caption 2823\u20132838. Confirms EGTA/soluble fraction, on-bead phosphatase-minus PNK plus ATP, wash/extract/35\u2013100-nt selection and kit name; processing not conflated with extraction."
+        "locations": "Extended methods 2458–2510; processing 2511–2545; siRNA/validation RT-PCR 2460–2479; ChIP primer table 2585 onward; Figure S1 caption 2823–2838",
+        "finding": "Independently read actual methods 2497–2510 and Figure S1 caption 2823–2838. Confirms EGTA/soluble fraction, on-bead phosphatase-minus PNK plus ATP, wash/extract/35–100-nt selection and kit name; processing not conflated with extraction."
       }
     },
     {
@@ -69,14 +69,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Title 1\u201326; overview 75\u2013105; kit contents 392\u2013426; sequential ligation/RT 780\u20131007; index table 1650 onward",
+        "locations": "Title 1–26; overview 75–105; kit contents 392–426; sequential ligation/RT 780–1007; index table 1650 onward",
         "finding": "Actual manufacturer original is March 2011 Rev. C, 15004197. Describes sequential RA3/RA5 ligation, truncated T4 RNA ligase 2, kit ligase/ATP, SuperScript II and six-base RPI family. Its own printed revision does not establish the edition/lot used in 2015. Source-linked vendor/support scope is not fully read."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Title 1\u201326; overview 75\u2013105; kit contents 392\u2013426; sequential ligation/RT 780\u20131007; index table 1650 onward",
-        "finding": "Read actual printed title and 855\u20131007: truncated ligase 2, RA5/ATP/T4 RNA ligase and SuperScript II. Comparator only, not a selected 2015 kit-lot assignment."
+        "locations": "Title 1–26; overview 75–105; kit contents 392–426; sequential ligation/RT 780–1007; index table 1650 onward",
+        "finding": "Read actual printed title and 855–1007: truncated ligase 2, RA5/ATP/T4 RNA ligase and SuperScript II. Comparator only, not a selected 2015 kit-lot assignment."
       }
     },
     {
@@ -88,14 +88,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Current original substantive body 138\u2013210 and document footer v22",
+        "locations": "Current original substantive body 138–210 and document footer v22",
         "finding": "Read literal RNA RA5, DNA RA3, RTP, RP1 and RPI six-base placeholder template. These positive family references are displayed separately; exact 2015 ordered modifications, primers and selected index are unassigned rather than declared unpublished."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Current original substantive body 138\u2013210 and document footer v22",
-        "finding": "Independently read 138\u2013210: RA5 U bases, RA3 T bases, RTP, RP1 and six-base RPI. Current sequence table does not identify historical study revision."
+        "locations": "Current original substantive body 138–210 and document footer v22",
+        "finding": "Independently read 138–210: RA5 U bases, RA3 T bases, RTP, RP1 and six-base RPI. Current sequence table does not identify historical study revision."
       }
     },
     {
@@ -107,14 +107,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original title; library steps 69\u201395, text 1135\u20131222 and 1260\u20131370; processing links 1378\u20131395",
-        "finding": "Exact successor DOI 10.1038/nprot.2016.012, PMC5152764, independently recovered by DOI and author copy. Describes deletion-mutant ligase for RA3, wild-type ligase for RA5, SuperScript III, RP1/RPI, partial RT transfer with remainder and 150\u2013230-bp final gel excluding 120\u2013125-bp background. These later details are not assigned to defining 2015 experiment. Linked software bodies remain uninspected."
+        "locations": "Original title; library steps 69–95, text 1135–1222 and 1260–1370; processing links 1378–1395",
+        "finding": "Exact successor DOI 10.1038/nprot.2016.012, PMC5152764, independently recovered by DOI and author copy. Describes deletion-mutant ligase for RA3, wild-type ligase for RA5, SuperScript III, RP1/RPI, partial RT transfer with remainder and 150–230-bp final gel excluding 120–125-bp background. These later details are not assigned to defining 2015 experiment. Linked software bodies remain uninspected."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original title; library steps 69\u201395, text 1135\u20131222 and 1260\u20131370; processing links 1378\u20131395",
-        "finding": "Read actual original 1135\u20131222 and 1260\u20131287: ligase variants, partial transfer and retained remainder, SuperScript III, RP1/RPI. Later version does not establish 2015 numerical transfer or gel parameters."
+        "locations": "Original title; library steps 69–95, text 1135–1222 and 1260–1370; processing links 1378–1395",
+        "finding": "Read actual original 1135–1222 and 1260–1287: ligase variants, partial transfer and retained remainder, SuperScript III, RP1/RPI. Later version does not establish 2015 numerical transfer or gel parameters."
       }
     },
     {
@@ -159,13 +159,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Nuclear RNA Fractionation section, lines 117\u2013119; original West 2008 reference",
+        "locations": "Nuclear RNA Fractionation section, lines 117–119; original West 2008 reference",
         "finding": "Fresh full-bundle scraper 145 hits before original reading. Exact fractionation clause delegates to West et al. 2008, DOI 10.1016/j.molcel.2007.12.019 / PMC2288634. This is bounded fractionation reading only; adjacent CstF64/UV/HITS library route is not assigned as mNET-seq Pol II capture or library chemistry. Other source contents and supplements remain uninspected."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper terminal 0 (145 hits / 5 files), then original Nojima 2013 JATS 117\u2013123 and bibliography 241\u2013243; original mmc2 text 1134\u20131149",
+        "locations": "Fresh full-bundle scraper terminal 0 (145 hits / 5 files), then original Nojima 2013 JATS 117–123 and bibliography 241–243; original mmc2 text 1134–1149",
         "finding": "Both original nuclear-fractionation clauses explicitly delegate to West et al. 2008, DOI 10.1016/j.molcel.2007.12.019 / PMC2288634; neither clause supplies its detailed recipe. Adjacent UV/CstF64 nucleoplasmic IP belongs to the other study route and is not assigned to mNET-seq Pol II chemistry. This bounded reading does not exclude all 2013 supplements; the West source remains an identified pending child."
       }
     },
@@ -178,13 +178,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Nuclear RNA Fractionation clause, lines 1141\u20131143",
+        "locations": "Nuclear RNA Fractionation clause, lines 1141–1143",
         "finding": "Fresh full-bundle scraper 145 hits before original reading. Exact fractionation clause delegates to West et al. 2008, DOI 10.1016/j.molcel.2007.12.019 / PMC2288634. This is bounded fractionation reading only; adjacent CstF64/UV/HITS library route is not assigned as mNET-seq Pol II capture or library chemistry. Other source contents and supplements remain uninspected."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper terminal 0 (145 hits / 5 files), then original Nojima 2013 JATS 117\u2013123 and bibliography 241\u2013243; original mmc2 text 1134\u20131149",
+        "locations": "Fresh full-bundle scraper terminal 0 (145 hits / 5 files), then original Nojima 2013 JATS 117–123 and bibliography 241–243; original mmc2 text 1134–1149",
         "finding": "Both original nuclear-fractionation clauses explicitly delegate to West et al. 2008, DOI 10.1016/j.molcel.2007.12.019 / PMC2288634; neither clause supplies its detailed recipe. Adjacent UV/CstF64 nucleoplasmic IP belongs to the other study route and is not assigned to mNET-seq Pol II chemistry. This bounded reading does not exclude all 2013 supplements; the West source remains an identified pending child."
       }
     },
@@ -195,6 +195,20 @@
       "availability": "available",
       "relevance": "relevant",
       "reason": "Validated original 2013 RNA-linker/DNA-primer Table S1 recovered. Contents not yet read or independently scoped; not substituted for defining 2015 library or result Table S1."
+    },
+    {
+      "id": "vendor_ra3_2015",
+      "role": "vendor",
+      "locator": "https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/software_documentation/basespace/small-rna-v1-0-release-notes-15061994-a.pdf#page=2",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "Illumina part 15061994, April 14, 2015; title and Small RNA v1.0 Known Issues adapter trimming",
+        "finding": "Contemporaneous source prints TGGAATTCTCGGGTGCCAAGG for the TruSeq Small RNA Sample Prep Kit; the existing current sequence document labels it RA3."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -208,12 +222,12 @@
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Fresh original JATS 83/199\u2013216, Document S1 2497\u20132510/2823\u20132838, whole Table S1; dated vendor title/855\u20131007, current sequence table138\u2013210; successor1135\u20131222/1260\u20131287",
+      "locations": "Fresh original JATS 83/199–216, Document S1 2497–2510/2823–2838, whole Table S1; dated vendor title/855–1007, current sequence table138–210; successor1135–1222/1260–1287",
       "finding": "Independent bounded source readings confirm corrected capture/kinase order and source-version boundaries. Does not assert all remaining linked children inspected, missing information absent or complete review."
     }
   },
   "missing_claims": [],
-  "conclusion": "Protocol-owned 2015 declaration corrects on-bead kinase order, preserves native RNA end and actual 35\u2013100-nt selection, removes shared eight-base index and generic recipe defaults. Read direction and computational filtering are explicit. Manufacturer family and 2016 successor remain source-positive comparators. Review in progress, no accepted source absence.",
+  "conclusion": "Protocol-owned 2015 declaration corrects on-bead kinase order, preserves native RNA end and actual 35–100-nt selection, removes shared eight-base index and generic recipe defaults. Read direction and computational filtering are explicit. Manufacturer family and 2016 successor remain source-positive comparators. Review in progress, no accepted source absence.",
   "history_before_primary_reaudit_2026_10_16": {
     "dir": "mnet-seq__10.1016+j.cell.2015.03.027",
     "status": "in_progress",
@@ -253,7 +267,7 @@
           "reviewer": "second_pass_d_e",
           "date": "2026-10-15",
           "locations": "Original mmc2 PDF extracted text lines 2273-2276 and 2522-2526",
-          "finding": "Extended methods specify 35\u2013100-nt RNA selection and TruSeq Small RNA kit; no exact historical kit adapter sequence is stated in these passages."
+          "finding": "Extended methods specify 35–100-nt RNA selection and TruSeq Small RNA kit; no exact historical kit adapter sequence is stated in these passages."
         }
       },
       {
@@ -323,7 +337,7 @@
   ],
   "pending_linked_sources": [
     "West et al. 2008 fractionation predecessor DOI 10.1016/j.molcel.2007.12.019 / PMC2288634, explicitly delegated by the recovered Nojima 2013 original. Bounded 2013 fractionation clauses read; complete 2013 study/primer table and other supplement contents not yet scoped. No wholesale predecessor library transfer.",
-    "Rendered original Figure S1 and remaining Figures S2\u2013S7/source-specific original contents not completely audited.",
+    "Rendered original Figure S1 and remaining Figures S2–S7/source-specific original contents not completely audited.",
     "GSE60358 names PRJNA258089, SRP045447 and 28 experiment relations; molecular-library metadata scope pending, no raw-read downloads requested.",
     "Successor software links: mNET_snr, Cutadapt, FastQC, SAMtools, TopHat and pysam actual originals not yet scoped; original supplementary captions name comparator GEO datasets.",
     "Named vendor/support source children from dated/current manufacturer originals not fully inventoried/read."
@@ -341,7 +355,7 @@
     "reviewer": "root",
     "date": "2026-10-16",
     "locations": "Current local chem.py and already independently read 2015 originals",
-    "finding": "Correct specialized on-bead PNK/ATP before extraction; EGTA, supernatant selection, Pol II IP and 35\u2013100-nt RNA gel. Local role endpoint, paired Read 2 semantics and computational filters respect source. Manufacturer and later 2016 comparators stay separate; no eight-base index default. PNKT concentration discrepancy separately rendered without selecting a concentration."
+    "finding": "Correct specialized on-bead PNK/ATP before extraction; EGTA, supernatant selection, Pol II IP and 35–100-nt RNA gel. Local role endpoint, paired Read 2 semantics and computational filters respect source. Manufacturer and later 2016 comparators stay separate; no eight-base index default. PNKT concentration discrepancy separately rendered without selecting a concentration."
   },
   "bounded_checks": [
     {
@@ -349,9 +363,9 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Cell PMC4410947 JATS Methods 195\u2013211 (ChrRNA comparator 197; mNET-seq Method and RNA Library Preparation 201; Data Pre-Processing 207); original Document S1 (mmc2) text 2495\u20132525 (mNET-seq method 2497\u20132506, pre-processing 2513\u20132520); GSE60358 family soft text GSM1474225 record 598682\u2013598728 and extract_protocol_ch1 paragraph (18 occurrences)",
-      "oligo_scraper": "Bundle scraper run (145 hits): defining JATS/mmc2 hits are siRNAs (JATS 165\u2013173) and validation RT-PCR/ChIP primers (181 onward), GEO hits the same siRNAs, vendor table hits RA5/RA3/RTP/RP1/RPI comparators; no 2015 library oligo assigned.",
-      "findings": "Route, on-bead phosphatase-minus PNK before Trizol, 35\u2013100-nt gel window, TruSeq Small RNA kit and Read 2 first-base readout reconfirmed. Added source conditions to graph inputs (MNase 40 U/\u00b5l 37C 90s; 25 mM EGTA; 13,000 rpm 5 min; 40 \u00b5g antibody beads, 9 ml NET-2, 4C 1h, six NET-2 + one PNKT washes; post-kinase NET-2 wash; 8% acrylamide/7 M urea gel, NaOAc/EDTA elution, ethanol precipitation). New graph-owned published discrepancy: MNase-buffer chromatin wash 100 \u00b5l (JATS 201, Document S1 2498) vs 1 ml (GEO extraction paragraph); no volume selected; GEO ml/mg renderings of other \u00b5l/\u00b5g amounts not interpreted as doses. Note updated.",
+      "locations": "Published Cell PMC4410947 JATS Methods 195–211 (ChrRNA comparator 197; mNET-seq Method and RNA Library Preparation 201; Data Pre-Processing 207); original Document S1 (mmc2) text 2495–2525 (mNET-seq method 2497–2506, pre-processing 2513–2520); GSE60358 family soft text GSM1474225 record 598682–598728 and extract_protocol_ch1 paragraph (18 occurrences)",
+      "oligo_scraper": "Bundle scraper run (145 hits): defining JATS/mmc2 hits are siRNAs (JATS 165–173) and validation RT-PCR/ChIP primers (181 onward), GEO hits the same siRNAs, vendor table hits RA5/RA3/RTP/RP1/RPI comparators; no 2015 library oligo assigned.",
+      "findings": "Route, on-bead phosphatase-minus PNK before Trizol, 35–100-nt gel window, TruSeq Small RNA kit and Read 2 first-base readout reconfirmed. Added source conditions to graph inputs (MNase 40 U/µl 37C 90s; 25 mM EGTA; 13,000 rpm 5 min; 40 µg antibody beads, 9 ml NET-2, 4C 1h, six NET-2 + one PNKT washes; post-kinase NET-2 wash; 8% acrylamide/7 M urea gel, NaOAc/EDTA elution, ethanol precipitation). New graph-owned published discrepancy: MNase-buffer chromatin wash 100 µl (JATS 201, Document S1 2498) vs 1 ml (GEO extraction paragraph); no volume selected; GEO ml/mg renderings of other µl/µg amounts not interpreted as doses. Note updated.",
       "deferred": [
         "Nojima 2016 Nat Protoc successor (PMC5152764/author PDF) not re-read this pass",
         "TruSeq Small RNA guide revision actually used in 2015 and ordered adapter/primer/index members",
@@ -375,6 +389,20 @@
         "Remaining original linked-method and experiment-specific review; existing source differences unresolved"
       ],
       "verification": "10 focused checks pass; page builds; all annotation slots accounted for; source guard no failures; pairing0."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Defining human mNET-seq adapter ligation only; no full linked-source or absence review.",
+      "locations": "Document S1, mNET-seq Extended Experimental Procedures around 2504–2510; archived Illumina TruSeq Small RNA 15004197 Rev. C 793–1007; April 2015 Illumina Small RNA v1.0 release notes 15061994 title and Known Issues.",
+      "findings": "Original extended methods delegates to Illumina TruSeq Small RNA. Rev. C topology and the April 2015 release-note RA3 bases support an inferred local junction within the named kit family. Exact reagent modifications and the study kit revision remain unknown.",
+      "oligo_scraper": "Reran source-bundle scraper; default size limit skipped the deposited GEO metadata; no sequencing reads sampled.",
+      "deferred": [
+        "Exact historical kit revision, ordered component modifications, RA5 and primer/index assignments, read cycles and previously documented upstream fractionation dependencies remain open."
+      ],
+      "verification": "Two visible sequence steps; ten local checks and pairing lint pass.",
+      "reviewer": "protocol-curation"
     }
   ]
 }

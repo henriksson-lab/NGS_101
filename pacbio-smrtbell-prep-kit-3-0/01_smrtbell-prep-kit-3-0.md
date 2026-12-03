@@ -41,6 +41,8 @@ section 6) "removes unligated DNA fragments and leftover SMRTbell adapter". A 3.
 depletes fragments shorter than 5 kb (section 7, step 6.8); libraries <10 kb use a 1X
 SMRTbell bead cleanup instead.
 
+🟢 Rev09 step 5.1 substitutes a selected plate 96A indexed adapter for the standard adapter. The [plate 96A insert](https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-adapter-index-plate-96A.pdf), p. 1, names bc2002 as a member of product 102-009-200. PacBio’s [103-418-100 Rev01 technical overview](https://www.pacb.com/wp-content/uploads/Technical-overview-PureTarget-repeat-expansion-panel-library-preparation-using-PureTarget-kit.pdf#page=39), p. 39, recites the SMRTbell index reference `bc2002 = TGCATGTCATGAGTAT` and places the same selected core in both terminal adapters. The ligation diagram uses bc2002 as a representative choice for this optional route, with precise core placement within the hairpin and the remaining sequence unresolved.
+
 🟡 The adapter's 3′ T is inferred: the procedure and training establish a dA-tailed
 insert and name the adapter design "Overhang" (training, Revio/Vega application table),
 but neither prints the adapter terminal base. Fully closed SMRTbells survive nuclease
@@ -64,14 +66,12 @@ primer-binding sites. One productive polymerase follows the closed template thro
 insert strand, the opposite hairpin, the other insert strand in reverse-complement
 orientation, and back through the first hairpin for another circuit.
 
-🔴 PacBio does not print the full current adapter, standard primer, enzyme-mix or
-polymerase sequences/compositions. Historical adapters and primers are not substituted.
-The schematic uses explicit proprietary placeholders but shows both binding sites and the
-derived molecular trajectory.
+The full current adapter, standard sequencing primer, enzyme mix and polymerase compositions remain open. The schematic shows the primer-binding roles and polymerase path.
 
 ## 6. Open questions
 
-- Adapter terminal base and body, adapter index plate 96A–D sequences and standard
-  sequencing-primer bases (index plate documents not fetched).
+- Adapter terminal base, complete indexed and nonindexed hairpin sequences, and standard sequencing-primer bases.
 - Optional gel-based size selection, <10 kb 1X cleanup and Short Read Eliminator branches
   are described but not drawn in the graph.
+
+The 2026-12-03 recheck compared the defining Rev09 adapter-ligation section with the cached 96A insert and the named-index reference on p. 39. The indexed subroute uses that shared commercial reagent only. No public sequencing reads were analyzed.

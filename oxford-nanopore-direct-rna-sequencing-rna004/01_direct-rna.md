@@ -21,10 +21,11 @@ SQK-RNA004 prepares native RNA for nanopore sequencing. The sequenced molecule i
 7. Cleanup (lines 855–900): 16 µl RNAClean XP beads, two 150 µl Wash Buffer (WSB) washes with resuspension (free-adapter removal), elution in 13 µl RNA Elution Buffer (REB).
 8. 🟢 Only the RNA strand is sequenced. The complementary cDNA strand is not sequenced but improves output (line 286; tech doc line 452).
 
-## 4. What the inspected sources do not give
+## 4. Poly(A) capture and adapter evidence
 
-- 🔴 RTA and RLA bases, ligating-end geometry, motor identity and its attachment are not printed in the inspected sections. The scraper found no sequences in the protocol text.
-- 🟡 That RTA targets the poly(A) tail is inferred from the input requirement and from the technical document's description of the previous kit, SQK-RNA002 (line 1055: the adapter "ligates to the 3’ poly(A) tail"). The RNA004 protocol does not print an oligo(dT) sequence.
+- 🟢 Oxford Nanopore’s same-kit [sequence-specific RNA004 guide](https://nanoporetech.com/resources/document-repository/document/direct-rna-sequencing-sequence-specific-sqk-rna004), DSS_9197_v4_revK_29June2026, “Designing oligos for a targeted reverse transcription adapter,” confirms that the standard supplied RTA ligates to RNA with a poly(A) tail. The printed oligos in that section are custom replacement orders. The commercial prep drawing shows a ten-base representative window of the native RNA’s adenine tract, with actual tail length unassigned.
+- 🟡 The supplied RTA and RLA sequences, exact ligating ends and motor attachment remain unresolved. The [Chemistry Technical Document](https://nanoporetech.com/document/chemistry-technical-document), CHTD_500_v1_revAV_24July2026, §§5, 15 and 16, describes RNA004 poly(A) targeting and workflow. Section 15’s LA and RNA barcode adapter sequences identify other reagents.
+- The detailed source review remains open. No public sequencing reads were analyzed.
 
 ## 5. Molecular path
 
@@ -33,4 +34,4 @@ The RNA 3′ end is adapted first, so it is the end presented to the pore. The n
 ## 6. Open questions
 
 - RTA/RLA architecture and the junctions they form. The Garalde 2018 paper (earlier chemistry) and its supplement are deferred; they cannot be assumed to describe RNA004.
-- How the total-RNA input is selected at the RTA step (poly(A) dependence).
+- Practical capture efficiency across the poly(A) tail lengths in a given total-RNA input.

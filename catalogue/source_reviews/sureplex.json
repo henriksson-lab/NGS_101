@@ -200,6 +200,19 @@
       ],
       "scope": "Independent implementation-only critical review; no new originals read or source-review status upgraded.",
       "verification": "Worker source suite5/page/chemistry18steps19unresolved0contradictory/sourceguard0failed/pairing/schema pass after buffer-port correction; parent batch verifier pending."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-220",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original VeriSeq PGS v05 guide, Index PCR and Kit Contents; Illumina Nextera DNA Indexes v22, N701 adapter versus sample sheet columns. Bundle scraper run.",
+      "findings": "The original VeriSeq guide names N701 through N712. The matching Illumina index identifier supports an inferred regional physical N701 product interval.",
+      "deferred": [
+        "Exact historical VeriSeq lot and full primer flanks, tagged template/priming geometry and normalized strand identity."
+      ],
+      "scope": "Regional example in indexed PCR product only. No public reads sampled or confirmed absence claim.",
+      "verification": "Normal build, five checks, pairing lint and sequence gate."
     }
   ]
 }

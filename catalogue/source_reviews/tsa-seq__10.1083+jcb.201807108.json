@@ -159,6 +159,21 @@
         "locations": "Original bioRxiv supplement XLSX text twin, complete “cell line data” sheet lines 1–36 and “generic annotation data” sheet lines 37–42; scraper on full bundle",
         "finding": "The two sheets inventory ENCODE and other public ChIP-seq, DNase-seq, Repli-seq, RNA-seq, GRO-seq, DamID and Hi-C datasets plus reference annotations; no TSA adapter or index source."
       }
+    },
+    {
+      "id": "geo_son_condition1",
+      "role": "linked_material",
+      "discovered_from": "article",
+      "locator": "GSE66019 → GSE81553 → https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Original NCBI GEO GSM2157131 Title, Extraction protocol, Instrument model and Data processing fields",
+        "finding": "SON condition 1 K562 library. Extraction protocol reports KAPA Hyper Prep, blunt repair, 3′ dA tailing, 6-nt indexed adapters and KAPA HiFi PCR; no adapters, PCR primers or selected index bases are identified in the checked fields."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -230,6 +245,21 @@
       ],
       "scope": "Independent critical implementation-only peer review. Automated source checks do not constitute an independent original-source absence pass; no status upgrade.",
       "verification": "Suites4/1/3pass; pagesbuild; sourceguard7checked0failed9unassigned0exemptions; pairing0problems; chemistry5established57unresolved0contradictory; schema checked."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Published Chen et al. JATS PMC6219710 library Methods line 260 and data availability line 386; KAPA Hyper Prep technical sheet KR0961 v2.15 lines 136–165, Adapter Design and Concentration lines 463–474 and Library Amplification lines 748–761; NCBI GEO GSM2157131 (SON condition 1) Extraction protocol, Instrument model and Data processing fields.",
+      "oligo_scraper": "Ran the source bundle scraper with --include-large. The only hits were gene symbols from supplementary Table S3, consistent with the previously inspected result workbook.",
+      "findings": "The original SON condition 1 metadata confirms KAPA Hyper Prep, six-base indexed adapters and HiSeq 2000 but does not identify the oligos. The kit sheet supports 3′ dA/3′ dTMP ligation and P5/P7-compatible amplification with its included mix. The sheet excludes adapters and permits custom primers; the original sample metadata does not establish that the standard primer mix was used. The full sequence remains unresolved and the visible-sequence gate still fails.",
+      "deferred": [
+        "Contemporaneous sequencing-core adapter/primer order or library worksheet tied to the 2018 study.",
+        "Other sample-specific run metadata and read structure."
+      ],
+      "scope": "Bounded sequence-gate audit, not a confirmed source-wide absence claim.",
+      "verification": "Native graph build, pairing lint and source-review schema run; no qualifying sequence-bearing reaction."
     }
   ]
 }

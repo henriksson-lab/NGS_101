@@ -134,6 +134,19 @@
       ],
       "scope": "Independent critical implementation/current-note review only; no new source reading, source scraping or accepted publication-absence claim. Existing review status preserved.",
       "verification": "Read-only inspection of actual graph states, input/output references, molecular modifications, fates and read declarations. No code edits or independent test reruns; parent reports focused checks passing."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-220",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Published PMC8236090 JATS Methods lines 319 and 331; original E7330 manual v9.0_07/25 p. 20. Bundle scraper run.",
+      "findings": "Defining Methods name E7330S for the sequencing library. The matching catalogue number in the vendor manual supports the reported inference of the 3′ adapter, independently corroborated at base level by the study’s separate validation oligo.",
+      "deferred": [
+        "Exact study-era E7330S lot, remaining oligos and complete downstream geometry."
+      ],
+      "scope": "Regional inferred NEB ligation only. No public reads sampled and no absence claim.",
+      "verification": "Normal build, two checks, pairing lint and visible-sequence gate."
     }
   ]
 }

@@ -14,7 +14,7 @@ The primer scraper was run on both originals and returned 66 candidates. Hits in
 
 🟢 The published generic sequence of molecular classes is crosslinked genomic material, primary restriction fragments, proximity-ligated chimeric DNA, released DNA, secondary restriction fragments, circular chimeric templates and inverse-PCR products. Physical proximity is distinct from a covalent DNA junction before ligation.
 
-🟢 The primary NlaIII recognition motif is CATG; the secondary NspI class RCATGY includes that core. The source explains how the secondary digestion retains more captured-fragment interiors. The module checks the declared motif relation without predicting exact cuts on an unspecified locus.
+🟢 The primary NlaIII recognition motif is CATG; the secondary NspI class RCATGY includes that core. The source explains how the secondary digestion retains more captured-fragment interiors. The module checks the declared motif relation without predicting genomic cut coordinates. Both enzymes cut to leave a 3′ CATG extension. [NEB Enzyme Finder](https://enzymefinder.neb.com/)
 
 🟢 Source TLA primers are distinguished from the adapter-tailed primers in the Figure 1 comparison to 4C. TLA PCR products are subsequently randomly fragmented and prepared for sequencing using manufacturer protocols. The module therefore does not inherit a 4C sequencing endpoint or select a Nextera/TruSeq preparation recipe.
 
@@ -67,3 +67,7 @@ remain unknown in the generic source scope, so the drawn final class does not
 invent a TruSeq/Nextera route or index. The source’s independent mapping of paired
 ends is analysis of rearranged molecules, not a library-degradation step. No full
 source audit or confirmed missing-information statement follows from this pass.
+
+## Visible restriction and ligation chemistry
+
+The NlaIII digest now displays the two separate products around one cut, with the CATG extension at the 3′ end of the corresponding strand on each product. The sealed primary junction shows CATG once, paired to its complement. The NspI step displays the corresponding products with the required degenerate R and Y flanks. These are local molecular classes. The schematic leaves the occupied genomic flanks, junction order, anchor primer pair and historical Illumina library kit open. [Published article](https://doi.org/10.1038/nbt.2959) · [NEB Enzyme Finder](https://enzymefinder.neb.com/)

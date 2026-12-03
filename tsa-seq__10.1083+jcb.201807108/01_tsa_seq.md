@@ -49,6 +49,8 @@ no proximity-ligation junction, spatial barcode or per-molecule distance value.
 explicitly states that adapters are not included in the kit. Therefore the paper's
 KAPA kit name cannot establish the indexed adaptor identity. The previous compatible Illumina shell has been removed; a kit name does not establish that native sequence.
 
+The study-linked GEO record [GSM2157131](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131) describes the SON condition 1 HiSeq 2000 library. It confirms the KAPA Hyper Prep and six-base indexed adapter description for that sample. The record gives neither the selected adapter nor the amplification-primer sequences. The kit sheet describes the ligation of a 3′ dTMP adapter overhang to 3′ dA-tailed DNA and names several compatible adapter families. Its supplied PCR mix is designed for P5/P7 libraries, and the sheet also permits user-supplied primers for incomplete or custom adapters. These details establish the kit’s intended end geometry and amplification options. The original paper and the checked sample record leave the actual primer mix and adapter choice open.
+
 🟢 Libraries were pooled and run for 101 cycles on HiSeq 2000, 2500 or 4000 instruments,
 yielding 27–81 million 100-nt reads per sample. Acquisition mode and index cycles remain unassigned: neither single-end acquisition nor a six-cycle index read follows from those values. The reported TSA-seq score is the normalized pulldown
 read density relative to normalized input read density across genomic windows.

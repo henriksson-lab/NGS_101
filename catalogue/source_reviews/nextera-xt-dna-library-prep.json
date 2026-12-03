@@ -219,6 +219,19 @@
       ],
       "scope": "Independent implementation review only; no new source original, absence acceptance or historical status upgrade.",
       "verification": "Independently ran vendor suites4/4/4, XTpage rebuild, all3pairing0, sourceguard0checked0failed8unassigned0exemptions, chemistry0established8conditional34unresolved0contradictory. Record schema/whitespace checked after append."
+    },
+    {
+      "round": "2026-12-03-molecular-transition-post-220",
+      "reviewer": "root",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original Illumina 15031942 v07 XT-v2 kit and index sections; Adapter Sequences 1000000002694 v22, Nextera DNA Indexes N701. Bundle scraper run.",
+      "findings": "Regional N701 example on one PCR daughter follows the vendor-reported physical sequence. Exact normalization polarity and sample assignment remain open.",
+      "deferred": [
+        "Exact ATM/extension geometry, full primer sequences and actual selected index pair."
+      ],
+      "scope": "Regional example in indexed PCR product only. No public sequencing reads sampled.",
+      "verification": "Normal build, four checks, pairing lint and sequence gate."
     }
   ]
 }

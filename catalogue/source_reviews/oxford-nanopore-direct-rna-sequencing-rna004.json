@@ -51,6 +51,34 @@
       },
       "reason": "Enzyme/buffer module does not supply ONT RTA/RLA oligos.",
       "discovered_from": "vendor_protocol"
+    },
+    {
+      "id": "rna004_targeted_ont",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/resources/document-repository/document/direct-rna-sequencing-sequence-specific-sqk-rna004",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "ONT DSS_9197_v4_revK_29June2026, Introduction and \u00a72 \u201cDesigning oligos for a targeted reverse transcription adapter.\u201d",
+        "finding": "Explicitly identifies supplied RTA in standard kit as poly(A)-directed. The two printed oligos identify the custom replacement recipe only."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ont_chemistry_technical",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/chemistry-technical-document",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "rna_library_curation",
+        "date": "2026-12-03",
+        "locations": "ONT CHTD_500_v1_revAV_24July2026 \u00a75 input and Direct RNA Sequencing Kits, \u00a715 adapter list and \u00a716 reagent list.",
+        "finding": "Corroborates poly(A) use for attachment and workflow. LA and RBA are separately named reagents and supply no RNA004 commercial RTA or RLA sequence assignment."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -75,14 +103,14 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Current ONT RNA004 guide and NEB companion were read independently twice; earlier chemistry source remains unavailable and no missing claim is accepted.",
+  "conclusion": "Vendor originals support the standard RNA004 poly(A) capture region. Commercial adapter sequences and exact molecular geometry remain open, with no accepted absence claim.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "ONT Direct RNA sequencing (SQK-RNA004) DRS_9195_v4_revL_29June2026, fetched 2026-10-17 to sources dir, .txt lines 286, 296–316, 389–410, 440–470, 498, 504–519, 567, 585–900 (RTA ligation 625–706, RT 711–742, RNAClean XP 757–810, RLA ligation 820–846, WSB/REB cleanup 855–900); ONT Chemistry Technical Document CHTD_500_v1_revAV_24July2026 lines 448–453 and RNA002 paragraph 1055",
+      "locations": "ONT Direct RNA sequencing (SQK-RNA004) DRS_9195_v4_revL_29June2026, fetched 2026-10-17 to sources dir, .txt lines 286, 296\u2013316, 389\u2013410, 440\u2013470, 498, 504\u2013519, 567, 585\u2013900 (RTA ligation 625\u2013706, RT 711\u2013742, RNAClean XP 757\u2013810, RLA ligation 820\u2013846, WSB/REB cleanup 855\u2013900); ONT Chemistry Technical Document CHTD_500_v1_revAV_24July2026 lines 448\u2013453 and RNA002 paragraph 1055",
       "oligo_scraper": "Scraper run on the newly cached protocol bundle: 0 sequences.",
       "findings": "Corrected RLA attachment from non-ligase attachment to T4 DNA ligase ligation (10 min RT) with undisclosed-end geometry; named T4 DNA ligase/Quick Ligation buffer/RNase inhibitor for RTA ligation and Induro RT 60C 30min/70C 10min; added RNAClean XP cleanup after RT (72 ul, ethanol, 23 ul water) and after RLA (16 ul, 2x WSB, 13 ul REB) with discarded waste; added optional RCS spike-in in the RTA ligation, correcting the note claim that RCS does not enter the library; RTA 'duplex' label removed; poly(A) targeting of RTA marked inferred. Tech doc RT-bypass remark recorded as context, not a discrepancy.",
       "deferred": [
@@ -92,6 +120,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 98 common checks pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/5 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 0 inputs without exact states (RTA/RLA symbolic); Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "Standard DRS_9195_v4_revL_29June2026 input/kit contents/RTA ligation, vendor DSS_9197_v4_revK_29June2026 targeted adapter section, Chemistry Technical Document \u00a7\u00a75/15/16. Defining source bundle scraper run.",
+      "findings": "The native RNA 3\u2032 poly(A) tract is part of the actual first ligation and its regional product. The page shows a representative ten-base native RNA interval. Exact commercial RTA/RLA oligo and ligation-end identities remain open.",
+      "deferred": [
+        "Commercial RTA/RLA and occupied junctions; vendor custom replacement is a distinct source recipe."
+      ],
+      "scope": "Official RNA004 reagent evidence for standard kit library preparation. No source-absence finding or public-read analysis.",
+      "verification": "The standard build, common suite (98 checks), direct visible-sequence gate, pairing lint and source-review schema passed."
     }
   ]
 }

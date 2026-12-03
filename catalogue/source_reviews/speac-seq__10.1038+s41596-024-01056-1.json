@@ -129,6 +129,20 @@
         "Existing source/molecular proof boundaries remain unchanged; no new chemistry conclusions."
       ],
       "verification": "Local suite passes; page builds; scoped chemistry and source guard pass; pairing 0 problems; review schema checked."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Faust Akl 2024 PMC11805652 Oligonucleotides lines 153\u2013175, PCR lines 649\u2013689 and sequencing lines 691\u2013705. Wheeler 2023 PMC10066924 Results, \u201cSPEAC-seq identifies microglial suppressors of NF-\u03baB signaling in astrocytes\u201d, lines 152\u2013159. Defining bundle oligo scraper run.",
+      "findings": "The fixed canonical P7 sequence is specified at the 5\u2032 end of the actual indexing primer. Its reverse complement now appears in the visible PCR product diagram, keeping the sample index and template interior unassigned.",
+      "deferred": [
+        "Type-set Nature Protocols version and relevant gated supplementary methods",
+        "Template-facing binding sites and read setup"
+      ],
+      "scope": "Primer-derived Illumina library terminal only. No absence finding or public-read analysis.",
+      "verification": "The standard build, construction check, direct visible-sequence gate, pairing lint and source-review schema passed."
     }
   ]
 }

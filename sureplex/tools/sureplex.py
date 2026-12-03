@@ -8,7 +8,7 @@ TITLE='SurePlex with VeriSeq PGS library preparation'
 NOTES='01_sureplex.html'
 SOURCE='Illumina <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/sureplex-protocol-reference-guide-15053626-02.pdf">SurePlex15053626v02, September2020</a>; <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/veriseq-pgs-library-prep-reference-guide-15052877-05.pdf">VeriSeqPGS15052877v05, August2021</a>; <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/veriseq-pgs-guidance-note-1000000138837-00.pdf">GuidanceNote1000000138837v00</a>.'
 SUMMARY='Two commercial amplification stages precede native tagmentation/NT neutralization and indexPCR. Bead-normalized products are single-stranded before LNS1 transfer, pooling and HT1 preparation.'
-CAVEAT='Source primer pools and native library ends are unassigned; later canonical Nextera strands and index widths are not substituted. No-cell controls are parallel reactions. Nonproductive end classes, original templates and possible artifacts are molecular populations with unresolved recovery; unmapped-read filtering is computational.'
+CAVEAT='Source primer pools and native library ends are unassigned; The PCR view shows an inferred N701 example from the shared Illumina index identifier. Native flanks and the strand recovered by normalization remain unassigned. No-cell controls are parallel reactions. Nonproductive end classes, original templates and possible artifacts are molecular populations with unresolved recovery; unmapped-read filtering is computational.'
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_ENDING='GuidanceNote describes the36-cycle short-read assay with single- or dual-index options. This page selects the namedS503/S504 plusN701–N712 dual-index route; native primer sites and acquired index cycle counts remain unassigned.'
@@ -17,12 +17,18 @@ SEQUENCING_UNAVAILABLE=''  # No duplicate duplex endpoint: final ssDNA is drawn 
 SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec('Read 1','36-cycle assay','SourceGuidanceNote fast short-read recipe; sample-derived genomic observations','include'),sp.read_spec('Index 1 (i7)','unassigned','NamedN701–N712 family; selectedmember/nativewidth/runmask unassigned','demultiplex'),sp.read_spec('Index 2 (i5)','unassigned','NamedS503/S504 family; selectedmember/nativewidth/runmask unassigned','demultiplex'))
 I5=feature('sureplex_i5','sample_index','unknown',note='S503/S504 sourcefamily; nativewidth/member unassigned')
+N701_BASES = 'TCGCCTTA'
+N701 = feature('sureplex_i7_example', 'sample_index', 'fixed', note='N701 example; sample assignments and historical lot unverified')
 I7=feature('sureplex_i7','sample_index','unknown',note='N701–N712 sourcefamily; nativewidth/member unassigned')
 
 def ss(label,parts):return molecule(label,tuple(parts))
-def native(stage,indexed=False,single=False):
+def native(stage,indexed=False,single=False,show_n701=False):
  sc=Scene()
  parts=[role('native left boundary; exactgeometry unassigned',molecular_feature=I5 if indexed else None),role('SurePlex-derived DNA fragment: '+stage),role('native opposite boundary; exactgeometry unassigned',molecular_feature=I7 if indexed else None)]
+ if show_n701:
+  parts[-1:] = [role('native i7-end inner flank'),
+                Segment('representative N701 i7', N701_BASES, inferred=True, feature=N701),
+                role('native i7-end outer flank')]
  sc.strand('strandA',parts,label='normalized ssDNA; nativeorientationunassigned' if single else 'nativeDNA strandA')
  if not single:sc.strand('strandB',[role('opposite native fragmentstrand: '+stage)],label='separate oppositeDNA strand; pairing/gap/extent unassigned')
  return sc
@@ -76,9 +82,9 @@ def protocol_graph():
  pol=g.input('npm','NexteraPCRMasterMix',M.CATALYST)
  extended=g.product('extended','native first-extension products before thermalPCR',M.MOLECULAR,state=native('72C3min nativeextension; exact gap/end derivation unassigned'))
  g.react('initial_extension','Initial72C3min extension before denaturation',K.EXTENSION,((neutral,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(extended,))
- amplified=g.product('amplified','sourceindexed double-stranded library population',M.MOLECULAR,state=native('indexedPCR copiedDNA',indexed=True))
+ amplified=g.product('amplified','sourceindexed double-stranded library population',M.MOLECULAR,state=native('indexed PCR product', indexed=True, show_n701=True))
  residual=g.product('pcr_residual','co-carriedoriginals and off-targetPCR products',M.MOLECULAR,state=extended.state)
- g.react('index_pcr','95C then12cycles95/55/72C; final72C5min',K.PCR,((extended,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amplified,residual),geometry=PCRGeometry.unavailable(extended.state,reason='Actual NT-treated and initiallyextended native taggedDNA; complete kitprimer/gap/strand geometry unassigned. No final indexedduplex is used as template.'))
+ g.react('index_pcr','INFERRED — representative N701 indexing: 95 °C, 12 cycles at 95/55/72 °C, final 72 °C for 5 min',K.PCR,((extended,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amplified,residual),geometry=PCRGeometry.unavailable(extended.state,reason='Actual NT-treated and initiallyextended native taggedDNA; complete kitprimer/gap/strand geometry unassigned. No final indexedduplex is used as template.'))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not erase originaltemplates or physically remove off-targets; later bead recovery unassigned.'))
  cleaned=cleanup(g,'ampure',amplified,'45µlAMPure per45µlPCR1:1; two80%EtOH washes andRSBelution')
  bound=cleanup(g,'norm_bind',cleaned,'LNA1/LNB1 normalizationbeads;30minbinding; discard unboundlibrary',True)

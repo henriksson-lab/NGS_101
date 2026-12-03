@@ -32,7 +32,7 @@ CAVEAT = ("The selected genomic-DNA route is NBE_9169_v114_revX_15Jul2026. "
           "Adapter DNA strands. Analysis contexts do not establish a complete physical "
           "barcode adapter. The native graph retains the known dT-tail ligation and "
           "cohesive-hook operation but leaves the complete assembly geometry and "
-          "motor association unassigned. Separate rows denote distinct populations or "
+          "motor association unassigned. The barcoded state shows the published NB01 core as one kit example, with its surrounding physical bases unassigned. Separate rows denote distinct populations or "
           "unplaced components, never a covalent DNA–protein polymer.")
 
 NATIVE_BARCODES = {
@@ -103,12 +103,14 @@ def native_adapter_scene():
 
 def barcoded_scene(*, pooled=False, adapted=False):
     sc=Scene()
-    sc.strand("DNA", [role("barcoded genomic DNA; full end architecture unassigned", inferred=True)],
-              label="barcoded DNA population")
-    sc.strand("barcode component", [Segment("barcode identity; placement unassigned", "N"*24,
-              "cbc", placeholder=True, inferred=True, feature=BARCODE_FEATURE)],
-              label="NB01–NB24 identity, not a separate free molecule")
-    sc.note("barcode component", "Unplaced feature of the barcode adapter; one independently assigned barcode per sample")
+    sc.strand(
+        "DNA",
+        (role("genomic insert and unassigned junction", inferred=True),
+         Segment("NB01 sample-barcode core", NB01, "cbc", feature=BARCODE_FEATURE),
+         role("outer adapter context unassigned", inferred=True)),
+        label="Example barcoded genomic DNA, local reference strand",
+    )
+    sc.note("DNA", "NB01 is one kit member. The local view does not specify complete adapters or count occupied ends.")
     sc.strand("DCS control", [role("independently barcoded DCS control DNA; same sample barcode", inferred=True)], label="independent control molecules")
     if pooled:
         sc.strand("other samples", [role("other independently barcoded genomic DNA populations", inferred=True)],
@@ -168,7 +170,7 @@ def protocol_graph():
             (normalised, leftover), changes_molecule=False)
     g.mark_terminal(Terminal(leftover.id, Disposition.UNRESOLVED,
                              "Not sampled into barcode ligation; source does not prescribe disposal."))
-    barcode = g.input("barcode_adapter", "dT-tailed Native Barcode adapter (one of NB01–NB24)",
+    barcode = g.input("barcode_adapter", "dT-tailed Native Barcode adapter (NB01 as the displayed example)",
                       MaterialKind.ADAPTER, inferred=True,
                       source=SOURCE + " (barcode identities and analysis contexts published)")
     ligase_1 = g.input("barcode_ligase", "NEB Blunt/TA Ligase Master Mix", MaterialKind.CATALYST)

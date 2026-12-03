@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Segment
 from nanopore_library import motor_library, motor_sequencing_plan, role
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
 from protocol_model import molecule, role as molecular_role
@@ -12,8 +13,12 @@ TITLE = "Oxford Nanopore Direct RNA Sequencing — SQK-RNA004"
 NOTES = "01_direct-rna.html"
 SOURCE = 'Commercial protocol: Oxford Nanopore <a href="https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna004">Direct RNA sequencing (SQK-RNA004)</a>, DRS_9195_v4_revL_29June2026; architecture paper: <a href="https://doi.org/10.1038/nmeth.4577">Garalde et al. (2018)</a>.'
 SUMMARY = "The RT Adapter (RTA) is ligated to the RNA 3′ end with T4 DNA ligase, together with the optional RNA CS control strand. Induro reverse transcriptase then makes a stabilizing cDNA, and the hybrid is cleaned up on RNAClean XP beads. A second T4 DNA ligase step attaches the RNA Ligation Adapter (RLA) sequencing adapter, and the library is washed with WSB and eluted in REB. The nanopore reads the native RNA strand from its 3′ end toward 5′."
-CAVEAT = ("The inspected protocol sections give no bases for the RTA or RLA, no motor identity and no ligating-end geometry. Bracketed components below are structural roles, not invented bases. "
-          "The protocol accepts 300 ng poly(A)-tailed RNA or 1 µg total RNA. That RTA targets poly(A) is inferred from this input requirement and from the technical document; the protocol does not print an oligo(dT) sequence.")
+RTA_TARGET_SOURCE = "https://nanoporetech.com/resources/document-repository/document/direct-rna-sequencing-sequence-specific-sqk-rna004"
+POLY_A_WINDOW = Segment("representative poly(A) interval", "A" * 10)
+CAVEAT = (f'The supplied RNA004 RTA targets the 3′ poly(A) tail, as documented in the '
+          f'<a href="{RTA_TARGET_SOURCE}">same-kit ONT guide</a>. '
+          'The drawing shows ten RNA adenines as a representative interval of an unknown-length tail. '
+          'Commercial RTA/RLA bases and their ligating-end details remain unresolved.')
 FINAL_LIBRARY = motor_library([
     role("RLA/RTA boundary", "[RLA to RTA, junction undisclosed]", "me"),
     role("RT Adapter (RTA)", "[RTA]", "r2"),
@@ -27,7 +32,7 @@ SEQUENCING_UNAVAILABLE = ("Direct RNA sequencing is motor-driven; current RTA an
                           "sequencing-adapter sequences are proprietary.")
 FINAL_CAPTION = "The motor presents native RNA from its poly(A)/3-prime end; cDNA is stabilizing material."
 RTA_END = AdapterLigationGeometry.unavailable(
-    "The vendor specifies RTA ligation to the RNA 3-prime end but withholds the current ligating-end sequence.")
+    "The vendor specifies capture of the RNA 3′ poly(A) tail. Physical donor-end sequence and splint geometry remain unresolved.")
 RLA_END = AdapterLigationGeometry.unavailable(
     "The vendor ligates RLA to the RNA-cDNA hybrid with T4 DNA ligase but does not disclose the adapter ends or junction.")
 
@@ -35,7 +40,7 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     rna = g.input("rna", "native poly(A) RNA", MaterialKind.MOLECULAR,
                   state=molecule("native RNA", (molecular_role("RNA body"),
-                                                 molecular_role("poly(A) tail"))),
+                                                 POLY_A_WINDOW)),
                   primary=True)
     rta = g.input("rta", "reverse-transcription adapter", MaterialKind.ADAPTER,
                   inferred=True, source=SOURCE + " (current RTA bases proprietary)")
@@ -44,8 +49,11 @@ def protocol_graph():
     ligase = g.input("ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer, with murine RNase inhibitor",
                      MaterialKind.CATALYST)
     adapted = g.product("adapted", "RTA-ligated native RNA", MaterialKind.MOLECULAR,
-                        inferred=True, source=SOURCE + " (RTA bases proprietary)")
-    g.react("ligate_rta", "Ligate RTA (and optional RCS) to RNA, 10 min room temperature",
+                        state=molecule("regional native RNA–RTA product",
+                                       (molecular_role("RNA body"), POLY_A_WINDOW,
+                                        molecular_role("RTA; commercial bases and junction details unresolved"))),
+                        inferred=True, source=RTA_TARGET_SOURCE)
+    g.react("ligate_rta", "Ligate RTA to the 3′ poly(A) end, with optional RNA control in the same reaction",
             StepKind.LIGATION,
             ((rna, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
              (rcs, InputRole.SPIKE_IN), (ligase, InputRole.CATALYST)), (adapted,),

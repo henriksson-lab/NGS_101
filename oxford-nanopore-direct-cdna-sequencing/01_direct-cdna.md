@@ -1,52 +1,25 @@
 # Oxford Nanopore Direct cDNA Sequencing (SQK-DCS109)
 
-## 1. What it is
+The historical Oxford Nanopore kit converts poly(A) RNA into strand-switched, PCR-free duplex cDNA. It end-repairs and dA-tails the cDNA, then ligates a dT-overhang sequencing adapter.
 
-The historical SQK-DCS109 workflow makes strand-switched duplex cDNA without PCR, dA-tails it, then ligates a motor-loaded dT-tailed sequencing adapter.
+## Sources and revision
 
-## 2. Sources and evidence
+- 🟢 Oxford Nanopore, [*Direct cDNA Sequencing (SQK-DCS109)*](https://content.protocols.io/files/c2egbafcf.pdf), DCS_9090_v109_revL_14Aug2019, last update 22 December 2020, pp. 1–6. This bench protocol defines the unbarcoded route shown.
+- 🟢 Oxford Nanopore, [*Chemistry Technical Document*](https://nanoporetech.com/document/chemistry-technical-document), CHTD_500_v1_revAV_24July2026, historical “Direct cDNA Sequencing Kit” section, lines 1072–1074. It describes the intended dA:dT ligation interface. The general current-kit adapter sequence table does not assign an adapter sequence to SQK-DCS109.
+- 🟢 Begik et al., [doi:10.1038/s41592-022-01714-w](https://doi.org/10.1038/s41592-022-01714-w), published Methods “Annealing-based dcDNA-seq library preparation with TGIRT,” PMC9834059 JATS lines 245–247. This separate DCS109 adaptation prints the VNP sequence used there and uses TGIRT plus an in-house complementary oligo. Only the VNP sequence informs the conditional drawing.
+- 🟢 The earlier [Oxford Nanopore product brochure](https://store.nanoporetech.jp/sites/default/files/s3/literature/product-brochure.pdf), BR_1009(EN)_V5_30Nov2020, “Which RNA kit?” table, printed p. 15, lists this PCR-free kit, 100 ng poly(A) RNA input and optional Native Barcoding Expansion multiplexing.
 
-- 🟢 Oxford Nanopore, *Chemistry Technical Document* CHTD_500_v1_revAV_24July2026: https://nanoporetech.com/document/chemistry-technical-document. Section 12 "RNA and cDNA sequencing kits" lists SQK-DCS109 among "previously available" kits; the "Direct cDNA Sequencing Kit" paragraph (local `.txt` lines 1072–1074) is the only kit-specific passage read.
-- 🟢 Oxford Nanopore product brochure BR_1009(EN)_V5_30Nov2020, "Which RNA kit?" table (printed p15; PDF page 8 rendered): SQK-DCS109 for "Full-length transcripts without PCR bias", 275 min prep, 100 ng poly(A)+ RNA input, PCR not required, RT required, multiplexing with the Native Barcoding Expansion pack. https://store.nanoporetech.jp/sites/default/files/s3/literature/product-brochure.pdf
-- 🔴 The SQK-DCS109 kit protocol (reagent names, volumes, conditions) was not obtained: guessed nanoporetech.com document URLs returned 404 on 2026-10-17, and the legacy protocol is behind the Nanopore Community login.
+## Reaction order
 
-## 3. What the vendor states (verbatim facts)
+1. 🟢 Mix 100 ng poly(A) RNA, VNP and dNTPs. Incubate at 65 °C for 5 min, then snap-cool.
+2. 🟢 Add the RT buffer, RNaseOUT and SSP strand-switching primer. Incubate for 2 min at 42 °C, add Maxima H Minus RT, then incubate 90 min at 42 °C and heat-inactivate for 5 min at 85 °C.
+3. 🟢 Digest the RNA template with RiboShredder or RNase Cocktail Enzyme Mix at 37 °C for 10 min. Purify with 17 µL AMPure XP and two 70% ethanol washes, and elute in 20 µL water.
+4. 🟢 Add PR2 and LongAmp Taq 2× Master Mix for one second-strand reaction. Incubate for 1 min at 94 °C, 1 min at 50 °C and 15 min at 65 °C. Purify with 40 µL AMPure XP and two 70% ethanol washes, and elute in 21 µL water.
+5. 🟢 End-repair and dA-tail with NEBNext Ultra II End Prep for 5 min at 20 °C then 5 min at 65 °C. Purify with 60 µL AMPure XP and two 70% ethanol washes, and elute in 30 µL water. The manual also allows a separate start with 70–200 ng of prepared cDNA at this step.
+6. 🟢 Add SQK-DCS109 Adapter Mix and NEB Blunt/TA Ligase Master Mix. Incubate for 10 min at room temperature. Purify with 40 µL AMPure XP, wash twice with Wash Buffer and elute in 25 µL Elution Buffer. The motor-loaded adapter end enters the nanopore first.
 
-- 🟢 PCR-free; input 100 ng poly(A)-tailed RNA, or 70–200 ng of already prepared cDNA (tech doc line 1073). This is far more than the 1 ng poly(A)+ RNA listed for SQK-PCS109 (brochure p15).
-- 🟢 Order (tech doc line 1074): anneal the reverse transcription primer; add the strand-switching primer; reverse transcription with strand switching; remove the RNA template with an RNase cocktail; second-strand synthesis; the double-stranded cDNA "is treated similarly to gDNA"; the fragment ends are dA-tailed; a dT-tailed sequencing adapter is ligated.
-- 🟡 Poly(A) priming of the RT primer is inferred from the poly(A)-tailed RNA input; the DCS109 paragraph does not describe the primer.
-- 🟡 End repair alongside dA tailing is inferred from "treated similarly to gDNA"; the paragraph names only dA tailing.
-- 🔴 Kit RT-primer, strand-switching-primer, sequencing-adapter and motor sequences are not given in the inspected passages. The tech doc's "Sequencing adapter sequences" table (lines 2070–2105) is introduced as "the adapter sequences for our current kits" (LA, NA, RA, RTP, SSPII, CRTA, RAP T, cPRM, RBA). None is assigned to SQK-DCS109, so the model uses none of them.
+## Sequence evidence
 
-## 4. Molecular path
+🟡 The vendor Rev L manual names VNP, SSP and PR2. Begik et al. print the 5′-phosphorylated VNP as {{= direct_cdna.vnp_sequence() }} in their DCS109-derived annealing method. The schematic uses that sequence as an inferred assignment to the Rev L VNP to show the oligo(dT):poly(A) duplex and the VNP-derived first-strand region. The complete input RNA and the VN-anchor pairing positions remain variable.
 
-The cDNA duplex is treated like a genomic-DNA ligation library after second-strand synthesis. The A:T overhang junction installs the sequencing adapter, rather than a PCR-added rapid tag. The ligated adapter end enters the pore first.
-
-## 5. Open questions
-
-- The kit protocol: RT primer and strand-switching primer identity (bases, modifications, any rG 3′ end), the RT enzyme, the RNase cocktail, the second-strand polymerase, end-prep and ligation reagents, cleanups.
-- Sequencing-adapter identity and bases for this kit, and which strand carries the motor.
-
-## 6. Follow-up pass 2026-10-17 (round deferred-followup-02)
-
-Routes tried for the SQK-DCS109 kit protocol, none successful 🔴:
-
-- nanoporetech.com document sitemap (`/__sitemap__/document.xml`, 380 entries): has no
-  DCS109 document. Legacy kits such as SQK-RNA002 are still listed, but SQK-DCS109 is not.
-- Guessed `nanoporetech.com/document/…dcs109…` and product/store pages return 404.
-  `community.nanoporetech.com/…/direct-cdna-sequencing-sqk-dcs109` (with and without a
-  revision) returns "page doesn't exist any longer".
-- Internet Archive Wayback/CDX was temporarily offline on 2026-10-17. Retry it with
-  `community.nanoporetech.com/protocols/direct-cdna-sequencing-sqk-dcs109`.
-- protocols.io API search requires a token; not pursued.
-
-Lead read but **not used**: the successor protocol *Ligation sequencing V14 – Direct cDNA
-sequencing (SQK-LSK114)*, DCS_9187_v114_revK_24Feb2026
-(https://nanoporetech.com/document/ligation-sequencing-v14-direct-cdna-sequencing; local
-`successor_…html.txt` lines 164–345, 600–720, 912, 964–994). It names Maxima H Minus RT,
-RNaseOUT, the RNase Cocktail, LongAmp Taq for the second strand and NEBNext Ultra II End
-Prep. Its user-supplied VN primer (`/5phos/ACTTGCCTGTCGCTCTATCTTC…T20VN`, line 267),
-strand-switching primer and PR2 primer belong to a different kit, and the document never
-mentions SQK-DCS109. A current protocol for another kit does not identify the DCS109
-reagents or sequences, so the model and page are unchanged. Scraper run on it: 3 hits
-(VN, strand-switching, PR2 primers), all successor-kit-specific.
+The kit-specific SSP, PR2 and motor-adapter bases remain unassigned. The successor SQK-LSK114 V14 direct cDNA protocol lists its own user-supplied oligos. The R10 branch in GEO GSM8641324 also explicitly identifies its oligos for that distinct chemistry. Neither provides an independent assignment to packaged SQK-DCS109 Rev L reagents.

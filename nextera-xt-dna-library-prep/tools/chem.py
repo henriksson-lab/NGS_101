@@ -44,12 +44,15 @@ TITLE='Nextera XT DNA library preparation'
 NOTES='01_nextera_xt.html'
 SOURCE='Illumina Nextera XT Product Documentation15031942v07 April2023; selected standard genomicDNA/XT-v2 indexes/bead normalization. AdapterSequences1000000002694v22 September2025 is later reference only; troubleshooting770-2015-015 qualifies partial adapters and physical ss endpoint.'
 SUMMARY='Native partially tagged DNA enters neutralization and the source initial72C extension before indexPCR. Source bead binding, two washes and alkaline strand separation produce a physical single-stranded normalized library.'
-CAVEAT+=' Native2023 ATM oligos, gap size, initial-extension geometry and primer strands remain unassigned. Later2025 sequence reference is not proof of native2023 loaded strands. Source XT/v2physical8base indexes are distinguished from acquired cycles and the separate IDT10base option.'
+CAVEAT+=' Native2023 ATM oligos, gap size, initial-extension geometry and primer strands remain unassigned. Later2025 sequence reference is not proof of native2023 loaded strands. The PCR product illustrates the N701 physical index from the vendor reference. The selected member and normalized polarity remain open. Source XT/v2physical8base indexes are distinguished from acquired cycles and the separate IDT10base option.'
 FINAL_LIBRARY=None
 SEQUENCING_UNAVAILABLE=''
 SOURCE_LIMITATION='Native complete adapter/primer geometry and selected acquisition are unassigned. Source physical XT/v2 indexes have8bases; this does not assign8 acquired cycles. Bead-normalized molecules are single-stranded.'
 READ_SPECS=(sp.read_spec('Sequencing output',None,SOURCE_LIMITATION,'include'),)
 INDEX_WIDTH=8
+N701_BASES = "TCGCCTTA"
+N701 = feature("nextera_xt.n701_example", "sample_index", "fixed",
+               note="Representative XT-v2 N701 member, not an assigned sample")
 PCR_PROGRAM=((72,180),(95,30),('12 cycles',((95,10),(55,30),(72,30))),(72,300))
 def partial_state(extended=False):
  sc=Scene()
@@ -61,7 +64,15 @@ def daughter_state(single=False):
  sc=Scene()
  strands=('A',) if single else ('A','B')
  for k in strands:
-  sc.strand('daughter'+k,(role('native platform end A; strand arrangement unassigned'),Segment('XT-v2 physical index5 '+k,'N'*INDEX_WIDTH,placeholder=True,feature=I5),role('genomic daughter DNA '+k),Segment('XT-v2 physical index7 '+k,'N'*INDEX_WIDTH,placeholder=True,feature=I7),role('native platform end B; strand arrangement unassigned')),label='normalized single-strand class, polarity unassigned' if single else 'PCR daughter strand '+k)
+  index7 = (Segment('representative physical N701', N701_BASES, inferred=True, feature=N701)
+            if k == 'A' and not single else
+            Segment('XT-v2 physical index7 '+k, 'N'*INDEX_WIDTH, placeholder=True, feature=I7))
+  sc.strand('daughter'+k, (
+      role('native platform end A; strand arrangement unassigned'),
+      Segment('XT-v2 physical index5 '+k, 'N'*INDEX_WIDTH, placeholder=True, feature=I5),
+      role('genomic daughter DNA '+k), index7,
+      role('native platform end B; strand arrangement unassigned'),
+  ), label='normalized single-strand class, polarity unassigned' if single else 'PCR daughter strand '+k)
  sc.note('daughterA','Index feature inventory and physical widths are source-known; drawn order/placement is schematic and unvalidated. Alkaline normalization does not establish which source polarity survives.' if single else 'Two native PCR daughter classes; exact duplex pairing and end ordering are unassigned.')
  return sc
 
@@ -82,7 +93,7 @@ def protocol_graph():
  npm=g.input('npm','NPM PCR master mix',M.CATALYST)
  extended=g.product('extended','native initial72C-extension material; extent unassigned',M.MOLECULAR,state=partial_state(True))
  g.react('initial_extension','Initial72C3min source PCR-program hold; gap size/completion mechanism unassigned',K.EXTENSION,((neutral,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,))
- daughter=pcr(g,'index_pcr',extended,daughter_state(),'Source95C30s then12cycles95C10s/55C30s/72C30s and72C5min',p5,p7,npm)
+ daughter=pcr(g,'index_pcr',extended,daughter_state(),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',p5,p7,npm)
  clean=recover(g,'pcr_cleanup',daughter,'StandardDNA:50µl supernatant+30µlIPB; discard supernatant; two80%EtOH washes; elute52.5µlRSB and transfer50µl')
  aliquot=g.product('normalization_aliquot','20µl cleaned library aliquot',M.MOLECULAR,state=clean.state)
  remainder=g.product('remaining_clean_library','unallocated cleaned library remainder',M.MOLECULAR,state=clean.state)

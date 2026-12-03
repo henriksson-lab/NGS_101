@@ -83,3 +83,13 @@ classes and unresolved later bead recovery; ligation does not establish complete
 adaptation or physical purity.
 This code review read no additional originals and does not count as an independent
 second source-reading pass.
+
+## Visible barcode after ligation
+
+The barcoding reaction now shows the published 24-base NB01 core on one
+local reference strand of a successfully adapted genomic DNA molecule.
+NB01 is an example of the 24 kit members, and the same reference population
+is carried through quenching, pooling and the downstream reactions.
+The insert-to-barcode spacing, complete strands, and the number of occupied
+ends remain unassigned. The analysis-context sequences are listed in the
+source notes above. [SQK-NBD114.24 protocol, Native barcode sequences and Barcode ligation](https://nanoporetech.com/document/ligation-sequencing-gdna-native-barcoding-v14-sqk-nbd114-24)

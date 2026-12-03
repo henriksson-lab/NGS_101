@@ -13,7 +13,7 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
                             StepKind)
 
 TITLE = "R2C2 — rolling circle to concatemeric consensus"
-CAVEAT = "The illustrated ONT 1D ligation finish is the SIRV E2 branch. The paper used RAD4 rapid preparation for single B cells; that different adapter installation is not represented here."
+CAVEAT = "The illustrated ONT 1D ligation finish is the SIRV E2 branch. The paper used RAD4 rapid preparation for single B cells; that different adapter installation is not represented here. The inferred ISPCR-side sequence follows the primer and its complementary splint overlap in Table S3. Other end and backbone regions remain schematic."
 SOURCE = ('Defining source: <a href="https://doi.org/10.1073/pnas.1806447115">'
           'Volden et al., <i>PNAS</i> (2018)</a>.')
 
@@ -33,12 +33,12 @@ TSO_INDEX = feature("r2c2.tso-index", "sample_index", "combinatorial",
 PCR_INDEX = feature("r2c2.pcr-index", "sample_index", "combinatorial",
                     note="8-nt Nextera A index introduced during cDNA PCR")
 
-# Supplementary Table S3 prints the orderable RT, TSO, cDNA PCR and splint-PCR
-# oligos (transcribed in the research note). The complete lambda amplicon and
-# exact strand placement of the indexed cDNA ends have not been reconstructed;
-# retain role tokens for those assembled molecules.
+# Supplementary Table S3, shared ISPCR end and Lambda_F_ISPCR splint overlap.
+ISPCR = "AAGCAGTGGTATCAACGCAGAGT"
+SPLINT_ISPCR_OVERLAP = "ACTCTGCGTTGATACCACTGCTT"
+
 CDNA = Construct([
-    seg("ISPCR end", "[ISPCR site]", "p5", placeholder=True),
+    seg("ISPCR end", ISPCR, "p5", inferred=True),
     seg("7-nt TSO index", "NNNNNNN", "cbc", placeholder=True, feature=TSO_INDEX),
     seg("full-length cDNA", "X" * 34, placeholder=True, length_bp=34),
     seg("8-nt Nextera A index", "NNNNNNNN", "cbc", placeholder=True, feature=PCR_INDEX),
@@ -46,7 +46,7 @@ CDNA = Construct([
 ], name="Tn5Prime full-length cDNA")
 
 SPLINT = Construct([
-    seg("ISPCR overlap", "[ISPCR overlap]", "p5", placeholder=True),
+    seg("ISPCR overlap", SPLINT_ISPCR_OVERLAP, "p5"),
     seg("lambda splint backbone", "[about 200-bp lambda-DNA splint]", placeholder=True,
         length_bp=200),
     seg("Nextera A overlap", "[Nextera A overlap]", "p7", placeholder=True),
@@ -154,7 +154,7 @@ def protocol_graph():
                            MaterialKind.CATALYST)
     circle = graph.product("circle", "Gibson-assembled full-length cDNA circle",
                            MaterialKind.MOLECULAR, state=CIRCLE)
-    graph.react("assemble_circle", "Join both cDNA ends to splint (NEBuilder, 55°C, 60 min)",
+    graph.react("assemble_circle", "INFERRED — regional ISPCR overlap in splint-mediated circle assembly (55 °C, 60 min)",
                 StepKind.CIRCULARIZATION,
                 ((cdna, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
                  (assembly, InputRole.CATALYST)), (circle,),

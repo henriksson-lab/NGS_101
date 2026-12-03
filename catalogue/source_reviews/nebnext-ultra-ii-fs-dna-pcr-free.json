@@ -100,7 +100,7 @@
       "reviewer": "native_vendor_implementation",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "E7430/E7435 printedv2.0_6/25: Section1.1–1.3 selected100–500ng350bp, Figures1/2 single-strand regions; companion E7395/E7874/E7876/E7878 printedv4.0_6/26 overview and sequencing table lines6840–6875, revision qualification.",
+      "locations": "E7430/E7435 printedv2.0_6/25: Section1.1\u20131.3 selected100\u2013500ng350bp, Figures1/2 single-strand regions; companion E7395/E7874/E7876/E7878 printedv4.0_6/26 overview and sequencing table lines6840\u20136875, revision qualification.",
       "oligo_scraper": "Mandatory bundle scraper inspected; pointers verified in originals; no-hit/unassigned states do not establish absence.",
       "findings": "Native forked endpoint and two physical recoveries; no preparationPCR. Later2026 8/12/20 remains reference-only, not native2025 lot/geometry/acquisition proof.",
       "deferred": [
@@ -125,6 +125,20 @@
       ],
       "scope": "Independent implementation review only; no new source original, absence acceptance or historical status upgrade.",
       "verification": "Independently ran vendor suites4/4/4, XTpage rebuild, all3pairing0, sourceguard0checked0failed8unassigned0exemptions, chemistry0established8conditional34unresolved0contradictory. Record schema/whitespace checked after append."
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-03",
+      "documents": 2,
+      "locations": "Original E7430/E7435 v2.0_6/25 cover/p. 1 adaptor trimming references and high-input \u00a7\u00a71.2\u20131.3, cached text lines 78\u201381/375; separate UDI\u2013UMI v4.0_6/26 cover/p. 1 same trimming references, text lines 76\u201377 and 7090\u20137103 revision history. Defining bundle oligo scraper run.",
+      "findings": "The 2025 original independently specifies both trim motifs. Regional PCR-free ligation product shows their inferred polarity on a forward copy up to the unresolved seam; the fork topology remains explicit. The adaptor-manual revision history identifies the inaccurate synthesis sequence as removed and does not establish a matched 2025 stock or a corresponding PCR-free kit revision.",
+      "deferred": [
+        "Historical manufacture and exact complete strands, index/UMI order, pairing and ligation-end geometry",
+        "Identity of any separate v3.0 PCR-free kit original"
+      ],
+      "scope": "Positive read-through interval inference for the 2025 vendor route. No accepted absence finding or public-read analysis.",
+      "verification": "The standard build, four local checks, direct visible-sequence gate, pairing lint and source-review schema passed."
     }
   ]
 }

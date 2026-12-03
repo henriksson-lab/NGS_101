@@ -57,3 +57,8 @@ Source-owned graph replaces rna_cell_assays defaultendpoints/states. Actualfirst
 Deferred scope: inDrops citedsource73 nativecapture/bead/RT/secondstrand/expressionlibrary components not read thispass; reactionorder known fromdefiningFig3/Procedure isretained without exactnativegeometry. Lineageeditedarray sequence/extent is source/sampledependent; no generic44ntinsert default. Round2amplificationcount remains sourceambiguous; final55°Ctwo+65°Csix-to-eightcycles sourcequalified.
 
 Verification: 5 originalprimer tests;19steps/31unresolved0contradictory afteroppositestrand/actual5µlsampling correction. Allfourpages build; sourceguard17checked/0failed/9unassigned; pairing0; review schema checked. No sourceabsence/status upgrade follows.
+
+
+## Regional round-2 product
+
+The original primer table and Step 93 place GP12 and PE1Sb in the second lineage PCR (PMC6279253 text lines 267–269 and 839–841). The product view retains GP12, including its variable diversity bases, and the copied PE1Sb end. The intervening cassette and original primer footprints remain unresolved.

@@ -93,3 +93,10 @@ inventory of the inspected Methods' operations and named kit delegations, never
 created by iterating graph IDs. The vendor guide itself remains uninspected.
 Candidate non-library tagmentation and empty/ambiguous GEM outcomes have unresolved
 physical fates. This migration is not a completed chemistry/source-absence audit.
+
+
+## Visible antibody tags and historical 10x guide
+
+The hashing, staining and tagmentation panels now retain the two tag molecules printed in the published Methods. The hash tag carries its 15-base barcode and 30-A tail, including the final two phosphorothioate-linked bases. The antibody tag has separate 10- and 9-base UMI segments around its 15-base feature barcode. The 5′ attachment is shown as antibody-linked after conjugation; the ordering instructions for each modification remain listed above.
+
+The 10x v1.1 guide CG000209 Rev G covers PN-1000175. Its step 3.1o confirms the 40.5 µl baseline elution and step 3.2d covers removal of the first SPRI supernatant that Phospho-seq retains for tags. The appendix prints a PN-2000210 bead-oligo architecture for this kit family. The paper does not identify a study guide revision, and the complete occupied bridge–tag–bead configurations and study primer landing remain open. [10x CG000209 Rev G, pp. 36–37 and oligonucleotide appendix](https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf)

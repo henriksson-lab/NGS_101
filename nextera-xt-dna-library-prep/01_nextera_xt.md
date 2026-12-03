@@ -11,3 +11,8 @@ The native graph selects standard genomicDNA, XT/XT-v2 indexes and bead normaliz
 🟢 The separate troubleshooting original **770-2015-015**, workflow and PCR-cleanup/normalization sections, supports partial transferred adapters, cleanup depletion of short products and the single-strand normalized endpoint. The later **AdapterSequences1000000002694v22, September2025**, md5 `a02253fc76ff8890ee3630acfb1bb8ef`, prints Nextera adapter/primer reference sequences and XT families. It does not establish native2023 ATM lot composition or complete native end geometry; its canonical strands are not installed into this graph.
 
 🔴 Native ATM oligo inventory, source-specific gap/fill geometry, chosen index members, complete native primer strands and executed run remain deferred. IDT/manual-normalization and amplicon-specific bead alternatives are outside this selected route. No absence/status upgrade follows this capped pass.
+
+
+## Representative XT-v2 index
+
+The v07 preparation selects the eight-base XT/XT-v2 route. The vendor index reference 1000000002694 v22 identifies physical N701 as `TCGCCTTA`. The schematic shows it on one representative PCR daughter. The selected index pair, the complete reagent sequences and the strand recovered after normalization remain open.

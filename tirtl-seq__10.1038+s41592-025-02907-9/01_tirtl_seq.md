@@ -26,7 +26,9 @@
 
 🟢 The main article methods (`s41592-025-02907-9_PMC12791010.xml.txt`, line 218) also specify commercial random hexamer and oligo(dT) RT primers. Their synthesized sequences or oligo(dT) length are not printed and are not members of the 880-oligo PCR panel.
 
-🟡 The schematic currently depicts the primer, plate barcode and well UDI **roles**; it does not encode all 880 panel members as segments or derive primer-binding and read-cycle spans from a selected panel row. The panel is exact for the published implementation, while target choice and index combinations can vary. No bases were inferred from raw reads because Supplementary Data 1 supplies the sequences directly.
+🟢 The schematic shows the exact Nextera tails shared by all printed V/C primers and the complete published PCR-II primer pair for well A1. The 3′ arms of the A1 primers bind inward on the PCR-I product. The library view draws the C-to-V strand, which carries the reverse complement of the i7 primer’s index. The displayed A1 pair illustrates indexing without assigning a particular plate barcode, TCR insert sequence, or acquired index-read cycle count.
+
+The paper credits [Howie et al. 2015](https://doi.org/10.1126/scitranslmed.aac5624) for the V/C primer design used as a starting point. TIRTL-seq excludes pseudogenes and adds its own Illumina tails and plate barcodes. The depicted products use the finished TIRTL-seq oligos in Supplementary Data 1. The predecessor’s target-arm table needs further source review.
 
 ## One cell per well
 

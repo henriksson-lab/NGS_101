@@ -1,6 +1,6 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
 import illumina as il
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from types import SimpleNamespace
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
@@ -49,7 +49,8 @@ CAVEAT = ("The current model has not declared the lentiCRISPRv2 interval between
           "The primers are transcribed as printed, including the source discrepancies below.")
 FINAL_LIBRARY = Construct([role("P5/Read 1 end; pooled printed stagger species unresolved"),
                            *PAYLOAD, role("P7-primer-derived vector/Read 2 flank"), SAMPLE,
-                           role("P7 flow-cell end")], name="SPEAC guide-library endpoint roles")
+                           Segment("complement of the primer-derived P7 end", revcomp(il.P7))],
+                          name="SPEAC guide-library architecture and known terminal sequence")
 SEQ_PRIMERS = ()
 FINAL_CAPTION = DEFINITION.endpoint
 SEQUENCING_INTRO = DEFINITION.endpoint
@@ -58,7 +59,7 @@ SEQUENCING_ENDING = DEFINITION.endpoint
 SEQUENCING_UNAVAILABLE = ("The P5 staggered primer mix carries the TruSeq Read 1 sequence and the P7 index "
                           "primer carries an eight-base index, but the defining protocol states only a depth "
                           "target (at least 100 reads per gRNA) — no instrument, read lengths or cycle plan — "
-                          "so no read geometry is asserted on the role-level library.")
+                          "so read geometry remains unassigned.")
 
 
 def oligos():

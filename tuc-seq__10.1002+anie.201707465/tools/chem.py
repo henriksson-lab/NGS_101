@@ -1,5 +1,5 @@
 """Source-owned original TUC-seq model (Riml et al. 2017, Angewandte SI)."""
-from chemdraw import Construct, Scene, Segment, oligo
+from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -15,6 +15,7 @@ CAVEAT=('Sources: the 2017 Supporting Information (metabolic labelling, RNA isol
         'The barcode overhangs on the gene-specific PCR primers are not printed, and library preparation and Illumina HiSeq sequencing were a GATC Biotech service with no adapter, index or read-length details; that step is a warned boundary. '
         'Published cross-reference discrepancy: the SI amplicon section (page 15) says the primer sequences "are listed in Supporting Table S1", but Supporting Table 1 lists T-to-C mutation frequencies and the amplicon primers are printed in Supporting Table 4 ("Amplicon Sequencing"). The model uses the Table 4 primers. '
         'The tRNA-Val stem-loop RT-PCR branch ends in cloning and Sanger sequencing of 40 clones and is not drawn. '
+        'The eGFP panel shows the primer-derived regions on one representative PCR product strand. Its interior and both sample-barcode sequences remain open. '
         'INFERRED — RNA classes distinguished by pulse-label incorporation and a possible unconverted labelled class express population possibilities, not physical fractions or quantitative conversion yields.')
 RECODING_SOURCE=(SI + ': Supporting Fig. 1 legend (OsO4 450 µM in 180 mM ammonium chloride, synthetic 17- and 42-nt 4sU RNAs) and the amplicon-sequencing section ("treated with OsO4 as described above for 3 h at room temperature"); the SI defers the conversion protocol to the unread main-text Experimental Section.')
 AMPLICON_PRIMERS=(
@@ -88,11 +89,20 @@ def protocol_graph():
     rev=graph.input('amplicon_reverse','reverse gene-specific primers (_rv) with sample barcode overhangs (cores in Supporting Table 4; overhangs not printed)',MaterialKind.OLIGO,
         state=_primer_set('rv'),source=SI+' Supporting Table 4 (Amplicon Sequencing)')
     pcr_pol=graph.input('pcr_polymerase','"standard PCR conditions" (polymerase and cycles not stated)',MaterialKind.CATALYST)
-    amp_state=Construct((role('forward sample barcode overhang (not printed)'),role('gene-specific amplicon'),role('reverse sample barcode overhang (not printed)')),name='barcoded TUC-seq amplicon (role level)')
+    _, egfp_forward, egfp_reverse = next(row for row in AMPLICON_PRIMERS if row[0] == 'eGFP')
+    forward_barcode = feature('tuc.forward_barcode', 'sample_index', 'unknown')
+    reverse_barcode = feature('tuc.reverse_barcode', 'sample_index', 'unknown')
+    amp_state = Construct((
+        role('forward sample barcode; sequence unassigned', molecular_feature=forward_barcode),
+        Segment('eGFP forward primer core', egfp_forward),
+        role('eGFP amplicon interior; sequence unassigned'),
+        Segment('copied eGFP reverse primer core', revcomp(egfp_reverse), inferred=True),
+        role('copied reverse sample barcode; sequence unassigned', molecular_feature=reverse_barcode),
+    ), name='Representative eGFP amplicon strand with primer-derived ends')
     amplicons=graph.product('amplicons','barcoded gene-specific amplicons',MaterialKind.MOLECULAR,state=amp_state)
-    graph.react('amplicon_pcr','Amplify selected targets with barcoded gene-specific primers',StepKind.PCR,
+    graph.react('amplicon_pcr','INFERRED — eGFP product ends from the published cores of the barcoded PCR primers',StepKind.PCR,
         ((cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),(rev,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplicons,),
-        geometry=PCRGeometry.unavailable(amp_state,reason='Supporting Table 4 prints only the gene-specific primer cores; barcode overhangs, target sequences and amplicon lengths are not printed, so primer landing cannot be drawn.'))
+        geometry=PCRGeometry.unavailable(cdna.state,reason='Supporting Table 4 prints only the gene-specific primer cores; barcode overhangs, target sequences and amplicon lengths are not printed, so primer landing cannot be drawn.'))
     gel=graph.input('agarose_gel','2% agarose gel separation, gel purification and equimolar pooling',MaterialKind.SELECTION)
     pool=graph.product('amplicon_pool','gel-purified, equimolar amplicon pool',MaterialKind.MOLECULAR,state=amp_state)
     gel_waste=graph.product('gel_excluded','gel material outside the excised amplicon bands',MaterialKind.WASTE)

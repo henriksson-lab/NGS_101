@@ -42,7 +42,7 @@ The current graph includes the actual upstream and downstream material stages. E
 
 ## Lineage, metadata and deferrals
 
-The manuscript explicitly says its library strategy modifies **m1A-MAP** (Methods 215; R53), [doi:10.1016/j.molcel.2017.10.019](https://doi.org/10.1016/j.molcel.2017.10.019). Scope: adapter/RT/cDNA-library strategy with local changes; it does not inherit m1A detection chemistry. That predecessor was not followed in this cap. eTAM-seq later explicitly cites this method for a library subroute; its detection enzyme and RNA chemistry differ.
+The manuscript explicitly says its library strategy modifies **m1A-MAP** (Methods 215; R53), [doi:10.1016/j.molcel.2017.10.019](https://doi.org/10.1016/j.molcel.2017.10.019). Scope: adapter/RT/cDNA-library strategy with local changes; it does not inherit m1A detection chemistry. The 2026-12-03 pass checked the predecessor’s m1A-MAP library construction. Its adapter and RT-primer sequences differ, so the displayed m6A-SAC-seq components remain tied to its own Table 1. eTAM-seq later explicitly cites this method for a library subroute; its detection enzyme and RNA chemistry differ.
 
 Proposed metadata: RNA; bulk poly(A)+/rRNA-depleted input; fragmentation/end treatment; affinity-tethered chemical labeling; covalent m6A-sensitive conversion; RNA/cDNA adapter ligation; RT/PCR; calibration and three controls; Illumina PE150; published instance. The public page is a source-qualified partial published instance with explicit unknown metadata. Deferred: final published procedure, complete version/oligo applicability, remaining SI, quantitative calibration, complete copying/PCR/read layout. The later detailed protocol and its correction are not used to revise this original study without a scoped follow-up. No confirmed missing-information claim.
 
@@ -70,8 +70,7 @@ functional primer classes feed production PCR; 0.8× AMPure and loading versus
 stock complete the source-qualified PE150 route. No final library QC aliquot
 or exact PCR cycles were invented.
 
-The three graphs pass their normal sequencing publication gates. Full workflows
-remain visible in expandable sections. Whole transcript/adduct occupancy,
+The three graphs pass their normal sequencing publication gates. The input-control workflow opens by default and shows the Table 1 adapter sequences in the ligations that use them. The FTO− and FTO+ workflows can be expanded separately. Whole transcript/adduct occupancy,
 mutation fractions, exact copied molecules, historical PCR primer bodies,
 acquired index cycles and read landing remain unassembled. The intended RNA/
 cDNA acceptor classes are explicitly qualified inferred views; adapter chemistry
@@ -98,3 +97,5 @@ in this capped pass. The model and public page disclose this interpretation;
 neither calls it a publication error nor asserts that the wording proves a
 unique total. Each control is an independent source preparation; input receives
 no MjDim1/I2, and no control pool or shared labeling stock is fabricated.
+
+The 2026-12-03 recheck compared the original rendered publisher Table 1 with the manuscript’s RNA and cDNA adapter-ligation passages. Whole occupied ligation products, the actual study index assignments and the final-version procedure remain open. No public reads were analyzed.

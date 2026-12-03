@@ -15,6 +15,20 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2959/MediaObjects/41587_2014_BFnbt2959_MOESM1_ESM.pdf",
       "availability": "available",
       "relevance": "relevant"
+    },
+    {
+      "id": "neb_cleavage_reference",
+      "role": "vendor",
+      "locator": "https://enzymefinder.neb.com/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-03",
+        "date": "2026-12-03",
+        "locations": "NlaIII and NspI recognition/cut-site and overhang rows",
+        "finding": "NlaIII and NspI both leave 3′ CATG cohesive ends. NlaIII ligation restores the CATG core; NspI requires the flanking R/Y class. Local molecular drawings now show the separate cleavage products and primary sealed junction without assigning a target."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -23,13 +37,13 @@
       "reviewer": "primary-curator",
       "date": "2026-10-22",
       "scope": "Capped scope and documentation pass; not complete source review or independent absence audit",
-      "locations": "Initial review: published Online Methods TLA sample preparation/Bioinformatics; Supplementary Fig1 and generic tissue-culture protocol through TLA PCR. Documentation check: main lines1097\u20131123; supplement lines87\u2013104 and protocol heading3814 onward. Not a second full-source reading.",
+      "locations": "Initial review: published Online Methods TLA sample preparation/Bioinformatics; Supplementary Fig1 and generic tissue-culture protocol through TLA PCR. Documentation check: main lines1097–1123; supplement lines87–104 and protocol heading3814 onward. Not a second full-source reading.",
       "findings": "Generic locus model retains primary/secondary restriction hierarchy, proximity ligation, circle/inverse-PCR classes and separate library-preparation boundary. No selected target primer, adapter kit or study-specific functional branch. Paired acquisition and independent-end mapping remain distinct.",
       "documents": 2,
       "oligo_scraper": "66 candidates in two originals; study-specific table context inspected; no pair chosen for generic locus. No absent-sequence conclusion.",
       "deferred": [
-        "Simonis et al. Nat Genet38:1348\u20131354 (2006), main reference10; predecessor chemistry deferred, not judged irrelevant.",
-        "Splinter et al. Methods58:221\u2013230 (2012), main reference37; predecessor chemistry deferred, not judged irrelevant."
+        "Simonis et al. Nat Genet38:1348–1354 (2006), main reference10; predecessor chemistry deferred, not judged irrelevant.",
+        "Splinter et al. Methods58:221–230 (2012), main reference37; predecessor chemistry deferred, not judged irrelevant."
       ],
       "verification": "6 checks passed; protocol page build and pairing lint passed; source-review schema validated."
     },
@@ -38,19 +52,34 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Selected available-original presentation follow-up, not complete source/absence audit",
-      "locations": "Published main OnlineMethods1097\u20131123; published supplement Fig1 text87\u2013107 and tissue-culture protocol3814\u20133954",
+      "locations": "Published main OnlineMethods1097–1123; published supplement Fig1 text87–107 and tissue-culture protocol3814–3954",
       "findings": "Ten visible connected molecular steps, source reaction setup/cycling and primer-design guidance; no invented target pair, cut coordinates or generic NGS-kit completion.",
       "oligo_scraper": "Mandatory full-bundle scraper rerun; relevant hits verified against source text and original table where layout matters.",
       "reviewer": "primary-curator-presentation-followup",
       "deferred": [
         "Full occupied genomic products and source-unassigned library/run geometry; no absence conclusion"
       ]
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "documents": 3,
+      "scope": "Generic tissue-culture branch restricted to non-target-specific reaction classes.",
+      "locations": "Published Online Methods lines 1097–1123, published Supplementary Figure 1 explanation lines 87–107, NEB Enzyme Finder NlaIII and NspI rows.",
+      "findings": "NlaIII and NspI both leave 3′ CATG cohesive ends. NlaIII ligation restores the CATG core; NspI requires the flanking R/Y class. Local molecular drawings now show the separate cleavage products and primary sealed junction without assigning a target.",
+      "oligo_scraper": "Reran source-bundle scraper and retained generic route.",
+      "deferred": [
+        "The cited Simonis and Splinter predecessor methods remain follow-up targets.",
+        "The historical commercial NGS kit identity and exact target-specific amplicons remain open. No reads sampled and no absence conclusion."
+      ],
+      "verification": "Four visible sequence steps; seven selftest checks passed; page build and pairing lint passed.",
+      "reviewer": "protocol-curation"
     }
   ],
   "missing_claims": [],
   "pending_sources": [
-    "Simonis et al. Nat Genet38:1348\u20131354 (2006), main reference10; predecessor chemistry deferred, not judged irrelevant.",
-    "Splinter et al. Methods58:221\u2013230 (2012), main reference37; predecessor chemistry deferred, not judged irrelevant."
+    "Simonis et al. Nat Genet38:1348–1354 (2006), main reference10; predecessor chemistry deferred, not judged irrelevant.",
+    "Splinter et al. Methods58:221–230 (2012), main reference37; predecessor chemistry deferred, not judged irrelevant."
   ],
   "linked_information": {
     "result": "blocked",
@@ -65,7 +94,7 @@
       },
       {
         "file": "nbt.2959_41587_2014_BFnbt2959_MOESM1_ESM.pdf",
-        "inspected": "Fig1 caption and generic tissue-culture Supplementary Protocol steps1\u201355/PCR; target-specific Table2 pair remains unselected."
+        "inspected": "Fig1 caption and generic tissue-culture Supplementary Protocol steps1–55/PCR; target-specific Table2 pair remains unselected."
       }
     ],
     "scraper": "Mandatory bundle scrape66hits; no target-specific oligo order adopted.",

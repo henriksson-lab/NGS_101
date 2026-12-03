@@ -44,12 +44,16 @@
     {
       "id": "original_si",
       "role": "supplement",
-      "locator": "2009 original Science Supporting Online Material: PMC NIHMS131482-supplement-MS_131482_Supplementary_Data.pdf https://pmc.ncbi.nlm.nih.gov/articles/instance/2746483/bin/NIHMS131482-supplement-MS_131482_Supplementary_Data.pdf; publisher DC1 https://www.science.org/doi/suppl/10.1126/science.1168978/suppl_file/",
-      "availability": "unavailable",
+      "locator": "https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf (original Science Supporting Online Material, course archive mirror)",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "curation_bounded_2026_12_03",
+        "date": "2026-12-03",
+        "locations": "Original supplement pp. 2–5, Ribosome Footprinting, RNA Size Selection, cDNA Synthesis, Sequencing, Alignment of Sequences; alternate archive path cover identifies Science Express DC1 and DOI.",
+        "finding": "2009 original specifies poly(A), oNTI223 with 5′ phosphate and abasic spacer, CircLigase and APE1, original amplification primers and 36-base RNA-sense footprint followed by poly(A). Its custom sequencing primer oNT1202 has an additional A compared with the calculated product site."
+      },
       "pass_2": null,
-      "reason": "PMC attachment remains behind download gate; publisher Science DC1 could not be retrieved via web. PMC Cloud for this TDM author manuscript contains JATS only, without supplement. No original SI text inspected.",
       "recovery_attempt": {
         "reviewer": "fisseq_ribo_recovery",
         "date": "2026-10-16",
@@ -95,12 +99,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact oligos and read geometry used in the original 2009 poly(A)-tail library",
-      "evidence": "Original 2009 JATS Results/Fig. 1 and 2012 retrospective account read twice; original 2009 SI still gated. The 2012 printed linker and indexed primers are expressly later optimizations.",
+      "claim": "Physical binding of the printed custom sequencing primer oNT1202 in the original run",
+      "evidence": "Supporting Online Material p. 4 prints oNT1202 and the PCR oligos. The full reported sequencing-primer sequence and product-derived site differ by one internal A; exact physical landing remains open.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent located reads of accessible 2009 article and 2012 successor identify different library versions. The 2009 original supplement remains unavailable, so exact original oligos and run geometry are blocked.",
+  "conclusion": "Original supplementary Methods recovered from a mirror and used for the 2009 poly(A)-tail, circularization, reopening and PCR workflow. The reported sequencing primer differs from the computed binding site by one A. No absence claim accepted and no public reads examined.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first",
@@ -113,6 +117,18 @@
         "Original 2009 SOM remains deferred/inaccessible; exact oligos, route details and run; no later linker route substituted"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
+    },
+    {
+      "round": "2026-12-03-visibility-audit",
+      "date": "2026-12-03",
+      "locations": "Original paper Results/Fig. 1, recovered Science Supporting Online Material pp. 2–5, and existing reviewed 2012 successor scope.",
+      "scope": "Original budding yeast poly(A)-tail branch; published supplement PDF reviewed via web. Supplement was not written to external cache because direct shell retrieval could not resolve the mirror host.",
+      "findings": "2009 original specifies poly(A), oNTI223 with 5′ phosphate and abasic spacer, CircLigase and APE1, original amplification primers and 36-base RNA-sense footprint followed by poly(A). Its custom sequencing primer oNT1202 has an additional A compared with the calculated product site.",
+      "deferred": [
+        "Original GA2 manufacturer sequencing instructions and any experimental evidence resolving the printed oNT1202 discrepancy. No public sequencing reads sampled."
+      ],
+      "reviewer": "protocol-curation",
+      "documents": 1
     }
   ]
 }

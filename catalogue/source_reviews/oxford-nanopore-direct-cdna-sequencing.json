@@ -24,23 +24,16 @@
     {
       "id": "original_kit_protocol",
       "role": "linked_material",
-      "locator": "Oxford Nanopore SQK-DCS109 Direct cDNA Sequencing Kit original protocol PDF",
-      "availability": "unavailable",
+      "locator": "https://content.protocols.io/files/c2egbafcf.pdf; DCS_9090_v109_revL_14Aug2019, last update 22 December 2020, Oxford Nanopore vendor PDF via protocols.io mirror",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Printed pp. 1–6: identity, direct cDNA inputs, RT, RNase, second strand, end prep, ligation and loading",
+        "finding": "Rev L specifies VNP, SSP, LongAmp Taq plus PR2, Ultra II End Prep and Blunt/TA ligation of Adapter Mix. It also names Maxima H Minus, RNase cocktail and the four cleanups. The checked passages identify primers by name."
+      },
       "pass_2": null,
-      "reason": "Original kit-specific protocol not cached or inspected.",
-      "discovered_from": "chem_doc"
-    },
-    {
-      "id": "adapter_components",
-      "role": "linked_material",
-      "locator": "Oxford Nanopore SQK-DCS109 kit oligo and motor adapter document",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Component sequence source not obtained; later technical doc does not establish absence.",
       "discovered_from": "chem_doc"
     },
     {
@@ -55,6 +48,37 @@
         "date": "2026-10-17",
         "locations": ".txt lines 164-345 (version, primers, materials), 600-720 (RT, RNA degradation, second strand), 912, 964-994 (end prep)",
         "finding": "Names Maxima H Minus RT, RNase Cocktail, LongAmp Taq, NEBNext Ultra II End Prep and user-supplied VN/SSP/PR2 primers for SQK-LSK114; no DCS109 linkage; not used in the model."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "begik_dcs109_vnp",
+      "role": "linked_material",
+      "discovered_from": "original_kit_protocol",
+      "locator": "https://doi.org/10.1038/s41592-022-01714-w",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "Published Begik et al. PMC9834059 JATS lines 245–247, Methods Annealing-based dcDNA-seq library preparation with TGIRT",
+        "finding": "The DCS109-derived route prints the 5′-phosphorylated VNP with dT20 and a VN anchor. Their in-house complementary oligo and TGIRT are explicit adaptations. The depicted VNP sequence is direct for that adapted method and a conditional assignment to Rev L."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_gsm8641324",
+      "role": "linked_material",
+      "discovered_from": "original_kit_protocol",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8641324",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The R9 paragraph names SQK-DCS109 but gives no primer bases. The printed sequences are scoped to a later R10 library with separate kit and PCR.",
+      "pass_1": {
+        "reviewer": "visible-sequence-curation",
+        "date": "2026-12-03",
+        "locations": "GSM8641324 sample title and full original Extracted molecule / Extraction protocol body",
+        "finding": "Printed VNP and SSP sequences occur after the transition to the R10 workflow, so this record cannot establish kit assignments to the depicted unbarcoded DCS109 route."
       },
       "pass_2": null
     }
@@ -76,12 +100,12 @@
   },
   "missing_claims": [
     {
-      "claim": "SQK-DCS109 RT/strand-switch oligos and sequencing adapter/motor bases",
-      "evidence": "Technical document lines 1046–1074 read; original kit protocol and component document unavailable.",
+      "claim": "Packaged Rev L VNP sequence equivalence, SSP and PR2 sequences, and exact DCS109 adapter/motor bases",
+      "evidence": "Rev L identifies the components. Begik et al. print a DCS109-derived VNP in a separate adaptation; package equivalence is inferred. The exact remaining oligo and adapter identities remain open.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Accessible source rows have two located independent reads; unavailable relevant source rows keep missing-information claims blocked.",
+  "conclusion": "The original Rev L vendor procedure is recovered and the visible workflow shows the VNP region with an inferred Rev L assignment. The remaining exact packaged-oligo and motor-adapter claims are open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-14",
@@ -114,6 +138,28 @@
       ],
       "scope": "Capped retrieval follow-up; defining kit protocol still unobtained; no accepted missing-information claim.",
       "verification": "local suite passes (1 construction PASS, 0 explicit source checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/5 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-03-visible-sequence",
+      "reviewer": "visible-sequence-curation",
+      "date": "2026-12-03",
+      "documents": 3,
+      "locations": "ONT vendor DCS_9090_v109_revL_14Aug2019 PDF mirror pp. 1–6 (accessed original vendor reproduction via publisher search); Begik published PMC9834059 JATS lines 245–247; full original GEO GSM8641324 Extraction protocol field.",
+      "oligo_scraper": "Ran the standard kit-bundle scraper. Independently transcribed the published Begik VNP from the source JATS and checked exact 44-nt sequence and 5′ phosphate. The successor bundle oligos were not used as evidence.",
+      "findings": "Rev L procedure establishes VNP, SSP, PR2, sequence-independent end preparation, ligation and the four bead cleanups. The Begik VNP is depicted in annealing and cDNA products with an inferred package assignment. The GEO R10 oligo table was excluded because it belongs to another route.",
+      "deferred": [
+        "Independent direct confirmation of the packaged Rev L VNP, SSP and PR2 sequences.",
+        "SQK-DCS109 adapter and motor strand chemistry."
+      ],
+      "scope": "Historical unbarcoded Rev L RNA-input workflow. Prepared-cDNA entry noted; no successor recipe or native barcode variant imported.",
+      "verification": "Native construction suite, HTML build, pairing lint and presentation gate pass; 8 visible sequence-bearing steps. Exact VNP sequence and 5′ phosphorylation manually matched to published Begik JATS, independent of the source guard’s inferred-oligo exclusion."
+    }
+  ],
+  "open_model_questions": [
+    {
+      "question": "Confirm packaged Rev L VNP sequence identity and determine the exact SSP, PR2 and motor adapter sequences.",
+      "status": "unassigned",
+      "reason": "No component-specific source has been established for all packaged oligos and the motor adapter."
     }
   ]
 }
