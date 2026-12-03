@@ -152,3 +152,8 @@ two readers. It is distinct from the original microscopy movie. Direct retrieval
 of the author-linked YouTube version failed independently; equivalence to the
 publisher file and complete narration inspection remain open. Neither sampled
 frames nor unavailable video access establish an absence of sequence information.
+
+
+## DPM-ligation QC PCR handoff
+
+The 2018 author guide prints the paired DPM adaptor, its 3′ spacer and the two QC primer orders. A representative DNA strand carries the bottom-adaptor region on one end and the top-adaptor region on the other. The graph checks the first forward-primer copy on the spacer-bearing strand and computes both primer sites on the resulting paired intermediate. The genomic insert remains symbolic. This product is a QC aliquot and has no path into production library amplification.

@@ -5,7 +5,8 @@ import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature)
 from tagmentation import loaded_tn5_adapter
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
+from assembly_geometry import pcr_product
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -126,17 +127,22 @@ def _transferred_scene(*, gap_filled: bool) -> Scene:
     return sc
 
 
-def _linear_product_scene() -> Scene:
+def _linear_product_reference():
+    return Construct([
+        Segment("Linear locus primer", BIOTIN_LINEAR),
+        Segment("Outer locus interval", "[outer interval]", placeholder=True),
+        Segment("Nested locus site", NESTED_LOCUS),
+        Segment("Accessible DNA interval", "[accessible interval]", placeholder=True),
+        Segment("Copied mosaic-end complement", nx.ME_RC, "me"),
+        Segment("Copied MEDS-A handle complement", nx.S5_RC, "s5"),
+    ], name=f"{TARGET} captured linear extension product")
+
+
+def _linear_product_scene(reference=None) -> Scene:
+    reference = _linear_product_reference() if reference is None else reference
     sc = Scene()
-    sc.strand("linear product", [
-        Segment("5-prime biotin", "[5′ biotin]", "w1", placeholder=True),
-        Segment("linear locus primer", BIOTIN_LINEAR),
-        Segment("copied target and SNP", "X" * 42, placeholder=True),
-        Segment("copied mosaic-end complement", nx.ME_RC, "me"),
-        Segment("copied MEDS-A handle complement", nx.S5_RC, "s5"),
-    ], label=f"{TARGET} linear extension product")
+    sc.strand("linear product", list(reference), label=reference.name, mod5="biotin")
     sc.arrow("linear product", "extension from locus to a MEDS-A insertion")
-    sc.mark("linear product", "5-prime biotin", "streptavidin capture")
     sc.labels("linear product")
     return sc
 
@@ -206,30 +212,67 @@ def protocol_graph() -> ProtocolGraph:
                 ((tagged,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
     linear_primer=graph.input("biotin_linear_primer",f"biotinylated {TARGET} linear-extension primer",
                               MaterialKind.OLIGO,state=BIOTIN_LINEAR)
+    native_linear=_linear_product_reference()
     linear=graph.product("linear_products","biotinylated locus-to-MEDS-A extension products",
-                         MaterialKind.MOLECULAR,state=_linear_product_scene())
+                         MaterialKind.MOLECULAR,state=_linear_product_scene(native_linear),
+                         chemical_state=native_linear)
     graph.react("linear_extension",f"Linearly extend from the biotinylated {TARGET} primer",
                 StepKind.EXTENSION,
                 ((filled,InputRole.TEMPLATE),(linear_primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(linear,))
     beads=graph.input("streptavidin_beads","streptavidin capture beads",MaterialKind.SELECTION)
-    captured=graph.product("captured_products","captured locus-to-MEDS-A products",MaterialKind.MOLECULAR)
+    captured=graph.product("captured_products","captured locus-to-MEDS-A products",
+                           MaterialKind.MOLECULAR,state=linear.state,
+                           chemical_state=linear.chemical_state)
     uncaptured=graph.product("uncaptured_products","unrelated MEDS-A fragments",MaterialKind.WASTE)
     graph.react("capture","Capture biotinylated targeted extension products",StepKind.AFFINITY_CAPTURE,
                 ((linear,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,uncaptured))
     graph.discard(uncaptured,"fragments lacking locus-primer-derived biotin wash away")
+    nested_body=Construct([Segment("Nested 5′ tail",NESTED_TAIL),
+                           Segment("Nested locus primer",NESTED_LOCUS)],name="Nested forward primer")
+    tn5a_body=Construct([Segment("Common Tn5A primer",TN5A_PRIMER)],name="Common Tn5A primer")
     nested=graph.input("nested_locus_primer",f"nested {TARGET} forward oligo",
-                       MaterialKind.OLIGO,state=NESTED_FORWARD)
-    tn5a=graph.input("tn5a_primer","common Tn5A PCR primer",MaterialKind.OLIGO,
-                     state=TN5A_PRIMER)
+                       MaterialKind.OLIGO,state=nested_body)
+    tn5a=graph.input("tn5a_primer","common Tn5A PCR primer stock",MaterialKind.OLIGO,state=tn5a_body)
+    first_tn5a=graph.product("first_tn5a","Tn5A primer contributing to the first copy",
+                             MaterialKind.OLIGO,state=tn5a_body)
+    later_tn5a=graph.product("later_tn5a","Tn5A primer remaining from the same addition",
+                             MaterialKind.OLIGO,state=tn5a_body)
+    graph.react("allocate_tn5a","Account for Tn5A primer contributions within the nested PCR",
+                StepKind.SPLIT,((tn5a,InputRole.TEMPLATE),),(first_tn5a,later_tn5a))
+    nested_polymerase=graph.input("nested_polymerase","PowerUp SYBR Green nested PCR master mix",
+                                  MaterialKind.CATALYST)
+    extension=PrimerExtension(native_linear,tn5a_body,len(TN5A_PRIMER),
+        "The common Tn5A primer first copies the captured single strand from its terminal MEDS-A site.")
+    copied_reference=extension.product("First complementary strand in the nested PCR")
+    paired_scene=Scene()
+    paired_scene.strand("Captured original",list(native_linear),label=native_linear.name,mod5="biotin")
+    anchor="Copied MEDS-A handle complement"
+    anchor_start,_=native_linear.span(anchor)
+    paired_scene.anneal("First copy",list(copied_reference),to="Captured original",
+        pair=(copied_reference.segments[0].name,anchor),
+        shift=extension.site()[0]-anchor_start,
+        unpaired=tuple(part.name for part in copied_reference if part.is_role_token()))
+    paired=graph.product("paired_nested_input","Representative paired nested precursor",
+                         MaterialKind.MOLECULAR,state=paired_scene,chemical_state=copied_reference)
+    graph.react("nested_first_copy","Copy the captured strand within the nested PCR",
+        StepKind.EXTENSION,((captured,InputRole.TEMPLATE),(first_tn5a,InputRole.STRUCTURAL),
+        (nested_polymerase,InputRole.CATALYST)),(paired,),geometry=extension)
+    geometry=PCRGeometry.exact(native_linear,
+        PCRPrimer("Nested locus primer",NESTED_FORWARD,anneal_nt=len(NESTED_LOCUS)),
+        PCRPrimer("Tn5A",TN5A_PRIMER,anneal_nt=len(TN5A_PRIMER)),
+        statement="The nested locus and Tn5A primers bind opposite strands after the first copy. "
+                  "Target-specific interior bases and precise genomic fragment lengths are unassigned.",
+        amplicon_id="target_amplicon")
+    nested_product=pcr_product(geometry,nested_body,tn5a_body,
+        name="Semi-nested targeted accessibility amplicon",whole_placeholders=True)
     amplicon=graph.product("target_amplicon","semi-nested targeted accessibility amplicon",
-                           MaterialKind.MOLECULAR,state=_nested_scene())
-    graph.react("nested_pcr","Amplify with the nested locus and common Tn5A primers",
+                           MaterialKind.MOLECULAR,state=nested_product)
+    graph.react("nested_pcr","Amplify the paired product within the source nested PCR",
                 StepKind.PCR,
-                ((captured,InputRole.TEMPLATE),(nested,InputRole.STRUCTURAL),
-                 (tn5a,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplicon,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                    reason="The page shows the exact nested boundaries as a molecular scene; the final outer shell is added later."))
+                ((paired,InputRole.TEMPLATE),(nested,InputRole.STRUCTURAL),
+                 (later_tn5a,InputRole.STRUCTURAL),(nested_polymerase,InputRole.CATALYST)),
+                (amplicon,),geometry=geometry)
     i5=graph.input("miseq_i5","MiSeq i5 barcoding primer",MaterialKind.OLIGO,
                    inferred=True,source=inferred_source)
     i7=graph.input("miseq_i7","MiSeq i7 barcoding primer",MaterialKind.OLIGO,
@@ -239,7 +282,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("barcoding_pcr","Add MiSeq barcodes in a second PCR",StepKind.PCR,
                 ((amplicon,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
+                geometry=PCRGeometry.unavailable(nested_product,
                     reason="The paper cites a barcoding PCR (ref 31) but prints neither its primers nor which amplicon end receives P5."))
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
@@ -250,6 +293,6 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "chromatin","meds_a_transposome","tn5","tagment","polymerase","gap_fill",
         "biotin_linear_primer","linear_extension","streptavidin_beads","capture",
-        "nested_locus_primer","tn5a_primer","nested_pcr","miseq_i5","miseq_i7",
+        "nested_locus_primer","tn5a_primer","allocate_tn5a","nested_polymerase","nested_first_copy","nested_pcr","miseq_i5","miseq_i7",
         "barcoding_pcr","library"),source)
     return graph.require_publishable()

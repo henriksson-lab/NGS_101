@@ -44,10 +44,22 @@ def chimera_scene(*,adapted=False):
  if adapted:parts.extend([Segment('inherited adapter core',ADAPTER),role('terminal blocker variant; biotin or appended-ddC unassigned')])
  sc=Scene();sc.strand('chimera',parts,label='single covalent RNA chimera'+(' with adapter' if adapted else ''),mod3='blocked;3′biotin/ddC variant unassigned' if adapted else 'OH')
  sc.junction('chimera',parts[0].name,parts[1].name,'RNA proximity ligation')
- if adapted:sc.junction('chimera',parts[1].name,parts[2].name,'3′adapter ligation')
+ if adapted:
+  sc.junction('chimera',parts[1].name,parts[2].name,'3′ adapter ligation')
+ else:
+  sc.ligation_end('chimera',parts[1].name,kind='single-strand',polarity='3-prime',
+                  owner='substrate',text='RNA 3′ OH')
  return sc
 def adapter_scene():
- sc=Scene();sc.strand('adapter',[Segment('adapter core',ADAPTER),role('3′blocker variant; appendedddC versusbiotin unassigned')],label='source preadenylylated/blocked adapter family',mod5='rApp',mod3='blocked; variant unassigned');return sc
+ sc=Scene()
+ sc.strand('adapter',[Segment('adapter 5′ base',ADAPTER[:1]),
+                      Segment('remaining adapter core',ADAPTER[1:]),
+                      role('3′ blocker variant unresolved')],
+           label='Inherited adapter family',mod5='rApp',mod3='blocked; variant unassigned')
+ sc.ligation_end('adapter','adapter 5′ base',kind='single-strand',polarity='5-prime',
+                 owner='adapter',text='5′-adenylated donor end')
+ return sc
+
 
 SEQ_PRIMERS=()
 READ_LENGTHS=None
@@ -118,7 +130,10 @@ def protocol_graph():
     adapter=graph.input("rna_adapter","inherited5′App adapter core;3′biotin/ddC variant unassigned",MaterialKind.ADAPTER,state=adapter_scene())
     adapter_ligase=graph.input("adapter_ligase","FlynnStep26 T4RNAligase1/highconcentration;15%PEG8000,25°C3h",MaterialKind.CATALYST)
     tagged=graph.product("tagged_rna","adapter-tagged RNA chimera",MaterialKind.MOLECULAR,state=chimera_scene(adapted=True))
-    graph.react("ligate_adapter","Ligate source adapter on selected2016 HEK293/mES route",StepKind.LIGATION,((reversed_chimera,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adapter_ligase,InputRole.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.unavailable("5′App/3′blocked core is source-known; exact3′biotin versus appended-ddC adapter variant remains unassigned for PARIS, so complete physical substrate is not fixed from Flynn's icSHAPE choices."))
+    graph.react("ligate_adapter","Ligate source adapter on selected2016 HEK293/mES route",StepKind.LIGATION,((reversed_chimera,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adapter_ligase,InputRole.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.known(
+        "single-strand", adapter.state, reversed_chimera.state,
+        statement="The inherited ligation uses the adapter's 5′-adenylated donor end "
+                  "and the chimera's 3′ OH. The opposite biotin or ddC blocker remains unresolved."))
     rna_gel=graph.input("rna_gel","denaturingPAGE;PARIS retains>40nt inserts;FlynnSteps27–39",MaterialKind.SELECTION)
     sized=graph.product("sized_tagged_rna","gel-recovered adapter-tagged chimera",MaterialKind.MOLECULAR,state=tagged.state)
     free=graph.product("free_linker","gel-excluded linker/short RNA products",MaterialKind.WASTE)

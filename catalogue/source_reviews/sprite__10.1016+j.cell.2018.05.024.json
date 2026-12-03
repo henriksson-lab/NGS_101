@@ -11,21 +11,21 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Methods near lines 1190–1210; scraper source hits lines 1200–1206",
+        "locations": "Methods near lines 1190\u20131210; scraper source hits lines 1200\u20131206",
         "finding": "Original manuscript explains split-pool serial tag ligations and prints sequencing primer sequences. Detailed original supplements are still inaccessible."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original PMC6548320 JATS lines 900–1015 and 2325–2350",
-        "finding": "DNA end repair/dA tail then five split-pool ligations DPM→Odd→Even→Odd→Terminal; article says original Table S5 has full top/bottom barcoded adaptor sequences but original supplementary file is unavailable."
+        "locations": "Original PMC6548320 JATS lines 900\u20131015 and 2325\u20132350",
+        "finding": "DNA end repair/dA tail then five split-pool ligations DPM\u2192Odd\u2192Even\u2192Odd\u2192Terminal; article says original Table S5 has full top/bottom barcoded adaptor sequences but original supplementary file is unavailable."
       },
       "additional_checks": [
         {
           "reviewer": "source_reaudit_rna",
           "date": "2026-10-16",
-          "locations": "Fresh full bundle scraper419hits then expanded423hits; JATS Methods960–1010,1090–1260, article supplement descriptions2320–2370, resources protocol.php link2005",
-          "finding": "Five rounds DPM–Odd–Even–Odd–Terminal; DNA and RNA/DNA variants distinct. PCR primers printed literally and at least115x100bp reads. DPM Read2-only prose conflicts explicit R1 barcode extraction/trim5=11. Full physical junction chain is an unassembled local model task, not absent disclosure."
+          "locations": "Fresh full bundle scraper419hits then expanded423hits; JATS Methods960\u20131010,1090\u20131260, article supplement descriptions2320\u20132370, resources protocol.php link2005",
+          "finding": "Five rounds DPM\u2013Odd\u2013Even\u2013Odd\u2013Terminal; DNA and RNA/DNA variants distinct. PCR primers printed literally and at least115x100bp reads. DPM Read2-only prose conflicts explicit R1 barcode extraction/trim5=11. Full physical junction chain is an unassembled local model task, not absent disclosure."
         }
       ]
     },
@@ -38,13 +38,13 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Methods and adapter schematic lines 1238–1242; scraper source hits",
+        "locations": "Methods and adapter schematic lines 1238\u20131242; scraper source hits",
         "finding": "Preprint includes phosphorylated adaptor schematic with spacer and complementary oligo; publication comparison remains open."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original bioRxiv 219683 v1 PDF text lines 1310–1349, 1764–1781",
+        "locations": "Original bioRxiv 219683 v1 PDF text lines 1310\u20131349, 1764\u20131781",
         "finding": "Preprint independently gives cDNA-tag design, ligation/read parsing and DPM/Odd/Even/Terminal barcode order; does not replace unavailable original Table S5."
       },
       "discovered_from": "paper"
@@ -52,29 +52,29 @@
     {
       "id": "original_supps",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/sprite__10.1016+j.cell.2018.05.024/PIIS0092867418306366.pdf (original publisher PDF, SupplementalFigures S1–S7, pages28–39); /husky/henriksson/NGS101_papers/sources/sprite__10.1016+j.cell.2018.05.024/PIIS0092867418306366.pdf.txt lines2576–end",
+      "locator": "/husky/henriksson/NGS101_papers/sources/sprite__10.1016+j.cell.2018.05.024/PIIS0092867418306366.pdf (original publisher PDF, SupplementalFigures S1\u2013S7, pages28\u201339); /husky/henriksson/NGS101_papers/sources/sprite__10.1016+j.cell.2018.05.024/PIIS0092867418306366.pdf.txt lines2576\u2013end",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
         "locations": "Fresh expanded fullbundle scraper447hits/9files; visually rendered seven originalfigures onPDFpages28/30/31/33/35/37/39 and readallcaptions includingcontinuations29/32/34/36/38",
-        "finding": "The officialauthor-hosted39pagepublisherPDF contains allseven originalSupplementaryFigures. S1includesbeadcoupling/tag-completion/ligation-QCresults plusgenomecomparisons. S4includesRNA–DNA SPRITEbranchcartoon andstrand-specificityresult plusmicroscopy. S2/S3/S5/S6/S7covercontact/k-mer/hub/compartment/microscopy/laminaresults; noadditionalorderingoligodesignintheinspectedfigures. This positivelyrecoversoriginalfigurecontentratherthanclaimingit absentbecausePMCdownloadsfailed."
+        "finding": "The officialauthor-hosted39pagepublisherPDF contains allseven originalSupplementaryFigures. S1includesbeadcoupling/tag-completion/ligation-QCresults plusgenomecomparisons. S4includesRNA\u2013DNA SPRITEbranchcartoon andstrand-specificityresult plusmicroscopy. S2/S3/S5/S6/S7covercontact/k-mer/hub/compartment/microscopy/laminaresults; noadditionalorderingoligodesignintheinspectedfigures. This positivelyrecoversoriginalfigurecontentratherthanclaimingit absentbecausePMCdownloadsfailed."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original publisher PDF pp28–39: visually inspected figure panels on pp28,30,31,33,35,37,39; captions/continuations incl S1/text2576ff,S2/2780ff,S3/3317ff,S4/3560ff,S5/3884ff,S6/4242ff,S7/4415ff.",
+        "locations": "Original publisher PDF pp28\u201339: visually inspected figure panels on pp28,30,31,33,35,37,39; captions/continuations incl S1/text2576ff,S2/2780ff,S3/3317ff,S4/3560ff,S5/3884ff,S6/4242ff,S7/4415ff.",
         "finding": "All seven original figure contents are recovered. S1B gives tag-completion frequencies and an inferred ligation-efficiency summary, not extra ordering oligos. S4A/B concerns the separate RNA/DNA branch and strand specificity. Other panels show contact analyses and FISH/microscopy results. Figures are not excluded because a scraper missed sequence; actual panels were inspected. Their named analysis/comparison studies do not assign an additional DNA-library oligo to the current branch."
       },
       "history": [
         {
-          "locator": "PMC6548320 NIHMS972930 supplements 1–14",
+          "locator": "PMC6548320 NIHMS972930 supplements 1\u201314",
           "availability": "unavailable",
           "reason": "Original Cell supplementary PDF/workbooks blocked by PMC download gate; chemistry tables cannot be excluded."
         },
         {
-          "locator": "PMC6548320 actual original supplementary PDFs NIHMS972930-supplement-1.pdf through -7.pdf and movie NIHMS972930-supplement-8.mp4 (JATS SD1, SD7–SD13)",
+          "locator": "PMC6548320 actual original supplementary PDFs NIHMS972930-supplement-1.pdf through -7.pdf and movie NIHMS972930-supplement-8.mp4 (JATS SD1, SD7\u2013SD13)",
           "availability": "unavailable",
           "reason": "Historical generic PMC fetch rows remain gated for these specific original figures/movie. Author Caltech archive recovers all six workbooks separately (new rows), but these original PDF/movie attachments remain uninspected. No source-absence acceptance; availability/alternate-route follow-up remains open."
         }
@@ -89,13 +89,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "2021 successor JATS68–71,140–158,206–220,542–555; actual MOESM4 Sheet1 all864DNA/index rows compared against original2018TableS5.",
+        "locations": "2021 successor JATS68\u201371,140\u2013158,206\u2013220,542\u2013555; actual MOESM4 Sheet1 all864DNA/index rows compared against original2018TableS5.",
         "finding": "Relevant successor corroborates DNA tag geometry and sequences. All864 DNA/index sequence and barcode cells match the original row-for-row; one name changes2P_3 to2Ped_3 at indexAACAATGG. Original2018 has two additionalRPM rows. Successor optional extra-round/single-DPM/terminal variants are not assigned to2018."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original successor JATS206–220 and542–555; independently parsed both complete extracted Sheet1 tables:866original rows versus864successor rows, exact cell comparison.",
+        "locations": "Original successor JATS206\u2013220 and542\u2013555; independently parsed both complete extracted Sheet1 tables:866original rows versus864successor rows, exact cell comparison.",
         "finding": "Independently confirmed864 matching sequence/barcode row cells; sole common-row difference is primer name2P_3/2Ped_3, with unchanged bases. Original extra rows are modifiedRPM top/bottom. Actual successor text discusses optional single-DPM/Terminal plus additional-round variants and annealed corresponding top/bottom stocks. This positively corroborates shared oligos; equal sequences do not establish that every variant, well or reaction setting was used in2018."
       },
       "discovered_from": "paper",
@@ -104,7 +104,7 @@
           "pass": "previous_pass_2",
           "reviewer": "second_pass_d_e",
           "date": "2026-10-16",
-          "locations": "Published 2021 Nature Protocols PMC12145137 JATS lines 68–70, 144–156, 206–220, 542–552",
+          "locations": "Published 2021 Nature Protocols PMC12145137 JATS lines 68\u201370, 144\u2013156, 206\u2013220, 542\u2013552",
           "finding": "Later detailed SPRITE method gives dA/dT DPM geometry, round order and tag annealing; a successor, not proof of every 2018 member sequence."
         }
       ]
@@ -118,13 +118,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "2021 successor JATS68–71,140–158,206–220,542–555; actual MOESM4 Sheet1 all864DNA/index rows compared against original2018TableS5.",
+        "locations": "2021 successor JATS68\u201371,140\u2013158,206\u2013220,542\u2013555; actual MOESM4 Sheet1 all864DNA/index rows compared against original2018TableS5.",
         "finding": "Relevant successor corroborates DNA tag geometry and sequences. All864 DNA/index sequence and barcode cells match the original row-for-row; one name changes2P_3 to2Ped_3 at indexAACAATGG. Original2018 has two additionalRPM rows. Successor optional extra-round/single-DPM/terminal variants are not assigned to2018."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original successor JATS206–220 and542–555; independently parsed both complete extracted Sheet1 tables:866original rows versus864successor rows, exact cell comparison.",
+        "locations": "Original successor JATS206\u2013220 and542\u2013555; independently parsed both complete extracted Sheet1 tables:866original rows versus864successor rows, exact cell comparison.",
         "finding": "Independently confirmed864 matching sequence/barcode row cells; sole common-row difference is primer name2P_3/2Ped_3, with unchanged bases. Original extra rows are modifiedRPM top/bottom. Actual successor text discusses optional single-DPM/Terminal plus additional-round variants and annealed corresponding top/bottom stocks. This positively corroborates shared oligos; equal sequences do not establish that every variant, well or reaction setting was used in2018."
       },
       "discovered_from": "successor_method",
@@ -147,8 +147,8 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "Original whole Sheet1 lines1–868, all96-member DPM/Odd/Even/Terminal Top/Bottom families and indexed primers; representative rows1/99/195/291/387/483/579/675/771; compared old caltech_mmc5 twin",
-        "finding": "Recovered original2018 ordering table supersedes blanket unavailable claim. DPM variable column8 bases plus fixedA in highlighted nine-base region; Odd/Even variable columns16 with invariant flanks; TerminalBottom staggered9–12. All representative oligos retained with modifications. Indexed primer2P_657 BarcodeGCCTAGCC but oligoGGCTAGGC, reverse-complement orientation; article printsGCCTAGCC in primer. Model retains article example rather than normalizing source orientations."
+        "locations": "Original whole Sheet1 lines1\u2013868, all96-member DPM/Odd/Even/Terminal Top/Bottom families and indexed primers; representative rows1/99/195/291/387/483/579/675/771; compared old caltech_mmc5 twin",
+        "finding": "Recovered original2018 ordering table supersedes blanket unavailable claim. DPM variable column8 bases plus fixedA in highlighted nine-base region; Odd/Even variable columns16 with invariant flanks; TerminalBottom staggered9\u201312. All representative oligos retained with modifications. Indexed primer2P_657 BarcodeGCCTAGCC but oligoGGCTAGGC, reverse-complement orientation; article printsGCCTAGCC in primer. Model retains article example rather than normalizing source orientations."
       },
       "pass_2": {
         "reviewer": "root",
@@ -156,7 +156,7 @@
         "locations": "Original complete Sheet1 structure and representative modified DPM/Odd/Even/Terminal ordering rows; DPM Top first row and Barcode field; indexed-primer2P_657 row; RPM rows; source article Methods and inline originals u2/u3/u4. Full expanded scraper first",
         "finding": "Positive original synthesis strings and modifications agree with representative oligos. DPM nine-position highlighted region includes invariant A plus eight variable positions; source-table barcode-column width is not identical to all physical tag/junction bases. Terminal family staggering prevents one universal tag width. Article PCR example GCCTAGCC and Table2P_657 oligo GGCTAGGC/BarcodeGCCTAGCC are distinct source examples; article does not name2P_657, so no same-reagent publication error is established. RNA-related RPM rows are positively present; the current schematic explicitly scopes its model to the DNA branch. Full96-member TerminalBottom Barcode-field inventory has24 members each of lengths9,10,11,12; NYBot49_Stg is CTTGGCGACCAT (12)."
       },
-      "previous_pass_1_finding": "Recovered original2018 ordering table supersedes blanket unavailable claim. DPM variable column8 bases plus fixedA in highlighted nine-base region; Odd/Even variable columns16 with invariant flanks; TerminalBottom staggered9–11. All representative oligos retained with modifications. Indexed primer2P_657 BarcodeGCCTAGCC but oligoGGCTAGGC, reverse-complement orientation; article printsGCCTAGCC in primer. Model retains article example rather than normalizing source orientations."
+      "previous_pass_1_finding": "Recovered original2018 ordering table supersedes blanket unavailable claim. DPM variable column8 bases plus fixedA in highlighted nine-base region; Odd/Even variable columns16 with invariant flanks; TerminalBottom staggered9\u201311. All representative oligos retained with modifications. Indexed primer2P_657 BarcodeGCCTAGCC but oligoGGCTAGGC, reverse-complement orientation; article printsGCCTAGCC in primer. Model retains article example rather than normalizing source orientations."
     },
     {
       "id": "original_inline_adapter_diagrams",
@@ -186,13 +186,13 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "Original accepted author manuscript Methods1143–1161 (printed PCR primer strings and115x100bp minima), fulltext source identity and author archive attachment",
+        "locations": "Original accepted author manuscript Methods1143\u20131161 (printed PCR primer strings and115x100bp minima), fulltext source identity and author archive attachment",
         "finding": "Author-deposited accepted manuscript corroborates literal article primer/index orientations and read minima. ActualPCRarms locally declared; no inherited duali5 shell."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original accepted author PDF printedp21, text1130–1170, Final Library Amplification Primers and SPRITE Data Processing/Barcode identification; defining JATS1111–1138 and1200–1250; source-bundle scraper first",
+        "locations": "Original accepted author PDF printedp21, text1130\u20131170, Final Library Amplification Primers and SPRITE Data Processing/Barcode identification; defining JATS1111\u20131138 and1200\u20131250; source-bundle scraper first",
         "finding": "Accepted manuscript corroborates complete source PCR primer strings, paired-read minima115/100 and DPM extraction at beginning of Read1. The earlier DPM-design Read2 statement conflicts with those processing sections. The public page now exposes this located source discrepancy; its index example is separately explained without asserting a publication error."
       },
       "discovered_from": "paper"
@@ -206,7 +206,7 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "Original XLSX workbook.xml five sheet identities; resolved sharedStrings and first3rows of sheets1–3 plus headers sheets4–5 (1AAll_ScoredKmers_Nmer,1B_3-mers_Acomp_mES,1C_4-mers_Acomp_mES,1D_allGAM_kmers,1E_enriched_GAM_kmers);doctextskips23MB workbook",
+        "locations": "Original XLSX workbook.xml five sheet identities; resolved sharedStrings and first3rows of sheets1\u20133 plus headers sheets4\u20135 (1AAll_ScoredKmers_Nmer,1B_3-mers_Acomp_mES,1C_4-mers_Acomp_mES,1D_allGAM_kmers,1E_enriched_GAM_kmers);doctextskips23MB workbook",
         "finding": "Five tables give genomic region combinations, observed/normalized/permuted scores and coverage, including GAM comparisons. This is downstream contact-result scope, not an ordering-oligo document. Classification rests on original cell headers/rows, not filename."
       },
       "pass_2": {
@@ -246,7 +246,7 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "Original single sheet mES_nucleolarHub_regions header and first resultrows1–8",
+        "locations": "Original single sheet mES_nucleolarHub_regions header and first resultrows1\u20138",
         "finding": "Interchromosomal nucleolar-hub region k-mers, cluster counts and enrichment scores; downstream results, not ordering oligos."
       },
       "pass_2": {
@@ -266,7 +266,7 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "Original single sheet mES_activeHub_regions header and first resultrows1–8",
+        "locations": "Original single sheet mES_activeHub_regions header and first resultrows1\u20138",
         "finding": "Interchromosomal active-hub region k-mers, cluster counts and enrichment scores; downstream results, not ordering oligos."
       },
       "pass_2": {
@@ -286,7 +286,7 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "Original all five sheets S6A–S6E, complete135-line extracted workbook",
+        "locations": "Original all five sheets S6A\u2013S6E, complete135-line extracted workbook",
         "finding": "Read-filtering counts for DNA/RNA libraries, FISH probe chromosome intervals and excitation/emission labels, and contact/microscopy correlations; FISH locus intervals are separate assay metadata, not library adapter oligos."
       },
       "pass_2": {
@@ -306,13 +306,13 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "OriginalpublisherCDN MP4 validated5,692,946bytes;ffprobe738x542/700frames/29.167seconds; visually inspected9framesacross0–24secondsandoriginalarticleMovieS1caption",
+        "locations": "OriginalpublisherCDN MP4 validated5,692,946bytes;ffprobe738x542/700frames/29.167seconds; visually inspected9framesacross0\u201324secondsandoriginalarticleMovieS1caption",
         "finding": "Rotatingthree-dimensionalfluorescencemicroscopyofblueDAPI/rednucleolus/orangeandgreenDNA-FISHloci; matchesoriginalMovieS1caption. This isbiologicalspatialvalidationratherthanalibrarypreparationdemonstration. OriginalPMCmoviegateremainsbutpublicpublisherrouteworks. Thetestedmmc8.mp4route404wasfilename-routingfailure,notaccessbarrierorabsence."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original publisher mmc7.mp4 metadata and contact-sheet samples spanning0–24s of29.167s.",
+        "locations": "Original publisher mmc7.mp4 metadata and contact-sheet samples spanning0\u201324s of29.167s.",
         "finding": "Independently visually inspected the original movie samples: rotating microscopy reconstruction with nucleolin/nuclear stain and DNA-FISH loci. This is a result movie, distinct from the author procedural video. Sampled visual scope is recorded; no claim of complete audio/transcript inspection or absence of all possible information."
       },
       "reason": "Rotatingthree-dimensionalfluorescencemicroscopyofblueDAPI/rednucleolus/orangeandgreenDNA-FISHloci; matchesoriginalMovieS1caption. This isbiologicalspatialvalidationratherthanalibrarypreparationdemonstration. OriginalPMCmoviegateremainsbutpublicpublisherrouteworks. Thetestedmmc8.mp4route404wasfilename-routingfailure,notaccessbarrierorabsence."
@@ -332,7 +332,7 @@
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Actual cached official HTML anchor and iframe inventory; extracted SPRITE section168–210.",
+        "locations": "Actual cached official HTML anchor and iframe inventory; extracted SPRITE section168\u2013210.",
         "finding": "The current author page links the August2018-titled DNA guide despite its2021 upload path and embeds YouTube6SdWkBxQGlg. Followed the PDF as its own original row. The actual procedural-video target remains separately recorded; unrelated SPIDR,ChIP-DIP,SWIFTseq,CLAP/RAP/RNAtagseq resources on this multiprotocol page are not assigned to the SPRITE DNA reaction graph."
       },
       "discovered_from": "paper"
@@ -346,13 +346,13 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "TitlelasteditedAugust9,2018; §§3.1–3.5 pp7–9/text305–435;finalPCR§6.2/text1128–1165;analysis§7pp28–29",
-        "finding": "Actualhistorical2018guideprintsDPM/ligatedOddEven/Terminalduplexexamples, strandselectivefirst-PCRdaughterstrandmechanism,exactfull2P_universal/2P_barcoded_85primersandseparateDPMQCF/Rprimers. BothsourceversionsretainarticleR2primerGCCTAGCCandexplicit11baseRead1DPMtrim. Protocolversionsarenotsubstitutedforsamewellidentity2P_657. Locatedwordinginconsistencies:§3.1says5-primeAoverhang;§3.4saysbothfullprimersaround30ntdespiteprinted58/66ntandremainingfivePCRcycleswhereactual§6.2programhassevenafterfirstfour. Currentmodeldoesnotassigntheseendpolarities/cycleprogram;fullprimerstringsretainedliterally."
+        "locations": "TitlelasteditedAugust9,2018; \u00a7\u00a73.1\u20133.5 pp7\u20139/text305\u2013435;finalPCR\u00a76.2/text1128\u20131165;analysis\u00a77pp28\u201329",
+        "finding": "Actualhistorical2018guideprintsDPM/ligatedOddEven/Terminalduplexexamples, strandselectivefirst-PCRdaughterstrandmechanism,exactfull2P_universal/2P_barcoded_85primersandseparateDPMQCF/Rprimers. BothsourceversionsretainarticleR2primerGCCTAGCCandexplicit11baseRead1DPMtrim. Protocolversionsarenotsubstitutedforsamewellidentity2P_657. Locatedwordinginconsistencies:\u00a73.1says5-primeAoverhang;\u00a73.4saysbothfullprimersaround30ntdespiteprinted58/66ntandremainingfivePCRcycleswhereactual\u00a76.2programhassevenafterfirstfour. Currentmodeldoesnotassigntheseendpolarities/cycleprogram;fullprimerstringsretainedliterally."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original guide title; pp7–10 sections3.1–3.5 (visual pages7,9 and text305–445); DPM QC section5.4 pp20–22/text864–985; final PCR section6.2 pp25–27/text1126–1165; analysis pp28–29.",
+        "locations": "Original guide title; pp7\u201310 sections3.1\u20133.5 (visual pages7,9 and text305\u2013445); DPM QC section5.4 pp20\u201322/text864\u2013985; final PCR section6.2 pp25\u201327/text1126\u20131165; analysis pp28\u201329.",
         "finding": "Independently confirmed modified duplex examples, literal 2P_universal/2P_barcoded_85 strands and separate DPMQCprimerF/R. QC is a separate DPM-stage aliquot, released and amplified for size/yield assessment. Added those positive primers and QC terminal locally. The guide names the article reverse primer, so it is not identified as TableS5 2P_657. Visually confirmed5-primeA wording versus figure3-primeA ends and around30nt prose versus literal58/66nt full PCR strands; section3.4 five further cycles differs from section6.2 seven. Public caveats retain literal strands without resolving unsupported polarity or cycle assignments. Analysis explicitly identifies DPM in Read1 and trims11 bases; this processing span is not equated to the barcode-column length."
       }
     },
@@ -365,13 +365,13 @@
       "pass_1": {
         "reviewer": "source_reaudit_rna",
         "date": "2026-10-16",
-        "locations": "ENCODE-depositedauthororiginal titlelasteditedApril5,2018;§§3.1–3.5 pp8–10/text314–450;analysispp30–31/text1335–end",
-        "finding": "Actualhistorical2018guideprintsDPM/ligatedOddEven/Terminalduplexexamples, strandselectivefirst-PCRdaughterstrandmechanism,exactfull2P_universal/2P_barcoded_85primersandseparateDPMQCF/Rprimers. BothsourceversionsretainarticleR2primerGCCTAGCCandexplicit11baseRead1DPMtrim. Protocolversionsarenotsubstitutedforsamewellidentity2P_657. Locatedwordinginconsistencies:§3.1says5-primeAoverhang;§3.4saysbothfullprimersaround30ntdespiteprinted58/66ntandremainingfivePCRcycleswhereactual§6.2programhassevenafterfirstfour. Currentmodeldoesnotassigntheseendpolarities/cycleprogram;fullprimerstringsretainedliterally."
+        "locations": "ENCODE-depositedauthororiginal titlelasteditedApril5,2018;\u00a7\u00a73.1\u20133.5 pp8\u201310/text314\u2013450;analysispp30\u201331/text1335\u2013end",
+        "finding": "Actualhistorical2018guideprintsDPM/ligatedOddEven/Terminalduplexexamples, strandselectivefirst-PCRdaughterstrandmechanism,exactfull2P_universal/2P_barcoded_85primersandseparateDPMQCF/Rprimers. BothsourceversionsretainarticleR2primerGCCTAGCCandexplicit11baseRead1DPMtrim. Protocolversionsarenotsubstitutedforsamewellidentity2P_657. Locatedwordinginconsistencies:\u00a73.1says5-primeAoverhang;\u00a73.4saysbothfullprimersaround30ntdespiteprinted58/66ntandremainingfivePCRcycleswhereactual\u00a76.2programhassevenafterfirstfour. Currentmodeldoesnotassigntheseendpolarities/cycleprogram;fullprimerstringsretainedliterally."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original title April5,2018; sections3.1–3.5 pp8–11/text314–455; analysis pp30–31/text1335ff; full primer and QC sequence comparison with August original.",
+        "locations": "Original title April5,2018; sections3.1\u20133.5 pp8\u201311/text314\u2013455; analysis pp30\u201331/text1335ff; full primer and QC sequence comparison with August original.",
         "finding": "Independently read the historical precursor guide sections and literal full library/QC primers. It gives the same full primer example and distinct QC pair, DPM/Terminal strand-selective amplification explanation, eleven-base Read1 trim and the same located wording conflicts. The publication date and a matching full primer do not assign all later settings or well identities to every2018 experiment."
       }
     },
@@ -385,14 +385,14 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original prepublication commit fcf7662a6b2f3bba32440fcfd2914665857016bc, java/example_config.txt (411lines), Java matcher227–279/322–365; archive README and tag-layout image.",
+        "locations": "Original prepublication commit fcf7662a6b2f3bba32440fcfd2914665857016bc, java/example_config.txt (411lines), Java matcher227\u2013279/322\u2013365; archive README and tag-layout image.",
         "finding": "All96 DPM sequences equal reverse complements of TableS5 DPMTop Barcode cells; all96Y equal TerminalBottom Barcode cells. ODD/EVEN15mers equal bottom-strand16-base Barcode cells after dropping the first base. Current Java source consumes R1/R2 as supplied; JAR equivalence is not established. This is analysis configuration, not a new synthesis table or exact assignment to every library."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Independently read pinned archive README, actual Java BarcodeIdentification.java227–279/322–365 and complete extracted example config; independently compared all four96-member families against original TableS5.",
-        "finding": "Confirmed R1=DPM, R2=Y|SPACER|ODD|SPACER|EVEN|SPACER|ODD. All96 sequences in each family match the specified transformations: DPM reverse complement of8-base tableBarcode; Y exact9–12-base TerminalBottom Barcode; ODD/EVEN first base removed from16-base bottomBarcode. Java reads raw FASTQ bases and matches substring lookups, without reverse complement at that point. Parser recognition windows, sticky-end skipping and source ordering-strand lengths are distinct claims. README names downstream adaptor trimming; no bundled JAR/source or universal experiment-configuration identity is asserted."
+        "locations": "Independently read pinned archive README, actual Java BarcodeIdentification.java227\u2013279/322\u2013365 and complete extracted example config; independently compared all four96-member families against original TableS5.",
+        "finding": "Confirmed R1=DPM, R2=Y|SPACER|ODD|SPACER|EVEN|SPACER|ODD. All96 sequences in each family match the specified transformations: DPM reverse complement of8-base tableBarcode; Y exact9\u201312-base TerminalBottom Barcode; ODD/EVEN first base removed from16-base bottomBarcode. Java reads raw FASTQ bases and matches substring lookups, without reverse complement at that point. Parser recognition windows, sticky-end skipping and source ordering-strand lengths are distinct claims. README names downstream adaptor trimming; no bundled JAR/source or universal experiment-configuration identity is asserted."
       }
     },
     {
@@ -405,7 +405,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki Home, lines1–57.",
+        "locations": "Actual raw wiki Home, lines1\u201357.",
         "finding": "Read the original current wiki source: overview/install requirements; external dependencies are software, not DNA-library recipes. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -425,7 +425,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki 0.-Snakemake-Pipeline, lines1–118.",
+        "locations": "Actual raw wiki 0.-Snakemake-Pipeline, lines1\u2013118.",
         "finding": "Read the original current wiki source: workflow installation, sample input naming and later configuration; Bowtie2 indexes and Snakemake documentation are software setup. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -445,7 +445,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki 1.-Barcode-Identification, lines1–126.",
+        "locations": "Actual raw wiki 1.-Barcode-Identification, lines1\u2013126.",
         "finding": "Read the original current wiki source: read-oriented pattern matching, variableY spans, spacer/lookahead behavior and later DPM trimming. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -465,7 +465,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki 2.-Alignment, lines1–34.",
+        "locations": "Actual raw wiki 2.-Alignment, lines1\u201334.",
         "finding": "Read the original current wiki source: only Read1 aligned in the standard ligation scheme; paired-end acquisition does not imply paired-end genomic alignment. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -485,7 +485,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki 3.-Filtering, lines1–17.",
+        "locations": "Actual raw wiki 3.-Filtering, lines1\u201317.",
         "finding": "Read the original current wiki source: repeat/blacklist alignment filtering. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -505,7 +505,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki 4.-Clustering, lines1–22.",
+        "locations": "Actual raw wiki 4.-Clustering, lines1\u201322.",
         "finding": "Read the original current wiki source: identical composite barcodes group reads; duplicate genomic positions removed. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -525,7 +525,7 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Actual raw wiki 5.-Heatmaps, lines1–39.",
+        "locations": "Actual raw wiki 5.-Heatmaps, lines1\u201339.",
         "finding": "Read the original current wiki source: contact-bin normalization, plotting and Hi-Corrector citation. It is analysis documentation, with current settings kept separate from original2018 experiments. Outgoing software dependencies are not imported as new physical oligo sources."
       },
       "pass_2": {
@@ -565,13 +565,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original publisher SupplementaryVideo1,808.66s/640x360; sampled frames every30s across0–780s; actual successorJATSabstract38 andmethod142 link video scope.",
-        "finding": "Relevant procedure video shows SPRITE overview, NHS coupling/quench, end repair, dA tailing, split-pool rounds1 then2–5, ProteinaseK/reversal/cleanup. This is not original2018 microscopyMovieS1. Audio exists; no full narration/transcript reading or absence claim. DirectYouTube byte equivalence is unverified."
+        "locations": "Original publisher SupplementaryVideo1,808.66s/640x360; sampled frames every30s across0\u2013780s; actual successorJATSabstract38 andmethod142 link video scope.",
+        "finding": "Relevant procedure video shows SPRITE overview, NHS coupling/quench, end repair, dA tailing, split-pool rounds1 then2\u20135, ProteinaseK/reversal/cleanup. This is not original2018 microscopyMovieS1. Audio exists; no full narration/transcript reading or absence claim. DirectYouTube byte equivalence is unverified."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Independently inspected contact-sheet frames0–780s, original stream metadata(video+AACaudio), source-paper link/version context.",
+        "locations": "Independently inspected contact-sheet frames0\u2013780s, original stream metadata(video+AACaudio), source-paper link/version context.",
         "finding": "Confirmed procedural scope and distinction from microscopyMovieS1. The recovered publisher companion is version-bounded to the successor publication; directYouTube identity is not established. Sampled visual inspection is not complete narration review, so this row cannot support publication absence."
       }
     },
@@ -610,7 +610,7 @@
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Original publisher figuresS1–S7, movie samples, current author HTML link inventory, April/August2018 guides and successor workbook/text as located per row.",
+      "locations": "Original publisher figuresS1\u2013S7, movie samples, current author HTML link inventory, April/August2018 guides and successor workbook/text as located per row.",
       "finding": "Fresh independent originals checks recover positive QC and named full-PCR evidence. Actual source wording conflicts are visible on the affected public page. The procedural video and historical pipeline/wiki are now recovered for additional bounded reading; those new sources and their linked scope still need recorded independent checks. No absence accepted. Independently read historical Java/config and all seven current wiki originals, checked all96 sequence families, and sampled publisher procedure video. Direct YouTube fetch independently fails. Procedure narration/version scope remains open; no full video absence or whole-code-repository absence is claimed."
     },
     "previous_checks": [
@@ -624,7 +624,7 @@
         "pass_2": {
           "reviewer": "second_pass_d_e",
           "date": "2026-10-16",
-          "locations": "Original PMC6548320 JATS lines 900–1015 and 2325–2350; Original bioRxiv 219683 v1 PDF text lines 1310–1349, 1764–1781; Published 2021 Nature Protocols PMC12145137 JATS lines 68–70, 144–156, 206–220, 542–552; 2021 successor MOESM4 workbook Sheet1 header and first eight Terminal_Top_LigateOdd_Stagger members",
+          "locations": "Original PMC6548320 JATS lines 900\u20131015 and 2325\u20132350; Original bioRxiv 219683 v1 PDF text lines 1310\u20131349, 1764\u20131781; Published 2021 Nature Protocols PMC12145137 JATS lines 68\u201370, 144\u2013156, 206\u2013220, 542\u2013552; 2021 successor MOESM4 workbook Sheet1 header and first eight Terminal_Top_LigateOdd_Stagger members",
           "finding": "Independently inspected listed originals and linked materials. Relevant unavailable primary/supplement/predecessor rows remain blocked pending access."
         }
       },
@@ -633,12 +633,12 @@
           "reviewer": "source_reaudit_rna",
           "date": "2026-10-16",
           "locations": "Fresh original Methods and source TableS5; CaltechAUTHORS recordxrfk6-20h25 attachment inventory allsixworkbooks+acceptedPDF; actual PMC graphicsCDN source links; article-linked http://www.lncrna.caltech.edu/protocols.php attemptedviaweb inaccessible; successor documents retained separate",
-          "finding": "Recovered allsix original2018 workbooks and accepted manuscript, inspected originals as recorded. Original PDFs1–7/movie8 remain uninspected; author labprotocol page inaccessible through browsing tool thispass and requires legitimate alternate-route follow-up. Author successors are not substituted for original2018 oligos. RNA/DNA branch predecessors Shishkin2015 and Siegfried2014 remain linked obligations if expanding that branch; currentpage explicitly DNA-only. New recovered originals require independent P2. No absence acceptance."
+          "finding": "Recovered allsix original2018 workbooks and accepted manuscript, inspected originals as recorded. Original PDFs1\u20137/movie8 remain uninspected; author labprotocol page inaccessible through browsing tool thispass and requires legitimate alternate-route follow-up. Author successors are not substituted for original2018 oligos. RNA/DNA branch predecessors Shishkin2015 and Siegfried2014 remain linked obligations if expanding that branch; currentpage explicitly DNA-only. New recovered originals require independent P2. No absence acceptance."
         },
         "pass_2": {
           "reviewer": "second_pass_d_e",
           "date": "2026-10-16",
-          "locations": "Original PMC6548320 JATS lines 900–1015 and 2325–2350; Original bioRxiv 219683 v1 PDF text lines 1310–1349, 1764–1781; Published 2021 Nature Protocols PMC12145137 JATS lines 68–70, 144–156, 206–220, 542–552; 2021 successor MOESM4 workbook Sheet1 header and first eight Terminal_Top_LigateOdd_Stagger members",
+          "locations": "Original PMC6548320 JATS lines 900\u20131015 and 2325\u20132350; Original bioRxiv 219683 v1 PDF text lines 1310\u20131349, 1764\u20131781; Published 2021 Nature Protocols PMC12145137 JATS lines 68\u201370, 144\u2013156, 206\u2013220, 542\u2013552; 2021 successor MOESM4 workbook Sheet1 header and first eight Terminal_Top_LigateOdd_Stagger members",
           "finding": "Independently inspected listed originals and linked materials. Relevant unavailable primary/supplement/predecessor rows remain blocked pending access."
         },
         "result": "blocked"
@@ -647,7 +647,7 @@
         "pass_2": {
           "reviewer": "second_pass_d_e",
           "date": "2026-10-16",
-          "locations": "Original PMC6548320 JATS lines 900–1015 and 2325–2350; Original bioRxiv 219683 v1 PDF text lines 1310–1349, 1764–1781; Published 2021 Nature Protocols PMC12145137 JATS lines 68–70, 144–156, 206–220, 542–552; 2021 successor MOESM4 workbook Sheet1 header and first eight Terminal_Top_LigateOdd_Stagger members",
+          "locations": "Original PMC6548320 JATS lines 900\u20131015 and 2325\u20132350; Original bioRxiv 219683 v1 PDF text lines 1310\u20131349, 1764\u20131781; Published 2021 Nature Protocols PMC12145137 JATS lines 68\u201370, 144\u2013156, 206\u2013220, 542\u2013552; 2021 successor MOESM4 workbook Sheet1 header and first eight Terminal_Top_LigateOdd_Stagger members",
           "finding": "Independently inspected listed originals and linked materials. Relevant unavailable primary/supplement/predecessor rows remain blocked pending access."
         }
       }
@@ -672,8 +672,8 @@
     {
       "reviewer": "audit_rna_contacts_closeout",
       "date": "2026-10-16",
-      "locations": "Fresh independent rereading of original TableS5 TerminalBottom lines99–194, especially NYBot49–72 lines147–170",
-      "finding": "Corrected my earlier9–11 range: actual96 original Barcode fields have24 each of9,10,11,12 bases. This was a repository audit-counting error, not a source error. No fixed Terminal width is asserted on the page."
+      "locations": "Fresh independent rereading of original TableS5 TerminalBottom lines99\u2013194, especially NYBot49\u201372 lines147\u2013170",
+      "finding": "Corrected my earlier9\u201311 range: actual96 original Barcode fields have24 each of9,10,11,12 bases. This was a repository audit-counting error, not a source error. No fixed Terminal width is asserted on the page."
     }
   ],
   "historical_claims": [
@@ -708,6 +708,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 16 checks pass; page builds; pairing 0 problems; chemistry 23 steps 0 established/0 conditional/25 unresolved/0 contradictory; source guard 4 exact checked, 0 failed, 5 placeholder tag inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "Historical SPRITE DNA DPM-ligation QC aliquot only.",
+      "locations": "Author-guide SPRITE_Protocol.pdf, August 9 2018, sections 3.1/3.5/5.4; original article Table S5 DPM top and bottom orderings.",
+      "findings": "Calculated the initial QC forward copy on the released DPM-tagged strand preserving 3\u2032 spacer and validated both subsequent primer sites on a representative duplex. QC product remains isolated from library route.",
+      "deferred": [
+        "Exact per-fragment genomic interval and tag assignments, later library PCR geometry. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scan and direct source guide plus Table S5 checks.",
+      "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
     }
   ]
 }

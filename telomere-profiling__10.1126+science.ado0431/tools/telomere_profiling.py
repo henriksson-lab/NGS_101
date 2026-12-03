@@ -140,6 +140,25 @@ def _telotag_scene():
               "TeloTag", "5-prime TeloTag ligating flank")
     return sc
 
+def _tagged_chromosome_scene():
+    """One sealed phase example using the same paired strands as the ligation input."""
+    precursor = _telotag_scene()
+    chromosome = precursor.strands["G-rich strand"].segs
+    tag = precursor.strands["TeloTag"].segs
+    splint = precursor.strands["splint"].segs
+    bottom = precursor.strands["C-rich strand"].segs
+    scene = Scene()
+    scene.strand("tagged", [*chromosome, *tag], label="Tagged chromosome", mod3="BioTEG")
+    scene.anneal("splint", splint, to="tagged",
+                 pair=("telomere-complement arm", "G-rich overhang"),
+                 label="NB50.C1 splint")
+    scene.anneal("C-rich", bottom, to="tagged", pair=("duplex telomere'", "duplex telomere"),
+                 label="Chromosome")
+    scene.junction("tagged", "G-rich overhang", "5-prime TeloTag ligating flank",
+                   "Sealed terminal junction")
+    return scene
+
+
 def _cleanup(g, substrate, ident, label, beads_label, kept_label, waste_label, why):
     beads = g.input(ident + "_beads", beads_label, MaterialKind.SELECTION, source=PUBLISHED)
     kept = g.product(ident + "_eluate", kept_label, MaterialKind.MOLECULAR,
@@ -176,13 +195,16 @@ def protocol_graph() -> ProtocolGraph:
     ligase = g.input("hifi_taq_ligase", "1 µL HiFi Taq DNA Ligase (NEB M0647S) per 50 µL with 4 µg DNA",
                      MaterialKind.CATALYST, source=PUBLISHED)
     tagged = g.product("telotagged", "biotin-TeloTag ligated to the native chromosome terminus",
-                       MaterialKind.MOLECULAR, state=digested.state, source=PUBLISHED)
+                       MaterialKind.MOLECULAR, state=_tagged_chromosome_scene(), source=PUBLISHED)
     g.react("ligate_telotag", "Ligate duplex TeloTag (4 µL 0.3 µM; 65 °C 5 min, then 15 × [65 °C 1 min, 45 °C 3 min])",
             StepKind.LIGATION,
             ((digested, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (tagged,), source=PUBLISHED,
-            geometry=AdapterLigationGeometry.unavailable(
-                "Splinted ligation of the TeloTag 5′ phosphate at the chromosome end; the native overhang phase is sample-dependent, so six phase splints are supplied rather than one end geometry."))
+            geometry=AdapterLigationGeometry.known(
+                "splinted", duplex.state,
+                statement="NB50.C1 shows one compatible phase for the ligation of the "
+                          "TeloTag 5′ phosphate to the native chromosome 3′ end. "
+                          "The source supplies six cyclic phases."))
     pooled = _cleanup(g, tagged, "spri", "Pool tagging reactions; SPRI select 45 µL : 100 µL, 20 min; two 85% ethanol washes; elute in 65 °C 1x rCutSmart, 20 min",
                       "SPRI beads (Beckman Coulter B23318)", "TeloTagged gDNA",
                       "excess TeloTag adapters and bead supernatant", "removed with SPRI supernatant and 85% ethanol washes")
@@ -198,7 +220,11 @@ def protocol_graph() -> ProtocolGraph:
     release_enzyme = g.input("release_enzyme", "3 µL PvuI (NEB R3150S) in 72 µL 1X rCutSmart",
                              MaterialKind.CATALYST, source=PUBLISHED)
     released = g.product("released", "telomere molecules released at a TeloTag restriction site",
-                         MaterialKind.MOLECULAR, state=captured.state, source=PUBLISHED)
+                         MaterialKind.MOLECULAR,
+                         state=molecule("Released telomere DNA",
+                                        (role("subtelomere"), role("telomere"),
+                                         role("retained TeloTag portion after PvuI"))),
+                         source=PUBLISHED)
     stub = g.product("bead_stub", "bead-bound biotinylated TeloTag remnant", MaterialKind.WASTE, source=PUBLISHED)
     g.react("release", "Release telomeres by PvuI digestion at the TeloTag (37 °C 30 min; 65 °C 20 min)",
             StepKind.DIGESTION, ((captured, InputRole.TEMPLATE), (release_enzyme, InputRole.CATALYST)),

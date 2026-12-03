@@ -16,7 +16,7 @@ First-strand and switched cDNA are single strands beside independent source RNA 
 
 The first cDNA recovery uses 0.6X beads and elutes 50 µl. Then 45 µl Bead Reconstitution Buffer is added to the eluted cDNA plus the same beads for a second binding/wash/recovery (§1.6.11); it is a separate physical operation.
 
-Ultra II FS fragmentation, repair and 3′ dA addition precede native adapter ligation. The selected NEBNext adapter is processed with 3 µl USER at 37°C for 15 min. Its native structure/cleavage geometry is unassigned; USER changes the adapter state and produces unassigned molecular fragments, rather than an unchanged final indexed library. The manual's indexed-UMI adapter route does not require USER and is separate/not recommended for this workflow.
+Ultra II FS fragmentation, repair and 3′ dA addition precede native adapter ligation. The selected NEBNext adapter is processed with 3 µl USER at 37°C for 15 min. The [NEB nonindexed oligo guide, p. 3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=3), identifies a hairpin that ligates to dA-tailed DNA and whose U-containing loop is opened by USER. 🟡 The model derives the complementary 3′ dT end and the two sealed junctions at one representative fragment end. Exact adapter strands, selected oligo kit, opened termini and released fragments remain open. The manual's indexed-UMI adapter route does not require USER and is separate/not recommended for this workflow.
 
 A 0.8X recovery precedes index PCR on actual USER-processed native fragments. Final PCR recovery uses 0.9X beads. The separately purchased oligo kit can supply single- or dual-index arrangements; no generic dual-eight-base shell is assigned.
 

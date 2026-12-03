@@ -3,10 +3,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Row, Scene, Workflow
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -83,19 +83,54 @@ TITLE = "SureSelect XT HS2 DNA target enrichment"
 NOTES = "01_sureselect-xt-hs2.html"
 SOURCE = 'Agilent <a href="https://www.agilent.com/cs/library/usermanuals/public/G9957-90000.pdf">SureSelect XT HS2 DNA Kits, G9957-90000 B0 (2026)</a>.'
 SUMMARY = "A dual-indexed, optionally duplex-MBC-tagged Illumina library is pooled, hybridized to biotinylated RNA baits, recovered on streptavidin beads and amplified after capture."
-CAVEAT = "The B0 guide (G9957-90000) publishes the MBC read layout (five read-start bases at each end, of which one suggested approach keeps the first three as MBC and discards two) and 384 paired eight-base indexes, but not the HS2 adaptor, indexing-primer or post-capture primer bases. Canonical TruSeq arms in the final construct are inferred for orientation and primer landing, not established kit oligos; the selected index pair is unknown. The MBC-free adaptor branch is not drawn."
+CAVEAT = "The B0 guide (G9957-90000) publishes the MBC read layout (five read-start bases at each end, of which one suggested approach keeps the first three as MBC and discards two) and 384 paired eight-base indexes, but not the HS2 adaptor, indexing-primer or post-capture primer bases. Canonical TruSeq arms in the final construct are inferred for orientation and primer landing, not established kit oligos; the selected index pair is unknown. The ligation panel infers a 3′ dT end from direct ligation to the 3′ dA tail. The terminal bases and their relation to the five reported read-start bases remain unverified. The MBC-free adaptor branch is not drawn."
 FINAL_LIBRARY, SEQ_PRIMERS = sureselect_library()
 FINAL_CAPTION = "INFERRED — canonical TruSeq arms place the manual's five read-start bases at each insert end (3-nt MBC + 2 discarded bases) and the eight-base index windows for orientation only; Agilent's exact arm sequences are unresolved."
 SEQUENCING_INTRO = "The manual specifies standard Illumina paired-end and dual-index primers with no custom sequencing primers, and 8-bp i7 and i5 index reads. Read 1/Read 2 length is user-chosen: Table 46 lists 2 × 100 or 2 × 150 bp runs and Table 47 gives 151 + 8 + 8 + 151 cycles as an example (one extra cycle per read)."
 
+SHEARED_INSERT = Construct([seg("sheared genomic insert", "X" * 40, placeholder=True)])
+TAILED = dA_tailed_scene(
+    EndPreparedDuplex(SHEARED_INSERT, five_prime_phosphate=False, three_prime_overhang="A"),
+    label="genomic DNA with opposed 3′ dA overhangs")
+LIGATION_GEOMETRY = reported_adapter_end(
+    "XT HS2 MBC-tagged adaptor", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+    inferred=True,
+    statement=("Agilent G9957-90000 B0 Chapter 3 Steps 2–3 directly ligates "
+               "the white-capped XT HS2 Adaptor Oligo Mix to the dA-tailed "
+               "substrate. A compatible cohesive 3′ dT adaptor end is inferred. "
+               "Its exact strand structure and overlap with read-start bases are open."))
+
+
+def sealed_junction():
+    """Represent both nick seals at one adaptor–insert end before index PCR."""
+    sc = Scene()
+    sc.strand("top", [
+        *SHEARED_INSERT.segments,
+        seg("insert 3′ dA", "A"),
+        seg("adaptor 5′ side", "X" * 6, placeholder=True, inferred=True),
+    ], label="genomic DNA joined to XT HS2 adaptor")
+    sc.anneal("bottom", [
+        seg("adaptor 3′ side", "X" * 6, placeholder=True, inferred=True),
+        seg("inferred adaptor 3′ dT", "T", inferred=True),
+        *complement_segments(SHEARED_INSERT.segments),
+    ], to="top", pair=("inferred adaptor 3′ dT", "insert 3′ dA"),
+        label="XT HS2 adaptor joined to opposite genomic strand")
+    sc.junction("top", "insert 3′ dA", "adaptor 5′ side", "inferred seal")
+    sc.junction("bottom", "inferred adaptor 3′ dT", "sheared genomic insert'", "inferred seal")
+    sc.note("top", "Adaptor arms are symbolic. Read-start MBC and spacer placement "
+                   "relative to these covalent boundaries remains open.")
+    return sc
+
+
 def workflow():
-    insert=Construct([seg("sheared genomic insert","X"*40,placeholder=True)])
-    w=Workflow(MolecularState("sheared genomic DNA",tuple(Scene.duplex(list(insert)).rows())))
-    tailed=repair_and_dA_tail(insert)
-    w.react("End-repair and add 3′ dA",dA_tailed_scene(tailed).rows(),name="dA-tailed genomic DNA",note="The manual explicitly specifies the end-repair/dA-tailing step.")
-    geometry=AdapterLigationGeometry.unavailable("Agilent's current SureSelect XT HS2 manual specifies HS2 adaptor ligation after dA-tailing but does not publish the adaptor oligo or its terminal bases; a complementary T is not fabricated here.")
-    product=Scene.duplex(list(FINAL_LIBRARY),label="indexed HS2 library",unpaired=tuple(s.name+"'" for s in FINAL_LIBRARY if s.is_role_token()))
-    w.ligate_adapter("INFERRED — ligate the HS2 adaptor",geometry,product.rows(),name="HS2 adapter-ligated library",note="MBC-tagged adaptors put five read-start bases (3-nt MBC + 2 discarded) at both insert ends; the exact adapter arms remain undisclosed.")
+    w=Workflow(MolecularState("sheared genomic DNA",tuple(Scene.duplex(list(SHEARED_INSERT)).rows())))
+    w.react("End-repair and add 3′ dA", TAILED.rows(), name="dA-tailed genomic DNA",
+            note="The manual explicitly specifies the end-repair/dA-tailing step.")
+    w.ligate_adapter("INFERRED — ligate the HS2 adaptor", LIGATION_GEOMETRY,
+                     sealed_junction().rows(), name="HS2 adapter-ligated DNA")
+    indexed = Scene.duplex(list(FINAL_LIBRARY), label="indexed HS2 library")
+    w.react("INFERRED library arms — index by PCR", indexed.rows(),
+            name="indexed HS2 library")
     w.react("Hybridize the target interval to a biotinylated bait",hybrid_capture_scene().rows(),name="bait-bound target library",note="Libraries are pooled (8 or 16 indexes, 4 µg) and pre-incubated with the XT HS2 Blocker Mix before the probe is added.")
     w.react("Capture, wash and amplify",[
             Row(chunks=[("bait—library duplex + streptavidin bead → retained", None, False)]),
@@ -118,7 +153,7 @@ def protocol_graph():
     endprep=graph.input("endprep_mix","End Repair-A Tailing Buffer and Enzyme Mix",
                         MaterialKind.CATALYST,source=src("Chapter 3 Step 2, Table 19"))
     tailed=graph.product("tailed","end-repaired 3-prime-dA-tailed DNA",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR,state=TAILED)
     graph.react("endprep","Repair fragment ends and add 3-prime dA (20 °C 15 min, 72 °C 15 min)",
                 StepKind.END_REPAIR,
                 ((fragmented,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),
@@ -129,17 +164,16 @@ def protocol_graph():
     ligase=graph.input("adapter_ligase","T4 DNA Ligase in Ligation Buffer",MaterialKind.CATALYST,
                        source=src("Chapter 3 Steps 1 and 3"))
     ligated=graph.product("ligated","HS2 adapter-ligated molecules",
-                          MaterialKind.MOLECULAR,inferred=True,
+                          MaterialKind.MOLECULAR,state=sealed_junction(),inferred=True,
                           source=SOURCE+" (hidden adapter sequence)")
-    geometry=AdapterLigationGeometry.unavailable(
-        "Agilent specifies ligation after dA-tailing but does not publish the HS2 adapter terminal bases.")
-    graph.react("ligate_adapter","Ligate the HS2 adapter mix (20 °C 30 min)",StepKind.LIGATION,
+    graph.react("ligate_adapter", "INFERRED — Seal cohesive HS2 adaptor junctions (20 °C 30 min)",
+                StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(ligated,),geometry=geometry)
+                 (ligase,InputRole.CATALYST)),(ligated,),geometry=LIGATION_GEOMETRY)
     ampure=graph.input("ampure_xp","AMPure XP beads",MaterialKind.SELECTION,
                        source=src("Tables 22, 26 and 42"))
     ligated_clean=graph.product("ligated_clean","purified adapter-ligated molecules",
-                                MaterialKind.MOLECULAR,inferred=True)
+                                MaterialKind.MOLECULAR,state=ligated.state,inferred=True)
     lig_waste=graph.product("ligation_cleanup_waste","AMPure supernatant (unligated adaptor, reaction components)",
                             MaterialKind.WASTE)
     graph.react("ligation_cleanup","AMPure XP clean-up (80 µL beads, elute 35 µL)",StepKind.CLEANUP,
@@ -158,7 +192,7 @@ def protocol_graph():
                 ((ligated_clean,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (precapture,),geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="Index sequences are published, but the hidden adapter oligos prevent an exact precursor geometry."))
+                    ligated_clean.state,reason="Index sequences are published, but the hidden adapter oligos prevent an exact precursor geometry."))
     others=graph.input("other_indexed_libraries","other uniquely dual-indexed HS2 libraries",
                        MaterialKind.MOLECULAR,source=src("Chapter 4 Step 1, Table 30"))
     pool=graph.product("capture_pool","pre-capture pool of 8 or 16 indexed libraries (4 µg total, dried to 4 µL)",

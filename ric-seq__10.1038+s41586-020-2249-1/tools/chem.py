@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import molecule,role
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
@@ -50,21 +50,31 @@ def dna_parts():return [Segment('randomN6 primer','N'*6,placeholder=True,length_
 def dna_scene(*,duplex=False,adapted=False,surviving=False):
  sc=Scene()
  for name,parts in [('chimera',dna_parts()),('singleton',[Segment('singleton randomN6','N'*6,placeholder=True,length_bp=6),role('singleton RNA-derived cDNA')])]:
-  if adapted:parts=[role(name+' nativeY adapter left; geometry unassigned'),*parts,role(name+' nativeY adapter right; geometry unassigned')]
+  if adapted:
+   left = role(name+' native Y adapter left arm')
+   right = role(name+' native Y adapter right arm')
+   donor = Segment(name+' adapter-derived dT','T',inferred=True)
+   tail = Segment(name+' insert-derived dA','A')
+   parts=[left,donor,*parts,tail,right]
   sc.strand(name,parts,label=name+' first-strand target',mod3='OH')
+  if adapted:
+   sc.junction(name,donor.name,parts[2].name,'inferred ligation')
+   sc.junction(name,tail.name,right.name,'inferred ligation')
   if duplex:
    bottom=complement_segments(parts);sc.anneal(name+'_second',bottom,to=name,pair=(bottom[-1].name,parts[0].name),unpaired=tuple(s.name for s in bottom if s.is_role_token()),label='dUTP-marked second-strand population')
    sc.note(name+'_second','80% replacement of dTTP with dUTP; positions/distribution unassigned. NativeY-adapter opposite strands are unassigned.' if adapted else '80%dTTP replacement by dUTP; exact uracil positions unassigned.')
   if surviving:sc.note(name,'Surviving original first-strand target after USER; original dU strand is hydrolysed, not physically discarded here.')
  return sc
 
+def a_tailed_scenes():
+ return tuple(dA_tailed_scene(EndPreparedDuplex(Construct(parts,name=label)),
+                              label+' dA-tailed duplex')
+              for label,parts in [('chimera',dna_parts()),('singleton',[role('singleton RNA-derived DNA')])])
+
+
 def a_tailed_targets():
- # Draw each independent target duplex separately, keeping explicit source dA overhangs.
  from protocol_model import Drawing
- rows=[]
- for label,parts in [('chimera',dna_parts()),('singleton',[role('singleton RNA-derived DNA')])]:
-  rows.extend(dA_tailed_scene(EndPreparedDuplex(Construct(parts,name=label),five_prime_phosphate=True,three_prime_overhang='A'),label+' dA-tailed duplex').rows())
- return Drawing(tuple(rows))
+ return Drawing(tuple(row for scene in a_tailed_scenes() for row in scene.rows()))
 
 def pcp_oligo():
  sc=Scene();sc.strand('pcp',[Segment('biotin-cytidine','C',note='Biotin attachment atom unassigned')],label='pCp–biotin reagent',mod5='P',mod3='P');return sc
@@ -231,14 +241,15 @@ def protocol_graph():
                              "(GEO extract protocol)", MaterialKind.CATALYST)
     adapted = graph.product("library_adapted", "adapter-flanked chimera cDNA", MaterialKind.MOLECULAR,
                             state=dna_scene(duplex=True,adapted=True))
-    graph.react("library_adapter_install", "Ligate paired-end adapters to the A-tailed cDNA",
+    graph.react("library_adapter_install", "INFERRED — ligate compatible Y adapters to the A-tailed cDNA",
                 StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (adaptors, InputRole.STRUCTURAL),
                                     (ligase_dna, InputRole.CATALYST)),
-                (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                    "The Cai 2020 Methods name 'Illumina Y-shaped adaptors (2 pmol)' after "
-                    "Klenow exo- A-tailing but print no adaptor bases or ends. The PEI adapter A/B "
-                    "printed in Cao 2021 Nat Protoc Table 1 belong to that later protocol and are "
-                    "not assumed for the 2020 libraries."))
+                (adapted,), geometry=reported_adapter_end(
+                    "2020 Illumina Y adapter", kind="cohesive", terminal_sequence="T",
+                    polarity="3-prime", substrate_scenes=a_tailed_scenes(), inferred=True,
+                    statement="The 2020 preparation ligates named Illumina Y adapters "
+                              "after dA-tailing. A compatible 3′ dT donor end is inferred; "
+                              "the complete 2020 adapter orders remain unresolved."))
     adapted_clean_rule=graph.input("adapted_clean_rule","two consecutiveAMPure recoveries after adapter ligation",MaterialKind.SELECTION)
     adapted_clean=graph.product("adapted_clean","two consecutiveAMPure recoveries after adapter ligation targetDNA",MaterialKind.MOLECULAR,state=adapted.state)
     adapted_clean_waste=graph.product("adapted_clean_waste","source bead supernatant/wash fractions",MaterialKind.WASTE)

@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
 import seqprimers as sp
 SEQ_PRIMERS=()
@@ -12,6 +12,9 @@ SEQUENCING_INTRO=''
 SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
 SEQUENCING_ENDING='Illumina-compatible source kit endpoint; complete native primer geometry is unassigned.'
 CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs constrain read-through sequence; they do not determine complete kit strands, ends or index placement. Recommendations are distinguished from an acquired run.'
+CAVEAT += (" The E7165AVIAL 3′ dT end and sealed nick boundaries are inferred from "
+           "direct ligation to the E8015 dA-tailed substrate. Stem footprint, complete "
+           "adapter strands and cytosine protection chemistry remain open.")
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
@@ -65,12 +68,36 @@ def population(stage,*,adapted=False,ss_dna=False,carrier=False):
  if carrier:sc.strand('carrier',[role('independent carrier DNA; native protection/deamination/recovery unassigned')],label='carrier added after adapter ligation; no invented adapter ends')
  return sc
 
-def dA_state():
- rows=[]
- for name in NAMES:
-  prep=EndPreparedDuplex(Construct([role(name+' prepared insert')]),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
-  rows.extend(dA_tailed_scene(prep,label=name+' source3-primeA;5-prime chemistry unassigned').rows())
- return rows
+def dA_scenes():
+    return tuple(
+        dA_tailed_scene(
+            EndPreparedDuplex(Construct([role(name + " prepared insert")]),
+                              five_prime_phosphate=False, three_prime_overhang="A"),
+            label=name + " substrate with opposed 3′ dA tails")
+        for name in NAMES
+    )
+
+
+def sealed_junction():
+    """Represent one ligated sample end; both controls have the same end chemistry."""
+    sc = Scene()
+    sc.strand("top", [
+        Segment("fragment", "X" * 24, placeholder=True),
+        Segment("insert 3′ dA", "A"),
+        Segment("adapter 5′ side", "X" * 6, placeholder=True, inferred=True),
+    ], label="sample DNA to EM adaptor")
+    sc.anneal("bottom", [
+        Segment("adapter 3′ side", "X" * 6, placeholder=True, inferred=True),
+        Segment("inferred adapter 3′ dT", "T", inferred=True),
+        Segment("opposite fragment", "X" * 24, placeholder=True),
+    ], to="top", pair=("inferred adapter 3′ dT", "insert 3′ dA"),
+        label="EM adaptor to opposite sample strand")
+    sc.junction("top", "insert 3′ dA", "adapter 5′ side", "inferred seal")
+    sc.junction("bottom", "inferred adapter 3′ dT", "opposite fragment", "inferred seal")
+    sc.note("top", "The three populations share the modeled end geometry. "
+                   "Adapter footprints are symbolic.")
+    return sc
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -83,12 +110,26 @@ def protocol_graph():
  prep=g.input('endprep','UltraII EndPrep enzymes:20C15min/65C15min',M.CATALYST)
  repaired=g.product('repaired','end-repaired three DNA populations',M.MOLECULAR,state=population('end-repaired DNA'))
  g.react('repair','Repair fragment ends §1.2',K.END_REPAIR,((frag,I.TEMPLATE),(prep,I.CATALYST)),(repaired,))
- tailed=g.product('tailed','opposed3-prime dA DNA ends',M.MOLECULAR,state=dA_state())
+ tailed_scenes = dA_scenes()
+ tailed = g.product('tailed', 'opposed 3′ dA DNA ends', M.MOLECULAR,
+                    state=tuple(row for scene in tailed_scenes for row in scene.rows()))
  g.react('tail','Add3-primeA in same endprep reaction',K.TAILING,((repaired,I.TEMPLATE),(prep,I.CATALYST)),(tailed,))
  adapter=g.input('adapter','native EM-seq adaptor E7165AVIAL; strands unassigned',M.ADAPTER)
  ligase=g.input('ligase','UltraII ligation mix/enhancer:20C15min',M.CATALYST)
- adapted=g.product('adapted','native adaptor-ligated DNA',M.MOLECULAR,state=population('adapter-ligated insert',adapted=True))
- g.react('ligate','Ligate native EM adaptor §1.3',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable('Source3-primeA substrate known; native adapter strands/terminal activation and cytosine protection are unassigned in this pass.'))
+ adapted = g.product(
+     'adapted', 'native adaptor-ligated DNA', M.MOLECULAR, inferred=True,
+     state=tuple(sealed_junction().rows() +
+                 population('adapter-ligated insert', adapted=True).rows()))
+ geometry = reported_adapter_end(
+     'EM-seq adaptor E7165AVIAL', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', inferred=True,
+     statement=('E8015 Figure 1 and §§1.2–1.3 describe direct addition of EM-seq '
+                'adaptor to repaired, dA-tailed DNA. The kit inventory identifies '
+                'E7165AVIAL. A compatible 3′ dT end is inferred; the exact strands, '
+                'activation and cytosine protection remain unassigned.'))
+ g.react('ligate', 'INFERRED — Seal cohesive EM adaptor junctions §1.3', K.LIGATION,
+         ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
+         (adapted,), geometry=geometry)
  ligated=recover(g,'ligated_cleanup',adapted,'§1.4 1X93µl beads; selected≤10ng branch27µl elution')
  carrier=g.input('carrier','§1.4.9B add1µl NEBNext CarrierDNA after recovery',M.MOLECULAR)
  mixed=g.product('carrier_added','three adapted DNA populations plus independent carrier',M.MOLECULAR,state=population('unconverted adapted DNA',adapted=True,carrier=True))

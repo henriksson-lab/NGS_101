@@ -1,11 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Segment, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from assembly_geometry import pcr_product
 from interaction_capture import FixedMolecularComplex
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
@@ -110,29 +111,73 @@ def _dpm_qc_branch(graph, tagged):
                 source=AUTHOR_GUIDE, changes_molecule=False)
     release=graph.input("dpm_qc_release", "crosslink reversal and Proteinase K for QC aliquot",
                         MaterialKind.CONDITION, source=AUTHOR_GUIDE)
-    template=Construct([Segment("DPM-tagged DNA", "[DPM-tagged DNA]",placeholder=True)],
-                       name="unassembled DPM QC template")
+    top = ORDERING_OLIGOS[0][1].removeprefix("/5Phos/").removesuffix("/3SpC3/")
+    bottom = ORDERING_OLIGOS[1][1].removeprefix("/5Phos/")
+    tag_top = top[:-len(DPM_QC_FORWARD)]
+    bottom_tag = bottom[len(DPM_QC_REVERSE):-1]
+    if revcomp(tag_top) != bottom_tag or not bottom.endswith("T"):
+        raise ValueError("The chosen source DPM pair must have one 3′ T overhang.")
+    template = Construct([
+        Segment("DPM bottom primer region", bottom[:len(DPM_QC_REVERSE)]),
+        Segment("Left DPM barcode complement", bottom_tag, "cbc", feature=TAGS[0].feature),
+        Segment("DPM 3′ ligation T", bottom[-1:]),
+        Segment("Genomic fragment", "[genomic fragment]", placeholder=True),
+        Segment("Right DPM barcode", tag_top, "cbc", feature=TAGS[0].feature),
+        Segment("DPM top primer region", top[-len(DPM_QC_FORWARD):]),
+    ], name="Representative DNA strand with DPM at both ends")
+    native = Scene()
+    native.strand("DPM-tagged strand", list(template), label=template.name, mod3="SpC3")
     released=graph.product("dpm_qc_released", "released DPM-tagged DNA for QC",
-                           MaterialKind.MOLECULAR, state=template)
+                           MaterialKind.MOLECULAR, state=native, chemical_state=template)
     graph.react("release_dpm_qc", "Release DPM-tagged DNA from the QC aliquot", StepKind.DEPROTEINIZATION,
                 ((aliquot,InputRole.TEMPLATE),(release,InputRole.CONDITION)), (released,),source=AUTHOR_GUIDE)
-    primers=[]
-    for identifier,sequence in (("dpm_qc_forward",DPM_QC_FORWARD),("dpm_qc_reverse",DPM_QC_REVERSE)):
-        primers.append(graph.input(identifier,identifier.replace("_"," "),MaterialKind.OLIGO,
-                                   state=Segment(identifier,sequence),source=AUTHOR_GUIDE))
+    fwd_body = Construct([Segment("DPMQCprimerF", DPM_QC_FORWARD)], name="DPMQCprimerF")
+    rev_body = Construct([Segment("DPMQCprimerR", DPM_QC_REVERSE)], name="DPMQCprimerR")
+    fwd = graph.input("dpm_qc_forward", "DPMQCprimerF stock", MaterialKind.OLIGO,
+                      state=fwd_body, source=AUTHOR_GUIDE)
+    rev = graph.input("dpm_qc_reverse", "DPMQCprimerR", MaterialKind.OLIGO,
+                      state=rev_body, source=AUTHOR_GUIDE)
     polymerase=graph.input("dpm_qc_polymerase", "Q5 Hot Start Master Mix for QC", MaterialKind.CATALYST,
                            source=AUTHOR_GUIDE)
+    first_fwd = graph.product("dpm_qc_first_forward", "DPMQCprimerF for the first copy",
+                              MaterialKind.OLIGO, state=fwd_body)
+    later_fwd = graph.product("dpm_qc_later_forward", "DPMQCprimerF remaining from the same addition",
+                              MaterialKind.OLIGO, state=fwd_body)
+    graph.react("dpm_qc_primer_allocation", "Account for primer contributions within the QC PCR",
+                StepKind.SPLIT, ((fwd,InputRole.TEMPLATE),), (first_fwd,later_fwd), source=AUTHOR_GUIDE)
+    extension = PrimerExtension(template, fwd_body, len(DPM_QC_FORWARD),
+        "The QC forward primer binds the DPM top arm to make a complementary copy.",
+        template_mod3="SpC3")
+    copy = extension.product("Representative first DPM QC copy")
+    duplex = Scene()
+    duplex.strand("DPM-tagged strand", list(template), label=template.name, mod3="SpC3")
+    duplex.anneal("QC copy", list(copy), to="DPM-tagged strand",
+                  pair=(copy.segments[0].name, template.segments[-1].name),
+                  unpaired=("5′ / Genomic fragment'",))
+    paired = graph.product("dpm_qc_paired", "Paired intermediate within the DPM QC PCR",
+                           MaterialKind.MOLECULAR, state=duplex, chemical_state=copy)
+    graph.react("dpm_qc_first_copy", "Extend the forward QC primer on the released strand",
+                StepKind.EXTENSION, ((released,InputRole.TEMPLATE),(first_fwd,InputRole.STRUCTURAL),
+                (polymerase,InputRole.CATALYST)), (paired,), geometry=extension, source=AUTHOR_GUIDE)
+    geometry = PCRGeometry.exact(
+        template, PCRPrimer("DPMQCprimerR", DPM_QC_REVERSE, anneal_nt=len(DPM_QC_REVERSE)),
+        PCRPrimer("DPMQCprimerF", DPM_QC_FORWARD, anneal_nt=len(DPM_QC_FORWARD)),
+        statement="The source QC primers use the two DPM strand regions. The DNA insert "
+                  "and junction occupancy across the source population remain unassigned.",
+        amplicon_id="dpm_qc_amplicons")
     product=graph.product("dpm_qc_amplicons", "DPM QC amplicons for concentration/size assessment",
-                          MaterialKind.QC)
+                          MaterialKind.QC, state=pcr_product(
+                              geometry, rev_body, fwd_body, name="Representative DPM QC amplicon",
+                              whole_placeholders=True))
     graph.react("dpm_qc_pcr", "Author guide: amplify DPM-ligation QC aliquot", StepKind.PCR,
-                ((released,InputRole.TEMPLATE),(primers[0],InputRole.STRUCTURAL),
-                 (primers[1],InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(product,),
-                source=AUTHOR_GUIDE, geometry=PCRGeometry.unavailable(template,
-                    reason="The guide prints both QC primers; this model has not reconstructed their precursor duplex and amplicon boundaries."))
+                ((paired,InputRole.TEMPLATE),(later_fwd,InputRole.STRUCTURAL),
+                 (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(product,),
+                source=AUTHOR_GUIDE, geometry=geometry)
     graph.mark_terminal(Terminal(product.id,Disposition.QC,
         "The author guide assesses DPM-ligation yield and size; this aliquot is not the sequenced SPRITE library."))
     targets=("split_dpm_qc","dpm_qc_aliquot","dpm_qc_release","release_dpm_qc",
-             "dpm_qc_forward","dpm_qc_reverse","dpm_qc_polymerase","dpm_qc_pcr","dpm_qc_amplicons")
+             "dpm_qc_forward","dpm_qc_reverse","dpm_qc_polymerase","dpm_qc_primer_allocation",
+             "dpm_qc_first_copy","dpm_qc_pcr","dpm_qc_amplicons")
     graph.declare_reviewed_scope(targets,AUTHOR_GUIDE)
     return remaining
 

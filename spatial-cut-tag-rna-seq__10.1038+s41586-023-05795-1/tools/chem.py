@@ -11,7 +11,7 @@ from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from multimodal_spatial import HybridizationLigationRound
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -107,9 +107,17 @@ def dna_copies():
  sc=Scene.duplex(list(DNA_REFERENCE),label='INFERRED representative DNA PCR daughter',unpaired=tuple(s.name+"'" for s in DNA_REFERENCE if s.is_role_token()))
  return sc
 
-def rna_copies():
- parts=barcode_parts(2)+rt_parts(copied=True)+[role('transcript cDNA copy'),Segment('normalDNA TSO-derived end',revcomp(TSO_DNA),inferred=True)]
- sc=Scene.duplex(parts,label='RNA-derived PCR daughters; original biotin not copied',unpaired=('transcript cDNA copy\'',))
+def rna_copy_template():
+ parts=barcode_parts(2)+rt_parts(copied=True)+[
+  role('transcript cDNA copy'),
+  Segment('normal DNA TSO-derived end',revcomp(TSO_DNA),inferred=True),
+ ]
+ return Construct(parts,name='Representative free paired cDNA daughter')
+
+def rna_copies(template=None):
+ reference=rna_copy_template() if template is None else template
+ sc=Scene.duplex(list(reference),label='RNA-derived PCR daughters; original biotin not copied',
+                 unpaired=("transcript cDNA copy'",))
  sc.strand('possible free classes',[role('possible freeRNA/fragments/primers/non-targetDNA; component-specific partition unassigned')],label='independent possible freeco-carriedclasses')
  sc.note('top','These are copies initiated by PCR Primer1/2; neither primer introduces RT-primer biotin or TSO RNA/LNA modifications.')
  return sc
@@ -137,10 +145,10 @@ def protocol_graph():
   beads=inp(key+'_selection',label,M.SELECTION);kept=g.product(key+'_out','retained '+x.label,M.MOLECULAR,state=x.state)
   waste=g.product(key+'_removed','physically removed supernatant/washes',M.WASTE)
   g.react(key,label,K.CLEANUP,((x,I.TEMPLATE),(beads,I.SELECTION)),(kept,waste),changes_molecule=False);g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.');return kept
- def amp(key,label,x,state,fwd,rev,pol,conditions=()):
+ def amp(key,label,x,state,fwd,rev,pol,conditions=(),geometry=None):
   out=g.product(key+'_out',label,M.MOLECULAR,state=state,inferred=True)
   rest=g.product(key+'_originals','original templates/nonselected molecular classes',M.MOLECULAR,state=x.state)
-  g.react(key,label,K.PCR,((x,I.TEMPLATE),(fwd,I.STRUCTURAL),(rev,I.STRUCTURAL),(pol,I.CATALYST),*tuple((c,I.CONDITION) for c in conditions)),(out,rest),geometry=PCRGeometry.unavailable(x.state,reason='Actual incoming native ss/gapped source material shown; complete first-cycle/native end geometry unassigned. A conditional completed-product reference is a separate output.'))
+  g.react(key,label,K.PCR,((x,I.TEMPLATE),(fwd,I.STRUCTURAL),(rev,I.STRUCTURAL),(pol,I.CATALYST),*tuple((c,I.CONDITION) for c in conditions)),(out,rest),geometry=geometry or PCRGeometry.unavailable(x.state,reason='Actual incoming native ss/gapped source material shown; complete first-cycle/native end geometry unassigned. A conditional completed-product reference is a separate output.'))
   unresolved(rest,'PCR does not erase original templates or physically remove co-carried molecular classes; later recovery unassigned.');return out
  tissue=g.input('tissue','fresh-frozen tissue section',M.BIOLOGICAL,state=native_state(),primary=True)
  fix=inp('fixative','0.2% formaldehyde5min;glycine quench')
@@ -208,16 +216,25 @@ def protocol_graph():
  cdna=recover('switch_wash','Tris/Tween thenwater bead washes',cdna)
  f=inp('rna_f','sourcePCRPrimer1',M.OLIGO,ss('PCRPrimer1',[Segment('P1',B_PREFIX)]));r=inp('rna_r','sourcePCRPrimer2',M.OLIGO,ss('PCRPrimer2',[Segment('P2',PCR2)]));kapa=inp('kapa','KAPAHiFiHotStart;source5initialcycles',M.CATALYST)
  original_bound=cdna
- first_mixture=rna_copies()
+ free_template=rna_copy_template()
+ first_mixture=rna_copies(free_template)
  first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
- first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture)
+ first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture,chemical_state=free_template)
  g.react('rna_first_pcr','Amplify actual bead-boundss/hybrid cDNA;5cycles',K.PCR,((cdna,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(first,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual incoming on-bead ssDNA/RNA-hybrid original is explicit; first-cycle completion unassigned. Original bead-associated material remains in the output until physical removal.'))
  cdna=first
  bead_rule=inp('bead_removal_selection','Source removebeads after5PCRcycles',M.SELECTION)
- free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,state=rna_copies());beads=g.product('removed_beads','removed originalbiotinDNA/matrix and possibleco-carriedclasses',M.MOLECULAR,state=original_bound.state)
+ free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,
+                state=rna_copies(free_template),chemical_state=free_template);beads=g.product('removed_beads','removed originalbiotinDNA/matrix and possibleco-carriedclasses',M.MOLECULAR,state=original_bound.state)
  g.react('remove_beads','Physically remove originalcDNA beads',K.SELECTION,((cdna,I.TEMPLATE),(bead_rule,I.SELECTION)),(free,beads));unresolved(beads,'Source removes beads; subsequentstorage/disposal unassigned. Originalbiotin/RNA classes are not chemically erased by PCR.')
  qpol=inp('rna_qpol','KAPA/SYBRGreen;up to15cycles stopatplateau',M.CATALYST)
- cdna=amp('rna_more_pcr','Amplify freecDNA daughters tosourceplateau',free,rna_copies(),f,r,qpol);cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
+ free_geometry=PCRGeometry.exact(
+  free_template,PCRPrimer('Table 4 PCR Primer 1',B_PREFIX,anneal_nt=len(B_PREFIX)),
+  PCRPrimer('Table 4 PCR Primer 2',PCR2,anneal_nt=len(PCR2)),
+  statement='The source primers bind the B-barcode ligation arm and copied TSO site '
+            'of a representative paired daughter after bead removal.')
+ cdna=amp('rna_more_pcr','Amplify free cDNA daughters to the source plateau',free,
+          rna_copies(free_template),f,r,qpol,geometry=free_geometry)
+ cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)
  g.react('sample_rna','Take1ng fornativeXTpreparation',K.SAMPLING,((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False);unresolved(excess,'Unsampledsourcepreamp remainder; no physical discard prescribed.')

@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
 import seqprimers as sp
 SEQ_PRIMERS=()
@@ -43,6 +43,11 @@ def sequence(g,current,endpoint):
 TITLE='NEBNext Single Cell / Low Input RNA'
 NOTES='01_nebnext-single-cell-low-input-rna.html'
 SOURCE='<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale6420.pdf">NEB E6420 manual v6.0_01/24</a>, selectedSection1 cells/NEBNextUSER-dependent adapter route.'
+OLIGO_GUIDE = "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=3"
+SOURCE += f' <a href="{OLIGO_GUIDE}">NEB nonindexed oligo guide, p. 3</a>, for the USER-dependent hairpin architecture.'
+CAVEAT += (" The 3′ dT end and sealed junctions are inferred from the source dA tail "
+           "and the nonindexed NEBNext hairpin architecture. Exact oligo-kit and "
+           "USER-generated termini remain unassigned.")
 CAVEAT+=' The source RT/TSO bases are exact; copied TSO boundary and first-cycle strand/amplicon extent are inferred and are not validated reaction proofs.'
 SUMMARY='Source RT/TSO oligos create ss cDNA for one-primer amplification; two successive cDNA bead recoveries precede UltraIIFS, native adapter ligation, USER and actual prepared-fragment index PCR.'
 RT_PRIMER='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'V'
@@ -63,6 +68,26 @@ def native_fragments(stage):
  sc.strand('fragmentA',[role('native '+stage+' end A'),role('cDNA fragment'),role('native '+stage+' end B')],label='native fragment strand; source-specific boundaries unassigned')
  sc.strand('fragmentB',[role('opposite native '+stage+' cDNA fragment strand')],label='independent complementary DNA strand; actual pairing span unassigned')
  return sc
+
+def native_adapter_junction():
+    """Represent one end of the ligated duplex before USER opens the hairpin."""
+    sc = Scene()
+    sc.strand("top", [
+        Segment("fragment", "X" * 24, placeholder=True),
+        Segment("insert 3′ dA", "A"),
+        Segment("hairpin arm from 5′ end", "X" * 6, placeholder=True, inferred=True),
+    ], label="cDNA linked to the USER-sensitive adapter")
+    sc.anneal("bottom", [
+        Segment("hairpin arm to 3′ end", "X" * 6, placeholder=True, inferred=True),
+        Segment("inferred adapter 3′ dT", "T", inferred=True),
+        Segment("opposite fragment", "X" * 24, placeholder=True),
+    ], to="top", pair=("inferred adapter 3′ dT", "insert 3′ dA"),
+        label="opposite cDNA strand linked to the same adapter")
+    sc.junction("top", "insert 3′ dA", "hairpin arm from 5′ end", "inferred seal")
+    sc.junction("bottom", "inferred adapter 3′ dT", "opposite fragment", "inferred seal")
+    sc.note("top", "The two arms connect through a U-containing loop beyond the displayed stem.")
+    return sc
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -100,8 +125,19 @@ def protocol_graph():
  g.react('tail','Add3-prime dA in same reaction',K.TAILING,((repaired,I.TEMPLATE),(fs,I.CATALYST)),(tailed,))
  adapter=g.input('adapter','selected native NEBNext USER-dependent adapter; separately chosen kit/body unassigned',M.ADAPTER)
  ligase=g.input('ligase','UltraII ligation mix/enhancer:20C15min',M.CATALYST)
- ligated=g.product('ligated','native adapter-ligated cDNA before USER',M.MOLECULAR,state=native_fragments('ligated USER-dependent adapter'))
- g.react('ligate','Ligate selected native NEBNext adapter §1.9',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable('Source3-primeA substrate; exact separately selected adapter strands, end and USER-sensitive internal structure unassigned.'))
+ ligated = g.product(
+     'ligated', 'native adapter-ligated cDNA before USER', M.MOLECULAR,
+     state=native_adapter_junction(), inferred=True)
+ geometry = reported_adapter_end(
+     'NEBNext nonindexed USER-sensitive hairpin', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', inferred=True, substrate_scenes=(tailed.state,),
+     statement=('E6420 §§1.8–1.9 generates dA-tailed cDNA and selects the USER-dependent '
+                'adapter route. The NEB nonindexed oligo guide p. 3 describes the '
+                'U-containing hairpin used with dA-tailed DNA. The complementary '
+                '3′ dT and sealed junctions are inferred; exact kit and strands are open.'))
+ g.react('ligate', 'INFERRED — Seal the selected NEBNext cohesive hairpin §1.9', K.LIGATION,
+         ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
+         (ligated,), geometry=geometry)
  user=g.input('user','3µl USER:37C15min §1.9.6–7',M.CATALYST)
  treated=g.product('user_treated','USER-processed native cDNA adapters',M.MOLECULAR,state=native_fragments('USER-processed adapter'))
  products=g.product('user_products','USER-cleaved adapter-derived fragments; identity/extent unassigned',M.MOLECULAR)

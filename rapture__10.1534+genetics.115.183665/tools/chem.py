@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
+from adapter_ligation import reported_adapter_end
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -43,12 +43,65 @@ POSTCAP_R_WRITTEN=POSTCAP_R[:-1]+'*'+POSTCAP_R[-1]
 def ps_oligo(name,written):
  seq=written.replace('*','');s=Scene();s.strand(name,[Segment(name,seq,note='Source terminal phosphorothioate bond marked * in '+written)]);return s
 
+SBFI_SITE = "CCTGCAGG"
+SBFI_CUTS = (6, 2)  # Positions on the displayed top and bottom strands (NEB R3642).
+SBFI_OVERHANG = SBFI_SITE[SBFI_CUTS[1]:SBFI_CUTS[0]]
+
+
+def sbfi_boundary(*, sealed=False):
+    """Show one cut fragment, or the recuttable junction selected in newRAD."""
+    insert = Segment("genomic flank", "X" * 24, placeholder=True)
+    genomic_top = Segment("site on genomic top", SBFI_SITE[SBFI_CUTS[0]:])
+    genomic_bottom = Segment("site on genomic bottom", revcomp(genomic_top.top))
+    tail = Segment("genomic 3′ overhang", revcomp(SBFI_OVERHANG))
+    top = [genomic_top, insert]
+    bottom = [insert, genomic_bottom, tail]
+    if sealed:
+        top = [
+            Segment("inferred adaptor site flank", SBFI_SITE[:SBFI_CUTS[1]], inferred=True),
+            Segment("inferred adaptor 3′ overhang", SBFI_OVERHANG, inferred=True),
+            *top,
+        ]
+        bottom.append(Segment("inferred opposite adaptor flank",
+                              revcomp(SBFI_SITE[:SBFI_CUTS[1]]), inferred=True))
+    sc = Scene()
+    sc.strand("top", top, label="recuttable tagged DNA" if sealed else "SbfI-cut DNA")
+    sc.anneal("bottom", bottom, to="top", pair=(genomic_bottom.name, genomic_top.name))
+    if sealed:
+        sc.junction("top", "inferred adaptor 3′ overhang", genomic_top.name, "inferred seal")
+        sc.junction("bottom", tail.name, "inferred opposite adaptor flank", "inferred seal")
+        sc.note("top", "The source recuts this site for release. Other ligation species "
+                       "remain in the mixture. Complete barcode and biotin adaptor arms are open.")
+    else:
+        sc.ligation_end("bottom", tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    return sc
+
+
 def protocol_graph():
  g=ProtocolGraph('Rapture — source newRAD plus capture route',authority=SOURCE,representation='published_instance')
  x=g.input('gdna','Source50ng gDNA of one indexed well; tissue extraction and actual DNA coordinates unassembled',K.MOLECULAR,primary=True)
- x=op(g,'sbfi_digest',x,'Source SbfI-HF2.4U/12ul1xNEBuffer4,37C1h;80C20min heat inactivation',S.DIGESTION,'Source SbfI-HF and NEBuffer4; no source cut-coordinate prediction')
- adapter=g.input('biotin_well_adapter','Source2ul50nM indexed SbfI/PstI BIOTINYLATED RAD adapter;8bp fixed well barcode, full FileS1 strands/modifications unreviewed',K.ADAPTER,state=unknown('Full source biotinylated adapter/end geometry requires actual FileS1'))
- ligase=g.input('t4_ligase','Source2ul ligation mix1.28ulH2O/0.4ulNEBuffer4/0.16ul100mMrATP/0.16ulT4DNAligase',K.CATALYST);y=g.product('ligation_mixture','Source tagged/untagged genomic fragments plus free adapters/reagents; exact junctions/unconverted species unassembled',K.MOLECULAR);g.react('ligation','Source20C1h;65C15min ligase inactivation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable('ActualsourceFileS1 unread; no conventionalRAD or modernvendor adapter stock substituted.'))
+ sbfi = g.input('sbfi', '2.4 U SbfI-HF in 12 µL 1× NEBuffer 4',
+                K.CATALYST, source='NEB R3642: https://www.neb.com/en/products/r3642-sbfi-hf')
+ digested = g.product('sbfi_digest_product', 'cut and uncut genomic DNA',
+                      K.MOLECULAR, state=sbfi_boundary())
+ g.react('sbfi_digest', 'Digest with SbfI-HF (37 °C 1 h; 80 °C 20 min)',
+         S.DIGESTION, ((x,R.TEMPLATE),(sbfi,R.CATALYST)),(digested,))
+ adapter = g.input('biotin_well_adapter', '2 µL of 50 nM biotinylated SbfI/PstI RAD adaptor with fixed 8-base well barcode',
+                   K.ADAPTER)
+ ligase = g.input('t4_ligase', '2 µL mix: 1.28 µL water, 0.4 µL NEBuffer 4, 0.16 µL 100 mM rATP, 0.16 µL T4 DNA Ligase', K.CATALYST)
+ y = g.product('ligation_mixture', 'Tagged and untagged genomic fragments plus free adaptor and reagents',
+               K.MOLECULAR, state=sbfi_boundary(sealed=True), inferred=True)
+ geometry = reported_adapter_end(
+     'newRAD biotinylated adaptor', kind='cohesive', polarity='3-prime',
+     terminal_sequence=revcomp(SBFI_OVERHANG), inferred=True,
+     substrate_scenes=(digested.state,),
+     statement=('NEB R3642 shows the SbfI-HF cut. Ali et al. New RAD Protocol '
+                'reports direct ligation to the SbfI-cut DNA and later SbfI release. '
+                'The compatible adaptor end and recuttable site are derived; '
+                'the full adapter oligos await File S1.'))
+ g.react('ligation', 'INFERRED — Ligate the newRAD cohesive end (20 °C 1 h; 65 °C 15 min)',
+         S.LIGATION, ((digested,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),
+         (y,), geometry=geometry)
  used,rest=split(g,'well_aliquot',y,('Source5ul selected well ligation to plate pool','Untransferred indexed well stock reserved for additional library preparation'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Explicit source reserved well aliquot; not discarded by read filtering.'))
  other=g.input('other_wells','Other95 source indexed well ligation aliquots5ul each; actual sample/barcode assignments unreviewed',K.MOLECULAR,primary=True);pool=g.product('plate_pool','Source96-well physical pool; independent sample DNA/index classes retained',K.MOLECULAR);g.react('plate_pooling','Source equal well aliquots pooled platewise',S.POOL,((used,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  x=cleanup(g,'ampure_pool',pool,'Source1xAMPureXP purification;resuspend210ul lowTE')
@@ -64,6 +117,25 @@ def protocol_graph():
  x=cleanup(g,'mybaits_capture',x,'Source MYbaits target capture and physical wash/recovery; exact historical kit workup unassembled')
  x=pcr(g,'postcapture_pcr',x,'Source final capture-library amplification with universal source primers; program/kit stock unassigned in inspected main',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))))
  return finish(g,x,'Source HiSeq2500PE100. Source8bp hamming well sample barcode plus separate plate index; exact full adapter/primer binding/indexcycle geometry unassembled. NewRAD wellbarcode/partialsite may occur on either read; do not impose traditionalRAD R1-only demultiplex. Random shear endpoints are not syntheticUMIs; read duplicate removal computational. Historical NEB andMYbaits source recipes deferred, not borrowed from current vendor kits.')
+
+PAGE_FILE = "rapture.html"
+
+
+def render_page():
+ from chemdraw import workflow_from_protocol_graph, workflow_panel
+ from page import head, info
+
+ title = "Rapture — private newRAD preparation preview"
+ return "\n".join((
+     head(title), '<main class="wrap">', f"<h1>{title}</h1>",
+     '<p><a href="01_chem.html">Research notes</a></p>',
+     info("The representative SbfI junction shows how the compatible adapter "
+          "can restore the site used for DNA release. The complete adapter order "
+          "and historical downstream library geometry remain unresolved."),
+     workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+     "</main>",
+ ))
+
 
 def selftest():
  from checks import Check,Source,have

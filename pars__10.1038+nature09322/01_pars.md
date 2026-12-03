@@ -47,3 +47,9 @@ Inspected: Published PMC3847670 JATS Results42–44, Methods74–80 and Fig1capt
 Native graph follows original2010 workflow, preserving independent V1/S1 aliquots. Added source alkaline fragmentation95°C3min and50–200nt6%denaturingPAGE recovery before first5′P-selective MixA ligation, AntarcticPhosphatase37°C1h and secondMixA16°C6h. First-strand ArrayScript cDNA remains ss target; RNA persists until sourceRNaseH digestion, whose products are molecular/unresolved. Actual ss postRNaseH targets enter18–20round PCR rather than an expected finished library. Physical gel exclusion is distinct from failed ligation and chemical hydrolysis. Historical2009RevC commonP1 primer is source-owned, selected indexed reverse member and completeMixA states remain unassigned. Two branch-specific terminal sequencing plans preserve35–50bp generated sequence lengths separately from35bp mapping truncation, without inventing color-space/index cycle acquisition.
 
 Deferred: Exact MixA species/terminal chemistry, RT/reverse-primer member and native binding/first-copy geometry; color-space run cycles/barcode acquisition remain unassigned. Later2013 protocol is not substituted for original2010 chemistry; complete vendor instruction set outside selected Appendix scope not re-audited. This capped pass does not establish complete molecular proof or publication-wide absence.
+
+The ligation model shows the local termini separately. The first addition
+selects nuclease-created RNA 5′ P and requires the adapter-side 3′ OH. After
+phosphatase, the second ligation uses the RNA 3′ OH and adapter-side 5′ P.
+The kit guide describes a degenerate hybridization end, but its exact
+annealing footprints and adapter strands remain unresolved.

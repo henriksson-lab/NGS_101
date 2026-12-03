@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments
 from end_repair import fill_five_prime_overhang
 from single_cell_hic import unresolved_illumina_library
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -83,6 +84,25 @@ def selected_insert():
     ], name="biotin-selected Micro-C insert")
 
 
+def adapted_contact_scene():
+    insert = list(selected_insert())
+    tail = seg("insert dA", "A")
+    donor = seg("adapter-derived dT", "T", inferred=True)
+    left = seg("unresolved adapter arm 1", "[adapter arm]", placeholder=True)
+    right = seg("unresolved adapter arm 2", "[adapter arm]", placeholder=True)
+    top = [left, donor, *insert, tail, right]
+    bottom = [left, donor, *complement_segments(insert), tail, right]
+    sc = Scene()
+    sc.strand("top", top, label="Representative adapter-ligated Micro-C contact")
+    sc.anneal("bottom", bottom, to="top", pair=(insert[0].name + "'", insert[0].name),
+              label="", unpaired=(left.name, right.name))
+    sc.junction("top", donor.name, insert[0].name, "ligation")
+    sc.junction("top", tail.name, right.name, "ligation")
+    sc.junction("bottom", donor.name, insert[-1].name + "'", "ligation")
+    sc.junction("bottom", tail.name, right.name, "ligation")
+    return sc
+
+
 def final_library():
     return unresolved_illumina_library(selected_insert(),
         "Micro-C sequencing library", indexed=None)
@@ -143,23 +163,26 @@ def protocol_graph():
     endprep=graph.input("library_endprep","library end-repair and dA-tailing enzymes",
                         MaterialKind.CATALYST)
     tailed=graph.product("tailed_contacts","end-repaired and dA-tailed contact inserts",
-                         MaterialKind.MOLECULAR,state=selected_insert())
+                         MaterialKind.MOLECULAR,state=dA_tailed_scene(EndPreparedDuplex(selected_insert())))
     graph.react("library_endprep_step","Repair and dA-tail the selected contacts",
                 StepKind.END_REPAIR,
                 ((selected,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(tailed,))
     adapter=graph.input("illumina_adapter","unspecified Illumina adapter",MaterialKind.ADAPTER,
                         inferred=True,source=SOURCE+" (adapter kit not identified)")
     adapted=graph.product("adapted_contacts","Illumina-adapter-ligated contacts",
-                          MaterialKind.MOLECULAR,inferred=True,
-                          source=SOURCE+" (adapter architecture not identified)")
-    graph.react("adapter_ligation","Ligate Illumina adapters",StepKind.LIGATION,
+                          MaterialKind.MOLECULAR,state=adapted_contact_scene(),inferred=True,
+                          source=SOURCE+" (local dT join inferred from the source dA-tail route)")
+    graph.react("adapter_ligation","INFERRED — ligate compatible Illumina adapters",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The paper does not identify the adapter kit or ligation-ready end geometry."))
+                geometry=reported_adapter_end(
+                    "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+                    substrate_scenes=(tailed.state,), inferred=True,
+                    statement="The source dA-tails the insert before ligation. The compatible "
+                              "adapter dT end is inferred; the exact kit and arms remain unresolved."))
     streptavidin=graph.input("streptavidin","streptavidin beads",MaterialKind.SELECTION)
     captured=graph.product("captured_contacts","biotin-junction Micro-C molecules",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR,state=adapted.state)
     uncaptured=graph.product("uncaptured_contacts","molecules lacking an internal biotin junction",
                              MaterialKind.WASTE)
     graph.react("capture","Capture internal-biotin contact molecules",StepKind.AFFINITY_CAPTURE,
@@ -178,7 +201,7 @@ def protocol_graph():
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(
-                    final,reason="The source does not report the adapter or primer sequences."))
+                    captured.state,reason="The local junction is shown; the complete adapter and primer sequences remain unresolved."))
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Read 2"),
         read_uses={"Read 1":"include","Read 2":"include"},

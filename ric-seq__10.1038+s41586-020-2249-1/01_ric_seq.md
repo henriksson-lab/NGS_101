@@ -81,3 +81,8 @@ Inspected: Published2020 Nature PDF printedDOI/sourceidentity and Methods2067–
 Removed queued protocol_specs and opaque18nt molecule defaults. Native graph preserves independent RNP RNA populations, physical pCp–biotin cytidine and source5′P/3′P → FastAP3′OH → PNK5′P states, actual proximity junction and separate labelled singleton population. Capture does not claim to remove all singletons. Original2020 Table9 full PE1 and12 indexed primers are source-owned, retaining7 eight-base and5 six-base members without selecting a member or equating width with acquisition. Actual first-strand targets retain RNA until RNaseH/dUTP second strand. Independent chimera/singleton duplexes, dA geometry, source1.8×/postligation recoveries and separate USER phase precede actual surviving ss PCR templates. DNase/RNaseH/USER hydrolysates remain molecular/unresolved; only real wash/gel exclusions are discarded. Selected rRNA-depleted branch remains distinct from source totalRNA option.
 
 Deferred: Exact2020 Y-adapter/RT/PCR first-copy and final molecular geometry, dU position/distribution and individual hydrolysate partition; selected index member and biological/index acquisition lengths remain unassigned. No2021 adapter substitution or accepted publication-absence claim. This capped pass does not establish complete molecular proof or publication-wide absence.
+
+The 2020 route now shows the inferred compatible dT donor and local ligation
+points on the source dA-tailed targets. The representative first strand
+retains these joins after USER. Exact 2020 adapter orders and PCR geometry
+remain unresolved.

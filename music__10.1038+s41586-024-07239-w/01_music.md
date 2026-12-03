@@ -47,5 +47,12 @@ Defining paper: Zhao et al., *Nature* (2024), [doi:10.1038/s41586-024-07239-w](h
   stated 36-nt top ssDNA). The model previously had 31.
 - Open: the purpose of the Bst 3.0 incubation is not stated in the inspected Methods;
   the 10x partial Read 1 bases (CG000315) are unread, so PCR primer sites are not drawn
-  on a pre-PCR template; barcode overhang junctions are not drawn.
+  on a pre-PCR template. 🟡 The junction panels pair the published 7-nt
+  barcode input overhangs with the RNA/DNA linker or preceding barcode.
+  Each panel marks the inferred nick seal between the recipient's 5′
+  phosphate and the entering barcode's 3′ OH. It shows member 1 from
+  each round. The prior strands beyond the junction and the extent of
+  opposite-strand sealing remain open. BC3's extra constant paired arm
+  is separate from the 14-bp unique barcode and the distal 11-nt
+  overhang.
 - 🟢 The final construct order is derived from those primer sites: Read 1 reports the 16-base GEM barcode and 12-base UMI, whereas Read 2 enters barcode round 3, then rounds 2 and 1, the analyte linker and finally the RNA or DNA insert.

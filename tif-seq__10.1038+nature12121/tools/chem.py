@@ -85,6 +85,50 @@ class CappingOligo:
     def flatten(self):
         raise ValueError('Mixed substrate cannot be represented as ordinary DNA')
 
+PAGE_FILE = "tif-seq.html"
+
+
+def cap_ligation(graph, template, adapter, cap_oligo):
+    donor = cap_oligo.scene()
+    donor.ligation_end("capping", "RNA block", kind="single-strand", polarity="3-prime",
+                       owner="adapter", text="RNA 3′ OH")
+    transcript = Segment("Formerly capped transcript", "X" * 24, placeholder=True)
+    target = Scene()
+    target.strand("target", [transcript], label="Decapped RNA", mod5="phosphate")
+    target.ligation_end("target", transcript.name, kind="single-strand", polarity="5-prime",
+                        owner="substrate", text="TAP-exposed RNA 5′ P")
+    sealed = Scene()
+    sealed.strand("target", [*donor.strands["capping"].segs, transcript],
+                  label="Representative mixed-oligo-tagged transcript")
+    sealed.junction("target", "RNA block", transcript.name, "Capping ligation")
+    ligase = graph.input("cap_ligation_reagent", "T4 RNA ligase 1, DMSO and RNase inhibitor",
+                         K.CATALYST)
+    out = graph.product("cap_ligation_product", "Tagged RNA and possible reaction companions",
+                        K.MOLECULAR, state=sealed)
+    graph.react("cap_ligation", "Ligate the mixed DNA/RNA oligo to formerly capped RNA",
+                S.LIGATION, ((template, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                (ligase, R.CATALYST)), (out,),
+                geometry=AdapterLigationGeometry.known(
+                    "single-strand", donor, target,
+                    statement="The source oligo's RNA 3′ OH joins the decapped transcript's 5′ P."))
+    return out
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    title = "TIF-seq — private original preparation preview"
+    return "\n".join((
+        head(title), '<main class="wrap">', f"<h1>{title}</h1>",
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info("The original mixed DNA/RNA capping oligo is shown at its sealed junction. "
+             "Downstream historical kit and full library geometry remain unresolved."),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        "</main>",
+    ))
+
+
 def branch(g, key, x):
     rt = oligo(g, 'rt_' + key, 'Published Table2 3cDNANotI_' + key + '; tube-specific inline-control feature spans unassembled', RT_A if key == 'a' else RT_B)
     x = op(g, 'rt_' + key + '_copy', x, 'Associated AM oligo-dT SSIII RT42/50/55C', S.REVERSE_TRANSCRIPTION, reagent='SuperScriptIII/dNTPs/DTT/RNase inhibitor', structural=(rt,), product='First-strand DNA plus original RNA/capping DNA/RNA oligo and unextended primers')
@@ -102,8 +146,9 @@ def protocol_graph():
     x = clean(g, 'sap_clean', x, 'Double phenol extraction/ethanol precipitation')
     x = op(g, 'tap', x, 'TAP decapping37C1h', S.END_REPAIR, reagent='Tobacco acid pyrophosphatase', product='Formerly capped RNA5prime phosphate classes plus original RNA/cleavage/reagent remnants')
     x = clean(g, 'tap_clean', x, 'Phenol:chloroform extraction/ethanol precipitation')
-    cap = g.input('cap_oligo', 'Published Table2 dCdAdCdTdCdTrGrArGrCrArArUrArCrC', K.ADAPTER, state=CappingOligo().scene(), chemical_state=CappingOligo())
-    x = op(g, 'cap_ligation', x, 'Source T4RNL1 mixed DNA/RNA oligo ligation16C overnight', S.LIGATION, reagent='T4RNA ligase1/DMSO/RNase inhibitor', structural=(cap,), product='Selected mixed-oligo-tagged RNA classes plus unligated RNA/oligo/reagents')
+    cap_oligo = CappingOligo()
+    cap = g.input('cap_oligo', 'Published Table2 dCdAdCdTdCdTrGrArGrCrArArUrArCrC', K.ADAPTER, state=cap_oligo.scene(), chemical_state=cap_oligo)
+    x = cap_ligation(g, x, cap, cap_oligo)
     x = clean(g, 'rna_column', x, 'RNeasy column purification')
     x = qc(g, 'rna_integrity', x, 'Source Bioanalyzer integrity assay')
     a = g.product('aliquot_a', 'Separate RNA aliquot for A barcode branch', K.MOLECULAR)

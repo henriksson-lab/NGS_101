@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature, oligo
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
@@ -106,13 +106,17 @@ def protocol_graph():
  state=dA_tailed_scene(prepared,label='native3primeA;5primeidentityunassigned')
  state.strand('identifiers',(role('retained cellbarcode',molecular_feature=CELL),role('retained UMI',molecular_feature=UMI)),label='unplacedidentifierfeatures of thisDNA, notfreeoligos')
  pac=op(g,'end_prep',pac,'Sourceendrepair/A-tailing',K.END_REPAIR,state,endprep)
- adapter=g.input('hairpins','nativeSMRTbellExpress2.0 adapters; orderedstrands/ligatingendsunassigned',M.ADAPTER)
+ adapter=g.input('hairpins','SMRTbell Express 2.0 Overhang Adapter v3; full order unresolved',M.ADAPTER)
  ligase=g.input('pb_ligase','nativeadapterligation20C60min',M.CATALYST)
  closed=cdna('amplified; originalKit2.0SMRTbell closed-template context')
- closed.strand('hairpin_context',(role('two nativehairpin components close oppositeinsertstrands; bodies/orientedjunctionsunassigned'),),label='components ofoneclosedSMRTbell; no invented18nt/A-Tshell')
+ closed.strand('hairpin_context',(role('two nativehairpin components close oppositeinsertstrands; bodies and exact orientation unresolved; 3′ dT donor end known'),),label='components ofoneclosedSMRTbell; no invented18nt/A-Tshell')
  library=g.product('pb_ligated','sourceSMRTbell ligationproduct',M.MOLECULAR,state=closed)
  off=g.product('pb_ligation_residual','unligated/partially ligated nativeDNA/offproducts',M.MOLECULAR,state=pac.state)
- g.react('pb_ligate','Ligate nativeKit2.0hairpinadapters',K.LIGATION,((pac,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(library,off),geometry=AdapterLigationGeometry.unavailable('Sourcepaper providesA-tailedinput andSMRTbellKit2.0ligation; exactnativeadapteroverhang/strandgeometryunread, not assumedfrommodern/canonicalkit.'));unresolved(g,off,'Nonclosedeligibility is notphysicaldiscard; actual0.6Xbeadpartition unassigned.')
+ g.react('pb_ligate','Ligate nativeKit2.0hairpinadapters',K.LIGATION,((pac,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(library,off),geometry=reported_adapter_end(
+     'SMRTbell Express 2.0 Overhang Adapter v3', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', substrate_scenes=(pac.state,),
+     statement='The named kit original PN 101-742-500 v01 identifies the v3 adapter T overhang '
+               'for single-dA-ended substrates. Full hairpin arms and sequencing primer sites remain unresolved.'));unresolved(g,off,'Nonclosedeligibility is notphysicaldiscard; actual0.6Xbeadpartition unassigned.')
  library=recover(g,'pb_final_spri',library,'Source0.6XSPRIselect afteradapterligation')
  pblib=g.product('pacbio_library','nativeKit2.0closedSMRTbelllibrary',M.LIBRARY,state=library.state)
  g.react('retain_pacbio','RetainnativePacBiolibrary',K.GENERIC,((library,I.TEMPLATE),),(pblib,),changes_molecule=False)

@@ -6,7 +6,7 @@ from chemdraw import Construct,Scene,Segment,complement_segments,feature
 from restriction import DPNII,Digest
 from protocol_model import role
 from endprep import EndPreparedDuplex,dA_tailed_scene
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as R,StepKind as K,Terminal,Disposition,SequencingPlan
 import seqprimers as sp
@@ -14,7 +14,7 @@ TITLE='Methyl-HiC — bulk chromatin contacts and DNA methylation'
 NOTES='01_methyl-hic.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-019-0502-z">Li et al., Nature Methods2019</a>, Methods Methyl-HiC and published MOESM1 bulk protocol. Single-cell Adaptase and WGBS controls are distinct routes.'
 SUMMARY='DpnII overhang fill-in, proximity ligation, recovery and sonication precede streptavidin capture. Native adapter ligation comes before physical bisulfite conversion and uracil-tolerant PCR.'
-CAVEAT='Native indexed adapter strands, methylation/protection and PCR-primer sequences remain unassigned; no canonical TruSeq shell or8nt index is substituted. The main article names DpnII and published MOESM1 Biotin Fill-in step1 likewise says inactivateDpnII; the older MboI wording was not this published original and is not an active source conflict. Bulk conversion recovery remains a real source boundary: main Methods say purified convertedDNA, whereas MOESM1 pools column eluate and beads before PCR. The graph retains mixed original/copy/lambda classes with exact component recovery unassigned. Source conversion does not turn the physical pre-PCR U substrate directly into T, and PCR does not copy biotin/methylation modifications.'
+CAVEAT='The compatible 3′ dT adapter end is inferred from bulk dA-tailing. Native indexed adapter strands, methylation/protection and PCR-primer sequences remain unassigned; no canonical TruSeq shell or8nt index is substituted. The main article names DpnII and published MOESM1 Biotin Fill-in step1 likewise says inactivateDpnII; the older MboI wording was not this published original and is not an active source conflict. Bulk conversion recovery remains a real source boundary: main Methods say purified convertedDNA, whereas MOESM1 pools column eluate and beads before PCR. The graph retains mixed original/copy/lambda classes with exact component recovery unassigned. Source conversion does not turn the physical pre-PCR U substrate directly into T, and PCR does not copy biotin/methylation modifications.'
 DIGEST=Digest(DPNII,'X'*16,'X'*16)
 FILLED=DIGEST.fill_in(biotin_base='A')
 INDEX=feature('methyl_hic_index','sample_index','unknown',note='native adapter index member/count/width unassigned')
@@ -36,8 +36,19 @@ def restriction_scene():
  return sc
 
 def adapted_scene():
- sc=Scene();sc.strand('adapted contact',[role('native adapter end A; protection/geometry unassigned'),*contact_product(),role('native indexed adapter end B',molecular_feature=INDEX)],label='actual adapter-ligated original contact strand; opposing native assembly unassigned')
- sc.strand('other originals',[role('opposite original strands/offtarget adapted products; native state/partition unassigned')],label='independent source mixture');return sc
+ insert = list(contact_product())
+ left = role("native adapter end A; protection unassigned")
+ right = role("native indexed adapter end B", molecular_feature=INDEX)
+ donor = Segment("adapter-derived dT", "T", inferred=True)
+ tail = Segment("insert-derived dA", "A")
+ sc = Scene()
+ sc.strand("adapted contact", [left, donor, *insert, tail, right],
+           label="Representative ligated original contact strand")
+ sc.junction("adapted contact", donor.name, insert[0].name, "inferred ligation")
+ sc.junction("adapted contact", tail.name, right.name, "inferred ligation")
+ sc.strand("other originals", [role("opposite native strands and off-target products")],
+           label="Independent source mixture; opposing end assembly unresolved")
+ return sc
 
 def converted_scene():
  sc=Scene()
@@ -87,7 +98,9 @@ def protocol_graph():
  split=inp('control_split','optional10/40 split to conventionalHiC versus bisulfiteHiC; different adapterindexes');selected=out('bisulfite_aliquot','retained bisulfite aliquot',x.state);ctrl=out('normal_hic_control','optional normalHiC aliquot',x.state)
  g.react('control_partition','Optional physical10/40 control split',K.PARTITION,((x,R.TEMPLATE),(split,R.CONDITION)),(selected,ctrl));g.mark_terminal(Terminal(ctrl.id,Disposition.STORED,'Optional normalHiC control branch outside selected bulk methylation library; not destroyed.'))
  ad=inp('adapter','native indexed Illumina adapter; exact strands/protection unassigned',M.ADAPTER);al=inp('adapter_ligase','DNAQuickLigase RT15min',M.CATALYST)
- x=op('adapter_ligation','Ligate native adapters before conversion',K.LIGATION,selected,((ad,R.STRUCTURAL),(al,R.CATALYST)),adapted_scene(),AdapterLigationGeometry.unavailable('Selected bulk adapter duplex/protection not assigned; WGBS-control TruSeq names do not establish this adapter.'))
+ x=op('adapter_ligation','INFERRED — ligate compatible adapters before conversion',K.LIGATION,selected,((ad,R.STRUCTURAL),(al,R.CATALYST)),adapted_scene(),reported_adapter_end('Bulk Methyl-HiC indexed adapter', kind='cohesive',
+     polarity='3-prime', terminal_sequence='T', substrate_scenes=(selected.state,), inferred=True,
+     statement='INFERRED — the bulk protocol ligates indexed Illumina adapters to dA-tailed DNA. The compatible 3′ dT is inferred; bulk adapter arms and protection remain unresolved.'))
  x=wash('adapter_wash','TWB washes/Tris resuspension20µl',x)
  lam=inp('lambda','0.5%same-adapter-ligated unmethylated lambda; independent molecules',M.MOLECULAR);bs=inp('bisulfite','EZDNA Methylation-Gold kit native conversion',M.CONDITION)
  x=op('convert','Bisulfite-convert on beads with lambda spike',K.CHEMICAL_CONVERSION,x,((lam,R.SPIKE_IN),(bs,R.CONDITION)),converted_scene())

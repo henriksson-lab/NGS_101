@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -160,6 +160,24 @@ def bcivi_product(barcode: str = REPRESENTATIVE_BARCODE) -> tuple[Scene, Constru
     return sc, product
 
 
+def adapted_bcivi_scene(product):
+    paired = list(product)[:-1]
+    opposite = complement_segments(paired)
+    tail = _seg("insert-derived dA", "A")
+    donor = _seg("inferred adapter dT", "T", inferred=True)
+    left = _seg("unknown adapter arm 1", "[adapter arm]", placeholder=True)
+    right = _seg("unknown adapter arm 2", "[adapter arm]", placeholder=True)
+    scene = Scene()
+    scene.strand("top", [left, donor, *paired, tail, right], label="Adapter-ligated product")
+    scene.anneal("bottom", [left, donor, *opposite, tail, right], to="top",
+                 pair=(opposite[-1].name, paired[0].name), label="",
+                 unpaired=(left.name, right.name))
+    for name, first in (("top", paired[0]), ("bottom", opposite[0])):
+        scene.junction(name, donor.name, first.name, "ligation")
+        scene.junction(name, tail.name, right.name, "ligation")
+    return scene
+
+
 def inferred_final_library(barcode: str = REPRESENTATIVE_BARCODE) -> Construct:
     """Only the supported inner architecture; outer Illumina identity is unresolved."""
     _, inner = bcivi_product(barcode)
@@ -248,16 +266,19 @@ def protocol_graph() -> ProtocolGraph:
                                    MaterialKind.ADAPTER, inferred=True,
                                    source=inferred_source)
     precursor = graph.product("adapter_ligated", "Illumina-adapter-ligated Drop-ChIP insert",
-                              MaterialKind.MOLECULAR, inferred=True,
-                              source=inferred_source)
-    graph.react("illumina_ligation", "Ligate Illumina adapters to the 3′-A-ended insert",
+                              MaterialKind.MOLECULAR, state=adapted_bcivi_scene(bcivi_construct),
+                              inferred=True, source=inferred_source)
+    graph.react("illumina_ligation", "INFERRED — ligate compatible Illumina adapters to the BciVI product",
                 StepKind.LIGATION,
                 ((da_insert, InputRole.TEMPLATE), (illumina_adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (precursor,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The source establishes adapter ligation; selected Illumina adapter bases and end geometry remain unresolved from the checked article and supplements."),
+                geometry=reported_adapter_end(
+                    "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+                    substrate_scenes=(bcivi_scene,), inferred=True,
+                    statement="The published BciVI product has an opposed 3′ dA pair. "
+                              "A compatible adapter 3′ dT is inferred; the exact arm sequences remain unresolved."),
                 source=inferred_source)
-    final_paci = graph.product("final_paci", "adapter-ligated DNA after repeat PacI treatment", MaterialKind.MOLECULAR, inferred=True, source=inferred_source)
+    final_paci = graph.product("final_paci", "adapter-ligated DNA after repeat PacI treatment", MaterialKind.MOLECULAR, state=precursor.state, inferred=True, source=inferred_source)
     graph.react("repeat_paci", "Repeat PacI digestion after Illumina adapter ligation", StepKind.DIGESTION,
                 ((precursor, InputRole.TEMPLATE), (paci, InputRole.CATALYST)), (final_paci,))
     library_primers = graph.input("library_primers", "unresolved library PCR-primer pair",
@@ -269,7 +290,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((final_paci, InputRole.TEMPLATE), (library_primers, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The selected library PCR-primer bases remain unresolved from the checked article and supplements.",
+                    final_paci.state, reason="Known local adapter junctions are shown; the selected library PCR primer sequences and sites remain unresolved.",
                     symmetric_species=True), source=inferred_source)
     graph.sequence(library, SequencingPlan(
         limitation="The paper publishes barcode coordinates but not the Illumina adapter or sequencing-primer sequences.",

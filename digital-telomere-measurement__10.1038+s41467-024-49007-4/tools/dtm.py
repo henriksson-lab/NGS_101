@@ -55,8 +55,15 @@ def _telomere_capture():
                            Segment("seqTether 3-prime tail",SEQ_TETHER[22:])],
               to="capture oligo",pair=("paired seqTether","capture tether arm"),
               unpaired=("seqTether 3-prime tail",),label="seqTether")
-    sc.footer("the 5′-phosphorylated capture end is distal (seqTether-paired); its 3′ end faces the C-rich 5′ terminus across a potential gap. Which nick T4 ligase seals is not stated in the Methods.",
-              "C-rich strand")
+    capture_start, _ = sc.strands["capture oligo"].span("CCTAACC telomere arm")
+    _, chromosome_end = sc.strands["C-rich strand"].span("duplex telomere'")
+    gap = capture_start - chromosome_end
+    if gap < 0:
+        raise ValueError("The representative capture arm overlaps the native C-rich strand")
+    gap_text = (f"In this representative register, {gap} drawn template bases separate "
+                "the capture 3′ end from the native C-rich 5′ end.")
+    sc.footer("The phosphorylated capture 5′ end is distal, beside seqTether. "
+              + gap_text + " The ligated bond remains unresolved.", "C-rich strand")
     return sc
 
 def panels():
@@ -64,7 +71,7 @@ def panels():
         ("Anneal each barcoded capture oligo to seqTether",_duplex(),
          "The representative p-t3-nb01 sequence and seqTether are printed in Supplementary Data 3. The 22-nt tether-complementary arm, 24-nt barcode and 7-nt CCTAACC telomere arm are derived by comparing the printed canonical and variant capture oligos."),
         ("Anneal and ligate the capture duplex at native telomeres",_telomere_capture(),
-         "CCTAACC is shown in one representative register on the terminal G-rich overhang; the native terminal phase is not drawn from the source. The Methods ligate the duplex overnight with T4 DNA ligase at 37 °C and heat-inactivate at 65 °C, but do not identify the sealed junction."),
+         "CCTAACC is shown in a representative register on the terminal G-rich overhang. Its local gap is computed from the paired columns; sample-specific register and gap length remain unresolved. The Methods ligate the duplex overnight with T4 DNA ligase at 37 °C and heat-inactivate at 65 °C, but do not identify the sealed junction."),
         ("Fill the capture–telomere gap with Sulfolobus DNA polymerase IV",
          [Row(chunks=[("capture/tether ** gap-filled native telomere -- subtelomere",None,False)])],
          "Sulfolobus DNA polymerase IV (56 °C 2 min, 72 °C 15 min) fills potential gaps between the capture oligo and the double-strand/single-strand junction; ProNex beads (1.6×) then recover the post-capture library. The published core protocol does not mechanically fragment this product."),

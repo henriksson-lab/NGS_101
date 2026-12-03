@@ -6,6 +6,8 @@ The page follows **E8015 manual v2.0_7/26**, verified from the original's printe
 
 🟢 The selected 0.1–10 ng route combines sample DNA with independent unmethylated lambda and CpG-methylated pUC19 controls, fragments them, repairs/dA-tails ends and ligates the native EM adaptor. After the first 1X recovery, §1.4.9B adds separate carrier DNA. The carrier does not acquire fictitious adapters from its position in a combined drawing.
 
+🟡 E8015 Figure 1 and §§1.2–1.3 place ligation of E7165AVIAL immediately after dA-tailing. The modeled compatible adaptor end is an inferred 3′ dT. The ligated product shows both strand junctions at one representative sample fragment end. The control fragment ends use the same end preparation and ligation. The native adaptor sequences, exact stem footprint, activation and cytosine protection remain open.
+
 🟢 TET2 oxidation and T4-BGT glucosylation protect modified cytosines as 5caC/5gmC. Stop reagent and a second 1X recovery precede the selected formamide denaturation route. Both original strands of each sample/control population remain explicit. APOBEC converts unmodified C to physical U. Q5U copying reports converted sites as T/A and protected sites as C/G; it does not erase the original modified templates.
 
 🟢 The actual converted single-strand mixture enters PCR, followed by 0.8X recovery. Carrier chemistry, original-template survival and class-specific carryover remain unassigned. Unknown adaptor/PCR ends are role tokens, rather than a completed canonical indexed library.

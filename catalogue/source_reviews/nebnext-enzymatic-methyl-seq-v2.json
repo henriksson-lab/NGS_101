@@ -124,6 +124,19 @@
       ],
       "scope": "Independent implementation-only critical review, no original documents read and no missing-information acceptance.",
       "verification": "Released worker suites/pages/chemistry/source guards passed; parent focused verifier and whole-site checks pending."
+    },
+    {
+      "round": "molecular-audit-400",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native E7165AVIAL ligating terminus in the selected E8015 low-input route",
+      "documents": 2,
+      "locations": "E8015 v2.0_7/26 Figure 1, §§1.2–1.3 (local text 118–126, 238–345) and kit inventory (929–938); official E8015 kit page Product Information, https://www.neb.com/products/e8015-nebnext-enzymatic-methyl-seq-v2-kit",
+      "findings": "End prep generates dA-tailed sample and control DNA and §1.3 directly adds native EM-seq adaptor; the inventory identifies E7165AVIAL. The terminal 3′ dT is inferred by complementarity, and the two sealed bonds at one representative DNA end are modeled. The separate LV UDI PCR primers do not supply the ligating adaptor.",
+      "deferred": [
+        "Complete E7165AVIAL adaptor strands, chemistry and exact stem footprint",
+        "Selected LV UDI index well and first-cycle PCR"
+      ]
     }
   ]
 }

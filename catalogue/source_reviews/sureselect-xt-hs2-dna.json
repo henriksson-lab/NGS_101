@@ -179,6 +179,20 @@
       ],
       "verification": "Applicable protocol suite, page build, source guard and scoped chemistry passed (zero contradictions); review schema passed. Shared 1275 and source fetcher 226 checks pass. Whole-site verification is recorded in HANDOVER-REVIEW.md.",
       "documents": 1
+    },
+    {
+      "round": "molecular-audit-400",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "MBC-tagged SureSelect XT HS2 ligating end and immediate pre-PCR substrate",
+      "documents": 1,
+      "locations": "Agilent G9957-90000 Version B0 May 2026, printed pp. 24–26, Chapter 3 Steps 2–3 and Tables 19–21, https://www.agilent.com/cs/library/usermanuals/public/G9957-90000.pdf",
+      "findings": "B0 directly uses T4 DNA Ligase mix and white-cap XT HS2 Adaptor Oligo Mix on the end-repaired dA-tailed DNA. The compatible 3′ dT and seal geometry are inferred. Pre-capture PCR consumes the modeled recovered ligation state. The partial MBC read architecture remains a separate reference. Bundle oligo scraper was run.",
+      "deferred": [
+        "Complete XT HS2 adaptor and primer sequences",
+        "Position of inferred terminal T relative to both non-MBC read-start bases",
+        "Fast-Hyb and MBC-free alternative routes"
+      ]
     }
   ]
 }

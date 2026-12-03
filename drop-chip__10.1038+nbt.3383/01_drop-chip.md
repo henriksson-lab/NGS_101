@@ -273,3 +273,8 @@ Inspected: Original PMC4636926 JATS155–190.
 Added deproteinization before SC-PCR, Antarctic Phosphatase before BciVI, repeat PacI after Illumina ligation,14-cycle final PCR and2×60 read specification. Removed unverified index-read acquisition. Existing public BciVI polarity discrepancy retained.
 
 Deferred: Full supplementary original oligo tables/figures; precise dark-cycle per-read setup; exact outer adapters; graph currently summarizes RNase, extraction and bead recovery. This capped pass does not establish a complete source review or publication-wide absence.
+
+The published BciVI-A ends now feed an inferred complementary dT donor
+model. Both local covalent joins are drawn before the repeat PacI treatment
+and the representative retained class feeds PCR. Exact Illumina adapter
+arms and primer sites remain unresolved.

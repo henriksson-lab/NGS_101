@@ -199,6 +199,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 11 passed (Supplementary Table 2 transcriptions; caught the A31 error); page builds; pairing 0 problems; chemistry 0 established/0 conditional/23 unresolved/0 contradictory (22 steps); source guard 2 checked, 2 failed (universal_adaptor, index_adaptor absent only because the sheet's text twin export.xlsx.txt has no manifest URL row and is excluded by the locator filter; selftest verifies both), 3 inputs without exact states (N-bearing linkers, 10x oligo); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-audit-400",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "Native split-pool three-round cell barcode ligation geometry in MUSIC",
+      "documents": 2,
+      "locations": "Zhao et al. Nature 2024 Methods Critical reagents lines 1826–1844 and first split-pool round lines 2015–2035; Supplementary Table 2 authors XLSX Linkers and Adapters and BC1–3 TOP/BOT member 1, workbook id 1SiIrvWFqIWpHL9TDgs2Rd1RxiE08vFvq9kHXLxWHEOc",
+      "findings": "Sources document sequential complementary overhangs. Local sequences verify each 7-nt input landing, representative duplexes and the BC3 extra constant paired arm. The product shows the inferred recipient 5′-phosphate–incoming barcode 3′-OH bond supported in all three rounds; opposite-strand sealing remains open. Bundle oligo scraper was run.",
+      "deferred": [
+        "Complete prior construct and opposite-strand sealing at each round",
+        "Bst 3.0 molecular action and full 10x configuration remain outside this audit"
+      ]
     }
   ]
 }

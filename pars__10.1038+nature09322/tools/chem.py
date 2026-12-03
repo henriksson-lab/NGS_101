@@ -9,7 +9,7 @@ TITLE='PARS — parallel analysis of RNA structure'
 NOTES='01_pars.html'
 SOURCE='Kertesz et al., Nature(2010), <a href="https://doi.org/10.1038/nature09322">doi:10.1038/nature09322</a>; published SupplementaryMethods90–143; SOLiD SmallRNAExpressionKit guide4399434 RevC(04/2009), AppendixA.'
 SUMMARY='Separate V1/S1 digests mark structure-sensitive5′phosphates. Subsequent alkaline fragmentation and selective adapter ligation retain cleavage-defined read starts in independent SOLiD libraries.'
-CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. Exact MixA ligating species/ends and native RT/PCR geometry remain unassigned. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
+CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. The ligation panels show inferred local Mix A termini. Exact Mix A strands, hybridization footprints and native RT/PCR geometry remain unresolved. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
 P1='CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
 SEQ_PRIMERS=()
 READ_LENGTHS=None
@@ -32,6 +32,29 @@ def rna_scene(label,*,five=False,three=False,mod5='',mod3=''):
  if five:sc.junction('RNA',p[0].name,p[1].name,'RNA ligation')
  if three:sc.junction('RNA',p[-2].name,p[-1].name,'RNA ligation')
  return sc
+
+def mix_a_end(*, rna_five_prime):
+    """Show the covalent end pair without assigning Mix A's hybridization footprint."""
+    donor = role("Mix A ligating strand; bases unassigned")
+    target = role("Selected RNA end")
+    donor_polarity = "3-prime" if rna_five_prime else "5-prime"
+    target_polarity = "5-prime" if rna_five_prime else "3-prime"
+    scene = Scene()
+    scene.strand("donor", [donor], label="Mix A adapter",
+                 mod3="OH" if rna_five_prime else "", mod5="" if rna_five_prime else "P")
+    scene.strand("target", [target], label="Cleavage-selected RNA",
+                 mod5="P" if rna_five_prime else "", mod3="" if rna_five_prime else "OH")
+    scene.ligation_end("donor", donor.name, kind="single-strand", polarity=donor_polarity,
+                       owner="adapter", text="Inferred ligating terminus")
+    scene.ligation_end("target", target.name, kind="single-strand", polarity=target_polarity,
+                       owner="substrate", text="Source RNA terminus")
+    statement = ("The first ligation selects RNA 5′ P and requires the adapter-side 3′ OH."
+                 if rna_five_prime else
+                 "The second ligation follows phosphatase and uses RNA 3′ OH with adapter-side 5′ P.")
+    return AdapterLigationGeometry.known(
+        "single-strand", scene,
+        statement=statement + " The Mix A annealing register and exact strand bases are unresolved.")
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -59,14 +82,14 @@ def protocol_graph():
   ligase=g.input(prefix+'_ligase','kit ligation enzyme mix;16°Covernight',MaterialKind.CATALYST)
   first=g.product(prefix+'_five_ligated',label+'5′adapter-ligated cleavage-target RNA',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='P/cyclicP; heterogeneous'))
   other=g.product(prefix+'_unligated','unligated RNA including5′OH fragmentation products',MaterialKind.MOLECULAR)
-  g.react(prefix+'_ligate5','Select nuclease-created5′P by first MixA ligation',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(mix,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(first,other),geometry=AdapterLigationGeometry.unavailable('Original supplementary method specifies5′P-selective MixA ligation; native adapter mix sequences/ends and pairing geometry are unassigned.'))
+  g.react(prefix+'_ligate5','Select nuclease-created5′P by first MixA ligation',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(mix,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(first,other),geometry=mix_a_end(rna_five_prime=True))
   g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Failure to ligate is not physical disposal; subsequent phosphatase/second-ligation/recovery of these classes is not reconstructed.'))
   phosph=g.input(prefix+'_phosphatase','AntarcticPhosphatase;37°C1h,65°C7min',MaterialKind.CATALYST)
   dephos=g.product(prefix+'_dephosphorylated',label+'5′adapted RNA with3′OH',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='OH'))
   g.react(prefix+'_dephosphorylate','Remove terminal phosphate after selective5′ligation',StepKind.DEPHOSPHORYLATION,((first,InputRole.TEMPLATE),(phosph,InputRole.CATALYST)),(dephos,))
   more=g.input(prefix+'_second_mixa','re-added source AdapterMixA plusligation system;16°C6h',MaterialKind.ADAPTER)
   dual=g.product(prefix+'_adapted',label+'dual-adapter RNA targets',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,three=True))
-  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.unavailable('Source reports second MixA addition after phosphatase; actual ligating adapter species/end geometry remains unassigned, not borrowed from later SOLiD protocols.'))
+  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=mix_a_end(rna_five_prime=False))
   rtprimer=g.input(prefix+'_rt_primer','source kit RT primer; native sequence/landing unassigned',MaterialKind.OLIGO)
   rt=g.input(prefix+'_array_script','ArrayScript reverse transcriptase',MaterialKind.CATALYST)
   ss=molecule(label+' actual ss first-strand cDNA',(role('kit RT primer'),role('adapter-derived copy beyond RT site; extent unassigned'),role(label+' cleavage-defined cDNA'),role('copied5′adapter')))

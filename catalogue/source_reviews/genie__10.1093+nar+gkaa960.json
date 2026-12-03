@@ -17,8 +17,8 @@
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Original PMC7736817 JATS Methods lines 53-110, references 7–8 around lines 308-330; scraper run on local source bundle",
-        "finding": "Independently confirmed Cas9 RNP editing with 100-nt HDR donor, gene-specific RNA RT, gDNA and cDNA amplicons and barcoding PCR for MiSeq. Main Methods identify Supplementary Tables S3–S5 as sequence source and cite Kan et al. 2017 HDR orientation and Kozarewa & Turner 2011 96-plex barcoding."
+        "locations": "Original PMC7736817 JATS Methods lines 53-110, references 7\u20138 around lines 308-330; scraper run on local source bundle",
+        "finding": "Independently confirmed Cas9 RNP editing with 100-nt HDR donor, gene-specific RNA RT, gDNA and cDNA amplicons and barcoding PCR for MiSeq. Main Methods identify Supplementary Tables S3\u2013S5 as sequence source and cite Kan et al. 2017 HDR orientation and Kozarewa & Turner 2011 96-plex barcoding."
       }
     },
     {
@@ -102,7 +102,7 @@
     "pass_2": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
-      "locations": "Original GenIE JATS Methods lines 61-69, refs 7–8 at 308-330, original supplementary S3–S5, author GitHub README lines 147-189",
+      "locations": "Original GenIE JATS Methods lines 61-69, refs 7\u20138 at 308-330, original supplementary S3\u2013S5, author GitHub README lines 147-189",
       "finding": "Independently followed all explicit sequence tables and identified exact predecessor citations. The linked rgenie root is analysis-oriented but its files, and both predecessor originals, remain open; missing adapter method stays blocked."
     }
   },
@@ -132,6 +132,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation and no accepted missing-information claim. The ref-8 barcoding absence stays blocked.",
       "verification": "local suite 6 checks pass (S3 tails, MUL1 RT/forward/reverse, no dA junction); page builds; pairing 0 problems; chemistry 0 established/0 conditional/12 unresolved/0 contradictory; source guard 3 exact checked, 0 failed, 1 input without exact state; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "molecular-transition-followup",
+      "reviewer": "protocol_owner",
+      "date": "2026-12-03",
+      "documents": 2,
+      "scope": "GenIE matched genomic sequencing readout PCR1 only.",
+      "locations": "PMC7736817 Methods on amplicon sequencing (text line 67 onward); published Supplementary Table 3 tail and MUL1 sequencing rows 77\u201381.",
+      "findings": "Calculated representative target-directed genomic PCR1 primer landings and produced tailed pre-indexing amplicon from polymer orders and known sites. No changes to editing.",
+      "deferred": [
+        "Exact genomic interior and allele composition, cDNA first-copy precursor and cited barcoding primer assignments. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Cached bundle scanned, target-specific sequencing primer rows verified.",
+      "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
     }
   ]
 }

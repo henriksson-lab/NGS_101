@@ -6,10 +6,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from restriction import BGLII
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, bases_pair, revcomp, complement_segments, feature
+from chemdraw import Construct, MolecularState, Scene, Segment, bases_pair, revcomp, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, EndPreparedDuplex
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -113,7 +113,7 @@ def amplified_scene():
  return sc
 
 def physical_wash(g,key,x,label):
- reagent=g.input(key+"_selection",label,MaterialKind.SELECTION);out=g.product(key+"_out",label+" retained fraction",MaterialKind.MOLECULAR,state=x.state);w=g.product(key+"_waste",label+" removed fraction",MaterialKind.WASTE)
+ reagent=g.input(key+"_selection",label,MaterialKind.SELECTION);out=g.product(key+"_out",label+" retained fraction",MaterialKind.MOLECULAR,state=x.state,chemical_state=x.chemical_state);w=g.product(key+"_waste",label+" removed fraction",MaterialKind.WASTE)
  g.react(key,label,StepKind.CLEANUP,((x,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(out,w));g.discard(w,"source physical wash; class-specific purity/depletion unassigned");return out
 
 def source_adapter_scene():
@@ -203,8 +203,13 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.ADAPTER,state=source_adapter_scene())
     adapter_ligase = g.input("adapter_ligase", "T4 DNA ligase for adapter ligation",
                              MaterialKind.CATALYST)
+    native_scene = native_ligated_scene()
+    native_strand = Construct(native_scene.strands["ligated strand"].segs,
+        name="Representative native strand from the Y-ligated contact product")
+    native_mixture = MolecularState("Native Y-ligated strand classes", tuple(native_scene.rows()))
     ligated = g.product("ligated", "adapter-ligated contact fragments",
-                        MaterialKind.MOLECULAR, state=native_ligated_scene())
+                        MaterialKind.MOLECULAR, state=native_mixture,
+                        chemical_state=native_strand)
     g.react("adapter_ligation", "Install historical paired-end adapters",
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -213,17 +218,39 @@ def protocol_graph() -> ProtocolGraph:
     ligated=physical_wash(g,"adapter_wash",ligated,"Source washes after adapter ligation and into Pfx buffer")
     forward = g.input("pcr_forward", "source-printed library PCR forward primer", MaterialKind.OLIGO,
                       state=pcr_primer_scene("PCR forward", PCR_FORWARD))
-    reverse = g.input("pcr_reverse", "source-printed library PCR reverse primer", MaterialKind.OLIGO,
-                      state=pcr_primer_scene("PCR reverse", PCR_REVERSE))
+    reverse_body = Construct([Segment("Reverse PCR primer", PCR_REVERSE,
+        note="Source primer terminal phosphorothioate retained here on the primer-derived tract")],
+        name="Source reverse PCR primer")
+    reverse = g.input("pcr_reverse", "source-printed reverse PCR primer stock",
+                      MaterialKind.OLIGO,state=reverse_body)
+    reverse_first = g.product("reverse_first", "Reverse primer for the first copy",
+                              MaterialKind.OLIGO, state=reverse_body)
+    reverse_remaining = g.product("reverse_remaining", "Remaining molecules of the same reverse primer",
+                                  MaterialKind.OLIGO, state=reverse_body)
+    g.react("allocate_pcr_reverse", "Account for primer contributions within the source PCR",
+            StepKind.SPLIT, ((reverse, InputRole.TEMPLATE),), (reverse_first, reverse_remaining))
     pcr = g.input("pcr_polymerase", "Platinum Pfx DNA polymerase", MaterialKind.CATALYST)
+    first_extension = PrimerExtension(
+        native_strand, reverse_body, sum(len(part) for part in native_strand.segments[-2:]),
+        "The original reverse primer binds the physical R arm after adapter ligation. "
+        "The example retains the source adapter barcode and processed contact junction.")
+    first_reference = first_extension.product("Representative Y-template first PCR copy")
+    first_scene = Scene()
+    first_scene.strand("First PCR copy", list(first_reference), label=first_reference.name)
+    copied = g.product("library_first_copy", first_reference.name, MaterialKind.MOLECULAR,
+                       state=first_scene, chemical_state=first_reference)
+    g.react("library_initial_copy", "Extend the reverse primer within the source Pfx PCR",
+            StepKind.EXTENSION, ((ligated, InputRole.TEMPLATE), (reverse_first, InputRole.STRUCTURAL),
+            (pcr, InputRole.CATALYST)), (copied,), geometry=first_extension)
     final = final_library()
     library = g.product("amplified", final.name, MaterialKind.MOLECULAR, state=amplified_scene())
-    g.react("library_pcr", "Amplify for 25 cycles with Platinum Pfx",
+    g.react("library_pcr", "Complete amplification within the published 25-cycle Pfx program",
             StepKind.PCR,
-            ((ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
+            ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+             (reverse_remaining, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.unavailable(
-                ligated.state, reason="Actual heterogeneous native Y-adapter/contact strands and source primers; complete first-cycle alignment bounded."))
+                first_scene, reason="The representative first-copy strand is the physical "
+                "precursor displayed. Subsequent paired occupancy and other forked classes remain unresolved."))
     ampure = g.input("ampure", "AMPure XP magnetic beads after removal of streptavidin beads", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "AMPure-purified amplified contact library", MaterialKind.MOLECULAR, state=amplified_scene())
     cleanup_waste = g.product("cleanup_waste", "material not recovered from post-PCR AMPure purification", MaterialKind.WASTE)
@@ -240,7 +267,7 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(offsize, "outside the recovered 300–700 bp gel interval")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION

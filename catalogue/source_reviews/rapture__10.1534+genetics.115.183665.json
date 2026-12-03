@@ -34,6 +34,19 @@
       ],
       "verification": "17 focused pass (Rapture5/PIC6/HyPR6),2 source-dependent groupsskip; sourceguard4exact/0failed/2missinglocalbundles/4unassembled inputs across3graphs; chemistry0established/66unresolved/0contradictory. Not complete chemical validation.",
       "oligo_scraper": "Mandatoryscrapers: Rapture0/0localfiles;PIC11candidates/1sequence-positivefile;HyPR0/0localfiles. Browserreadmain does not produce a false local match or confirmed absence."
+    },
+    {
+      "round": "molecular-audit-400",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "SbfI ligation boundary in newRAD rainbow trout library",
+      "documents": 2,
+      "locations": "Ali et al. New RAD Protocol pp. 397–398, https://escholarship.org/content/qt8p52358t/qt8p52358t.pdf; NEB R3642 restriction cut diagram and Product Information https://www.neb.com/en/products/r3642-sbfi-hf",
+      "findings": "Derived 3′ TGCA on the digested substrate and compatible terminal adapter. SbfI release after affinity recovery supports site restoration in the selected molecule, allowing representative seal positions on both strands. No substitution of Traditional RAD oligos.",
+      "deferred": [
+        "File S1 linked at https://www.genetics.org/lookup/suppl/doi:10.1534/genetics.115.183665/-/DC1/FileS1.xls returned inaccessible in browser tool; full modified oligos and barcode remain open",
+        "Historical NEBNext Ultra/MYbaits instructions and source File S2/S3 remain open"
+      ]
     }
   ],
   "linked_information": {

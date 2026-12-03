@@ -81,3 +81,8 @@ Inspected: Original PMC4509605 JATS115–150, especially119–135.
 Added Antarctic phosphatase before T4-polymerase resection and paired 50-base reads. MNase and exonuclease products remain unresolved molecular products rather than presumed physically discarded molecules.
 
 Deferred: Original NIHMS694804 supplement1 DOCX and remaining supplements; exact adapter choice; full terminal chemistry. This is a capped check, not a full source audit or confirmation of missing information.
+
+The workflow now draws the opposed dA tails and representative sealed
+A/T junctions before bead capture. The dT donor end is inferred from the
+source dA-tail route. The historical adapter kit, its complete arms and the
+amplification primer sites remain unresolved.

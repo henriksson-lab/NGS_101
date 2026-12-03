@@ -101,6 +101,18 @@
       ],
       "scope": "Independent implementation-only critical review, no original documents read and no missing-information acceptance.",
       "verification": "Released worker suites/pages/chemistry/source guards passed; parent focused verifier and whole-site checks pending."
+    },
+    {
+      "round": "molecular-audit-400",
+      "date": "2026-12-03",
+      "reviewer": "plac_repair",
+      "scope": "E6420 selected Section 1 USER-dependent ligation geometry",
+      "documents": 2,
+      "locations": "E6420 v6.0_01/24 §§1.8–1.9 local text lines 614–724; NEB Multiplex Oligos Index Primers Sets 1–4 E7335 series original PDF p. 3 Overview and Fig. 1, https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=3",
+      "findings": "E6420 delegates separate oligo kit selection and calls for USER. The manufacturer's nonindexed oligo guide shows a U-containing hairpin compatible with dA-tailed DNA. The compatible 3′ dT end and two sealed nicks are derived for the selected route. This guide supports stock-adapter architecture only, without selecting E7335 for the run.",
+      "deferred": [
+        "Exact separately selected adaptor/primer kit, native strand inventory and USER-created termini"
+      ]
     }
   ]
 }

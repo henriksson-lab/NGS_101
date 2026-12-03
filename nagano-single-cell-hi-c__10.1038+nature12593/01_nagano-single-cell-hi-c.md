@@ -72,3 +72,8 @@ Removed shared ContactWorkflow/historical endpoint constructor; all localreactio
 Deferred: Full defining article original provenance and remaining sourcefigures; unmanifested cachedmainTXT not fresh evidence; Detailed2015revision, linked predecessor/vendor originals and complete native contact/AluIpopulation topology; Physical removal/recovery of original biotin templates and precise first-cycle fork alignment; DpnII-for-some-libraries not assigned to selectedBglIIroute. This source-capped pass is not a complete protocol review or an acceptance of source absence. Historical audit paragraphs above retain their original scope; this entry states the current model.
 
 Independent implementation review retained source terminal phosphorothioate bonds on the physically incorporated forward/reverse PCR-primer footprints. Original adapter backbone modifications and biotin are not copied into daughter DNA. Native Y-ligated originals retain their own source A*T bond; this is distinct from the C*T bond supplied by a PCR primer.
+
+
+## First library PCR copy from the native Y precursor
+
+The 2013 Supplementary Information gives the CAA adapter strands and library PCR primers. The printed reverse primer's terminal 33-base tract pairs to the complete right-hand R arm. The graph computes that first copy directly from the native Y-ligated strand carried through the post-ligation wash. It retains the symbolic genomic flanks, processed contact junction and source inline identifiers. The first copy belongs to the source Platinum Pfx program and shares the same reverse-primer addition. Subsequent paired occupancy and other native fork products remain open.

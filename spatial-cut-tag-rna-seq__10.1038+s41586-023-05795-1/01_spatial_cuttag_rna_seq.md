@@ -67,3 +67,8 @@ Table4 (594–657), first A1/B1 rows and their barcode-family context in Tables5
 protocol supplement or rendered figures. The earlier source reviews remain history.
 Actual study primer/index choices, native gaps and the detailed XT oligos remain
 follow-up questions, without an accepted publication-absence claim.
+
+
+## RNA preamplification after bead removal
+
+Published Supplementary Table 4 prints PCR Primer 1 and PCR Primer 2. The former binds at the B-ligation outgoing arm, and the latter at the copied template-switch end. The post-bead RNA amplification now computes both inward-facing sites on the representative soluble duplex from the first five cycles. The diagram retains the spatial identifiers, a symbolic transcript, and ordinary copied DNA at the position of the original biotin-dT. The first on-bead copying stage and the later Nextera XT index PCR have separate unresolved geometry.

@@ -3,7 +3,8 @@ import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from assembly_geometry import pcr_product
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -42,6 +43,14 @@ CAVEAT = ("The adaptor tails, the gene-specific RT primer and the amplicon prime
 
 _UNPRINTED = ("the second PCR adds the MiSeq barcodes of ref 8 (Kozarewa & Turner 2011); "
               "the paper prints neither those primers nor which amplicon end receives P5")
+
+
+def genomic_pcr_template() -> Construct:
+    return Construct([
+        seg("MUL1 forward-primer site", FORWARD_LOCUS),
+        seg("MUL1 genomic interval", "[genomic interval]", placeholder=True),
+        seg("MUL1 reverse-primer site", revcomp(REVERSE_LOCUS)),
+    ], name="Representative matched genomic PCR target")
 
 
 def _library(insert_name: str, name: str) -> Construct:
@@ -118,7 +127,9 @@ def protocol_graph():
                 ((edited,InputRole.TEMPLATE),(rna_extraction,InputRole.CONDITION)),(rna,))
     gdna_extraction=graph.input("gdna_extraction","MagAttract HMW kit with proteinase K lysis",
                                 MaterialKind.CONDITION)
-    gdna=graph.product("gdna","genomic DNA from the same edited pellets",MaterialKind.MOLECULAR)
+    native_gdna=genomic_pcr_template()
+    gdna=graph.product("gdna","genomic DNA from the same edited pellets",
+                       MaterialKind.MOLECULAR,state=native_gdna)
     graph.react("extract_gdna","Purify genomic DNA from matched pellets",StepKind.EXTRACTION,
                 ((edited,InputRole.TEMPLATE),(gdna_extraction,InputRole.CONDITION)),(gdna,))
     rt_primer=graph.input("rt_primer",f"gene-specific RT primer ({TARGET}, 0.1 µM)",
@@ -131,10 +142,16 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
+    forward_body=Construct([
+        seg("forward adaptor tail", FORWARD_TAIL, "r1"), seg("forward locus arm", FORWARD_LOCUS),
+    ], name="Supplementary Table 3 forward primer")
+    reverse_body=Construct([
+        seg("reverse adaptor tail", REVERSE_TAIL, "r2"), seg("reverse locus arm", REVERSE_LOCUS),
+    ], name="Supplementary Table 3 reverse primer")
     fwd=graph.input("forward_primer",f"tailed {TARGET} forward amplicon primer",
-                    MaterialKind.OLIGO,state=FORWARD_LOCUS)
+                    MaterialKind.OLIGO,state=forward_body)
     rev=graph.input("reverse_primer",f"tailed {TARGET} reverse amplicon primer",
-                    MaterialKind.OLIGO,state=REVERSE_LOCUS)
+                    MaterialKind.OLIGO,state=reverse_body)
     polymerase=graph.input("polymerase","PowerUp SYBR Green master mix",MaterialKind.CATALYST)
     cdna_amplicon=graph.product("cdna_amplicon","tailed cDNA amplicon across the edited site",
                                 MaterialKind.MOLECULAR)
@@ -143,14 +160,22 @@ def protocol_graph():
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(cdna_amplicon,),
                 geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
                     reason="The amplified genomic interval is locus-specific; the drawn molecule keeps one tabulated primer pair and a placeholder interval."))
+    genomic_geometry=PCRGeometry.exact(
+        native_gdna,
+        PCRPrimer("MUL1 forward", FORWARD_OLIGO, anneal_nt=len(FORWARD_LOCUS)),
+        PCRPrimer("MUL1 reverse", REVERSE_OLIGO, anneal_nt=len(REVERSE_LOCUS)),
+        statement="The source MUL1 primer arms define the local representative genomic "
+                  "target; the intervening genomic sequence and allele composition are symbolic.",
+        amplicon_id="gdna_amplicon")
+    genomic_product=pcr_product(genomic_geometry,forward_body,reverse_body,
+        name="Tailed genomic PCR1 copy before index addition",whole_placeholders=True)
     gdna_amplicon=graph.product("gdna_amplicon","tailed genomic amplicon across the edited site",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR,state=genomic_product)
     graph.react("gdna_pcr","Amplify the same locus from genomic DNA (PCR1, 30 cycles)",
                 StepKind.PCR,
                 ((gdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(gdna_amplicon,),
-                geometry=PCRGeometry.unavailable(GDNA_LIBRARY,
-                    reason="Same tailed primer pair as the cDNA branch, except for SDF4 where the supplement gives a separate spliced cDNA forward primer."))
+                geometry=genomic_geometry)
     i5=graph.input("index_forward","MiSeq barcoding forward primer",MaterialKind.OLIGO,
                    inferred=True,source=inferred_source)
     i7=graph.input("index_reverse","MiSeq barcoding reverse primer",MaterialKind.OLIGO,
@@ -169,8 +194,9 @@ def protocol_graph():
                 StepKind.PCR,
                 ((gdna_amplicon,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(gdna_library,),
-                geometry=PCRGeometry.unavailable(GDNA_LIBRARY,
-                    reason="The barcoding primers are delegated to ref 8, so only the terminal shell is inferred."))
+                geometry=PCRGeometry.unavailable(genomic_product,
+                    reason="The PCR1 product is known at its ends. The barcoding primers are "
+                           "delegated to ref 8; their study-specific assignment remains open."))
     plan=dict(primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
               read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"include"},
               limitation=("The terminal MiSeq index shell is inferred: "+_UNPRINTED+

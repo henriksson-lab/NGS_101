@@ -73,7 +73,7 @@ SUMMARY="RNA and fragmented DNA receive distinct linkers, three rounds of cell b
 CAVEAT=("The public oligo sheet resolves the linkers, representative barcode duplexes and final PCR primers. "
         "The page shows one representative barcode from each 96-member round; the full barcode sets remain in the source sheet. "
         "Linker regions in the final molecules are role placeholders sized from the printed oligos; the barcode-ligation "
-        "overhang geometry and the purpose of the Bst 3.0 incubation are not modelled. "
+        "panels show the source-derived paired overhangs and one inferred sealed nick in each round. The purpose of the Bst 3.0 incubation remains open. "
         "Published discrepancy: the paper's Critical reagents DNA-linker paragraph (Methods, extracted PDF lines 1811–1819; "
         "JATS line 177) calls the linker duplex 15 bp, but its DNA-linker ligation paragraph (PDF lines 1991–1995; JATS "
         "line 231) calls the same printed strands 14 bp. The model uses the printed top and bottom oligos from "
@@ -119,6 +119,54 @@ def rna_linker_geometry():
  return AdapterLigationGeometry.known("single-strand",sc,sub,statement="T4 RNA ligase 1 joins the linker's 3′-OH RNA end to the PNK-phosphorylated 5′ end of nuclear RNA; the linker's 5′-OH DNA end cannot act as a donor until the later PNK step.")
 
 
+BARCODE_STRANDS = ((BC1_TOP, BC1_BOTTOM), (BC2_TOP, BC2_BOTTOM), (BC3_TOP, BC3_BOTTOM))
+
+
+def barcode_join(n):
+    """Model the common ligatable strand in a representative split-pool round."""
+    written_top, written_bottom = BARCODE_STRANDS[n - 1]
+    incoming = Segment("incoming 5′ cohesive end", written_top[:7])
+    id_feature = _cell_and_p7()[n - 1].feature
+    incoming_core = Segment("incoming 14-bp barcode", written_top[7:21], "cbc",
+                            feature=id_feature)
+    previous = RNA_LINKER[:7] if n == 1 else BARCODE_STRANDS[n - 2][1][:7]
+    recipient_end = Segment("recipient 5′ cohesive end", previous)
+    tail_length = 11 if n == 3 else 7
+    distal = Segment("distal barcode end", written_bottom[:tail_length])
+    opposite_core = Segment("incoming 3′ barcode complement", written_bottom[-14:], "cbc",
+                            feature=id_feature)
+    top_parts = [incoming, incoming_core]
+    bottom_parts = [distal, opposite_core]
+    if n == 3:
+        top_parts.append(Segment("BC3 extra paired arm", written_top[21:]))
+        bottom_parts.insert(1, Segment("BC3 extra paired arm complement", written_bottom[tail_length:-14]))
+    if n == 1 and previous != DNA_BOTTOM[:7]:
+        raise ValueError("MUSIC RNA and DNA linkers disagree at the barcode landing end")
+
+    ready = Scene()
+    ready.strand("incoming", top_parts, mod5="p")
+    ready.anneal("opposite", bottom_parts, to="incoming",
+                 pair=(opposite_core.name, incoming_core.name), mod5="" if n == 3 else "p")
+    ready.ligation_end("incoming", incoming.name, kind="cohesive", polarity="5-prime")
+    ready.strand("recipient", [recipient_end], label="recipient terminus; continuation omitted",
+                 mod5="p")
+    ready.ligation_end("recipient", recipient_end.name, kind="cohesive",
+                       polarity="5-prime", owner="substrate")
+
+    sealed = Scene()
+    sealed.strand("incoming", top_parts, mod5="p")
+    sealed.anneal("joined", [*bottom_parts, Segment(recipient_end.name, previous, inferred=True)],
+                  to="incoming", pair=(recipient_end.name, incoming.name),
+                  label="inferred covalent continuation into the prior stage")
+    sealed.junction("joined", opposite_core.name, recipient_end.name, "inferred sealed nick")
+    statement = ("Extended Data Fig. 2d,i and Supplementary Table 2 assign complementary "
+                 "7-nt 5′ overhangs at this round's input. The modeled nick links the "
+                 "existing 5′ phosphate to the incoming barcode strand's 3′ OH. "
+                 "The rest of the prior construct and sealing on the opposite strand "
+                 "are outside the local panel.")
+    return AdapterLigationGeometry.known("cohesive", ready, statement=statement), sealed
+
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE+" PMC11023937 Methods; Supplementary Note 2; Supplementary Table 2")
  reviewed=[]
@@ -162,11 +210,12 @@ def protocol_graph():
 
  current=ready
  for n in (1,2,3):
-  adapter=inp(f"cell_barcode_{n}",f"barcode set {n}: 96 duplexes with 7-nt top overhang, 14-bp unique duplex, {'11' if n==3 else '7'}-nt bottom overhang",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (strand-resolved overhang pairing not transcribed in this model)")
+  geometry, junction = barcode_join(n)
+  adapter=inp(f"cell_barcode_{n}",f"barcode set {n}: 96 duplexes with 7-nt top overhang, 14-bp unique duplex, {'11' if n==3 else '7'}-nt bottom overhang",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (member 1 from Supplementary Table 2)")
   lig=inp(f"barcode_ligase_{n}",f"ligation master mix {n}: 5.4 µM barcodes, Instant Sticky-end Ligase, 1,2-propanediol; overnight 20 °C; EDTA/EGTA quench",MaterialKind.CATALYST)
-  out=nuc(f"cell_indexed_{n}",f"pooled nuclei after barcode round {n}",inferred=True,source=SOURCE+" (barcode identity known; overhang geometry not transcribed)")
+  out=nuc(f"cell_indexed_{n}",f"pooled nuclei after barcode round {n}",state=tuple(complex_state.rows() + junction.rows()),inferred=True,source=SOURCE+" (member 1 representative junction)")
   w,r=wash(f"barcode_wash_{n}",f"unligated round-{n} barcodes","removed by quench, pooling and three PBS wash buffer 2 washes")
-  step(f"ligate_cell_barcode_{n}",f"Split nuclei into 96 wells, ligate barcode set {n}, quench and pool",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),(out,w),geometry=AdapterLigationGeometry.unavailable(f"Set {n} overhang complementarity is published (Extended Data Fig. 2d,i; Supplementary Table 2) but its strand-resolved junction is not drawn in this model."))
+  step(f"ligate_cell_barcode_{n}",f"INFERRED junction — ligate barcode set {n} in 96 wells, quench and pool",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),(out,w),geometry=geometry)
   g.discard(w,r); current=out
 
  dephos=inp("pnk_dephos","T4 PNK 0.5 U/µl in PNK buffer (no ATP listed), 37 °C 1 h",MaterialKind.CATALYST)

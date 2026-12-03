@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: 380 distinct protocols have a recorded pass. The last CI-verified
-checkpoint covered 360 protocols, and the original first 40 entries all
+Status: 400 distinct protocols have a recorded pass. The last CI-verified
+checkpoint covered 380 protocols, and the original first 40 entries all
 have recorded dispositions. A notes-only model is broken as a protocol
 deliverable until it has a finished schematic. A local fix can count as
 a recorded audit pass while that protocol stays broken.
@@ -309,6 +309,11 @@ reaction. Where a primer recognises only the first copy, verify that copy
 before attaching a duplex-level PCR declaration. Where source versions
 differ, record which kit or primer family supports each drawn relation.
 
+The [380-protocol checkpoint ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-360.tsv)
+was pushed as `4d47da46` and passed
+[GitHub Pages CI](https://github.com/henriksson-lab/NGS_101/actions/runs/47182024443). Review the next protocols in the
+[post-380 ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-post-380.tsv).
+
 The next batch will prioritize the remaining published fallbacks whose
 precursors already carry source-supported arms, including the first copy
 from a circle or a single strand. Keep any spacer, unassigned index, and
@@ -316,6 +321,13 @@ different preparation branch explicit. For notes-only protocols, use the
 same source checks and add a private preview when a reaction can be drawn
 with supported sequence. The visible-sequence gate remains one publication
 requirement, alongside the full workflow and source boundaries.
+
+After checkpoint 400, prioritize remaining cases that attach fallback PCR
+geometry to a completed library or omit a source-known intermediate. Then
+take the remaining explicit ligation fallbacks already tied to a matching
+kit or source. When evidence supports a local bond or footprint but leaves
+the full product unresolved, record what is known and identify the specific
+next source or model relation. This also applies to unpublished previews.
 
 Several recent failures came from exact reagent sequences that were already
 declared in inventory and disappeared from the reaction product view.

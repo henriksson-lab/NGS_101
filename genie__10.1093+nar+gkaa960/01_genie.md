@@ -44,3 +44,8 @@ Amplicons are kept below 295 bp for a 150-base paired-end MiSeq run.
 🔴 The barcoding primers of ref 8 are not printed, and neither is which amplicon end
 receives P5, so the outer flow-cell/index shell and the drawn orientation are inferred and
 index cycles are not shown as acquired reads.
+
+
+## Matched genomic PCR1 handoff
+
+The defining Methods and Supplementary Table 3 give the MUL1 locus primers and specify the 5′ adaptor tails. The genomic branch now computes both inward PCR1 sites on the representative target and derives the tailed product directly from the primer orders and intervening region. This is the pre-indexing product passed into PCR2. The genomic interior and allele composition stay symbolic, and the cDNA first-copy and barcoding conditions stay separately bounded.

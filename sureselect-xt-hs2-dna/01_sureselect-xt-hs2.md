@@ -19,6 +19,11 @@ All 🟢 from G9957-90000 B0 unless marked.
 1. Fragment 10–200 ng gDNA in 50 µL by Covaris shearing (duration by read length; Table 12) or SureSelect enzymatic fragmentation (Chapter 2).
 2. End Repair-A Tailing Buffer/Enzyme Mix: 20 °C 15 min, 72 °C 15 min (Table 19).
 3. Add ligation master mix (Ligation Buffer + T4 DNA Ligase), then 5 µL XT HS2 Adaptor Oligo Mix (MBC-tagged, white cap) or SureSelect MBC-Free Adaptor Oligo Mix (black cap); 20 °C 30 min (Table 21). AMPure XP 80 µL, elute 35 µL (Table 22).
+   🟡 The updated model derives compatible 3′ dT on the tagged adaptor from
+   direct ligation to the 3′ dA tail (B0 Chapter 3 Steps 2–3). It shows both
+   sealed junctions at one representative fragment end before PCR indexing.
+   The exact adaptor strands and the relation between the inferred terminal
+   base and the five read-start bases remain open.
 4. Pre-capture PCR with Herculase II and one SureSelect XT HS2 Index Primer Pair: 98 °C 2 min; 8–14 cycles of 98 °C 30 s / 60 °C 30 s / 72 °C 1 min by input amount and quality (Tables 23–24); 72 °C 5 min. AMPure XP 50 µL (Table 26).
 5. Pool 8 or 16 indexed libraries to 4 µg per capture, dry to 4 µL (Table 30); add XT HS2 Blocker Mix, 95 °C 5 min, hold at 65 °C or 67.5 °C (Tables 32–33); add probe, RNase Block and hybridization buffer; hybridize 16–24 h. 🟡 The probe is RNA per the Bravo guide's troubleshooting text ("The RNA Probe", `G9985-90011.pdf.txt` line 20077) and the RNase Block; biotinylation is implied by streptavidin capture.
 6. Capture on SureSelect Streptavidin Beads, 30 min room temperature; Wash Buffer 1, then six 70 °C Wash Buffer 2 washes; resuspend in 25 µL water.

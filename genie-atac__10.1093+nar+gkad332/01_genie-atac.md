@@ -43,3 +43,8 @@ products are captured on Dynabeads MyOne Streptavidin C1 (overnight in 2× BW bu
 washed), and the beads are used directly as template for the nested PCR with PowerUp SYBR
 Green (95 °C 10 min; 35 cycles of 95/57/72 °C), giving a 400–800 bp smear. Barcodes are
 added in a second PCR from 1 µl of that product.
+
+
+## Nested PCR handoff
+
+The defining ATAC assay Methods and Supplementary Table 2 identify the common Tn5A primer and the target's biotinylated linear and nested forward sequencing primers. The workflow now computes first copying from the terminal MEDS-A region of the captured single strand. Its resulting paired intermediate supports the opposing nested primer sites and determines the tailed PCR product. The biotin remains on the original strand. Genomic intervals and individual insertion sites remain symbolic, and the later MiSeq barcoding primer assignments remain unverified.

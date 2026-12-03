@@ -8,7 +8,7 @@ PartialRead1-only12cycle asymmetric extension produces actual new ssDNA alongsid
 
 Source blocking/denaturation and24h65°C exon-probe hybridization precede M270-streptavidin capture. Probe chemistry, native hybrid geometry and affinity-tag placement remain unassigned rather than being fabricated from the kit name. WB1 at room temperature15min and three separate fresh WB2 washes at65°C10min are explicit. The source18µl-water bead suspension, with DNA/probes/blockers as distinct components, is the actual12cycle on-bead PCR input. Amplified supernatant is physically isolated from M270beads before source0.8XSPRI. Unbarcoded/unspliced molecules are not physically removed merely because asymmetric PCR or enrichment underrepresents them; original/nonproductive class recovery remains unresolved.
 
-The PacBio-directed experiment takes source~500ng enriched cDNA into named SMRTbellExpressTemplatePrepKit2.0: damage repair37°C30min, endrepair/A-tailing20°C30min/65°C30min, adapter ligation20°C60min, then0.6XSPRI. The native3′A substrate is drawn; native5′ identity, ordered hairpin bodies/overhangs and exact circuit/primer geometry remain unassigned. Source-known closed SMRTbell context is retained without an arbitrary18base/A-T shell. Unligated/partially ligated DNA is a molecular unresolved class.
+The PacBio-directed experiment takes source~500ng enriched cDNA into named SMRTbellExpressTemplatePrepKit2.0: damage repair37°C30min, endrepair/A-tailing20°C30min/65°C30min, adapter ligation20°C60min, then0.6XSPRI. The native3′A substrate is drawn; native5′ identity, ordered hairpin bodies and exact circuit and primer geometry remain unresolved. Source-known closed SMRTbell context is retained without an arbitrary18base/A-T shell. Unligated/partially ligated DNA is a molecular unresolved class.
 
 The independent ONT-directed experiment takes source~75fmol enriched cDNA into SQK-LSK110, explicitly cited as Amplicons by Ligation ACDE_9110_v110_revC_10Nov2020. The exact old guide's internal workups/motor assembly are a bounded unread source stage; laterLSK114 is not substituted. SourcePromethION/FLO-PRO002/72h is a run specification, while Q>7 is computational filtering. Neither filter nor motor association is fabricated as physical DNA discard or a covalent DNA–protein polymer. Human/SnISOr and parallel10x short-read preparation remain separate scope.
 
@@ -40,3 +40,8 @@ The earlier material below retains its original scope; current source-owned decl
 🟡 The PacBio hairpin T-overhang/dA geometry is the standard SMRTbell Express mechanism and is drawn as inferred; the kit manual was not read in this pass.
 
 🔴 The paper names the PacBio and ONT kits but does not print their adapter or sequencing-primer bases. Those terminal commercial regions remain explicit placeholders.
+
+The kit 2.0 [vendor training guide](https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf) names Overhang Adapter v3 and
+shows its terminal dT for ligation to the source dA-tailed end. Only that
+local Watson–Crick pair is assigned. The full hairpin and run-primer
+geometry remain unresolved.
