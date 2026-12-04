@@ -168,7 +168,7 @@ tagmentation/SDS/index PCR (1130–1290) and pooling/clean-up (1990–2025).
 | 5 | Tagment in 2 µL: 1× buffer (10 mM Tris pH 7.5, 5 mM MgCl2, 5% DMF) with 0.025–0.5 µL ATM or 0.0002–0.01 µL TDE1 | 55 °C 10 min |
 | 6 | Stop/strip with 0.5 µL 0.2% SDS | |
 | 7 | Custom Nextera index primers (10-bp dual indexes) + Phusion 0.01 U/µL | 72 °C 3 min; 95 °C 30 s; 12–14×(95 °C 10 s, 55 °C 30 s, 72 °C 30–60 s); 72 °C 5 min |
-| 8 | Spin-out pooling into a reservoir; 22% PEG beads 0.7:1 | |
+| 8 | Spin indexed wells into a common reservoir, then purify the pool with 22% PEG beads at 0.7:1 | |
 
 The graph now declares the lysis and RT conditions, the dilution/transfer
 bottleneck (remainder kept outside the library), the SDS strip and the pooled

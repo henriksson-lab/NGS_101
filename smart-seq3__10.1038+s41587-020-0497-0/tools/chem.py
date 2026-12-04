@@ -144,15 +144,25 @@ def protocol_graph():
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
     internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=INTERNAL_LIBRARY)
     g.react('index_pcr','Twelve index PCR cycles after 72 C extension: 98/55/72 C',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST)),(lib,internal),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
+    pool_state = Scene()
+    pool_state.strand('retained_tso', list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
+    pool_state.strand('internal', list(INTERNAL_LIBRARY), label=INTERNAL_LIBRARY.name)
+    other_wells = g.input('other_indexed_wells', 'Indexed libraries prepared in other wells',
+                          M.MOLECULAR, primary=True)
+    pooled = g.product('pooled_indexed_library', 'Indexed products pooled from all sample wells',
+                       M.MOLECULAR, state=pool_state)
+    g.react('pool_indexed_wells', 'Pool indexed material from all wells before cleanup', K.POOL,
+            ((lib,I.TEMPLATE), (internal,I.TEMPLATE), (other_wells,I.TEMPLATE)),
+            (pooled,), changes_molecule=False)
     final=g.product('library_cleanup_recovered','pooled and purified retained-TSO class',M.LIBRARY,state=FINAL_LIBRARY)
     final_internal=g.product('library_cleanup_internal','pooled and purified internal class',M.LIBRARY,state=INTERNAL_LIBRARY)
     beads=g.input('library_cleanup_selection','0.6:1 PEG/Sera-Mag beads',M.SELECTION)
     waste=g.product('library_cleanup_waste','removed supernatant and washes',M.WASTE)
-    g.react('library_cleanup','Pool wells and purify both molecular classes using 0.6:1 PEG/Sera-Mag beads',K.CLEANUP,((lib,I.TEMPLATE),(internal,I.TEMPLATE),(beads,I.SELECTION)),(final,final_internal,waste),changes_molecule=False)
+    g.react('library_cleanup','Purify the common pool with 0.6:1 PEG/Sera-Mag beads and elute in water',K.CLEANUP,((pooled,I.TEMPLATE),(beads,I.SELECTION)),(final,final_internal,waste),changes_molecule=False)
     g.discard(waste,'Physically removed bead supernatant and ethanol washes')
     g.sequence(final_internal,SequencingPlan(library=INTERNAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     g.sequence(final,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')

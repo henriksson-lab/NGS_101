@@ -197,6 +197,33 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((nuclei,InputRole.TEMPLATE),(rt_oligo,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(first,))
+    other_rt_wells = graph.input("other_rt_wells", "Nuclei with independently RT-indexed cDNA from other wells",
+                                  MaterialKind.MOLECULAR, primary=True)
+    rt_pool = graph.product("rt_nuclei_pool", "Pool of RT-indexed nuclei",
+                            MaterialKind.MOLECULAR, state=first.state)
+    graph.react("pool_rt_wells", "Pool nuclei from the first indexing plates",
+                StepKind.POOL, ((first,InputRole.TEMPLATE),(other_rt_wells,InputRole.TEMPLATE)),
+                (rt_pool,), changes_molecule=False)
+    recovery_buffer = graph.input("rt_recovery_buffer", "Nuclei dilution and wash buffers",
+                                  MaterialKind.CONDITION)
+    recovered = graph.product("recovered_rt_nuclei", "Recovered RT-indexed nuclei resuspended for ligation",
+                              MaterialKind.MOLECULAR, state=first.state)
+    supernatant = graph.product("rt_nuclei_supernatant", "Excluded supernatant after nuclei recovery",
+                               MaterialKind.WASTE)
+    graph.react("recover_rt_nuclei", "Pellet the pooled nuclei and resuspend them",
+                StepKind.CLEANUP,
+                ((rt_pool,InputRole.TEMPLATE),(recovery_buffer,InputRole.CONDITION)),
+                (recovered,supernatant))
+    graph.discard(supernatant, "Excluded during pellet recovery; exact carryover open.")
+    ligation_well = graph.product("ligation_well_input", "Nuclei allocated to one hairpin ligation well",
+                                   MaterialKind.MOLECULAR, state=first.state)
+    other_ligation_wells = graph.product("other_ligation_wells", "Nuclei allocated to the other ligation wells",
+                                          MaterialKind.MOLECULAR)
+    graph.react("redistribute_for_ligation", "Redistribute pooled nuclei to the hairpin-indexing plates",
+                StepKind.SPLIT, ((recovered,InputRole.TEMPLATE),),
+                (ligation_well,other_ligation_wells), changes_molecule=False)
+    graph.mark_terminal(Terminal(other_ligation_wells.id, Disposition.UNRESOLVED,
+                                 "Other wells are outside this representative ligation lineage."))
     hairpin=graph.input("hairpin_adapter","barcoded dU hairpin adapter",
                         MaterialKind.ADAPTER,state=tuple(hairpin_oligo()))
     ligase=graph.input("dna_ligase",
@@ -209,7 +236,7 @@ def protocol_graph() -> ProtocolGraph:
         statement="The defining supplement prints the complementary six-base splint, phosphorylated RT-primer end and hairpin adapter.")
     graph.react("hairpin_ligation","Add the second well barcode through the hairpin splint",
                 StepKind.LIGATION,
-                ((first,InputRole.TEMPLATE),(hairpin,InputRole.STRUCTURAL),
+                ((ligation_well,InputRole.TEMPLATE),(hairpin,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),geometry=ligation_geometry)
     # The Methods name only the NEB mRNA Second Strand Synthesis buffer and enzyme;
     # no separate second-strand primer is printed, so none is declared.
@@ -319,6 +346,7 @@ def protocol_graph() -> ProtocolGraph:
         uncertainty="The printed openings read as transposed labels; the source does not state this itself."))
     graph.declare_reviewed_scope((
         "fixed_nuclei","rt_primer","reverse_transcriptase","reverse_transcribe",
+        "other_rt_wells","pool_rt_wells","rt_recovery_buffer","recover_rt_nuclei","redistribute_for_ligation",
         "hairpin_adapter","dna_ligase","hairpin_ligation",
         "second_strand_enzyme","second_strand","n7_transposome","tn5","tagment",
         "ampure_tagment","tagment_cleanup",

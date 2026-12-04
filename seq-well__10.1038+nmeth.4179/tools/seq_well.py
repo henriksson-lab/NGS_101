@@ -271,22 +271,38 @@ def protocol_graph() -> ProtocolGraph:
     wta_clean = _cleanup(graph, reviewed, "wta_spri", "Pool and purify WTA product (0.6× SPRI)",
                          amplified, "AMPure SPRI 0.6×, elution in 10% of the starting volume",
                          "purified WTA cDNA (1–2 kb average)")
-    transposome = graph.input("transposome", "Nextera XT TD buffer + ATM, 750 pg cDNA, 55 °C 5 min, "
-                              "NT neutralization", MaterialKind.ADAPTER)
-    tn5 = graph.input("tn5", "Nextera XT Tn5 transposase (within ATM)", MaterialKind.CATALYST)
+    atm = graph.input("atm", "One Nextera XT ATM preparation", MaterialKind.MOLECULAR)
+    transposome = graph.product("transposome", "Adapter contribution of the Nextera XT ATM stock",
+                                MaterialKind.ADAPTER)
+    tn5 = graph.product("tn5", "Tn5 catalyst contribution of the same Nextera XT ATM stock",
+                        MaterialKind.CATALYST)
+    graph.react("atm_components", "Identify co-present contributions of the ATM stock",
+                StepKind.GENERIC, ((atm, InputRole.TEMPLATE),), (transposome, tn5),
+                changes_molecule=False)
+    tagmentation_buffer = graph.input("tagmentation_buffer", "Separately added Nextera XT TD buffer",
+                                     MaterialKind.CONDITION)
     tagged = graph.product("selected_tagmented", selected_tagmented_strand().name,
                            MaterialKind.MOLECULAR, state=selected_tagmented_strand())
     other = graph.product("other_tagmented", "tagmented fragments without the bead-end SMART handle "
                           "(internal fragments and TSO-end fragments)", MaterialKind.MOLECULAR)
-    graph.react("tagment", "Tagment the WTA cDNA with Nextera XT", StepKind.TAGMENTATION,
+    graph.react("tagment", "Tagment the WTA cDNA with Nextera XT at 55 °C for 5 min", StepKind.TAGMENTATION,
                 ((wta_clean, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, other))
+                 (tn5, InputRole.CATALYST), (tagmentation_buffer, InputRole.CONDITION)),
+                (tagged, other))
     graph.mark_terminal(Terminal(
         other.id, Disposition.UNRESOLVED,
         "Not removed by a represented separation: these fragments enter the library PCR, "
         "where the P5-SMART primer is described as selectively priming the bead-specific "
         "SMART sequence (Supplementary Table 1, note 4), so they are not exponentially "
         "amplified; the final 0.6× SPRI does not select by end identity."))
+    neutralization_buffer = graph.input("neutralization_buffer", "Nextera XT Neutralization Buffer",
+                                        MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized_tagmented", "Neutralized tagmentation reaction",
+                                MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("neutralize_tagmentation", "Neutralize tagmentation before adding the PCR reagents",
+                StepKind.QUENCHING,
+                ((tagged, InputRole.TEMPLATE), (neutralization_buffer, InputRole.CONDITION)),
+                (neutralized,))
     p5 = graph.input("p5_primer", "New-P5-SMART PCR hybrid oligo (Supplementary Table 1, oligo 4)",
                      MaterialKind.OLIGO, state=tuple(p5_hybrid()))
     p7_sequence = il.P7 + "N" * 8 + nx.S7
@@ -297,7 +313,7 @@ def protocol_graph() -> ProtocolGraph:
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
     graph.react("library_pcr", "Select the bead-end fragment and add P5/P7",
                 StepKind.PCR,
-                ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((neutralized, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.exact(
                     selected_tagmented_strand(), PCRPrimer("P5-SMART", P5_HYBRID, anneal_nt=len(SMART_PCR)+2),
@@ -315,7 +331,8 @@ def protocol_graph() -> ProtocolGraph:
         "well_lysate", "hybridization", "hybridize", "bead_removal", "recover_beads", "reverse_transcriptase",
         "reverse_transcribe", "tso", "template_switch", "exo1", "exo_digest", "exo_wash", "exo_wash_buffer", "exo_wash_waste", "wta_input", "smart_primer", "smart_first", "smart_first_product",
         "smart_second", "smart_second_product",
-        "preamp_polymerase", "preamp", "transposome", "tn5", "tagment", "p5_primer", "p7_primer",
+        "preamp_polymerase", "preamp", "atm", "atm_components", "transposome", "tn5", "tagmentation_buffer", "tagment",
+        "neutralization_buffer", "neutralize_tagmentation", "p5_primer", "p7_primer",
         "library_polymerase", "library_pcr", "library"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

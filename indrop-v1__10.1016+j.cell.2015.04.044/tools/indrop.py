@@ -323,32 +323,51 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         first = purified
         v1_extra = ("exonuclease_i", "hinfi", "exo_hinfi", "spri_beads",
                     "spri_after_exo", "spri_waste")
+    def source_spri(key, material, label):
+        beads = graph.input(key + "_beads", "SPRI reagents for this cleanup", MaterialKind.SELECTION)
+        recovered = graph.product(key + "_recovered", label, MaterialKind.MOLECULAR, state=material.state)
+        excluded = graph.product(key + "_excluded", "Excluded SPRI fractions", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, excluded), source=SI_LIBRARY)
+        graph.discard(excluded, "Source SPRI workup; precise species recovery unassigned.")
+        return recovered
+
     second_pol = graph.input("second_strand_polymerase", "second-strand polymerase",
                              MaterialKind.CATALYST)
     ds = graph.product("t7_templates", "double-stranded T7-bearing cDNA templates",
                        MaterialKind.MOLECULAR)
-    graph.react("second_strand", "Make the bead-borne T7 promoter double-stranded"
-                + (" (second-strand synthesis), then SPRI" if v1 else ""),
+    graph.react("second_strand", "Make the bead-borne T7 promoter double-stranded",
                 StepKind.EXTENSION,
                 ((first, InputRole.TEMPLATE), (second_pol, InputRole.CATALYST)), (ds,))
+    if v1:
+        ds = source_spri("double_strand_spri", ds, "SPRI-purify the double-stranded cDNA")
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
     arna = graph.product("arna", "linearly amplified antisense RNA", MaterialKind.MOLECULAR)
-    graph.react("ivt", "Linearly amplify pooled cDNA by T7 transcription"
-                + ("; no DNase step; BioAnalyzer check, then SPRI" if v1 else ""),
+    graph.react("ivt", "Linearly amplify pooled cDNA by T7 transcription",
                 StepKind.TRANSCRIPTION,
                 ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
 
     if protocol == V1:
+        arna = source_spri("ivt_spri", arna, "SPRI-purify the amplified antisense RNA")
+        selected_arna = graph.product("arna_after_qc", "aRNA stock after the BioAnalyzer allocation",
+                                     MaterialKind.MOLECULAR)
+        qc = graph.product("arna_qc", "BioAnalyzer aRNA quality check", MaterialKind.QC)
+        graph.react("allocate_arna_qc", "Allocate a separate BioAnalyzer aRNA sample",
+                    StepKind.SPLIT, ((arna, InputRole.TEMPLATE),), (selected_arna, qc),
+                    changes_molecule=False, source=SI_LIBRARY)
+        graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source quality check; aliquot amount unassigned."))
         fragmentation = graph.input("fragmentation_condition", "aRNA fragmentation condition",
                                     MaterialKind.CONDITION)
         # Supplemental Information "DNA-Library Preparation": SPRI, RNA fragmentation,
         # SPRI, SAP treatment (added before ligation), primer ligation, RT, enrichment PCR.
         fragmented = graph.product("fragmented_arna", "fragmented antisense RNA",
                                    MaterialKind.MOLECULAR, source=boundary)
-        graph.react("fragment", "Fragment the amplified antisense RNA, then SPRI",
+        graph.react("fragment", "Fragment the amplified antisense RNA",
                     StepKind.FRAGMENTATION,
-                    ((arna, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)),
+                    ((selected_arna, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)),
                     (fragmented,))
+        fragmented = source_spri("fragment_spri", fragmented, "SPRI-purify fragmented aRNA before SAP")
         sap = graph.input("sap", "Shrimp Alkaline Phosphatase", MaterialKind.CATALYST,
                           source=SI_LIBRARY)
         dephos = graph.product("dephosphorylated_arna", "SAP-treated fragmented aRNA",
@@ -383,7 +402,9 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     ((ligated, InputRole.TEMPLATE), (conversion_primer, InputRole.STRUCTURAL),
                      (rt, InputRole.CATALYST)), (converted,))
         pcr_template = converted
-        reviewed_tail = ("fragmentation_condition", "fragment", "sap", "sap_treatment",
+        reviewed_tail = ("double_strand_spri_beads", "double_strand_spri", "ivt_spri_beads", "ivt_spri",
+                         "allocate_arna_qc", "arna_qc", "fragment_spri_beads", "fragment_spri",
+                         "fragmentation_condition", "fragment", "sap", "sap_treatment",
                          "rlo", "rna_ligase",
                          "rlo_ligation", "second_rt_primer", "second_rt")
         primers = V1_PRIMERS

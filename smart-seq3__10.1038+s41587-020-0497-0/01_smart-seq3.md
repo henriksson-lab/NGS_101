@@ -14,7 +14,7 @@ The current page follows the authors' **Version 3**, printed DOI [10.17504/proto
 
 RT creates first-strand and then template-switched single-strand cDNA; asymmetric KAPA amplification consumes that actual substrate. The selected optional 0.6:1 PEG bead cleanup precedes tagmentation. Nextera XT tagmentation is followed by SDS stripping, the first Phusion extension, twelve index PCR cycles, pooling and 0.6:1 PEG bead purification.
 
-Retained-TSO molecules carry the 11-base tag and original eight-base UMI. Internal molecules are a separate library class without that UMI. Both classes are co-purified; they are not physical fractions isolated from one another. Other native end classes retain unresolved recovery rather than being discarded merely for nonamplification.
+Retained-TSO molecules carry the 11-base tag and original eight-base UMI. Internal molecules are a separate library class without that UMI. Author protocol V.3, step 13, pools the indexed wells before PEG bead binding and recovers the pooled library by water elution. Both classes are co-purified; they are not physical fractions isolated from one another. Other native end classes retain unresolved recovery rather than being discarded merely for nonamplification.
 
 The author protocol recommends custom 10-base or 8-base indexes. A particular native member or width is unassigned here. The endpoint retains that uncertainty; generic Nextera eight-base primers are not treated as native reagent identity. V.3 permits single-end or paired-end acquisition; run-specific read lengths/index reads remain unassigned.
 

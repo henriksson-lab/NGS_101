@@ -115,9 +115,19 @@ def protocol_graph():
     debris=g.product("digestion_products","RNA/unused-primer hydrolysis products; not physically removed by digestion",MaterialKind.MOLECULAR)
     g.react("cleanup","Digest unused primers and RNA templates in the same tube",StepKind.DIGESTION,((first,InputRole.TEMPLATE),(template,InputRole.TEMPLATE),(cleanup,InputRole.CATALYST)),(cleaned,debris))
     g.mark_terminal(Terminal(debris.id,Disposition.UNRESOLVED,"Source enzyme digestion/heat treatment changes molecules; physical handling of small products through later preparation is not reconstructed."))
-    tdt=g.input("tdt","TdT withdCTP,37°C15min,72°C15min",MaterialKind.CATALYST)
-    tailed=g.product("tailed","variable dC-tailed cDNA target populations",MaterialKind.MOLECULAR,state=target_copies(tailed=True))
-    g.react("tail","Add terminal dC tract; do not assign tail length",StepKind.TAILING,((cleaned,InputRole.TEMPLATE),(tdt,InputRole.CATALYST)),(tailed,))
+    tailing_stock = g.input("tailing_stock", "Prepared TdT mix in supplementary protocol step 5",
+                           MaterialKind.MOLECULAR)
+    tdt = g.product("tdt", "TdT terminal transferase contribution", MaterialKind.CATALYST)
+    dctp = g.product("tail_dctp", "dCTP substrate for the cDNA tail", MaterialKind.MOLECULAR)
+    tail_buffer = g.product("tail_buffer", "TdT buffer and water", MaterialKind.CONDITION)
+    g.react("tailing_components", "Identify co-present contributions of the TdT mix",
+            StepKind.GENERIC, ((tailing_stock, InputRole.TEMPLATE),),
+            (tdt, dctp, tail_buffer), changes_molecule=False)
+    tailed = g.product("tailed", "Variable dC-tailed cDNA target populations",
+                       MaterialKind.MOLECULAR, state=target_copies(tailed=True))
+    g.react("tail", "Add terminal dC tract at 37 °C, then heat-inactivate", StepKind.TAILING,
+            ((cleaned, InputRole.TEMPLATE), (tdt, InputRole.CATALYST),
+             (dctp, InputRole.STRUCTURAL), (tail_buffer, InputRole.CONDITION)), (tailed,))
     secondp = g.input("second_strand_primer", "GAT21-6N3G", MaterialKind.OLIGO,
                       state=SECOND_STRAND_PRIMER)
     vent = g.input("deep_vent", "Deep Vent exo− DNA polymerase", MaterialKind.CATALYST)
@@ -284,5 +294,5 @@ def protocol_graph():
         "Both versions use the printed GAT27 sequence and 24 cycles.",
         "The study-wide assignment of these program variants remains unassigned."
     ))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

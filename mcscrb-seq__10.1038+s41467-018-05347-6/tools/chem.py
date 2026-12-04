@@ -9,7 +9,7 @@ import illumina as il
 import nextera as nx
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 from scrb_graph import rt_scenes, tagmented_enrichment_scene
 
@@ -75,16 +75,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(spri_waste, "removed by pooled cDNA bead cleanup")
     exonuclease = graph.input("exonuclease_i", "exonuclease I",
                               MaterialKind.CATALYST)
-    cleaned = graph.product("cleaned_cdna", "pooled cDNA after primer removal",
+    cleaned = graph.product("cleaned_cdna", "Pooled cDNA and co-carried primer digestion products",
                             MaterialKind.MOLECULAR, state=switched_state)
-    primer_waste = graph.product("unused_primer_waste",
-                                 "digested unused primer products",
-                                 MaterialKind.MOLECULAR)
     graph.react("remove_unused_primers", "Remove unused primers with exonuclease I",
                 StepKind.DIGESTION,
                 ((spri_clean, InputRole.TEMPLATE),
-                 (exonuclease, InputRole.CATALYST)), (cleaned, primer_waste))
-    graph.mark_terminal(Terminal(primer_waste.id, Disposition.UNRESOLVED, "Digestion does not establish physical removal; downstream recovery is unassigned."))
+                 (exonuclease, InputRole.CATALYST)), (cleaned,))
 
     preamp_primer = PCRPrimer("SINGV6", S.PCR_HANDLE)
     preamp_oligo = graph.input("preamp_primer", "SINGV6 preamplification primer",
@@ -113,19 +109,24 @@ def protocol_graph() -> ProtocolGraph:
     # capture-side and s7 index-primer architecture. Reuse only the local end.
     template = S.enrichment_template()
     tagmented = graph.product(
-        "tagmented_capture_fragment", "oligo-dT/s7 tagmentation product",
+        "tagmented_capture_fragment", "Tagmentation mixture containing oligo-dT/s7 products",
         MaterialKind.MOLECULAR, state=tagmented_enrichment_scene(template))
-    tagment_waste = graph.product(
-        "tagment_waste", "other tagmentation topologies",
-        MaterialKind.WASTE)
     graph.react("tagment", "Tagment amplified full-length cDNA",
                 StepKind.TAGMENTATION,
                 ((amplified, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)),
-                (tagmented, tagment_waste))
-    graph.discard(tagment_waste,
-                  "lacks the selected oligo-dT-handle/s7 primer combination")
+                (tagmented,))
+    stop_source = "Paper-linked mcSCRB-seq author protocol, steps 39–40"
+    stop_buffer = graph.input("tagment_stop_buffer", "Nextera XT NT Buffer",
+                              MaterialKind.CONDITION, source=stop_source)
+    stopped = graph.product("stopped_tagmentation", "Neutralized tagmentation mixture",
+                            MaterialKind.MOLECULAR, state=tagmented.state)
+    graph.react("stop_tagmentation", "Neutralize tagmentation before enrichment PCR",
+                StepKind.GENERIC, ((tagmented, InputRole.TEMPLATE),
+                                   (stop_buffer, InputRole.CONDITION)),
+                (stopped,), changes_molecule=False, source=stop_source)
+    graph.declare_reviewed_scope(("tagment_stop_buffer", "stop_tagmentation"), stop_source)
 
     p5_primer = PCRPrimer("P5NEXTPT5", S.P5_ENRICH, anneal_nt=len(S.FULL_HANDLE))
     n7_sequence = il.P7 + "N" * 8 + nx.S7
@@ -139,11 +140,11 @@ def protocol_graph() -> ProtocolGraph:
     library_polymerase = graph.input("library_polymerase", "library-PCR polymerase",
                                      MaterialKind.CATALYST)
     enrichment_template = graph.product(
-        "enrichment_template", "gap-filled oligo-dT/s7 PCR precursor",
+        "enrichment_template", "PCR mixture containing gap-filled oligo-dT/s7 precursors",
         MaterialKind.MOLECULAR, state=template)
     graph.react("index_gap_fill", "Fill the recessed strand at the Nextera opening hold",
                 StepKind.EXTENSION,
-                ((tagmented, InputRole.TEMPLATE), (library_polymerase, InputRole.CATALYST)),
+                ((stopped, InputRole.TEMPLATE), (library_polymerase, InputRole.CATALYST)),
                 (enrichment_template,))
     final = S.final_library(protocol)
     library = graph.product("library", f"{protocol} sequencing library",

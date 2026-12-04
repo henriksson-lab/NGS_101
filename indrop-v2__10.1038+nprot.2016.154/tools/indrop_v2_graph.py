@@ -252,14 +252,34 @@ def protocol_graph() -> ProtocolGraph:
         statement="PE2 and PE1 face inward over the paired tag-retaining cDNA.")
     amplicon = pcr_product(geometry, forward_oligo, reverse_oligo,
                            name="Representative inDrop v2 index 1 library", whole_placeholders=True)
-    library = graph.product("library", final.name + " (0.7x AMPure; 400-600 bp average, "
-                            "Steps 163-164)", MaterialKind.LIBRARY, state=final,
-                            chemical_state=amplicon, source=MAIN)
+    amplified = graph.product("indexed_product", "Indexed PCR product before purification",
+                              MaterialKind.MOLECULAR, state=final, chemical_state=amplicon, source=MAIN)
     graph.react("library_pcr", "Add P5, P7 and sample index by enrichment PCR",
                 StepKind.PCR,
                 ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (later_pe1, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
-                (library,), geometry=geometry, source=MAIN)
+                (amplified,), geometry=geometry, source=MAIN)
+    dilution = graph.input("final_elution_buffer", "25 µL DNA elution buffer added to PCR product",
+                           MaterialKind.CONDITION, source=MAIN)
+    diluted = graph.product("cleanup_input", "Indexed PCR product adjusted for bead cleanup",
+                            MaterialKind.MOLECULAR, state=final, chemical_state=amplicon)
+    graph.react("adjust_pcr_volume", "Add DNA elution buffer before cleanup", StepKind.GENERIC,
+                ((amplified, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)), (diluted,),
+                changes_molecule=False, source=MAIN)
+    beads = graph.input("final_ampure", "0.7× AMPure bead allocation", MaterialKind.SELECTION, source=MAIN)
+    eluate = graph.product("cleaned_indexed_eluate", "Recovered 20 µL indexed library eluate",
+                           MaterialKind.MOLECULAR, state=final, chemical_state=amplicon)
+    waste = graph.product("final_cleanup_waste", "Excluded bead cleanup fractions", MaterialKind.WASTE)
+    graph.react("final_cleanup", "Purify PCR product by 0.7× AMPure and elute in 20 µL",
+                StepKind.CLEANUP, ((diluted, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (eluate, waste), changes_molecule=False, source=MAIN)
+    graph.discard(waste, "Material outside the retained eluate; species recovery unassigned.")
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
+                            chemical_state=amplicon, source=MAIN)
+    qc = graph.product("final_qc", "1 µL eluate for BioAnalyzer DNA HS", MaterialKind.QC)
+    graph.react("allocate_final_qc", "Reserve a separate library QC aliquot", StepKind.SPLIT,
+                ((eluate, InputRole.TEMPLATE),), (library, qc), changes_molecule=False, source=MAIN)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Procedure step 164 size-distribution assay."))
     graph.annotate(SourceDiscrepancy(
         "library_pcr", "Indexed PCR primer named PE1 and PE2 in the same passage",
         (SourceClaim("Main text Reagent Setup, 'PE1/PE2 primer mix'",
@@ -289,6 +309,6 @@ def protocol_graph() -> ProtocolGraph:
         "second_strand_polymerase", "second_strand", "t7_polymerase", "ivt",
         "zinc_fragmentation", "arna_fragmentation", "pe2_n6", "primescript_rt",
         "second_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "allocate_pe1",
-        "first_index_copy", "library_pcr",
-        "library"), MAIN)
+        "first_index_copy", "library_pcr", "final_elution_buffer", "adjust_pcr_volume",
+        "final_ampure", "final_cleanup", "allocate_final_qc", "final_qc", "library"), MAIN)
     return graph.require_publishable()

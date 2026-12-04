@@ -1694,3 +1694,10 @@ the visible sequence pertains to a representative construct but known ends,
 features or co-carried products disappear before a later reaction. Check the
 original and any directly delegated workflow before assigning those features.
 Record the specific historical contact if it remains unresolved.
+
+Checkpoint 2000 traced pooled preparations, analytical aliquots and
+reaction stops across related single-cell methods. In the next batch,
+prefer cases where a verified source distinguishes a reagent mixture from
+a reaction, or PCR selectivity from physical removal. Preserve the
+protocol's own version and record what the evidence can establish about
+its actual incoming strands.

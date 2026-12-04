@@ -164,14 +164,24 @@ def index_pcr(graph, filled, polymerase):
                 ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library, other), geometry=require_index_sites(five))
-    # Final Methods: plates spun out into a reservoir; pool purified with 22% PEG beads 1:0.7.
+    peers = graph.input("other_indexed_wells", "Independently indexed products from other wells",
+                        MaterialKind.MOLECULAR, primary=True)
+    pool_view = Scene()
+    pool_view.strand("five_prime", list(five), label=five.name)
+    pool_view.strand("internal", list(internal), label=internal.name)
+    reservoir = graph.product("reservoir_pool", "Indexed library mixture recovered in the reservoir",
+                              MaterialKind.MOLECULAR, state=pool_view)
+    graph.react("pool_plates", "Spin indexed wells into the pooling reservoir", StepKind.POOL,
+                ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
+                 (peers, InputRole.TEMPLATE)), (reservoir,), changes_molecule=False)
+
     beads = graph.input("library_beads", "Homemade 22% PEG bead suspension, 0.7:1", MaterialKind.SELECTION)
     pooled = graph.product("library", "Pooled, bead-purified 5-prime library", MaterialKind.LIBRARY, state=five)
     pooled_internal = graph.product("internal_library", "Pooled, bead-purified internal library",
                                     MaterialKind.LIBRARY, state=internal)
     supernatant = graph.product("library_supernatant", "Bead supernatant and washes", MaterialKind.WASTE)
-    graph.react("library_cleanup", "Spin-out pooling of plates and 0.7:1 PEG-bead cleanup", StepKind.CLEANUP,
-                ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+    graph.react("library_cleanup", "Purify the recovered reservoir pool with 0.7:1 PEG beads", StepKind.CLEANUP,
+                ((reservoir, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (pooled, pooled_internal, supernatant), changes_molecule=False)
     graph.discard(supernatant, "Removed on the magnet; removal of primers and short products is not quantified.")
     for material, construct in ((pooled, five), (pooled_internal, internal)):
@@ -291,7 +301,7 @@ def protocol_graph() -> ProtocolGraph:
         "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "library", "internal_library", "lysis", "rt_buffer",
         "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "td_buffer", "sds", "tn5_released", "strip_tn5",
-        "indexed_library", "indexed_internal", "library_beads", "library_cleanup"), SOURCE)
+        "indexed_library", "indexed_internal", "other_indexed_wells", "pool_plates", "library_beads", "library_cleanup"), SOURCE)
     graph.annotate(SourceDiscrepancy(
         "index_pcr", "Index length and the published processing example",
         (SourceClaim("Author protocol v1, p33, bcl2fastq example",

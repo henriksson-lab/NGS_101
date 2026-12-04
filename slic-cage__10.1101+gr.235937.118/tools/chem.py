@@ -114,17 +114,20 @@ def graph_for_cleanup(short_fragments=None):
     g.react('qpcr_allocate','Source20ul preparation/qPCR/18ul PCR allocation; no invented replicate count',S.SPLIT,((x,R.TEMPLATE),),(prod,sample))
     assay_inputs=[g.product(k+'_input','Source separate1ul '+k+'qPCR input; technical replicate counts/scaling unassigned',K.QC,state=primer_template(k=='carrier')) for k in ('whole','carrier')]
     g.react('diagnostic_allocate','Allocate separate whole-library and carrier-selective qPCR aliquots',S.SPLIT,((sample,R.TEMPLATE),),tuple(assay_inputs))
+    production_cycles = g.product('production_cycles',
+        'Production PCR cycle setting derived from the whole-library Ct', K.CONDITION)
     for key,substrate,forward in zip(('whole','carrier'),assay_inputs,(FWD,CARRIER_F)):
         qf=g.input(key+'_f','PublishedTableS6 separate diagnostic forward primer',K.OLIGO,state=oligo('source forward',forward))
         qr=g.input(key+'_r','PublishedTableS6 separate diagnostic adapter_r1 aliquot',K.OLIGO,state=oligo('source reverse',REV))
         qe=g.input(key+'_kapa','Source KAPA SYBR FAST qPCR kit;TableS7 conditions',K.CATALYST)
         assay=g.product(key+'_assay','Source '+key+'qPCR products; actualCt not simulated',K.QC)
-        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',S.PCR,((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),(assay,),geometry=PCRGeometry.unavailable(substrate.state,reason='Methods locate the target regions and Table S6 gives the primers. Exact strand pairing on the retained molecules remains open.'))
+        outputs = (assay, production_cycles) if key == 'whole' else (assay,)
+        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',S.PCR,((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),outputs,geometry=PCRGeometry.unavailable(substrate.state,reason='Methods locate the target regions and Table S6 gives the primers. Exact strand pairing on the retained molecules remains open.'))
         g.mark_terminal(Terminal(assay.id,Disposition.QC,'Diagnostic products not mixed into the sequencing preparation.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
-    enz=g.input('kapa','Source KAPA HiFi HSReadyMix; cycle count selected from diagnosticCt, no fixed universalcycles',K.CATALYST)
+    enz=g.input('kapa','Source KAPA HiFi HS ReadyMix',K.CATALYST)
     x=g.product('pcr_product','New DNA copies plus original cut/uncut templates and primers/reagents; no perfectly carrier-free population assumed',K.MOLECULAR)
-    g.react('pcr','Source100ulPCR with18ulDNA; qPCR-selectedcycles',S.PCR,((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST)),(x,),geometry=PCRGeometry.unavailable(prod.state,reason='Methods assign the 5′ and 3′ linker regions; the inherited library and exact primer pairing remain open.'))
+    g.react('pcr','Source100ulPCR with18ulDNA; qPCR-selectedcycles',S.PCR,((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST),(production_cycles,R.CONDITION)),(x,),geometry=PCRGeometry.unavailable(prod.state,reason='Methods assign the 5′ and 3′ linker regions; the inherited library and exact primer pairing remain open.'))
     reference = murata_linker_reference()
     g.annotate(DetailView('pcr', 'INFERRED — primer contacts on the Murata linker reference',
                           reference.statement, state=reference.rows()))

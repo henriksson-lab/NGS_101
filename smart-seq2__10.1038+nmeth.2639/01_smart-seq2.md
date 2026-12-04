@@ -245,3 +245,10 @@ vendor letter is not redistributed in this repository. Retrieval URLs, external 
 names and inspected locations are recorded in `ref/MANIFEST.md`.
 
 The N5xx/N7xx binding geometry uses the gap-filled s5/s7 precursor. The index and flow-cell tails appear only in the amplified reference. The initial extension and cycling consume the same source Nextera PCR Master Mix in one programme.
+
+The original 2013 Online Methods describe AMPure cleanup, library
+quality checks, dilution to 2 nM, and pooling before the HiSeq 2000 run.
+The model now follows the purified indexed library through dilution and
+into a pool with other normalized indexed libraries. Per-library
+contribution volumes and the QC aliquot details remain unassigned.
+[Original Online Methods](https://doi.org/10.1038/nmeth.2639)

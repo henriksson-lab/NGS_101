@@ -84,3 +84,10 @@ can now pair to the newly copied bead handle. The resulting duplex
 has both inward sites for amplification. The three untemplated C
 bases in the switch detail are a representative pairing, and the
 native addition length and productive fraction remain open.
+
+The original Seq-Well Master Protocol v1.0, “Tagmentation of cDNA with
+Nextera XT,” steps 3–8, specifies separate TD and ATM additions, followed
+by tagmentation and a Neutralization Buffer hold before PCR reagents
+are added in the same tube. The graph now shows the neutralization
+step and carries the tagmented fragments through it without a physical
+separation. [Original article and detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5376227/)

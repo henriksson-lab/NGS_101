@@ -256,7 +256,7 @@ def protocol_graph() -> ProtocolGraph:
                  (index_polymerase, InputRole.CATALYST)),
                 (pcr_library,), geometry=index_geometry)
     final_beads = graph.input("final_beads", "AMPure XP beads 1:1", MaterialKind.SELECTION)
-    main_library = graph.product("library", protocol + " sequencing-library molecules",
+    main_library = graph.product("cleaned_library", protocol + " sequencing-library molecules",
                                  MaterialKind.LIBRARY, state=final)
     final_waste = graph.product("final_supernatant", "bead supernatant after enrichment PCR",
                                 MaterialKind.WASTE)
@@ -264,9 +264,23 @@ def protocol_graph() -> ProtocolGraph:
                 ((pcr_library, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
                 (main_library, final_waste))
     graph.discard(final_waste, "bead supernatant removed")
+    normalization = graph.input("normalization", "Dilute purified library to 2 nM",
+                                MaterialKind.CONDITION)
+    normalized = graph.product("normalized_library", "Diluted single-library contribution",
+                               MaterialKind.LIBRARY, state=final)
+    graph.react("normalize_library", "Dilute the indexed library to 2 nM",
+                StepKind.GENERIC,
+                ((main_library, InputRole.TEMPLATE), (normalization, InputRole.CONDITION)),
+                (normalized,), changes_molecule=False)
+    peers = graph.input("other_normalized_libraries", "Other purified, diluted indexed libraries",
+                        MaterialKind.LIBRARY)
+    library = graph.product("library", "Pooled SMART-seq2 libraries for HiSeq 2000",
+                            MaterialKind.LIBRARY, state=final)
+    graph.react("pool_libraries", "Pool the separately indexed libraries", StepKind.POOL,
+                ((normalized, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (library,))
     # Online Methods "Read alignments": Nextera dual indexes (i7+i5), HiSeq 2000,
     # "43bp reads after demultiplexing"; index cycle counts are not printed.
-    graph.sequence(main_library, SequencingPlan(
+    graph.sequence(library, SequencingPlan(
         library=final, primers=primers,
         acquired_roles=tuple(p.role for p in primers),
         limitation="The article reports 43-base reads after demultiplexing, and the deposit "
@@ -280,7 +294,8 @@ def protocol_graph() -> ProtocolGraph:
         "preamp_beads", "preamp_cleanup", "transposome", "tn5", "tagment",
         "zymo", "tagment_cleanup", "gap_fill",
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
-        "final_beads", "final_cleanup", "library",
+        "final_beads", "final_cleanup", "cleaned_library", "normalization",
+        "normalize_library", "other_normalized_libraries", "pool_libraries", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     graph.annotate(SourceDiscrepancy(

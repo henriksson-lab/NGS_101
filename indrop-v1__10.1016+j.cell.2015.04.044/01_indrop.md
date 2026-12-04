@@ -603,3 +603,7 @@ RT2-derived end for subsequent PCR. Fragment endpoints and complete paired
 occupancy remain open. Jaitin 2014 provides the procedural predecessor;
 the locally printed inDrop sequences govern because the inDrop supplement
 specifies a flipped adapter orientation.
+
+### Purifications around linear RNA amplification
+
+The Cell supplement lists SPRI cleanup after second-strand synthesis, after T7 in vitro transcription and after RNA fragmentation. It also specifies BioAnalyzer assessment of the amplified RNA. The graph places the analytical aliquot after the post-IVT SPRI step for this representative route. The source does not specify their relative order or the QC volume. Each cleanup has its own excluded fraction. [Klein et al., Supplemental Information, DNA-Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4441768/)

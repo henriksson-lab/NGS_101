@@ -172,8 +172,14 @@ def protocol_graph():
  dnase=inp("turbo_dnase_i","TurboDNaseI37°C15min")
  arna=op("digest_dna","Hydrolyse promoter DNA template; no physical discard at digestion",StepKind.DIGESTION,((arna,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),ivt_state(dnase=True))
  arna=clean("rna_cleanup","1.2×SPRI aRNA recovery",arna)
- fragment=inp("fragment_conditions","Zn2+fragmentation70°C3min;stop solution",MaterialKind.CONDITION)
+ fragment=inp("fragment_conditions","Zn²⁺ RNA fragmentation reagent",MaterialKind.CONDITION)
  arna=op("fragment_arna","Fragment RNA; tag-retaining and internal populations remain",StepKind.FRAGMENTATION,((arna,InputRole.TEMPLATE),(fragment,InputRole.CONDITION)),ivt_state("fragmented",dnase=True))
+ stop=inp("fragment_stop_solution","RNA fragmentation stop solution",MaterialKind.CONDITION)
+ stopped=out("stopped_arna","Fragmented RNA after addition of stop solution",arna.state)
+ g.react("stop_fragmentation","Cool and stop the RNA fragmentation reaction",StepKind.GENERIC,
+         ((arna,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),(stopped,),changes_molecule=False)
+ arna=stopped
+ g.declare_reviewed_scope(("fragment_stop_solution","stop_fragmentation"),SOURCE)
  arna=clean("fragment_cleanup","2×SPRI fragmented RNA recovery",arna)
  adapter=inp("pool_adapter","source5′phosphorylated/3′C3blocked DNA adapter",MaterialKind.ADAPTER,adapter_state())
  ligase=inp("rna_ligase","T4RNA ligase1+DMSO/ATP/PEG;22°C2h after70°C3min annealing")

@@ -168,7 +168,7 @@ are not evidence for a 2017 index member or transposome choice.
    s5/s7 ends only, and the P5 primer needs the handle) is 🟡.
 6. **Indexed PCR, barcode 2**: P5[i5] + P7[i7], NEBNext HiFi 2× master mix;
    **75 °C 3 min** (gap fill of the 9-nt Tn5 gap 🟡), 98 °C 30 s, **18–22 ×** (98 °C 10 s,
-   66 °C 30 s, 72 °C 1 min), 72 °C 5 min. Pool, AMPure 0.8×, Qubit, 6 % TBE-PAGE.
+   66 °C 30 s, 72 °C 1 min), 72 °C 5 min. Pool the indexed PCR wells, purify with AMPure 0.8×, and allocate analytical material for Qubit and 6% TBE-PAGE. The gel is used to inspect the library in this preprint route.
 
    Which fragments amplify (🟡 *(computed)* from the two PCR-primer sites): only the one
    from the **RT-primer end to the nearest s7 insertion**. Handle-to-s5 fragments, s5–s5,

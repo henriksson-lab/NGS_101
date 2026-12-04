@@ -222,14 +222,29 @@ def protocol_graph() -> ProtocolGraph:
                 (amplified,),geometry=geometry)
     graph.annotate(DetailView("library_pcr","INFERRED — primer binding on the selected gap-filled precursor",
                              geometry.statement,state=geometry))
+    other_wells = graph.input("other_pcr_wells", "Independently indexed products from other PCR wells",
+                              MaterialKind.MOLECULAR, primary=True)
+    pooled = graph.product("pooled_pcr", "Pooled PCR-well products", MaterialKind.MOLECULAR,
+                           state=final)
+    graph.react("pool_pcr", "Pool samples from the PCR wells", StepKind.POOL,
+                ((amplified,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
     pcr_beads=graph.input("pcr_cleanup_beads","AMPure XP beads (0.8 volumes)",MaterialKind.SELECTION)
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    cleaned_pool = graph.product("cleaned_pcr_pool", "Purified pooled PCR products",
+                                 MaterialKind.MOLECULAR, state=final)
     pcr_waste=graph.product("pcr_cleanup_waste","material not recovered by post-PCR bead purification",
                             MaterialKind.WASTE)
-    graph.react("pcr_cleanup","Pool PCR wells and purify with 0.8 volumes AMPure XP (Qubit, 6% TBE-PAGE check)",
-                StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(pcr_beads,InputRole.SELECTION)),
-                (library,pcr_waste),changes_molecule=False)
-    graph.discard(pcr_waste,"Material not recovered by the published post-PCR bead cleanup; its composition is unassigned.")
+    graph.react("pcr_cleanup","Purify pooled PCR products with 0.8 volumes AMPure XP",
+                StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(pcr_beads,InputRole.SELECTION)),
+                (cleaned_pool,pcr_waste),changes_molecule=False)
+    graph.discard(pcr_waste,"Material not recovered by post-PCR bead cleanup; its composition is unassigned.")
+    qc = graph.product("library_qc", "Qubit and 6% TBE-PAGE analytical material; amounts open",
+                       MaterialKind.QC)
+    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    graph.react("allocate_qc", "Allocate analytical material for concentration and size checks",
+                StepKind.SPLIT, ((cleaned_pool,InputRole.TEMPLATE),), (library,qc),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical material outside the sequencing allocation."))
     lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),
@@ -241,7 +256,7 @@ def protocol_graph() -> ProtocolGraph:
         "facs","dapi","sort","second_strand_polymerase","second_strand",
         "carrier_dna","nextera_transposome","tn5","tagment","p5_primer","p7_primer",
         "dna_binding_buffer","cleanup_beads","tagmentation_cleanup",
-        "pcr_polymerase","initial_extension","library_pcr","pcr_products","pcr_cleanup_beads","pcr_cleanup",
+        "pcr_polymerase","initial_extension","library_pcr","pcr_products","other_pcr_wells","pool_pcr","pcr_cleanup_beads","pcr_cleanup","allocate_qc",
         "library"),source)
     graph.annotate(Highlight("tagmentation_cleanup","Final-article overview lists a lysis step",
         "The final Science overview (step iv, p. 1) lists second-strand synthesis, Tn5 transposition, "

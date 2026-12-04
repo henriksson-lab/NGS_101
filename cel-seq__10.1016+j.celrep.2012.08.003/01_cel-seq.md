@@ -450,3 +450,9 @@ gains the phosphatase and PNK steps and names RA3, T4 RNA ligase 2 truncated, RT
 SuperScript II, RP1, RPIX and the 12-cycle PCR; the read table gives the published read
 lengths. No primer base changed: the model RT primer matches all 40 printed primers. 🟡
 
+
+The original detailed protocol's “Reverse transcription reaction” uses
+a 6 µL aliquot of the stopped, diluted 3′ adapter-ligation reaction.
+The model now follows that portion into RTP priming and keeps the
+remaining ligated RNA as a separate output. The original protocol permits
+storing the remainder at −80 °C. [Original protocol, pp. 9–10](https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc4.pdf)

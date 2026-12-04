@@ -79,10 +79,16 @@ def protocol_graph():
     tn_enzyme=g.input('tn_enzyme','native Tn5 transposase',M.CATALYST)
     tagged_state=single('native tagged-fragment population',(role('native transferred adapter boundary'),role('cDNA fragment'),role('native opposite fragment end')))
     tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state)
-    other=g.product('other_tagged','other native end combinations and retained terminal fragments',M.MOLECULAR,state=single('other tagged populations',(role('other native tagmented molecules'),)))
-    g.react('tagment','Tagment approximately 5 ng cDNA: 55 C for 5 min',K.TAGMENTATION,((clean,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,other))
-    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Nonamplification or library incompatibility does not establish physical removal; native frequencies and fates are unassigned.'))
-    released=cleanup(g,tagged,'strip_cleanup','35 ul PB strip followed by 88 ul SPRI XP, sample:beads 1:1.6')
+    tagged_state.strand('other tagged populations', (role('other end combinations and terminal fragments'),),
+                        label='Co-present products before SPRI purification')
+    g.react('tagment','Tagment approximately 5 ng cDNA: 55 °C for 5 min',K.TAGMENTATION,
+            ((clean,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,))
+    pb = g.input('strip_pb', '35 µL PB to strip transposase from tagged DNA', M.CONDITION)
+    stripped = g.product('stripped_dna', 'Tagged DNA mixture after transposase stripping',
+                         M.MOLECULAR, state=tagged.state)
+    g.react('strip_transposase', 'Strip native Nextera transposase from tagmented DNA',
+            K.QUENCHING, ((tagged,I.TEMPLATE),(pb,I.CONDITION)), (stripped,))
+    released=cleanup(g,stripped,'strip_cleanup','Purify tagged DNA with 88 µL SPRI XP, sample:beads 1:1.6')
     pcr_input=released
     ip=g.input('index_primers','Original standard Nextera PCR primers; native identities and index widths unassigned',M.OLIGO)
     ip_reverse=g.input('index_reverse','native opposite index PCR primer',M.OLIGO)
@@ -94,4 +100,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')

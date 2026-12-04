@@ -275,12 +275,24 @@ def full_v2_graph():
     x=pcr('index_pcr',x,'Per-well source direct-index4ul PCR:95°C3min;10cycles98°C20s/62°C15s/72°C5min;72°C5min','GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTC','',True)
     # Explicit actual eight-plate collection boundary, not a physical split of one pooled molecule.
     plates=tuple(g.product('plate_'+str(i),'Distinct per-well indexed reaction products belonging to actual plate '+str(i)+'; occupied well count/index assignments unassigned',K.MOLECULAR) for i in range(1,9))
-    g.react('plate_array','Expose eight actual plate groups of the original compartment collection',S.MAGIC,((x,R.TEMPLATE),),plates,changes_molecule=False,reason='Array boundary only. These are distinct reactions from the outset, not a split of one amplified sample or eight copies of one chosen well.')
+    g.react('plate_array', 'Identify the eight existing plate groups in the indexed well collection',
+            S.GENERIC, ((x,R.TEMPLATE),), plates, changes_molecule=False, source=SOURCE)
     finished=[]
     for i,p in enumerate(plates,1):
         key='plate'+str(i)
         p=select(key+'_contributions',p,'Selected per-well library contributions for actual within-plate pool; amounts unassigned')
-        p=op(key+'_pool','Physically pool distinct wells within plate'+str(i),p)
+        example_well = g.product(key+'_example_well', 'Selected library contribution from one well',
+                                 K.MOLECULAR)
+        peer_wells = g.product(key+'_peer_wells', 'Selected contributions from the other wells on the same plate',
+                               K.MOLECULAR)
+        g.react(key+'_pool_inventory', 'Identify distinct same-plate inputs to pooling',
+                S.GENERIC, ((p,R.TEMPLATE),), (example_well,peer_wells), changes_molecule=False)
+        pooled_plate = g.product(key+'_pool_product', 'Physical within-plate library pool',
+                                  K.MOLECULAR)
+        g.react(key+'_pool', 'Pool indexed well contributions using the Mosquito liquid handler',
+                S.POOL, ((example_well,R.TEMPLATE),(peer_wells,R.TEMPLATE)),
+                (pooled_plate,), changes_molecule=False, source=SOURCE)
+        p = pooled_plate
         p=clean(key+'_pool_cleanup',p,'0.8x')
         guides=inp(key+'_guides','Actual source guideRNA/tracrRNA allocations for45S+rRNA targets; TableS1 identities, whole orders/selected dose unassembled',K.OLIGO)
         cas=inp(key+'_cas9','Source Cas9 allocation; main guide/tracrRNA/Cas9 ratio wording retained without new stoichiometry',K.CATALYST)
@@ -318,7 +330,7 @@ def full_v2_graph():
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)
-        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_fragment_qpcr','_normalization','_normalize','_pool_aliquot')),SOURCE)
+        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_fragment_qpcr','_normalization','_normalize','_pool_aliquot')),SOURCE)
     g.annotate(Highlight('plate1_dash','Main and general SI DASH recipes differ','Main selected route: proteinase K50°C15min and1.2xAMPure. SI general DASH protocol:56°C10min and0.8x/1xSPRI; its printed88+88+704uL entries sum880uL while total prints1140uL. This model uses main v2 branch conditions; SI general bulk stock recipe is not silently merged.'))
     return g
 

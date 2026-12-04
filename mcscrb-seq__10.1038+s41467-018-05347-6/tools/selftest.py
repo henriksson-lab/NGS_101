@@ -17,8 +17,10 @@ if __name__ == "__main__":
     check("mcSCRB-seq source-owned graph is publishable", graph.publishable, True)
     check("mcSCRB-seq graph names its own defining source",
           graph.authority, "https://doi.org/10.1038/s41467-018-05347-6")
-    check("mcSCRB-seq tagmentation waste is accounted for",
-          graph.terminals["tagment_waste"].disposition.value, "discard")
+    check("mcSCRB-seq tagmentation produces one preparation",
+          graph.steps["tagment"].outputs, ("tagmented_capture_fragment",))
+    check("mcSCRB-seq gap fill uses the neutralized preparation",
+          graph.steps["index_gap_fill"].inputs[0].material, "stopped_tagmentation")
     check.report()
     run(scrb.MCSCRB)
 

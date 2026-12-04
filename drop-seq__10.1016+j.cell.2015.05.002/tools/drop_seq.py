@@ -263,6 +263,16 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.TAGMENTATION,
                 ((tagment_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
+    stop_source = "Cell 2015 supplement, standard Nextera XT tagmentation; author protocol v3.1, tagmentation step 5 (comparator)"
+    stop = graph.input("tagment_stop_buffer", "Nextera XT Neutralization Buffer",
+                       MaterialKind.CONDITION, source=stop_source, inferred=True)
+    stopped = graph.product("stopped_tagmentation", "Neutralized preparation containing both fragment classes",
+                            MaterialKind.MOLECULAR, state=selected, inferred=True)
+    graph.react("stop_tagmentation", "INFERRED — neutralize the tagmentation mixture before PCR",
+                StepKind.GENERIC, ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),
+                                   (stop,InputRole.CONDITION)), (stopped,),
+                changes_molecule=False, source=stop_source)
+    graph.declare_reviewed_scope(("tagment_stop_buffer", "stop_tagmentation"), stop_source)
     p5=graph.input("p5_primer","P5-TSO_Hybrid (200 nM)",MaterialKind.OLIGO,
                    state=tuple(p5_hybrid()),source=source)
     p7=graph.input("p7_primer","Nextera_N701 (200 nM; N702/N703 when multiplexed)",MaterialKind.OLIGO,
@@ -273,7 +283,7 @@ def protocol_graph() -> ProtocolGraph:
                           source=source)
     p5_sequence=il.P5+SPACER+rt.SMART_HANDLE+BEAD_CONSTANT["SeqB"]
     graph.react("library_pcr","Select the bead-end fragment and add P5/P7 (11 cycles)",StepKind.PCR,
-                ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                ((stopped,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(indexed,),
                 source=SI+" Preparation of Drop-Seq cDNA Library: custom P5_TSO_Hybrid and "
                        "Nextera_N701 replace the kit oligos; 95 C 30 s, 11 x (95 C 10 s, 55 C "

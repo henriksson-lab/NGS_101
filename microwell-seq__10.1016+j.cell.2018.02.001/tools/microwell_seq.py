@@ -8,8 +8,8 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind, Terminal)
+from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind)
 
 UMI_FEATURE = feature("umi", "umi", "random")
 I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed")
@@ -288,19 +288,24 @@ def protocol_graph() -> ProtocolGraph:
     final = final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
-    looped = graph.product("self_looped_fragments",
-                           "internal cDNA fragments with identical Tn5 ends (self-loop, not amplified)",
-                           MaterialKind.MOLECULAR, source=star)
-    graph.react("library_pcr", "INFERRED — Select the bead end with P5 + N7xx and PCR-complete the library; AMPure XP removes primer dimers and large fragments (the s7/ME and P7-side regions follow the printed primers)", StepKind.PCR,
+    amplified = graph.product("indexed_mixture",
+                              "Indexed PCR products with co-carried internal fragments and other products",
+                              MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
+    graph.react("library_pcr", "INFERRED — Select the bead end with P5 + N7xx and PCR-complete the library", StepKind.PCR,
                 ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library, looped),
+                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     tagged.state, reason="The bead-derived interval precedes PCR. Native Tn5 adapter assembly and complete primer footprints remain open."),
                 source=inferred_source)
-    graph.mark_terminal(Terminal(looped.id, Disposition.UNRESOLVED,
-        "STAR Methods: fragments without the bead end 'form self-loops, which impede their "
-        "binding to PCR primers'; they are not exponentially amplified but no separation "
-        "specific to them is described"))
+    beads = graph.input("indexed_cleanup_beads", "AMPure XP for post-PCR cleanup",
+                        MaterialKind.SELECTION, source=star)
+    excluded = graph.product("indexed_cleanup_excluded", "Excluded size fractions from post-PCR cleanup",
+                             MaterialKind.WASTE, source=star)
+    graph.react("indexed_cleanup", "Recover indexed library with AMPure XP",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (library, excluded), source=star)
+    graph.discard(excluded, "Cleanup targets primer dimers and large fragments; "
+                            "recovery of each internal-fragment class remains unassigned.")
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
@@ -317,5 +322,5 @@ def protocol_graph() -> ProtocolGraph:
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
         "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "allocate_smart_primer", "wta_first_copy", "wta_pcr",
         "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
-        "library_pcr", "library", "self_looped_fragments"), source)
+        "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "library"), source)
     return graph.require_publishable()

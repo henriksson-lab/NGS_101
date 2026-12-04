@@ -483,3 +483,10 @@ first landing and enters the product with the primer. The displayed
 binding view derives from the physical second strand before suppression
 PCR. Variable tail length, short-product folding and later adapter-PCR
 fill geometry remain open.
+
+The original single-cell amplification Methods add one prepared
+poly(A)-tailing mix containing terminal transferase, RNase H, dATP and
+PCR buffer. The graph traces those contributions to the same stock
+and treats dATP as the molecular substrate for the cDNA tail. Tail
+length and the distribution of residual RNA remain unresolved.
+[Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4054835/)

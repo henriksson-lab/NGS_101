@@ -259,16 +259,13 @@ def protocol_graph() -> ProtocolGraph:
     note("t7_polymerase", "ivt")
 
     exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
-    treated = graph.product("exosap_arna", "aRNA after ExoSAP-IT",
+    treated = graph.product("exosap_arna", "aRNA and primer digestion products in the same reaction",
                             MaterialKind.MOLECULAR, state=C.arna(protocol, design))
-    digested = graph.product("digested_primers",
-                             "ExoSAP-IT digestion products of carried-over primers",
-                             MaterialKind.MOLECULAR)
-    graph.react("exosap", "Treat with ExoSAP-IT \u201cto remove primers\u201d",
+    graph.react("exosap", "Digest carried-over primers with ExoSAP-IT",
                 StepKind.DIGESTION,
                 ((arna, InputRole.TEMPLATE), (free_primers, InputRole.TEMPLATE),
-                 (exosap, InputRole.CATALYST)), (treated, digested))
-    note("exosap_it", "exosap", "exosap_arna", "digested_primers")
+                 (exosap, InputRole.CATALYST)), (treated,))
+    note("exosap_it", "exosap", "exosap_arna")
 
     shear = graph.input("fragmentation_condition",
                         "200 mM Tris-acetate pH 8.1, 500 mM KOAc, 150 mM MgOAc; 94 °C, 3 min",
@@ -277,11 +274,26 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.CONDITION)
     fragmented = graph.product("fragmented_arna", "fragmented amplified RNA",
                                MaterialKind.MOLECULAR, state=C.arna(protocol, design))
-    graph.react("fragment_arna", "Fragment amplified RNA, then stop with EDTA",
+    graph.react("fragment_arna", "Heat-fragment amplified RNA",
                 StepKind.FRAGMENTATION,
-                ((treated, InputRole.TEMPLATE), (shear, InputRole.CONDITION),
-                 (stop, InputRole.CONDITION)), (fragmented,))
-    note("fragmentation_condition", "fragmentation_stop", "fragment_arna")
+                ((treated, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))
+    stopped_arna = graph.product("stopped_arna", "Fragmented aRNA in the EDTA-stopped preparation",
+                                 MaterialKind.MOLECULAR, state=fragmented.state)
+    graph.react("stop_fragmentation", "Stop aRNA fragmentation on ice with EDTA",
+                StepKind.QUENCHING,
+                ((fragmented, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped_arna,))
+    magnet = graph.input("arna_transfer_magnet", "Magnetic stand before RNAClean cleanup",
+                         MaterialKind.CONDITION)
+    transferred = graph.product("transferred_arna", "Transferred fragmented-aRNA supernatant",
+                                MaterialKind.MOLECULAR, state=stopped_arna.state)
+    retained_beads = graph.product("arna_prior_beads", "Beads left behind during supernatant transfer",
+                                   MaterialKind.WASTE)
+    graph.react("transfer_arna_supernatant", "Remove beads and transfer the supernatant",
+                StepKind.CLEANUP, ((stopped_arna, InputRole.TEMPLATE), (magnet, InputRole.CONDITION)),
+                (transferred, retained_beads), changes_molecule=False)
+    graph.discard(retained_beads, "Source transfer leaves the prior beads and unassigned carryover behind.")
+    note("fragmentation_condition", "fragmentation_stop", "fragment_arna", "stop_fragmentation",
+         "arna_transfer_magnet", "transfer_arna_supernatant")
 
     rnaclean = graph.input("rnaclean_xp", "RNAClean XP beads, 1.8 volumes",
                            MaterialKind.SELECTION)
@@ -291,8 +303,7 @@ def protocol_graph() -> ProtocolGraph:
                             "bead supernatant, unbound digestion products and 70% ethanol washes",
                             MaterialKind.WASTE)
     graph.react("arna_cleanup", "Bead-purify fragmented aRNA", StepKind.CLEANUP,
-                ((fragmented, InputRole.TEMPLATE), (digested, InputRole.TEMPLATE),
-                 (rnaclean, InputRole.SELECTION)), (clean_fragments, rna_sup))
+                ((transferred, InputRole.TEMPLATE), (rnaclean, InputRole.SELECTION)), (clean_fragments, rna_sup))
     graph.discard(rna_sup, "unbound material removed with the bead supernatant")
     note("rnaclean_xp", "arna_cleanup", "arna_cleanup_supernatant")
 

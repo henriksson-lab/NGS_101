@@ -173,18 +173,38 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 ((tagmented, InputRole.TEMPLATE), (library_polymerase, InputRole.CATALYST)),
                 (enrichment_template,))
     final = S.final_library(protocol)
-    library = graph.product("library", f"{protocol} sequencing library",
-                            MaterialKind.LIBRARY, state=final)
+    enriched = graph.product("enriched_library", "Indexed library after enrichment PCR",
+                             MaterialKind.MOLECULAR, state=final)
     graph.react("enrichment_pcr", "Select the 3′ cDNA end and add P5, P7 and i7",
                 StepKind.PCR,
                 ((enrichment_template, InputRole.TEMPLATE),
                  (p5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL),
-                 (library_polymerase, InputRole.CATALYST)), (library,),
+                 (library_polymerase, InputRole.CATALYST)), (enriched,),
                 geometry=PCRGeometry.exact(
                     template, p5_primer, n7_primer,
                     statement="P5NEXTPT5 pairs to the inherited oligo-dT Read 1 handle "
                               "and N7xx pairs to the copied s7 site after the opening hold. "
                               "The index member remains unassigned."))
+    beads = graph.input("library_ampure", "0.6× AMPure XP for post-PCR purification",
+                        MaterialKind.SELECTION)
+    eluate = graph.product("library_bead_eluate", "Recovered bead-cleaned library",
+                           MaterialKind.MOLECULAR, state=final)
+    washes = graph.product("library_bead_waste", "Excluded bead cleanup fractions",
+                           MaterialKind.WASTE)
+    graph.react("library_bead_cleanup", "Purify enriched PCR product by 0.6× AMPure XP",
+                StepKind.CLEANUP, ((enriched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (eluate, washes), changes_molecule=False)
+    graph.discard(washes, "Physical cleanup fractions; species recovery unassigned.")
+    gel = graph.input("library_gel", "2% E-Gel EX and QIAquick gel extraction",
+                      MaterialKind.SELECTION)
+    library = graph.product("library", f"{protocol} sequencing library",
+                            MaterialKind.LIBRARY, state=final)
+    outside = graph.product("library_outside_gel", "Gel fractions outside the collected interval",
+                            MaterialKind.WASTE)
+    graph.react("library_gel_select", "Select 300–800 bp on E-Gel EX and recover the library",
+                StepKind.SELECTION, ((eluate, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (library, outside), changes_molecule=False)
+    graph.discard(outside, "Uncollected gel fractions; recovery and carryover unassigned.")
     lengths = {"Read 1": 17, "Index 1 (i7)": 8, "Read 2": 34}
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
@@ -196,7 +216,8 @@ def graph_for(protocol: str) -> ProtocolGraph:
         "exonuclease_i", "remove_unused_primers", "preamp_primer",
         "preamp_polymerase", "preamp", "transposome", "tn5", "tagment",
         "p5_enrichment_primer", "n7_index_primer", "library_polymerase", "index_gap_fill",
-        "enrichment_pcr", "library",
+        "enrichment_pcr", "library_ampure", "library_bead_cleanup", "library_gel",
+        "library_gel_select", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

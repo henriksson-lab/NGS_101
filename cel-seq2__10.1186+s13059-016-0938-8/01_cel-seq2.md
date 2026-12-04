@@ -70,3 +70,7 @@ both sites on the representative duplex for further
 amplification. These events occur in the same PCR. The actual
 random-hexamer site, index choice and unproductive RNA fragments
 remain open.
+
+### Between aRNA fragmentation and cleanup
+
+The published Detailed CEL-Seq2 Protocol in Additional file 4 orders heat fragmentation, addition of EDTA on ice, magnetic bead removal, and transfer of the supernatant into a fresh tube before RNAClean XP cleanup. The graph carries the ExoSAP digest mixture through these operations. The two cleanup steps have distinct removed fractions, with species-specific recovery unassigned. [Hashimshony et al., Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/)

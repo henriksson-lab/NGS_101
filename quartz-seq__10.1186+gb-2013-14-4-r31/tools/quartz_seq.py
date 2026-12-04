@@ -205,9 +205,18 @@ def protocol_graph():
     g.react("reverse_transcription","Reverse transcription 35°C5min/45°C20min;70°C10min",K.REVERSE_TRANSCRIPTION,((sample,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(first,))
     exo=inp("exoi","ExonucleaseI");current=prod("primer_digested","first-strand mixture plus digested and surviving RT primer","exo")
     g.react("digest_rt_primer","ExonucleaseI37°C30min;80°C10min",K.DIGESTION,((first,R.TEMPLATE),(exo,R.CATALYST)),(current,))
-    tdt=inp("tdt","terminal deoxynucleotidyl transferase");rnase=inp("rnase_h","RNaseH; source tailing-mixture activity, not a separate prior incubation");datp=inp("datp","dATP",M.CONDITION)
-    tailed=prod("tailed","native poly(dA)-tailed first DNA plus RNA hydrolysates/residuals","tail")
-    g.react("tail_and_rnase_h","TdT plus RNaseH in one source mixture:37°C50s;65°C10min",K.TAILING,((current,R.TEMPLATE),(tdt,R.CATALYST),(rnase,R.CATALYST),(datp,R.CONDITION)),(tailed,))
+    tailing_stock = inp("tailing_stock", "2.5 µL of prepared poly(A)-tailing mix", M.MOLECULAR)
+    tdt = g.product("tdt", "Terminal deoxynucleotidyl transferase", M.CATALYST)
+    rnase = g.product("rnase_h", "RNase H activity in the same tailing mix", M.CATALYST)
+    datp = g.product("datp", "dATP substrate for the poly(dA) tail", M.MOLECULAR)
+    buffer = g.product("tail_buffer", "PCR buffer contribution from the tailing mix", M.CONDITION)
+    g.react("tailing_components", "Identify co-present contributions of the tailing mix", K.GENERIC,
+            ((tailing_stock, R.TEMPLATE),), (tdt, rnase, datp, buffer), changes_molecule=False)
+    tailed = prod("tailed", "Native poly(dA)-tailed first DNA plus RNA hydrolysates/residuals", "tail")
+    g.react("tail_and_rnase_h", "Add poly(dA) and digest RNA in one reaction (37 °C for 50 s, then heat-inactivate)",
+            K.TAILING,
+            ((current, R.TEMPLATE), (tdt, R.CATALYST), (rnase, R.CATALYST),
+             (datp, R.STRUCTURAL), (buffer, R.CONDITION)), (tailed,))
     aliquots=[tailed]
     tag=inp("tagging_primer","source M-dT23 tagging primer",M.OLIGO,Construct(tagging_primer()));pol=inp("wta_polymerase","MightyAmp DNA polymerase")
     suppression_state=Scene();suppression_state.strand("primer",[seg("suppression primer",SUPPRESSION_PRIMER)],mod5="NH2")
@@ -242,6 +251,6 @@ def protocol_graph():
     g.react("library_pcr","TPC1/TPC2 PCR10–12cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="Actual asymmetric native adapter-ligated strands enter PCR, not a completed amplified duplex. Exact first-cycle nick/gap/fill geometry across heterogeneous sheared endpoints remains unassigned."))
     final=cleanup("library_cleanup","AMPureXP purification after library PCR",library)
     g.sequence(final,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":50,"Index 1 (i7)":None,"Read 2":50},read_uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Published PE50 comparison cohort selected. Native TRSI-2 index is6nt but this capped pass does not establish acquired index-cycle count; computational WTA-primer trimming is not physical fragment removal. Quartz-Chip IVT branch is not this RNA-seq preparation."))
-    reviewed=('rt','wta_cleanup_medium','fragment_cleanup_medium','end_repair_mix','repair_cleanup_medium','a_tail_mix','a_tail_cleanup_medium','ligation_cleanup_1_medium','ligation_cleanup_2_medium','library_cleanup_medium','library_cleanup_retained','sample','rt_primer','reverse_transcription','exoi','digest_rt_primer','tdt','rnase_h','datp','tail_and_rnase_h','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','wta_cleanup','covaris','fragment','fragment_cleanup','end_repair','repair_cleanup','a_tail','a_tail_cleanup','adapter','ligase','ligate','ligation_cleanup_1','ligation_cleanup_2','tpc1','tpc2','library_polymerase','library_pcr','library_cleanup')
+    reviewed=('rt','wta_cleanup_medium','fragment_cleanup_medium','end_repair_mix','repair_cleanup_medium','a_tail_mix','a_tail_cleanup_medium','ligation_cleanup_1_medium','ligation_cleanup_2_medium','library_cleanup_medium','library_cleanup_retained','sample','rt_primer','reverse_transcription','exoi','digest_rt_primer','tailing_stock','tailing_components','tdt','rnase_h','datp','tail_buffer','tail_and_rnase_h','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','wta_cleanup','covaris','fragment','fragment_cleanup','end_repair','repair_cleanup','a_tail','a_tail_cleanup','adapter','ligase','ligate','ligation_cleanup_1','ligation_cleanup_2','tpc1','tpc2','library_polymerase','library_pcr','library_cleanup')
     g.declare_reviewed_scope(reviewed,source)
     return g.require_publishable()

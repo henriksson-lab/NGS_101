@@ -36,3 +36,7 @@ now shows the IS primer paired to its copied site on the single-stranded
 cDNA. The unknown TSO bases and exact modifications are left unassigned.
 The guide supports this local inference. Exact precommercial reagents,
 the complete PCR duplex and the Epicentre indexing primers remain open.
+
+### Transposase stripping and DNA recovery
+
+The [original Smart-seq Methods, Construction and sequencing of Smart-Seq sequencing libraries](https://pmc.ncbi.nlm.nih.gov/articles/PMC3467340/) add PB to strip the Epicentre Nextera transposase, then use SPRI XP beads to retain the DNA. The graph shows these as separate steps. Tagged fragment classes remain together through stripping, and the molecular composition of the retained and discarded SPRI fractions remains unassigned.

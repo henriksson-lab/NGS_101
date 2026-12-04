@@ -98,3 +98,9 @@ the adapter 3′ dT sealed to the cDNA 5′ end and carries this view through
 cleanup to PCR. The adapter variant, opposite backbone, and exact
 primer orders remain open.
 [Published article, mirrored original](https://www.academia.edu/93513484/Effective_detection_of_variation_in_single_cell_transcriptomes_using_MATQ_seq) · [Period Illumina vendor guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/truseq-dna-sample-prep-hs-euc-15026488-c.pdf)
+
+Supplementary MATQ-seq protocol step 5 adds a prepared TdT mix containing
+terminal transferase, dCTP, buffer and water. The graph traces those
+contributions to the same mix and identifies dCTP as the substrate for
+the cDNA tail. Tail length remains variable.
+[Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4145/MediaObjects/41592_2017_BFnmeth4145_MOESM227_ESM.pdf)
