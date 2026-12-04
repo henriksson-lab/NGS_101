@@ -79,3 +79,21 @@ the study's exact kit revision, ligation occupancy or later strand arrangement.
 The version of record and full end-to-end assembly remain open.
 [Manufacturer protocol and transcript](https://www.neb.com/en-us/tools-and-resources/video-library/nebnext-ultra-ii-dna-library-prep-protocol)
 [2015 manufacturer video](https://www.youtube.com/watch?v=C7juaX5WP1o)
+
+## HeLa paired-end endpoint and conditional PCR contact
+
+Published Supplementary Table 4 (printed page 15) reports raw and aligned
+R1+R2 counts for the native HeLa snAP libraries, including all four
+control-siRNA enrichments. The graph now declares both acquired reads.
+The separate sequencing-data processing section uses R1 for strand-resolved
+coverage. Read lengths, physical primer landing and index cycles remain open.
+
+Supplementary Table 1 also supplies the P7-bottom strand and reverse PCR
+primer orders. The private page shows their exact local complementarity,
+including the adjacent six-base sample index outside the primer contact and
+the adapter's terminal C3 spacer. This reference contact is conditional on
+retention and accessibility of that P7 interval in the actual PCR precursor.
+The full ligated product and native PCR occupancy still need source-backed
+assembly. The publisher page provided the article identity but the full
+Methods were inaccessible on the checked route. No public reads were sampled.
+[Published supplementary information, Tables 1 and 4](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)

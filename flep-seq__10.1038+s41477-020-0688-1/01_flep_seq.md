@@ -69,3 +69,21 @@ overhangs. The checklist's Lambda and control DNA allocations do not
 establish cDNA allocations. The exact study checklist revision, motor
 adapter contact and assembled library remain open.
 [Oxford Nanopore 2018 checklist](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK109%29.pdf)
+
+## MinION adapter ligation and recovery
+
+Pages 3–4 of the dated SQK-LSK109 Lambda checklist describe ligating
+the AMX adapter mix to the recovered, end-prepared DNA and using
+AMPure XP to recover the ligated material. The private graph follows
+those operations from the study's cDNA and shows one inferred
+compatible dA:dT contact and adjacent join. The adapter's full strands,
+the complementary strand's seal, and occupancy at either end remain
+unassigned. The checklist offers two wash alternatives, and the study
+does not identify the one used. The MinION acquisition terminal uses
+the reported cDNA library. Study loading details and complete motor
+geometry remain unresolved. [Oxford Nanopore checklist, May 2018](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK109%29.pdf)
+
+The source-specific PacBio library construction remains separate.
+The particular Iso-Seq PN 101-070-200 Version 05 checklist and the
+SMRTbell Template Prep Kit 1.0-SPv3 protocol remain unread. No public
+reads were sampled.

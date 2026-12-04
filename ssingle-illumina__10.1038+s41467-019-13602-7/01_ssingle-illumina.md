@@ -84,3 +84,13 @@ annealed interval, or the exact library product. The PCR graph retains the
 capped, single-stranded input and its unresolved geometry. The separately
 delegated Helicos procedure belongs to the SMS branch.
 [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)
+
+## Conditional second PCR contact
+
+The published Illumina workflow places the chimeric primer at the 5′ end
+of the polyC-tailed strand. If a P5G10-initiated PCR copy spans the
+deoxythymidine block, that copy contains a polyA interval complementary
+to the fixed P7T12 tract. The private page now checks this local match.
+This geometry requires copying across the prior strand. The contact view
+leaves the mixed-sugar transition, VN anchor register and native
+full-length PCR assembly open. No reads were sampled.

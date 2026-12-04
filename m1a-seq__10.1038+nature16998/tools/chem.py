@@ -42,6 +42,11 @@ FIRST_STRAND_SOURCE = (
     'NEB E7530 kit-family reference, manual v10.1_5/20, §3.'
 )
 
+SECOND_STRAND_SOURCE = (
+    'Dominissini et al. 2013, DOI 10.1038/nprot.2012.148, pp. 179, 185, steps 26–27; '
+    '2016 associated manuscript cites this protocol and names NEBNext for first-strand synthesis.'
+)
+
 def graph_for_branch(rearranged=True):
     g=ProtocolGraph('m1A-seq — published SI and associated AM-qualified route',authority=SOURCE,representation='published_instance')
     current=g.input('rna','Source total or polyA RNA alternative inputs, never an implicit physical pool',K.MOLECULAR,primary=True)
@@ -85,9 +90,25 @@ def graph_for_branch(rearranged=True):
             S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (primers, R.STRUCTURAL), (rt, R.CATALYST)),
             (cdna,), source=FIRST_STRAND_SOURCE,
             reason='The study describes both arrest and read-through. Primer occupancy and bases incorporated at native m1A are unassigned.')
+    second_strand_mix = g.input(
+        'second_strand_mix', 'Second-strand synthesis reagents; study stock unassigned',
+        K.CATALYST, source=SECOND_STRAND_SOURCE, inferred=True)
+    duplex = Scene.duplex(
+        [Segment('Selected copied cDNA interval', 'XXX...XXX', placeholder=True)],
+        label='Selected cDNA duplex; copy endpoints unresolved')
+    second_strand = g.product(
+        'second_strand_product', 'Selected duplex cDNA within the synthesis preparation',
+        K.MOLECULAR, state=duplex, source=SECOND_STRAND_SOURCE, inferred=True)
+    g.react('second_strand', 'INFERRED — synthesize the complementary cDNA strand',
+            S.EXTENSION, ((cdna, R.TEMPLATE), (second_strand_mix, R.CATALYST)),
+            (second_strand,), source=SECOND_STRAND_SOURCE,
+            reason='The cited predecessor establishes the operation in the workflow. '
+                   'Study-specific enzymes, copy boundaries and remaining RNA are unassigned.')
+    g.declare_reviewed_scope(('second_strand_mix', 'second_strand', 'second_strand_product'),
+                             SECOND_STRAND_SOURCE)
     kit=g.input('kit','Downstream library-preparation supplies; exact composition and historical oligos unassigned',K.MOLECULAR)
     library=g.product('library','Source library population; full DNA polymers/read sites/indices unassembled',K.LIBRARY)
-    g.react('library_prep','Finish the sequencing library from the first-strand reaction',S.MAGIC,((cdna,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. Subsequent strand processing and complete adapter assembly remain unassigned.')
+    g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((second_strand,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. Exact end preparation, adapter assembly and amplification remain unassigned.')
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),limitation='Associated AM HiSeq2500/TruSeqSRv3; cycles, full primer/index geometry and final-VOR applicability unverified.'))
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))

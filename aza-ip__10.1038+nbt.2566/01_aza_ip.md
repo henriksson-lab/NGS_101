@@ -18,22 +18,22 @@ Khoddami and Cairns(2013), *Identification of direct targets and modified bases 
 
 Source collects/combines supernatant fractions within each replicate, ethanol-precipitates with GlycoBlue/sodiumacetate, washes, then Trizol-extracts RNA. The selected graph does not merge biological replicates or infer perfect removal of protein/adduct remnants. Remaining bead-associated material has an explicit unresolved fate rather than becoming automatic waste. Reaction and precipitation carrier material remains unquantified until physical extraction.
 
-The manuscript names Illumina directional mRNA-Seq RNA-adapter ligation, RT, PCR and AMPure, followed by HiSeq2000SE50. This historical backend, exact RNA/cDNA end/primer geometry and read layout remain unassembled; no modern kit or iCLIP recipe is substituted. Separate RNA bisulfite/Sanger validation is not borrowed as the Aza-IP library route. Final VOR comparison, detailed2014 protocol10.1038/nprot.2014.014 and relevant linked originals remain pending. Notes status and no finished schematic.
+The period directional RNA library backend, exact RNA/cDNA ends, primer contacts and physical read geometry remain under review. The protocol is disabled. See the published recovery and library preparation review below.
 
 ## Bounded publication follow-up (2026-10-30)
 
-Accepted-manuscript Methods100 explicitly supports RNA-adapter ligation → reverse transcription → PCR → AMPure cleanup → HiSeq2000 single-end50 sequencing. The current five-step graph instead stops at recovered RNA. A later implementation may use that positively stated route with unknown occupied polymers, but naming the endpoint does not satisfy the required `unreviewed_full_library` item or establish final-VOR equivalence. The defining final article, full historical directional-library scope and applicability of proposed processed-site chemistry remain unresolved; the detailed2014 follow-up is not assumed equivalent.
+Accepted-manuscript Methods100 explicitly supports RNA-adapter ligation → reverse transcription → PCR → AMPure cleanup → HiSeq2000 single-end50 sequencing. At the time of this preflight, the graph stopped at recovered RNA. A later implementation may use that positively stated route with unknown occupied polymers, but naming the endpoint does not satisfy the required `unreviewed_full_library` item or establish final-VOR equivalence. At that checkpoint, the defining final article, full historical directional-library scope and applicability of proposed processed-site chemistry remained unresolved; the detailed2014 follow-up is not assumed equivalent.
 
 Retain the manuscript's literal accounting if extending the workflow: Methods84 prints6ml lysate plus18ml dilution buffer, calls it two-fold dilution and then specifies36 tubes of1ml. Methods96 prints1080µl supernatant plus40µl GlycoBlue and104µl acetate, followed by three346µl aliquots. These interfaces are unresolved; no corrected volumes are inferred. The source explicitly pools tubes within each replicate, not biological replicates together. GlycoBlue is an actual molecular carrier contribution.
 
-The bounded preflight reread associated-manuscript Methods82–100 and ran the mandatory bundle scraper. One original was inspected; the prior published-SI scope was not expanded. No acquisition or model/build changes and no confirmed missing-information claim. Keep notes status with the real source obligation intact.
+The bounded preflight reread associated-manuscript Methods82–100 and ran the mandatory bundle scraper. One original was inspected; the prior published-SI scope was not expanded. No acquisition or model/build changes and no confirmed missing-information claim. The protocol was notes-only at that checkpoint.
 
 
 ## Directional library follow-up
 
 The private preview now follows the Aza-IP recovered RNA through the associated manuscript's directional adapter ligation, reverse transcription, PCR and AMPure cleanup to the HiSeq 2000 single-end endpoint. The 50 reported cycles describe acquisition. The exact historical oligos and their positions are still unassigned.
 
-The period Illumina *Directional mRNA-Seq Library Prep* experienced-user card is a candidate for resolving the library boundary. Its title and ligation-first procedure fit the account, but the article gives no version or complete list of bought reagents. The card does not identify which adapters were used in this experiment. The final Version of Record Methods and full text of the detailed 2014 protocol remain follow-up originals. No public sequencing reads were sampled.
+The period Illumina *Directional mRNA-Seq Library Prep* experienced-user card is a candidate for resolving the library boundary. Its title and ligation-first procedure fit the account, but the article gives no version or complete list of bought reagents. The card does not identify which adapters were used in this experiment. The published Methods were subsequently reviewed below. The full text of the detailed 2014 protocol remains a follow-up original. No public sequencing reads were sampled.
 
 ## Associated supplement and period directional guide
 
@@ -60,3 +60,21 @@ The authors' 2014 protocol landing page exposes the abstract and figure
 material but gated the full text in this pass. The final publication
 Methods and exact historical chemistry remain open. No study reads
 were sampled. [2014 detailed protocol](https://doi.org/10.1038/nprot.2014.014)
+
+## Published recovery and library preparation
+
+The published Online Methods confirm that the DNMT2 and NSUN2 Aza-IP
+preparations pool the fragmented supernatants within each experiment, divide
+each pooled preparation into three precipitation tubes, wash and redissolve
+the three pellets, and recombine those solutions before Trizol extraction.
+The private graph keeps the three precipitation fractions and their physical
+rejects separate until the recovered fractions are recombined. The preview
+draws the first tube as a representative path into the pool. The same
+sections confirm the directional RNA-adapter ligation, reverse transcription,
+PCR, AMPure cleanup and 50-cycle single-end HiSeq 2000 acquisition. The
+101-cycle MEF bisulfite validation libraries are a separate route.
+[Published article via Gale](https://go.gale.com/ps/i.do?id=GALE%7CA331007014&it=r&p=AONE)
+
+The 2013 article names the historical Illumina preparation. Its exact revision,
+the installed oligos and their contacts remain unresolved. The 2014 detailed
+protocol remains unread. No public sequencing reads were sampled.

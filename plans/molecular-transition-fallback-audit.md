@@ -1426,3 +1426,12 @@ specific original that can be retrieved. When exact chemistry remains
 proprietary, record which molecular boundaries the named kit and study
 actually establish. Keep any result from a vendor example scoped to the
 matching sample branch, stock and step.
+
+Checkpoint 1480 records twenty repairs to disabled workflows in the
+[post-1460 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1460.tsv).
+For the next batch, use the unresolved source or precursor named in the
+latest ledger to choose the first step to repair. Check the version and
+occupancy before upgrading adapter or primer evidence from a conditional
+model to the native workflow. When a recovered original provides the
+missing component, follow it into the next reaction so that the diagram
+shows the actual handoff. Recheck publication eligibility after each repair.

@@ -67,3 +67,13 @@ in EB. The private model carries the bead–DNA preparation through transfer and
 washing into the PCR input. No intervening elution is specified in this
 description. Bound-fragment identity, residual background and exact PCR
 geometry remain unresolved.
+
+## Whole-genome PCR allocation and pooling
+
+The whole-genome amplification subsection describes parallel PCR tubes
+for each library, followed by pooling the products from that library
+and AMPure XP size fractionation. The preview represents one PCR aliquot
+and groups the other aliquots under the same reaction. Both groups
+contribute to the pool before bead fractionation. The actual number of
+tubes, their individual yields and the occupied primer sites stay open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/)

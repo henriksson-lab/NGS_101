@@ -3,17 +3,21 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from restriction import RestrictionEnzyme
 from pcr import PCRGeometry
+from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813'
 BAMHI_REFERENCE = 'https://www.neb.com/en-au/products/r0136-bamhi'
+PUBLISHED_METHODS = 'https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome'
+RT_HANDLE = 'AGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC'
+CUT = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
-SOURCE='Li et al.2015 DOI10.1038/nchembio.1836; publisher SI FigS2(b), S3 caption, Supplementary NoteS21–S22; main procedure gated'
+SOURCE='Li et al.2015 DOI10.1038/nchembio.1836; publisher SI FigS2(b), S3 caption, Supplementary NoteS21–S22; Online Methods, Library construction'
 
 @dataclass(frozen=True)
 class ProbeSite:
@@ -42,49 +46,51 @@ def protocol_graph():
     biotin=g.input('dbco_biotin','DBCO–biotin (printed FigS2b)',K.MOLECULAR)
     clicked=g.product('clicked','Selected Ψ–CMC–biotin adduct; RNA backbone and residue identity retained; unreacted fractions unassigned',K.MOLECULAR,chemical_state=(ProbeSite('Psi').label_selected().click_selected(),ProbeSite('U'),ProbeSite('I')))
     g.react('click','Source FigS2 DBCO–biotin conjugation; no copper catalyst inferred',S.CHEMICAL_CONVERSION,((labelled,R.TEMPLATE),(biotin,R.STRUCTURAL),(condition,R.CONDITION)),(clicked,))
-    g.mark_terminal(Terminal(clicked.id,Disposition.UNRESOLVED,'Main article chemistry/workup, reaction order/conditions, RNA enrichment, actual RT termination/cDNA adaptation and sequencing/read layout require defining full text. FigS3 supports pulldown/stop signal but is not sufficient to reconstruct that library.'))
+    g.mark_terminal(Terminal(clicked.id,Disposition.UNRESOLVED,'The probe event and the production-library interval still require a physical RNA enrichment and cDNA preparation handoff.'))
     g.declare_reviewed_scope(['rna_probe','n3_cmc','label','dbco_biotin','click'],SOURCE)
     add_linearization(g)
     g.add_source_item(SourceItem(
         'defining_library_methods', 'Defining CeU-seq Methods and modified iCLIP assembly',
-        'The defining full text and exact procedural delegate remain open. The deposited '
-        'sample describes the downstream operations and run, but does not establish '
-        'the intervening physical assembly or ordered primers.',
+        'The published Online Methods supply the oligo orders and cite König et al. for iCLIP. '
+        'The inherited operations, full native precursor and PCR contacts remain open.',
     ))
     return g
 
 
 def add_linearization(graph):
-    # The deposited WT pulldown sample describes annealing a cut oligo to
-    # a cDNA circle and BamHI linearization. Only the enzyme-defined window
-    # is inferred. The termini outside that window are not assigned.
     circle = graph.input('polished_circle', 'Circular CeU-seq cDNA after CircLigase II',
                          K.MOLECULAR)
-    cut_oligo = graph.input('cut_oligo', 'Cut oligo, full sequence unresolved', K.OLIGO)
+    cut_oligo = graph.input('cut_oligo', 'Published cut oligo', K.OLIGO,
+                            state=Construct([Segment('Cut oligo', CUT)]))
     bamhi = graph.input('bamhi', 'BamHI', K.CATALYST)
-    cdna_site = Segment('cDNA recognition site', BAMHI.site, inferred=True)
-    oligo_site = Segment('complementary cut-oligo site', revcomp(BAMHI.site), inferred=True)
+    cdna_site = Segment('RT-derived cDNA window', RT_HANDLE[6:29], inferred=True)
+    paired_cut = Segment('Paired cut-oligo interval', CUT[:23])
     duplex = Scene()
     duplex.strand('cDNA', (cdna_site,), label='Local cDNA circle window')
-    duplex.anneal('cut', (oligo_site,), to='cDNA', pair=(oligo_site.name, cdna_site.name),
-                  label='Local cut-oligo window')
+    duplex.anneal('cut', (paired_cut, Segment('Cut-oligo tail outside the checked window', CUT[23:])),
+                  to='cDNA', pair=(paired_cut.name, cdna_site.name),
+                  label='Published cut oligo')
     hybrid = graph.product('hybrid', 'Local duplex across BamHI site', K.MOLECULAR,
                            state=duplex)
     graph.react('cut_oligo_annealing', 'INFERRED — cut-oligo pairing across the BamHI site',
                 S.HYBRIDIZATION, ((circle, R.TEMPLATE), (cut_oligo, R.STRUCTURAL)), (hybrid,))
 
+    cut_offset = RT_HANDLE.index(BAMHI.site) + BAMHI.top_cut
     linear_view = Scene()
     linear_view.strand('cDNA', (
-        Segment('site bases at the new 5′ side', BAMHI.site[BAMHI.top_cut:], inferred=True),
+        Segment('RT-derived handle at the new 5′ side', RT_HANDLE[cut_offset:], inferred=True),
         role('remaining cDNA'),
-        Segment('site base at the new 3′ side', BAMHI.site[:BAMHI.top_cut], inferred=True),
+        role('RT-primer variable region', length_bp=10),
+        Segment('RT-derived handle at the new 3′ side', RT_HANDLE[:cut_offset], inferred=True),
     ), label='Linear cDNA')
     linear = graph.product('linear_cdna', 'Opened cDNA circle, selected cut-site geometry',
                            K.MOLECULAR, state=linear_view)
     graph.react('linearize', 'INFERRED — BamHI opens the cDNA circle', S.DIGESTION,
                 ((hybrid, R.TEMPLATE), (bamhi, R.CATALYST)), (linear,))
-    forward = graph.input('pcr_forward', 'Forward PCR primer; original order unassigned', K.OLIGO)
-    reverse = graph.input('pcr_reverse', 'Reverse PCR primer; original order unassigned', K.OLIGO)
+    forward = graph.input('pcr_forward', 'Published P5 PCR primer', K.OLIGO,
+                          state=Construct([Segment('P5 PCR primer', TRUSEQ_P5_FULL)]))
+    reverse = graph.input('pcr_reverse', 'Published P7 PCR primer', K.OLIGO,
+                          state=Construct([Segment('P7 PCR primer', PE_PCR_PRIMER_2)]))
     polymerase = graph.input('pcr_polymerase', 'PCR polymerase; original stock unassigned', K.CATALYST)
     amplified = graph.product('amplified_cdna', 'CeU-seq PCR product; complete strands unassigned',
                               K.MOLECULAR)
@@ -93,7 +99,7 @@ def add_linearization(graph):
                  (polymerase, R.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     linear.state, reason='The deposited sample describes PCR after BamHI linearization. '
-                                         'The ordered primers and occupied contacts remain open.'))
+                                         'The published orders are known. Opposing contacts on the native PCR precursor remain open.'))
     gel = graph.input('library_gel', 'Final library gel purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.LIBRARY)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
@@ -108,7 +114,8 @@ def add_linearization(graph):
     graph.declare_reviewed_scope(
         ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize',
          'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'pcr', 'library_gel', 'purify_pcr', 'purified_cdna'],
-        GEO + ' (WT_Pulldown_Rep1); BamHI recognition and cut positions from ' + BAMHI_REFERENCE,
+        PUBLISHED_METHODS + ' (Online Methods, Library construction); ' + GEO +
+        ' (WT_Pulldown_Rep1); BamHI recognition and cut positions from ' + BAMHI_REFERENCE,
     )
 
 
@@ -119,8 +126,8 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private partial preview. The inferred bases show the local BamHI '
              'recognition duplex and the two cDNA ends of the reported circular-library '
-             'opening. The full cut oligo, the preceding cDNA assembly and sequencing '
-             'library sequence remain unresolved. The deposited wild-type sample has a '
+             'opening with the published cut oligo. The preceding cDNA assembly and '
+             'complete sequencing library remain unresolved. The deposited wild-type sample has a '
              '50-base single-end read.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna')),
         '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',

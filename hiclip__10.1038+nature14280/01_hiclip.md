@@ -100,3 +100,33 @@ and PCR aliquot allocation. Cut_oligo-fragment carryover, cDNA stops
 and occupied PCR primer sites remain unassigned. The associated
 manuscript is the authority for this modeled branch. The final
 publisher Methods remain unverified. [Thermo FastDigest BamHI FD0055](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012419_FastDigest_BamHI_UG.pdf)
+
+### PCR primer overlap and iCLIP sources
+
+The associated manuscript Methods 170–174 place a single P5Solexa/P3Solexa
+mix into PCR. The graph exposes the two oligos as contributions from that
+stock. In the selected reopened Rt15clip strand, the full 19-base terminal
+handle is complementary to the 3′ end of P5Solexa. The private page shows
+this conditional contact on the selected single strand. The terminal 14
+bases of P3Solexa also match in reverse complement within that same handle,
+so this comparison alone cannot establish the productive opposing contact.
+Native strand classes, primer occupancy and the final library duplex remain
+open. [Associated manuscript, circularization and PCR](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/)
+
+Reference 19 is König et al. (2010), whose Figure 1a and iCLIP analyses
+Methods describe an RT primer with inversely oriented adapter regions
+separated by BamHI, followed by cDNA circularization, reopening and PCR.
+This establishes the design being referenced. Its experimental barcode
+and GA2 acquisition belong to its own hnRNP C study. The linked
+Supplementary Methods remain unread in this pass.
+[Original iCLIP article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/)
+
+Reference 32 is Huppertz et al. (2014), whose sections 3.8 and 3.10
+describe separate iCLIP test and preparative PCR and an alternative
+urea/dual anti-FLAG immunoprecipitation protocol. The defining manuscript
+applies reference 32 to the separate STAU1 iCLIP comparator. The selected
+hiCLIP branch uses its own stated 24-cycle amplification, and the
+denaturing purification paragraph cites Kiel et al. (reference 31).
+The Kiel original and the final publisher Methods remain open. No reads
+were sampled.
+[Huppertz et al., published article](https://edoc.mdc-berlin.de/id/eprint/21794/1/21794oa.pdf)

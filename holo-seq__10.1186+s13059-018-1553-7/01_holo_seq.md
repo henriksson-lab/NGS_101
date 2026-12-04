@@ -54,3 +54,23 @@ carrier/adaptor DNA and cut positions across the library remain unassigned.
 The reference fragments remain in the digest mixture until purification. The
 subsequent bead-recovered material carries no claim about which exact fragments
 were recovered. [NEB recognition-site chart](https://www.neb.com/en-us/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)
+
+## Conditional mRNA adaptor and USER geometry
+
+Additional File 4's mRNA end-preparation, ligation and USER sections
+supply the study's reaction order and quantities. The archived E7530
+v10.1 guide gives the compatible end-preparation and adaptor/USER
+workflow. The older NEB E7335 oligo manual, v3.1 (April 2016), names
+E7530 as compatible, depicts dA-tailed DNA joined to a dT loop adaptor
+in Figure 1, and specifies the E7337A adaptor on p. 5. The listed
+5′ phosphate, internal dU and terminal phosphorothioate dT match the
+reference hairpin used here. The exact oligo pack and lot used by
+Holo-seq remain unassigned. [NEB E7335 v3.1 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+The private mRNA graph shows an inferred dA-tailed cDNA and the
+conditional E7337A product at one end after USER. The model checks the
+paired stem and A:T junction and retains both covalent insert–adaptor
+connections with the opened arms. This reference depends on the named
+study adaptor having the documented E7337A geometry. The sample-specific
+stock, relative populations, native PCR substrate and complete read
+geometry remain open. No public sequencing reads were sampled.

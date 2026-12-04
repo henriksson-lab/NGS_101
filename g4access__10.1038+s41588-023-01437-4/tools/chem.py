@@ -1,4 +1,4 @@
-"""Private Raji G4access library-preparation fragment through ligation cleanup."""
+"""Private G4access Raji library preparation from size-selected DNA."""
 from pathlib import Path
 import sys
 
@@ -7,20 +7,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
+from pcr import PCRGeometry
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 
 
 ARTICLE = "Esnault et al. 2023, doi:10.1038/s41588-023-01437-4, Methods: G4access library preparation"
-KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–3"
-SCOPE = (
-    "This precursor ends after the source 2:1 post-ligation cleanup. Study-specific "
-    "adapter choice, any adapter-opening treatment, index PCR, and sequencing-primer "
-    "landing are unresolved."
-)
+KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
 
 
 def protocol_graph():
-    graph = ProtocolGraph("G4access Raji workflow — recovered ligation precursor",
+    graph = ProtocolGraph("G4access Raji workflow — size-selected DNA to paired reads",
                           authority=ARTICLE, representation="published_instance")
     size_selected = graph.input(
         "size_selected", "50 ng of purified 0–100 bp Raji MNase fragments",
@@ -68,7 +64,42 @@ def protocol_graph():
                 ((ligated, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (recovered, waste), source=ARTICLE)
     graph.discard(waste, "Source physical cleanup. Exact molecule classes and recovery remain open.")
-    graph.mark_terminal(Terminal(recovered.id, Disposition.UNRESOLVED, SCOPE))
+    master = graph.input("pcr_master", "Ultra II Q5 Master Mix specified by the named kit",
+                         MaterialKind.CATALYST, source=KIT, inferred=True)
+    forward = graph.input("forward", "PCR forward primer contribution; stock unassigned",
+                          MaterialKind.OLIGO)
+    reverse = graph.input("reverse", "PCR reverse primer contribution; stock unassigned",
+                          MaterialKind.OLIGO)
+    amplified = graph.product("amplified", "Amplified DNA and PCR reaction companions",
+                              MaterialKind.MOLECULAR)
+    graph.react("pcr", "Amplify the recovered adapter-ligated DNA (eight cycles)", StepKind.PCR,
+                ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (master, InputRole.CATALYST)),
+                (amplified,), source=ARTICLE,
+                geometry=PCRGeometry.unavailable(
+                    recovered.state, reason="The recovered ligation is the study PCR template. "
+                    "The kit guide uses two primer roles. The selected oligo kit, adapter "
+                    "opening, occupied sites and index geometry remain unresolved."))
+    final_beads = graph.input("final_beads", "Post-PCR bead cleanup at 0.8:1",
+                              MaterialKind.SELECTION, source=ARTICLE)
+    library = graph.product("library", "Final cleaned Raji G4access DNA library",
+                            MaterialKind.LIBRARY)
+    excluded = graph.product("final_cleanup_waste", "Physically excluded post-PCR fraction",
+                             MaterialKind.WASTE)
+    graph.react("final_cleanup", "Recover the library after the 0.8:1 cleanup",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                   (final_beads, InputRole.SELECTION)),
+                (library, excluded), source=ARTICLE)
+    graph.discard(excluded, "Study cleanup removes free adapters; exact carryover remains open.")
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 75, "Read 2": 75},
+        limitation="Published Raji NextSeq 500 paired 75-base acquisition. Exact sequencing primer "
+                   "landings and index acquisition remain unresolved."))
+    graph.add_source_item(SourceItem(
+        "open", "Study adapter and PCR oligo choice",
+        "Named E7645S kit has separate oligo packs. Exact ligating arms, primer contacts, "
+        "index acquisition and the upstream MNase preparation remain open."))
     return graph
 
 
@@ -81,7 +112,9 @@ def selftest():
     check("Both physical strands carry an opposed 3′ dA overhang",
           {(end.strand, end.polarity, prepared.strands[end.strand].segs[-1].top) for end in prepared.ligation_ends},
           {("top", "3-prime", "A"), ("bottom", "3-prime", "A")})
-    check("Selected molecular precursor remains private", bool(graph.publication_problems()), True)
+    check("PCR uses the recovered ligation", graph.steps["pcr"].inputs[0].material, "recovered")
+    check("Acquisition uses the post-PCR cleanup output", graph.producer_of("library").id, "final_cleanup")
+    check("Selected library model remains private", bool(graph.publication_problems()), True)
     check.report()
 
 

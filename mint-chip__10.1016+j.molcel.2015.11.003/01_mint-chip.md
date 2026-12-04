@@ -46,3 +46,20 @@ The journal-hosted Molecular Cell Volume 61 supplement for *A Multiplexed System
 🟢 Table S2 prints the 5′→3′ adapter example as `/5SpC3/GAATTTAATACGACTCACTATAGGGTACACGACGCTCTTCCGATCTCGATGT` and `ACATCGAGATCGGAAGAGCGTCGTGTACCCTATAGTGAGTCGTATTAAATTC`. The two 52-base stocks pair throughout, with a non-nucleotide C3 spacer on the sense strand's 5′ end. The final six sense bases are the documented CGATGT index example. The example verifies the adapter stock pairing and preserves the sample-index identity. The chromatin-side end, installed orientation and sealed junction remain open.
 
 🟢 The published RT stock is `AGACGTGTGCTCTTCCGATCTNNNNNN`. Its terminal N6 is a random priming tract. The two PCR primer pairs are listed in Table S2, with a separate 8-base PCR2 index family for the ChIP assays. Their complete binding geometry, the captured chromatin junction and the exact run mask remain open. No public sequencing reads were sampled.
+
+### Conditional first-copy contact in PCR1
+
+The associated manuscript's “Reverse transcription” and “Library
+construction” steps carry the recovered first-strand cDNA into PCR1.
+The published Table S2 prints both PCR1 primers and the RT primer. The
+diagram shows a conditional PCR1 forward contact on the copied SBS3
+region if T7 transcription retained that adapter arm and RT copied it.
+The reverse primer's 3′ sequence matches the RT-primer arm in the same
+orientation, so it needs the complementary strand created by extension.
+The PCR uses the cleaned cDNA state and assigns neither contact to all
+library molecules. Adapter installation, occupied contacts, full PCR
+products and read geometry remain open.
+
+```
+{{scene: chem.pcr1_forward_contact()}}
+```

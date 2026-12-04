@@ -10,7 +10,7 @@ Isakova et al.(2021), *Single-cell quantification of a broad RNA spectrum reveal
 
 ## Two branches, native RNA and artificial tails
 
-🟢 v1/v2 share single-cell well lysis, E.coli poly(A) polymerase addition and anchored oligo-dT reverse transcription with SSII/template switching. v2 also applies Vaccinia capping enzyme/GTP/SAM simultaneously during tailing, and uses a constrained UMI-containing primer. The graph explicitly declares these capping reagents but does not invent end eligibility, exact cap structure or conversion efficiency across cellular RNA classes. Circular RNAs are not silently opened or polyadenylated. Added tail length is unassigned. The same observed total A-tail length can arise from different endogenous/artificial contributions; the source lists loss of endogenous polyadenylation status as a limitation.
+🟢 v1/v2 share single-cell well lysis, E.coli poly(A) polymerase addition and anchored oligo-dT reverse transcription with SSII/template switching. v2 also applies Vaccinia capping enzyme/GTP/SAM simultaneously during tailing, and uses a constrained UMI-containing primer. The graph draws a selected eligible 5′ triphosphate substrate outcome, as described below. End classes and conversion across cellular RNA populations remain unassigned. Circular RNAs are not silently opened or polyadenylated. Added tail length is unassigned. The same observed total A-tail length can arise from different endogenous/artificial contributions; the source lists loss of endogenous polyadenylation status as a limitation.
 
 🟢 v1 oligo-dT: `5′-Biotin-CATAGTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGT30VN-3′`. v2 TableS2: `5′-biotin-TCGTCGGCAGCGTCAGTTGTATCAACTCAGACNNNHNNNHNNHNNHNNGCTGTAACT22VN-3′`, with the repeated Ts written out in the original. The16base constrained UMI uses H, not an unrestricted N16. It is a structured UMI feature. Biotin modification is retained as source annotation; molecular attachment geometry is not reconstructed.
 
@@ -68,3 +68,17 @@ sequencing. In the private v2 direct-index graph, normalization preserves DNA
 identity, the eight selected plate aliquots enter one physical mixture, and
 a second pooling step adds PhiX before the loading aliquot is taken. Actual
 aliquot volumes and occupied library or primer geometry remain open.
+
+## Selected v2 capping geometry
+
+The published v2 Methods name Vaccinia Capping System M2080S in the
+simultaneous tailing and capping treatment. For a selected linear RNA
+entering with a 5′ triphosphate, the vendor identifies the added Cap-0
+structure as an N7-methylguanosine joined to the original 5′ end by a
+5′–5′ triphosphate bridge. The private v2 graph shows this inferred
+product with a separate 3′ poly(A) extension. The current product
+description supports the end geometry. The reported study mixture
+and simultaneous operation supply the experimental context. Whole-well
+RNA end composition, cap occupancy, and the fates of other RNA classes
+remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
+[NEB M2080 Product Information](https://www.neb.com/en/products/m2080-vaccinia-capping-system)

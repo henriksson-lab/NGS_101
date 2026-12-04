@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Segment, Scene, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
@@ -149,6 +149,21 @@ def bamhi_reopened_cdna(cdna):
     return view
 
 
+def p5_contact(reopened):
+    """Conditional contact on the selected single-strand PCR input."""
+    template = reopened.strands['reopened cDNA'].segs[-1]
+    paired = revcomp(template.top)
+    if not P5_SOLEXA.endswith(paired):
+        raise ValueError('the reopened Rt15clip end must pair to the P5Solexa 3′ end')
+    tail = Segment('P5Solexa 5′ tail', P5_SOLEXA[:-len(paired)])
+    footprint = Segment('P5Solexa 3′ footprint', paired)
+    view = Scene()
+    view.strand('template', (template,), label='INFERRED — selected cDNA 3′ end', mod3='OH')
+    view.anneal('P5Solexa', (tail, footprint), to='template',
+                pair=(footprint.name, template.name), unpaired=(tail.name,))
+    return view
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     rna=g.input('bound_duplex','STAU1-associated RNA duplex on beads after source3′dephosphorylation; pairing/arm sequences variable',K.MOLECULAR,primary=True)
@@ -289,18 +304,22 @@ def protocol_graph():
     g.react('allocate_pcr', 'Allocate 5 µL from the 11 µL cDNA stock', S.SPLIT,
             ((prec, R.TEMPLATE),), (allocation, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred stock fate remains open.'))
-    forward = g.input('p5_solexa', 'Published P5Solexa oligo',
-                      K.OLIGO, state=Construct([Segment('P5Solexa', P5_SOLEXA)]))
-    reverse = g.input('p3_solexa', 'Published P3Solexa oligo',
-                      K.OLIGO, state=Construct([Segment('P3Solexa', P3_SOLEXA)]))
+    stock = g.input('solexa_mix', 'One 2.5 µL primer mix with P5Solexa and P3Solexa at 10 µM each',
+                    K.MOLECULAR)
+    forward = g.product('p5_solexa', 'P5Solexa contribution from the primer mix',
+                        K.OLIGO, state=Construct([Segment('P5Solexa', P5_SOLEXA)]))
+    reverse = g.product('p3_solexa', 'P3Solexa contribution from the same primer mix',
+                        K.OLIGO, state=Construct([Segment('P3Solexa', P3_SOLEXA)]))
+    g.react('solexa_components', 'Identify the two co-present primer species', S.GENERIC,
+            ((stock, R.STRUCTURAL),), (forward, reverse), changes_molecule=False)
     polymerase = g.input('pcr_polymerase', 'AccuPrime SuperMix 1 polymerase contribution', K.CATALYST)
     library = g.product('library', 'Amplified hiCLIP library population', K.LIBRARY)
     g.react('library_pcr', 'Amplify the hiCLIP library for 24 cycles', S.PCR,
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(allocation.state,
-                reason='The selected single-strand precursor preserves the designed BamHI ends. '
-                       'Native strand classes, primer landing and amplified products remain open.'))
+                reason='The selected single-strand precursor supports a conditional P5Solexa '
+                       'contact. The productive opposing contact and complete products remain open.'))
     g.sequence(library, SequencingPlan(acquisition='unspecified',
         limitation='The original hiCLIP Methods report MiSeq Reagent Kit v2 and 196 cycles. '
                    'The exact acquired read mask and index layout remain open.'))
@@ -316,7 +335,7 @@ def protocol_graph():
         'superscript_iii', 'rt_nucleotides', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
         'gel_size_selection', 'select_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
-        'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
+        'solexa_mix', 'solexa_components', 'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
     ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))
     return g
@@ -332,8 +351,11 @@ def render_page():
              'adapter-bearing RNA population is followed through the high-RNase library. '
              'The inferred Cut_oligo panel shows the local binding region of a cDNA circle '
              'and the designed cut that reorders the retained Rt15clip sequence. '
-             'Preparation and reaction details still require source reconciliation.'),
+             'The conditional P5Solexa view checks the pairing supported by that selected '
+             'strand. A productive opposing contact remains unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        panel(p5_contact(graph.materials['pcr_allocation'].state).rows(),
+              caption='INFERRED — conditional P5Solexa 3′ contact at the reopened cDNA end'),
         '</main>',
     ))
 

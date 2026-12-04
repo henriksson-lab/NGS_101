@@ -80,3 +80,16 @@ p. 10) places the untrimmed Adaptase tail at the start of Read 2. Read 1 can
 reach it near the end when the read spans the insert. These are kit-level
 predictions. The observed study-specific tail, adapter and exact trimming
 remain unresolved.
+
+## Genomic workup and paired-end endpoint
+
+The published supplement separates Centricon-10 concentration from
+Bio-Spin P-6 exchange before labeling. After alkaline strand release, it
+again separates Bio-Spin P-6 exchange from the final Zymo concentration.
+The graph now preserves the retained DNA and distinct physical reject
+fractions at each of these boundaries, then passes the concentrated
+complementary strand to the Qubit and library allocations. The paired-end
+statement supports explicit Read 1 and Read 2 acquisition. Per-read cycles,
+index acquisition and the exact Swift primer and adapter contacts remain
+unresolved. No public reads were sampled in this review.
+[Published Supporting Information, pp. S2–S3](https://ndownloader.figshare.com/files/7563712)

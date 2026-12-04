@@ -6,8 +6,6 @@ Li et al. (2015), *Chemical pulldown reveals dynamic pseudouridylation of the ma
 
 🟢 Publisher SI original `nchembio.1836_41589_2015_BFnchembio1836_MOESM157_ESM.pdf`: title/DOI; FigS2(b) original rendered pageS10 and caption916–922; FigS3 caption928–935; Supplementary NoteS21–S22 (N3-CMC synthesis). Full-bundle scraper run. Its modified oligo hits are SCARLET/validation reagents in Tables1–4; no library adapters were inferred from them. Other tables/figures and result workbook not fully inspected.
 
-The defining full article was not obtained by standard routes; manifest records no open full text. A publisher webpage request also failed at institutional authorization. The accessible SI remains an original source but does not by itself establish the complete preparative recipe. No challenge bypass attempted.
-
 ## Source-supported selected event
 
 🟢 Original FigS2(b) labels N3-CMC and DBCO–biotin. The selected Ψ-containing model probe gains an N3-CMC adduct and then a biotin–CMC adduct after click conjugation; the U/I probes are controls. Both reacted and unreacted RNA bands are visible. The module therefore preserves native residue identity/backbone and leaves reaction fractions unassigned. It does not interpret the diagram as stoichiometric conversion or generic absence of cross-reactivity under other conditions.
@@ -18,7 +16,7 @@ The DBCO reagent supports the pictured azide-click handle; no copper catalyst is
 
 ## Open work and ancestry
 
-Obtain/read the defining article Methods and inspect its direct chemistry-relevant linked material, then reconcile the full SI including image-based details. Notes status; no finished schematic and no accepted missing-information claim. CMC-stop methods are a conceptual neighbour, but this capped SI pass establishes no explicit parent library recipe. Shared Ψ targets or SCARLET validation probes are not ancestry evidence.
+Inspect the procedural sources linked by the defining Methods and reconcile the relevant SI figures. The protocol is disabled pending a source-backed connection between the enrichment workflow and the production library.
 
 ## Bounded unlinked-page adjudication: source hold
 
@@ -48,20 +46,18 @@ biotin attachment nor a downstream reported RT event physically deletes it.
 
 🟡 The private diagram starts at the deposited circular cDNA intermediate. The local six-base duplex and resulting cDNA termini follow from the reported cut-oligo/BamHI operation and the enzyme recognition and cleavage site. The duplex view shows only the local binding window. [BamHI recognition and cut site](https://www.neb.com/en-au/products/r0136-bamhi)
 
-The deposited sample delegates library construction to a modified iCLIP method without identifying a revision or listing the oligos. The contemporary König et al. detailed iCLIP protocol is a follow-up candidate. The defining CeU-seq Methods are still needed to establish the exact delegate, local changes, linker and primer ends, identifier structure and read geometry before treating the route as a complete schematic. [Candidate iCLIP original](https://doi.org/10.3791/2638)
-
-The private workflow now carries the BamHI-opened cDNA into PCR and records the
-subsequent gel purification as a physical selection. The representative
-cleavage window is the available PCR-input view. Original primer orders,
-occupied sites, and the complete library remain open.
+The deposited sample delegates library construction to a modified iCLIP
+method. The recovered defining Methods identify the cited author group
+and report the study-specific orders described below. The private
+workflow carries the BamHI-opened cDNA into PCR and records the
+subsequent gel purification as a physical selection.
 
 ## Deposited library endpoint — 2026-12-04
 
 The gel-purified PCR product now carries the reported 50-base single-end read
 for the selected WT pulldown sample. Its primer site and index acquisition remain
 unassigned. The probe illustration and the selected circular-cDNA preparation
-still show separate source-supported intervals while the defining Methods and
-the modified iCLIP procedure remain open.
+still show separate source-supported intervals pending review of the handoff and cited iCLIP procedure.
 [Wild-type pulldown deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
 
 ## Published site-call workbook review
@@ -80,9 +76,22 @@ records their scope from the original workbook and the extracted columns.
 
 These sheets report site calls and analysis fields. They provide no ordered
 library oligos or preparation steps. The other published supplement's
-SCARLET and validation primers apply to separate assays. The defining full
-Methods and the exact modified iCLIP procedural source remain required to
-connect the upstream preparation to the production library. The König
-protocol remains a candidate for the latter. No public sequencing reads
+SCARLET and validation primers apply to separate assays. The physical preparation handoff and the applicability of the cited
+König iCLIP procedure remain open. No public sequencing reads
 were sampled.
 [Published MOESM158 workbook](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.1836/MediaObjects/41589_2015_BFnchembio1836_MOESM158_ESM.xlsx)
+
+## Recovered published library construction methods
+
+The published Online Methods, under “Library construction,” report the
+3′ RNA linker with a 5′ phosphate and 3′ puromycin, a phosphorylated
+RT primer with the variable prefix `NNXXXXNNNN`, the cut oligo
+`GTTCAGGATCCACGACGCTCTTCAAAA`, and both PCR primer orders. They
+describe a modified iCLIP assembly and cite König and colleagues.
+[Published article copy](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome)
+
+The private graph derives the 23-base pairing window from the printed RT
+primer and cut oligo and places the new termini at the BamHI cleavage
+position. It records both PCR orders. The native cDNA assembly, full PCR
+precursor and occupied contacts still require review. The cited iCLIP
+procedure remains to be checked for applicability. No reads were sampled.

@@ -78,3 +78,22 @@ readable copy in this pass. GEO GSM3723218 points to SRX5688890 and
 confirms NextSeq 500 library metadata. No reads were sampled while
 Table S7 and tied procedural sources remain open.
 [SuperScript III insert](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf) · [GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3723218)
+
+## Sequence-bias control primer contact
+
+The published STAR Methods section “De novo reconstruction of MazF sequence
+biases” gives both the synthetic RNA and its RT primer. The private control
+workflow computes the 19-base pairing interval at the original 3′ end of the
+selected downstream fragment and shows the remaining primer bases as a 5′
+tail. This is a local inferred contact in the independent control. Extension
+extent and occupancy remain unassigned. The control orders supply no
+production 3iLL, rTd or 5iLL-22 sequence evidence.
+[Published STAR Methods, p. e4](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)
+
+The published supplement index on Cell and the same article on
+ScienceDirect remained inaccessible. The first author's publication page
+points to the Cell article and supplies no independent Table S7 attachment.
+No public reads were sampled. Table S7 and historical library source
+obligations remain open, so the protocol stays disabled.
+[Cell article](https://www.cell.com/cell/fulltext/S0092-8674(19)30676-2) ·
+[First author's publication page](https://angelcampos.github.io/publication/2019-06-27_DecipherM6A_Cell)

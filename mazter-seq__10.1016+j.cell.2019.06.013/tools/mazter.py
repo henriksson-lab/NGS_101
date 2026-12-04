@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import (MolecularState, Scene, Segment, Workflow,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from pcr import PCRGeometry
@@ -216,9 +216,18 @@ def bias_control_panel():
     """Show one selected ACA event on the separate published bias-control RNA."""
     left = [Segment('Published 5′ flank', 'CAAAAGGAAGGUGGAAAAGA'),
             Segment('Variable upstream bases', 'NNNN', placeholder=True)]
+    flank = 'AAAAGCAAAAUGACUUGCUAGAUCUUGGC'
+    primer = 'CACGACGCTCTTCCGATCTCGGCCAAGATCTAGCAAGTCA'
+    flank_dna = flank.replace('U', 'T')
+    contact = next((flank[-length:] for length in range(len(flank), 0, -1)
+                    if primer.endswith(revcomp(flank_dna[-length:]))), '')
+    if not contact:
+        raise ValueError('The published bias-control primer must match the RNA 3′ flank')
+    rna_site = Segment('RNA primer contact', contact)
+    primer_site = Segment('Primer 3′ pairing interval', primer[-len(contact):])
     right = [Segment('ACA', 'ACA'),
              Segment('Variable downstream bases', 'NNNN', placeholder=True),
-             Segment('Published 3′ flank', 'AAAAGCAAAAUGACUUGCUAGAUCUUGGC')]
+             Segment('Published 3′ flank outside contact', flank[:-len(contact)]), rna_site]
     intact = Scene()
     intact.strand('synthetic RNA', left + right)
     cut = Scene()
@@ -230,6 +239,15 @@ def bias_control_panel():
                    name='One possible pair of RNA fragments',
                    note='This in vitro control is a separate experiment. Variable positions '
                         'retain the printed N symbols. Other products and uncut RNA are possible.')
+    primed = Scene()
+    primed.strand('5′ fragment', left, label='Other selected cleavage fragment')
+    primed.strand('3′ fragment', right)
+    primed.anneal('RT primer', [Segment('Primer 5′ tail', primer[:-len(contact)]), primer_site],
+                  to='3′ fragment', pair=(primer_site.name, rna_site.name))
+    workflow.react('INFERRED — RT primer binding on the selected 3′ fragment', primed.rows(),
+                   name='Bias-control RNA with its published RT primer',
+                   note='The fixed RNA flank and the primer order define the local contact. '
+                        'Occupancy and extension extent remain open.')
     return workflow_panel(workflow, caption='Synthetic RNA from the published sequence-bias control')
 
 

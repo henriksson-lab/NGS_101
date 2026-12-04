@@ -5,6 +5,7 @@ from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -16,15 +17,12 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+    def clean(self,key,label,extra=(),*,state=None):
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
-
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 
 AUTHORITY = ('Associated author manuscript PMC4707994 main 70–86 and 134–170; '
              'published Supplemental Information Table S2.')
@@ -57,6 +55,32 @@ def rt_primer_scene():
         Segment('Partial SBS12', RT_PRIMER_ARM),
         Segment('Random hexamer', 'NNNNNN'),
     ], label='Table S2 RT primer')
+    return sc
+
+
+def first_strand_cdna():
+    sc = Scene()
+    sc.strand('cDNA', [
+        Segment('RT primer arm', RT_PRIMER_ARM),
+        Segment('Random priming tract', 'NNNNNN'),
+        Segment('Copied IVT RNA', '[variable cDNA]', placeholder=True, inferred=True),
+    ], label='Representative first-strand cDNA; terminal copy extent unknown')
+    return sc
+
+
+def pcr1_forward_contact():
+    # Conditional on transcription through the adapter and RT copying that arm.
+    template = T7_ADAPTER_CORE.split('TAATACGACTCACTATAGGG')[1]
+    if not TRUSEQ_READ1.endswith(template):
+        raise ValueError('Table S2 forward contact must reach the primer 3′ end')
+    sc = Scene()
+    sc.strand('reference', [Segment('candidate copied SBS3 arm', revcomp(template), inferred=True)],
+              label='INFERRED — conditional cDNA arm from Table S2')
+    sc.anneal('forward', [
+        Segment('forward free tail', TRUSEQ_READ1[:-len(template)]),
+        Segment('PCR1_for footprint', template),
+    ], to='reference', pair=('PCR1_for footprint', 'candidate copied SBS3 arm'),
+       unpaired=('forward free tail',))
     return sc
 
 
@@ -96,12 +120,37 @@ def protocol_graph():
         b.op(name+'_ivt','HiScribe T7 transcription at 37°C',S.TRANSCRIPTION,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),product='T7-derived RNA and residual DNA, including carrier DNA; transcript and template end details remain unassigned')
         b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))
         b.clean(name+'_rna','Source Silane RNA cleanup')
-        b.op(name+'_rt','Source SSIII RT/50uM RTprimer randomhexamer+SBS12 region',S.MAGIC,(b.stock(name+'_rtmix','Actual SSIII FirstStrandSynthesisSuperMix; enzyme/nucleotide composition unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock(name+'_rtprimer','Actual 50 µM RT primer with a random-hexamer priming tract',K.OLIGO,R.STRUCTURAL,state=rt_primer_scene())))
-        b.clean(name+'_cdna','1xSPRI >100bp')
-        for number in (1,2):
-            if number==2:b.split(name+'_pcr2_input','Actual2–40ng input from PCR1 DNA stock','Actual2–40ng PCR2 input','UntransferredPCR1DNA stock; fate unassigned')
-            b.op(name+'_pcr'+str(number),'Source PCR'+str(number)+' up to12cycles; usually '+('6'if number==1 else'8'),S.MAGIC,(b.stock(name+'_pcrmix'+str(number),'ActualPfuUltraIIFusionHS master mix aliquot; full catalyst/nucleotide composition unassembled',K.MOLECULAR,R.STRUCTURAL),b.stock(name+'_primers'+str(number),'Actual.2uM forward/reverse'+str(number)+('; reverse2 assay index#2 distinguishes antibody, NOT UMI'if number==2 else'')+'; whole orders unassembled',K.MOLECULAR,R.STRUCTURAL,chemical_state={'assay_index_2':feature('mint.assay.'+name,'feature_barcode','unknown',note='Source reverse2 assay index#2 identifies '+name+' assay; sequence/coordinate unassembled')}if number==2 else{})))
-            b.clean(name+'_postpcr'+str(number),'1xSPRI >100bp'if number==1 else'DoubleSPRI.6x/.95x200–700bp')
+        b.op(name+'_rt','Reverse-transcribe the recovered IVT RNA with the Table S2 primer',
+             S.REVERSE_TRANSCRIPTION,
+             (b.stock(name+'_rtmix','Source SSIII First-Strand Synthesis SuperMix'),
+              b.stock(name+'_rtprimer','Table S2 RT primer with random hexamer',
+                      K.OLIGO,R.STRUCTURAL,state=rt_primer_scene())),
+             state=first_strand_cdna())
+        b.clean(name+'_cdna','1× SPRI, retain cDNA above 100 bp',state=b.x.state)
+        pcr1_primers = []
+        for key, sequence in (('for',TRUSEQ_READ1),('rev',TRUSEQ_READ2)):
+            primer = Scene()
+            primer.strand(key,[Segment('PCR1_'+key,sequence)],label='Table S2 PCR1_'+key)
+            pcr1_primers.append(b.stock(name+'_pcr1_'+key,'Source 0.2 µM PCR1_'+key,
+                                      K.OLIGO,R.STRUCTURAL,state=primer))
+        b.op(name+'_pcr1','PCR1, up to 12 cycles (usually six)',
+             S.PCR,(b.stock(name+'_pcrmix1','Source PfuUltra II Fusion HS master mix'),*pcr1_primers),
+             geometry=PCRGeometry.unavailable(
+                 b.x.state,
+                 reason='PCR1_for can contact a copied SBS3 arm if retained in the IVT RNA and copied by RT. '
+                        'PCR1_rev matches the RT-primer arm in the same orientation and requires its complementary copy. '
+                        'Exact occupied contacts and full products remain open.'))
+        b.clean(name+'_postpcr1','1× SPRI, retain DNA above 100 bp')
+        b.split(name+'_pcr2_input','Actual 2–40 ng from PCR1 DNA stock',
+                'Actual 2–40 ng PCR2 input','Untransferred PCR1 stock; fate unassigned')
+        b.op(name+'_pcr2','PCR2, up to 12 cycles (usually eight)',S.MAGIC,
+             (b.stock(name+'_pcrmix2','Source PfuUltra II Fusion HS master mix aliquot',
+                      K.MOLECULAR,R.STRUCTURAL),
+              b.stock(name+'_primers2','Table S2 forward/reverse 2 with assay index on reverse 2',
+                      K.MOLECULAR,R.STRUCTURAL,
+                      chemical_state={'assay_index_2':feature('mint.assay.'+name,'feature_barcode','unknown',
+                          note='Source reverse 2 assay index identifies '+name+'; member and coordinate unassigned')})))
+        b.clean(name+'_postpcr2','Double SPRI (0.6× and 0.95×), retain DNA at 200–700 bp')
         b.split(name+'_qc','Source Qubit/BioAnalyzer/KAPAquant analytical aliquots','Actual production library after QC allocation','Actual consumed/retained analytical QC aliquots; quantities unassigned',disposition=Disposition.QC)
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)

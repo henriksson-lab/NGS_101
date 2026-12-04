@@ -258,9 +258,31 @@ def protocol_graph():
     for extension in library_copying_reference(adapter.state, forward.state, reverse.state):
         g.annotate(DetailView(selected.id, "INFERRED — " + extension.primer.name,
                               extension.statement, state=extension.rows()))
-    amplified=g.product('amplified','whole-genome PCR products and possible background classes',K.MOLECULAR,state=ChromatinState('library'))
-    g.react('pcr','Whole-genome 9–11-cycle PCR in approximately ten 100 µL reactions',S.PCR,((selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(selected.state,reason='Companion views check one copying path on a representative ligated fork. Actual occupied precursor and index member remain unresolved.'))
-    library=cleanup(g,'library','Pool source PCR products;AMPure size fractionation',amplified,amplified.state)
+    aliquot = g.product('pcr_aliquot', 'One whole-genome PCR aliquot', K.MOLECULAR,
+                        state=selected.state)
+    rest = g.product('parallel_aliquots', 'Other PCR aliquots of the same preparation',
+                     K.MOLECULAR, state=selected.state)
+    g.react('allocate_pcr', 'Distribute the bead-bound preparation across parallel PCR tubes',
+            S.SPLIT, ((selected, R.TEMPLATE),), (aliquot, rest))
+    products = []
+    for key, precursor, label, output_label in (
+        ('pcr', aliquot, 'Amplify the representative aliquot for 9–11 cycles', 'Representative aliquot products'),
+        ('parallel_pcr', rest, 'Amplify the other aliquots in parallel for 9–11 cycles', 'Other aliquot products'),
+    ):
+        amplified = g.product(key + '_products', output_label,
+                              K.MOLECULAR, state=ChromatinState('library'))
+        g.react(key, label, S.PCR,
+                ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL),
+                 (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    precursor.state, reason='The conditional copying view covers one adapter fork. '
+                    'The native occupied precursor and index member remain unresolved.'))
+        products.append(amplified)
+    pooled = g.product('pooled_pcr', 'Pooled PCR products from this whole-genome library',
+                       K.MOLECULAR, state=products[0].state)
+    g.react('pool_pcr', 'Pool products from the parallel PCR tubes', S.POOL,
+            tuple((product, R.TEMPLATE) for product in products), (pooled,))
+    library = cleanup(g, 'library', 'AMPure XP size fractionation', pooled, pooled.state)
     sequenced = g.product('sequencing_library', 'Whole-genome chromatin-contact library', K.LIBRARY,
                           state=library.state)
     g.react('sequencing_input', 'Submit size-fractionated library for paired-end HiSeq 2000 sequencing',
@@ -268,7 +290,7 @@ def protocol_graph():
     g.sequence(sequenced, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                limitation='Published preparation and computational methods give conflicting read lengths. '
                           'Exact sample run and physical primer/index geometry remain unresolved.'))
-    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_wash_condition','capture_wash_step','forward','reverse','kapa','pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_wash_condition','capture_wash_step','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('sequencing_input',), g.authority)
     g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Post-ligation strand assembly and run assignment',
                                  'The version of record is verified for the selected route. Physical '
@@ -301,6 +323,11 @@ def selftest():
     c('Capture uses physically washed beads',[port.material for port in g.steps['capture'].inputs if port.role is R.SELECTION],['washed_beads'])
     c('Washes process transferred DNA-bound beads',
       g.steps['capture_wash_step'].inputs[0].material, 'transferred_capture')
-    c('PCR receives the washed bead preparation',
-      g.steps['pcr'].inputs[0].material, 'capture_wash')
+    c('Parallel PCR allocation receives the washed bead preparation',
+      g.steps['allocate_pcr'].inputs[0].material, 'capture_wash')
+    c('Each PCR consumes its allocated aliquot',
+      [g.steps[key].inputs[0].material for key in ('pcr', 'parallel_pcr')],
+      ['pcr_aliquot', 'parallel_aliquots'])
+    c('Size fractionation receives pooled PCR products',
+      g.steps['library_step'].inputs[0].material, 'pooled_pcr')
     c.report()

@@ -8,7 +8,8 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, feature, oligo, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, P7_RC, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
@@ -26,6 +27,8 @@ PCR_CYCLES = 15
 UPSTREAM_18S = 'AGUCGUA'
 DOWNSTREAM_18S = 'ACAAGGUUUCC'
 MAZF_ENDS_SOURCE = 'https://takara.co.kr/file/manual/pdf/2415A_DS.v1901Da.pdf'
+PNK_SHEET = 'https://cellagentech.com/content/product_files/Vazyme/N102_T4_Polynucleotide_Kinase.pdf'
+PNK_MECHANISM = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3592404/'
 NR801_CANDIDATE = 'https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf'
 
 
@@ -246,6 +249,26 @@ def add_library_boundary(graph, arm, recovered):
     )
 
 
+def pnk_reference_panel():
+    """Compare terminal changes for selected fragments under stated conditions."""
+    before = Scene()
+    after = Scene()
+    upstream = [Segment('Published upstream 18S window', UPSTREAM_18S)]
+    downstream = [Segment('Published downstream 18S window', DOWNSTREAM_18S)]
+    before.strand('upstream', upstream, mod3='2′,3′ cyclic phosphate')
+    before.strand('downstream', downstream, mod5='OH')
+    after.strand('upstream', upstream, mod3='OH')
+    after.note('upstream', '3′ OH if cyclic phosphate hydrolysis and dephosphorylation proceed.')
+    after.strand('downstream', downstream, mod5='phosphate')
+    after.note('downstream', '5′ phosphate if a phosphate donor such as ATP is available and kinase acts.')
+    workflow = Workflow(MolecularState('Reference fragments immediately after selected cleavage',
+                                       tuple(before.rows())), track_graph=False)
+    workflow.react('INFERRED — conditional T4 PNK end healing', after.rows(),
+                   name='Possible healed ends on selected reference fragments',
+                   note='The 18S windows illustrate local chemistry. The study reaction’s ATP '
+                        'supply and exact enzyme stock are unresolved.')
+    return workflow_panel(workflow, caption='Conditional T4 PNK reference')
+
 def nr801_library_reference():
     """Library architecture printed in the NR801 v7.1 FAQ, outside the study graph."""
     parts = [
@@ -277,6 +300,9 @@ def render_page():
             f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
             '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_library')) +
             '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_library')) +
+            '<h2>Conditional T4 PNK reference</h2>' + pnk_reference_panel() +
+            f'<p><a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
+            f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +
             '<h2>NR801 Version 7.1 reference library</h2>' +
             panel(nr801_library_reference().rows(),
                   caption='Manufacturer FAQ 1, rendered as a duplex. The study index member and '

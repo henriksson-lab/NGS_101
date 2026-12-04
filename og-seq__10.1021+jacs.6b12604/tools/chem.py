@@ -155,8 +155,10 @@ def protocol_graph():
     shear=g.input('sonication','Covaris S2 sonication near 150 bp per SI',K.CONDITION)
     fragmented=g.product('fragmented','fragmented DNA before labeling',K.MOLECULAR,state=dna.state)
     g.react('shear','Fragment genomicDNA before chemical tagging',S.FRAGMENTATION,((dna,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
-    fragmented = cleanup(g, 'prelabel', 'Concentrate with Centricon-10 and exchange buffer on Bio-Spin P-6',
-                         fragmented, fragmented.state)
+    concentrated = cleanup(g, 'prelabel_concentrate', 'Concentrate fragmented DNA with Centricon-10',
+                           fragmented, fragmented.state)
+    fragmented = cleanup(g, 'prelabel', 'Exchange the concentrated DNA buffer on Bio-Spin P-6',
+                         concentrated, concentrated.state)
     oxidant = g.input('oxidant', 'SI K₂IrBr₆ oxidant', K.CONDITION)
     btn = g.input('btn', 'SI amine-terminated biotin–PEG', K.MOLECULAR)
     reaction = g.input('reaction', 'SI genomic route uses the preceding AP labeling conditions',
@@ -176,8 +178,10 @@ def protocol_graph():
     retained=g.product('bead_retained','biotin-adduct strand remains bead-associated',K.MOLECULAR,state=OGState('bead_retained'))
     g.react('release','Release complementary DNA without copying/removing the covalent tagged strand into that fraction',S.STRAND_SEPARATION,((captured,R.TEMPLATE),(naoh,R.CONDITION)),(released,retained))
     g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,'Labeled adduct stable to release conditions; this is not the complementary-strand sequencing substrate. Final disposal is unassigned.'))
-    ready = cleanup(g, 'release_cleanup', 'Bio-Spin P-6 exchange and Zymo ssDNA/RNA concentration',
-                    released, released.state)
+    exchanged = cleanup(g, 'release_exchange', 'Exchange the released complement buffer on Bio-Spin P-6',
+                        released, released.state)
+    ready = cleanup(g, 'release_cleanup', 'Concentrate the exchanged complement with Zymo ssDNA/RNA cleanup',
+                    exchanged, exchanged.state)
     qubit = g.product('qubit_aliquot', 'Qubit concentration measurement aliquot', K.QC,
                       state=ready.state)
     library_input = g.product('library_input', 'Measured complementary DNA for Swift preparation',
@@ -186,10 +190,12 @@ def protocol_graph():
             S.SPLIT, ((ready, R.TEMPLATE),), (qubit, library_input))
     g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration assay.'))
     library = swift_library(g, library_input)
-    g.sequence(library, SequencingPlan(acquisition='unspecified', limitation=READOUT))
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
     g.declare_reviewed_scope((
-        'dna', 'sonication', 'shear', 'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
+        'dna', 'sonication', 'shear', 'prelabel_concentrate_condition', 'prelabel_concentrate_step',
+        'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
         'tag_cleanup_condition', 'tag_cleanup_step', 'beads', 'capture', 'naoh', 'release',
+        'release_exchange_condition', 'release_exchange_step',
         'release_cleanup_condition', 'release_cleanup_step', 'allocate_qubit',
     ), g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)

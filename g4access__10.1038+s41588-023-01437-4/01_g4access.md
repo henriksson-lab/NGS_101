@@ -24,8 +24,7 @@ end of the repaired fragmented-DNA duplex (Fig. 1 and “NEBNext End Prep”).
 The local model follows the source aliquot through that native end-prep
 reaction. Fragment length, insert bases and original MNase end states vary.
 The manual lists optional oligo kits separately, and the G4access paper does
-not identify an exact adapter or index primer for this library. The partial
-graph stops before ligation.
+not identify an exact adapter or index primer for this library. The first partial view isolated the end-prep reaction.
 
 The whole-bundle oligo scraper was rerun. Hits in the synthesis workbook
 remain leads and have not been treated as library oligos. The official main
@@ -52,6 +51,17 @@ the listed NEBNext adapter route. The source does not assign that adapter
 or an opening treatment to the Raji preparation. Complete adapter arms,
 index selections, PCR contacts and loaded sequencing primers remain
 open. The eight PCR cycles, 0.8:1 final cleanup and NextSeq 500 paired
-75-base readout are documented downstream stages outside this precursor.
+75-base readout are now represented downstream of this precursor.
 No study reads were sampled.
 [NEBNext manual v6.1_5/20](https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)
+
+## Raji amplification and acquisition
+
+The published “G4access library preparation” Methods follow the recovered
+ligation with eight PCR cycles and 0.8:1 bead cleanup. The Raji libraries
+then enter NextSeq 500 paired 75-base acquisition. The graph records the
+two physical bead recoveries separately. Section 4.1 of the E7645S guide
+identifies the Ultra II Q5 mix and two PCR primer roles. Its oligo packs
+and primer identities remain options. The study's selected primer
+sequences, contacts, indexing scheme and complete library ends remain
+unresolved.

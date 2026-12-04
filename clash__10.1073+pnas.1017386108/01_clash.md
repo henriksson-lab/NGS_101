@@ -48,3 +48,22 @@ were sampled.
 The defining Results lines 1129–1142 describe direct RNA–RNA joining, attachment of the two outer library linkers, and amplification of hybrid-derived cDNA for 50-nt Illumina–Solexa sequencing. The graph now draws the outer linker contributions on the selected RNA product and carries this class into an explicit cDNA-library handoff. The source leaves the timing of individual outer and inner joining events and the full physical workup unresolved.
 
 The CLASH supplementary PDF still returned a browser challenge on PMC, and the publisher supplement route could not be opened in this pass. The cited 2009 CRAC main article identifies different linkers for Solexa sequencing versus cloning. Its sequencing supplement remains necessary for exact precursor and linker assignments. The observed hybrid class does not assign source adapter polymers. No public sequencing reads were examined before that review could be closed.
+
+## First-strand and amplification boundary
+
+The defining Results and Methods describe cDNA generation and amplification
+after the outer oligonucleotides are joined. The cited Granneman 2009 article,
+Figure 1C and Results on the Rrp9 and deep-sequencing branches, establishes the
+RT/PCR handoff and identifies a separate Solexa linker design. The private
+diagram follows a representative first strand if RT spans the RNA junction.
+It places the copy of the RNA's 3′ arm before the copy of the RNA's 5′ arm in
+the first strand's 5′→3′ orientation. The subsequent PCR takes that cDNA
+contribution and records both unresolved primer roles. The diagram leaves
+RNA release and carryover, exact linker and primer orders, and primer
+contacts open. [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/)
+[Cited CRAC article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/)
+
+The exact CLASH supplementary PDF still returned a browser challenge on PMC.
+The cited CRAC SI PDF has a recorded HTTP 404 in its source manifest and
+remains unread. Both are needed to check the preparation in detail. No public
+reads were sampled.

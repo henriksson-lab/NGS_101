@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment
+from pcr import PCRGeometry
 SOURCE = ('Kudla et al. 2011 doi:10.1073/pnas.1017386108, published PMC3116431 '
           'Figure 1, Results 1129–1151 and Methods 1218–1220. Cited CRAC main article checked.')
 
@@ -62,23 +63,50 @@ def protocol_graph():
                 'remain unresolved.', rna.state))
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Selected-hybrid projection does not establish recovery or disposal of companions.'))
-    library_state = Scene()
-    library_state.strand("hybrid cDNA", [
-        Segment("Hybrid-derived DNA", "[library ends · copied hybrid RNA · library ends]", placeholder=True),
-    ], label="Representative sequencing-library contribution")
+    rt_primer = g.input('rt_primer', 'RT primer for the linker-bearing RNA; order unresolved',
+                        K.OLIGO, inferred=True)
+    rt_enzyme = g.input('rt_enzyme', 'Reverse transcriptase; source stock unresolved',
+                        K.CATALYST, inferred=True)
+    cdna_view = Scene()
+    cdna_view.strand("first-strand cDNA", [
+        Segment("Primed 3′-linker side", "[primed linker side]", placeholder=True, inferred=True),
+        Segment("Copy of second RNA arm", "[second-arm copy]", placeholder=True, inferred=True),
+        Segment("Copy of first RNA arm", "[first-arm copy]", placeholder=True, inferred=True),
+        Segment("Copy of 5′ linker side", "[copied linker side]", placeholder=True, inferred=True),
+    ], label="Representative first strand if RT spans the linked RNA")
+    cdna_view.junction("first-strand cDNA", "Copy of second RNA arm",
+                       "Copy of first RNA arm", "Copy of the direct RNA junction")
+    cdna_view.note("first-strand cDNA", "Protein release, residual RNA and the exact RT "
+                   "primer placement remain unresolved.")
+    cdna = g.product('first_cdna', 'Representative first-strand cDNA contribution',
+                     K.MOLECULAR, state=cdna_view, inferred=True)
+    g.react('cdna_library', 'INFERRED — copy the selected linker-bearing RNA by RT',
+            S.REVERSE_TRANSCRIPTION,
+            ((hybrid, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt_enzyme, R.CATALYST)),
+            (cdna,), reason='This source-bounded handoff groups unreviewed workup '
+                            'before RT. The view tracks only the cDNA contribution.')
+
+    pcr_fwd = g.input('pcr_fwd', 'PCR primer contribution at one library end; order unresolved',
+                      K.OLIGO, inferred=True)
+    pcr_rev = g.input('pcr_rev', 'PCR primer contribution at the opposite end; order unresolved',
+                      K.OLIGO, inferred=True)
+    pcr_enzyme = g.input('pcr_enzyme', 'PCR polymerase; source stock unresolved',
+                         K.CATALYST, inferred=True)
     library = g.product('library', 'Reported Illumina–Solexa cDNA library',
-                        K.LIBRARY, state=library_state)
-    g.react('cdna_library', 'Prepare sequenceable cDNA from linker-bearing RNA',
-            S.MAGIC, ((hybrid,R.TEMPLATE),), (library,),
-            reason='The defining article reports cDNA generation and amplification. Protein '
-                   'release, the actual linker variants, reverse transcription, primers and '
-                   'physical workup remain unresolved.')
+                        K.LIBRARY)
+    g.react('amplify_library', 'Amplify hybrid-derived cDNA',
+            S.PCR, ((cdna, R.TEMPLATE), (pcr_fwd, R.STRUCTURAL), (pcr_rev, R.STRUCTURAL),
+                    (pcr_enzyme, R.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(
+                cdna_view, reason='The defining article and cited CRAC main article '
+                                  'establish the RT-to-amplification handoff. The Solexa '
+                                  'primer orders and occupied contacts remain unresolved.'))
     g.sequence(library, SequencingPlan(acquisition='unspecified',
                                        limitation='The source reports 50-nt Illumina–Solexa reads. '
                                                   'The run layout and primer landings remain unresolved.'))
     g.declare_reviewed_scope(
         ('nickel_complex', 'ligation_conditions', 'library_linkers', 'hybrid_ligation',
-         'cdna_library', 'library'), SOURCE)
+         'cdna_library', 'amplify_library', 'library'), SOURCE)
     g.add_source_item(SourceItem('unreviewed_chemistry','CLASH SI Materials/Methods and CRAC deep-sequencing supplement, including ligase, RNA ends and linker variants','PMC3116431 SI link; DOI10.1073/pnas.0901997106'))
     return g
 

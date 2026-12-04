@@ -40,7 +40,9 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([panel(p7_pcr_reference().rows(),
+                        caption='INFERRED — conditional reverse PCR contact on the printed P7 adapter'),
+                  info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -55,8 +57,8 @@ PAGE_FILE='snap-seq.html'
 TITLE='snAP-seq — hot AP-site cleavage followed by negative biotin selection'
 NOTES='01_snap-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41557-019-0279-9">Liu et al. (2019)</a>; associated accepted manuscriptPMC6589398 Methods105–115 and publisherSI Table1/adapter and extraction Methods.'
-CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry.'
-READOUT='Source MiSeq/NextSeq; exact run lengths and final strand/index-cycle layout unassembled. Source reads accumulate one nucleotide downstream of captured AP sites, not at an unchanged tagged base. Source controlN10 deduplication is not assigned to genomic libraries.'
+CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry. A separate P7 adapter reference illustrates a conditional reverse PCR contact.'
+READOUT='Supplementary Table 4 reports Read 1 and Read 2 for the HeLa genomic libraries. Source MiSeq/NextSeq; exact run lengths and final strand/index-cycle layout unassembled. Source reads accumulate one nucleotide downstream of captured AP sites, not at an unchanged tagged base. Source controlN10 deduplication is not assigned to genomic libraries.'
 PREVIEWS=(('Native HeLa AP enrichment and library route','library_loading'),('Prepare first capture beads','first_beads'),('Prepare negative-selection beads','second_ready'))
 P7_TOP=il.TRUSEQ_READ2
 P7_CORE=revcomp(P7_TOP)[1:]
@@ -93,6 +95,20 @@ def p5_adapter():
     scene.note('top', 'Adapter end derived from the published oligos. Exact Klenow-product end and sealed junction remain unresolved.')
     return scene
 
+
+def p7_pcr_reference():
+    """A local sequence comparison on the ordered adapter, outside the native PCR."""
+    target = Segment('P7-bottom PCR contact', P7_BOTTOM[-len(PCR_REVERSE):])
+    index = Segment('TruSeqLT index', 'N' * 6, placeholder=True, feature=INDEX)
+    primer = Segment('Source reverse PCR primer', PCR_REVERSE)
+    scene = Scene()
+    scene.strand('P7bottom', [Segment('Published P7 body', P7_CORE), index, target],
+                 mod5='phosphate', mod3='C3 spacer')
+    scene.anneal('reverse PCR primer', [primer], to='P7bottom',
+                 pair=(primer.name, target.name))
+    scene.note('reverse PCR primer', 'Pairing is possible if this P7-bottom interval is retained '
+               'and available in the PCR precursor. The index is outside the contact.')
+    return scene
 
 def reagent(name,seq,*,mod5='',mod3=''):
     sc=Scene();sc.strand('oligo',[Segment(name,seq)],label=name,mod5=mod5,mod3=mod3);return sc
@@ -242,7 +258,9 @@ def protocol_graph():
     remainder=g.product('untransferred_library','Untransferred prepared library stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(loading, SequencingPlan(
-        limitation='The source reports MiSeq or NextSeq. Study-specific cycle counts, '
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='Published Supplementary Table 4 confirms R1 and R2 for HeLa genomic libraries. '
+                   'The source reports MiSeq or NextSeq. Study-specific cycle counts, '
                    'complete read primer sites and sample index assignments remain unresolved.'))
     g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','cold_naoh','cold_release','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)

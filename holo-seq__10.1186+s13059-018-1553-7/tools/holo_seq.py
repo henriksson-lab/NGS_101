@@ -5,6 +5,36 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim
 SOURCE='Xiao et al.2018 DOI10.1186/s13059-018-1553-7; published PMC6193298 Methods181–197; Additionalfile4 step-by-step library recipes; FigS1 original carrier-template image'
+OLIGO_GUIDE = ('https://manualzz.com/doc/23807359/'
+               'new-england-biolabs-nebnext-multiplex-oligos-for-illumina...')
+
+
+def opened_adapter_reference():
+    """Conditional one-end USER product for the compatible 2016 E7337A adaptor."""
+    from chemdraw import Scene, Segment
+    from illumina import NEBNEXT_HAIRPIN_MODEL as hairpin, NEBNEXT_USER_OPENED as opened
+
+    stem = hairpin.stem_len
+    overhang = hairpin.overhang_3_len
+    view = Scene()
+    view.strand('left arm', (
+        Segment('cDNA duplex window', 'X', placeholder=True),
+        Segment('insert terminal dA', 'A', inferred=True),
+        Segment('adaptor left stem', opened.left_arm[:stem], inferred=True),
+        Segment('opened Read 2 arm', opened.left_arm[stem:], inferred=True),
+    ), label='INFERRED — cDNA and opened adaptor left arm', mod3=opened.left_new_end)
+    view.anneal('right arm', (
+        Segment('opened Read 1 arm', opened.right_arm[:-stem - overhang], inferred=True),
+        Segment('adaptor right stem', hairpin.right_stem, inferred=True),
+        Segment('adaptor terminal dT', hairpin.overhang_3, inferred=True),
+        Segment('cDNA duplex complement', 'x', placeholder=True),
+    ), to='left arm', pair=('adaptor right stem', 'adaptor left stem'),
+                unpaired=('opened Read 1 arm',),
+                label='INFERRED — opened adaptor right arm and cDNA',
+                mod5=opened.right_new_end)
+    view.junction('left arm', 'insert terminal dA', 'adaptor left stem', 'Sealed insert–adaptor bond')
+    view.junction('right arm', 'adaptor terminal dT', 'cDNA duplex complement', 'Sealed adaptor–insert bond')
+    return view
 
 def noti_product_reference():
     """Both products at an internal site, with neighboring DNA omitted."""
@@ -122,7 +152,8 @@ def full_mrna_graph():
     from protocol_graph import SequencingPlan,SourceCoverage
     from adapter_ligation import AdapterLigationGeometry
     from pcr import PCRGeometry
-    from chemdraw import Scene,Segment
+    from chemdraw import Construct, Scene, Segment
+    from endprep import EndPreparedDuplex, dA_tailed_scene
     g=ProtocolGraph('Holo-seq — single-cell mRNA / NotI preparation',authority=SOURCE,representation='published_instance')
     def inp(k,label,kind=K.MOLECULAR,primary=False):return g.input(k,label,kind,primary=primary)
     def regions(label, *names):
@@ -178,10 +209,16 @@ def full_mrna_graph():
     ds=aliquot('end_template',ds,'27.75ul purified ds-cDNA selected for source end preparation')
     end=inp('end_mix','1.5ul NEBNext End Prep Enzyme Mix',K.CATALYST)
     eb=inp('end_buffer','3.25ul10x End Repair Reaction Buffer',K.CONDITION)
-    ds=op('end_prep','Source32.5ul end preparation20°C30min then65°C30min; exact end distribution unassembled',ds,((end,R.CATALYST),(eb,R.CONDITION)),S.END_REPAIR,state=regions('end-prepared cDNA','cDNA duplex with kit-prepared ends'))
+    insert = Construct([Segment('unknown duplex cDNA interval', 'X', placeholder=True)])
+    end_view = dA_tailed_scene(
+        EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True),
+        label='INFERRED — selected end-prepared cDNA duplex')
+    ds=op('end_prep','INFERRED — selected dA-tailed duplex after 20 °C then 65 °C end preparation',ds,
+          ((end,R.CATALYST),(eb,R.CONDITION)),S.END_REPAIR,state=end_view)
     adaptor_view = regions("source adaptor stock", "NEBNext adaptor; exact historical polymer unresolved")
     ad = g.input("adapter", "Actual 1 µL of 20-fold diluted NEBNext adaptor",
-                 K.ADAPTER, state=adaptor_view)
+                 K.ADAPTER, state=adaptor_view,
+                 source=SOURCE + '; compatible E7335 guide v3.1 (4/16), Fig. 1 and p. 5: ' + OLIGO_GUIDE)
     lig=inp('ligase_mix','Actual7.5ul Blunt/TA Ligase Master Mix; same source ligase supply, composition unresolved',K.CATALYST)
     lw=inp('ligation_water','0.75ulwater in source ligation reaction',K.CONDITION)
     geom = AdapterLigationGeometry(
@@ -189,9 +226,9 @@ def full_mrna_graph():
         "The kit-conditioned cDNA and separate NEBNext adaptor are shown. "
         "The study-era adaptor termini and sealed junction remain unresolved.")
     ds=op('adapter_ligation','Source adaptor ligation20°C15min',ds,((ad,R.STRUCTURAL),(lig,R.CATALYST),(lw,R.CONDITION)),S.LIGATION,geometry=geom,state=regions('ligated reaction','adapter-ligated cDNA; junctions unassigned'))
-    user=inp('user','Actual1.5ul USER enzyme; historical substrate topology unassembled',K.CATALYST)
-    ds=op('user_before_noti','USER37°C15min; products remain together until cleanup',ds,((user,R.CATALYST),),S.DIGESTION,
-          state=regions('after USER','USER-treated adapter-bearing cDNA','possible co-carried products'))
+    user=inp('user','Actual1.5ul USER enzyme',K.CATALYST)
+    ds=op('user_before_noti','INFERRED — USER at 37 °C for 15 min; opened adaptor shown for the E7337A reference',
+          ds,((user,R.CATALYST),),S.DIGESTION,state=opened_adapter_reference())
     late=inp('late_dna_carrier','Actual100ng approximately2kb DNA carrier introduced at ligation cleanup; full sequence/end distribution unassembled')
     ds=clean('ligation_cleanup',ds,'1x',((late,R.STRUCTURAL),),
              state=regions('after ligation cleanup','USER-treated adapter-bearing cDNA','possible co-carried late DNA carrier'))

@@ -50,6 +50,10 @@ import illumina as il
 TITLE='MULTI-seq — published supplemental protocol variant'
 NOTE='01_multi_seq.html'
 MAIN_PDF='https://gartnerlab.ucsf.edu/sites/pharm.ucsf.edu/files/2019-mcginnis-multiseq.pdf'
+TENX_V2_PROCEDURE = (
+    "10x Chromium Single Cell 3′ v2 CG00052 Rev. D, steps 1 and 2.1, "
+    "historical kit-family reference; exact study revision unresolved"
+)
 TENX_V2_LAYOUT='https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000108_AssayConfiguration_SC3v2.pdf'
 SOURCE='Published SI DOI10.1038/s41592-019-0433-8, MOESM1 pp. 33–35; final published Methods shown as a separate source variant'
 LIMIT='INFERRED — the SI protocol is the selected recipe. The 10x v2 kit-family bead primer supports a local tag-capture and cDNA reference. The exact study kit revision, complete tag and endogenous library preparation, occupied strands and sequencing-primer placement remain open.'
@@ -150,15 +154,54 @@ def protocol_graph():
     quenched=g.product('quenched','BSA-quenched sample; free LMO/BSA complexes remain until washes',K.MOLECULAR)
     g.react('quench','Quench free lipid-oligo labeling using BSA',S.QUENCHING,((stabilized,R.TEMPLATE),(bsa,R.CONDITION)),(quenched,))
     washed=cleanup(g,'cell_washes',quenched,'Washed labeled-cell pools','Centrifuge4°C;at least two ice-cold1%BSA/PBS washes;combine/filter pools')
-    tenx=g.input('tenx','Published SI referenced10xworkflow through post-RT cDNA retrieval; historical molecular recipe unassembled',K.CONDITION)
-    bead=g.input('tenx_bead_primer','Chromium 3′ v2 bead capture oligo; exact study revision open',
-                 K.OLIGO,state=bead_reference(),source=TENX_V2_LAYOUT,inferred=True)
-    captured=g.product('post_rt','Source mixed endogenous cDNA and synthetic-DNA barcode-derived products; shared source cell identity/UMI',K.MOLECULAR,state=tag_copy_state(),inferred=True)
-    g.react('tenx_boundary','INFERRED — bead-primed tag copy within the 10x capture and RT handoff',S.MAGIC,
-            ((washed,R.TEMPLATE),(bead,R.STRUCTURAL),(tenx,R.CONDITION)),(captured,),
-            reason='The published Methods support a barcode copy without template switching. The 10x v2 guide '
-                   'family establishes bead primer architecture. Exact occupied VN register, historical guide '
-                   'revision and the separate endogenous RT and recovery steps remain open.')
+    bead = g.input('tenx_bead_primer', 'Chromium 3′ v2 bead capture oligo; exact study revision open',
+                   K.OLIGO, state=bead_reference(), source=TENX_V2_LAYOUT, inferred=True)
+    oil = g.input('tenx_partitioning_oil', 'Chromium v2 partitioning oil',
+                  K.MOLECULAR, source=TENX_V2_PROCEDURE, inferred=True)
+    rt = g.input('tenx_rt_enzyme', 'Reverse transcriptase from the delegated Chromium v2 master mix',
+                 K.CATALYST, source=TENX_V2_PROCEDURE, inferred=True)
+    gems = g.product('tenx_gems', 'Partitioned labeled-cell preparation with bead primers',
+                     K.MOLECULAR, inferred=True)
+    companion_gems = g.product('tenx_companion_gems', 'Other GEMs, including partitions without cells',
+                               K.MOLECULAR, inferred=True)
+    g.react('tenx_partition', 'INFERRED — partition labeled cells with bead primers in GEMs',
+            S.PARTITION, ((washed, R.TEMPLATE), (bead, R.STRUCTURAL), (oil, R.STRUCTURAL)),
+            (gems, companion_gems), changes_molecule=False, source=TENX_V2_PROCEDURE)
+    copied = g.product('tenx_gem_rt', 'Co-present endogenous cDNA and copied synthetic DNA tags in GEMs',
+                       K.MOLECULAR, state=tag_copy_state(), inferred=True)
+    g.react('tenx_boundary', 'INFERRED — make endogenous cDNA and copies of the separate DNA tags in GEMs',
+            S.REVERSE_TRANSCRIPTION, ((gems, R.TEMPLATE), (companion_gems, R.TEMPLATE),
+                                      (bead, R.STRUCTURAL), (rt, R.CATALYST)),
+            (copied,), source=TENX_V2_PROCEDURE,
+            reason='The primer port references the bead oligo already allocated during partitioning. '
+                   'The tag-copy panel represents DNA-templated extension in the same GEM incubation. '
+                   'Exact occupied registers and complete endogenous products remain open.')
+    recovery = g.input('tenx_recovery_agent', 'Chromium v2 Recovery Agent',
+                       K.CONDITION, source=TENX_V2_PROCEDURE, inferred=True)
+    aqueous = g.product('tenx_aqueous', 'Aqueous post-GEM reaction with both copy populations',
+                        K.MOLECULAR, state=copied.state, inferred=True)
+    removed_oil = g.product('tenx_removed_oil', 'Removed oil and Recovery Agent phase',
+                            K.WASTE, inferred=True)
+    g.react('tenx_gem_break', 'INFERRED — disrupt GEMs and recover the aqueous phase',
+            S.CLEANUP, ((copied, R.TEMPLATE), (recovery, R.CONDITION)),
+            (aqueous, removed_oil), source=TENX_V2_PROCEDURE)
+    g.discard(removed_oil, 'The guide removes the lower phase. Trace carryover remains possible.')
+    silane = g.input('tenx_silane_cleanup', 'Chromium v2 MyOne Silane cleanup stock',
+                     K.SELECTION, source=TENX_V2_PROCEDURE, inferred=True)
+    captured = g.product('post_rt', 'Recovered mixed endogenous cDNA and barcode-derived DNA for PCR',
+                         K.MOLECULAR, state=aqueous.state, inferred=True)
+    washes = g.product('tenx_silane_rejects', 'Physically separated Silane supernatant and wash fractions',
+                       K.WASTE, inferred=True)
+    g.react('tenx_silane_elution', 'INFERRED — separate residual reagents and recover the PCR input',
+            S.CLEANUP, ((aqueous, R.TEMPLATE), (silane, R.SELECTION)), (captured, washes),
+            source=TENX_V2_PROCEDURE,
+            reason='The SI applies the delegated cleanup before amplification. Tag-specific recovery '
+                   'is unassigned.')
+    g.discard(washes, 'The reference cleanup removes these fractions before transferring the eluate.')
+    g.declare_reviewed_scope(
+        ('tenx_partitioning_oil', 'tenx_rt_enzyme', 'tenx_partition', 'tenx_boundary',
+         'tenx_recovery_agent', 'tenx_gem_break', 'tenx_silane_cleanup', 'tenx_silane_elution'),
+        TENX_V2_PROCEDURE)
     mix=g.input('amplification_mix','Source10xcDNA amplification master mix',K.CATALYST)
     tenxprimers=g.input('tenx_primers','Historical10xcDNA primer mix; exact members unassembled',K.OLIGO)
     additive=g.input('additive','Published SI19nt MULTI-seq additive primer',K.OLIGO,state=Construct([Segment('additive',ADDITIVE_SI)]))
@@ -230,4 +273,4 @@ def source_checks(c,g):
     c('Endogenous cDNA retained independently',g.terminals['endogenous'].disposition,Disposition.UNRESOLVED)
     c('Biological sample tag differs from library index',rpi_primer().get('sequencer library index').feature.id,'multi.library_index')
 
-REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx', 'tenx_bead_primer', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'tenx_boundary', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')
+REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx_bead_primer', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')

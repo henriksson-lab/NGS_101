@@ -5,12 +5,12 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
 from rt import SMART_HANDLE
 
@@ -23,7 +23,7 @@ RT_PRIMER = Construct([
 ], name="Replacement SMART CDS Primer II A")
 AMPLIFICATION_SOURCE = "Jia et al., Nature Plants (2020), Methods, Library construction and sequencing using Nanopore and PacBio"
 SMARTER_REFERENCE = "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114, pp. 3, 5–6 and 10–12"
-ONT_REFERENCE = "Oxford Nanopore SQK-LSK109 Lambda checklist, CDE_9062_v109_revA_23May2018, pp. 1–3"
+ONT_REFERENCE = "Oxford Nanopore SQK-LSK109 Lambda checklist, CDE_9062_v109_revA_23May2018, pp. 2–5"
 SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", inferred=True)
 
 OBLIGATIONS = (
@@ -183,9 +183,55 @@ def protocol_graph():
                 StepKind.CLEANUP, ((prepared, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
                 (ready, excluded), source=ONT_REFERENCE)
     graph.discard(excluded, "Excluded by the reference bead cleanup.")
-    graph.mark_terminal(Terminal(ready.id, Disposition.UNRESOLVED,
-                                 "The motor adaptor contact and assembled library remain open."))
-    graph.declare_reviewed_scope(("minion_end_prep", "minion_end_cleanup"), ONT_REFERENCE)
+    amx = graph.input("minion_amx", "SQK-LSK109 Adapter Mix (AMX)",
+                      MaterialKind.ADAPTER, source=ONT_REFERENCE, inferred=True)
+    ligase = graph.input("minion_quick_ligase", "Quick T4 DNA Ligase",
+                         MaterialKind.CATALYST, source=ONT_REFERENCE, inferred=True)
+    buffer = graph.input("minion_ligation_buffer", "SQK-LSK109 ligation buffer (LNB)",
+                         MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    insert = duplex.segments[0]
+    opposite_insert, = complement_segments([insert])
+    tail = Segment("cDNA terminal dA", "A", inferred=True)
+    adapter_end = Segment("Compatible AMX terminal dT", revcomp(tail.top), inferred=True)
+    adapter_body = role("AMX strand continuation")
+    paired = Scene()
+    paired.strand("cDNA", [insert, tail, adapter_body],
+                  label="Selected AMX-linked cDNA end, with other contacts unassigned")
+    paired.anneal("opposite", [adapter_end, opposite_insert], to="cDNA",
+                  pair=(adapter_end.name, tail.name),
+                  label="Local complementary interval")
+    paired.junction("cDNA", tail.name, adapter_body.name, text="Inferred covalent join")
+    paired.note("cDNA", "Selected compatible junction only. Other strand joins, "
+                "terminal occupancies and motor structure remain open.")
+    ligated = graph.product("minion_ligated", "Selected AMX-linked cDNA in the ligation mixture",
+                            MaterialKind.MOLECULAR, state=paired, inferred=True, source=ONT_REFERENCE)
+    graph.react("minion_adapter_ligation", "INFERRED — attach AMX to end-prepared cDNA",
+                StepKind.LIGATION,
+                ((ready, InputRole.TEMPLATE), (amx, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST), (buffer, InputRole.CONDITION)), (ligated,),
+                geometry=reported_adapter_end(
+                    "SQK-LSK109 AMX", kind="cohesive", polarity="3-prime",
+                    terminal_sequence=adapter_end.top, inferred=True, substrate_scenes=(ends,),
+                    statement="The named checklist couples this AMX stock to dA-tailed DNA. "
+                              "A compatible dT is inferred for the selected end."),
+                source=ONT_REFERENCE)
+    beads = graph.input("minion_library_beads", "AMPure XP post-ligation cleanup stock",
+                        MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    library = graph.product("minion_library", "Recovered MinION cDNA library",
+                            MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+    waste = graph.product("minion_library_waste", "Physically excluded bead and wash fractions",
+                          MaterialKind.WASTE)
+    graph.react("minion_library_cleanup", "INFERRED — recover the ligated MinION library",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
+                (library, waste), reason="The checklist permits two wash buffers. The selected "
+                                         "study alternative and product distribution remain open.",
+                source=ONT_REFERENCE)
+    graph.discard(waste, "Physical separation in the reference cleanup.")
+    graph.sequence(library, SequencingPlan(
+        limitation="Study MinION sequencing of cDNA. Full motor-adapter geometry, "
+                   "loading conditions, flow-cell model and per-molecule read lengths remain open."))
+    graph.declare_reviewed_scope(("minion_end_prep", "minion_end_cleanup",
+                                 "minion_adapter_ligation", "minion_library_cleanup"), ONT_REFERENCE)
     graph.declare_reviewed_scope(
         ("allocate_cdna", "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )
@@ -204,11 +250,11 @@ def render_page():
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview through MinION end preparation. INFERRED — the displayed switch handle "
+        info("Private preview of the MinION route. INFERRED — the representative adapter end derives from the named checklist. The displayed switch handle "
              "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),
-        workflow_panel(workflow_from_protocol_graph(graph, "minion_ligation_input")),
-        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supplies a representative end-preparation handoff. The exact study revision, motor adaptor contact and Sequel II assembly remain under review."),
+        workflow_panel(workflow_from_protocol_graph(graph, "minion_library")),
+        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation and cleanup. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
         "</main>",
     ])
 
@@ -219,8 +265,8 @@ def selftest():
     graph = protocol_graph()
     check = Check()
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
-    check("MinION end-prepared cDNA remains an unresolved platform precursor",
-          graph.terminals["minion_ligation_input"].disposition, Disposition.UNRESOLVED)
+    check("MinION sequencing follows the ligated cDNA cleanup",
+          graph.terminals["minion_library"].disposition, Disposition.SEQUENCING)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
     check("All four delegated source obligations remain open",
           set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "nanopore", "pacbio"})

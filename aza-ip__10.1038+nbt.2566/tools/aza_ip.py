@@ -9,7 +9,9 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import role
 from page import head,info
-SOURCE='Khoddami/Cairns2013 DOI10.1038/nbt.2566; associated accepted manuscript PMC3791587 mechanism27–42, Methods90–100, Fig2caption372; VOR applicability unverified'
+PUBLISHED = ('https://go.gale.com/ps/i.do?id=GALE%7CA331007014&it=r&p=AONE')
+SOURCE = ('Khoddami and Cairns 2013, DOI 10.1038/nbt.2566, published Online Methods, '
+          'hDNMT2 and hNSUN2 Aza-IP recovery and library preparation; ' + PUBLISHED)
 
 VENDOR_CARD = ('https://www.encodeproject.org/documents/570c06c7-644e-4046-bf9e-bf92b76aff9a/'
                '%40%40download/attachment/Directional-RNA-Seq-Experienced-User-Card.pdf')
@@ -49,10 +51,34 @@ def protocol_graph():
     remaining=g.product('remaining_beads','Untransferred bead/RMT-associated material; exact remaining RNA fraction and final fate unassigned',K.MOLECULAR)
     g.react('collect','Physical source supernatant transfer; do not pool biological replicates in this model',S.SELECTION,((stopped,R.TEMPLATE),(collect,R.SELECTION)),(supernatant,remaining))
     g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Final fate of remaining bead-associated material is not assigned by this scoped model.'))
-    precipitation=g.input('precipitation_reagents','Source GlycoBlue/sodiumacetate/ethanol precipitation and70%ethanol wash',K.SELECTION)
-    pellet=g.product('pellet','Recovered RNA-containing pellet with possible carrier/adduct/reagent carryover unquantified',K.MOLECULAR,chemical_state=Site().processed())
-    waste=g.product('ethanol_waste','Physical precipitation supernatants/washes',K.WASTE)
-    g.react('precipitate','Source precipitation before Trizol extraction',S.CLEANUP,((supernatant,R.TEMPLATE),(precipitation,R.SELECTION)),(pellet,waste));g.discard(waste,'Physical precipitation/wash fractions')
+    precipitation_carrier = g.input(
+        'precipitation_carrier', 'GlycoBlue and sodium acetate for the pooled supernatant',
+        K.CONDITION)
+    aliquots = [
+        g.product(f'precipitation_aliquot_{i}', f'Precipitation aliquot {i} from one IP sample',
+                  K.MOLECULAR, chemical_state=Site().processed())
+        for i in range(1, 4)
+    ]
+    g.react('split_for_precipitation', 'Add carrier and divide the pooled supernatant into three tubes',
+            S.SPLIT, ((supernatant, R.TEMPLATE), (precipitation_carrier, R.CONDITION)),
+            aliquots, changes_molecule=False)
+    precipitation = g.input('precipitation_reagents', 'Ethanol precipitation and 70% ethanol wash',
+                            K.SELECTION)
+    pellets = []
+    for i, aliquot in enumerate(aliquots, start=1):
+        pellet = g.product(f'pellet_{i}', f'Washed and redissolved RNA fraction {i}',
+                           K.MOLECULAR, chemical_state=Site().processed())
+        waste = g.product(f'ethanol_waste_{i}', f'Precipitation and wash rejects for tube {i}', K.WASTE)
+        g.react(f'precipitate_{i}', f'Precipitate, wash and redissolve RNA from aliquot {i}',
+                S.CLEANUP, ((aliquot, R.TEMPLATE), (precipitation, R.SELECTION)), (pellet, waste),
+                changes_molecule=False)
+        g.discard(waste, 'Physical precipitation and wash fractions.')
+        pellets.append(pellet)
+    pellet = g.product('pellet', 'Pooled redissolved RNA from the three tubes of one IP sample',
+                       K.MOLECULAR, chemical_state=Site().processed())
+    g.react('pool_redissolved_rna', 'Recombine the three recovered RNA fractions from one IP sample',
+            S.POOL, tuple((fraction, R.TEMPLATE) for fraction in pellets), (pellet,),
+            changes_molecule=False)
     trizol=g.input('trizol','Source Trizol RNA extraction procedure',K.SELECTION)
     rna=g.product('recovered_rna','Physically extracted RNA-containing material; residual adduct chemistry/purity unassigned',K.MOLECULAR,chemical_state=Site().processed())
     extract_waste=g.product('extraction_waste','Physical source extraction rejects',K.WASTE)
@@ -68,7 +94,7 @@ def protocol_graph():
     g.react('directional_ligation', 'Ligate directional adapters to fragmented RNA',
             S.LIGATION, ((rna, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                'The manuscript and associated supplement name the directional protocol. '
+                'The published Online Methods name the directional protocol. '
                 'The historical card gives a candidate 3′-then-5′ route. Actual adapter '
                 'ends, stock revision and occupied junctions remain unresolved.'))
 
@@ -102,14 +128,15 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='HiSeq 2000 single-end 50 cycles; primer landing and index acquisition remain open.'))
-    g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_reagents','precipitate','trizol','extract'],SOURCE)
+    g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_carrier','split_for_precipitation','precipitation_reagents',
+                              'precipitate_1','precipitate_2','precipitate_3','pool_redissolved_rna','trizol','extract'],SOURCE)
     g.declare_reviewed_scope(
         ('directional_adapters', 'directional_ligase', 'directional_ligation',
          'rt_primer', 'rt_enzyme', 'first_strand', 'pcr_forward', 'pcr_reverse',
          'pcr_mix', 'library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
-        'NIHMS463348 associated Supplementary Methods, Library preparation and high-throughput sequencing. '
+        SOURCE + ' Library preparation and high-throughput sequencing. '
         'Primer names denote roles, corroborated by the candidate Illumina directional card at pp. 5–7.')
-    g.add_source_item(SourceItem('unreviewed_full_library','Final VOR, complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','DOI10.1038/nbt.2566; cited earlier ring-opening mechanism and detailed2014 protocol'))
+    g.add_source_item(SourceItem('unreviewed_full_library','Complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','The published Online Methods name the historical Illumina directional mRNA-Seq protocol without identifying its exact revision. The cited ring-opening original and the later 2014 protocol remain follow-up sources.'))
     return g
 
 PAGE_FILE = 'aza_ip.html'
@@ -121,10 +148,10 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_aza_ip.html">Research notes</a></p>',
-        info('Private preview using the associated manuscript Methods. '
+        info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The HiSeq 2000 single-end run is reported as 50 cycles. '
-             'Final publication equivalence and exact library sequences remain open.'),
+             'The exact library sequences and primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),

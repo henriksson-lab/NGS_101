@@ -44,6 +44,11 @@ def render_page():
         panel(p5g10_contact().rows(),
               caption='INFERRED — Figure 1 places the P5G10 guanines on the '
                       'copy’s polyC tail. This reference window has no fixed full tail length.'),
+        '<h2>Conditional P7T12 contact after the first copy</h2>',
+        panel(p7t12_contact().rows(),
+              caption='INFERRED — conditional contact on the copied dT region. '
+                      'The panel covers the dT12 tract. The VN anchor, original ribothymidines '
+                      'and complete paired library are outside the modeled window.'),
         info(READOUT), '</main>',
     ])
     return '\n'.join(parts)
@@ -97,6 +102,20 @@ def p5g10_contact():
                                  '3′ HN anchor. Anchor pairing and the cap are outside this window.')
     return scene
 
+
+
+def p7t12_contact():
+    """Check only the deoxy interval if the first PCR copy reaches the dT block."""
+    primer = Segment('P7T12 dT tract', P7T12[-14:-2])
+    linear_primer = ChimericPrimerState()
+    deoxy_block = linear_primer.backbone[:linear_primer.deoxy_count]
+    copied_interval = Segment('Conditional copy of the dT block',
+                              revcomp(deoxy_block[-len(primer.top):]), inferred=True)
+    scene = Scene()
+    scene.strand('first copy', [copied_interval], label='Selected local polyA window')
+    scene.anneal('P7T12 contact', [primer], to='first copy',
+                 pair=(primer.name, copied_interval.name), label='Paired dT tract of P7T12')
+    return scene
 
 def oligos():
     return [oligo('P5G10',primer_parts('P5G10',P5G10)),oligo('P7T12',primer_parts('P7T12',P7T12)),'<p>Chimeric linear primer as written: oligo-d(T)50-r(T)3; three terminal ribothymidines are preserved as RNA chemistry.</p>']

@@ -97,3 +97,21 @@ sequence comparisons for this selected model, without a claim about actual
 template populations. Historical starting bead geometry, target interiors,
 and whole-panel and read-primer assemblies remain open. No public reads
 were sampled.
+
+## Identifier geometry on the selected library
+
+Published Supplementary Protocol step 8 specifies the original 10x v2
+bead handle and replaces the separate template-switch reagent with low
+TE or water. CG00052 Rev D's “Stepwise Objectives,” Step 1, specifies
+the gel-bead oligo order as Read 1 handle, 16-base cell barcode, 10-base UMI
+and poly-dT. Step 41 of the TAP-seq supplement assigns 26 Read 1 cycles to
+cell barcode and UMI. Together these sources support representing the v2
+identifiers on the selected strand without assigning actual barcode bases
+or carrying over the standard v2 amplification. [Published TAP-seq Methods and supplement](https://doi.org/10.1038/s41592-020-0837-5) · [10x Chromium v2 user guide, Rev D](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)
+
+The private graph carries the two identifier features from the GEM-RT
+input through the conditional ARFIP2 PCR products. Placing the standard
+Read 1 primer on the illustrated PCR3 strand gives cell barcode at
+cycles 1–16 and UMI at cycles 17–26. The archived human target reference,
+actual target-primer registers and complete opposing sequencing geometry
+remain open. No public sequencing reads were sampled.

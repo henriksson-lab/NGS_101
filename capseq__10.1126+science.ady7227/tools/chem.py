@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from protocol_graph import (
@@ -19,6 +19,7 @@ GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586"
 GUIDE = "NEBNext Ultra II FS DNA Library Prep E7805/E6177, vendor workflow Figure 1"
 FORWARD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 REVERSE = "GCTCTTCCGATCT"
+PATENT_P7_CONTACT = "GTGACTGGAGTTCAGACGTGT"
 
 
 def adapter_duplex():
@@ -52,6 +53,18 @@ def sealed_adapter_end(duplex):
     scene.junction("ligated bottom", d_t.name, complement.name, "adapter 3′ → cDNA 5′")
     return scene
 
+
+
+def patent_p7_contact():
+    """Compare the patent primer's invariant 3′ interval with the GEO adapter."""
+    adapter_region = Segment("Deposited adapter 3′ interval", FORWARD[-len(PATENT_P7_CONTACT):])
+    primer_region = Segment("Patent p7 primer 3′ interval", PATENT_P7_CONTACT, inferred=True)
+    scene = Scene()
+    scene.strand("adapter", [adapter_region], label="GEO phosphorylated adapter arm")
+    scene.anneal("primer", [primer_region], to="adapter",
+                 pair=(primer_region.name, adapter_region.name),
+                 label="Patent primer 3′ bases")
+    return scene
 
 def annealed_adapter_stock(graph, duplex):
     top = Scene()
@@ -162,6 +175,11 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, "adapter")),
         "<h2>cDNA library preparation</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_retained")),
+        panel(patent_p7_contact().rows(),
+              caption="INFERRED — conditional p7 primer contact from patent Table 5. "
+                      "The diagram shows the matched base interval, with the primer tail and "
+                      "adapter modifications outside this comparison. The actual study primer "
+                      "and index assignment remain open."),
         "</main>",
     ))
 

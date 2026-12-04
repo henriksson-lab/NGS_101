@@ -67,6 +67,7 @@ def render_page():
         info('Private schematic. INFERRED — the dataset-linked follow-up and '
              'NEB E7300S/L manual v5.0 support the displayed adapters, RT primer and '
              'conditional SR PCR primer contact. The study lot and index assignment remain open. '
+             'The cleavage view includes a representative upstream product alongside the selected downstream fragment. '
              'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
@@ -185,14 +186,28 @@ def protocol_graph():
         g.react(key,'Source ethanol precipitation',S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Physical source precipitation fractions');return keep
     ready=precipitate('first_precipitation',reduced)
     aniline=g.input('aniline','Water/glacialaceticacid/aniline7:3:1,roomtemperature/dark2h',K.CONDITION)
-    downstream = Scene()
-    downstream.strand('downstream RNA', [role('selected cleavage fragment; sequence unassigned')], mod5='p')
-    cleaved=g.product('cleaved','Selected downstreamRNA5′p after m7G, plus upstream/site-derived and uncut material retained in reaction',K.MOLECULAR,state=downstream,chemical_state={'downstreamRNA':'starts after selected m7G; source5′phosphate','other_material':'upstream and chemically changed site residue lineage retained; detailed structures/ends not assigned'})
-    g.react('cleave','Source aniline-induced cleavage; not computational deletion of methylated G',S.CHEMICAL_CONVERSION,((ready,R.TEMPLATE),(aniline,R.CONDITION)),(cleaved,))
+    cleavage_products = Scene()
+    cleavage_products.strand('downstream RNA', [RNA_FRAGMENT],
+                             label='Selected fragment downstream of m7G', mod5='p')
+    cleavage_products.strand('upstream RNA', [role('Upstream RNA interval')],
+                             label='INFERRED — upstream fragment, end chemistry unassigned')
+    cleavage_products.strand('uncut RNA', [role('RNA with no assigned cleavage')],
+                             label='Residual RNA population, extent unassigned')
+    cleaved = g.product(
+        'cleaved', 'Aniline cleavage reaction preparation', K.MOLECULAR,
+        state=cleavage_products,
+        chemical_state={
+            'downstreamRNA': 'Starts after selected m7G with 5′ phosphate',
+            'other_material': 'Includes upstream RNA and site-derived products with unassigned structure',
+        },
+    )
+    g.react('cleave', 'INFERRED — aniline cleavage separates the flanking RNA intervals',
+            S.CHEMICAL_CONVERSION, ((ready, R.TEMPLATE), (aniline, R.CONDITION)),
+            (cleaved,))
     final=precipitate('second_precipitation',cleaved)
     inferred_library(g, final)
     g.declare_reviewed_scope(['alkb_rna','hydride','free_m7gtp','reduce','first_precipitation_reagents','first_precipitation','aniline','cleave','second_precipitation_reagents','second_precipitation'],SOURCE)
-    g.add_source_item(SourceItem('unreviewed_full_chemistry','Defining supplementary originals, older cleavage chemistry, AlkB/historical kit and final read layout','Defining DOI10.1016/j.molcel.2018.06.001 and cited source methods'))
+    g.add_source_item(SourceItem('unreviewed_full_chemistry','Remaining defining originals, Zueva cleavage predecessor, AlkB, historical kit and final read layout','Defining DOI10.1016/j.molcel.2018.06.001 and cited source methods'))
     return g
 
 def selftest():

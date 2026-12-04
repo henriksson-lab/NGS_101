@@ -11,10 +11,24 @@ from protocol_handoff import declare_input_origin
 from protocol_views import handoff_section, render_annotations
 from protocol_model import role
 from page import head, info
+import seqprimers as sp
 PAGE_FILE='chem.html'
 
-def unknown_template(label):
-    return Construct([role(label+'; occupied length/sequence unassembled')])
+CELL_BARCODE = feature('tap.cell', 'cell_barcode', 'unknown')
+UMI = feature('tap.umi', 'umi', 'random')
+READ_LENGTHS = {'Read 1': 26, 'Read 2': 58, 'Index 1': 8}
+
+
+def recovered_bead_regions():
+    """Source-qualified order from the 10x v2 bead, with variable bases."""
+    return [
+        Segment('10x cell barcode', 'B' * 16, 'cbc', placeholder=True,
+                inferred=True, feature=CELL_BARCODE),
+        Segment('10x UMI', 'U' * 10, 'umi', placeholder=True,
+                inferred=True, feature=UMI),
+        Segment('poly-dT-derived region and copied target; length unknown', 'N',
+                placeholder=True, inferred=True),
+    ]
 
 def target_panel_example(key):
     """One published order from each pool, with all other members unresolved."""
@@ -29,7 +43,7 @@ def targeted_product_view(key):
     """Show regional primer-derived boundaries of one conditional targeted product."""
     return Construct([
         Segment('PartialRead1-derived end', PARTIAL_READ1, inferred=True),
-        Segment('Target and bead-derived regions; positions unresolved', 'N', placeholder=True),
+        *recovered_bead_regions(),
         Segment('ARFIP2 '+key+' primer-derived region', revcomp(PANEL1_ARFIP2[key]), inferred=True),
     ], name='Inferred ARFIP2 amplicon class')
 
@@ -42,7 +56,7 @@ def adapted_product_scene(forward, reverse, geometry):
     return Scene.duplex([
         Segment('Forward primer-derived bases', forward_body.top, inferred=True),
         Segment('Retained PartialRead1 bases', PARTIAL_READ1[geometry.forward_hit.end:], inferred=True),
-        Segment('Unassigned intervening length and sequence', 'N', placeholder=True),
+        *recovered_bead_regions(),
         Segment('Retained nested primer-derived region',
                 revcomp(PANEL1_ARFIP2['inner'][geometry.reverse_hit.end -
                                              geometry.reverse_hit.start:]), inferred=True),
@@ -109,11 +123,15 @@ def aliquot(g,key,material,label):
     return selected
 SOURCE='https://doi.org/10.1038/s41592-020-0837-5; publishedSI MOESM1 steps16–41 and Tables S1/S6, associatedAMMethods189–207 comparison; finalVORprocedure equivalence unverified'
 TITLE='TAP-seq — 10x3primev2/CROP-seq branch'
-LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. The PCR diagrams show inferred primer-derived regions, with one published ARFIP2 example from the gene pools. The ARFIP2 example shows the shared handle contact in PCR2 and both local adapter-primer contacts in PCR3. Historical bead sequence, inner target-panel landing and intervening sequence remain unassigned. CROP-seq and gene targets share the targeted library.'
+LIMIT='Model begins at purified GEM-RT cDNA. The inferred selected strand preserves the v2 bead-derived handle, cell barcode and UMI. The PCR diagrams show inferred primer-derived regions, with one published ARFIP2 example from the gene pools. The ARFIP2 example shows the shared handle contact in PCR2 and both local adapter-primer contacts in PCR3. Target-primer landing and intervening sequence remain unassigned. CROP-seq and gene targets share the targeted library.'
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    cdna=g.input('cdna','35µl source10x3primev2 GEM-RT cDNA; RT template-switch oligo omitted upstream',K.MOLECULAR,state=unknown_template('TSO-omitted GEM-RT cDNA'),primary=True,chemical_state={'cell_barcode':feature('tap.cell','cell_barcode','unknown',note='Source declares existing bead-derived cell identity; width/coordinate unassigned here'),'umi':feature('tap.umi','umi','unknown',note='Source declares existing UMI; no fresh UMI during targetedPCR, no16+10 assumption')})
+    first_strand = Construct([
+        Segment('PartialRead1 bead handle', PARTIAL_READ1, inferred=True),
+        *recovered_bead_regions(),
+    ], name='Selected TSO-omitted GEM-RT cDNA strand')
+    cdna=g.input('cdna','35µl source10x3primev2 GEM-RT cDNA; RT template-switch oligo omitted upstream',K.MOLECULAR,state=first_strand,primary=True,chemical_state={'cell_barcode': CELL_BARCODE, 'umi': UMI})
     first=pcr(g,'outer',cdna,'Source outer gene-primer pool; ARFIP2 example and separate CROPouter','PartialRead1 universal bead-handle primer','Outer targetedPCR products','PublishedSI representativePCR1x12 (recommended11–14); AMstandard11 differs. PrintedPCR1components101.5µl beforewaterad100µl unresolved; no negativewater or silent correction')
     first=clean(g,'outer_cleanup',first,'Purified outerPCR products','1.5×AMPureXP; publishedSIonce300µl+twice200µl80percentEtOH;30µl elution')
     first=qc(g,'outer_qubit',first,'PublishedSI1µl eluate forQubitDNAHS')
@@ -127,8 +145,8 @@ def protocol_graph():
     lib=qc(g,'final_qubit',lib,'PublishedSI1µl final eluate forQubitDNAHS')
     lib=qc(g,'final_bioanalyzer',lib,'PublishedSI1ng final eluate forBioAnalyzer; transfer volume unassigned')
     lib=aliquot(g,'loading',lib,'Selected source sequencing contribution; loading amounts/untransferred stock unassigned')
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1'),read_lengths={'Read 1':26,'Read 2':58,'Index 1':8},
-        limitation='Main Methods: Read1 cell barcode+UMI26cycles; Read2 cDNA approximately58cycles; i7 sample index8cycles. Read2=58 is the representative approximate source schedule, not a fixed mandatory run length. Exact final strand geometry deferred.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1'),read_lengths=READ_LENGTHS,
+        limitation='Main Methods: Read1 cell barcode+UMI26cycles; Read2 cDNA approximately58cycles; i7 sample index8cycles. Read2=58 is the representative approximate source schedule, not a fixed mandatory run length. Read 1 identifier cycles are checked on the selected PCR3 strand. Complete native strand and opposing sequencing geometry remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
@@ -197,10 +215,15 @@ def render_page():
     from model_completeness import markup
 
     graph = protocol_graph()
+    library = Construct(graph.materials['loading_selected'].state.strands['top'].segs)
+    r1 = sp.TRUSEQ['R1']
+    read1_spans = sp.feature_spans(library, (r1,), {r1.role: READ_LENGTHS[r1.role]})
+    read1_label = ', '.join(f'{span.segment} cycles {span.cycles}' for span in read1_spans)
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_tap_seq.html">Research notes</a></p>',
         info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),markup(graph),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        info('INFERRED — Read 1 from the selected PCR3 strand. ' + read1_label + '.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</div>'])
 
 def selftest():
@@ -220,10 +243,12 @@ def selftest():
     c('source finalQubit typedQC',g.materials['final_qubit_qc'].kind,K.QC)
     c('source finalBioAnalyzer typedQC',g.materials['final_bioanalyzer_qc'].kind,K.QC)
     c('source loading remainder retained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
-    c('no invented30base target placeholder',list(unknown_template('test'))[0].is_role_token(),True)
+    c('target bases remain a placeholder', list(g.materials['cdna'].state)[-1].placeholder, True)
     c('source existing cell identity structured',g.materials['cdna'].chemical_state['cell_barcode'].role,'cell_barcode')
-    c('source UMI not redefined from26cycles',g.materials['cdna'].chemical_state['umi'].role,'umi')
+    c('source UMI retains its original feature',g.materials['cdna'].chemical_state['umi'],UMI)
     c('PCR3 actual contacts stay unresolved', g.steps['adapters'].geometry.availability, 'unavailable')
+    c('Read 1 starts at the bead-derived identifiers in the selected product',
+      '10x cell barcode cycles 1–16, 10x UMI cycles 17–26' in render_page(), True)
     c('PCR3 conditional contacts render', 'ARFIP2 PCR3 contacts' in render_page(), True)
     c('required fullassembly not excluded','unassembled_source' in g.source_coverage,False)
     c.report(exit_on_fail=True)

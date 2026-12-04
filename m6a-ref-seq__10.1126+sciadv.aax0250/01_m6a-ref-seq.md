@@ -67,3 +67,20 @@ adapter oligos and sequence applicability remain open.
 [NR801 Version 7.1, FAQ 1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf#page=8)
 
 Both study arms now show the candidate NR801 reaction order through 3′ adapter ligation, RT-primer addition, 5′ adapter ligation, cDNA synthesis and PCR. The primer is carried into RT from its earlier addition. The study's cycle count and final urea PAGE remain specific to the study. Exact historical kit revision, ordered oligos and occupied sites remain open. [Vazyme NR801 Version 7.1, §§8-1–8-5](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf)
+
+## Conditional end-healing reference
+
+The Vazyme T4 PNK N102 v21.1 sheet describes ATP-dependent 5′ phosphorylation
+and 3′-phosphoryl removal. Its printed 10× buffer contents list Tris, MgCl₂ and
+DTT. The mechanistic original by Das and Shuman shows that T4 PNK can open
+the RNA 2′,3′ cyclic phosphate and remove the resulting phosphate to expose
+3′ OH. The private page now illustrates each possible change on the known
+18S reference window, with the downstream 5′ phosphate explicitly conditional
+on an available phosphate donor. The study identifies the supplier and
+specifies 1× buffer but the historical stock revision and donor supply remain
+unresolved. Its native post-PNK states therefore still carry that uncertainty.
+[Vazyme N102 v21.1, Introduction and Buffer Contents](https://cellagentech.com/content/product_files/Vazyme/N102_T4_Polynucleotide_Kinase.pdf) ·
+[Das and Shuman, Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC3592404/)
+
+The historical NR801 revision, ordered oligos and occupied library sites
+remain publication blockers. No public sequencing reads were sampled.

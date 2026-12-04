@@ -7,6 +7,9 @@ from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
+CAP_AUTHORITY = ('NEB M2080 Product Information, '
+                 'https://www.neb.com/en/products/m2080-vaccinia-capping-system '
+                 '(selected 5′ triphosphate substrate and Cap-0 product only)')
 SOURCE='Isakova et al.2021 DOI10.1073/pnas.2113568118; published PMC8713755 Methods111–133, SI FigS2/TableS2 and Supplementary Protocol'
 TSO_WRITTEN={1:'dUCGdUCGGCAGCGdUCAGdUdUGdUAdUCAACdUCAGACAdUrGrG+G',2:'AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G'}
 
@@ -74,13 +77,35 @@ def graph_for_version(version=2,collection=False):
         prior=g.input('cell_rna','Single-cell total RNA after source72°C3min lysis; original RNA ends/circular species retained as unassigned populations',K.MOLECULAR,primary=True)
     polya=g.input('polya','E.coli poly(A) polymerase, source version-specific activity,37°C15min',K.CATALYST)
     atp=g.input('atp','ATP source version-specific concentration; incorporation length unassigned',K.MOLECULAR)
-    tailed=g.product('tailed','Selected eligible linear RNA obtains an artificial3′poly(A) extension; endogenous tail origin no longer identifiable from total tail alone',K.MOLECULAR,chemical_state={'added_tail':'unassigned length','native_RNA_retained':True,'v2_capping':'reported simultaneous treatment; substrate-specific cap chemistry unassembled' if version==2 else 'not part of v1 treatment'})
-    cap_inputs=()
-    if version==2:
-        cap=g.input('capping_enzyme','Vaccinia capping enzyme0.1U in source simultaneous tail/cap mix',K.CATALYST)
-        donors=g.input('cap_donors','GTP0.05mM and SAM2.5nM; source cap chemistry/eligible RNA ends unassembled',K.MOLECULAR)
-        cap_inputs=((cap,R.CATALYST),(donors,R.STRUCTURAL))
-    g.react('tail','Source polyadenylation'+(' with simultaneous capping treatment; cap topology/yields unassigned' if version==2 else '')+'; no guarantee all RNA/circular species acquire an extendable tail',S.TAILING,((prior,R.TEMPLATE),(polya,R.CATALYST),(atp,R.STRUCTURAL))+cap_inputs,(tailed,))
+    cap_inputs = ()
+    selected_product = None
+    chemical_state = {'added_tail': 'unassigned length', 'native_RNA_retained': True}
+    action = 'Source polyadenylation'
+    if version == 2:
+        cap = g.input('capping_enzyme', 'Vaccinia capping enzyme, 0.1 U in the reported simultaneous mix',
+                      K.CATALYST)
+        donors = g.input('cap_donors', 'Reported GTP (0.05 mM) and SAM (2.5 nM) in the same well mixture',
+                         K.MOLECULAR)
+        cap_inputs = ((cap, R.CATALYST), (donors, R.STRUCTURAL))
+        selected_product = Scene()
+        selected_product.strand('selected tailed and capped RNA', [
+            Segment('RNA body', '[RNA]', placeholder=True),
+            Segment('added 3′ tail', '[poly(A)]', placeholder=True),
+        ], label='Selected linear RNA with a capped 5′ end and added poly(A)',
+            mod5='m⁷G(5′)-ppp-(5′)')
+        selected_product.note('selected tailed and capped RNA',
+                              'Cap-0 is inferred for a selected eligible 5′ triphosphate RNA. '
+                              'Other input end classes remain in the preparation with unspecified fates.')
+        chemical_state['selected_5prime_relation'] = ('5′ triphosphate RNA', 'Cap-0')
+        action += ' with simultaneous capping'
+    tailed = g.product('tailed', 'Poly(A)-treated well RNA; native versus added tail length unresolved',
+                       K.MOLECULAR, state=selected_product, chemical_state=chemical_state,
+                       inferred=version == 2)
+    g.react('tail', action if version == 1 else 'INFERRED — ' + action, S.TAILING,
+            ((prior, R.TEMPLATE), (polya, R.CATALYST), (atp, R.STRUCTURAL)) + cap_inputs,
+            (tailed,), source=SOURCE if version == 1 else SOURCE + '; ' + CAP_AUTHORITY,
+            reason='Selected linear RNA contributes the illustrated product. Original end classes, '
+                   'circular RNA fates and the extent of treatment across the wells remain open.')
     primer=g.input('oligo_dt','Source biotinylated anchored oligo-dT'+(' with constrained16baseUMI' if version==2 else ''),K.OLIGO,state=oligo_dt(version),chemical_state={'modification':'source5primebiotin; present in initial lysis allocations, not freshly added after tailing'})
     rt=g.input('ssii','Actual source SuperScriptII15U per-well allocations,42°C90min; same reaction across template switching',K.CATALYST)
     extra_rt=()
@@ -98,10 +123,10 @@ def graph_for_version(version=2,collection=False):
     udg=g.input('udg','UDG '+('1U37°C30min' if version==1 else '2U37°C60min'),K.CATALYST)
     excised=g.product('abasic_tso','Selected dU base-excision products; TSO backbone retained with AP sites and liberated uracil; cDNA/RNA remain in reaction',K.MOLECULAR,chemical_state={'tso':TSO.source(version).udg(),'liberated_bases':'uracil from selected dU sites; not yet physically removed','cDNA':'copied canonical DNA retained','RNA_retained':True})
     g.react('udg_excision','Source calls this TSO digestion; local model resolves base excision only, backbone breakdown not inferred',S.DIGESTION,((switched,R.TEMPLATE),(udg,R.CATALYST)),(excised,))
-    g.mark_terminal(Terminal(excised.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. v2 simultaneous capping not yet reconstructed; no universal5′end eligibility assumed.'))
+    g.mark_terminal(Terminal(excised.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','udg','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
-    g.add_source_item(SourceItem('unreviewed_remaining_preparation','Version-specific capping, cDNA/PCR/index branches, DASH and acquired read geometry','Published Methods123–133; SI Supplementary Protocol and TableS2'))
+    g.add_source_item(SourceItem('unreviewed_remaining_preparation','Whole-well RNA end classes, cDNA/PCR/index branches, DASH and acquired read geometry','Published Methods123–133; SI Supplementary Protocol and TableS2'))
     if version==1:
         g.annotate(Highlight('tso','Source TSO notation: explicit dU table used',
             'Published main Methods117/PDFp6 prints UCGUCGGCAGCGUCAGUUGUAUCAACUCAGACAUrGrG+G, whereas SI TableS2p37 explicitly marks internal deoxyU as dU. Bare U in the main oligo string does not by itself specify RNA sugar and can abbreviate dU; no RNA-versus-DNA conflict or publication error is established. Local ordered residues follow the explicit TableS2 notation, without claiming an independently verified order sheet.'))
@@ -304,7 +329,7 @@ def render_page():
     return assemble_page(protocol_graph().require_publishable(),(head('Smart-seq-total v2'),'<div class="wrap" data-protocol-complete="true"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
       '<p class="research-notes"><a href="01_smart_total.html">Research notes</a></p>',
       '<p>Single-cell RNA is polyadenylated with simultaneous capping treatment, primed with a biotinylated oligo(dT) bearing a constrained sixteen-base UMI, and copied by template-switching reverse transcription. UDG excises deoxyuracil bases from the TSO; it does not by itself remove its backbone. cDNA amplification, cleanup and direct index PCR precede within-plate pooling, DASH depletion and physical size selection.</p>',
-      info('Source v2 direct-index route; no tagmentation branch is imported. The model preserves actual compartment collections and eight plate pools, with occupied well counts unassigned. Whole occupied RNA/cDNA/library structures, eligible capping substrates and amplification efficiency remain unassembled. Unknown structures do not imply absent source information.'),
+      info('Source v2 direct-index route; no tagmentation branch is imported. The model preserves actual compartment collections and eight plate pools, with occupied well counts unassigned. The inferred cap represents an eligible 5′ triphosphate RNA. Whole-well end composition, occupied RNA/cDNA/library structures and amplification efficiency remain unassigned. Unknown structures do not imply absent source information.'),
       OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),
       '<h2>Modified TSO and read setup</h2><p>Source v2 TSO:5′biotin-AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G-3′. Internal dU is DNA uracil; terminal rG/rG/+G retains RNA/RNA/LNA sugar identities. Base excision preserves backbone positions in the local chemical declaration. NextSeq500 acquires R1=30,R2=112 and two12-cycle index reads.</p>',
       '<h2>Published custom Read1 discrepancy</h2><p>Main Methods133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC; original TableS2p37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 custom-primer value. Actual acquired v2 reagent identity and precise read landing remain unresolved. Neither value is silently substituted.</p>',

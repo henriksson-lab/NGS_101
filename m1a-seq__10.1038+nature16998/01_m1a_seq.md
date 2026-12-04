@@ -57,3 +57,21 @@ unassigned. The study describes prior RNA fragmentation. The model
 does not add the reference guide’s fragmentation step a second time.
 Subsequent strand preparation, adapters and sequencing-primer geometry
 remain open. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/) · [NEB E7530 §3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?rev=071d46347b5c4d1aa116f27abd8f1d22#page=20)
+
+## Cited second-strand operation
+
+The associated manuscript's m1A-seq Methods explicitly cite the 2013 m6A-seq
+protocol as reference 51. The predecessor's library-design section on p. 179
+and steps 26–27 describe starting from first-strand synthesis on already
+fragmented RNA, then second-strand synthesis, DNA end preparation, adapter
+ligation and PCR. The 2016 manuscript changes the named first-strand kit to
+NEBNext Ultra RNA. The 2013 Illumina kits, kit-specific reagents and acquisition
+settings cannot be assigned to the later study on this basis.
+[2013 procedural original](https://www.researchgate.net/publication/234047734_Transcriptome-wide_mapping_of_N6-methyladenosine_by_m6A-seq_based_on_immunocapturing_and_massively_parallel_sequencing)
+[2016 associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/)
+
+🟡 Both private branches now show the inferred second-strand operation yielding
+a selected duplex cDNA interval. The paired placeholder leaves copy endpoints
+and sequence open. The drawing makes no assignment of RNA fate or kit stock,
+and the study-specific end preparation, adapter and PCR chemistry and final
+published Methods remain open. No sequencing reads were sampled.

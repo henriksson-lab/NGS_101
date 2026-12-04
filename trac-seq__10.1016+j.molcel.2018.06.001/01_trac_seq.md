@@ -85,3 +85,15 @@ instructions specify one of the twelve Set 1 index primers.
 copy of the 5′ RNA adapter on selected fully extended cDNA. This kit-reference
 contact leaves actual study primer occupancy, complete PCR geometry, and the
 specific 2018 index assignment open. No public sequencing reads were sampled.
+
+## Cited cleavage predecessor
+
+Wintermeyer and Zachau (1975), §3.1 and Fig. 1, report RNA fragments
+on both sides of the modified position after borohydride reduction and
+aniline treatment in yeast tRNA. The private TRAC-seq diagram now
+shows the inferred upstream RNA separately from the downstream
+fragment and residual RNA. The study's own conditions apply. The
+upstream terminus, site-derived chemical species and recovery remain
+unassigned. The cited Zueva et al. original and applicable AlkB and
+library dependencies remain open. No reads were sampled.
+[Wintermeyer and Zachau, 1975](https://doi.org/10.1016/0014-5793(75)80285-7)

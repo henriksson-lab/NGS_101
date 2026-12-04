@@ -183,3 +183,15 @@ internal at the sealed junctions. The opposite end, unligated or partly
 ligated molecules, exact cDNA barcodes, and Table S25 primer contacts
 remain unassigned. This remains scoped to the [deposited preparation
 GSM8830586](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586).
+
+## Patent Table 5 comparison
+
+The public rendering of WO2026190526A1 Example 3 contains a transcribed
+Table 5 with a shared p5 primer and a series of p7 indexing primers. The
+p7 family has a common 3′ interval complementary to the distal bases
+of the phosphorylated adapter oligo printed in GSM8830586. The private
+contact view checks that interval. It does not assign a patent index,
+the terminal bond chemistry, or the shared p5 contact to the GEO library.
+The published Science Table S25 and the original patent PDF still need
+inspection. No public sequencing reads were sampled.
+[Patent Example 3 and Tables 1–5](https://patents.google.com/patent/WO2026190526A1/en)

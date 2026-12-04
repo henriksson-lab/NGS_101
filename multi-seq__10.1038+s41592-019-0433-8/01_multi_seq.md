@@ -48,9 +48,8 @@ The SI anchor order and19nt additive remain distinct from the associated manuscr
 ## Full input-ledger review, 2 November 2026
 
 Published SI protocol steps9–12 (text2132–2145) were reread after the mandatory
-bundle scraper. The historical10x capture/RT procedure is a delegated component
-inside MULTI-seq, not an external prepared-library input: `tenx` is a condition,
-while the model produces `post_rt` from the labeled cells. The private preview
+bundle scraper. The historical 10x capture and RT procedure is a delegated component
+inside MULTI-seq. The graph produces `post_rt` from the labeled cells. The private preview
 links the Chromium3′v2 reference preparation with its exact historical revision
 and full local substrate still unresolved. The `rpi` candidate is an actual PCR
 primer, not another protocol's finished library. No v3 recipe or manuscript oligo
@@ -92,3 +91,21 @@ a selected pool proportion. The acquisition uses Read 1 and Read 2 as in
 the published preprocessing description. Complete run cycles, index
 acquisition and the physical UMI placement remain open, as does the
 separate endogenous library preparation.
+
+## GEM incubation and cDNA recovery
+
+The published SI protocol, steps 9–12, delegates the preparation
+through GEM recovery and then adds a MULTI-seq primer at amplification.
+Chromium 3′ v2 Guide CG00052 Rev. D, steps 1 and 2.1, supplies the
+reference for partitioning cells with gel beads, incubating the
+partitions, recovering the aqueous phase and eluting the mixed DNA
+from Silane beads. The private page now follows those physical
+handoffs. The representative tag copy is a DNA-templated product in
+the same incubation that generates endogenous cDNA from RNA. The
+aqueous phase and Silane eluate each retain both classes in the
+diagram, without a claim about their recovery or the precise
+composition of the discarded fractions. The exact study guide
+revision, native occupied template structures, the separate
+endogenous library and precise sequencing geometry remain open. No
+public sequencing reads were examined.
+[10x Chromium v2 User Guide, Rev. D](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)
