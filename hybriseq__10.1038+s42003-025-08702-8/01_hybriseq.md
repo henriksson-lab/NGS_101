@@ -38,3 +38,16 @@ Each linker retains its 3′ phosphate block. The third-round A1 reverse
 primer's last 15 bases pair to the distal barcode 2 arm. The graph
 identifies this round as a PCR and leaves its full forward-primer
 geometry and occupied reporter population unresolved.
+
+## Single-cell adapter PCR and sequencing
+
+The published Methods, “Library preparation for sequencing, single-cell”
+and “Illumina sequencing” (PMC12365068 PDF text lines 834–853 and 888–891),
+trace the 0.5 ng aliquot of pooled round 3 product into a 10-cycle adapter
+PCR. The reaction names separate P7 forward and P5 reverse primers at
+0.4 µM each and 1× KAPA HiFi HotStart ReadyMix. The graph records these
+as two structural inputs and a catalyst. The complete orders and their
+binding sites on the pooled product remain unassigned. The 0.8× AMPure XP
+cleanup supplies the MiSeq v3 paired-end library loaded at 15 pM. Both
+reads are 75 nt. Read 1 covers the cell barcode and Read 2 covers the
+probe and UMI. These assignments describe acquired DNA reporter reads.

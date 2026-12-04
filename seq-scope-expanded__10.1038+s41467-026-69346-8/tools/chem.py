@@ -17,8 +17,8 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+def cleanup(g,key,x,label,*,state=None):
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -92,14 +92,15 @@ def capture_scene(assay, *, array_capture=False, include_gel=False, include_chip
     return scene
 
 
-def array_rt_product():
+def array_rt_product(*,include_rna=True):
     scene = Scene()
     parts = chip_parts()
     insert = role('copied transcript cDNA; extent varies')
     scene.strand('array-bound cDNA', [*parts, insert], mod5='array-bound',
                  label='array oligo-dT extended into RNA-derived cDNA')
     scene.junction('array-bound cDNA', parts[-1].name, insert.name, 'reverse-transcriptase extension')
-    scene.strand('original RNA', [role('original RNA template; post-RT association unresolved')])
+    if include_rna:
+        scene.strand('original RNA', [role('original RNA template; post-RT association unresolved')])
     return scene
 
 def custom_antibody_tag():
@@ -132,7 +133,7 @@ def index_source_ordering(name):
 def graph_for_assay(assay):
  if assay not in {'rna','totalseq_a'}:raise ValueError('Actual selected RNA orTotalSeq-A branchrequired;customoYo not silently substituted')
  g=ProtocolGraph('Seq-Scope-X — source '+assay+' expansion preparation',authority=SOURCE,representation='published_instance')
- x=g.input('section','Source10–16um frozen tissue section; actualspecimen unassigned; RNA and protein branches separate',K.BIOLOGICAL,primary=True)
+ x=g.input('section','Selected normal mouse liver tissue section' if assay=='rna' else 'Source10–16um frozen tissue section; actualspecimen unassigned',K.BIOLOGICAL,primary=True)
  if assay=='totalseq_a':
   x=op(g,'antibody_stain',x,'Sourcemethanol−20C20min,washes/block1h;TotalSeqA Human/Mousecocktail1:3overnight4C;3x37C10minwashes;4%formaldehyde10minpostfixation. ExactADToligos/vendorconjugatesunassembled')
  else:
@@ -155,7 +156,51 @@ def graph_for_assay(assay):
   copied=g.product('array_rna_cdna','Array-bound first-strand cDNA from transferred RNA',K.MOLECULAR,state=array_rt_product())
   g.react('rna_rt','Extend the array oligo-dT 3′ end on the transferred RNA',S.REVERSE_TRANSCRIPTION,
           ((x,R.TEMPLATE),(x,R.SELF_PRIMER),(enzyme,R.CATALYST)),(copied,))
-  x=op(g,'cited_library',copied,'Continue the 2024 Seq-Scope library procedure after RNA RT, omitting the tissue Proteinase K step per Seq-Scope-X Methods. Later native primers, products and read geometry are unassembled.')
+  delegate = 'Kim et al. 2024 Seq-Scope protocol, Part 3 steps 85–94; Seq-Scope-X Methods 313'
+  washed = cleanup(g, 'rna_chip_wash', copied,
+                   'Wash the array after RT, omitting the tissue proteinase step',
+                   state=array_rt_product(include_rna=False))
+  randomer = [
+      Segment('Randomer v2 fixed arm', 'TCAGACGTGTGCTCTTCCGATCT'),
+      Segment('Randomer v2 N8B', 'N' * 8 + 'B', placeholder=True,
+              feature=feature('seqscopex_randomer', 'umi', 'degenerate')),
+  ]
+  primer_view = Scene()
+  primer_view.strand('Randomer supply', [role('Randomer v2 fixed arm'), randomer[1]],
+                     label='Delegated Randomer v2 primer class')
+  primer = g.input('rna_randomer', 'Cited-protocol Randomer v2', K.OLIGO,
+                   state=primer_view, source=delegate)
+  klenow = g.input('rna_klenow', 'Cited-protocol Klenow fragment (3′→5′ exo−)',
+                   K.CATALYST, source=delegate)
+  ss_mix = g.input('rna_ss_mix', 'Random priming and extension buffer and dNTPs; optional T-Stopper assignment open',
+                   K.CONDITION, source=delegate)
+  copy_view = Scene()
+  copy_view.strand('second strand', [*randomer,
+      role('copied cDNA interval', inferred=True),
+      Segment('copied array dT30', 'A' * 30, inferred=True),
+      role('copied HDMI', inferred=True, molecular_feature=chip_parts()[1].feature),
+      role('copied TR1 region', inferred=True),
+  ], label='INFERRED — representative full-extension secondary strand')
+  secondary = g.product('array_rna_secondary', 'Array-associated secondary-strand reaction products',
+                         K.MOLECULAR, state=copy_view, inferred=True)
+  g.react('rna_sss', 'INFERRED — prime and copy the array-bound cDNA with Randomer v2',
+          S.EXTENSION, ((washed,R.TEMPLATE),(primer,R.STRUCTURAL),(klenow,R.CATALYST),(ss_mix,R.CONDITION)),
+          (secondary,), source=delegate)
+  alkali = g.input('rna_elution_buffer', 'Cited-protocol alkaline elution of the secondary strand',
+                   K.CONDITION, source=delegate)
+  released = g.product('rna_secondary_eluate', 'Recovered secondary-strand solution',
+                        K.MOLECULAR, state=copy_view, inferred=True)
+  chip_rest = g.product('rna_spent_chip', 'Chip retaining array-bound originals and residual material',
+                         K.MOLECULAR)
+  g.react('rna_ss_elute', 'Collect the secondary-strand eluates and retain the array separately',
+          S.STRAND_SEPARATION, ((secondary,R.TEMPLATE),(alkali,R.CONDITION)),
+          (released,chip_rest), source=delegate)
+  g.mark_terminal(Terminal(chip_rest.id,Disposition.UNRESOLVED,
+                           'Original array strands are outside the recovered cDNA fraction.'))
+  neutral = op(g,'rna_ss_neutralize',released,'Neutralize the recovered strand solution',
+               S.QUENCHING,'Cited-protocol neutralization buffer',state=released.state)
+  clean = cleanup(g,'rna_ss_clean',neutral,'Purify the recovered secondary strand with AMPure XP')
+  x=op(g,'cited_library',clean,'Continue with the cited Seq-Scope PCRs and size selection. Later native primers, products and read geometry are unassembled.')
   return finish(g,x,'SourceRNA spatialcDNA library;exact2024array/primer/run/indexgeometry remainsunassembled. Expansion/heat-mediatedpartner-switch isactualprepboundary,notonlyscaledarrayresolution. SpatialcoordinateHDMI andmoleculeidentifiers needactual2024sourceconstruct;noassumedbarcodelengths.')
  x=op(g,'adt_copy',x,'SourceRTenzymeDNA-polymeraseactivity extendsADTDNAprimerfrompolyAtail usingCHIPDNAtemplate encodingoligodT/HDMI/TR1;notRNA reverse-transcriptionorordinarybeadprimerdirection',S.EXTENSION,'SourcealreadydeclaredSeqScopeRTenzyme/buffer;actualhistoricalidentity/geometryunassembled')
  x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease')

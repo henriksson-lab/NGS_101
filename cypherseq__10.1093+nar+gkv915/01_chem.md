@@ -25,3 +25,20 @@ For the selectedRCA experiment, CaOV3gDNA is sheared to150bp, gel-isolated and Q
 Actual kilobaseBINDER affinity workup precedes1kbCovaris fragmentation. This shear step physically separates concatemer copies; it is not computational deduplication. Source ddPCR quantification of p53 and total vector uses separate analytical aliquots, with production material retained. Limited PCR with exact SI4primers then supplies the source MiSeq handoff. Whole SI4 row-equality tests preserve20nt/21ntprimer lengths rather than accepting a matching prefix of a longer source oligo. The SI6p53 primer has5′biotin on the actual rendered strand, independently checked against its full source string.
 
 The source spikes historical Nexterav1Read1/Index/Read2 primers into MiSeq cartridges. Exact RCA acquisition cycles, complete read landing, actual postPCR cleanup and source kit revisions remain unreviewed. The300cycleNexteraXTreference-genome run is separate and not silently assigned to this experiment. SourceFig1 describes a Taq A/Ttailing alternative while detailed Methods namesKlenow; both are recorded on the private preview and not merged into the selected cloning boundary. Duplex Sequencing is discussed as prior molecular-barcode/error-correction work; that comparison alone does not establish full recipe inheritance.
+
+## Conditional cassette readout and production PCR
+
+The limited PCR receives the retained sheared material after ddPCR
+allocation. The SI1 N701 cassette and SI4 primer endpoints define
+the conditional product below. The insert stays symbolic and the
+two seven-base molecular tags remain separate. The SI8 primers
+land individually on the conditional duplex. Each insert read starts
+at its adjacent molecular tag, and the index primer starts at the
+N701-side window. A defined cassette
+example leaves the occupied sheared precursor and RCA sample index
+assignment open.
+[Published article and oligo workbook](https://pmc.ncbi.nlm.nih.gov/articles/PMC4756847/)
+
+```
+{{duplex: chem.cassette_readout_reference()}}
+```

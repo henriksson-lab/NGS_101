@@ -23,3 +23,23 @@ Capped positive/component review only; ordinary unread references and unavailabl
 ## HTO and ADT indexing review, 3 December 2026
 
 The author-hosted version of record confirms two 6 µl aliquots from the 24 µl tag preparation. They enter separate PCRs with modality-specific index primer mixes and NEBNext M0541L. The graph types both reactions as PCR and keeps their precursor footprints and primer orders open. [Published Methods](https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf)
+
+## Gene expression library finishing
+
+The associated publication Methods assign a 10 µl aliquot of the
+40 µl WTA eluate to standard Chromium Single Cell 3′ v3 gene
+expression finishing. The private RNA model represents host cDNA
+from the reported HeLa nuclear preparation. The historical
+CG000183 Rev A guide, steps 3.1–3.6, separates the
+fragmentation/end-conditioning reaction and double-sided size
+selection, adaptor ligation, post-ligation cleanup, sample-index PCR,
+and the final double-sided cleanup. These operations are now shown
+separately. The reported sequencing endpoint acquires R1, I1 and R2
+at 28, 8 and 55 cycles, respectively.
+
+The guide establishes the kit-family operations. The exact study
+revision, adaptor orderings, selected i7 member, and molecular
+primer contacts remain open. The HTO and ADT fractions still enter
+their separate, source-specified PCRs.
+[Associated article, inCITE-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8532076/)
+· [10x Chromium v3 guide, CG000183 Rev A](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf)

@@ -6,8 +6,9 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from page import head, info
+from pcr import PCRGeometry
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 BOTTOM_AS_PRINTED_3_TO_5='GGTTACCGCGGCCCGGAAAGAAATACAAAAACCGCAGAACCAGT'
 BOTTOM_5_TO_3=BOTTOM_AS_PRINTED_3_TO_5[::-1]
 TOP='TGACCAATGGCGCCGGGCCTTTCTTTATGTTTTTGGCGTCTTGG'
@@ -74,10 +75,34 @@ def add_library_handoff(graph):
     graph.react('hek_wash', 'Wash the captured DNA and retain the bead preparation', S.CLEANUP,
                 ((retained, R.TEMPLATE), (conditions, R.CONDITION)), (washed, separated))
     graph.discard(separated, 'Outside the retained bead preparation; recovery is unquantified.')
-    graph.mark_terminal(Terminal(washed.id, Disposition.UNRESOLVED,
-                                 'The sample adds universal and index PCR reagents directly to these beads.'))
+    premix = graph.input('hek_pcr_premix', 'HEK-1 indexing PCR premix added directly to the beads', K.MOLECULAR)
+    universal = graph.product('hek_universal', 'NEBNext Universal PCR Primer contribution', K.OLIGO)
+    indexed = graph.product('hek_index1', 'NEBNext E7335S Primer Mix–Index 1 contribution', K.OLIGO)
+    mastermix = graph.product('hek_mastermix', 'NEBNext PCR Master Mix contribution', K.CATALYST)
+    graph.react('hek_pcr_components', 'Identify the co-present premix components', S.GENERIC,
+                ((premix, R.TEMPLATE),), (universal, indexed, mastermix), changes_molecule=False)
+    amplified = graph.product('hek_amplified', 'HEK-1 library indexing PCR product', K.MOLECULAR)
+    graph.react('hek_index_pcr', 'Amplify the washed bead preparation with index 1 (15 cycles)', S.PCR,
+                ((washed, R.TEMPLATE), (universal, R.STRUCTURAL), (indexed, R.STRUCTURAL),
+                 (mastermix, R.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    washed.state, reason='The deposited sample names the two primer contributions. '
+                    'Their complete stock composition and binding sites on the captured DNA remain unassigned.'))
+    ampure = graph.input('hek_ampure', '0.75× AMPure XP cleanup and elution', K.CONDITION)
+    library = graph.product('hek_library', 'Purified HEK-1 sequencing library', K.LIBRARY)
+    remainder = graph.product('hek_cleanup_remainder', 'Separated PCR cleanup fractions', K.WASTE)
+    graph.react('hek_final_clean', 'Purify and elute the indexed product', S.CLEANUP,
+                ((amplified, R.TEMPLATE), (ampure, R.CONDITION)), (library, remainder))
+    graph.discard(remainder, 'Outside the recovered sequencing library.')
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The HEK-1 extraction record reports paired-end acquisition. '
+        'Primer placement and the platform discrepancy remain unresolved.',
+    ))
     graph.declare_reviewed_scope(
-        ('hek_adapter_mix', 'hek_capture_beads', 'hek_capture', 'hek_wash_buffers', 'hek_wash'),
+        ('hek_adapter_mix', 'hek_capture_beads', 'hek_capture', 'hek_wash_buffers', 'hek_wash',
+         'hek_pcr_premix', 'hek_pcr_components', 'hek_index_pcr', 'hek_ampure', 'hek_final_clean'),
         GEO_SOURCE,
     )
     graph.add_source_item(SourceItem(
@@ -94,7 +119,7 @@ def render_page():
         '<p><a href="01_prim-seq.html">Research notes</a></p>',
         info('Private preview of the HEK-1 library handoff. The source RNA-linker component remains separately modelled.'),
         info(GEO_SOURCE),
-        workflow_panel(workflow_from_protocol_graph(graph, 'hek_pcr_input')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'hek_library')),
         info(PLATFORM_NOTE), '</main>',
     ])
 
@@ -118,6 +143,7 @@ def selftest():
       g.steps['hek_capture'].inputs[0].material,'hek_adapter_mix')
     c('The washed bead precursor receives the retained capture fraction',
       g.steps['hek_wash'].inputs[0].material,'hek_bound')
-    c('No NGS endpoint is assembled',g.sequencing,{})
+    c('HEK-1 acquired read lengths', g.sequencing['hek_library'].read_lengths,
+      {'Read 1': 150, 'Read 2': 150})
     c('Componentisnotcompleteprotocol',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

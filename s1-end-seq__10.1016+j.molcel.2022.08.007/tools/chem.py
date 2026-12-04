@@ -5,19 +5,22 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
+
+END_FINISH = 'Canela et al. 2016, END-seq Methods (PMC6299834), library finishing paragraph'
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned'):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned',*,state=None,source=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,source=source);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
-        self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
+        self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),source=source,**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
+        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR,state=self.x.state)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
@@ -27,7 +30,7 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
-        lib=self.g.product('library','Selected source productionlibrary aliquot; other loading contributions unassigned',K.LIBRARY);self.g.react('loading_boundary','Represent source sequencing aliquot without inferred pool recipe',S.GENERIC,((self.x,R.TEMPLATE),),(lib,),changes_molecule=False);self.g.sequence(lib,SequencingPlan(limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
+        lib=self.g.product('library','Selected source productionlibrary aliquot; other loading contributions unassigned',K.LIBRARY,state=self.x.state);self.g.react('loading_boundary','Represent source sequencing aliquot without inferred pool recipe',S.GENERIC,((self.x,R.TEMPLATE),),(lib,),changes_molecule=False);self.g.sequence(lib,SequencingPlan(limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
 
 from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
 AD1_PREFIX=revcomp(TRUSEQ_READ1)[1:-1]
@@ -84,7 +87,31 @@ def protocol_graph():
     b.op('sonicate','SourceFig1sonication AFTER biotinadapterinstallation',S.FRAGMENTATION,(b.cond('sonicator','SourceENDsonicationconditionsunassembled'),))
     b.capture('streptavidin','SourceFig1streptavidinmagneticbeadcapture',(b.stock('beads','Sourcephysicalstreptavidinmagneticbeads',K.SELECTION,R.SELECTION),))
     b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unknown_end(2))
-    b.op('end_finish','UnassembledhistoricalENDlibraryfinish/PCR/cleanup betweenknownoutlineandsequencing',S.MAGIC,(b.stock('end_finish_stock','ActualhistoricalENDfinish molecularpreparation; oligos/enzymes/dosesunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    opened = Scene.duplex([
+        Segment('Opened region of hairpin 1', 'N' * 8, placeholder=True),
+        Segment('Representative genomic insert', 'N' * 24, placeholder=True),
+        Segment('Opened region of hairpin 2', 'N' * 8, placeholder=True),
+    ], label='Selected duplex interval after opening both hairpins')
+    b.op('open_hairpins','INFERRED — open both dU-bearing hairpins with USER',
+         S.DIGESTION, (b.stock('user','USER enzyme named in original END-seq'),),
+         product='Selected hairpin-opened DNA and reaction companions',
+         state=opened,source=END_FINISH)
+    mix=g.input('end_pcr_mix','TruSeq index adapter primer mix in original END-seq',K.MOLECULAR,source=END_FINISH)
+    forward=g.product('end_p5','Source forward primer contribution; full order unassigned',K.OLIGO)
+    reverse=g.product('end_p7','Source indexed primer contribution; index order unassigned',K.OLIGO)
+    g.react('end_pcr_primers','Track primer components of the same END-seq PCR preparation',
+            S.GENERIC,((mix,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
+    amplified = Scene.duplex([
+        Segment('Primer-completed arm A', 'N' * 8, placeholder=True),
+        Segment('Representative genomic insert', 'N' * 24, placeholder=True),
+        Segment('Primer-completed arm B', 'N' * 8, placeholder=True),
+    ], label='Selected sequencing-library duplex')
+    b.op('end_finish','INFERRED — amplify the hairpin-opened DNA with TruSeq primers',
+         S.PCR, ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                 b.stock('end_pcr_polymerase','PCR polymerase; study-specific identity unassigned')),
+         geometry=PCRGeometry.unavailable(opened,reason='The source delegates to END-seq, which '
+             'amplifies after USER opening. Native primer pairing and the study index remain open.'),
+         state=amplified,source=END_FINISH)
     return b.finish('AssociatedAMdefaultNextSeq550SE75; also150bppaired-endkits on literalMiSeq200label. CompleteENDPCR/index/readlandingunassembled. IndependentPacBioWGS/EdUcellcyclestainingexcluded.')
 def selftest():
     from checks import Check,Source,have

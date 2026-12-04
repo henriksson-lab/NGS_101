@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Scene,Segment,complement_segments
 from adapter_ligation import AdapterLigationGeometry
@@ -153,8 +154,33 @@ def protocol_graph_for(high_mw=False):
                               'DNA. The SOLiD 4 guide supports a blunt duplex interface at kit-reference '
                               'scope; the historical adapter strands and complete seals remain open.'))
         x = tagged
-    op('nick_translation','Source ABI Fragment Preparation nick translation component',S.MAGIC,'Historical ABI Fragment Preparation protocol; internal primer/enzyme geometry unreviewed','Source nick-translated library mixture; exact fates and residual substrates unassembled')
-    op('pcr','Source ABI Fragment Preparation PCR component',S.MAGIC,'Historical ABI Fragment Preparation PCR primers/conditions unreviewed','Amplified source preparation plus originals/freeprimers/reactionremnants; no invented cleanup or PCR cyclecount')
+    finish_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, p. 33'
+    primer1 = g.input('solid_pcr_primer1', 'Library PCR Primer 1', K.OLIGO,
+                      source=finish_reference, inferred=True)
+    primer2 = g.input('solid_pcr_primer2', 'Library PCR Primer 2', K.OLIGO,
+                      source=finish_reference, inferred=True)
+    mix = g.input('solid_pcr_mix', 'Platinum PCR Amplification Mix', K.CATALYST,
+                  source=finish_reference, inferred=True)
+    precursor = Scene()
+    precursor.strand('Representative adapter-bearing fragment', [
+        Segment('P1 region', '[P1]', placeholder=True),
+        Segment('mapped genomic DNA', '[genomic DNA]', placeholder=True),
+        Segment('P2 region', '[P2]', placeholder=True),
+    ])
+    translated = g.product('nick_translation_product', 'Nick-translated library mixture',
+                           K.MOLECULAR, state=precursor, inferred=True)
+    g.react('nick_translation', 'INFERRED — nick-translate the ligated library', S.EXTENSION,
+            ((x, R.TEMPLATE), (mix, R.CATALYST), (primer1, R.STRUCTURAL),
+             (primer2, R.STRUCTURAL)), (translated,), source=finish_reference)
+    amplified = g.product('pcr_product', 'Amplified library and reaction companions',
+                          K.MOLECULAR, inferred=True)
+    g.react('pcr', 'INFERRED — amplify the translated library in the same reaction mix', S.PCR,
+            ((translated, R.TEMPLATE), (primer1, R.STRUCTURAL), (primer2, R.STRUCTURAL),
+             (mix, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                precursor, reason='Native adapter orders and actual primer registers remain open.'),
+            source=finish_reference)
+    x = amplified
     lib=g.product('library','Source SOLiD library preparation; exact whole geometry unassembled',K.LIBRARY);g.react('identity','Source library identity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Actual source ABI SOLiD. Shortest-band experiments fourSE/twoPE; higherMW followupSE. No Illumina adapter/read primer assumed. Cleavage profiles/nucleosome deconvolution are computational; library cut sites not predicted from dyad positions.'))
     g.add_source_item(SourceItem('pending','Final published original/SI, historical ABI Fragment Preparation protocol and full local shortening oligos','Associated-source selected chemistry only; source versions/linked predecessors and kit geometry remain open.'))

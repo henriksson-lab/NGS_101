@@ -4,13 +4,14 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from illumina import TRUSEQ_P5_FULL
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
                             SequencingPlan, StepKind as S)
 from protocol_views import WorkflowSection, assemble_page
+import seqprimers as sp
 
 
 PAGE_FILE = "spec-seq.html"
@@ -22,6 +23,7 @@ HANDLE = "GATAGTCTCATTTTCACC"
 SITE = "AATTGTNANCGNTNACAATT"
 END = "AGATCGGAAGAGCGGTT"
 FAM_REVERSE = "TGCTGAACCGCTCTTCCGATCT"
+ILLUMINA_PE = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm"
 LIMIT = ("The article names PE2.0. Its exact study implementation, individual fraction "
          "barcode assignments and complete sequencing-primer geometry remain to be checked.")
 
@@ -60,6 +62,22 @@ def pe1_design(barcode_length):
                                 "sample_index", "unknown")),
         Segment("PE1 contact", HANDLE),
     ], name=f"PE1-Genetics{barcode_length - 1}")
+
+
+def indexed_library_reference():
+    template = substrate()
+    pe1 = pe1_design(2)
+    pe2 = Construct((Segment("Legacy PE2.0 reference primer", PE_PCR_PRIMER_2),),
+                    name="Legacy Illumina PE2.0")
+    geometry = PCRGeometry.exact(
+        template, PCRPrimer(pe1.name, pe1.top(), len(HANDLE)),
+        PCRPrimer(pe2.name, pe2.top(), len(END)),
+        statement="The published PE1 design and legacy PE2.0 primer have opposing "
+                  "contacts on the representative LacOR2 duplex. The actual fraction "
+                  "barcode and PE2.0 stock remain unassigned.")
+    product = Construct((*pe1, template.segments[1], *complement_segments(pe2.segments)),
+                        name="Conditional amplified LacOR2 library")
+    return geometry, product
 
 
 def protocol_graph():
@@ -114,6 +132,10 @@ def protocol_graph():
                  (polymerase, R.CATALYST)), (library,), geometry=geometry)
         g.sequence(library, SequencingPlan(limitation=LIMIT, acquisition="unspecified"))
 
+    reference_geometry, _ = indexed_library_reference()
+    g.annotate(DetailView("index_shifted", "INFERRED — legacy PE2.0 compatibility",
+                          reference_geometry.statement, state=reference_geometry.rows()))
+
     g.declare_reviewed_scope(("site_oligo", "fam_reverse", "pe1", "fill"), SI)
     g.declare_reviewed_scope(("taq", "exo_i", "clean", "laci", "bind", "emsa", "separate",
                               "shifted", "unshifted", "pe2", "index_pcr_mix",
@@ -135,6 +157,14 @@ def render_page():
         info("The Methods recommend a typical MiSeq single-end 75-base read. The study’s "
              "GSM1499819 metadata place the fraction barcode inside the read before the "
              "operator and its flanking sequence. " + LIMIT),
+        AnnotationSlot.AFTER_WORKFLOW,
+        sp.section(indexed_library_reference()[1],
+                   (sp.custom("Read 1", "Legacy PE Read 1 primer", TRUSEQ_READ1,
+                              ILLUMINA_PE),),
+                   heading="Conditional read start on indexed LacOR2",
+                   required_roles=(), show_read_content=False,
+                   intro="The reference read starts at the inline fraction index, "
+                         "before the LacOR2 flank and operator."),
         "</div>",
     ))
 

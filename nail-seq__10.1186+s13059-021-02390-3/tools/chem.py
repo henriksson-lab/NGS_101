@@ -2,26 +2,28 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature,complement_segments
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.BIOLOGICAL,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture with incomplete/unreacted classes; occupancy and recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture with incomplete/unreacted classes; occupancy and recovery unassigned',reason=None,*,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; whole source-specific molecular inputs/products unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual separation only, not perfect specificity or complete molecular cleanup.');self.x=y
 
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 AUTHORITY='PublishedPMC8188667main169–183; publishedSI1FigS1c/d actualp1/captionp2; originalAdditionalfile5TableS4 workbook. Three originals only.'
+TAG_SOURCE = 'NAIL-seq Methods and Table S4; cited Yin 2019 PCR amplification for Illumina sequencing'
 CORE='CCACGCGTGCTCTACA'
 BARCODE='NNNTNNNNANNNNTNNN'
 BA1_UP=CORE+BARCODE+'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGT'
@@ -97,23 +99,39 @@ def protocol_graph():
         b.x=start
         bridges=tuple(b.stock(name+'_bridge'+str(i),'SourceBridgeAdapter'+str(i)+'1uM wholeduplex stock',K.ADAPTER,R.STRUCTURAL,state=adapter(i),chemical_state={'source_orderings':tuple(SOURCE_ORDERINGS['Bridge Adapter-'+str(i)+'-'+end]for end in ['up','down'])})for i in (1,2))
         geometry=AdapterLigationGeometry.known('splinted',adapter(1),adapter(2),statement='Partial source-owned adapter interfaces only: Bridge1up5P and unmodified Bridge2up3OH with adjacent N6splints. Known3NH2blocks retained. Full occupied targetDNA3ends, exact6ntbinding and sealed products remain unassembled; not a whole ligation or quantitative-product proof.')
-        b.op(name+'_ligate','Source simultaneousonbeadBridge1/2ligationRT>=4h',S.LIGATION,bridges+(b.stock(name+'_ligase','Source1600UT4DNAligase',K.CATALYST,R.CATALYST),b.cond(name+'_ligation_conditions','Source15percentPEG8000;1uMeachbridge; actualbufferdonorstockunassembled')),geometry=geometry)
+        precursor = Scene()
+        precursor.strand('bridge-tagged DNA', [
+            Segment('Source bridge-tagged DNA with unassigned ligation junctions',
+                    '[bridge-tagged DNA]', placeholder=True),
+        ])
+        b.op(name+'_ligate','Source simultaneousonbeadBridge1/2ligationRT>=4h',S.LIGATION,bridges+(b.stock(name+'_ligase','Source1600UT4DNAligase',K.CATALYST,R.CATALYST),b.cond(name+'_ligation_conditions','Source15percentPEG8000;1uMeachbridge; actualbufferdonorstockunassembled')),geometry=geometry,state=precursor)
         b.clean(name+'_wash','Source carefullywashligatedDNA')
         stock=g.input(name+'_tagging_stock','ActualsourceP5/P7taggingpreparation perref70; whole chemistry/formulationunassembled',K.MOLECULAR)
         f=g.product(name+'_p5','Source fixedP5-I5 primer component fromsamepreparation',K.OLIGO,state=primer(P5_I5),chemical_state={'source_ordering':SOURCE_ORDERINGS['P5-I5']})
         r=g.product(name+'_p7','SourceP7-I7N6primer component fromsamepreparation',K.OLIGO,state=primer(P7_I7),chemical_state={'source_ordering':SOURCE_ORDERINGS['P7-I7-Index']})
         rest=g.product(name+'_tagging_rest','Other components ofsametaggingstock; internalidentitiesunassembled',K.MOLECULAR)
-        g.react(name+'_tagging_components','Samepreparedstockcomponents, not freshduplicateprimers',S.GENERIC,((stock,R.TEMPLATE),),(f,r,rest),changes_molecule=False)
+        enzyme=g.product(name+'_tagging_polymerase','Polymerase component; study-specific identity unassigned',K.CATALYST)
+        g.react(name+'_tagging_components','Samepreparedstockcomponents, not freshduplicateprimers',S.GENERIC,((stock,R.TEMPLATE),),(f,r,rest,enzyme),changes_molecule=False)
         for first,label in ((True,'P5 on Bridge-1'),(False,'P7 on copied Bridge-2')):
             g.annotate(DetailView(b.x.id,'INFERRED — '+label,
                                   'Local 20-base 3′ footprint. The complete historical primer '
                                   'transition and product remain unassigned.',
                                   state=tagging_footprint(first=first)))
-        b.op(name+'_tag','SourceP5-I5/P7-I7tagging delegatedtoref70',S.MAGIC,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL)),reason='Positive source librarytagging; full operationsequence/PCRproducts/cycles/primersites unassembled, not inherited fromanotherprotocol.')
-        lib=g.product(name+'_library','Source'+name+' NAIL library, full molecules/loading allocationunassembled',K.LIBRARY)
+        amplicon = Scene.duplex([
+            *primer(P5_I5).strands['primer'].segs,
+            Segment('Unassigned bridge-derived and genomic interval', 'X' * 24, placeholder=True),
+            *complement_segments(primer(P7_I7).strands['primer'].segs),
+        ], label='INFERRED — representative duplex with the source primer-derived ends')
+        b.op(name+'_tag','INFERRED — amplify the washed bridge-tagged DNA with P5-I5 and P7-I7',
+             S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL),(enzyme,R.CATALYST)),
+             geometry=PCRGeometry.unavailable(b.x.state,
+                 reason=TAG_SOURCE + ' establishes the delegated PCR operation. The native '
+                        'precursor, exact first-copy contacts and study cycle count remain open.'),
+             state=amplicon)
+        lib=g.product(name+'_library','Source'+name+' NAIL library, full molecules/loading allocationunassembled',K.LIBRARY,state=b.x.state)
         g.react(name+'_load','Represent native HiSeq library contribution',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False,reason='Positive sourceHiSeqreadout; exactloadingaliquot/indexmask/wholeDNAunassembled.')
         g.sequence(lib,SequencingPlan(limitation='SourceHiSeq2x150; actualsourceP7N6 sampleindex, fixedprintedP5-I5, inlinebridgebarcodepurposeunassigned. Exactprimersites/indexmask/fullDNAunassembled. BrdU/EdUlibrariesnotphysicallymerged; E-B iscomputationalsignalsubtraction.'))
-    g.add_source_item(SourceItem('unassembled','Mainref70 extraction/tagging historicaloriginal remainsordinaryunread.','Selected3originals positive only; no complete source or source-absence audit.'));return g
+    g.add_source_item(SourceItem('unassembled','Native bridge-tagged DNA, first-cycle geometry and study settings','The reference 70 PCR subsection establishes the operation in the delegate. Its exact settings and precursor do not establish the NAIL-specific molecular geometry.'));return g
 
 def selftest():
     from checks import Check,Source,have

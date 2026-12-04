@@ -3,9 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from illumina import P7, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -24,16 +25,45 @@ class B:
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
+AUTHORITY='Associated manuscript PMC4907330 Experimental Procedures 148/150/156/178 and published Cell correction 10.1016/j.cell.2016.08.063. Full supplements remain open.'
+CORRECTION = 'Published Cell correction 10.1016/j.cell.2016.08.063, p. 1598'
+CORRECTED_B = 'GATCGGAAGAGCACACGTCTG'
+CORRECTED_INDEX_BODY = TRUSEQ_READ2[:-1]
 
-AUTHORITY='AssociatedAMNIHMS790647/PMC4907330ExperimentalProcedures148/150/156/178; exactpublishedcorrectionscope/fullSIunread.'
+
+def corrected_index_parts():
+    return [
+        Segment('TruSeq P7', P7),
+        Segment('Six-base study index', 'N' * 6, placeholder=True,
+                feature=feature('dap.sample_index', 'sample_index', 'unknown')),
+        Segment('Index primer adapter-binding body', CORRECTED_INDEX_BODY),
+    ]
+
+
+def corrected_index_contact():
+    adapter_b = Segment('Corrected Adaptor B', CORRECTED_B)
+    landing = Segment('Index primer 3′ footprint', CORRECTED_INDEX_BODY[-len(CORRECTED_B):])
+    prefix = corrected_index_parts()[:-1]
+    flank = Segment('Remaining index primer body', CORRECTED_INDEX_BODY[:-len(CORRECTED_B)])
+    view = Scene()
+    view.strand('B', [adapter_b], mod5='P')
+    view.anneal('indexed primer', [*prefix, flank, landing], to='B',
+                pair=(landing.name, adapter_b.name),
+                unpaired=tuple(part.name for part in (*prefix, flank)))
+    return view
+
+
 def protocol_graph():
     b=B('DAP-seq nativeDNA associated-manuscript coarse preparation',AUTHORITY,'SourceyoungArabidopsisleaves; nativeDNAmodificationpositionsunassigned');g=b.g
     b.op('extract','SourceextractgDNAfromyoungArabidopsisleaves',S.EXTRACTION,(b.stock('extraction_preparation','ActualsourcegDNAextractionstock, exactformulation/internalphysicalfatesunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('extraction_conditions','SourcegenomicDNAextractionconditionsunassembled')))
     b.op('fragment','SourcefragmentnativegDNA, exactfragmenter/length/enddistributionsunassembled',S.FRAGMENTATION,(b.cond('fragment_conditions','Sourcefragmentationconditionsunassembled'),))
-    adapter=g.input('truncated_truseq','ActualsourcetruncatedIlluminaTruSeqadapterstock; wholeoligos/endsunassembled',K.ADAPTER)
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source truncatedTruSeqadapter name positive; actualwholeoligos/truncation/occupiedDNAends/sealedproducts unassembled, not inferred frommodernTruSeq.')
+    adapter_inventory = Scene()
+    adapter_inventory.strand('B', [Segment('Corrected Adaptor B', CORRECTED_B)], mod5='P')
+    adapter = g.input('truncated_truseq','Truncated TruSeq stock with corrected Adaptor B',
+                      K.ADAPTER,state=adapter_inventory,source=CORRECTION)
+    geometry = AdapterLigationGeometry.unavailable(
+        'The corrected Adaptor B order and 5′ phosphate are shown. The opposite strand, '
+        'ligating register and occupied native junction remain open.', adapter_inventory)
     library=b.op('adapter_ligate','SourceligatetruncatedTruSeqadapter togenomicfragments',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('ligation_preparation','Actualsourceadapterligationpreparedstock, enzyme/donor/formulationunassembled',K.MOLECULAR,R.STRUCTURAL)),geometry=geometry,product='Native gDNA adapterlibrary plus incomplete/unligatedclasses, native modification positions unassigned; no sourcepre-bindingPCR inselectedroute')
     b.x=g.input('tf_expression_preparation','ActualseparateHaloTF wheatgermexpressionpreparation, template/wholemolecularformulationunassembled',K.MOLECULAR)
     b.op('tf_expression','SourceHalo-taggedTFexpressed invitrowheatgermsystem',S.MAGIC,reason='Positive separateproteinexpression route; completeTF/template/translationproducts/internalmolecularstocks unassembled. Not anew sequencingDNAtemplate.')
@@ -57,7 +87,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED, 'Fate after elution is unassigned.'))
     stock = g.input('indexed_pcr_preparation', 'Source indexed TruSeq amplification supplies', K.MOLECULAR)
     forward = g.product('indexed_forward', 'Forward priming role within source supplies; oligo unassigned', K.OLIGO)
-    reverse = g.product('indexed_reverse', 'Reverse priming role within source supplies; oligo unassigned', K.OLIGO)
+    corrected_index = Scene()
+    corrected_index.strand('index primer', corrected_index_parts())
+    reverse = g.product('indexed_reverse', 'Corrected TruSeq index primer family', K.OLIGO,
+                        state=corrected_index, source=CORRECTION)
     polymerase = g.product('indexed_polymerase', 'Source PCR catalyst; identity unassigned', K.CATALYST)
     g.react('index_pcr_inventory', 'Represent primer and catalyst roles of the source PCR supplies',
             S.GENERIC, ((stock, R.TEMPLATE),), (forward, reverse, polymerase), changes_molecule=False)
@@ -65,12 +98,17 @@ def protocol_graph():
     b.op('index_pcr', 'Amplify the recovered DNA with indexed TruSeq primers', S.PCR,
          ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)),
          geometry=PCRGeometry.unavailable(eluted.state,
-             reason='The associated Methods name indexed TruSeq primers. The exact ordered primers, '
-                    'cycle count and landing sites on the eluted native library remain unassigned.'))
+             reason='The corrigendum establishes the index primer family and Adaptor B. '
+                    'Their conditional contact is shown separately. The complete native duplex, '
+                    'opposite primer and occupied sites remain open.'))
+    g.annotate(DetailView('index_pcr','INFERRED — corrected TruSeq index primer contact',
+                          'The corrected index primer’s terminal bases pair with phosphorylated '
+                          'Adaptor B. This local reference leaves the actual eluted fragment and '
+                          'selected index open.', state=corrected_index_contact()))
     b.split('load_aliquot','Actualsequencingloadallocation, amountunassembled','SelectedDAPsequencingaliquot','UntransferredpurifiedDAPpreparation; exactfateunassembled')
     lib=g.product('library','SourceDAP-seqselectednativeDNAcapturelibrary',K.LIBRARY);g.react('load','SourceHiSeq2500100bpSRsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='AssociatedAMHiSeq2500100bpSR; fulladapter/primerlanding/indexmask unassembled. Nativeinputbeforebinding, notampDAPmethylation-erasedinput orChIProute. Unreadpublishedcorrection/finalbodyequivalence unresolved.'))
-    g.add_source_item(SourceItem('unavailable_sources','ActualSupplementExperimentalProcedures PDFsmmc1/mmc5 anddeclaredcorrectionDOI10.1016/j.cell.2016.08.063 unavailable.','Correction scope notassumedchemistry-neutral; no completeaudit or absenceclaim.'));return g
+    g.sequence(lib,SequencingPlan(limitation='Associated manuscript HiSeq2500 100 bp single read. Full primer landing, index acquisition and final-version applicability remain open.'))
+    g.add_source_item(SourceItem('unavailable_sources','Actual Supplemental Experimental Procedures PDFs mmc1/mmc5 remain unavailable.','The published correction supplies Adaptor B and the index primer, with the opposite strand, full ligation geometry and final source coverage still open.'));return g
 
 def selftest():
     from checks import Check,Source,have

@@ -87,12 +87,18 @@ def protocol_graph():
                 ((tagged, InputRole.TEMPLATE), (covaris, InputRole.CONDITION)), (sheared,))
     beads = graph.input("capture", "Biotin affinity purification", MaterialKind.SELECTION)
     kept = graph.product("recovered", "Linker-enriched DNA for library preparation",
-                         MaterialKind.MOLECULAR, state=material_state("Recovered linker-bearing fragments"))
+                         MaterialKind.MOLECULAR, state=molecule("Recovered linker-bearing fragments", (
+                             role("Biotinylated lesion-end tag retained for mapping"),
+                             role("Sheared genomic DNA fragment; distal end geometry unassigned"),
+                         )))
     removed = graph.product("removed", "Unretained fraction", MaterialKind.WASTE)
     graph.react("recover", "Enrich the post-shear linker-bearing fragments", StepKind.AFFINITY_CAPTURE,
                 ((sheared, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed))
     graph.discard(removed, "Outside the selected retained fraction. Molecular partition is unresolved.")
-    graph.mark_terminal(Terminal(kept.id, Disposition.UNRESOLVED, "Input to the downstream sequencing library."))
+    graph.mark_terminal(Terminal(
+        kept.id, Disposition.UNRESOLVED,
+        "Input to the downstream paired-end sequencing library. Library completion and read-to-end assignments remain open.",
+    ))
     graph.add_source_item(SourceItem(
         "supplement", "Original pnas.1907860116.sapp.pdf, Supplementary Methods",
         "Exact primer and linker orders, local end preparation and sequencing-library completion remain to be verified.",

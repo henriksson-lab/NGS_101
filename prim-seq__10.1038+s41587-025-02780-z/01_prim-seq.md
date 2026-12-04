@@ -39,6 +39,15 @@ The actual broad source item remains uncovered and private source/terminal gates
 
 ## Bounded HEK-1 library handoff review — 2026-12-04
 
-The publisher links GEO series GSE270010. Its official family SOFT export associates the series with PubMed 40925998 and identifies GSM8332737 as HEK-1. The deposited preparation says kit-adapted DNA is captured on streptavidin T1 beads after adapter ligation. The selected bead fraction is washed and then receives the universal and index PCR reagents directly. The private handoff follows those fractions and stops at the washed bead-associated DNA. [Defining study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8332737)
+The publisher links GEO series GSE270010. Its official family SOFT export associates the series with PubMed 40925998 and identifies GSM8332737 as HEK-1. The deposited preparation says kit-adapted DNA is captured on streptavidin T1 beads after adapter ligation. The selected bead fraction is washed and then receives the universal and index PCR reagents directly. The private handoff follows those fractions through indexing PCR and cleanup. [Defining study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8332737)
 
-The source-specific Fig. S9 linker component and the late HEK-1 preparation have an unresolved intervening producer. The local sample extraction paragraph names **NovaSeq 6000**, while its instrument record names **HiSeq 4000**. The private model leaves the platform unresolved and imports no sample read placement from either field. The article’s full Methods and exact NEBNext adapter/primer geometry remain open.
+The source-specific Fig. S9 linker component and the late HEK-1 preparation have an unresolved intervening producer. The local sample extraction paragraph names **NovaSeq 6000**, while its instrument record names **HiSeq 4000**. The private model leaves the platform unresolved and leaves primer sites and read placement unresolved. The article’s full Methods and exact NEBNext adapter/primer geometry remain open.
+
+The GSM8332737 extraction record (GSE270010 family SOFT lines 83–84)
+specifies a single premix with PCR Master Mix, Universal Primer and E7335S
+Primer Mix–Index 1 added directly to the washed bead preparation. The
+15-cycle indexing PCR feeds the 0.75× AMPure XP cleanup and elution.
+The record specifies 150 cycles on each end in paired-end sequencing.
+The graph records both acquired read lengths. The original published
+Methods and applicable vendor specification still need review for exact
+oligo identity and placement on the captured precursor.

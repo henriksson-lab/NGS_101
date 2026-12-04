@@ -35,3 +35,17 @@ duplex register with a 13-base sense 5′ leader and a four-base antisense
 5′ overhang. The 15 positions in the molecular-barcode window remain
 symbolic. The diagram does not assign a particular barcode member or
 extend the inferred adapter register to the genomic ligation junction.
+
+## Illumina PCR contacts for the TK102U reference
+
+Supplementary Table S3, p. 14, prints the TK102U linear primer,
+the universal ILMPCR1 primer and four indexed PCR primer examples.
+The private preview shows the linear product if it copies through
+the ligated adapter. The universal primer pairs with the copied
+Read 1 arm. Its product then exposes the complementary universal
+region from the linear primer for the indexed PCR primer. The
+15-base molecular barcode and six-base sample index remain
+distinct. Index 1 is a reference member. The exact native ligation
+junction, selected index and occupied products remain open.
+No reads were sampled.
+[Defining NOIR sequencing article and Supplementary Table S3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/)

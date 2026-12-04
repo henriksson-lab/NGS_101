@@ -25,3 +25,19 @@ Historical Illumina surface kit/program details, optional sample-index run layou
 ## Single-primer library PCR
 
 Published Supplementary Methods p. 4 shows the unindexed duplex after adapter ligation and places Ad_top_FC_capture_A_tail inward at both ends. The model carries this duplex through cleanup and computes both primer landings from one declared oligo species. The genomic insert stays sequence-unknown. Capture and flow-cell read geometry remain open.
+
+## Surface sequencing reference
+
+Supplementary Methods steps 4–6 show both surface partners and the
+two sequencing-primer contacts. In the unindexed OS-Seq-366 reference,
+Read 1 approaches the captured human genomic interval and Read 2 starts
+at the synthetic 40-base probe. The acquisition plan records 40 bases
+for each mate. The diagram shows one paired surface construct with the
+probe member and genomic bases unspecified. Exact cluster processing,
+modified surface primer inventory and selected probe-panel membership
+remain open.
+[Version of record and Supplementary Methods](https://www.nature.com/articles/nbt.1996)
+
+```
+{{duplex: chem.surface_readout_reference()}}
+```

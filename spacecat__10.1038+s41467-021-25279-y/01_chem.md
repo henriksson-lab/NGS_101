@@ -27,3 +27,17 @@ operation. The random priming register varies by transcript. The bead product an
 capture-handle structure are representative of the cited method and the paper's
 12-base cell barcode and 8-base UMI, with the exact bead lot open. The final
 Nextera XT library geometry remains outside this local review.
+
+## Seq-Well library finishing
+
+The downstream model concerns endogenous mouse cellular RNA from
+the sequenced lung-tissue preparation. The published *Generation of
+scRNA-seq libraries using Seq-Well* section specifies a selected
+900 pg cDNA portion for Nextera XT tagmentation. The graph now
+distinguishes tagmentation, library amplification, and the two
+successive final AMPure XP recoveries before the three-array pool.
+The sequencing endpoint records the reported 20-base Read 1,
+50-base Read 2 and eight-base index acquisition. The exact
+historical Nextera adapter and amplification primers, occupied
+contacts and final sequencing-primer placement remain open.
+[Published article, Seq-Well Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8371137/)

@@ -1,7 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -16,13 +18,13 @@ def opaque(g,key,label,x,ins=(),kind=S.MAGIC):
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
 def cleanup(g,key,label,x):
-    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
+    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),condition(g,key+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
 def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned'):
     y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
-    a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
+    a=g.product(key+'_analytical',label,K.QC);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 TITLE='inCITE-seq: associated-manuscript nuclear protein/RNA preparation'
 AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; Publication Methods in the author-hosted version of record confirm the HTO/ADT PCR handoffs. Full source and kit geometry remain open.'
@@ -47,7 +49,39 @@ def protocol_graph():
     g.react('size_split','Source.6xSPRI5minRT physicalbeads/supernatant separation',S.SPLIT,((x,R.TEMPLATE),condition(g,'size_conditions','SourceSPRIselect')), (wta,tags))
     wta=cleanup(g,'wta_wash','SourceWTAbeads2x80percentethanol/elute40ulEB',wta)
     a=g.product('wta_ten_ul','Source10ulof40ulWTAforGEXconstruction',K.MOLECULAR);r=g.product('wta_thirty_ul','Source30ulWTAstockremaining',K.MOLECULAR);g.react('wta_aliquot','ActualWTA10of40ulaliquot',S.SPLIT,((wta,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'UntransferredWTAstock.'))
-    a=opaque(g,'gex_library','Sourcehistoricalv3enzymaticfragmentation/adapterligation/sampleindex/elute30ulEB',a,(add(g,'gex_preparation','Sourceactualhistoricalv3GEXmolecularconstructionstocks; fullends/primersunassembled'),))
+    guide = '10x Genomics CG000183 Rev A, Chromium Single Cell 3′ v3, steps 3.1–3.6'
+    end_mix = g.input('gex_fragmentation_mix', 'v3 fragmentation and end-conditioning mix',
+                      K.CATALYST, source=guide)
+    precursor = dA_tailed_scene(EndPreparedDuplex(Construct([
+        Segment('Host transcript-derived cDNA window', 'X' * 24, placeholder=True),
+    ])), label='Representative 3′ dA-tailed GEX duplex')
+    tailed = g.product('gex_tailed', 'Fragmented and end-conditioned GEX cDNA',
+                       K.MOLECULAR, state=precursor, inferred=True)
+    g.react('gex_library', 'INFERRED — fragment, repair and dA-tail the selected WTA aliquot',
+            S.FRAGMENTATION, ((a,R.TEMPLATE),(end_mix,R.CATALYST)),(tailed,),source=guide)
+    pre_ligation = cleanup(g,'gex_preligation_clean','v3 double-sided SPRIselect before adaptor ligation',tailed)
+    adapter_view = unknown_scene('v3 Adaptor Oligos; precise stock strands unassigned')
+    adapter = g.input('gex_adaptor','v3 Adaptor Oligos',K.ADAPTER,state=adapter_view,source=guide)
+    ligase = g.input('gex_ligase','v3 ligation mix catalyst',K.CATALYST,source=guide)
+    ligated = g.product('gex_ligated','Adapter-bearing GEX library precursor',
+                        K.MOLECULAR,state=unknown_scene('Adapter-bearing fragmented GEX cDNA'))
+    g.react('gex_adapter_ligation','INFERRED — ligate v3 library adapters to prepared GEX cDNA',
+            S.LIGATION,((pre_ligation,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'Rev A gives dA-tailed substrate and supplies Adaptor Oligos. The exact study '
+                'adaptor order and sealed junctions remain open.',precursor,adapter_view),
+            source=guide)
+    cleaned = cleanup(g,'gex_ligation_clean','v3 SPRIselect after adapter ligation',ligated)
+    si = g.input('gex_si','v3 SI Primer; complete historical order unassigned',K.OLIGO,source=guide)
+    i7 = g.input('gex_i7','v3 Chromium i7 Sample Index; study assignment unverified',K.OLIGO,source=guide)
+    enzyme = g.input('gex_index_mix','v3 sample-index PCR master mix',K.CATALYST,source=guide)
+    indexed = g.product('gex_indexed','Amplified indexed GEX library',K.MOLECULAR)
+    g.react('gex_index','INFERRED — amplify and index the cleaned GEX precursor',S.PCR,
+            ((cleaned,R.TEMPLATE),(si,R.STRUCTURAL),(i7,R.STRUCTURAL),(enzyme,R.CATALYST)),(indexed,),
+            geometry=PCRGeometry.unavailable(cleaned.state,
+                reason='The guide supplies SI and i7 primer classes. Their exact study contacts remain open.'),
+            source=guide)
+    a = cleanup(g,'gex_index_clean','v3 double-sided SPRIselect after indexing; elute 30 µl in EB',indexed)
     tags=cleanup(g,'tag_cleanup','Source1.4xSPRI5minRT/5minmagnet/2x80percentethanol/elute24ulwater',tags)
     tag_state=unknown_scene('Recovered feature-derived DNA preparation; exact strand inventory unresolved')
     h=g.product('hto_six_ul','Source6ulof24ultagstockforHTOindexPCR',K.MOLECULAR,state=tag_state);d=g.product('adt_six_ul','Source6ulof24ultagstockforADTindexPCR',K.MOLECULAR,state=tag_state);r=g.product('tag_twelve_ul','Source12ultagstockremainder',K.MOLECULAR)
@@ -67,7 +101,7 @@ def protocol_graph():
     for name,part in libs:
         part=qc(g,name+'_qc','SourceQubit/TapeStationanalyticalaliquots,amountunassigned',part);chosen.append(aliquot(g,name+'_pool_input','Selected'+name+'libraryaliquotforactualNGSpool;volumeunassigned',part))
     pool=g.product('library_pool','ActualGEX+HTO+ADTselectedlibrarypool',K.MOLECULAR);g.react('pool_libraries','Sourcephysicalpoolthreeactuallibraryclasses; noassumedequimolarratio',S.POOL,tuple((x,R.TEMPLATE)for x in chosen),(pool,))
-    lib=g.product('library','SourceinCITE-seqsequencingpool',K.LIBRARY);g.react('loading','SourceNextSeq500loading',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='AssociatedAMNextSeq500source75cyclekitdescriptorandR1:28/I1:8/R2:55retainedwithoutnormalization. WholeTotalSeq-A/bead/primer/index/readlandingsunassembled. AntibodyDNAreportercopiesarenotendogenousRNA.'))
+    lib=g.product('library','SourceinCITE-seqsequencingpool',K.LIBRARY);g.react('loading','SourceNextSeq500loading',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Index 1','Read 2'), read_lengths={'Read 1':28,'Index 1':8,'Read 2':55}, limitation='AssociatedAMNextSeq500source75cyclekitdescriptorandR1:28/I1:8/R2:55retainedwithoutnormalization. WholeTotalSeq-A/bead/primer/index/readlandingsunassembled. AntibodyDNAreportercopiesarenotendogenousRNA.'))
     g.add_source_item(SourceItem('unassembled','AssociatedAMrecipe;publishedreportingsummaryidentitychecked. Fullfinalbody,exacthistorical3primev3/CITE-A/nucleushashingcomponentorderingsordinaryunreviewed.','No full-sourceabsenceorchemistryvalidationclaim.'));return g
 
 def selftest():

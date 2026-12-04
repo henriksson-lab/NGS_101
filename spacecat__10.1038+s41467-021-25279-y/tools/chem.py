@@ -21,13 +21,17 @@ def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+ kept = g.product(key+'_0','Production preparation retained after assay allocation',K.MOLECULAR,state=x.state)
+ measured = g.product(key+'_1',label,K.QC)
+ g.react(key,'Allocate a separate analytical aliquot',S.SPLIT,((x,R.TEMPLATE),),(kept,measured))
+ g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+ return kept
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1'), read_lengths={'Read 1':20,'Read 2':50,'Index 1':8}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 SOURCE = ("Published PMC8371137 Methods and Supplementary Table 1, plus the formal "
           "figure correction PMC8417131.")
@@ -147,8 +151,29 @@ def protocol_graph():
  x=assay(g,'tapestation_qc',x,'Separate sourceTapestationhsD5000peak~1000bp/primerpeaksQC')
  x=assay(g,'qubit_qc',x,'Separate sourceQubitHighSensitivityDNAquantification')
  used,rest=split(g,'tag_allocation',x,('Source900pgcDNAforNexteraXT','UntransferredsourceWTAstock;mass/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'NotallamplifiedcDNAistagmented.'))
- x=op(g,'nextera_xt',used,'SourceNexteraXTDNASamplePreparationKitfrom900pg;exacthistoricalloadedends/indexprimers/tagmentationPCRunassembled')
- x=cleanup(g,'final_clean',x,'SourcefinalamplifiedlibraryAMPure0.6xfollowed0.8x purification')
+ loaded_mix = g.input('xt_tagmentation_mix','Nextera XT tagmentation reagent',K.MOLECULAR)
+ transposase = g.product('xt_transposase','Nextera XT tagmentation catalyst component',K.CATALYST)
+ adapters = g.product('xt_loaded_adapters','Adapter components in the same tagmentation reagent',K.ADAPTER)
+ g.react('xt_tagmentation_components','Identify components of the same tagmentation reagent',
+         S.GENERIC,((loaded_mix,R.TEMPLATE),),(transposase,adapters),changes_molecule=False)
+ tagged_view = Scene()
+ tagged_view.strand('Tagmented cDNA', [Segment('uncertain tagmented fragment', 'X' * 24, placeholder=True)],
+                    label='Tagmented preparation; occupied ends unresolved')
+ tagged = g.product('xt_tagged','Tagmented Seq-Well cDNA preparation',K.MOLECULAR,state=tagged_view)
+ g.react('nextera_xt','Tagment the selected 900 pg cDNA preparation',S.TAGMENTATION,
+         ((used,R.TEMPLATE),(transposase,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,),source=SOURCE)
+ forward = g.input('xt_forward','Nextera XT library PCR forward primer role',K.OLIGO)
+ reverse = g.input('xt_reverse','Nextera XT library PCR reverse primer role',K.OLIGO)
+ mix = g.input('xt_pcr_mix','Nextera XT library PCR reagent mix',K.CATALYST)
+ amplified = g.product('xt_indexed','Amplified Nextera XT library preparation',K.MOLECULAR)
+ g.react('xt_index','Amplify the tagmented library',S.PCR,
+         ((tagged,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),
+         geometry=PCRGeometry.unavailable(
+             tagged.state, reason='The study names Nextera XT tagmentation and its amplified final library. '
+                    'The original primer orders, fragment ends and primer contacts remain open.'),
+         source=SOURCE)
+ x=cleanup(g,'final_clean',amplified,'Source first final library AMPure XP cleanup, 0.6×')
+ x=cleanup(g,'final_clean2',x,'Source second final library AMPure XP cleanup, 0.8×')
  other=g.input('other_arrays','TwootherindependentlypreparedsourceSeqWellarraylibrariesforactual3arraypool;identities/massesunassigned',K.LIBRARY,primary=True);pool=g.product('array_pool','Source3arrayphysicallibrarypool',K.LIBRARY);g.react('pool_arrays','Source3SeqWellarraylibrariespooledforsequencing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  return finish(g,pool,'SourceNextSeq500/550HighOutputv2kit75cycles,PEreadstructureR1=20/R2=50/I1=8;custom Seq-Well CR1P sequence printed in Table 1. Main312R1=12ntcellbarcode+8ntUMI,notcalcein-spatialDNAbarcode. Exactmolecularprimerlanding/indexmembersunassembled. CorrectedFig3Cwhitedotsimage-onlynotice: '+CORRECTION+' Co-cultureSMARTseq2/organoidcollectionchoicesnotmergedintoKProute. Computation/QCfiltersnotphysicalDNAremoval.')
 

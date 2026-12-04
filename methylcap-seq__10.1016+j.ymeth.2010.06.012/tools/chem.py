@@ -5,16 +5,18 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import reported_adapter_end
+from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
 PAGE_FILE = "methylcap-seq.html"
 TITLE = "MethylCap-seq — sequential salt fractions"
 SOURCE = "Brinkman et al., doi:10.1016/j.ymeth.2010.06.012, in-press copy, Figure 1 and sections 3.2 and 3.5"
 KIT_GUIDE = (
-    "Illumina ChIP-Seq Sample Prep Kit IP-102-1001, guide 11257047 Rev. A, pp. 7–8. "
+    "Illumina ChIP-Seq Sample Prep Kit IP-102-1001, guide 11257047 Rev. A, pp. 7–12. "
     "The article names the catalog number. The guide revision used by the study remains open."
 )
 FRACTIONS = (("low", 500), ("medium", 600), ("high", 800))
@@ -105,9 +107,58 @@ def protocol_graph():
                     StepKind.TAILING,
                     ((recovered, InputRole.TEMPLATE), (tail, InputRole.CATALYST),
                      (datp, InputRole.STRUCTURAL)), (tailed,), source=KIT_GUIDE)
-        graph.mark_terminal(Terminal(tailed.id, Disposition.UNRESOLVED,
-                                     "Guide specifies MinElute cleanup and 3′ T adapter ligation next. "
-                                     "Study-era adapter strands and library finishing remain open."))
+        def recover(suffix, material, label_text, *, kind=MaterialKind.MOLECULAR):
+            selection = graph.input(name + suffix + '_selection', label_text, MaterialKind.SELECTION)
+            kept = graph.product(name + suffix, label_text, kind, state=material.state)
+            waste = graph.product(name + suffix + '_removed', 'Separated preparation fraction',
+                                  MaterialKind.WASTE)
+            graph.react(name + suffix + '_cleanup', label_text, StepKind.CLEANUP,
+                        ((material, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                        (kept, waste))
+            graph.discard(waste, 'Physical cleanup documented by the study or kit guide.')
+            return kept
+
+        ligation_input = recover('_ligation_input', tailed, 'Guide MinElute recovery after A-tailing')
+        adapter = graph.input(name + '_adapter', 'Kit Adapter Oligo Mix 1000521',
+                              MaterialKind.ADAPTER, source=KIT_GUIDE)
+        ligase = graph.input(name + '_ligase', 'Kit DNA ligase', MaterialKind.CATALYST,
+                             source=KIT_GUIDE)
+        precursor = Scene()
+        precursor.strand('Selected adapter-bearing fragment', [
+            Segment('first adapter region', '[adapter]', placeholder=True),
+            Segment('MethylCap genomic DNA', '[genomic DNA]', placeholder=True),
+            Segment('second adapter region', '[adapter]', placeholder=True),
+        ])
+        adapted = graph.product(name + '_adapted', f'Adapter-bearing {label} preparation',
+                                MaterialKind.MOLECULAR, state=precursor, inferred=True)
+        graph.react(name + '_ligation', 'INFERRED — attach the historical kit adapter',
+                    StepKind.LIGATION,
+                    ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                     (ligase, InputRole.CATALYST)), (adapted,),
+                    geometry=reported_adapter_end(
+                        'IP-102-1001 adapter', kind='cohesive', polarity='3-prime',
+                        terminal_sequence='T', substrate_scenes=(ligation_input.state,),
+                        statement='Guide reports a single 3′ dT overhang. Full ordered adapter and sealed junction remain open.'),
+                    source=KIT_GUIDE)
+        gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band')
+        primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1', MaterialKind.OLIGO,
+                              source=KIT_GUIDE)
+        primer2 = graph.input(name + '_primer2', 'Guide PCR Primer 2.1', MaterialKind.OLIGO,
+                              source=KIT_GUIDE)
+        pcr_enzyme = graph.input(name + '_pcr_enzyme', 'Guide Phusion polymerase',
+                                 MaterialKind.CATALYST, source=KIT_GUIDE)
+        amplified = graph.product(name + '_amplified', f'Amplified {label} library mixture',
+                                  MaterialKind.MOLECULAR)
+        graph.react(name + '_pcr', 'Amplify the selected library for the study’s 14 cycles',
+                    StepKind.PCR, ((gel, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
+                                   (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
+                    (amplified,), geometry=PCRGeometry.unavailable(
+                        precursor, reason='Native primer orders and binding sites remain open.'),
+                    source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
+        library = recover('_library', amplified, 'Guide MinElute recovery after PCR',
+                          kind=MaterialKind.LIBRARY)
+        graph.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
+            read_lengths={'Read 1': 36}, limitation='Separate GAII lane for each salt fraction.'))
         graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
                                      "Unallocated balance stays outside the library aliquot."))
     graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED, "Any final bead-retained material."))
@@ -120,7 +171,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_tailed"))
+    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_library"))
                  for name, _ in FRACTIONS]
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE),

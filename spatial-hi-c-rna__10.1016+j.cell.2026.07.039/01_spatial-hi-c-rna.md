@@ -63,3 +63,11 @@ specifies three forward-orientation motifs for Read 2 filtering, labeled
 primer, linker 1 and linker 2. It skips Read 1 for those filters and permits
 mismatches. These are search patterns in the sequenced read, so the model
 leaves full oligo order, physical junctions, and exact cycle spans unassigned.
+
+For the endogenous adult mouse-brain RNA preparation, the [accepted manuscript
+STAR Methods, RNA library generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+names N50X and N70X as separate components of the same prepared Nextera XT PCR
+mixture. The graph follows the stopped tagmented cDNA into that amplification
+and its product into the final SPRI cleanup. Primer bodies and contacts on the
+actual cDNA remain open pending Table S7 and verification against the final
+published supplement.

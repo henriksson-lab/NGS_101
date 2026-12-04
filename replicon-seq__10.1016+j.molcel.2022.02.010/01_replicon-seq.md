@@ -33,6 +33,9 @@ historical guide revisions, ligation adapter and full end geometry remain open.
 🟡 The private graph separates repair and A-tailing using the order in the
 author manuscript Methods, line 144. The drawing shows a representative
 dA-tailed duplex with unknown insert sequence and unassigned 5′ chemistry.
-The remaining SQK-LSK109/110 preparation stays delegated. The applied kit
-revision and the adapter stock, occupied junction and exact AMPure cleanup
-placement remain open.
+The [historical SQK-LSK109 guide, Rev AJ, pp. 6–10](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf)
+provides a reference path through the optional end-prep cleanup, AMX
+ligation and final AMPure recovery. The graph follows that path from the
+study's 1.2–1.8 µg DNA allocation to MinION loading. The applied kit
+revision, LSK110 path, adapter strands, occupied junction, and the cleanup
+to which the study's modified elution applies remain open.

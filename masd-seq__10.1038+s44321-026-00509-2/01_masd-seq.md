@@ -67,3 +67,12 @@ additional bases outside this footprint. The forward UDI then pairs across
 33 bases on the copy of the Y-top arm. The two early copies are shown within
 the same physical 14-cycle reaction. The mature duplex has both inward-facing
 sites. No sample-specific UDI words, conversion efficiency or yield are assigned.
+
+## Recovered library and acquired reads
+
+The representative indexed duplex remains visible through the final
+AMPure cleanup, analytical split and loading. The published cfDNA
+Methods specify paired-end 150-base NovaSeq X Plus reads. The model
+declares both lengths, with acquired index cycles and native
+sequencing-primer contacts still open.
+[Published MASD-seq library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13658776/)

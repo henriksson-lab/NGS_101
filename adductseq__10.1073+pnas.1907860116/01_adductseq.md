@@ -14,3 +14,15 @@ a local view of the UV CPD experiment. The Supplementary Methods file
 remains inaccessible, so exact A-extension reagents and linker strand
 orders remain open.
 [Published article, Fig. 1B–D](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf#page=2)
+
+## Post-capture library handoff
+
+Figure 1E shows affinity selection of sheared DNA through the biotinylated
+lesion-end linker. The downstream fragment view preserves that tag and leaves
+the distal shear end unassigned. The Results section “CPD Hyperhotspots”
+describes paired-end sequences distinguishing recurrent observations in
+primary human fibroblasts. That result establishes paired-end acquisition for
+the fibroblast route. The read lengths, read-to-end assignment and the steps
+that turn affinity-enriched fragments into a sequencing-ready library remain
+open pending the linked Supplementary Methods.
+[Published article, Fig. 1E and CPD Hyperhotspots](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf)

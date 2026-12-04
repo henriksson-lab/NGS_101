@@ -53,3 +53,12 @@ cited Boyle DNase-seq method prints its own linker orders for Solexa.
 The H4S47C supplement instead specifies SOLiD and leaves its ordered
 strands, opposing seal and distal adapter details open.
 [Boyle et al., High-Throughput Sequencing and Data Analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2669738/)
+
+## SOLiD nick translation and amplification
+
+The defining Supplementary Information specifies nick translation
+followed by PCR. The period SOLiD 4 guide shows both stages in the
+same mix with Library PCR Primers 1 and 2. The model uses that common
+inventory, with historical chemistry marked inferred. The exact
+study revision, cycle counts, primer orders and contacts remain open.
+[Applied Biosystems SOLiD 4 guide](https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=33)

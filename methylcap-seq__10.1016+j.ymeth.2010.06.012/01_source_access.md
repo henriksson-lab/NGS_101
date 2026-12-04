@@ -6,7 +6,7 @@ Brinkman et al. (2010), *Whole-genome DNA methylation profiling using MethylCap-
 
 The selected route starts with sonicated genomic DNA. Bead-immobilized His₆–GST–MeCP2 MBD retains a methylation-enriched fragment population. The initial flow-through and early salt washes stay outside the sequencing fractions. The beads then supply three successive eluates, LOW at 500 mM NaCl, MEDIUM at 600 mM and HIGH at 800 mM. After each transfer, the residual beads proceed to the next elution. The assignments describe physical tubes, with sample-specific enrichment and recovery left open.
 
-Each collected eluate is purified independently by QIAquick and supplies up to 10 ng for its own library. The source describes Illumina kit IP-102-1001, gel selection after adapter ligation, PCR enrichment and a separate GAII lane for each fraction. The private preview ends at the representative A-tailed duplex. The official ChIP-Seq Sample Preparation Guide 11257047 Rev A gives a historical comparator, while the study-specific adapter/primer sequence and manual revision remain unassigned. [Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
+Each collected eluate is purified independently by QIAquick and supplies up to 10 ng for its own library. The source describes Illumina kit IP-102-1001, gel selection after adapter ligation, PCR enrichment and a separate GAII lane for each fraction. The official ChIP-Seq Sample Preparation Guide 11257047 Rev A gives a historical comparator, while the study-specific adapter/primer sequence and manual revision remain unassigned. [Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
 
 ## Historical library follow-up
 
@@ -18,11 +18,17 @@ single 3′ T adapter overhang. The private model carries each separately
 allocated fraction through the first three stages with revision-level
 inference marked. The complete ordered adapter and primer strands remain
 unassigned. The study also specifies a 300 bp gel band after ligation, 14 PCR
-cycles and a 36-base GAII run in a separate lane per fraction. Those later
-assembly steps and the exact run primers remain to be modeled.
+cycles and a 36-base GAII run in a separate lane per fraction. The model carries each library through those stages independently.
+The exact run primers remain open.
 
 The journal-paginated full text could not be opened through the publisher
 web reader. The external source bundle contains a manifest but no cached
 chemistry originals for scraping. The accompanying supplementary material
 and exact historical adapter and primer orders remain source-review items.
 No public reads were sampled.
+
+The Illumina guide identifies the adapter mix and PCR Primer 1.1/2.1
+stocks. Its example uses a smaller gel band and 18 PCR cycles.
+The three modeled preparations use the study’s 300 bp band and
+14 cycles, and each reports its own 36-base GAII read.
+[Historical Illumina guide, pp. 9–12](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf#page=9)

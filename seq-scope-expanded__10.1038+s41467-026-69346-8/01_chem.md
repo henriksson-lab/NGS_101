@@ -17,3 +17,23 @@ The custom oYo-Link alternative is a separate source inventory: TR2-derived hand
 The defining Figure 1d and Methods place a 15-mer gel-bound Anchor590ST opposite the target poly(A) before heating, and an array-bound 30-mer oligo-dT opposite the target after transfer. The schematic now checks both regional pairing states, shows the detached anchor still in the gel, and retains the removed gel as a physical fraction. The poly(A) windows are representative views. [Defining article](https://doi.org/10.1038/s41467-026-69346-8)
 
 The cited 2024 Seq-Scope protocol specifies an exposed 3′ array oligo-dT and RNA reverse transcription from that end. The first cDNA strand is drawn as a continuous extension of the array primer, retaining its HDMI spatial identifier. Exact chip coordinate words, product lengths, the later library steps and the full downstream read geometry remain open. [Cited 2024 protocol](https://doi.org/10.1038/s41596-024-01065-0)
+
+## Transcriptome second-strand recovery
+
+The selected route follows the published normal mouse liver
+transcriptome preparation. The expanded Methods explicitly delegate
+the RNA portion to the 2024 Seq-Scope protocol, with the tissue
+Proteinase K step omitted. Part 3 steps 85–94 give the post-RT
+wash, Klenow exo-minus secondary-strand extension, collection by
+two alkaline elutions, and neutralization. The private workflow
+keeps the original array-linked material separate from the
+eluted cDNA, then purifies the eluate with AMPure XP.
+
+The cited protocol prints Randomer v2 as
+`TCAGACGTGTGCTCTTCCGATCTNNNNNNNNB`. The schematic shows its
+ordering on a representative product retaining the copied
+array dT, HDMI and TR1 regions. Actual randomer binding, extension
+endpoints, optional T-Stopper use and later PCR and sequencing
+geometry remain open.
+[Expanded Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13000175/)
+· [Cited 2024 Seq-Scope protocol, oligonucleotides and Part 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11896753/)

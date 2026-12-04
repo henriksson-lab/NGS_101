@@ -5,6 +5,8 @@ from dataclasses import dataclass,replace
 from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
+from pcr import PCRGeometry
+from chemdraw import revcomp
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -36,7 +38,7 @@ class Operations:
         g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y
 
 def finish(g,x,readout):
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=readout))
+    g.sequence(x,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Read 2'), limitation=readout))
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
@@ -112,9 +114,37 @@ def protocol_graph():
     x=o.qc('ddpcr',x,'Separatesourcep53/totalconstructddPCRanalyticalaliquots;productionmaterialretained')
     f=g.input('library_f','PublishedSI4LibraryPrimer1',K.OLIGO,state=Construct([Segment('P5sourceportion',il.P5[:20])]))
     r=g.input('library_r','PublishedSI4LibraryPrimer2',K.OLIGO,state=Construct([Segment('P7sourceportion',il.P7[:21])]))
-    x=o.join('library_pcr',(x,f,r),'SourcesamplepreparedbylimitedPCRwithlibraryprimers;RCAparagraphdoesnotassignexactcyclecount')
+    catalyst = g.input('library_pcr_enzyme', 'Polymerase for the reported limited PCR',
+                       K.CATALYST)
+    precursor = Scene()
+    precursor.strand('Sheared RCA preparation', [
+        Segment('Unassigned fragment and cassette extent', '[RCA fragment pool]', placeholder=True),
+    ])
+    amplified = g.product('library_pcr_out', 'Limited PCR product and accompanying DNA',
+                          K.MOLECULAR)
+    g.react('library_pcr', 'Amplify the retained sheared RCA preparation with the SI4 primers',
+            S.PCR, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(catalyst,R.CATALYST)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                precursor, reason='The assay does not identify which native fragments retain both sites.'))
+    x = amplified
     x=o.opaque('load',x,'SourceMiSeqlibraryloadingwithNexterav1.0Read1/Index/Read2primerspikedincartridge;exactpostPCRworkupandreadcyclesunassembled')
     return finish(g,x,'PublishedMiSeqwith6.8µL50µMNexterav1.0Read1/Index/Read2spikedintocartridgepositions12/13/14;fullprimerlandingandRCAreadcycleallocationunassembled. Source300-cycleNexteraXTreference-WGSrunnotassignedthisRCAexperiment.')
+
+def cassette_readout_reference():
+    # SI1 N701 cassette after clipping to the two SI4 primer ends.
+    return Construct([
+        Segment('P5 and N501-side cassette', 'AATGATACGGCGACCACCGAGATCTACACTAGATCGCGCCTCCCTCGCGCCATCAGAGATGTGTATAAGAGACAG'),
+        Segment('First molecular barcode', 'N' * 7, placeholder=True,
+                feature=feature('cypher_tag_a', 'umi', 'random')),
+        Segment('Selected cloned genomic region', 'XXX...XXX', placeholder=True),
+        Segment('Second molecular barcode', 'N' * 7, placeholder=True,
+                feature=feature('cypher_tag_b', 'umi', 'random')),
+        Segment('Distal cassette and index-primer tract', 'CTGTCTCTTATACACATCTCTGAGCGGGCTGGCAAGGCAGACCG'),
+        Segment('N701-side index window', 'TAAGGCGA',
+                feature=feature('cypher_i7', 'sample_index', 'fixed')),
+        Segment('P7-side arm', revcomp(il.P7[:21])),
+    ], name='Conditional N701 cassette-derived amplicon')
+
 
 def selftest():
     from checks import Check

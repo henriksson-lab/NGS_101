@@ -122,9 +122,24 @@ def protocol_graph():
     q=g.product('tapestation','SourceTapeStationQCaliquot,amountunassigned',K.MOLECULAR);k=g.product('qc_kept','RetainedpooledPCRstock',K.MOLECULAR);g.react('qc','SourceanalyticalTapeStationQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(q,k));g.mark_terminal(Terminal(q.id,Disposition.QC,'AnalyticalQCnotreturned.'));x=k
     op('conditional_gel','Sourceconditional3percentagarose200V20min/correctsizegelrecovery whenrequired;252±2or232±2bpdependsonleftprimerbody',S.MAGIC,(cond('gel_choice','Sourcebandpurity/leftprobearchitecturecondition; selectedbranchunassigned'),))
     a=g.product('adapter_pcr_input','Source.5ngpooledround3productforadapterPCR',K.MOLECULAR);r=g.product('pcr_stock_remainder','Untransferredround3DNAstock,fateunassigned',K.MOLECULAR);g.react('adapter_pcr_aliquot','Source.5ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualstocknotallconsumed.'));x=a
-    op('adapter_pcr','SourceP7forward/P5reverse.4uMeach/KAPAReadyMix10cycles',S.MAGIC,(inp('adapter_pcr_stock','SourceKAPAReadyMix/P5/P7primerpreparation; wholeprimerorderingsandcomponentamountsunassembled',K.MOLECULAR,R.STRUCTURAL),))
-    clean('final_clean','Source.8xAMPureXP')
-    lib=g.product('library','SourceIllumina-compatibleHybriSeqDNAreporterpreparation',K.LIBRARY);g.react('load','Source15pMsequencerloading',S.GENERIC,((x,R.TEMPLATE),cond('loading','Source15pM')),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMiSeq75ntR1cellbarcode/75ntR2probeandUMI. Fullproductionprimers/entireamplicon/readlandingunassembled; DNAreporters,notRNAsequencevariants,aremeasured.'))
+    p7_forward = inp('adapter_p7_forward', 'P7 forward primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
+    p5_reverse = inp('adapter_p5_reverse', 'P5 reverse primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
+    adapter_mix = inp('adapter_pcr_readymix', '1× KAPA HiFi HotStart ReadyMix')
+    adapter_product = g.product('adapter_pcr_product', 'Illumina adapter PCR product', K.MOLECULAR)
+    g.react('adapter_pcr', 'Illumina adapter addition PCR (10 cycles)', S.PCR,
+            ((x, R.TEMPLATE), p7_forward, p5_reverse, adapter_mix), (adapter_product,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The source names P7 forward and P5 reverse. Complete primer orders and their sites on the pooled round 3 product remain unassigned.'))
+    x = adapter_product
+    clean('final_clean', '0.8× AMPure XP cleanup of the adapter PCR product')
+    lib = g.product('library', 'Illumina-compatible HybriSeq DNA reporter library', K.LIBRARY)
+    g.react('load', 'MiSeq loading at 15 pM', S.GENERIC,
+            ((x, R.TEMPLATE), cond('loading', '15 pM')), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 75, 'Read 2': 75},
+        read_uses={'Read 1': 'cell barcode', 'Read 2': 'probe and UMI'},
+        limitation='MiSeq v3 paired-end DNA reporter reads. The complete production amplicon and sequencing primer sites remain unassigned.'))
     g.add_source_item(SourceItem('pending','Whole96wellfractions/sealedreporters/allpanelstrands/productionP5P7 andreadlandingunassembled.SI1ordinarydeferred; sourcepositiveprivatepartialscope.','Noabsenceorcompletechemistryclaim.'));return g
 
 def selftest():

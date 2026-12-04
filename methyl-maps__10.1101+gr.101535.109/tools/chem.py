@@ -7,7 +7,8 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
 PAGE_FILE = "methyl-maps.html"
@@ -49,12 +50,63 @@ def protocol_graph():
     graph.react("pol_i_treatment", "Treat the washed bead-bound DNA with DNA polymerase I", StepKind.EXTENSION,
                 ((washed, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)),
                 (bound_template,))
-    graph.mark_terminal(Terminal(
-        bound_template.id, Disposition.UNRESOLVED,
-        "Input for the study's test and production PCRs. Exact local linker and primer geometry remain open.",
-    ))
+    test_input = graph.product("test_template", "Bead-associated template for the test PCR",
+                               MaterialKind.MOLECULAR, state=bound_template.state)
+    production_input = graph.product("production_template", "Bead-associated template for production PCR",
+                                     MaterialKind.MOLECULAR, state=bound_template.state)
+    graph.react("allocate_pcr", "Allocate the test and production PCR templates",
+                StepKind.SPLIT, ((bound_template, InputRole.TEMPLATE),),
+                (test_input, production_input))
+    amplified = molecule("Amplified mate-pair preparation",
+                         (role("L-PCR products with unassigned full adapter arms"),))
+    test_product = graph.product("test_pcr_product", "Test mate-pair PCR product",
+                                 MaterialKind.QC, state=amplified)
+    production_product = graph.product("production_pcr_product", "Production mate-pair PCR product",
+                                       MaterialKind.MOLECULAR, state=amplified)
+    for label, substrate, product in (("test", test_input, test_product),
+                                      ("production", production_input, production_product)):
+        p1 = graph.input(label + "_p1", "L-PCR-P1 primer", MaterialKind.OLIGO)
+        p2 = graph.input(label + "_p2", "L-PCR-P2 primer", MaterialKind.OLIGO)
+        mix = graph.input(label + "_mix", "Platinum PCR SuperMix", MaterialKind.CATALYST)
+        graph.react(label + "_pcr",
+                    "Test PCR for the expected 156-base band" if label == "test"
+                    else "Amplify the on-bead mate-pair DNA for 18–22 cycles",
+                    StepKind.PCR,
+                    ((substrate, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
+                     (p2, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
+                    (product,), geometry=PCRGeometry.unavailable(
+                        substrate.state,
+                        reason="The article identifies both primer classes. Their exact "
+                               "orders and both occupied P1/P2 contacts remain unresolved."))
+    graph.mark_terminal(Terminal(test_product.id, Disposition.QC,
+                                 "Analytical product stays out of the production library."))
+    page = graph.input("page_selection", "PAGE band excision, elution and MinElute cleanup",
+                       MaterialKind.SELECTION)
+    selected = graph.product("selected_band", "Recovered 156-base production library",
+                             MaterialKind.MOLECULAR,
+                             state=molecule("Selected mate-pair DNA", (role("156-base library class"),)))
+    waste = graph.product("gel_remainder", "DNA and gel outside the recovered fraction",
+                          MaterialKind.WASTE)
+    graph.react("select_band", "Recover the 156-base production-library band", StepKind.SELECTION,
+                ((production_product, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (selected, waste))
+    graph.discard(waste, "Outside the source-selected gel fraction.")
+    epcr = graph.input("solid_emulsion", "Applied Biosystems SOLiD emulsion PCR supplies",
+                       MaterialKind.CONDITION)
+    library = graph.product("library", "Bead-amplified SOLiD mate-pair sequencing preparation",
+                            MaterialKind.LIBRARY)
+    graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
+                StepKind.MAGIC, ((selected, InputRole.TEMPLATE), (epcr, InputRole.CONDITION)),
+                (library,), reason="The study delegates the emulsion PCR to the SOLiD protocol. "
+                                     "Its exact historical revision and molecular inventory remain open.")
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":25, "Read 2":25},
+        limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "
+                   "Exact sequencing primer contacts and platform read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("linked_tags", "m280", "capture", "wash_buffer", "wash", "pol_i", "dntps", "pol_i_treatment"),
+        ("linked_tags", "m280", "capture", "wash_buffer", "wash", "pol_i", "dntps", "pol_i_treatment",
+         "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_pcr",
+         "production_p1", "production_p2", "production_mix", "production_pcr",
+         "page_selection", "select_band", "solid_emulsion", "emulsion_pcr", "library"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("solid_protocol", "Exact source mate-pair adaptors and primer geometry",
@@ -68,7 +120,7 @@ def render_page():
         head("Methyl-MAPS"), '<main class="wrap"><h1>Methyl-MAPS</h1>',
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the human restriction-enzyme compartment after mate-pair linker ligation."),
-        workflow_panel(workflow_from_protocol_graph(graph, "bead_pcr_input")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
         info("The original places test and production PCR after on-bead processing. "
              "The selected amplified library band was recovered before SOLiD acquisition."),
         "</main>",
@@ -83,7 +135,7 @@ def selftest():
     check("The bound fraction supplies the bead washes", graph.steps["wash"].inputs[0].material, "retained")
     check("Polymerase treatment uses washed bead-associated DNA",
           graph.steps["pol_i_treatment"].inputs[0].material, "washed_beads")
-    check("The on-bead PCR precursor stays unresolved",
-          graph.terminals["bead_pcr_input"].disposition, Disposition.UNRESOLVED)
+    check("The test PCR product remains a separate analytical fraction",
+          graph.terminals["test_pcr_product"].disposition, Disposition.QC)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

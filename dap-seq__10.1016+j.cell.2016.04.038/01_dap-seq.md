@@ -12,7 +12,7 @@
 
 ## Unresolved source update
 
-A linked published correction [10.1016/j.cell.2016.08.063](https://doi.org/10.1016/j.cell.2016.08.063) was identified during discovery and explicitly requested through the standard declaredDOIsource. Retrieval found no open full text; its scope remains unread. We do not assume it is chemistry-neutral or call a particular source value erroneous. The original associatedAM scope cannot establish final/corrected equivalence. Actualnamedmmc1/mmc5PDFs and correction are needed. The directly linked later detailed protocol and vendor instructions remain ordinary unread, not source-absence evidence. One source original was actually read; failed retrievals are not extra original readings. No accepted missing-information claim.
+The [published correction reproduced by Rutgers](https://www.researchwithrutgers.org/en/publications/erratum-cistrome-and-epicistrome-features-shape-the-regulatory-dn/) restores the omitted 5′ phosphate on Adaptor B and replaces the reverse-complemented index primer order with the one used. The model uses both corrected orders. The 2017 protocol prints an extended B strand and an index primer with a different 3′ endpoint. Those later orders are kept separate from the corrected 2016 workflow. The defining full supplements mmc1/mmc5 and historical vendor instructions remain open.
 
 ## Post-binding PCR precursor
 
@@ -20,5 +20,8 @@ The associated manuscript (PMC4907330, Experimental Procedures line
 148) describes bead washing, DNA elution and amplification with indexed
 TruSeq primers. The graph now tracks the eluted DNA separately from the
 beads and uses the eluate as the PCR geometry reference. Its exact
-short-adapter ends, ordered primer strands, cycle count and binding sites
-remain unassigned.
+opposite adapter strand, cycle count and native binding sites remain
+unassigned. The corrected 20-base Adaptor B pairs with the exact 3′
+footprint of the corrected index primer. The displayed six-base index
+window leaves the actual study member open.
+[2017 protocol, Materials](https://escholarship.org/content/qt3k8311t2/qt3k8311t2.pdf#page=8)

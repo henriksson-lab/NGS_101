@@ -21,3 +21,25 @@ The cited detailed protocol is DOI10.21203/rs.3.pex-2562/v1. The existing standa
 ## PCR substrate after library-adapter preparation
 
 The Methods name the NEBNext E7645L workflow. The private model carries a representative adapter-bearing duplex region into the seven-cycle PCR, with symbolic arms and insert sequence. The exact study adapter choice, indexing primers and cited step-by-step protocol details remain open.
+
+The [historical NEBNext E7645 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)
+shows end repair, phosphorylation and dA-tailing before ligation. Its
+Figure 1 shows the compatible dT adapter end, and Table 2.1 gives a
+tenfold dilution for the range that includes the study's 50 ng input.
+The model shows this kit reference at the ligation step. Native adapter
+orders and the ligated junction remain open. USER opening applies to
+the hairpin option in the guide. The study's adapter selection and
+specific pre-PCR recovery path remain unassigned.
+
+The published [DPC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11098753/)
+report paired-end 50-base NovaSeq sequencing after library QC and equimolar
+pooling. The sequencing plan records 50 cycles for each read. Index cycles
+and sequence positions remain open.
+
+The [NEB E7645/E7103 manual, v7.0_9/22, section 5](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7103-e7645.pdf)
+documents post-amplification bead cleanup and elution for this kit family.
+The article gives the kit catalog number and study-specific adapter dilution and
+cycle count, but gives no manual revision or post-PCR cleanup details. The
+vendor section therefore remains a reference for the occupied cleanup
+boundary. Study-specific bead selection, cleanup ratio and eluate remain
+unverified.

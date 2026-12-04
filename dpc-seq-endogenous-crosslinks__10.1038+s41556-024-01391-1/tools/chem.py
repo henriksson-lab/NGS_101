@@ -2,11 +2,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment
+from protocol_graph import Highlight, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from adapter_ligation import reported_adapter_end
 TITLE='DPC-seq endogenous crosslinks, technical-preparation component'
 AUTHORITY='PublishedOA PMC11098753 main181–187/319;publishedTable6MOESM8originalwholeapplications/orderingsread. Twooriginals; citedProtocolExchange10.21203/rs.3.pex-2562/v1actuallyblocked, no version substitution.'
+E7645 = 'NEB NEBNext Ultra II DNA Library Prep manual E7645/E7103, rev 8b4c7f67ccca4b4a805ceed982ef49b6, Fig. 1 and §§1–3'
 def adapted_dpc_template():
     """Regional E7645-compatible adapter-bearing library insert."""
     scene = Scene()
@@ -64,7 +67,29 @@ def protocol_graph():
     fc=g.input('spinx_condition','SourceSpin-X14000g10min4C',K.CONDITION);flow=g.product('spinx_eluate','SourcecollectedDNA-containingcolumneluate',K.MOLECULAR);gel=g.product('spinx_residual','Sourcecolumn/gelresidualmaterial',K.MOLECULAR);g.react('spinx','PhysicalSpin-Xeluateseparation',S.CLEANUP,((x,R.TEMPLATE),(fc,R.CONDITION)),(flow,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Residualgel/columnfractionnotassumedfullyDNA-free.'));x=flow
     op('precipitate_dna2','Sourceethanolprecipitateasbefore;300mMNaAc/1ulglycogen/2.5xethanol',S.GENERIC,(stock('glycogen2','Sourcefreshsecond1ulglycogencarrier',K.MOLECULAR,R.STRUCTURAL),cond('ethanol2','SourceNaAc/ethanolconditions')))
     clean('ethanol2_clean','SourcephysicalDNAprecipitation/resuspend50ulwater')
-    op('kit_pre_pcr','SourceNEBNextUltraIIDNAE7645Lpre-PCRpreparation;adapterdilution1/10;wholehistoricalkitstages/endsunassembled',S.MAGIC,(stock('kit_adapter','SourceactuallyselectedhistoricalNEBNextadapteraliquotat1/10stockdilution;ordering/volumeunassigned',K.ADAPTER,R.STRUCTURAL),stock('kit_preparation','SourceactualopaqueOTHERpre-PCRmolecularpreparationexcludingseparatelytrackedadapteraliquot; exactenzymes/amountsunassembled',K.MOLECULAR,R.STRUCTURAL)),state=adapted_dpc_template())
+    insert = Construct([Segment('Selected DPC fraction DNA', 'N' * 24, placeholder=True)])
+    end_prep = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=True),
+                              label='Representative E7645 end-prepared fragment')
+    op('kit_end_prep','INFERRED — E7645 end repair, phosphorylation and dA-tailing',S.END_REPAIR,
+       (stock('kit_end_prep_mix','NEBNext Ultra II End Prep mix'),),state=end_prep,
+       source=E7645)
+    geometry = reported_adapter_end(
+        'NEBNext adapter family reference', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(x.state,), inferred=True,
+        statement='E7645 Figure 1 gives the compatible dT end. The actual separately ordered '
+                  'DPC-seq adapter and occupied junction remain unassigned.',
+    )
+    op('kit_adapter_ligation','INFERRED — ligate the diluted adapter to end-prepared DNA',
+       S.LIGATION,(stock('kit_adapter','Source 1:10 diluted adapter; exact order unassigned',
+                         K.ADAPTER,R.STRUCTURAL,state=geometry.scenes[0]),
+                   stock('kit_ligase','NEBNext Ultra II Ligation Master Mix')),
+       geometry=geometry,state=adapted_dpc_template(),source=E7645)
+    op('kit_pre_pcr','Recover adapter-bearing DNA for PCR',S.MAGIC,
+       (cond('kit_pre_pcr_recovery','Guide cleanup or size-selection path; exact choice unassigned'),),
+       state=x.state,source=E7645)
+    g.annotate(Highlight('kit_pre_pcr','Adapter-dependent opening in the E7645 guide',
+        'USER opening is specified for the NEBNext hairpin option. The study '
+        'does not identify the ordered adapter, so this is a guide condition.'))
     prep=g.input('kit_pcr_preparation','SourceONEhistoricalkitPCRpreparation;internalstocks/quantitiesunassembled',K.MOLECULAR);poly=g.product('kit_polymerase','PolymerasecomponentofsamepreparedPCRmixture',K.CATALYST);nts=g.product('kit_nucleotides','MolecularnucleotidecomponentofsamepreparedPCRmixture;exactpoolunassigned',K.MOLECULAR);f=g.product('kit_forward','ForwardprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO);r=g.product('kit_reverse','ReverseprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO)
     g.react('pcr_components','RepresentcopresentcomponentsofONEsourcePCRpreparation,nophysicalfractionation/extrastockaddition',S.GENERIC,((prep,R.TEMPLATE),),(poly,nts,f,r),changes_molecule=False)
     op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(x.state, reason='The inferred adapter-bearing interval represents the named E7645 workflow. Exact historical adapter and primer choices remain open.'))
@@ -73,7 +98,7 @@ def protocol_graph():
     aliquot('normalized_aliquot','Sourcenormalizedaliquotforequimolarlibrarypool;volumeunassigned','Untransferredownlibrarypreparation;amount/laterfateunassigned')
     other=g.input('other_library_stocks','Otherindependentlysource-preparedlibrariesforequimolarsequencingpool;preparation/provenanceoutsidecurrenttechnical-replicategraph',K.LIBRARY);oa=g.product('other_normalized_aliquots','Sourceothernormalizedlibraryaliquots',K.LIBRARY);ore=g.product('other_library_remainder','Untransferredotherlibrarystocks',K.LIBRARY);g.react('other_library_aliquots','Sourceactualother-libraryaliquotselectionforpool',S.SPLIT,((other,R.TEMPLATE),),(oa,ore));g.mark_terminal(Terminal(ore.id,Disposition.UNRESOLVED,'Otherlibrarystockremainder,notsilentlyconsumed.'))
     lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE)),(lib,))
-    g.sequence(lib,SequencingPlan(limitation='PublishedsourceNovaSeqPE50. Biologicalreplicateincludespooledtechnicaltriplicates;pooltiming/technicalreplicatesindividualcontributionsunassigned,nofabricatedearlypool. Wholeadapter/index/readlandingunassembled. Coverage/DPCratio/readfiltersarecomputational,notphysicalDNAremoval.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 50, 'Read 2': 50}, limitation='Published Illumina NovaSeq paired-end run. Biologicalreplicateincludespooledtechnicaltriplicates;pooltiming/technicalreplicatesindividualcontributionsunassigned,nofabricatedearlypool. Wholeadapter/index/readlandingunassembled. Coverage/DPCratio/readfiltersarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','CitedProtocolExchangev1accessactuallyCloudflareblocked;historicalkitoligos/endsandtechnicalreplicatepooltimingunassembled. Table6CRISPRi/otherassayoligosnotimposedonDPCkit.','Selectedsource-positiveprivatepreparation;noabsence/fullsourceaudit.'));return g
 def selftest():
     from checks import Check
@@ -92,6 +117,8 @@ def selftest():
     c('Poolusesexplicitotheraliquots',g.steps['pool'].inputs[1].material,'other_normalized_aliquots')
     c('Untransferredownlibraryisretainedasremainder',g.terminals['normalized_aliquot_rest'].disposition,Disposition.UNRESOLVED)
     c('Sourceinitialfragmentationonly',sum(s.kind==S.FRAGMENTATION for s in g.steps.values()),1)
-    c('OtherprePCRpreparationisactualmolecularcontribution',[(p.material,p.role)for p in g.steps['kit_pre_pcr'].inputs if p.material=='kit_preparation'],[('kit_preparation',R.STRUCTURAL)])
+    c('Diluted adapter enters the ligation, not the subsequent recovery',
+      [step.id for step in g.steps.values()
+       if any(port.material == 'kit_adapter' for port in step.inputs)], ['kit_adapter_ligation'])
     c('Privatepartialscope',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -1607,3 +1607,10 @@ cited original could resolve the last missing reaction or read assignment.
 For kit-dependent handoffs, record the study version and stock assignment
 separately from later vendor references. A kit-family reference can support
 the order of operations while historical oligo contacts remain open.
+
+For the batch after checkpoint 1780, use each repair's remaining blocker
+to distinguish a source-access task from a missing molecular model. When
+a directly cited original is accessible, read it before adding another
+conditional reference. For models with reviewed orders and known ends,
+trace the actual precursor into the final library and test that route
+against the publication gates before changing its status.

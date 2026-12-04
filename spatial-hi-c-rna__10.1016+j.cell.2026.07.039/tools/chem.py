@@ -101,7 +101,22 @@ def protocol_graph():
     b.split('xt_2ng','Actual2ngcDNAstockaliquot/diluteto5ul','Actual2ngXTinput','ActualuntransferredcDNAstock/otherPCRallocations')
     b.op('xt_tagment','10ulTagmentDNAbuffer/5ulAmpliconTagmentmix55C5min',S.MAGIC,(b.stock('xt_mix','ActualhistoricalXT5ulAmpliconTagmentmix; oligos/endinventoryunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('xt_buffer','Actual10ulTagmentDNAbuffer')),reason='ActualsourceXT2ngboundary, no canonicalvendoradapter/gapconstructor.')
     b.op('xt_stop','5ulNTbufferRT5min',S.QUENCHING,(b.cond('xt_nt','ActualNTbuffer'),))
-    b.op('xt_pcr','25ulmix15ulmaster/1uleachN50X-N70X/8ulwater;12cycles95C10s55C30s72C30s/72C5min',S.MAGIC,pcrmix(b,'xt_pcr_mix','ONEsource25ulXTpreparedPCRmixturewith15ulmaster'),reason='Source12cyclePCR, fullhistoricalmaster/primers/productsunassembled.');b.clean('rna_library_clean','.7xSPRI finalRNA library');rna=b.x
+    xt_primers = mix(b, 'xt_pcr_mix', 'One published 25 µL XT PCR mixture', [
+        ('enzyme', K.CATALYST, R.CATALYST, 'DNA polymerase carried in 15 µL PCR master mix'),
+        ('nt', K.MOLECULAR, R.STRUCTURAL, 'Nucleotides carried in the same PCR master mix'),
+        ('buffer', K.CONDITION, R.CONDITION, 'Buffer carried in the same PCR master mix and added water'),
+        ('n50x', K.OLIGO, R.STRUCTURAL, 'N50X primer contribution to the prepared PCR mixture'),
+        ('n70x', K.OLIGO, R.STRUCTURAL, 'N70X primer contribution to the prepared PCR mixture'),
+    ])
+    b.op('xt_pcr', 'Amplify the stopped Nextera XT cDNA tagmentation reaction', S.PCR, xt_primers,
+         geometry=PCRGeometry.unavailable(
+             Scene(),
+             reason='The study names both primer contributions. The Table S7 bodies and '
+                    'contacts on the actual tagmented cDNA remain unverified.',
+         ),
+         product='Amplified RNA-library reaction mixture before SPRI purification')
+    b.clean('rna_library_clean', '0.7× SPRI final RNA library')
+    rna = b.x
     for name,start in (('hic',hic),('rna',rna)):
         b.x=start;b.split(name+'_qc','ActualD5000analyticalallocation, amountunassembled','ActualproductionstockafterQCallocation','ActualQCaliquotnotreturned',Disposition.QC)
         b.split(name+'_loading','ActualNGSloadingallocation, amount/poolingunassembled','ActualNGScontribution','Actualuntransferredlibrary stock')

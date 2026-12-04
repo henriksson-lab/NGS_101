@@ -2,7 +2,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,complement_segments,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
+from pcr import PrimerExtension
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 PAGE_FILE='chem.html'
@@ -41,7 +42,7 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+''.join(panel(copy.rows(), caption=copy.statement) for copy in tk102u_copying_reference())+'</main>'
 
 
 from checks import Source,have
@@ -82,6 +83,34 @@ def tk102u_adapter():
     return sc
 
 
+def illumina_index1():
+    index = feature("noir.illumina.sample", "sample_index", "fixed",
+                    note="Table S3 index 1 example; study sample assignment remains open.")
+    return Construct((Segment("P7", il.P7), Segment("Table S3 index 1", "CGTGAT", feature=index),
+                      Segment("Index PCR primer annealing region", il.TRUSEQ_READ2[:24])),
+                     name="Table S3 ILMPCRidx1")
+
+
+def tk102u_copying_reference():
+    linear = Construct((
+        Segment("Linear primer universal arm", il.TRUSEQ_READ2, inferred=True),
+        Segment("TK102U linear primer target arm", "CCGCTTCTTGTCCTGCTTGC", inferred=True),
+        Segment("TK102U copied human interval", "[human target DNA]", placeholder=True),
+        *complement_segments(ill_adapter().segments),
+    ), name="Conditional TK102U linear copy through the barcoded adapter")
+    universal = Construct((Segment("ILMPCR1", il.NEBNEXT_UNIVERSAL_PRIMER[:-9]),),
+                          name="Table S3 ILMPCR1")
+    first = PrimerExtension(
+        linear, universal, len(universal.top()) - (len(il.P5) - 4),
+        "The universal PCR primer pairs to the copied ILMadS00 Read 1 arm.")
+    indexed = PrimerExtension(
+        first.product("Conditional first PCR copy"),
+        illumina_index1(), 24,
+        "Index 1 pairs to the copied region-primer arm. The six-base sample "
+        "index is separate from the carried 15-base molecular barcode.")
+    return first, indexed
+
+
 def sample_inventory(platform):
     sc=Scene();sc.strand('index',[Segment('source5ntindividualindex' if platform=='Ion' else 'source6ntPCRsampleindex','N'*(5 if platform=='Ion' else 6),placeholder=True,feature=feature('noir.'+platform.lower()+'.sample','sample_index','unknown',note='Memberandwholeprimerplacementunassembled'))],label='Identifierinventoryonly,notaseparatefreeindexreagent');return sc
 
@@ -103,8 +132,15 @@ def protocol_graph():
         x=o.clean(k+'_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforethermalcycling;retainsolution,notnewselectiveDNAcleanup')
         x=o.op(k+'_linear',x,'Q5HotStart10linearcycles98°C10s/68°C10s/72°C30s,newtaggedDNAcopiesretainligatedmolecularidentity','Q5HotStart')
         x=o.clean(k+'_linear_clean',x,'Source1.2xAMPurepurificationoflinearproducts')
-        f=g.input(k+'_pcr_f','SourcePGM/ProtonorindexedIlluminaPCRprimer,wholememberunassembled',K.OLIGO)
-        r=g.input(k+'_pcr_r','SourceplatformPCRprimer;sampleindexmeaningsinstructuredinventory,wholebodyunassembled',K.OLIGO,chemical_state=sample_inventory(platform))
+        if platform == "Illumina":
+            first, indexed = tk102u_copying_reference()
+            f = g.input(k + "_pcr_f", "Source universal ILMPCR1 primer", K.OLIGO, state=first.primer)
+            r = g.input(k + "_pcr_r", "Source index 1 oligo example; assignment open",
+                        K.OLIGO, state=indexed.primer)
+        else:
+            f = g.input(k + "_pcr_f", "Source Ion PCR primer, whole member unassigned", K.OLIGO)
+            r = g.input(k + "_pcr_r", "Source Ion PCR primer, whole body unassigned",
+                        K.OLIGO, chemical_state=sample_inventory(platform))
         x=o.join(k+'_pcr_mix',(x,f,r),'DissolvepurifiedDNAin20µLPlatinumTaqHighFidelityPCRmixture;Q5comparisonisaseparatesourcevariant')
         x=o.clean(k+'_pcr_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforePCR;retainsolution')
         x=o.op(k+'_pcr',x,'Source30cyclesPCR95°C15s/60°C1minTP53or63°CKRAS/CTNNB1;targetallocationunreviewed','PlatinumTaqHighFidelity')

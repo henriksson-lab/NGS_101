@@ -24,7 +24,11 @@
 
 ## Deferred
 
-Reference70 extraction/tagging protocol and corresponding historical reagent instructions are directly linked ordinary unread sources, outside the3-original cap. TableS4 contains separate ChIP-seq oligos; they are not imported into NAIL merely because they share handles. FigureS1gating/antibody assays are separate validation experiments; they are not production QC aliquots invented inside the source sequencing preparation. Known physical two-fraction partition, exact blocked adapter ends and positive source readout are retained, with no complete source/reaction or accepted absence audit.
+Reference 70’s PCR subsection has now been checked. The delegated
+extraction scope and historical reagent instructions remain open.
+Table S4 contains separate ChIP-seq oligos. Figure S1 gating and antibody
+assays are separate validation experiments. The two sequencing fractions
+remain independent.
 
 🟡 Local end geometry: Bridge1up5′P and Bridge2up unmodifiedDNA3′OH interpretation are typed splinted interfaces adjacent to the sourceN6 windows. This retains known adapter chemistry without claiming the occupied target strand, sequence-specific six-base pairing, source-target3′ends or whole sealed reporter. Source3′amine blocks remain on both Bridge1strands and Bridge2down.
 
@@ -35,3 +39,10 @@ Table S4 specify the bridge and tagging orders. The model checks the
 P5 3′ footprint on Bridge-1 and the P7 3′ footprint on a representative
 copy of Bridge-2. Each footprint is 20 bases. The historical tagging
 recipe and native intermediate remain unassigned.
+
+The cited [Yin et al. 2019 PCR subsection](https://pmc.ncbi.nlm.nih.gov/articles/PMC6434046/)
+identifies I5/I7 amplification after washing the bridge-tagged DNA. Each
+NAIL library now shows its own PCR with the source Table S4 primers and
+a representative duplex carrying the primer-derived ends. This preserves
+the fixed P5 end and six-position i7 window. The actual first-copy
+geometry, study cycle count and loaded primer settings remain open.

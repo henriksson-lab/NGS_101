@@ -130,7 +130,7 @@ def protocol_graph():
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED,*,state=None,chemical_state=None):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR,state=state,chemical_state=chemical_state);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC)
+    def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC,state=x.state)
     m=g.input('msss','Source1ulM.SssI20Uul',K.CATALYST);d=g.input('mspi','Source1ulMspI100Uul',K.CATALYST);sam=g.input('sam','Source1ul8mMSAM methyl donor',K.MOLECULAR);buf=g.input('digest_buffer','Source42ulcfDNA/5ul10xrCutSmart/50ultotal37C1h',K.CONDITION)
     cut=g.product('methyl_digest_product','Source MspI-cut CpG-methylated cfDNA classes with incompletely processed molecules; no quantitative protection/completion assumed',K.MOLECULAR)
     g.react('methyl_digest','Concurrent source M.SssI CpGmethylation and MspI restriction; no invented sequential intermediate',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(m,R.CATALYST),(d,R.CATALYST),(sam,R.STRUCTURAL),(buf,R.CONDITION)),(cut,));x=cut
@@ -207,11 +207,15 @@ def protocol_graph():
                 statement="Both complete primer cores now face inward on the representative indexed copies.",
                 amplicon_id="pcr_product"),source=PCR_SOURCE)
     x=mature
-    clean('pcr_clean','Source60ulAMPure1.2x/elute25ul')
+    clean('pcr_clean','Source60ulAMPure1.2x/elute25ul',state=mature.state)
     qc('final_qc','Source Qubit4dsDNAHS and fragmentanalyzer aliquots;~300–700bpnominalprofile')
-    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
+    library=g.product('library','Source sequencing preparation with selected amplified duplex',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    g.sequence(library,SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation=READOUT,
+    ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

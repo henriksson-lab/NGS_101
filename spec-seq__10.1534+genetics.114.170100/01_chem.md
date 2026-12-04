@@ -25,3 +25,17 @@ Zuo and Stormo (2014), Genetics 198, 1329–1341. The working schematic traces t
 ## Sequencing boundary
 
 🟢 The paper recommends a typical MiSeq single-end 75-base run. GSM1499819 describes an inline fraction barcode followed by the `GATAGTCTCATTTTCACC` flank, the binding site and downstream PE2 sequence. The manufacturer’s historical PE PCR Primer 2.0 documentation should be checked against the name and application in the Methods before resolving the opposite primer site and full amplicon. The actual run cycle count and barcode-to-fraction mapping remain open. No absence claim is made.
+
+## Legacy PE2.0 compatibility
+
+The historical Illumina PE DNA oligo table prints PE PCR Primer
+2.0. Its 17-base 3′ end matches the original LacOR2 right-hand
+handle. A conditional product derived from the two listed primer
+classes also places the legacy Read 1 primer immediately before
+the inline fraction barcode. This agrees with the order reported
+for GSM1499819. The illustrative two-base barcode design still
+leaves the actual barcode length and assignments open for each
+recovered band. Its exact acquisition remains unresolved.
+No reads were sampled.
+[Illumina legacy PE DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+[LacOR2 study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1499819)

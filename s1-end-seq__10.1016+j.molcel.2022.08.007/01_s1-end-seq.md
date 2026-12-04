@@ -33,3 +33,15 @@ terminal arms in a possible fold of each single strand and displays the
 exposed terminal 3′ thymidine. The ordered dU, biotin and
 phosphorothioate inventory is preserved. The prepared genomic recipient
 ends and actual ligation junctions remain unassigned.
+
+## Library finish after the second hairpin
+
+The defining manuscript reports S1-END-seq on endogenous human DNA,
+including the MCF10A comparison and the iPSC series. Its Methods refer
+the post-S1 steps to standard END-seq. The [Canela 2016 END-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6299834/)
+open both dU-bearing hairpins with USER after the second ligation, then
+amplify the linear preparation with TruSeq primers. The local model
+shows those steps and carries a representative duplex into sequencing.
+The exact opened termini, occupied primer sites, study cycle count and
+index remain open. The Wong and Wu references and defining supplemental
+figures still need review for scope and applicability.

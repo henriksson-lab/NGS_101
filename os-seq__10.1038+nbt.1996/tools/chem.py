@@ -47,14 +47,25 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from dataclasses import dataclass
-from illumina import TRUSEQ_READ1
+from illumina import P5_RC, P7, TRUSEQ_READ1
 COMMON='CGAGATCT'+TRUSEQ_READ1
-READ1=TRUSEQ_READ1[4:]
+READ1=TRUSEQ_READ1
 READ2='CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT'
 SOURCE='PMC4336783 author manuscriptMethods68–98;publishedSI MOESM13ESM primerTablep2/moleculareventspp3–5 controls exactoligos. Finalmainnotcompared.'
+def surface_readout_reference():
+    return Construct([
+        Segment('D flow-cell arm', P7),
+        Segment('Read 2 primer tract', READ2),
+        Segment('target-specific probe 40-mer', 'N' * 40, placeholder=True),
+        Segment('captured human DNA', 'XXX...XXX', placeholder=True),
+        Segment('Read 1 primer tract on the opposite strand', revcomp(READ1)),
+        Segment('remainder of the C flow-cell arm', P5_RC[4:]),
+    ], name='OS-Seq-366 clustered DNA reference')
+
+
 @dataclass(frozen=True)
 class SourceAdapter:
  index:str|None=None
