@@ -68,3 +68,9 @@ The published P5 strands pair for 30 bases and leave one 3′ dT, compatible
 with the source dA-tailed substrate. The diagram retains the end modifications
 and shows this local ligation geometry. Complete sealed P5 and P7 product
 assembly and PCR sites remain unresolved.
+
+The printed P5 bottom and blocked rhP5 support a conditional 30-base duplex
+with an unpaired terminal dT on rhP5. The local view retains the ribo-G and
+terminal block. The actual R-eluate strand and activation products remain
+unassigned. The graph records the reported paired-end 150 bp acquisition for
+the L and R libraries without assigning a platform to either library.

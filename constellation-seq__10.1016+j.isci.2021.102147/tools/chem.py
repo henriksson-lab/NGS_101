@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -27,6 +27,7 @@ def qc(g,key,label,x):
 TITLE='Constellation-Seq: selected published Drop-seq library branch'
 AUTHORITY='Published mainPMC7900351 Results91/97/111; transparentMethods mmc1 lines761–813; published TableS2 mmc3 CDS52 whole orderings. Three originals; no predecessor recipe inheritance.'
 HANDLE='TATCAACGCAGAGT'
+DROPSEQ_SMART = 'AAGCAGTGGTATCAACGCAGAGT'  # McCarroll Lab protocol v3.1, p. 3.
 SOURCE_PRIMERS=[('LDHB', 'TATCAACGCAGAGTGGTGTGAATGTGGCAGGTGTT'), ('IL7R', 'TATCAACGCAGAGTTGTCTGAGCCTCTGTCTGTTACTG'), ('S100A9', 'TATCAACGCAGAGTGCAACATAGAGACCATCATCAACA'), ('LYZ', 'TATCAACGCAGAGTGATGTCCGTCAGTATGTTCAAGGT'), ('CD79A', 'TATCAACGCAGAGTGAAACGATGGCAGAACGA'), ('MS4A1', 'TATCAACGCAGAGTTGAACGGTGAGGTGTCAGGTC'), ('CCL5', 'TATCAACGCAGAGTGAGAAGAAATGGGTTCGGGAGTA'), ('GZMK', 'TATCAACGCAGAGTAGTTACTACAACGGCGACCCTTT'), ('FCGR3A', 'TATCAACGCAGAGTAGCCGTAGTGGAATTAACAGGAA'), ('LST1', 'TATCAACGCAGAGTTCCCTGATCCCTGACCTAATGTT'), ('GZMB', 'TATCAACGCAGAGTGAGCCGACCCAGCAGTTTATC'), ('PRF1', 'TATCAACGCAGAGTCCAACGCAAATTCGCAAACTTTCT'), ('FCER1A', 'TATCAACGCAGAGTAGTGAACCTGTGTACCTGGAAGTC'), ('CLEC10A', 'TATCAACGCAGAGTTCACGACCTCCTCGCAAGAC'), ('CD207', 'TATCAACGCAGAGTCATCAGAACCGTGACAGGACAG'), ('CD1A', 'TATCAACGCAGAGTGCCTCCTCGTCACCCTTCTC'), ('HLA-DRB1', 'TATCAACGCAGAGTTGGAATGGAGAGCACGGTCT'), ('CD74', 'TATCAACGCAGAGTGGCTCTTTCGTCACCCTTGGA'), ('CD86', 'TATCAACGCAGAGTGGATGAATGGAAGGAGGCTTAGGA'), ('CD274', 'TATCAACGCAGAGTGTCATCACTACACAGCCCTCCTAA'), ('PSME1', 'TATCAACGCAGAGTAGCAGGAGAAGGAAGACAAGGA'), ('STAT3', 'TATCAACGCAGAGTACAGGTGAGGCAGAACAGC'), ('SQSTM1', 'TATCAACGCAGAGTCCCTGTCCCTCCTAACAAGTGTA'), ('NFKB1', 'TATCAACGCAGAGTGCTCCGAGACAGTGACAGTG'), ('SOCS5', 'TATCAACGCAGAGTGCAAAATGGGGATTGAAGGGACTT'), ('IRF4', 'TATCAACGCAGAGTAGTGAAATGAGCAGCCCTTACAG'), ('SOCS1', 'TATCAACGCAGAGTACGCACTTCCGCACATTCC'), ('SOCS3', 'TATCAACGCAGAGTGGAGGAGACGGGACATCTTTCA'), ('SOCS6', 'TATCAACGCAGAGTTCACACTACCAGCAATAGACAGTT'), ('IDO1', 'TATCAACGCAGAGTGCCAGCAGCCAAAGGAGAA'), ('MYC', 'TATCAACGCAGAGTTCTCAGACGACGGTAGGAATCAG'), ('CCL22', 'TATCAACGCAGAGTAGGAGGCAAAGAGTAGGGTGTAAT'), ('IL10RA', 'TATCAACGCAGAGTTGCCAAGACAGTATCAGACACAGC'), ('CD80', 'TATCAACGCAGAGTAAAGCAGTAGTCAAGGAGGAAAGG'), ('CD70', 'TATCAACGCAGAGTGCAAGTAGACGCCCAGGAG'), ('IRF1', 'TATCAACGCAGAGTATCACGAGGTCAGGAGATCAAGA'), ('CYBB', 'TATCAACGCAGAGTACTTAGGTCCAGCCTGTTCACA'), ('CD207', 'TATCAACGCAGAGTCATCAGAACCGTGACAGGACAG'), ('CD1A', 'TATCAACGCAGAGTGCCTCCTCGTCACCCTTCTC'), ('HLA-DRB1', 'TATCAACGCAGAGTTGGAATGGAGAGCACGGTCT'), ('CD74', 'TATCAACGCAGAGTGGCTCTTTCGTCACCCTTGGA'), ('CD86', 'TATCAACGCAGAGTGGATGAATGGAAGGAGGCTTAGGA'), ('CD274', 'TATCAACGCAGAGTGTCATCACTACACAGCCCTCCTAA'), ('LYN', 'TATCAACGCAGAGTTGATTGCCTGAACACCTGAACATC'), ('MALT1', 'TATCAACGCAGAGTAAGCAGGAAGGCAGAGCATCA'), ('BIRC2', 'TATCAACGCAGAGTCCTTGTGGTCATCTGGTAGTATGC'), ('HLA-DQA1', 'TATCAACGCAGAGTATCGCCATCTACAGGAGCAGAAG'), ('HLA-DPA1', 'TATCAACGCAGAGTATCGCCATCTACAGGAGCAGAAG'), ('NFKBIZ', 'TATCAACGCAGAGTTGATCCTCCTACCTGAGCCTTCT'), ('MLANA', 'TATCAACGCAGAGTCGAACCTTGACCGACATGAACT'), ('TYRP1', 'TATCAACGCAGAGTAGTCTCAGGTTCAAGGCTACAACA'), ('IGFBP7', 'TATCAACGCAGAGTGCTGTGAGGTCATCGGAATCC')]
 def primer_inventory():
     sc=Scene()
@@ -44,6 +45,20 @@ def representative_linear_product():
     return scene
 
 
+def smart_contact():
+    prefix, contact = DROPSEQ_SMART[:-len(HANDLE)], DROPSEQ_SMART[-len(HANDLE):]
+    if contact != HANDLE:
+        raise ValueError('The Constellation handle must match the end of the Drop-seq reference primer')
+    scene = Scene()
+    scene.strand('copied_handle', (Segment('complementary handle', revcomp(HANDLE), inferred=True),))
+    scene.anneal('reference_primer', (
+        Segment('reference 5′ extension', prefix, inferred=True),
+        Segment('compatible 3′ tract', contact, inferred=True),
+    ), to='copied_handle', pair=('compatible 3′ tract', 'complementary handle'),
+        label='INFERRED — conditional contact on a complementary copy')
+    return scene
+
+
 def render_page():
     graph = protocol_graph()
     return '\n'.join((
@@ -51,8 +66,9 @@ def render_page():
         '<p><a href="01_constellation-seq.html">Research notes</a></p>',
         info('Private preview of the source no-TSO Drop-seq branch. The intended '
              'linear extension product shows the 5′ end contributed by one Table S2 '
-             'primer. The copied tract, whole product and subsequent PCR and '
-             'sequencing primer binding sites remain open.'),
+             'primer. INFERRED — the reference PCR contact requires a copy containing '
+             'the complementary handle. Exact occupied sites and complete read geometry remain open.'),
+        panel(smart_contact().rows(), caption='INFERRED — compatible Drop-seq SMART primer contact'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',
     ))
@@ -74,7 +90,7 @@ def protocol_graph():
     x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)
     x=opaque(g,'tagmentation','Source tagmentation/NGS library preparation; kit-specific products unassembled',x,(add(g,'tagment_preparation','Source Nextera preparation and subsequent library amplification stocks; complete composition unassembled'),))
     lib=g.product('library','Source selected Constellation Drop-seq sequencing library',K.LIBRARY);g.react('loading','Source NextSeq loading preparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Selected published Drop-seq branch NextSeq500 paired20x50bp. Whole bead/cell barcode/UMI/cDNA/PCR/tagmentation geometry unassembled; no whole-library or read-landing claim.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 50}, limitation='Selected published Drop-seq branch NextSeq500 paired20x50bp. Whole bead/cell barcode/UMI/cDNA/PCR/tagmentation geometry unassembled; no whole-library or read-landing claim.'))
     g.add_source_item(SourceItem('unassembled','Exact applicability of original Drop-seq primers, kit version and full library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
 
 def selftest():

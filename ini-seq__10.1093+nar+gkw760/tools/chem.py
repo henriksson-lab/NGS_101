@@ -89,7 +89,14 @@ TITLE='ini-seq'
 NOTES='01_ini-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkw760">Defining article</a>; Published PMC5137433 Fig1/main54 and Methods62–80; published File010SI FigS1–S8 and TableS1(qPCR) scope'
 CAVEAT='Selected DIG-labelled cell-free origin initiation, not EdU/BrdU live-cell timing. Standard assay conditions/nuclei preparation defer to cited sources; source ChIP-seq sample-prep kit version and molecular library/read geometry remain unreviewed. qPCR validation primers inTableS1 are not NGS adapters. No complete origin specificity or uniform DIG incorporation assumed.'
-READOUT='Source HiSeq2000; exact acquired read roles/cycles/index members unassigned. Enrichment near origins is not a direct physical read of replication initiation nucleotide.'
+READOUT = (
+    'The paper reports HiSeq 2000. '
+    '<a href="https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D">The matched input deposit '
+    'ERX1268792 / ERR1195479</a> reports single-end sequencing on a Genome Analyzer IIx. '
+    'The preview uses the input deposit for input read layout and leaves its instrument discrepancy, '
+    'IP run layouts, read lengths and index members open.'
+)
+INPUT_RUN = 'Matched input deposit ERR1195479: single-end; instrument conflicts with the paper.'
 PREVIEWS=(("Source-qualified operation graph","library"),)
 
 @dataclass(frozen=True)
@@ -151,11 +158,15 @@ def protocol_graph():
         kit=g.input(ident+'_kit','Aggregate actual Illumina ChIP-seq kit reagent allocations; historical version, packaging/stock count and full operations unreviewed; no invented single premix',K.MOLECULAR)
         library=g.product('library' if ident=='ip' else 'input_library','source '+ident+' HiSeq2000 library roles',K.LIBRARY,state=unassembled('source '+ident+' ChIP-kit-derived library; exact ends/PCR/run/index geometry unassembled'))
         g.react(ident+'_library_boundary','Named historical kit boundary for '+ident+'DNA',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='Source names kit/readout; no actual constituent library operations inferred from modern kits or matching endpoint.')
-        g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq2000 endpoint; full molecular/read geometry remains unassembled.'))
+        g.mark_terminal(Terminal(
+            library.id, Disposition.UNRESOLVED,
+            INPUT_RUN if ident == 'input' else
+            'Paper reports HiSeq 2000 for the IP libraries; physical library and run geometry remain open.',
+        ))
     # Literal independently reviewed source inventory. The two branch labels are
     # the actual matched input/IP source scopes, not graph-discovered targets.
     g.declare_reviewed_scope(('nuclei','hela_extract','dig_dutp','initiate','stop_stock','stop','nuclei_recovery_condition','nuclei_recovery_step','proteolyze_stock','proteolyze','organic_first_condition','organic_first_step','rnase_stock','rnase','organic_second_condition','organic_second_step','shear_stock','shear','debris_spin_condition','debris_spin_step','allocate_input','capture_stock','capture','ip_wash_condition','ip_wash_step','elute_stock','elute_1','elute_2','recover_eluates'),g.authority)
     for k in ('ip','input'):
         g.declare_reviewed_scope(tuple(k+t for t in ('_organic_condition','_organic_step','_ethanol_condition','_ethanol_step','_kit','_library_boundary')),g.authority)
-    g.add_source_item(SourceItem('pending_originals','Cell-free assay/nuclei preparation and historical IlluminaChIP-seq kit originals','Main Methods64/68 refs27/28 and Methods80 named kit; source-specific complete versions remain unreviewed.'))
+    g.add_source_item(SourceItem('pending_originals','Cell-free assay/nuclei preparation and historical Illumina ChIP-seq kit applicability','Main Methods64/68 refs27/28 and Methods80 named kit; exact kit revision and applicability of Illumina guide 11257047 A remain open.'))
     return g

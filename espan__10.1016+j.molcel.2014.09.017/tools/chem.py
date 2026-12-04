@@ -54,10 +54,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -83,15 +79,26 @@ def protocol_graph():
     selected=g.product('nascent','source enrichedprotein-associatednascentssDNA preparation',K.MOLECULAR,state=pop('selected BrdU-bearingnascentDNA and possible nonspecificDNA/protein/reagentcarryover; exact recovery/strand ends unassembled'))
     other=g.product('nonselected','companion nonselected BrdU-IP fraction',K.MOLECULAR,state=pop('unboundDNA/proteolyticremnants and possible targetloss; exact source partition unassembled'))
     g.react('brdu_ip','Source BrdU immunoprecipitation afterDNAdenaturation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(ab,R.SELECTION)),(selected,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Original workup/disposal unreviewed; no perfect depletion assumed.'))
+    nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
+    marker_region = role('3′ marker oligo')
+    marked_view = Scene()
+    marked_view.strand('original', (nascent_insert, marker_region),
+                       label='Original BrdU-bearing strand with covalent 3′ marker')
+    copied_view = Scene()
+    copied_view.strand('original', (nascent_insert, marker_region), label='Marked original strand')
+    copied_view.anneal('copy', (Segment('copied nascent DNA', 'xxxx', placeholder=True),),
+                       to='original', pair=('copied nascent DNA', nascent_insert.name))
+    copied_view.note('copy', 'The paired insert is schematic. The copied boundaries and '
+                    'marker/primer junction remain unassigned.')
     marker=g.input('strand_marker','Oligo attached to the original nascent 3′ end',K.ADAPTER)
     ligase=g.input('marker_ligase','Ligation catalyst specified by the delegated library preparation',K.CATALYST)
     marked=g.product('marked_nascent','3′-marked original nascent ssDNA',K.MOLECULAR,
-                     state=pop('original nascent single strand with a covalently attached 3′ oligo'))
+                     state=marked_view)
     g.react('mark_nascent_3p','Attach the strand marker to the original DNA 3′ end',S.LIGATION,
             ((selected,R.TEMPLATE),(marker,R.STRUCTURAL),(ligase,R.CATALYST)),(marked,),
             geometry=end_boundary('The original 3′ strand is known. Local oligo sequence and full end chemistry remain open'))
     duplex=op(g,'copy_marked','Convert the 3′-marked nascent DNA to duplex DNA',S.MAGIC,marked,
-              pop('source duplex carrying the pre-existing strand marker; exact copy and recovery geometry unassembled'),
+              copied_view,
               'Meyer et al. 2012 reports primer extension on an adaptor-marked strand; local primer and workup unverified')
     adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER)
     joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
@@ -102,7 +109,8 @@ def protocol_graph():
             geometry=end_boundary('Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open'))
     g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
                                 'Meyer et al. 2012 Fig. 1 and Supplement Fig. S2/Table S2; eSPAN chemistry supplement and exact local adoption remain unresolved.'))
-    native(g,lib,'Source paired-end IlluminaHiSeq2000/2500; cycles and whole-library/priming geometry unreviewed. No nativeONT or fixed readlength substitution.')
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        limitation='Reported paired-end HiSeq 2000 or 2500. Read lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
     g.add_source_item(SourceItem('erratum','PubMed-linked MolCell2014Nov20;56(4):609 erratum, precise DOI/contentunresolved','OriginalPubMed25449133 identifieserratum; candidate2014.11.007 not proven correctionidentity.'))
     return g

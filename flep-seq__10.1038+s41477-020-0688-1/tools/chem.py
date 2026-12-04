@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
@@ -20,8 +20,12 @@ RT_PRIMER = Construct([
     Segment("Replacement RT primer 5′ tail", SMART_HANDLE + "AC"),
     Segment("Replacement RT primer linker-binding end", "ATTGATGGTGCCTACAG"),
 ], name="Replacement SMART CDS Primer II A")
+SMARTER_REFERENCE = "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114, pp. 3, 5–6 and 10–12"
+SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", inferred=True)
+
 OBLIGATIONS = (
-    SourceItem("smarter", "Template switching and cDNA amplification", "Takara SMARTer PCR cDNA Synthesis Kit 634926, study-era revision"),
+    SourceItem("smarter", "Study-specific switch junction and cDNA amplification",
+               SMARTER_REFERENCE + "; study kit revision, switch terminal bases and PCR geometry unresolved"),
     SourceItem("isoseq", "PCR cycle optimization", "PacBio Iso-Seq Template Preparation for Sequel Systems PN 101-070-200 Version 05"),
     SourceItem("nanopore", "MinION library assembly", "Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol"),
     SourceItem("pacbio", "Sequel II library assembly", "PacBio SMRTbell Template Prep Kit 1.0-SPv3 protocol"),
@@ -51,6 +55,13 @@ def protocol_graph():
     ready.strand("linker", [LINKER], label=linker.name, mod5="rApp", mod3="NH2")
     ready.ligation_end("rna", rna_region.name, kind="single-strand", polarity="3-prime", owner="substrate")
     ready.ligation_end("linker", LINKER.name, kind="single-strand", polarity="5-prime", owner="adapter")
+    heat = graph.input("ligation_preheat", "65 °C for 5 minutes, then cool on ice", MaterialKind.CONDITION)
+    prepared = graph.product("heated_rna_linker", "RNA and unligated linker after joint preheating",
+                             MaterialKind.MOLECULAR, state=ready)
+    graph.react("preheat_ligation", "Heat RNA with linker before adding ligase",
+                StepKind.THERMAL_TREATMENT,
+                ((rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (heat, InputRole.CONDITION)),
+                (prepared,))
     ligation = AdapterLigationGeometry.known(
         "single-strand", ready, statement="Join the compatible RNA 3′-OH to the activated linker 5′ end.")
     ligated = Construct([*template, LINKER], name="RNA with covalently attached 3′ linker")
@@ -60,7 +71,7 @@ def protocol_graph():
                            state=joined, chemical_state=ligated)
     excess = graph.product("ligation_remainders", "Free linker and other reaction components", MaterialKind.MOLECULAR)
     graph.react("ligate", "Ligate the preadenylated linker to the RNA 3′ end", StepKind.LIGATION,
-                ((rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+                ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (linked, excess), geometry=ligation)
     cleanup = graph.input("zymo", "Zymo RNA Clean & Concentrator-5", MaterialKind.CONDITION)
     purified = graph.product("purified_rna", "Recovered linker-bearing RNA", MaterialKind.MOLECULAR,
@@ -73,6 +84,11 @@ def protocol_graph():
 
     primer = graph.input("rt_primer", RT_PRIMER.name, MaterialKind.OLIGO, state=RT_PRIMER, source=SOURCE)
     rt = graph.input("rt", "Reverse transcriptase from the named SMARTer kit", MaterialKind.CATALYST)
+    switch_order = Construct([SWITCH_HANDLE, Segment("Undisclosed switching end", "N" * 6,
+                                                    placeholder=True)],
+                             name="Inferred SMARTer II A reference")
+    switch = graph.input("switch_oligo", switch_order.name, MaterialKind.OLIGO,
+                         state=strand(switch_order), source=SMARTER_REFERENCE, inferred=True)
     extension = PrimerExtension(ligated, RT_PRIMER, len(LINKER),
                                 "The exact primer 3′ footprint covers the linker body.", template_mod3="NH2")
     copied = extension.product("Primer-derived first-strand DNA, before modelling the switch")
@@ -81,10 +97,23 @@ def protocol_graph():
     graph.react("rt_copy", "Extend the linker-bound primer during reverse transcription", StepKind.EXTENSION,
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
                 (cdna,), geometry=extension)
-    graph.mark_terminal(Terminal(cdna.id, Disposition.UNRESOLVED,
-                                 "Preview ends within first-strand synthesis; subsequent switch, amplification and platform chemistry remain open."))
+    switched = Construct([
+        *copied, role("Switch junction and additional bases unresolved"),
+        Segment("Copied SMARTer reference handle", revcomp(SWITCH_HANDLE.top), inferred=True),
+    ], name="Inferred switched first-strand cDNA")
+    switched_cdna = graph.product("switched_cdna", switched.name, MaterialKind.MOLECULAR,
+                                  state=strand(switched), chemical_state=switched, inferred=True)
+    # This stage references the catalyst already present during RT.
+    graph.react("switch_copy", "INFERRED — copy the SMARTer handle within the same RT reaction",
+                StepKind.EXTENSION,
+                ((cdna, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+                (switched_cdna,), reason="Kit reference supports the switched class; the switch "
+                                         "junction and study kit revision remain unresolved.")
+    graph.mark_terminal(Terminal(switched_cdna.id, Disposition.UNRESOLVED,
+                                 "Preview ends before amplification; platform chemistry remains open."))
+    graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
     graph.declare_reviewed_scope(
-        ("rna", "linker", "ligase", "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
+        ("rna", "linker", "ligation_preheat", "preheat_ligation", "ligase", "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
     )
     for item in OBLIGATIONS:
         graph.add_source_item(item)
@@ -97,9 +126,11 @@ def render_page():
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview of the first-strand handoff. The RNA body and any native poly(A) are symbolic."),
-        workflow_panel(workflow_from_protocol_graph(graph, "first_strand")),
-        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. Both platform protocols and the preceding switch and amplification require source review."),
+        info("Private preview of the first-strand handoff. INFERRED — the displayed switch handle "
+             "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
+             "and the switch junction are symbolic."),
+        workflow_panel(workflow_from_protocol_graph(graph, "switched_cdna")),
+        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The study-specific switch junction, amplification, and both platform protocols remain under review."),
         "</main>",
     ])
 
@@ -111,7 +142,7 @@ def selftest():
     check = Check()
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
     check("Tracked copy ends in an unresolved precursor",
-          graph.terminals["first_strand"].disposition, Disposition.UNRESOLVED)
+          graph.terminals["switched_cdna"].disposition, Disposition.UNRESOLVED)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
     check("All four delegated source obligations remain open",
           set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "nanopore", "pacbio"})

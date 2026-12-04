@@ -2,12 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -21,7 +22,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -48,9 +49,9 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
-SOURCE='2016detailedprotocol associatedacceptedmanuscriptPMC4852555 Introduction/Proceduresteps11–66;2015definingmain/SIunavailable. Noequivalenceorversionmergingclaimed.'
-def split(g,key,x,label,used,remaining):
-    a=g.product(key+'_used',used,K.MOLECULAR);b=g.product(key+'_remainder',remaining,K.MOLECULAR)
+SOURCE='2016 detailed protocol associated accepted manuscript PMC4852555, Introduction and Procedure 11–72. The 2015 defining Methods was checked separately.'
+def split(g,key,x,label,used,remaining,*,state=None,chemical_state=None):
+    a=g.product(key+'_used',used,K.MOLECULAR,state=state,chemical_state=chemical_state);b=g.product(key+'_remainder',remaining,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,'Actualremainingfraction;fatenotassigned'));return a
 
 PAGE_FILE = "cp-rna-seq.html"
@@ -94,8 +95,8 @@ def render_page():
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         info("The preview follows the associated 2016 manuscript. The vendor RA3 and RA5 "
-             "sequences are shown as inferred for this procedure. The 2015 experiment and "
-             "full PCR and sequencing geometry remain unresolved."),
+             "sequences and RTP contact are inferred for this procedure. The 2015 paper "
+             "reports HiSeq 2000 for its own library. Full PCR and run geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
     ))
 
@@ -112,7 +113,7 @@ def protocol_graph():
     x=op(g,'pnk',x,'T4PNK/ATP37C40min restores5primeP/opens3primecP',S.END_REPAIR,reagent='T4PNK/ATP/RNasin',product='LigationcompetentcP-derivedRNAclasses plusoxidized/resistant/nontargetRNAclasses/reagents;efficiencyunpredicted')
     x=clean(g,'pnk_clean',x,'Phenol-chloroform/ethanolprecipitation;10ulelution')
     x=split(g,'ligation_input',x,'5ulof10ulPNK-treatedRNA','5ulRA3ligationinput','5ulremainingPNK-treatedRNA')
-    target = Segment("cP-derived RNA", "X" * 24, placeholder=True)
+    target = role("Selected cP-derived RNA")
     ra3 = Segment("RA3", TRUSEQ_SMALL_RNA_RA3, "r2", inferred=True)
     ra5 = Segment("RA5", TRUSEQ_SMALL_RNA_RA5.replace("T", "U"), "r1", inferred=True)
     x = add_rna_adapter(g, x, "ra3", "INFERRED — anneal RA3 at 70 °C for 2 min, chill 1 min, and ligate at 28 °C for 1 h and 4 °C overnight",
@@ -122,14 +123,41 @@ def protocol_graph():
     x = add_rna_adapter(g, x, "ra5", "INFERRED — condition RA5 separately, add 3 µL of the ligation mix, and ligate at 28 °C for 1 h and 4 °C overnight",
                         "RA5/ATP/T4 RNA ligase mix", incoming=[target, ra3],
                         adapter=ra5, at_five_prime=True)
-    x=split(g,'rt_input',x,'Source6ulofadapterligationreaction','6ulRTinput','Remainingligationreaction;allocationunassigned')
-    x=op(g,'rt',x,'RTPprimer70C2minthenSSIII50C60min',S.REVERSE_TRANSCRIPTION,reagent='SSIII/DTT/dNTP/RNaseinhibitor')
+    adapted = Construct([ra5, target, ra3], name='Selected doubly ligated RNA')
+    adapted_view = Scene()
+    adapted_view.strand('Selected RNA', list(adapted))
+    x = split(g, 'rt_input', x, 'Take the 6 µl portion of the adapter ligation reaction',
+              '6 µl RT input', 'Remaining ligation reaction, fate unresolved',
+              state=adapted_view, chemical_state=adapted)
+    rtp = Construct([Segment('Inferred TruSeq RTP', 'G' + revcomp(TRUSEQ_SMALL_RNA_RA3),
+                             inferred=True)], name='TruSeq RTP reference')
+    primer_view = Scene()
+    primer_view.strand('RTP reference', list(rtp))
+    primer = g.input('rt_primer', rtp.name, K.OLIGO, state=primer_view,
+                     chemical_state=rtp, source=ADAPTER_SOURCE, inferred=True)
+    rt_enzyme = g.input('rt_reagent', 'SuperScript III reverse transcriptase', K.CATALYST)
+    dntps = g.input('rt_dntps', 'Source RT dNTP mix', K.MOLECULAR)
+    copying = PrimerExtension(adapted, rtp, len(ra3),
+                               'The vendor-derived RTP 3′ end covers the full RA3 sequence.')
+    copied = copying.product('Selected first-strand DNA')
+    rt_view = Scene()
+    rt_view.strand('cDNA', list(copied), label=copied.name)
+    rt_view.strand('original RNA', list(adapted), label='Original target RNA retained in reaction')
+    cdna = g.product('rt_product', 'First-strand reaction preparation', K.MOLECULAR,
+                     state=rt_view, chemical_state=copied)
+    g.react('rt', 'INFERRED — extend the RA3-bound TruSeq RTP',
+            S.EXTENSION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
+                          (rt_enzyme, R.CATALYST), (dntps, R.STRUCTURAL)),
+            (cdna,), geometry=copying)
+    x = cdna
     x=op(g,'pcr',x,'Add37.5ulPCRmixtotheRTreaction;11–15cycles',S.PCR,reagent='TruSeqPML/RP1/RPIX;RPIXissampleindex,notUMI')
-    x=clean(g,'native_page',x,'8percentnativePAGE;imageandselecttargetcDNAbands;finalrecoverydetailunassembled')
+    x=clean(g,'native_page',x,'Select the target cDNA bands from the native 8% PAGE')
+    x=clean(g,'gel_recovery',x,'Recover the cDNA from crushed gel by overnight water elution')
+    x=clean(g,'final_precipitation',x,'Ethanol-precipitate the gel eluate and resuspend in 10 µl water')
     lib=g.product('library','SelectedcP-RNA-seqcDNAclasses;exactkitadapters/junctionsnotassembled',K.LIBRARY)
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='2016detailedprotocolcallsIlluminaNGSbutacquisition/bioinformaticsoutsidescope;2015actualrununreviewed. Noinstrument/readcyclesinferred.'))
-    g.add_source_item(SourceItem('pending','2015original/SI;final2016article;TruSeqcomponentrevision;nativePAGEfinalrecovery/acquisition','AM-qualifiedpartialmodel,notpublishedabsence.'));return g
+    g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
+    g.add_source_item(SourceItem('pending','2015 original supplement and study acquisition; final 2016 article; historical TruSeq component revision and complete PCR geometry','AM-qualifiedpartialmodel,notpublishedabsence.'));return g
 
 def selftest():
     from checks import Check

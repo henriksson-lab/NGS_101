@@ -24,3 +24,11 @@ This capped pass is not a complete source, linked-information, chemistry or abse
 The intended linear product begins with the entire extension primer in its source 5′→3′ order. The private workflow shows the LDHB example from Table S2 row 4, with the exact common tract and target tract preceding an unspecified copied region. This is a local depiction of an intended product class. Full substrate, occupied site and conversion remain unassigned.
 
 The original Macosko published Extended Experimental Procedures and Table S6 describe Nextera XT, its catalog number and custom PCR and sequencing oligos. Constellation-seq explicitly omits TSO at RT, adds a linear extension first, and supplies its own sequencing allocation. Its 14-base hybrid-primer tract is a subsequence of the original longer amplification handle. The reference does not establish which exact full primer bodies and Nextera revision were used in the adapted branch. No public sequencing reads were sampled.
+
+The reference Drop-seq SMART PCR primer ends with the same 14-base tract
+as the 5′ end of the targeting primers. It can pair to that tract after
+a complementary copy has been made. The preview shows this conditional
+contact, leaving first-cycle initiation, the opposite contact and exact
+study primer stock unresolved. The selected NextSeq library has the
+reported 20-base Read 1 and 50-base Read 2.
+[Drop-seq laboratory protocol v3.1, p. 3](https://mccarrolllab.org/wp-content/uploads/2015/05/OnlineDropseq-Protocol-v.-3.1-Dec-2015.pdf#page=3).

@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -71,7 +71,7 @@ PAGE_FILE='depace-seq.html'
 TITLE='DEPACE-seq'
 NOTES='01_depace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18'
-CAVEAT='Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
+CAVEAT='INFERRED — the local rhP5 alignment shows sequence compatibility; actual occupation and activation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
 READOUT='Main HiSeq2000 or DNBSEQ-T7 PE150. Left/right libraries are physically separate; their mapped coordinate intersection is computational. One-library putative AP calls are a separate analysis branch.'
 PREVIEWS=(("L-library route","l_library"),("Sequential residual-pellet R-library route","r_library"))
 
@@ -134,9 +134,11 @@ def protocol_graph():
     right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
     right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',right)
     right=cleanup(g,'r_library','Main1xVAHTS size selection after R PCR',right,right.state)
-    g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'L library source operations complete, molecular/run geometry unassembled.'))
-    current=right
-    g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work; vendor ND607 manual directly named but uninspected.'))
+    for library in (left, right):
+        g.sequence(library, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation='Main Methods reports paired-end 150 bp on HiSeq 2000 or DNBSEQ-T7. '
+                       'The platform allocation, primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(('dna','shear_reagent','shear','label_reagent','label_conditions','label','end_repair_kit','end_repair','capture_reagent','capture_blocker','capture','rhp5','r_extension_enzymes','r_extension_dntps','r_activation_extension'),SOURCE)
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work; vendor ND607 manual directly named but uninspected.'))
     return g
@@ -196,6 +198,26 @@ def rhp5_scene():
     sc.strand('rhp5',[Segment('rhP5DNAbody',RHP5_SEQUENCE[:-5]),Segment('source riboguanosine','G',note='Source/rG/ sugar isRNA; structuredsugarblocks retained oninputchemistry'),Segment('rhP5DNAtail',RHP5_SEQUENCE[-4:])],label='source rhP5',mod5='C6 amino',mod3='C3 spacer')
     return sc
 
+def rhp5_contact_scene():
+    """Conditional contact to the printed P5 bottom before rhP5 activation."""
+    template = p5_scene().strands['bottom'].segs[0]
+    scene = Scene()
+    scene.strand('rhp5', (
+        Segment('rhP5 DNA prefix', RHP5_SEQUENCE[:-5], inferred=True),
+        Segment('rhP5 ribo-G', RHP5_SEQUENCE[-5], inferred=True),
+        Segment('rhP5 downstream DNA', RHP5_SEQUENCE[-4:-1], inferred=True),
+        Segment('rhP5 unpaired terminal dT', RHP5_SEQUENCE[-1], inferred=True),
+    ), mod5='C6 amino', mod3='C3 spacer',
+        label='INFERRED — sequence-compatible alignment before activation')
+    downstream_length = 4
+    scene.anneal('p5_bottom', (
+        Segment('printed P5 downstream interval', template.top[:downstream_length], inferred=True),
+        Segment('printed P5 prefix partner', template.top[downstream_length:], inferred=True),
+    ), to='rhp5', pair=('printed P5 prefix partner', 'rhP5 DNA prefix'),
+        mod5='phosphate', mod3='C3 spacer')
+    return scene
+
+
 def p5_scene():
     sc = Scene()
     sc.strand("top", [Segment("P5 paired stem", RHP5_SEQUENCE[:-1]),
@@ -211,7 +233,8 @@ def p5_scene():
 def oligos():
     return [panel(p5_scene().rows(), caption="Source P5 duplex and computed 3′ dT overhang"),
             panel(p7_scene().rows(), caption="Source P7 inventory; degenerate window not assigned UMI"),
-            panel(rhp5_scene().rows(), caption="Source blocked rhP5 inventory")]
+            panel(rhp5_scene().rows(), caption="Source blocked rhP5 inventory"),
+            panel(rhp5_contact_scene().rows(), caption="INFERRED — local rhP5–P5 bottom alignment")]
 
 
 def rhp5_chemistry():

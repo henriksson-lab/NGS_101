@@ -6,7 +6,7 @@ Ma et al. (online 2014; journal issue 2015), Fine-scale chromatin interaction ma
 
 ## Source scope
 
-🟢 Associated accepted author manuscript PMC4281301, Online Methods, Generation of DNase Hi-C and targeted DNase Hi-C libraries (text lines114–158). Publisher Supplementary Information MOESM45, Supplementary Note2 (7983–8026), explains random fragmentation and in-gel ligation. Supplementary Table23 XLSX (the associated NIHMS export is byte-identical to publisher MOESM57, as recorded by the retrieval manifest), Adaptors-DNase Hi-C-protocol and sequencing adaptors and primers sheets, supplies bridge/blocker oligos and library primers. The manuscript identity is retained; complete publisher-article comparison is deferred. Previous preliminary searches in the associated NIHMS supplement are historical, not an additional chemical authority merged into the current pass.
+🟢 The laboratory-hosted publisher version of record and the associated accepted manuscript PMC4281301 were compared for the selected whole-genome route. The published Online Methods now govern that route. Publisher Supplementary Information MOESM45, Supplementary Note 2 (7983–8026), explains random fragmentation and in-gel ligation. Supplementary Table 23 supplies the bridge, blocker, sequencing adapter and library primer orders. The retrieval manifest identifies the associated NIHMS workbook as byte-identical to publisher MOESM57. [Version of record PDF](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf)
 
 ## Selected whole-genome route
 
@@ -17,7 +17,7 @@ Ma et al. (online 2014; journal issue 2015), Fine-scale chromatin interaction ma
 5. 🟢 Melt gel70°C10min; agarase at42°C overnight, concentration, ProteinaseK/SDS and crosslink reversal65°C overnight then55°C2h. Protein/agarose products persist until filtration/precipitation/QIAquick recovery; protease does not remove covalent DNA blockers.
 6. 🟢 Source T4DNA polymerase with dATP+dGTP acts on dangling ends, EDTA stop/concentration, then Covaris fragmentation100–300bp and AMPure recovery. This is not immediate physical disposal of every unligated molecule. A detailed biotin-stripping mechanism and exact strand-resolved products are not reconstructed.
 7. 🟢 Fermentas end repair, Klenow(exo−)/dATP, source Table23 sequencing-adapter ligation, each with stated bead workup. Capture biotin-containing DNA on prewashed streptavidin beads and wash. No perfect removal of all background or other DNA classes is assumed.
-8. 🟢 Whole-genome branch: KAPA HiFi9–11PCR cycles with Table23 indexed primers, AMPure fractionation, HiSeq2000 paired-end150bp. The targeted branch instead uses pre-capture primers, NimbleGen SeqCap and further PCR; it is outside this graph.
+8. 🟢 Whole-genome branch: KAPA HiFi 9–11 PCR cycles with Table 23 indexed primers in approximately ten 100 µL reactions, pooled for AMPure fractionation. The published Methods report paired-end HiSeq 2000, with conflicting read lengths described below. The targeted branch instead uses pre-capture primers, NimbleGen SeqCap and further PCR.
 
 ## Oligo and model boundary
 
@@ -27,7 +27,7 @@ Ma et al. (online 2014; journal issue 2015), Fine-scale chromatin interaction ma
 
 ## Lineage and deferred work
 
-The defining article explicitly replaces restriction-enzyme fragmentation of Hi-C with DNaseI; this is strategy-level ancestry, not inheritance of a restriction junction or adapter. Publisher Note2 contrasts TCC with the new in-gel approach, rather than claiming TCC reagent inheritance. Targeted capture is an optional branch and should not silently become the whole-genome route. Full VOR comparison, remaining original tables/figures, source-local bridge/genome ligation chemistry and complete run assembly remain deferred; no missing-information claim is accepted.
+The defining article explicitly replaces restriction-enzyme fragmentation of Hi-C with DNaseI; this is strategy-level ancestry, not inheritance of a restriction junction or adapter. Publisher Note2 contrasts TCC with the new in-gel approach, rather than claiming TCC reagent inheritance. Targeted capture is an optional branch and should not silently become the whole-genome route. Remaining original tables and figures, source-local bridge/genome ligation chemistry and complete run assembly remain deferred; no missing-information claim is accepted.
 
 
 ## Bounded publication adjudication — 2026-10-30, batch 11
@@ -47,4 +47,12 @@ The existing private preview and normal publication gate remain unchanged. No re
 The private graph now computes the Table 23 Adaptor-Hi/Lo fork and its one-base
 3′ dT overhang. It shows the two dA/dT ligation junctions on a representative
 contact and retains the universal forward and example A1 reverse primer orders.
-The full PCR path and study-specific index assignment remain unresolved.
+The study-specific index assignment remains unresolved.
+
+## Published-version recheck and primer contacts
+
+The bounded recheck covered the version of record Online Methods from fixation through whole-genome amplification (PDF pages 9–10), its read-processing paragraph (page 11), accepted manuscript Methods 114–158, and published Table 23 adapter and PCR rows after rerunning the bundle scraper. The published chromatin dA-tail paragraph retains the earlier concentration discrepancy. It states 0.15 mM dATP but also gives 3 µL of 20 mM stock in a 300 µL reaction, which calculates to 0.20 mM. The preview leaves the concentration unassigned. [Version of record PDF](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf)
+
+The published whole-genome amplification subsection specifies 101 bases per paired-end read. Its mapping and processing subsection reports 150-base paired-end reads. The model records the reported paired-end acquisition and leaves the lengths unresolved for the selected K562 preparation. The laboratory's study page lists FASTQ links for whole-genome K562 replicates. No reads were sampled in this pass while procedural kit sources and run assignments remain open. [Version of record PDF](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf), [Study data page](https://noble.gs.washington.edu/proj/dnase-hi-c/)
+
+The conditional copying reference checks the example A1 primer's 21-base contact on Adaptor-Lo. The resulting copy exposes the complement of Adaptor-Hi for the universal primer. These checks cover one compatible path on the modeled ligated fork. The sample-specific index, actual genomic contact structure, and physical sequencing-primer geometry remain unresolved.

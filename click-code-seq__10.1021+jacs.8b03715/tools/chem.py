@@ -1,21 +1,42 @@
-"""Private Click-code-seq preview of the yeast indexing-to-Q5 handoff."""
+"""Private Click-code-seq preview from released yeast strand to indexed library."""
 from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 import illumina as il
 from page import head, info
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
+                            MolecularRelation, ProtocolGraph, SequencingPlan, SourceClaim,
+                            SourceDiscrepancy, SourceItem, StepKind)
+from protocol_views import render_annotations
 from protocol_model import role
 
 PAGE_FILE = "click-code-seq.html"
 SOURCE = "Wu, McKeague and Sturla, doi:10.1021/jacs.8b03715, Supporting Information, yeast genomic DNA methods and Table S1"
 P5_SECOND = il.P5[:19]
 P7_SECOND = il.P7[:19]
+P5_UNI_SUFFIX = "GCCGTCGAC"
+CLICK_OLIGO = "TCGACGGCAGATCGGAAGAGCGTTT"
+LP7_SPLINT_ARM = "AGATCGGAAGAG"
+
+
+def lp7_adapter_scene():
+    """Local pairing from the two Table S1 adapter orders."""
+    arm = revcomp(LP7_SPLINT_ARM)
+    if not il.TRUSEQ_READ2.endswith(arm):
+        raise ValueError("Source L-P7 splint no longer pairs at the L-P7 terminus")
+    scene = Scene()
+    scene.strand("long", [Segment("L-P7 outer arm", il.TRUSEQ_READ2[:-len(arm)]),
+                          Segment("L-P7 paired arm", arm)])
+    scene.anneal("splint", [Segment("Random 5′ splint end", "NNNNN", placeholder=True),
+                            Segment("L-P7-c paired arm", LP7_SPLINT_ARM)],
+                 to="long", pair=("L-P7-c paired arm", "L-P7 paired arm"), mod3="phosphate")
+    return scene
 
 
 def protocol_graph():
@@ -23,15 +44,66 @@ def protocol_graph():
                           authority=SOURCE, representation="published_instance")
     indexed = Construct([
         Segment("P5-uni outer arm", il.TRUSEQ_P5_FULL, inferred=True),
-        Segment("P5-uni adapter-proximal bases", "GCCGTCGAC", inferred=True),
-        role("yeast insert and lesion-code interior"),
+        Segment("Eight copied locator bases", P5_UNI_SUFFIX[:-1], inferred=True),
+        Segment("Complement of the lesion-site dG", P5_UNI_SUFFIX[-1], inferred=True),
+        role("yeast genomic fragment"),
         Segment("P7 indexed primer inner arm", revcomp(il.TRUSEQ_READ2), inferred=True),
         Segment("P7 index", "N" * 6, "cbc", placeholder=True,
-                feature=feature("click_sample", "sample_index", "fixed")),
+                feature=feature("click_sample", "sample_index", "unknown")),
         Segment("P7 indexed primer outer arm", revcomp(il.P7), inferred=True),
     ], name="Selected indexed yeast library family")
-    raw = graph.input("indexed_pcr", "Index PCR product before SPRIselect", MaterialKind.MOLECULAR,
-                      state=indexed, primary=True, inferred=True, source=SOURCE)
+    native = Construct([
+        Segment("L-P7 arm", il.TRUSEQ_READ2, inferred=True),
+        role("yeast genomic fragment"),
+        Segment("Propargyl-dG", "G", inferred=True),
+        Segment("L-P5-azido locator arm", CLICK_OLIGO, inferred=True),
+    ], name="Reconstructed released single strand")
+    native_view = Scene()
+    native_view.strand("released", list(native), mod3="TEG-biotin")
+    native_view.junction("released", "Propargyl-dG", "L-P5-azido locator arm",
+                         "INFERRED — triazole junction at the copied locator")
+    template = graph.input("released_strand", "Yeast supernatant after bead release", MaterialKind.MOLECULAR,
+                           state=native_view, primary=True, inferred=True, source=SOURCE)
+    p5_uni = Construct([Segment("P5-uni outer arm", il.TRUSEQ_P5_FULL),
+                        Segment("P5-uni 3′ arm", P5_UNI_SUFFIX)], name="P5-uni")
+    first_copy = PrimerExtension(
+        native, p5_uni, len(P5_UNI_SUFFIX),
+        "P5-uni pairs across the first eight code bases and the propargyl-dG. "
+        "This view checks base contacts, with the triazole on the parent strand.", template_mod3="TEG-biotin")
+    p7_index = Construct([
+        Segment("P7 cap", il.P7),
+        Segment("Sample index", "N" * 6, placeholder=True,
+                feature=feature("click_sample", "sample_index", "unknown")),
+        Segment("L-P7 arm", il.TRUSEQ_READ2),
+    ], name="P7-index family")
+    second_copy = PrimerExtension(
+        first_copy.product("Vent first copy"), p7_index, len(il.TRUSEQ_READ2),
+        "P7-index anneals to the copied L-P7 arm. Its chosen six-base index stays outside the contact.")
+    indexed_copy = Construct(complement_segments(second_copy.product().segments))
+    if indexed_copy.top().upper() != indexed.top().upper():
+        raise ValueError("The Vent products do not reconstruct the selected indexed duplex")
+    p5_first = graph.input("p5_first", "P5-uni", MaterialKind.OLIGO, state=p5_uni)
+    p7_first = graph.input("p7_first", "One Table S1 P7-01, P7-02 or P7-03 primer", MaterialKind.OLIGO,
+                           state=p7_index)
+    vent = graph.input("vent_exo", "Vent exo− polymerase", MaterialKind.CATALYST)
+    raw = graph.product("indexed_pcr", "Index PCR product before SPRIselect", MaterialKind.MOLECULAR,
+                        state=indexed, inferred=True)
+    graph.react("index_pcr", "INFERRED — index the released single strand in five cycles", StepKind.PCR,
+                ((template, InputRole.TEMPLATE), (p5_first, InputRole.STRUCTURAL),
+                 (p7_first, InputRole.STRUCTURAL), (vent, InputRole.CATALYST)), (raw,),
+                geometry=PCRGeometry.unavailable(native_view, reason="The incoming strand has one reconstructed "
+                    "P5-uni contact. The reciprocal P7 contact requires the Vent copy."))
+    graph.annotate(DetailView(template.id, "INFERRED — P5-uni on the released strand",
+                              first_copy.statement, state=first_copy.rows()))
+    graph.annotate(DetailView(raw.id, "INFERRED — P7-index on the Vent copy",
+                              second_copy.statement, state=second_copy.rows()))
+    graph.annotate(SourceDiscrepancy(
+        "index_pcr", "Study records name different click oligos",
+        (SourceClaim("Published Supporting Information, yeast genomic DNA methods", "Biotin-tagged L-P5-azido."),
+         SourceClaim("GEO GSM3061025 extraction metadata", "L19-azido.")),
+        "The selected reference follows the published yeast Methods and Table S1.",
+        "It specifies the biotin-tagged oligo for the yeast route and the subsequent capture uses biotin.",
+        "The GEO metadata does not independently settle the exact oligo used in that sample."))
     beads = graph.input("spriselect", "SPRIselect beads", MaterialKind.CONDITION, source=SOURCE)
     purified = graph.product("purified_indexed", "Purified indexing PCR product", MaterialKind.MOLECULAR,
                              state=indexed, inferred=True)
@@ -54,12 +126,22 @@ def protocol_graph():
                 ((purified, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
                 geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
-    graph.mark_terminal(Terminal(product.id, Disposition.UNRESOLVED,
-                                 "Private selected endpoint before the final SPRIselect cleanup and MiSeq acquisition."))
-    graph.declare_reviewed_scope(("indexed_pcr", "spriselect", "index_cleanup", "p5_second", "p7_second",
-                                  "q5", "second_pcr"), SOURCE)
-    graph.add_source_item(SourceItem("library_completion", "Earlier indexing geometry and final acquisition",
-                                     "Supporting Information yeast genomic Methods, Figure S7, Table S1 and study run metadata"))
+    final_beads = graph.input("final_beads", "SPRIselect cleanup after Q5 PCR", MaterialKind.SELECTION)
+    final = graph.product("final_library", "Purified indexed yeast library", MaterialKind.LIBRARY,
+                          state=indexed, inferred=True)
+    final_waste = graph.product("final_waste", "Discarded cleanup fractions", MaterialKind.WASTE)
+    graph.react("final_cleanup", "Purify after Q5 amplification", StepKind.CLEANUP,
+                ((product, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)), (final, final_waste))
+    graph.discard(final_waste, "Discarded fractions after the reported SPRIselect cleanup.")
+    graph.sequence(final, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
+                                        limitation="Published yeast Methods report MiSeq single-end 150 "
+                                                   "and the locator in the first eight cycles. Physical "
+                                                   "sequencing oligo and sample index assignment remain open."))
+    graph.declare_reviewed_scope(("released_strand", "p5_first", "p7_first", "vent_exo", "index_pcr",
+                                  "spriselect", "index_cleanup", "p5_second", "p7_second",
+                                  "q5", "second_pcr", "final_beads", "final_cleanup"), SOURCE)
+    graph.add_source_item(SourceItem("library_completion", "Upstream lesion labeling and full run geometry",
+                                     "Published defining full text, physical adapter ligation, selected index and MiSeq primer geometry"))
     return graph
 
 
@@ -68,8 +150,11 @@ def render_page():
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private yeast library preview. Indexed-duplex termini are inferred from the printed indexing primers. The insert and sample index are symbolic."),
-        workflow_panel(workflow_from_protocol_graph(graph, "amplified")),
+        info("Private yeast library preview. The released strand and indexed-duplex termini "
+             "are inferred from the printed adapter and indexing primers. The insert and sample index are symbolic."),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        workflow_panel(workflow_from_protocol_graph(graph, "final_library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ])
 
@@ -79,9 +164,10 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
+    lp7_adapter_scene()
     check("Q5 library PCR consumes the purified indexing product", graph.steps["second_pcr"].inputs[0].material,
           "purified_indexed")
-    check("Bounded route ends before final library cleanup", graph.terminals["amplified"].disposition,
-          Disposition.UNRESOLVED)
+    check("MiSeq uses the purified Q5 product", graph.terminals["final_library"].disposition,
+          Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

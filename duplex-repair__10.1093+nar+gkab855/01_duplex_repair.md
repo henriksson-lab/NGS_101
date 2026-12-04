@@ -27,7 +27,11 @@ The clinical route now represents each reported hybrid-selection round separatel
 The published Supplementary Text and Figure S11 identify both primer sequences for the separate ddPCR conversion assay. The paired views below derive the complementary local target footprints for those primers. The assay establishes two adapter-flank contacts on its doubly ligated gDNA library class. Their arrangement in the complete clinical adapter or in either clinical library PCR remains unassigned. [Published supplementary file](https://pmc.ncbi.nlm.nih.gov/articles/PMC8755016/#supplementary-material)
 
 ```
-{{scene: chem.ddpcr_contact_scene()}}
+{{scene: chem.ddpcr_contact_scene(1)}}
+```
+
+```
+{{scene: chem.ddpcr_contact_scene(2)}}
 ```
 
 The bounded recheck covered the published Duplex-Repair and Clinical specimens Methods and Data Availability statement, the supplement's ddPCR text and Figure S11, and accession-level access metadata. The mandatory scraper was rerun on the cached originals. The study names DUOS-00134 and dbGaP phs001977.v1.p1. The dbGaP record directs investigators to Authorized Access, and its SRA link returned a browser verification page. The DUOS record could not be opened by the web reader. No reads were sampled, and the clinical adapter and primer assignments remain open. [dbGaP study](https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001977.v1.p1)

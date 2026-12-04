@@ -26,3 +26,27 @@ The private preview now shows the two representative adapter junctions for the
 and RA5. The sequences are inferred for that historical preparation from the
 [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm). The exact kit lot,
 2015 preparation, and PCR and sequencing geometry remain open.
+
+## Defining article and RA3 priming follow-up
+
+🟢 The published 2015 article’s cP-RNA-Seq Methods was accessible in PMC.
+It reports gel-purified 35–50 nt BT-474 RNA, sequential CIP, periodate and
+T4 PNK treatment, and manufacturer-directed TruSeq Small RNA library
+construction. It names HiSeq 2000 and reports the RA3 base string as the
+3′ trimming target. These are 2015 experiment details. The private model
+uses the separately published 2016 procedure for the displayed workflow.
+The 2015 supplement PDF link remains inaccessible.
+[2015 original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/)
+
+🟡 The 2016 manuscript specifies RTP in the reverse-transcription reaction.
+The Illumina TruSeq oligo table gives the RTP base string. Its 3′ end is
+complementary to all 20 bases of RA3, and one 5′ base lies beyond that paired
+interval. The private graph carries that candidate contact into the selected
+first strand and retains the original RNA in the reaction view. The
+historical kit revision and full PCR primer geometry remain open.
+[Illumina TruSeq oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+🟢 The 2016 manuscript steps 67–72 also establish water recovery from crushed
+gel, ethanol precipitation, resuspension, and an Illumina sequencing handoff
+without a read-cycle assignment. The original paper identifies SRX1060214
+for its 2015 library. No public sequencing reads were sampled.

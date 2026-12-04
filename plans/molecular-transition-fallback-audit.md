@@ -1104,3 +1104,19 @@ an unresolved insert or second contact. Continue testing those relationships
 against the actual input material. For source-limited protocols, prioritize
 cited originals that would change the publication decision and record which
 individual step they can establish.
+
+The [post-1080 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1080.tsv)
+includes notes-status entries with existing private graphs. Prioritize routes
+where a defining or delegated original can establish an occupied contact or
+close a remaining publication gate. Check the normal page verifier before
+changing catalogue status.
+
+Checkpoint 1100 records twenty reviews. The Duplex-Repair note now renders
+each assay contact in its own diagram block. The CI renderer had paired the
+last row of the first contact with the first row of the second contact when
+both were in one block. The source-free renderer suite passed after the fix.
+
+Continue with notes-status workflows and prioritize concrete gaps that
+previously prevented publication. Where a consulted original resolves a
+specific step, carry its molecular output into subsequent reactions and
+verify the complete route before changing publication status.

@@ -78,3 +78,24 @@ Curator-written literal source inventory now records only the reviewed actual in
 Closed inspected scopes: Published PMC6294517 main JATS/PDF: Full Methods82–84 6mACE-seq preparation and single-end acquisition; actual originalFigure1PDFp4 workflow/caption, distinguishing protection from chemical base conversion; Published TableS1 XLSX: Actual original sharedStrings XML five wholePG160–164 orders and source5PhosPG161; rows3–7 and annealing/extension role labels; Published Supplementary_Methods_and_legends DOCX: Methods/legend scopes: supplementaryDIP as separateassay; FigS1–S2 legends and TableS1/S2 identities; no full supplementary biological result audit.
 
 No additional originals were acquired and no shared architecture was changed. Both private previews retain incomplete publication gates, without finished-page markers.
+
+## Local post-release PG162 contact
+
+🟢 The published 6mACE-seq library Methods identifies the recovered material
+as ssDNA and says PG162 anneals to the reverse adapter for Phi29 extension.
+Table S1 gives both PG160 and PG162 orders. Their bases establish a
+17-base complementary interval at the 3′ end of PG162. The private human
+DNA route now shows this contact on a selected recovered strand that
+retains the PG160 region. Its other adapter bases, genomic sequence and
+protected terminus remain symbolic. The extension view retains the
+original strand and the selected primer-derived copy.
+
+Illumina's TruSeq Small RNA oligo table lists exactly the same base string
+for its RTP as Table S1 gives for PG162. It also provides candidate RP1 and
+indexed RPI orders. The defining Methods names TruSeq PCR primers without
+identifying the study index or establishing the occupied adapter junctions.
+The authors discuss prior high-resolution chromatin and methylation studies
+as strategy precedents in Results. The local adapter orders and reactions
+come from the defining preparation itself. The public deposit GSE119094
+was identified from Data Availability. No public sequencing reads were
+sampled. [Illumina TruSeq oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

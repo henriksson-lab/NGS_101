@@ -44,3 +44,10 @@ physical bead cleanups. These stages are separate in the graph. The
 ligation takes the annealed adapter stock and the end-prepared DNA.
 Exact historical adapter polymers, ligation-facing ends and lesion
 repair products remain unassigned.
+
+The private preparation now follows the closed template path through both
+genomic strands and both hairpin adapters. The PacBio guide establishes the
+SMRTbell format, while the study Methods establish its use for the K562
+preparation. Exact adaptor orders, attachment sites, the study kit revision,
+and primer loading remain open.
+[PacBio template preparation guide, p. 4](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=4).

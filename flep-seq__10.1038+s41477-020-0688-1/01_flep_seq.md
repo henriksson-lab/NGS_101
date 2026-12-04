@@ -27,3 +27,23 @@ The exact SMARTer PCR cDNA Synthesis Kit (Takara 634926) versioned reagents and 
 Supplementary Figure 2 describes read processing, and Supplementary Figure 4 describes PolyAcaller. The supplementary workbook’s first table reports Illumina library statistics. The defining Methods supplies the native linker and primer evidence for the long-read preparation. The earlier attempts to retrieve full Methods from the publisher itself encountered an access gate.
 
 The manufacturer indexes a user manual and separate SMARTer II A and PCR Primer II A component documents for catalog 634926. Oxford Nanopore also retains the named SQK-LSK109 protocol, whose overview lists end preparation, adapter attachment and flow-cell loading. Match the study-era revisions and source substitutions before assigning exact molecules or stock amounts. [Takara kit documents](https://catalog.takara-bio.co.jp/com/manual_info.php?unitid=U100006353) · [Oxford Nanopore kit protocol](https://nanoporetech.com/document/lambda-control-sqk-lsk109/)
+
+## Historical reference for the template-switch handle
+
+🟢 The defining Methods preheats RNA and the activated linker together,
+then adds the truncated ligase. The private graph now preserves the
+unligated material at that handoff.
+
+🟡 The historical Clontech SMARTer PCR cDNA Synthesis Kit (634926) manual,
+PT4097-1 v040114, shows template switching during the first-strand reaction.
+Its component table prints `AAGCAGTGGTATCAACGCAGAGTAC` followed by six
+undisclosed positions for SMARTer II A. The private graph carries the
+reverse-complemented disclosed handle onto the selected first-strand product.
+The added nucleotides, compatible binding register, and copied junction
+remain symbolic. The manufacturer's component index links to the kit
+manual and to a PCR Primer II A safety data sheet. The direct links did
+not provide readable documents in this pass. The historical manual was
+read from a mirror. The exact kit lot, FLEP PCR geometry and both long-read
+library assemblies remain source obligations. [Clontech manual, pp. 3, 5–6 and 10–12](https://device.report/m/a31c6ba7a96ab077eba4b41a0262e1f3916ee91163d872c2d24aa1c9c8722247.pdf)
+
+No public sequencing reads were sampled.

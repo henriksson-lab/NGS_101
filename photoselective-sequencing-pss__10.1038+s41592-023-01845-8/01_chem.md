@@ -35,3 +35,23 @@ Actual published core Methods/PDF is needed for ordered preparation, enzyme/reag
 The final *Nature Methods* version of record was recovered from the author-lab archive. Its “Library amplification and quantification” section distinguishes the initially amplified library, aliquots used for analytical qPCR, and continuation of the original partially amplified library at the resulting cycle count. The private model follows the original tube through continued amplification and final AMPure recovery. The analytical aliquots terminate in QC. Exact PSS8/PSS9 contacts are computed on a selected already-amplified duplex carrying both adapter arms. The insert and sample index remain symbolic. [Defining version of record](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)
 
 The published “Adapter ligation” paragraph introduces PSS4/PSS5 and PSS6/PSS7, then uses ISS4, ISS5 and ISS6 in its reagent additions. The private preview starts at the separately stated amplification subsection with PSS8/PSS9 and makes no interpretation of the ISS assignments. Whole upstream preparation, exact sample-index selection and read placement remain open.
+
+## Standard Nextera read placement
+
+🟢 The published Sequencing Methods specify NextSeq 500 with 60-cycle
+Read 1, 60-cycle Read 2 and 20-cycle Index 1 and standard Nextera primers.
+Published Supplementary Table 2 (MOESM4) lists 40 distinct eight-base
+PSS5 indexes between the same P7 and ligation-tail sequences.
+
+🟡 On the modeled recovered duplex, Read 1 and Read 2 enter the genomic
+insert from opposite ends. The Index 1 primer first reads the 11-base
+PSS5 tail-derived region, then the barcode at cycles 12–19. The sample
+assignment remains unverified. The cited Buenrostro et al. 2015 Basic
+Protocol, amplification section, confirms the analytical qPCR and
+continuation of the original library as the inherited principle. The
+PSS source supplies its own oligos and cycle-count criterion.
+[ATAC-seq predecessor, Basic Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4374986/)
+
+The original PSS study lists PRJNA938491 for cultured cells and PRJNA938180
+for mouse brain. No public sequencing reads were sampled. The whole
+upstream preparation and remaining cited procedural sources are open.

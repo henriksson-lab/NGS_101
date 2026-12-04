@@ -54,3 +54,24 @@ The [publisher supplement](https://genome.cshlp.org/content/suppl/2013/08/20/gr.
 was reached directly. Its analytical methods describe the fragment-level
 origin calls. The exact cloning and native genomic NGS construction
 remain open.
+
+## Local cloning and acquisition follow-up
+
+🟢 The published 2011 predecessor, Methods p. 388, describes cloning the
+trapped material into the EcoRI site of Promega pGem7 and pooling the
+resulting clones. 🟡 The Bubble-seq private preview shows a selected,
+rejoined EcoRI junction using that reference. The defining article specifies
+prior methods for isolation and trapping and reports cloning before
+sequencing. The pGem7 assignment is a precedent-supported local example,
+with the exact 2013 vector version, insert and host configuration still open.
+[Published 2011 Methods](https://genome.cshlp.org/content/21/3/377.full.pdf)
+
+🟢 GSE38809 sample GSM949926 (Asynchronous GM06990 Technical BubbleSeq1)
+identifies genomic DNA, single-end acquisition, and Genome Analyzer IIx.
+The defining Results description uses Genome Analyzer II and reports three
+lanes across the two source libraries. The private acquisition plan uses
+the sample record for one genomic lane. The record refers to the
+manufacturer for library construction. The applicable genomic DNA
+instructions, adapters, primers, read lengths and index acquisition remain
+unresolved. No public sequencing reads were sampled.
+[GEO sample GSM949926](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949926)

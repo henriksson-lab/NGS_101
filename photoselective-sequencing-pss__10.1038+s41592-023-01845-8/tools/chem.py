@@ -7,8 +7,9 @@ from nextera import ADAPTOR_S5,ADAPTOR_S7,ME_RC
 from illumina import P5,P7
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, SequencingPlan, StepKind, Terminal
 from protocol_model import role
+import seqprimers as sp
 TITLE='Photoselective sequencing (PSS) source components'
 PAGE_FILE = 'pss.html'
 SOURCE = 'Mangiameli et al. 2023, doi:10.1038/s41592-023-01845-8, Methods: Library amplification and quantification'
@@ -16,6 +17,9 @@ AMPLIFICATION_NOTE = (
     'After five initial cycles, the paper samples DNA for technical qPCR replicates. '
     'The qPCR estimates the additional cycles for the original partially amplified library.'
 )
+READ_PRIMERS = tuple(sp.NEXTERA[key] for key in ('R1', 'R2', 'I1'))
+READ_LENGTHS = {'Read 1': 60, 'Read 2': 60, 'Index 1 (i7)': 20}
+
 SOURCE_ORDERINGS={
 'PSS1':'/5Alex546N//iSpPC/TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG',
 'PSS2':'/5Alex546N//iSpPC/GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG',
@@ -109,8 +113,12 @@ def protocol_graph():
     graph.react('cleanup', 'Recover the final library eluate', StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (library, waste))
     graph.discard(waste, 'Outside the recovered library eluate.')
-    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
-                                 'Preview ends at recovered library. Exact run geometry and earlier steps remain open.'))
+    graph.sequence(library, SequencingPlan(
+        library=duplex, primers=READ_PRIMERS, acquired_roles=tuple(READ_LENGTHS),
+        read_lengths=READ_LENGTHS,
+        limitation='The published Methods specify standard Nextera sequencing primers and '
+                   'NextSeq 500 reads. Sites are computed for the selected duplex; the '
+                   'study sample-index member and insert are unassigned.'))
     graph.declare_reviewed_scope(
         ('partial','sample_qpcr','forward','reverse','mix','cycle_count','resume_pcr','beads','cleanup'), SOURCE,
     )
@@ -121,6 +129,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    barcode_span, = sp.feature_spans(graph.materials['library'].state, READ_PRIMERS, READ_LENGTHS)
     return '\n'.join([
         head(TITLE), '<main class="wrap"><h1>Photoselective sequencing</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>', info(SOURCE),
@@ -129,6 +138,10 @@ def render_page():
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
              'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        info('NextSeq 500 acquires 60 cycles for Read 1, 60 for Read 2 and 20 for Index 1 '
+             'using standard Nextera primers. In the shown duplex the eight-base sample '
+             f'barcode occupies Index 1 cycles {barcode_span.cycle_start}–{barcode_span.cycle_end}. '
+             'The sample-to-index assignment remains open.'),
         '</main>',
     ])
 
@@ -156,5 +169,8 @@ def selftest():
     c('The original library, not the analytical aliquot, reenters PCR',
       graph.steps['resume_pcr'].inputs[0].material, 'retained_preamp')
     c('Final recovery consumes the resumed-PCR output', graph.steps['cleanup'].inputs[0].material, 'amplified')
+    index_span, = sp.feature_spans(graph.materials['library'].state, READ_PRIMERS, READ_LENGTHS)
+    c('The Nextera Index 1 read covers the shifted PSS5 sample barcode',
+      (index_span.read, index_span.cycle_start, index_span.cycle_end), ('Index 1 (i7)', 12, 19))
     c.report()
 if __name__=='__main__':selftest()

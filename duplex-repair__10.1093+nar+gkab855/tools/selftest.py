@@ -7,7 +7,8 @@ from checks import Check, Source, have
 from storage import sources_root
 
 chem.workflow()
-chem.ddpcr_contact_scene()
+for index in (1, 2):
+    chem.ddpcr_contact_scene(index)
 graph = chem.protocol_graph()
 check = Check()
 source = Source(sources_root() / HERE.parent.name / "nar_gkab855_supp_gkab855_supplemental_file.pdf.txt",

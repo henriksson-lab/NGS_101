@@ -80,14 +80,14 @@ REPAIRED_INSERT = Construct([Segment("unassigned repaired duplex interior", "X" 
 DDPCR_ASSAY_PRIMERS = ("CACTCTTTCCCTACACGACG", "AGTTCAGACGTGTGCTCTTC")
 
 
-def ddpcr_contact_scene():
-    """Illustrate the inferred local target footprints of the separate conversion assay."""
+def ddpcr_contact_scene(index):
+    """Illustrate one inferred local target footprint of the conversion assay."""
+    sequence = DDPCR_ASSAY_PRIMERS[index - 1]
     scene = Scene()
-    for i, sequence in enumerate(DDPCR_ASSAY_PRIMERS, start=1):
-        primer = Segment(f"Published assay primer {i}", sequence)
-        site = Segment(f"Inferred complementary footprint {i}", revcomp(sequence), inferred=True)
-        scene.strand(f"primer_{i}", [primer])
-        scene.anneal(f"footprint_{i}", [site], to=f"primer_{i}", pair=(site.name, primer.name))
+    primer = Segment(f"Published assay primer {index}", sequence)
+    site = Segment(f"Inferred complementary footprint {index}", revcomp(sequence), inferred=True)
+    scene.strand("primer", [primer])
+    scene.anneal("footprint", [site], to="primer", pair=(site.name, primer.name))
     return scene
 
 

@@ -6,11 +6,14 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceDiscrepancy, SourceClaim
+from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, InputRole as R,
+                            MaterialKind as K, StepKind as S, SequencingPlan,
+                            SourceItem, SourceDiscrepancy, SourceClaim)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from page import head, info
+from protocol_views import render_annotations
 
 def mixture(*species):
     sc = Scene()
@@ -31,21 +34,22 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             info('Private incomplete model. ' + CAVEAT),
+             render_annotations(g, AnnotationSlot.INTRO)]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 PAGE_FILE='dnase-hi-c.html'
 TITLE='DNase Hi-C — biotin bridges and whole-genome in-gel ligation'
 NOTES='01_dnase-hi-c.html'
-SOURCE='<a href="https://doi.org/10.1038/nmeth.3205">Ma et al. (online2014)</a>; associated accepted manuscriptPMC4281301 Online Methods114–158; publisher Supplementary Note2; source Table23.'
-CAVEAT='Associated manuscript initial chromatin dA-tailing prints0.15mMdATP, while its3µL20mM in300µL calculates0.2mM. Neither is silently selected, and later library dA-tailing2mM is a separate source stage. Full final-publication comparison remains unreviewed. Selected K562 whole-genome route. H1 fixation and targeted SeqCap/pre-capture PCR are separate source branches. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. Blunt-blocker DNA, dangling/unligated DNA and reaction products do not vanish at enzymatic treatment. The source sequencing-adapter fork and local ligation geometry are shown. The exact study index member and full PCR and run assembly remain unresolved. Known input adapter pairing is not validation of a chromatin-contact product.'
-READOUT='Source HiSeq2000 paired-end150bp,9–11-cycle KAPA libraryPCR and eight-base source sample indexes. Exact strand/primer/index-cycle mapping remains unassembled; no other Hi-C adapter or restriction junction is imported.'
-PREVIEWS=(('Whole-genome K562 route','library'),('Prepare the streptavidin capture reagent','washed_beads'))
+SOURCE='<a href="https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf">Ma et al., version of record</a>, Online Methods and Table 23.'
+CAVEAT='Selected K562 whole-genome route. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. The adapter-ligated contact and PCR copying path are representative and inferred. The study index member remains unresolved.'
+READOUT='The study reports HiSeq 2000 paired-end acquisition, 9–11-cycle KAPA library PCR and eight-base indexes. The published Methods report both 101 and 150 bases per read. Exact run and index-cycle mapping remain unassigned.'
+PREVIEWS=(('Whole-genome K562 route','sequencing_library'),('Prepare the streptavidin capture reagent','washed_beads'))
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
 BLOCK_TOP='GCTGAGGGAC'
@@ -93,6 +97,19 @@ def adapted_contact_scene(adapter):
         scene.junction(name, "Hi terminal T", CONTACT_INSERT.name, "ligation")
         scene.junction(name, tail.name, "Lo paired stem", "ligation")
     return scene
+
+
+def library_copying_reference(adapter, forward, reverse):
+    """Derive one compatible PCR copying path on the representative ligated fork."""
+    incoming = Construct(list(adapted_contact_scene(adapter).strands["top"].segs),
+                         name="Representative ligated fork strand")
+    first = PrimerExtension(
+        incoming, reverse, 21,
+        "Example A1 anneals to 21 terminal bases of Adaptor-Lo. The 5′ index does not pair here.")
+    second = PrimerExtension(
+        first.product("Representative A1 copy"), forward, len(ADAPTOR_HI),
+        "The universal primer pairs with the copied Adaptor-Hi sequence.")
+    return first, second
 
 
 def bridge(blocker=False):
@@ -159,7 +176,7 @@ def treatment(g,ident,label,kind,template,reagent_label,reagent_kind,reagent_rol
     return out
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority='Associated PMC4281301 Online Methods114–158 and publisher Supplementary Note2/Table23; whole-genome K562 route')
+    g=ProtocolGraph(TITLE,authority='Ma et al., version of record Online Methods and publisher Supplementary Note 2/Table 23; whole-genome K562 route')
     cells=g.input('cells','K562 chromatin',K.MOLECULAR,state=ChromatinState('input'),primary=True)
     fixed=treatment(g,'fix','Fix K562 with1% formaldehyde,10min room temperature',S.CROSS_LINKING,cells,'1% formaldehyde',K.CONDITION,R.CONDITION,ChromatinState('fixed'))
     quenched=treatment(g,'quench','Quench10min with0.125M glycine',S.QUENCHING,fixed,'0.125M glycine',K.CONDITION,R.CONDITION,fixed.state)
@@ -217,13 +234,36 @@ def protocol_graph():
     forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=Construct([Segment('Table 23 forward primer', LIBRARY_FORWARD)]))
     reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
     kapa=g.input('kapa','KAPA HiFiHotStart;whole-genome9–11cycles',K.CATALYST)
+    for extension in library_copying_reference(adapter.state, forward.state, reverse.state):
+        g.annotate(DetailView(selected.id, "INFERRED — " + extension.primer.name,
+                              extension.statement, state=extension.rows()))
     amplified=g.product('amplified','whole-genome PCR products and possible background classes',K.MOLECULAR,state=ChromatinState('library'))
-    g.react('pcr','Whole-genome9–11-cycle PCR; no SeqCap branch merged',S.PCR,((selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(selected.state,reason='The representative ligated forks are drawn; the first-copy order and actual index member remain unresolved.'))
+    g.react('pcr','Whole-genome 9–11-cycle PCR in approximately ten 100 µL reactions',S.PCR,((selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(selected.state,reason='Companion views check one copying path on a representative ligated fork. Actual occupied precursor and index member remain unresolved.'))
     library=cleanup(g,'library','Pool source PCR products;AMPure size fractionation',amplified,amplified.state)
-    g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq2000 PE150 endpoint; exact molecule, sample member and run-primer/index cycle geometry unassembled.'))
+    sequenced = g.product('sequencing_library', 'Whole-genome chromatin-contact library', K.LIBRARY,
+                          state=library.state)
+    g.react('sequencing_input', 'Submit size-fractionated library for paired-end HiSeq 2000 sequencing',
+            S.GENERIC, ((library, R.TEMPLATE),), (sequenced,), changes_molecule=False)
+    g.sequence(sequenced, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+               limitation='Published preparation and computational methods give conflicting read lengths. '
+                          'Exact sample run and physical primer/index geometry remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_wash_condition','capture_wash_step','forward','reverse','kapa','pcr','library_condition','library_step'),g.authority)
-    g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Complete defining VOR comparison and post-ligation strand assembly','Defining DOI10.1038/nmeth.3205; associated manuscript used, full VOR comparison/end product validation not completed.'))
-    g.annotate(SourceDiscrepancy('a_tail','Associated manuscript first dA-tail concentration descriptions differ',(SourceClaim('Associated accepted manuscript Online Methods128 first chromatin dA-tail paragraph','0.15mM dATP'),SourceClaim('Same paragraph, source volumes','3µL20mM dATP in300µL, calculating0.2mM')),'Neither concentration selected; later library dA-tail2mM remains separate.','Same inspected associated-manuscript original, not a verified final-publication correction.','Intended actual first-stage concentration and final-publication comparison unresolved.'))
+    g.declare_reviewed_scope(('sequencing_input',), g.authority)
+    g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Post-ligation strand assembly and run assignment',
+                                 'The version of record is verified for the selected route. Physical '
+                                 'bridge/insert assembly, actual index member and read layout remain open.'))
+    g.annotate(SourceDiscrepancy('a_tail','Published first dA-tail dATP values differ',
+        (SourceClaim('Version of record, end repair and dA-tailing', '0.15 mM dATP'),
+         SourceClaim('Same paragraph, stock volume and reaction volume', '3 µL of 20 mM in 300 µL gives 0.20 mM')),
+        'The first-stage concentration is left unassigned.',
+        'The two source descriptions are numerically inconsistent.',
+        'The actual chromatin dA-tailing concentration remains unresolved.'))
+    g.annotate(SourceDiscrepancy('sequencing_input','Published read lengths differ',
+        (SourceClaim('Version of record, whole-genome library amplification', '101 bases per paired-end read'),
+         SourceClaim('Version of record, mapping and processing', '150 bases per paired-end read')),
+        'The model records paired-end acquisition with lengths unassigned.',
+        'The source does not reconcile the reported lengths for the selected run.',
+        'Sample-level read lengths and physical index-cycle layout remain unresolved.'))
     return g
 
 def selftest():

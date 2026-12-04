@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -17,9 +17,9 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state):
+def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
+    out = g.product(ident, 'recovered source preparation', kind, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
@@ -152,11 +152,17 @@ def protocol_graph():
     current=cleanup(g,'size_select','SourceAMPure fragments greater150bp',current,current.state)
     current=operation(g,'udg','Source UDG included in PCR mix; uracil excision is not physical disposal',S.DIGESTION,current,HybridPopulation('udg'),'source Enzymatics uracilDNA glycosylase; adapter hairpin processing also source-reported, exact products unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=amplify(g,'pcr','Source Q5 dual-index PCR; original/UDG-treated DNA and reaction fragments remain',current,'source NEBE7600 dual-index primers')
-    current=cleanup(g,'library','Source MinElute post-PCR purification',current,current.state)
-    g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Source NextSeq500PE38; exact molecular/read-primer/index geometry not assembled.'))
+    current = cleanup(g, 'library', 'Source MinElute post-PCR purification', current, current.state,
+                      kind=K.LIBRARY)
+    g.sequence(current, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 38, 'Read 2': 38},
+        limitation='The published library method specifies paired-end NextSeq 500. '
+                   'Historical primer sites and index-cycle settings remain open.',
+    ))
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
-    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_buffer','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_buffer','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; ZymoD5005/NEBE7760/E7600 vendor originals unreviewed.'))
     return g

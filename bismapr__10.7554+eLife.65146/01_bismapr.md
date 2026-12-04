@@ -42,3 +42,21 @@ The curator-written inventory is literal and does not enumerate graph constructi
 Closed inspected scopes: Published eLife65146 main PMCXML/publisherPDF representations: Actual published identity; Results52–76 and originalFigure1PDFp3; full Methods142–156 modified MapR/noRNaseA, non-denaturingbisulfite, RNaseH/dUTPsecondstrand and library/UDG/PE38; Published transparent reporting form DOCX: Original reporting-form title and sample-size/replicate scope; administrative metadata, no bench chemistry adopted.
 
 No additional originals were acquired, no predecessor or kit recipe was imported, and no shared architecture was changed. Existing private builders remain stable and have no finished-page markers.
+
+## Acquisition and adapter-guide follow-up
+
+The defining “Library preparation and sequencing” methods (PMC7901872
+line 152) specify a NextSeq 500 run at 38 cycles for each mate. The
+post-PCR MinElute library now has a sequencing endpoint declaring Read 1
+and Read 2 at 38 cycles each. The paper’s dual-index PCR establishes the
+primer roles, while index identities and acquired index cycles remain open.
+
+The current NEB E7600 manual describes a hairpin adapter with a loop
+uracil and recommends USER, a combination of UDG and Endonuclease VIII,
+to open it. BisMapR reports adding Enzymatics UDG to its PCR mix. The
+vendor manual establishes the current product’s mechanism and does not
+resolve the historic BisMapR adapter purchase or exact cleavage products.
+No Endonuclease VIII addition is assigned to the BisMapR reaction. The
+defining bundle scraper found no candidates in this pass. No reads were
+sampled while required historical preparation sources remained open.
+[Defining article](https://doi.org/10.7554/eLife.65146) · [NEB E7600 manual](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600)

@@ -9,6 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
+from circular import ClosedCircle
 from page import head, info
 
 def mixture(*species):
@@ -101,6 +102,23 @@ class AdenineMarks:
     @property
     def physical(self):return self.native|self.installed
 
+@dataclass(frozen=True)
+class SMRTbellPreparation:
+    remainder: str
+
+    def rows(self):
+        path = Construct((
+            role('first genomic strand, retaining adenine marks'),
+            role('first hairpin adapter'),
+            role('opposite genomic strand, retaining adenine marks'),
+            role('second hairpin adapter'),
+        ), name='Representative covalently closed SMRTbell')
+        closed = ClosedCircle(path, path.segments[-1].name, path.segments[0].name)
+        other = pop(self.remainder)
+        return [*closed.rows('Closed path through both genomic strands and both hairpin adapters'),
+                *other.rows()]
+
+
 def control_purification(g, prefix, source):
     rnase=g.input(prefix+'_rnase','Actual source RNaseA control-preparation allocation;10ul/RT10min recipe',K.CATALYST)
     pk=g.input(prefix+'_pk','Actual source control ProteinaseK20ul20mg/ml',K.CATALYST)
@@ -182,11 +200,12 @@ def protocol_graph():
     g.react('anneal_adaptor','Anneal the SMRTbell adapter working stock',S.THERMAL_TREATMENT,
             ((adapter_stock,R.TEMPLATE),(anneal_condition,R.CONDITION)),(donor,))
     enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST)
-    ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=pop('source covalent SMRTbell-linked markedDNA molecules plus unligatedDNA/adaptor/reagents; exact assembly unreviewed'))
-    g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(ds,),'Historical SMRTbell end/hairpin assembly unreviewed; no source-absence assertion.'))
-    x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.DIGESTION,ligated,pop('SMRTbell library plus exonucleolyticDNA remnants and other carryover; exact susceptibility/recovery unresolved'),'source historical exonuclease module',K.CATALYST,R.CATALYST)
+    ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=SMRTbellPreparation('possible unligated DNA, free adapters and reagents'))
+    g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, ds),'Historical SMRTbell end/hairpin assembly unreviewed; no source-absence assertion.'))
+    x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.DIGESTION,ligated,SMRTbellPreparation('possible residual DNA, exonuclease products and reagents'),'source historical exonuclease module',K.CATALYST,R.CATALYST)
     x=cleanup(g,'cleanup_one','First source0.45xAMPurePB cleanup',x,x.state)
-    x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',x,x.state)
+    x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',
+              x,SMRTbellPreparation('possible surviving carryover; recovery unquantified'))
     qubit=g.product('qubit_1ul','Actual1ul final-library Qubit analytical allocation',K.QC)
     bioanalyzer=g.product('bioanalyzer_1ul','Actual1ul final-library Bioanalyzer analytical allocation',K.QC)
     production=g.product('production_library','Remaining source SMRTbell library for acquisition; volume/loaded fraction unassembled',K.LIBRARY,state=x.state)

@@ -6,9 +6,10 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
+from restriction import ECORI
 from page import head, info
 
 def mixture(*species):
@@ -39,7 +40,8 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([info(READOUT),
+                  f'<p><a href="{ACQUISITION_SOURCE}">GEO acquisition record</a></p>', '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -84,8 +86,14 @@ PAGE_FILE='bubble-seq.html'
 TITLE='Bubble-seq'
 NOTES='01_bubble-seq.html'
 SOURCE='<a href="https://doi.org/10.1101/gr.155218.113">Defining article</a>; Published PMC3814878 Introduction41–45, Results49 and Methods221–233; EuropePMC archive member inventory'
-CAVEAT='Selected genomic replication-bubble route. The defining article links the earlier origin-library preparation, including EcoRI digestion and bubble trapping. Detailed cloning and genomic sequencing-library chemistry remain unassigned. The adjacent cDNA preparation is a separate assay.'
-READOUT='Source pooled cloned genomic origin libraries sequenced on IlluminaGenomeAnalyzerII. Exact NGS construction, run and index geometry unresolved; read-depth origin calls and filters are computational.'
+CLONING_SOURCE = 'Mesner et al. 2011, Methods, Bubble trapping and origin library preparation, p. 388'
+ACQUISITION_SOURCE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949926'
+CAVEAT = ('Selected genomic replication-bubble route. INFERRED — the EcoRI cloning junction '
+          'is a local reference from the cited pGem7 preparation. Study-specific cloning details '
+          'and genomic sequencing-library chemistry remain open.')
+READOUT = ('The paper describes sequencing pooled cloned genomic-origin DNA on a Genome Analyzer II. '
+           'GEO sample GSM949926 identifies single-end Genome Analyzer IIx acquisition. '
+           'Read length, index acquisition and adapter chemistry remain unresolved.')
 PREVIEWS=(("Source-qualified operation graph","library"),)
 
 @dataclass(frozen=True)
@@ -100,6 +108,12 @@ class BubblePopulation:
                       else 'EcoRI-bounded replication-bubble fragments; exact topology unassigned')
             sc.strand('bubble',[role(region)],label='replication-intermediate DNA class')
             sc.strand('other',[role('nonbubble genomic DNA and other original material; selected fraction not perfectly pure')],label='other physical material')
+        elif self.stage == 'cloned':
+            sc = Scene.duplex([
+                Segment('pGem7-reference flank', 'N', placeholder=True),
+                Segment('Rejoined EcoRI site', ECORI.site, inferred=True),
+                Segment('Captured genomic insert', 'N', placeholder=True),
+            ], on='Rejoined EcoRI site', label='Inferred local EcoRI cloning junction')
         else:
             sc.strand('clones',[role('pooled cloned origin-associated restriction-fragment DNA; host/vector propagation and exact cloned topology unassembled')],label='cloned genomic origin-associated DNA')
             sc.strand('other',[role('possible vector/host/background molecules; exact removal/partition unassigned')],label='other physical DNA')
@@ -129,15 +143,28 @@ def protocol_graph():
             ((fragments,R.TEMPLATE),(agarose,R.SELECTION)),(trapped,other),
             changes_molecule=False,source='Mesner and Hamlin 2009, §§2.1–2.2 and 3.1–3.2')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Exact fate of the material outside the recovered fraction remains unassigned.'))
-    cloning=g.input('cloning','source cloning of origin DNA; actual host/vector/reaction details require chemistry originals',K.CONDITION)
-    clones=g.product('clones','source cloned genomic origin library',K.MOLECULAR,state=BubblePopulation('cloned'))
-    g.react('clone_boundary','Source cloning/propagation boundary; NGS rather than cDNA branch',S.MAGIC,((trapped,R.TEMPLATE),(cloning,R.CONDITION)),(clones,),reason='Main Results49 says after cloning; exact cloning chemistry/vector/propagation not inferred from other assays.')
+    vector = g.input('cloning_vector', 'EcoRI-digested pGem7 reference vector', K.MOLECULAR,
+                     source=CLONING_SOURCE, inferred=True)
+    cloning = g.input('cloning', 'Cloning, propagation and collection conditions', K.CONDITION)
+    clones = g.product('clones', 'Selected cloned genomic origin library', K.MOLECULAR,
+                       state=BubblePopulation('cloned'), inferred=True)
+    g.react('clone_boundary', 'INFERRED — EcoRI cloning and clone propagation', S.MAGIC,
+            ((trapped,R.TEMPLATE), (vector,R.STRUCTURAL), (cloning,R.CONDITION)), (clones,),
+            reason='Defining Results identifies cloning. The cited preparation supplies the '
+                   'EcoRI/pGem7 reference and pooled clone procedure. The selected junction '
+                   'is a local example; the full plasmid and study-specific host remain open.',
+            source=CLONING_SOURCE)
     pooled=g.product('pooled','source pooled DNA from cloned origin libraries; separateB1/B2preparations retained as biological distinction',K.MOLECULAR,state=BubblePopulation('pooled'))
     pool=g.input('pool_condition','source pooled cloned libraryDNA, exact proportions unassigned',K.CONDITION)
     g.react('pool','Pool source cloned origin-library DNA for sequencing; no uniform clone recovery assumed',S.GENERIC,((clones,R.TEMPLATE),(pool,R.CONDITION)),(pooled,),changes_molecule=False,reason='Reported physical pooling, no new covalent product claimed.')
     kit=g.input('ngs_reagents','actual origin-library NGS construction pending SupplementalMethods; do not substitute adjacent cDNA GenomeAnalyzerIIx paragraph',K.CONDITION)
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
-    g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source GenomeAnalyzerII sequencing; molecular ends/adapters/run geometry unreviewed.'))
-    g.add_source_item(SourceItem('supporting_methods','Exact genomic library finishing and full cloning recipe','Defining Methods and publisher Supplemental_Material.pdf were reviewed. See the directly cited 2011 preparation and GEO GSE38809 for a follow-up on source-specific construction.'))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='GSM949926 identifies single-end acquisition on Genome Analyzer IIx. '
+                   'The manufacturer direction, adapter/primer positions, read cycles and any '
+                   'index acquisition remain unverified.'))
+
+    g.add_source_item(SourceItem('supporting_methods','Exact genomic library finishing and full cloning recipe','Defining Methods and publisher Supplemental_Material.pdf were reviewed. The cited 2011 preparation establishes an EcoRI/pGem7 reference. GEO GSM949926 delegates to manufacturer instructions whose applicable version and precise genomic library setup remain open.'))
     return g

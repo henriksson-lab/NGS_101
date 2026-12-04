@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from page import head, info
 
 def mixture(*species):
@@ -66,13 +66,13 @@ PAGE_FILE='6mace-seq.html'
 TITLE='6mACE-seq (DNA)'
 NOTES='01_6mace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gky1104">Defining article</a>; Published main Methods82–84; published TableS1 rows3–7; Supplementary Methods/legends relevant headings and FigS1–S2'
-CAVEAT='DNA-specific protection branch. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
+CAVEAT='Human DNA protection branch. INFERRED — the shown post-release PG162 contact is the interval established by the PG160 order. The remaining reverse-adapter bases and protected terminus remain open. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
 READOUT='Source MiSeq/NextSeq single-end; read-start pileups report protected6mA positions computationally, not a chemical conversion of adenine.'
 PREVIEWS=(("Source-qualified partial molecular route","library"),)
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    current=g.input('dna','source genomic DNA/chromatin; genomic bases unassigned',K.MOLECULAR,state=molecule('source DNA',(role('genomic DNA; coordinates and sequence unassigned'),)),primary=True)
+    current=g.input('dna','source human genomic DNA/chromatin; genomic bases unassigned',K.MOLECULAR,state=molecule('source DNA',(role('genomic DNA; coordinates and sequence unassigned'),)),primary=True)
     reagent=g.input('shear_reagent','Covaris near150bp; RNaseA/T1 and AMPure source workup',K.CONDITION)
     product=g.product('shear_product','Covaris near150bp; RNaseA/T1 and AMPure source workup',K.MOLECULAR,state=molecule('source product classes',(role('fragmented RNA-depleted genomic DNA; exact residual RNA unquantified'),)))
     g.react('shear','Covaris near150bp; RNaseA/T1 and AMPure source workup',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
@@ -132,20 +132,38 @@ def protocol_graph():
     digested = g.product('proteinase_product', 'Proteinase-treated eluate', K.MOLECULAR)
     g.react('proteinase', 'Treat the eluate with proteinase K', S.DEPROTEINIZATION,
             ((eluate, R.TEMPLATE), (proteinase, R.CATALYST)), (digested,))
+    pg160 = Segment('PG160-known reverse adapter region', SOURCE_OLIGOS['PG160'][0],
+                    inferred=True)
+    protected = Construct([
+        role('Protected genomic DNA and native junction region'),
+        pg160,
+        role('Remaining reverse-adapter terminus'),
+    ], name='Selected recovered strand with a regional reverse-adapter assignment')
     current = cleanup(
-        g, 'recovered', 'Ethanol-precipitate the eluted single-stranded DNA', digested,
-        molecule('Recovered protected ssDNA', (
-            role('Protected ssDNA with possible residual peptide or adduct material'),)),
+        g, 'recovered', 'Ethanol-precipitate the eluted single-stranded DNA',
+        digested, protected,
     )
-    primer_scene=Scene();primer_scene.strand('pg162',[Segment('PG162',SOURCE_OLIGOS['PG162'][0])],label='source PG162')
-    primer=g.input('pg162','PG162 annealed to reverse adapter',K.OLIGO,state=primer_scene)
-    phi=g.input('phi29','Phi29 DNApolymerase30C30min',K.CATALYST)
-    extended=g.product('extended','PG162/Phi29 extension product',K.MOLECULAR,state=downstream_state('protected DNA-derived duplex extension product; exact terminus geometry unassembled'))
-    g.react('extend','PG162 annealing and Phi29 extension30C30min',S.EXTENSION,((current,R.TEMPLATE),(primer,R.STRUCTURAL),(phi,R.CATALYST)),(extended,))
+    primer_construct = Construct([Segment('PG162', SOURCE_OLIGOS['PG162'][0])], name='PG162')
+    primer = g.input('pg162', 'PG162 annealed to reverse adapter', K.OLIGO,
+                     state=primer_construct)
+    phi = g.input('phi29', 'Source post-release Phi29 polymerase', K.CATALYST)
+    extension = PrimerExtension(
+        protected, primer_construct, len(pg160),
+        'PG162 pairs across the PG160-derived sequence. Additional pairing and exact '
+        'protected DNA end geometry remain unresolved.',
+    )
+    copied = extension.product('Selected Phi29 extension strand')
+    extension_view = mixture((protected.name, protected.segments),
+                             (copied.name, copied.segments))
+    extended = g.product('extended', 'Selected PG162/Phi29 extension product',
+                         K.MOLECULAR, state=extension_view, chemical_state=copied)
+    g.react('extend', 'INFERRED — local PG162 contact during source Phi29 extension',
+            S.EXTENSION, ((current, R.TEMPLATE), (primer, R.STRUCTURAL), (phi, R.CATALYST)),
+            (extended,), geometry=extension)
     ligated=source_ligation(g,'forward_ligation','Forward adapter T4DNA ligase25C2h',
                             extended, adapter_duplex("PG163", "PG164"))
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
-    amplified=source_pcr(g,'pcr','Phusion/TruSeqPCR human18cycles; bacterial13cycle branch',purified)
+    amplified=source_pcr(g,'pcr','Source human Phusion/TruSeq PCR',purified)
     current=cleanup(g,'library','Source0.8xAMPure primer/adapter-dimer removal',amplified,amplified.state)
     g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.'))
     # Independently reviewed published preparation inventory; literal inputs and

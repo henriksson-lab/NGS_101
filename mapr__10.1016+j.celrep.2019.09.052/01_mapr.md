@@ -45,3 +45,12 @@ End-It repair and subsequent addition of A with Klenow exo-minus. The
 model now distinguishes the two operations and displays a representative
 3′ dA tail before custom adapter ligation. The native adapter geometry
 and exact junctions remain unassigned.
+
+The cited 2018 CUT&RUN original was checked for the binding, release and DNA
+extraction workflow described in steps 1–35. Its antibody-tethered pA-MNase
+and standard library branch have a different scope from the MapR fusion
+route. The MapR Methods specify custom adapters and barcode primers for
+that route. The selected PCR input now shows the recovered adapter-bearing
+genomic duplex class. Its adapter strands, occupied contacts and sequencing
+layout remain open. No reads were sampled.
+[Skene et al., 2018](https://doi.org/10.1038/nprot.2018.015).

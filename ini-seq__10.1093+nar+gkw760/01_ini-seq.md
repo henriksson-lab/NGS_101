@@ -52,3 +52,23 @@ elution consumes the residual first-elution beads. The model carries
 both released portions into one IP workup, an inference from the
 reported single IP preparation. Residual bead material and the
 historical Illumina library kit internals remain unassigned.
+
+## Historical kit and input run follow-up
+
+The defining Methods (PMC5137433 line 80) specify the Illumina ChIP-seq sample
+prep kit and HiSeq 2000. Illumina’s historical kit support identifies catalog
+IP-102-1001 and guide 11257047 Rev. A. The guide’s pp. 7–12 specify phosphorylated
+blunt end repair, a 3′ dA tail paired to the adapter’s 3′ T, adapter ligation,
+gel selection and PCR. The paper does not give a catalog number or guide
+revision. The guide supports a candidate contact, while its study applicability,
+complete oligo sequences and PCR geometry remain open. The bundle scraper
+surfaced 19 candidates, from the supplement’s validation oligo table.
+[Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
+
+PRJEB12207 links the EJ30 input sample SAMEA3716453 to SRA experiment
+ERX1268792 and run ERR1195479. That record identifies single-end reads and
+a Genome Analyzer IIx, whereas the paper identifies HiSeq 2000. The private
+preview uses the single-end layout specifically for the matched input and
+shows both instrument reports. The IP read layouts and index/cycle settings
+were not resolved in this pass. No read sequences were sampled.
+[Input BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMEA3716453) · [Input SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D)

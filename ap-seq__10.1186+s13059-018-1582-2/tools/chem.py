@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -136,7 +136,10 @@ def protocol_graph():
         for suffix,x in [('',recombined),('_input',clean_input)]:
             library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
             g.react(prefix+suffix+'_kit','Historical KAPA library preparation boundary',S.MAGIC,((x,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Source kit andHiSeqPE125 named; full molecular steps, adapters/indexes/PCR and run-primer geometry not reconstructed from another kit/protocol.')
-            g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source HiSeq2000 PE125; full KAPA product and physical run/index geometry unassembled.'))
+            g.sequence(library, SequencingPlan(
+                acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
+                limitation='Source HiSeq 2000 paired-end 125 bp. Exact KAPA library assembly, '
+                           'sequencing primer contacts and physical index acquisition remain open.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_capture_wash_condition','_capture_wash_step','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(reviewed,g.authority)
     g.add_source_item(SourceItem('historical_reagent_and_library_assembly','Historical PreCR/KAPA original reaction details and full library assembly','Published Methods181–183 names PreCR M0309L andKAPA KK8504; complete historical source/version and molecule/run geometry unreviewed.'))

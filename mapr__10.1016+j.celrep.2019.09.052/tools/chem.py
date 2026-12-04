@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -74,7 +74,15 @@ def ligate(g,ident,label,x,adapter_label):
     adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=unassembled('source adapter-ligated product roles; no exact sealed junction claimed'))
+    adapted = Scene()
+    adapted.strand('fragment', (
+        role('custom adapter-derived end'), Segment('MapR genomic fragment', 'XXXX', placeholder=True),
+        role('opposite custom adapter-derived end'),
+    ), label='Representative adapter-bearing fragment')
+    adapted.anneal('insert_complement', (Segment('genomic complement', 'xxxx', placeholder=True),),
+                   to='fragment', pair=('genomic complement', 'MapR genomic fragment'))
+    adapted.note('fragment', 'The genomic region is paired. Exact adapter strands and junctions are unassigned.')
+    out=g.product(ident+'_product',label,K.MOLECULAR,state=adapted)
     geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_scene), 'The end-repaired and dA-tailed DNA is shown. Exact custom adapter ends and sealed junctions remain unresolved.')
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
@@ -152,8 +160,8 @@ def protocol_graph():
     current=ligate(g,'adapter_ligation','Source custom adapter/T4DNA ligation',current,'source custom Illumina-compatible adapter')
     current=cleanup(g,'size_select','Source SPRI selection for fragments greater150bp',current,current.state)
     current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')
-    g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Source NextSeq500 endpoint; complete molecular/read geometry and named source discrepancies unresolved.'))
+    g.sequence(current, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     # Display terminal aliases are physical material IDs, not new molecular transformations.
     g.declare_reviewed_scope(('calcium','mnase','yeast_spike','stop_buffer','stop_rnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
-    g.add_source_item(SourceItem('pending_originals','CUT&RUN2018 original and historical custom adapter/run construction','Main Methods162 cites Skene2018 DOI10.1038/nprot.2018.015; exact component/version and adapters unreviewed.'))
+    g.add_source_item(SourceItem('pending_originals','Historical MapR custom adapter and run construction','Skene 2018 was checked for the delegated CUT&RUN context. MapR describes its own custom adapter library steps. Exact study oligos and run geometry remain open.'))
     return g

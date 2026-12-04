@@ -50,3 +50,21 @@ No additional originals were acquired and no shared architecture was changed. Bo
 ### HindIII fill-in and contact junction
 
 Figure 1A identifies the HindIII 5′ overhang, blunt fill-in and creation of an NheI site after ligation. Using the HindIII cut at A/AGCTT, the private model derives the 5′ AGCT overhang and its fill-in. Joining two filled HindIII ends produces AAGCTAGCTT, which contains the NheI site GCTAGC. The drawing shows a representative end and junction with unknown genomic flanks. Exact biotin position, historical reagent identities and final library preparation remain open while the original supporting methods are inaccessible. [Defining article](https://doi.org/10.1126/science.1181369) · [NEB recognition and cleavage sites](https://www.neb.com/en/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)
+
+## Supporting Online Material follow-up
+
+The corresponding author’s lab hosts the DOI-labeled original Science
+supporting material. Its Hi-C preparation and quality-control sections
+(pp. 2–5) establish Klenow fill-in using biotin-14-dCTP and exonucleolytic
+removal of biotin at unligated ends before shearing. The representative
+HindIII fill-in now marks the newly incorporated cytosine. The graph also
+shows the source post-shear end repair and column cleanup, Klenow exo-minus
+3′ dA tailing, and recovery of 300–500 bp DNA before streptavidin selection.
+
+The subsequent section identifies on-bead Illumina paired-end adapter
+ligation, test PCR with PE1.0 and PE2.0, production PCR at the selected cycle
+count, AMPure cleanup, and paired-end sequencing. The printed HindIII and
+NcoI PCR oligos in the preceding section are junction quality-control
+primers. The historical adapter polymers, PE1.0/PE2.0 binding sites and
+complete producer graph remain open. The terminal is still a private
+intermediate. [Original Science Supporting Online Material](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf)

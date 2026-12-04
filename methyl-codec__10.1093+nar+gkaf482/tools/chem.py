@@ -45,7 +45,7 @@ def render_page():
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
-        info("Private preview of the source dA/dT ligation boundary. The full "
+        info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The full "
              "quadruplex fold, USER cleavage and final library geometry remain unresolved."),
         markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
     ))
@@ -53,8 +53,18 @@ def render_page():
 
 def inventory_state(label):return None
 
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
+def conversion_products(base):
+    scene = Scene()
+    for native, protected in (('first', 'second'), ('second', 'first')):
+        scene.strand(native, (
+            role('native ' + native + ' strand fragment'),
+            Segment('representative deamination-derived base', base, inferred=True),
+            role('remaining native strand interval'),
+            role('adapter linking native and copied intervals'),
+            role('protected reverse copy of the ' + protected + ' strand'),
+        ), label='INFERRED representative product containing the ' + native + ' native strand')
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -69,7 +79,7 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:kw['geometry']=geometry
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='The two native/protected product classes enter PCR. Exact primer inventories and occupied registers remain unresolved.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -77,7 +87,7 @@ def protocol_graph():
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('shear','Covarismean150bp',S.FRAGMENTATION,'Source ultrasonication','DNAfragments with unfragmentedDNA/endsunassigned')
     clean('shear_clean','SourceAMPurecleanup/elutelowTE')
     op('endprep','50ulDNA+7ulbuffer+3ulenzyme20C30min65C30min',S.END_REPAIR,'NEBNextUltraIIE7645 EndPrep','Source end-repaired/dA-tailed mixture',state=tailed_insert())
@@ -97,15 +107,15 @@ def protocol_graph():
     op('stop','StopReagent1ul37C30min',S.QUENCHING,'SourceStopReagent','Stoppedoxidationmixture')
     clean('oxidation_clean','Source0.75xAMPure/elute16ul')
     op('denature','Add4ulformamide;85C10min/ice',S.THERMAL_TREATMENT,'Formamide/thermaldenaturation','Source20uldenaturedDNAmixture; bothstrandclassesremain')
-    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned')
+    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products('U'))
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
-    op('pcr','Source30sinitialdenaturation(temperatureunassigned);8–10cycles98C20s60C30s65C2min;65C5min',S.PCR,'Source25ulQ5UHotStartM0515 inlisted50ulreaction','SourcePCRDNAreportingchemicalUasT; nativeprotectedmethylationinformation encodedbyconversion,notretainedasidenticalPCRDNAmarks',('KAPAKK2623forwardprimer component ofone5ulsourcepremix','KAPAKK2623reverseprimer component ofsame5ulsourcepremix;notsecondaddition'))
+    op('pcr','Source30sinitialdenaturation(temperatureunassigned);8–10cycles98C20s60C30s65C2min;65C5min',S.PCR,'Source25ulQ5UHotStartM0515 inlisted50ulreaction','SourcePCRDNAreportingchemicalUasT; nativeprotectedmethylationinformation encodedbyconversion,notretainedasidenticalPCRDNAmarks',('KAPAKK2623forwardprimer component ofone5ulsourcepremix','KAPAKK2623reverseprimer component ofsame5ulsourcepremix;notsecondaddition'),state=conversion_products('T'))
     clean('pcr_clean','Sourceconsecutive0.65xAMPuretwice/final20uleluate')
     qc('qubit','SourceQubitdsDNAHSQC')
     qc('agilent','SourceAgilentHighSensitivityDNAQC')
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
+    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 169, 'Read 2': 169}, limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

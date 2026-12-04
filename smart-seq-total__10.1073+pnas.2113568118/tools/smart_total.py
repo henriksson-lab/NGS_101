@@ -177,7 +177,7 @@ def v2_preamplification_geometry(forward, reverse):
 
 def full_v2_graph():
     from protocol_graph import DetailView,SequencingPlan,SourceCoverage
-    from pcr import PCRGeometry, PrimerExtension
+    from pcr import PCRGeometry, PCRPrimer
     g=graph_for_version(2,collection=True)
     # The prefix represents the complete reaction collection, not one cell copied eight times.
     del g.terminals['abasic_tso']
@@ -207,15 +207,15 @@ def full_v2_graph():
         inputs = ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(polymerase,R.CATALYST),
                   (nt,R.STRUCTURAL),(buf,R.CONDITION))
         if index:
-            landing = PrimerExtension(
-                x.state, f.state, 27,
-                "The 27-base 3′ end of the Table S2 IndexAmp primer pairs to "
-                "the TSO-derived end of the carried cDNA reference. The other "
-                "index primer footprints and full indexed product remain unassigned.")
-            g.annotate(DetailView(x.id, 'INFERRED — IndexAmp on the carried cDNA',
-                                  landing.statement, state=landing.rows()))
-            geom = PCRGeometry.unavailable(x.state, reason=landing.statement)
-            return op(k,programme,x,inputs,S.PCR,geometry=geom)
+            geom = PCRGeometry.single_contact(
+                x.state,
+                PCRPrimer("Table S2 IndexAmp", f.state.top(), anneal_nt=27),
+                strand="top",
+                statement="The 27-base 3′ tract of IndexAmp pairs to the TSO-derived end of "
+                          "the carried representative duplex. Other indexing primer footprints "
+                          "and the full indexed product remain unassigned.",
+            )
+            return op(k,'INFERRED — ' + programme,x,inputs,S.PCR,geometry=geom)
         first, second, geom = v2_preamplification_geometry(f.state, r.state)
         out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)
