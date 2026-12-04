@@ -133,9 +133,12 @@ def protocol_graph():
     bound=g.product('bound','ActualProteinG/antiMyc-boundfraction; purityunassigned',K.MOLECULAR);flow=g.product('flow','Actualnonretainedcapturefraction',K.MOLECULAR)
     g.react('ip','SourceProteinGDynabeads/antiMyc9E10capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('beads','ActualProteinGDynabeads',K.SELECTION,R.SELECTION),inp('myc_antibody','ActualantiMyc9E10antibody',K.MOLECULAR,R.STRUCTURAL)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Nonretainedfractionlaterfateunassigned'));x=bound
     clean('wash','Sourcestringentwashing/retainboundfraction; formulationsunassembled')
+    rna_fragment = role('NSUN2-bound RNA fragment')
+    linker_body = role('linker body and distal end unassigned')
     processed_rna = Scene()
-    processed_rna.strand('RNA acceptor', (role('NSUN2-bound RNA fragment'),),
+    processed_rna.strand('RNA acceptor', (rna_fragment,),
                          label='Representative 3′-processed RNA', mod3='OH')
+    processed_rna.mark('RNA acceptor', rna_fragment.name, 'Reacting RNA 3′ hydroxyl')
     op('dephos3', 'Dephosphorylate the RNA 3′ end with T4 PNK', (
         inp('pnk3', 'T4 PNK for 3′ end processing', K.CATALYST, R.CATALYST),
         inp('pnk3_conditions', 'Source processing conditions and doses unassigned')),
@@ -143,28 +146,33 @@ def protocol_graph():
         kind=S.DEPHOSPHORYLATION, state=processed_rna)
 
     linker = Scene()
-    linker.strand('linker donor', (role('linker body and distal end unassigned'),),
+    linker.strand('linker donor', (linker_body,),
                   label='Preadenylated linker stock', mod5='App')
-    ligated = Scene()
-    ligated.strand('linked RNA', (role('NSUN2-bound RNA fragment'), role('joined linker')),
-                   label='Representative linker-ligated RNA')
-    ligated.junction('linked RNA', 'NSUN2-bound RNA fragment', 'joined linker',
-                     text='RNA 3′–linker 5′ junction; bases unassigned')
+    linker.mark('linker donor', linker_body.name, 'Activated linker 5′ end')
+    def linked_rna(*, mod5=None):
+        scene = Scene()
+        scene.strand('linked RNA', (rna_fragment, linker_body),
+                     label='Representative linker-ligated RNA', mod5=mod5)
+        scene.junction('linked RNA', rna_fragment.name, linker_body.name,
+                       text='Sealed RNA 3′–linker 5′ junction; bases unassigned')
+        return scene
+
     op('linker_ligate', 'Ligate the preadenylated linker to the processed RNA', (
         inp('linker', 'Preadenylated linker stock', K.ADAPTER, R.STRUCTURAL,
             state=linker, chemical_state={'source_activation': 'preadenylated'}),
         inp('rna_ligase', 'NEB RNA ligase; isoform and dose unassigned',
             K.CATALYST, R.CATALYST)),
         product='Linker-ligated RNA complex class and other reaction components',
-        kind=S.LIGATION, state=ligated,
+        kind=S.LIGATION, state=linked_rna(),
         geometry=AdapterLigationGeometry.unavailable(
             'The RNA 3′ hydroxyl and linker 5′ activation are shown. Linker bases, '
             'distal modification, and any duplex or splint remain open.',
             processed_rna, linker))
-    op('label5','SourceSEPARATET4PNK/32P-ATP5endlabeling',(
+    op('label5', 'Label the linker-ligated RNA at its 5′ end in a separate T4 PNK reaction', (
         inp('pnk5','ActualT4PNKfor5endlabeling; distinctsourceoperation',K.CATALYST,R.CATALYST),
         inp('radio_atp','Actual32P-ATPphosphatedonor; isotopomer/doseunassigned',K.MOLECULAR,R.STRUCTURAL)),
-        product='Source5endradiolabeledcomplexclass plusunlabeled/copresentclasses; isotopeposition/yieldunassigned')
+        product='Radiolabelled RNA complex class and co-present unlabelled material',
+        kind=S.END_REPAIR, state=linked_rna(mod5='³²P'))
     op('elute','SourceeluteproteinRNAcomplexes; detailedreagentsunassembled')
     clean('gel_membrane','Sourcedenaturinggel/nitrocellulosetransfer/selecthigherMWradioactivesignal; actualdiscardedgel/membraneregions')
     op('proteinase','SourceProteinaseK/3.5MureaRNArecovery',(

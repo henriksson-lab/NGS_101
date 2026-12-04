@@ -77,15 +77,21 @@ def historical_pcr_reference():
 def candidate_adapter(*, five_prime=False):
     view = Scene()
     if five_prime:
-        view.strand('Historical 5′ linker', [SOLEXA_DNA, SOLEXA_RNA], mod5='invddT')
+        view.strand('Historical 5′ linker', [SOLEXA_DNA, SOLEXA_RNA], mod5='invddT', mod3='OH')
+        view.ligation_end('Historical 5′ linker', SOLEXA_RNA.name, kind='single-strand',
+                          polarity='3-prime', owner='adapter', text='Candidate acceptor 3′ hydroxyl')
     else:
         view.strand('Historical 3′ linker', [MIRCAT_BODY], mod5='rApp', mod3='ddC')
+        view.ligation_end('Historical 3′ linker', MIRCAT_BODY.name, kind='single-strand',
+                          polarity='5-prime', owner='adapter', text='Candidate preadenylated donor')
     return view
 
 
 def candidate_repaired_rna():
     view = Scene()
     view.strand('Selected RNA', [RNA_INSERT], mod3='OH')
+    view.ligation_end('Selected RNA', RNA_INSERT.name, kind='single-strand',
+                      polarity='3-prime', owner='substrate', text='Selected repaired RNA 3′ hydroxyl')
     return view
 
 
@@ -97,6 +103,9 @@ def selected_rna(*, five_prime=False, phosphorylated=False, primed=False, copied
     view.strand('Candidate selected RNA', segments,
                 mod5='invddT' if five_prime else 'p' if phosphorylated else '', mod3='ddC')
     view.junction('Candidate selected RNA', RNA_INSERT.name, MIRCAT_LEADER.name, '3′ ligation')
+    if phosphorylated and not five_prime:
+        view.ligation_end('Candidate selected RNA', RNA_INSERT.name, kind='single-strand',
+                          polarity='5-prime', owner='substrate', text='5′ phosphate installed by PNK')
     if five_prime:
         view.junction('Candidate selected RNA', SOLEXA_RNA.name, RNA_INSERT.name, '5′ ligation')
     if primed or copied:
@@ -159,9 +168,10 @@ def protocol_graph():
                state=candidate_adapter())
     linked3=g.product('linked3','3′linker-bearing source RNA/RNP and residual substrate classes',K.MOLECULAR,
                       state=selected_rna())
-    g.react('ligate3','INFERRED — candidate 3′ linker ligation',S.LIGATION,((repaired,R.TEMPLATE),(a3,R.STRUCTURAL),(ligase,R.CATALYST)),(linked3,),geometry=AdapterLigationGeometry.unavailable(
-        'The candidate linker is drawn from the historical reference. The 2009 study order remains unverified.',
-        repaired.state, a3.state))
+    g.react('ligate3','INFERRED — candidate 3′ linker ligation',S.LIGATION,((repaired,R.TEMPLATE),(a3,R.STRUCTURAL),(ligase,R.CATALYST)),(linked3,),geometry=AdapterLigationGeometry.known(
+        'single-strand', repaired.state, a3.state,
+        statement='INFERRED — the Figure 1C RNA 3′ hydroxyl receives the historical candidate '
+                  '5′-adenylated miRCat33 donor. The 2009 Solexa oligo assignment remains open.'))
     pnk=g.input('pnk','T4polynucleotide kinase',K.CATALYST);atp=g.input('gamma_atp','Source[γ-32P]ATP phosphate donor',K.MOLECULAR)
     labelled=g.product('labelled','5′phosphorylated/radiolabelled RNA-containing RNP; free nucleotide material retained until workup',
                        K.MOLECULAR, state=selected_rna(phosphorylated=True))
@@ -170,9 +180,11 @@ def protocol_graph():
                state=candidate_adapter(five_prime=True))
     linked5=g.product('linked5','Both-linker-bearing RNP population; exact geometry/unreacted classes unassigned',
                       K.MOLECULAR, state=selected_rna(five_prime=True))
-    g.react('ligate5','INFERRED — candidate 5′ linker ligation on nickel beads',S.LIGATION,((labelled,R.TEMPLATE),(a5,R.STRUCTURAL),(ligase,R.CATALYST)),(linked5,),geometry=AdapterLigationGeometry.unavailable(
-        'The candidate linker is drawn from the historical reference. The 2009 study order remains unverified.',
-        labelled.state, a5.state))
+    g.react('ligate5','INFERRED — candidate 5′ linker ligation on nickel beads',S.LIGATION,((labelled,R.TEMPLATE),(a5,R.STRUCTURAL),(ligase,R.CATALYST)),(linked5,),geometry=AdapterLigationGeometry.known(
+        'single-strand', labelled.state, a5.state,
+        statement='INFERRED — the source PNK step provides the RNA 5′ phosphoryl donor. The '
+                  'historical Solexa linker provides the candidate 3′ hydroxyl acceptor '
+                  'and retains its inverted ddT at the opposite end. The 2009 order remains open.'))
     imidazole=g.input('imidazole','Actual molecular imidazole contribution forsource RNPelution; doseunreviewed',K.MOLECULAR)
     eluate=g.product('eluate','Eluted source RNP mixture, including unassigned soluble carryover',K.MOLECULAR)
     g.react('elute','Source nickel elution before TCA',S.GENERIC,((linked5,R.TEMPLATE),(imidazole,R.STRUCTURAL)),(eluate,),changes_molecule=False,reason='Reported affinity elution; complete recovery and binding changes not calculated')

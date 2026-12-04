@@ -89,3 +89,7 @@ order or universal stall position. Publisher and PMC supplementary
 routes remain blocked in the source review. No sequencing reads were
 sampled.
 [Published article, Figures 1 and 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/)
+
+## Polymerase-made end before second-adapter ligation
+
+The defining Results and Fig. 1A carry the biotinylated Q5 extension products into streptavidin recovery and then second-adapter ligation. The recovered preparation now shows the stalled and unblocked products as separate primer-derived DNA strands, each with a polymerase-made terminal 3′ hydroxyl. Their paths continue into the corresponding adapter-bearing products. The drawing leaves the original Pt-bearing template as a separate molecular class. The sequence and modification state of adapter 2, any intervening handling of the DNA ends, and the occupied ligation geometry remain unresolved. The named SI Appendix remained inaccessible through the publisher, PMC and Europe PMC URLs in this pass. No reads were sampled. [Defining Results and Fig. 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/)

@@ -162,11 +162,23 @@ def protocol_graph():
                           (second_strand_enzymes, R.CATALYST)), (second_strand,))
     current = second_strand
     current=cleanup(g,'second_cleanup','Source1.8xAMPure cleanup after second-strand synthesis',current,current.state)
-    current=operation(g,'end_repair','Source Enzymatics End-Repair Mix',S.END_REPAIR,current,current.state,'source Enzymatics End-Repair enzyme mix; exact constituent identities and end transitions unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     genomic_duplex = Construct([
         Segment('Selected converted and copied DNA duplex', 'N' * 12, placeholder=True,
                 note='Schematic width; sequence and uracil positions unassigned'),
     ])
+    repaired = Scene.duplex(list(genomic_duplex), label='Selected blunt end-repaired DNA')
+    repair_stock = g.input(
+        'end_repair_stock', 'Enzymatics End-Repair Mix; historical formulation unassigned',
+        K.CATALYST,
+    )
+    end_repaired = g.product(
+        'end_repair_product', 'Selected blunt repair product', K.MOLECULAR, state=repaired,
+    )
+    g.react('end_repair', 'Polish duplex ends with the Enzymatics mix', S.END_REPAIR,
+            ((current, R.TEMPLATE), (repair_stock, R.CATALYST)), (end_repaired,),
+            source='BisMapR Library preparation and sequencing; Enzymatics Y9140-HC-L '
+                   'Rev 02 Product Description supports the blunt product class.')
+    current = end_repaired
     tailed = dA_tailed_scene(EndPreparedDuplex(genomic_duplex, five_prime_phosphate=None),
                              label='Selected ligation-ready DNA after A-tailing')
     current=operation(g,'a_tail','Source Klenow exonuclease-minus A-tailing',S.TAILING,current,tailed,'source Klenow exonuclease-minus catalyst; A-tailing nucleotide stock assignment remains unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)

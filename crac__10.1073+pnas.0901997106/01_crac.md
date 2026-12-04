@@ -91,3 +91,9 @@ first-strand window. It shows the bases first copied from the candidate
 miRCat-33 linker upstream of the primer contact while retaining the
 original RNA template. This conditional view leaves copied insert extent,
 native occupancy and the PCR precursor unresolved. No reads were sampled.
+
+## Candidate ligation-active ends
+
+Figure 1C and the published linker discussion place 3′ dephosphorylation before the first ligation and PNK phosphorylation before the second. The preview labels both single-strand donor and acceptor ends. In the first candidate attachment, the repaired RNA 3′ hydroxyl receives the preadenylated miRCat33 5′ end. In the second, the Solexa candidate linker’s 3′ hydroxyl receives the PNK-installed RNA 5′ phosphate. The inverted ddT remains at the distal end of that linker. These views use the historical candidate orders. Exact Table S5 orders and the original Solexa reaction conditions remain open.
+
+The original reference for preadenylated linker ligation, [Pak and Fire 2007](https://doi.org/10.1126/science.1132839), describes a separate small-RNA library strategy. Its main text supplies no Solexa sequence assignment for CRAC. The associated methods supplement and original CRAC Table S5 remain unresolved. No reads were sampled.

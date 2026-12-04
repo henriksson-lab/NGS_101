@@ -4,7 +4,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Row, Scene, Segment, feature, oligo
+from chemdraw import Row, Scene, Segment, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from telomere import TelomereEnd
@@ -42,29 +42,44 @@ def _duplex():
     sc.mark("capture","capture barcode",f"{len(CAPTURE_BARCODE)}-nt capture barcode (variable region of Supplementary Data 3)")
     return sc
 
-def _telomere_capture():
-    end=TelomereEnd(repeat="TTAGGG", duplex_copies=3, overhang_copies=2, subtelomere_bases=16)
-    sc=end.scene()
-    sc.anneal("capture oligo",[Segment("capture tether arm",CAPTURE_TETHER_ARM),
-                                Segment("capture barcode",CAPTURE_BARCODE,"cbc", feature=feature("capture_sample", "sample_index", "whitelist", whitelist="Sanchez 2024 Supplementary Data 3")),
-                                Segment("CCTAACC telomere arm",CAPTURE_TELOMERE_ARM, inferred=True)],
-              to="G-rich strand",pair=("CCTAACC telomere arm","G-rich 3-prime overhang"),
-              shift=4,unpaired=("capture tether arm","capture barcode"),
-              label="capture oligo",mod5="p")
-    sc.anneal("seqTether",[Segment("paired seqTether",SEQ_TETHER[:22]),
-                           Segment("seqTether 3-prime tail",SEQ_TETHER[22:])],
-              to="capture oligo",pair=("paired seqTether","capture tether arm"),
-              unpaired=("seqTether 3-prime tail",),label="seqTether")
-    capture_start, _ = sc.strands["capture oligo"].span("CCTAACC telomere arm")
+def _telomere_capture(*, fill_gap=False):
+    end = TelomereEnd(repeat="TTAGGG", duplex_copies=3, overhang_copies=2, subtelomere_bases=16)
+    sc = end.scene()
+    shift = 4
+    capture_parts = [
+        Segment("capture tether arm", CAPTURE_TETHER_ARM),
+        Segment("capture barcode", CAPTURE_BARCODE, "cbc",
+                feature=feature("capture_sample", "sample_index", "whitelist",
+                                whitelist="Sanchez 2024 Supplementary Data 3")),
+        Segment("CCTAACC telomere arm", CAPTURE_TELOMERE_ARM, inferred=True),
+    ]
+    if fill_gap:
+        capture_parts.append(Segment("Conditional Pol IV fill", revcomp(end.overhang[:shift]),
+                                     inferred=True))
+    sc.anneal("capture oligo", capture_parts, to="G-rich strand",
+              pair=("CCTAACC telomere arm", "G-rich 3-prime overhang"), shift=shift,
+              unpaired=("capture tether arm", "capture barcode"),
+              label="Capture oligo with inferred extension" if fill_gap else "Capture oligo",
+              mod5="p", mod3="OH")
+    sc.anneal("seqTether", [Segment("paired seqTether", SEQ_TETHER[:22]),
+                           Segment("seqTether 3-prime tail", SEQ_TETHER[22:])],
+              to="capture oligo", pair=("paired seqTether", "capture tether arm"),
+              unpaired=("seqTether 3-prime tail",), label="seqTether")
+    capture_start, _ = sc.strands["capture oligo"].span(capture_parts[-1].name)
     _, chromosome_end = sc.strands["C-rich strand"].span("duplex telomere'")
     gap = capture_start - chromosome_end
-    if gap < 0:
-        raise ValueError("The representative capture arm overlaps the native C-rich strand")
-    gap_text = (f"In this representative register, {gap} drawn template bases separate "
-                "the capture 3′ end from the native C-rich 5′ end.")
-    sc.footer("The phosphorylated capture 5′ end is distal, beside seqTether. "
-              + gap_text + " The ligated bond remains unresolved.", "C-rich strand")
+    if gap != (0 if fill_gap else shift):
+        raise ValueError("Capture extension geometry must reach the native C-rich boundary exactly")
+    if fill_gap:
+        sc.mark("capture oligo", capture_parts[-1].name, "Inferred fill from capture 3′ OH")
+        sc.footer("Selected completed extension ends adjacent to the native C-rich 5′ end. "
+                  "Their covalent connection remains unresolved.", "C-rich strand")
+    else:
+        sc.footer(f"The distal capture 5′ phosphate lies beside seqTether. {gap} drawn template "
+                  "bases separate the capture 3′ OH from the native C-rich 5′ end. "
+                  "The native 5′ modification and ligated bond remain unresolved.", "C-rich strand")
     return sc
+
 
 def panels():
     return [
@@ -72,9 +87,10 @@ def panels():
          "The representative p-t3-nb01 sequence and seqTether are printed in Supplementary Data 3. The 22-nt tether-complementary arm, 24-nt barcode and 7-nt CCTAACC telomere arm are derived by comparing the printed canonical and variant capture oligos."),
         ("Anneal and ligate the capture duplex at native telomeres",_telomere_capture(),
          "CCTAACC is shown in a representative register on the terminal G-rich overhang. Its local gap is computed from the paired columns; sample-specific register and gap length remain unresolved. The Methods ligate the duplex overnight with T4 DNA ligase at 37 °C and heat-inactivate at 65 °C, but do not identify the sealed junction."),
-        ("Fill the capture–telomere gap with Sulfolobus DNA polymerase IV",
-         [Row(chunks=[("capture/tether ** gap-filled native telomere -- subtelomere",None,False)])],
-         "Sulfolobus DNA polymerase IV (56 °C 2 min, 72 °C 15 min) fills potential gaps between the capture oligo and the double-strand/single-strand junction; ProNex beads (1.6×) then recover the post-capture library. The published core protocol does not mechanically fragment this product."),
+        ("INFERRED — fill a representative capture–telomere gap", _telomere_capture(fill_gap=True),
+         "The selected copy extends the capture 3′ hydroxyl across the drawn gap using the G-rich "
+         "strand as template. The printed Methods specify Pol IV after ligase heat inactivation. "
+         "The sample-specific tract, native end modification and covalent closure remain unresolved."),
         ("Ligate the Oxford Nanopore sequencing adapter",
          [Row(chunks=[("[motor-loaded ONT adapter] ** [gap-filled captured chromosome end]",None,False)])],
          "AMII (R9.4.1) or NA (R10.4) adapter with Quick T4 DNA ligase, 1 h at room temperature. The proprietary motor-adapter terminal bases are unavailable; the published capture and tether bases remain explicit."),
@@ -196,7 +212,8 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_capture", "INFERRED — unresolved product connectivity after capture ligation (37 °C overnight; 65 °C 10 min)",
         StepKind.NICK_SEALING, ((hybrid, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (tagged,),
         source=METHODS, geometry=AdapterLigationGeometry.unavailable(
-            "The source specifies ligation within the preassembled capture/telomere complex. NICK_SEALING is an operational classification only: neither a particular nick nor its covalent product is assigned from the inspected Methods.",
+            "The capture 3′ hydroxyl faces the C-rich 5′ terminus across the representative gap. "
+            "The native 5′ modification and the bond made by the prior ligase remain unresolved.",
             hybrid.state))
     polymerase = g.input("pol_iv", "4 U Sulfolobus DNA polymerase IV; ThermoPol, dNTPs, ATP in same tube", MaterialKind.CATALYST, source=METHODS)
     filled = g.product("gap_filled", "INFERRED — potential-gap-filled capture/telomere assembly",

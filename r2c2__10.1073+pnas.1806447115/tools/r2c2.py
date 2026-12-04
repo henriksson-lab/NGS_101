@@ -14,7 +14,7 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
                             StepKind)
 
 TITLE = "R2C2 — rolling circle to concatemeric consensus"
-CAVEAT = "The illustrated ONT 1D ligation finish is the SIRV E2 branch. The paper used RAD4 rapid preparation for single B cells; that different adapter installation is not represented here. The inferred ISPCR-side sequence follows the primer and its complementary splint overlap in Table S3. Other end and backbone regions remain schematic."
+CAVEAT = "The illustrated ONT 1D ligation finish is the SIRV E2 branch. The human B-cell branch uses RAD004 instead and is shown separately at the kit handoff. The inferred ISPCR-side sequence follows the primer and its complementary splint overlap in Table S3. Other end and backbone regions remain schematic."
 SOURCE = ('Defining source: <a href="https://doi.org/10.1073/pnas.1806447115">'
           'Volden et al., <i>PNAS</i> (2018)</a>.')
 
@@ -153,9 +153,59 @@ def final_rows():
     return [*sc.rows(), *annotation_rows(lib)]
 
 
-def protocol_graph():
+RAD_SOURCE = "Oxford Nanopore SQK-RAD004, RSE_9046_v1_revK_14Aug2019, pp. 3, 5 and 8 (kit reference)"
+
+
+def _rapid_finish(graph, concatemers):
+    stock = graph.input("rapid_fragment_mix", "RAD004 Fragmentation Mix (FRA)",
+                        MaterialKind.MOLECULAR, source=RAD_SOURCE)
+    transposase = graph.product("rapid_transposase", "Transposase in the FRA stock",
+                                MaterialKind.CATALYST)
+    loaded_arms = graph.product("rapid_loaded_arms", "Transposase adapters in the same FRA stock",
+                                MaterialKind.ADAPTER)
+    graph.react("rapid_mix_components", "Track the two contributions of the FRA stock",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (transposase, loaded_arms),
+                source=RAD_SOURCE, changes_molecule=False)
+    prepared = graph.product(
+        "rapid_tagged_concatemer", "RAD004 transposase-tagged B-cell concatemer fragment",
+        MaterialKind.MOLECULAR, inferred=True, source=RAD_SOURCE,
+        state=molecule("Representative tagged fragment", (
+            role("transposase adapter attachment region", inferred=True),
+            role("contiguous interval of the repeated B-cell cDNA and splint", inferred=True),
+        )))
+    graph.react("rapid_tag", "INFERRED — fragment and tag the concatemer with RAD004",
+                StepKind.TAGMENTATION,
+                ((concatemers, InputRole.TEMPLATE), (transposase, InputRole.CATALYST),
+                 (loaded_arms, InputRole.STRUCTURAL)), (prepared,), source=RAD_SOURCE)
+    rapid_adapter = graph.input("rapid_adapter", "RAD004 Rapid Adapter (RAP) with loaded motor",
+                               MaterialKind.ADAPTER, source=RAD_SOURCE)
+    library = graph.product(
+        "sequencing_library", "RAD004 B-cell R2C2 library", MaterialKind.LIBRARY,
+        state=molecule("Motor-ready B-cell library", (
+            role("RAP motor leader; exact attachment interface unassigned", inferred=True),
+            role("tagged human B-cell concatemer fragment", inferred=True),
+        )), inferred=True, source=RAD_SOURCE)
+    graph.react("rapid_attach", "INFERRED — attach RAP to the transposase adapter",
+                StepKind.ADAPTER_ATTACHMENT,
+                ((prepared, InputRole.TEMPLATE), (rapid_adapter, InputRole.STRUCTURAL)),
+                (library,), source=RAD_SOURCE,
+                reason="The kit reference gives rapid attachment after FRA. The study's exact "
+                       "revision, installed junction and physical read-start coordinates remain open.")
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Sequencing output",),
+        limitation="Human B-cell route, four R9.5 runs. Nanopore entry is motor-mediated. "
+                   "The exact RAP and transposase adapter junction remains unresolved."))
+    graph.declare_reviewed_scope(
+        ("rapid_fragment_mix", "rapid_mix_components", "rapid_tag", "rapid_adapter", "rapid_attach", "sequencing_library"),
+        RAD_SOURCE)
+    return library
+
+
+def protocol_graph(*, human=False):
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    cdna = graph.input("indexed_cdna", "Tn5Prime indexed SIRV E2 full-length ds cDNA",
+    input_label = ("Reamplified full-length Tn5Prime human B-cell cDNA, before tagmentation"
+                   if human else "Tn5Prime indexed SIRV E2 full-length ds cDNA")
+    cdna = graph.input("indexed_cdna", input_label,
                        MaterialKind.MOLECULAR, state=CDNA, primary=True)
     splint = graph.input("dna_splint", "terminally complementary lambda-DNA splint",
                          MaterialKind.ADAPTER, state=SPLINT)
@@ -215,37 +265,45 @@ def protocol_graph():
                 ((debranched, InputRole.TEMPLATE), (size_matrix, InputRole.SELECTION)),
                 (long_concatemers, short_waste))
     graph.discard(short_waste, "falls below the retained concatemer size range")
-    ont_adapter = graph.input(
-        "ont_adapter", "historical ONT 1D SQK-LSK108 adapter stock",
-        MaterialKind.ADAPTER, state=ont_adapter_stock(), inferred=True,
-        source=SOURCE + " (historical adapter bases unassigned)")
-    ligase = graph.input("adapter_ligase", "ONT library-adapter ligase",
-                         MaterialKind.CATALYST)
-    library_construct = final_library()
-    library = graph.product(
-        "sequencing_library", library_construct.name, MaterialKind.LIBRARY,
-        state=library_construct, inferred=True,
-        source=SOURCE + " (historical ONT adapter bases unassigned)")
-    graph.react("attach_ont_adapters", "Attach ONT 1D sequencing adapters",
-                StepKind.LIGATION,
-                ((long_concatemers, InputRole.TEMPLATE),
-                 (ont_adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (library,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The SIRV source identifies SQK-LSK108. Applied end preparation, stock strands "
-                    "and sealed junctions remain open.", long_concatemers.state, ont_adapter.state))
-    graph.sequence(library, SequencingPlan(
-        acquired_roles=("Sequencing output",),
-        limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
+    if human:
+        _rapid_finish(graph, long_concatemers)
+    else:
+        ont_adapter = graph.input(
+            "ont_adapter", "historical ONT 1D SQK-LSK108 adapter stock",
+            MaterialKind.ADAPTER, state=ont_adapter_stock(), inferred=True,
+            source=SOURCE + " (historical adapter bases unassigned)")
+        ligase = graph.input("adapter_ligase", "ONT library-adapter ligase",
+                             MaterialKind.CATALYST)
+        library_construct = final_library()
+        library = graph.product(
+            "sequencing_library", library_construct.name, MaterialKind.LIBRARY,
+            state=library_construct, inferred=True,
+            source=SOURCE + " (historical ONT adapter bases unassigned)")
+        graph.react("attach_ont_adapters", "Attach ONT 1D sequencing adapters",
+                    StepKind.LIGATION,
+                    ((long_concatemers, InputRole.TEMPLATE),
+                     (ont_adapter, InputRole.STRUCTURAL),
+                     (ligase, InputRole.CATALYST)), (library,),
+                    geometry=AdapterLigationGeometry.unavailable(
+                        "The SIRV source identifies SQK-LSK108. Applied end preparation, stock strands "
+                        "and sealed junctions remain open.", long_concatemers.state, ont_adapter.state))
+        graph.sequence(library, SequencingPlan(
+            acquired_roles=("Sequencing output",),
+            limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
     graph.declare_reviewed_scope((
         "indexed_cdna", "dna_splint", "hifi_assembly", "assemble_circle",
         "exonucleases", "digest_linear", "random_hexamers", "phi29",
         "rolling_circle", "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "size_selection",
-        "select_long", "ont_adapter", "adapter_ligase", "attach_ont_adapters",
-        "sequencing_library"), SOURCE)
+        "select_long"), SOURCE)
+    if not human:
+        graph.declare_reviewed_scope(
+            ("ont_adapter", "adapter_ligase", "attach_ont_adapters", "sequencing_library"), SOURCE)
     declare_input_origin(graph, "indexed_cdna",
         title="Tn5Prime — Cole et al. 2018", url="https://doi.org/10.1093/nar/gky182",
-        stage="Amplified full-length, dual-indexed SIRV E2 cDNA before Tn5 tagmentation",
+        stage=("Full-length human B-cell cDNA after the R2C2-specific ISPCR/Nextera A Universal reamplification"
+               if human else "Amplified full-length, dual-indexed SIRV E2 cDNA before Tn5 tagmentation"),
         source="Volden et al. 2018, published Results and Materials and Methods (PMC6166824, lines 65, 145–149); reference 13; Supplementary Table S3.",
-        limitation="The cited Tn5Prime method supplies the cDNA preparation, not a tagmented Illumina library. No source-owned Tn5Prime intermediate is modelled here; this link imports no molecular state. The R2C2 study's SIRV-specific preparation and oligos remain local.")
+        limitation="The Tn5Prime predecessor supplies the upstream full-length cDNA preparation. "
+                   "The R2C2 study supplies branch-specific amplification before circle assembly. "
+                   "This source link carries no imported molecular state.")
     return graph.require_publishable()

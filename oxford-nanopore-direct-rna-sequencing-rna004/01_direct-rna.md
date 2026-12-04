@@ -15,7 +15,7 @@ SQK-RNA004 prepares native RNA for nanopore sequencing. The sequenced molecule i
 1. Input: 300 ng poly(A)-tailed RNA or 1 µg total RNA in 8 µl (line 389). Total RNA, or an enriched sample (poly(A) or ribo-depleted), is accepted (line 208).
 2. RTA ligation (lines 625–706): RNA + NEBNext Quick Ligation Reaction Buffer + diluted RNA CS (RCS) or water + Murine RNase Inhibitor + RT Adapter (RTA) + T4 DNA Ligase (2M U/ml; Quick T4 Ligase not recommended, line 567); 15 µl, 10 min at room temperature.
 3. RNA CS (RCS) is an optional control strand: yeast *S. cerevisiae* Enolase II, YHR174W (line 498). It is added to the RTA ligation mix (lines 592–654), so when used it goes through the library as a control molecule. This corrects an earlier note claim that RCS does not enter the sample library.
-4. Reverse transcription (lines 711–742): water, dNTPs and 5x Induro RT buffer, then 2 µl Induro Reverse Transcriptase; 60 °C for 30 min, then 70 °C for 10 min. The protocol lists RT as a required step and the only pause point (line 305). The technical document says that bypassing RT shortens the workflow but reduces output (line 453); it does not describe that as an option in this protocol.
+4. Reverse transcription (lines 711–742): water, dNTPs and 5x Induro RT buffer, then 2 µl Induro Reverse Transcriptase; 60 °C for 30 min, then 70 °C for 10 min. These reagents are added to the existing RTA ligation reaction. The RTA priming component is carried forward in the same reaction. The protocol lists RT as a required step and the only pause point (line 305). The technical document says that bypassing RT shortens the workflow but reduces output (line 453); it does not describe that as an option in this protocol.
 5. Cleanup (lines 757–810): 72 µl Agencourt RNAClean XP beads, 70% ethanol washes, elution in 23 µl nuclease-free water.
 6. RLA ligation (lines 820–846): RT-RNA + NEBNext Quick Ligation Reaction Buffer + RNA Ligation Adapter (RLA) + T4 DNA Ligase; 40 µl, 10 min at room temperature.
 7. Cleanup (lines 855–900): 16 µl RNAClean XP beads, two 150 µl Wash Buffer (WSB) washes with resuspension (free-adapter removal), elution in 13 µl RNA Elution Buffer (REB).
@@ -25,7 +25,7 @@ SQK-RNA004 prepares native RNA for nanopore sequencing. The sequenced molecule i
 
 - 🟢 Oxford Nanopore’s same-kit [sequence-specific RNA004 guide](https://nanoporetech.com/resources/document-repository/document/direct-rna-sequencing-sequence-specific-sqk-rna004), DSS_9197_v4_revK_29June2026, “Designing oligos for a targeted reverse transcription adapter,” confirms that the standard supplied RTA ligates to RNA with a poly(A) tail. The printed oligos in that section are custom replacement orders. The commercial prep drawing shows a ten-base representative window of the native RNA’s adenine tract, with actual tail length unassigned.
 - 🟡 The supplied RTA and RLA sequences, exact ligating ends and motor attachment remain unresolved. The [Chemistry Technical Document](https://nanoporetech.com/document/chemistry-technical-document), CHTD_500_v1_revAV_24July2026, §§5, 15 and 16, describes RNA004 poly(A) targeting and workflow. Section 15’s LA and RNA barcode adapter sequences identify other reagents.
-- The detailed source review remains open. No public sequencing reads were analyzed.
+- The local sequence scraper returned no candidate order. The commercial-junction source review remains open. No public sequencing reads were analyzed.
 
 ## 5. Molecular path
 

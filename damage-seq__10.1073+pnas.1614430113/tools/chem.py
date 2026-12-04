@@ -48,16 +48,26 @@ class DamageState:
   sc=Scene()
   if self.stage in {'template','associated','tagged'}:
    sc.strand('template',[role('Original Pt-adduct-bearing DNA; lesion position unassigned')],label='Original template; Pt adduct is not copied')
-  if self.stage == 'associated':
-   sc.strand('stalled',[role('Biotin-primer-derived DNA ending near a blocking adduct')],label='Stalled new strand; does not contain the template adduct')
-   sc.note('stalled','Biotin position and exact nascent 3-prime geometry uninspected; no genomic coordinate assigned.')
-  if self.stage in {'unblocked','associated'}:sc.strand('unblocked',[role('Biotin-primer-derived full-length extension product')],label='Unblocked background new strand')
-  if self.stage=='tagged':
-   for strand, description in (
-       ('stalled', 'Biotin-primer-derived strand; extension stalled near the lesion'),
-       ('unblocked', 'Biotin-primer-derived strand; unblocked extension'),
-   ):
-    sc.strand(strand, [role(description), role('Attached second adapter; junction unassigned')])
+  if self.stage in {'unblocked', 'associated', 'tagged'}:
+   extensions = (
+       ('stalled', 'DNA extended up to the lesion boundary'),
+       ('unblocked', 'Full-length extension product'),
+   )
+   for strand, description in extensions:
+    if self.stage == 'unblocked' and strand == 'stalled':
+     continue
+    primer = role('Biotinylated primer; modification position unassigned')
+    extension = role(description)
+    attached = role('Attached second adapter; junction bases unassigned')
+    parts = (primer, extension, attached) if self.stage == 'tagged' else (primer, extension)
+    sc.strand(strand, parts, label=description, mod3='' if self.stage == 'tagged' else 'OH')
+    if self.stage == 'associated':
+     sc.ligation_end(strand, extension.name, kind='single-strand', polarity='3-prime',
+                     owner='substrate', text='Nascent 3′ OH from polymerase extension')
+     sc.note(strand, 'The terminal hydroxyl is shown for the polymerase product. '
+                     'Handling of the end before ligation remains unresolved.')
+    elif self.stage == 'tagged':
+     sc.junction(strand, extension.name, attached.name, text='Inferred adapter attachment boundary')
   if self.stage=='library':
    sc.strand('stalled_library',[role('Adapter-2/index-PCR library from stalled extension')],label='Source-sequenced stalled class')
    sc.strand('unblocked_library',[role('Adapter-2/index-PCR library from unblocked extension')],label='Source-sequenced background class; filter reads after sequencing')
@@ -109,7 +119,8 @@ def protocol_graph():
  a2=g.input('adapter2','Source second adapter; exact polymer/ends await SI',K.ADAPTER,state=molecule('adapter2',(role('unassembledsecondadapter'),)))
  tagged=g.product('adapter2_ligated','Second-adapter-ligated pool with stalled/background classes',K.MOLECULAR,state=DamageState('tagged'))
  g.react('ligate_second','Ligate source second adapter; retain both product classes',S.LIGATION,((recovered,R.TEMPLATE),(a2,R.STRUCTURAL)),(tagged,),geometry=AdapterLigationGeometry.unavailable(
-     'Figure 1 identifies the recovered extension products and second adapter. The reactive ends and attachment register remain open.',recovered.state.scene(),a2.state))
+     'Figure 1 identifies the recovered extension products and second adapter. Their polymerase-made '
+     '3′ hydroxyls are shown. Any intervening end treatment and the second adapter chemistry remain open.',recovered.state.scene(),a2.state))
  qc_condition=g.input('qc_condition','Reserve 1% ligation products for two-primer-set QC',K.CONDITION)
  qc=g.product('qc','1% ligation-product QC aliquot',K.QC,state=tagged.state)
  retained=g.product('retained','Remaining library preparation material',K.MOLECULAR,state=tagged.state)

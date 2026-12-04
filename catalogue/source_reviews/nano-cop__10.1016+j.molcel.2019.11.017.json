@@ -57,6 +57,21 @@
       "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_combined_pdf",
+      "role": "defining",
+      "locator": "https://dhmg.amu.edu.pl/uploads/molcell2022.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published layout including original Table S4",
+      "pass_1": {
+        "reviewer": "post_1560_reader",
+        "date": "2026-12-04",
+        "locations": "STAR Methods p. e4 and Table S4 p. 44",
+        "finding": "The complete oligo A and C10 orders are recovered. Methods and Table S4 use different names for the C10 oligo."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -77,15 +92,15 @@
     },
     {
       "locator": "https://doi.org/10.1016/j.molcel.2019.11.017",
-      "scope": "Final published procedural identity/applicability remains to inspect."
+      "scope": "Published Methods e4 and Table S4 inspected in the combined PDF. Table S1 sample assignments and historical motor-adapter reactive ends remain open."
     }
   ],
   "open_questions": [
-    "Final VOR comparison; exact C10/T10 ligation/RT/motor inputs and tail lengths.",
+    "Native C10 binding register, T10/RT/motor inputs and actual tail lengths.",
     "Sample-specific historical kit/rRNA choices, rRNA-kit internals and rejected-material physical fate."
   ],
-  "source_version_limit": "Accepted author manuscript, not final publisher VOR",
-  "conclusion": "Selected accepted-manuscript physical poly(I) native-RNA preparation documented through loading; final-version equivalence, full molecular geometry and linked-source review remain unresolved. No accepted absence claim.",
+  "source_version_limit": "Published Methods and Table S4 establish the C10 oligo orders. Other workbook contents and sample-specific kit assignments remain open.",
+  "conclusion": "The published C10 oligo orders and name discrepancy are documented. The model checks one selected RNA–adapter geometry; native occupancy, the motor-adapter junction and the full linked-source review remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-28-ngs-expansion-04",

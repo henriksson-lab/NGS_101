@@ -60,3 +60,9 @@ antibody identity and i5-binding/spacer region. It also retains the
 reporter’s covalent 3′ biotin. The indexed sequencing view separately
 shows the regional read roles. The selected Odd member and the
 specific occupied i5 contact remain unresolved.
+
+The study pipeline's Paper branch describes the DPM trimming reference
+as a bottom-tag interval followed by a T complementary to the genomic
+3′ dA. This establishes the local A–T contact. The trimming interval alone
+leaves the full ordered DPM strands and the sealed junction unresolved.
+[Study pipeline, DPM FASTA description](https://github.com/GuttmanLab/chipdip-pipeline/tree/Paper)

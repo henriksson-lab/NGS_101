@@ -1,7 +1,7 @@
 """MAZTER-seq: source-qualified cleavage events and library preparation.
 
 The selected ACA event is not a population cleavage or methylation predictor.
-Historical Table S7 adapter polymers and end chemistry remain unassembled.
+Historical Table S7 orders remain unresolved. The selected ligation chemistry follows T4 RNA ligase 1.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,11 +65,20 @@ def selected_event_scene():
     return tuple(scene.rows())
 
 
-def single_strand_view(label, *regions, mod3=''):
+def single_strand_view(label, *regions, mod5='', mod3=''):
     view = Scene()
     view.strand(label, [Segment(region, f'[{region}]', placeholder=True)
-                        for region in regions], mod3=mod3)
+                        for region in regions], mod5=mod5, mod3=mod3)
     return view
+
+
+def single_strand_ligation(substrate, adapter):
+    return AdapterLigationGeometry.known(
+        "single-strand", substrate, adapter,
+        statement="NEB M0437M joins a single-stranded 3′ hydroxyl acceptor to a 5′ phosphoryl donor. "
+                  "The depicted successful class is inferred from the reported reaction. "
+                  "The adapter's full ordering and terminal modifications remain open.",
+    )
 
 
 def rt_hybrid_view():
@@ -117,12 +126,16 @@ def protocol_graph():
     clean_rna = cleanup('clean_rna', digest, 'Purified RNA including both fragments and uncut molecules')
     repair = g.input('repair_enzymes', 'FastAP, T4 PNK and Turbo DNase in source FastAP/PNK buffer mixture', K.CATALYST)
     repaired = g.product('repaired', 'Source-described end-repaired/dephosphorylated RNA; exact end chemistry unassembled',
-                         K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment'))
+                         K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment', mod3='OH'))
+    repaired.state.ligation_end('repaired RNA', 'selected RNA fragment', kind='single-strand',
+                                polarity='3-prime', owner='substrate')
     g.react('repair', 'End-repair RNA before adapter ligation', S.END_REPAIR,
             ((clean_rna, R.TEMPLATE), (repair, R.CATALYST)), (repaired,))
     repaired = cleanup('repair_clean', repaired, 'Purified end-repaired RNA')
     adapter = g.input('rna_adapter', '3iLL RNA adapter, 20 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER,
-                      state=single_strand_view('3iLL stock', '3iLL sequence and modifications unassigned'))
+                      state=single_strand_view('3iLL stock', '3iLL sequence unassigned', mod5='P'))
+    adapter.state.ligation_end('3iLL stock', '3iLL sequence unassigned', kind='single-strand',
+                              polarity='5-prime', owner='adapter', text='Inferred ligation-active 5′ phosphate')
     preligation_heat = g.input('preligation_heat', 'RNA plus 3iLL: 70°C for 2 min, then snap-cool on ice', K.CONDITION)
     heated_rna = g.product('preligation_rna', 'Heat-treated RNA in the adapter-containing mixture; no isolation or binding geometry asserted', K.MOLECULAR, state=repaired.state)
     heated_adapter = g.product('preligation_adapter', 'Heat-treated 3iLL in the same mixture; no isolation or binding geometry asserted', K.ADAPTER, state=adapter.state)
@@ -130,12 +143,14 @@ def protocol_graph():
             ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (preligation_heat, R.CONDITION)),
             (heated_rna, heated_adapter))
     ligase = g.input('rna_ligase', 'T4 RNA ligase 1, NEB M0437M', K.CATALYST)
-    tagged = g.product('rna_tagged', 'RNA ligated at its 3′ end to source 3iLL adapter; possible unligated populations unquantified', K.MOLECULAR)
-    g.react('rna_ligation', 'Source RNA adapter ligation, 23°C for 75 min', S.LIGATION,
+    tagged_view = single_strand_view('Selected 3iLL-tagged RNA', 'selected RNA fragment', '3iLL adapter')
+    tagged_view.junction('Selected 3iLL-tagged RNA', 'selected RNA fragment', '3iLL adapter',
+                         'RNA 3′ end to 3iLL 5′ end')
+    tagged = g.product('rna_tagged', 'RNA ligated at its 3′ end to source 3iLL adapter; possible unligated populations unquantified',
+                       K.MOLECULAR, state=tagged_view, inferred=True)
+    g.react('rna_ligation', 'INFERRED — attach 3iLL to a selected repaired RNA 3′ end, 23°C for 75 min', S.LIGATION,
             ((heated_rna, R.TEMPLATE), (heated_adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (tagged,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'Table S7 adapter sequence, modifications and exact ligation-ready ends remain open.',
-                heated_rna.state, heated_adapter.state))
+            geometry=single_strand_ligation(heated_rna.state, heated_adapter.state))
     tagged = cleanup('rna_ligation_clean', tagged, 'Purified adapter-ligated RNA population')
     others = g.input('other_barcoded_rna', 'Corresponding source adapter-ligated samples for pooling; exact barcode membership unassigned', K.MOLECULAR)
     pooled = g.product('pooled_rna', 'Pooled source barcoded RNA, no-IP branch', K.MOLECULAR)
@@ -154,14 +169,18 @@ def protocol_graph():
             ((hybrid, R.TEMPLATE), (exosap, R.CATALYST)), (treated,))
     alkali = g.input('alkali', 'Source NaOH, 70°C for 12 min, then HCl neutralization', K.CONDITION)
     cDNA_view = single_strand_view('Selected cDNA', 'rTd-derived region', 'RNA-derived cDNA',
-                                   mod3='OH (ligatable class)')
+                                   mod3='OH')
+    cDNA_view.ligation_end('Selected cDNA', 'RNA-derived cDNA', kind='single-strand',
+                           polarity='3-prime', owner='substrate')
     hydrolysed = g.product('hydrolysed', 'Single-stranded cDNA plus hydrolysed RNA and primer-derived products',
                            K.MOLECULAR, state=cDNA_view)
     g.react('remove_rna', 'Hydrolyse RNA; neutralize without calling hydrolysis products discarded', S.CHEMICAL_CONVERSION,
             ((treated, R.TEMPLATE), (alkali, R.CONDITION)), (hydrolysed,))
     cdna = cleanup('clean_cdna', hydrolysed, 'Purified single-stranded cDNA')
     dna_adapter = g.input('dna_adapter', '5iLL-22 DNA adapter, 50 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER,
-                          state=single_strand_view('5iLL-22 stock', '5iLL-22 sequence and modifications unassigned'))
+                          state=single_strand_view('5iLL-22 stock', '5iLL-22 sequence unassigned', mod5='P'))
+    dna_adapter.state.ligation_end('5iLL-22 stock', '5iLL-22 sequence unassigned', kind='single-strand',
+                                  polarity='5-prime', owner='adapter', text='Inferred ligation-active 5′ phosphate')
     cdna_ligase = g.input('cdna_ligase', 'T4 RNA ligase 1; 4% DMSO, 1 mM ATP, 21% PEG8000', K.CATALYST)
     adapted_view = single_strand_view('Selected dual-adapter cDNA', 'rTd-derived region',
                                       'RNA-derived cDNA', '5iLL-22 adapter')
@@ -169,11 +188,9 @@ def protocol_graph():
                           '5iLL-22 adapter', 'Source-described cDNA-to-adapter attachment')
     adapted = g.product('adapted_cdna', 'cDNA with second adapter at its 3′ end; exact junction unassembled',
                         K.MOLECULAR, state=adapted_view)
-    g.react('cdna_ligation', 'Ligate source DNA adapter to cDNA, 23°C for 3 h', S.LIGATION,
+    g.react('cdna_ligation', 'INFERRED — attach 5iLL-22 to a selected cDNA 3′ end, 23°C for 3 h', S.LIGATION,
             ((cdna, R.TEMPLATE), (dna_adapter, R.STRUCTURAL), (cdna_ligase, R.CATALYST)), (adapted,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'Table S7 adapter sequence, modifications and precise contact remain open.',
-                cdna.state, dna_adapter.state))
+            geometry=single_strand_ligation(cdna.state, dna_adapter.state))
     adapted = cleanup('adapted_clean', adapted, 'Purified dual-adapter cDNA population')
     forward = g.input('pcr_f', 'Library PCR primer F, Table S7', K.OLIGO)
     reverse = g.input('pcr_r', 'Library PCR primer R, Table S7', K.OLIGO)
@@ -257,7 +274,7 @@ def render_page():
             info('Private incomplete model. One ACA event and the no-IP route are represented. '
                  'Cleavage is sequence/structure dependent; protected or uncut molecules remain. '
                  'The inferred RNA/cDNA hybrid shows the source-described contact at schematic widths. '
-                 'Source Table S7 polymers, end chemistry and run geometry are unassembled.') +
+                 'Selected ligation termini are inferred from the reported ligase activity. Table S7 oligo orders and run geometry remain open.') +
             workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')) +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '

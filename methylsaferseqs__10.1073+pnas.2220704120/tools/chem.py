@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
+PAGE_FILE = 'methylsaferseqs.html'
 TITLE='MethylSaferSeqS selected paired LA/LM WGS preparation'
-AUTHORITY='PublishedPMC10104560 main244/250–274/398–410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.'
+AUTHORITY='PublishedPMC10104560 main244/250–274/398–410;published SI Table S1 (prior pass); cited SaferSeqS Methods and Supplementary Table 7 for the first adapter boundary.'
 INITIAL='Source cfDNA molecular preparation; extraction/sourcecohort identityunassigned; originalcytosinemethylationretained'
 READOUT='SourceNovaSeq6000PE100 WGS. LMandLA arephysicallydifferent libraries fromsharedoriginalUIDs; nativeLMbisulfiteconvertschemicalCtoU thenPCRreportsT, whilecopiedLAhasunmodifiedCs. No quantitativeperfectduplexyield/strandpartition/conversionguarantee.'
 DEFERRED='HistoricalSaferSeqSpreligation/fullligation/primerlandinggeometry andvendororiginals;sourcePanel48/hemi-nestedvalidationbranchesnotassembled. SelectedWGSbothbranchesretained,notmistakenforoneconcatenatedmolecule.'
@@ -70,6 +71,46 @@ def copy_primer_footprint():
 
 
 
+def _first_ligation_views(substrate, adapter_parts, blocker):
+    """Align the methylated donor with the source-supported terminal blocker."""
+    constant = adapter_parts[0]
+    genomic = substrate.strands["top"].segs[0]
+    opposite = substrate.strands["bottom"].segs[0]
+    reagent = Scene()
+    reagent.strand("methylated donor", adapter_parts, mod5="P", mod3="SpC3")
+    reagent.anneal("blocker", [blocker], to="methylated donor",
+                   pair=(blocker.name, constant.name), mod3="3′-deoxy T")
+    reagent.ligation_end("methylated donor", constant.name, kind="blunt", polarity="5-prime",
+                         text="Phosphorylated donor on the paired adapter end")
+
+    ligated = Scene()
+    ligated.strand("joined genomic strand", [genomic, *adapter_parts], mod5="OH", mod3="SpC3")
+    ligated.anneal("opposite cfDNA strand", [opposite], to="joined genomic strand",
+                   pair=(opposite.name, genomic.name), mod5="OH")
+    ligated.anneal("blocker", [blocker], to="joined genomic strand",
+                   pair=(blocker.name, constant.name), mod3="3′-deoxy T")
+    ligated.junction("joined genomic strand", genomic.name, constant.name,
+                     "Genomic 3′ end to methylated adapter 5′ end")
+    return reagent, ligated
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info("Private schematic. The selected blunt junction uses the documented SaferSeqS "
+             "adapter register and the MethylSaferSeqS methylated donor order."),
+        workflow_panel(workflow_from_protocol_graph(graph, "lm_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "la_library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_methylsaferseqs.html">Research notes</a></p></main>',
+    ))
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
@@ -84,9 +125,9 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:
             kw['geometry']=AdapterLigationGeometry.unavailable(
-                'The incoming diagram shows the blunt precursor and both ordered methylated adapter stocks. '
-                'SaferSeqS specifies sequential 3′ ligation, extension and 5′ ligation; the occupied registers remain open.',
-                x.state, *(reagent.state for reagent, port in inputs if port==R.STRUCTURAL))
+                "The first ligation and its cleanup supply the input. The coupled UID-copying and "
+                "subsequent 5′ ligation remain unresolved for the complete methylated precursor.",
+                x.state, *(reagent.state for reagent, port in inputs if port == R.STRUCTURAL))
         if kind==S.PCR:
             kw['geometry'] = PCRGeometry.unavailable(
                 x.state, reason='The incoming material is shown. Occupied primer contacts '
@@ -102,17 +143,46 @@ def protocol_graph():
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
-    blunt = Scene.duplex((Segment('cfDNA body', 'XXXX', placeholder=True),),
-                        label='Representative blunt cfDNA from the cited SaferSeqS preparation',
-                        mod5='OH')
-    blunt.strands['top'].mod5 = 'OH'
-    op('base_preligation','Prepare blunt, dephosphorylated cfDNA ends',S.END_REPAIR,
-       'Cited SaferSeqS preparation; internal reagent stages remain open',
-       'Representative blunt dephosphorylated cfDNA',state=blunt)
-    op('base_ligate','Attach methylated adapter stocks via the cited sequential preparation',
-       S.LIGATION,'Cited SaferSeqS ligation and extension preparation; internal stages remain open',
-       'Adapter-ligated originals; partially ligated and unligated classes remain',
-       ('Source3primeadapter','Source5primeadapter'))
+    genomic = Segment("cfDNA body", "X" * 24, placeholder=True)
+    blunt = Scene.duplex((genomic,), label="Selected blunt cfDNA from the cited SaferSeqS preparation",
+                         mod5="OH", mod3="OH")
+    blunt.strands["top"].mod5 = "OH"
+    blunt.ligation_end("top", genomic.name, kind="blunt", polarity="3-prime", owner="substrate",
+                       text="Selected genomic 3′-OH")
+    op("base_preligation", "Prepare blunt, dephosphorylated cfDNA ends", S.END_REPAIR,
+       "Cited SaferSeqS preparation; internal reagent stages remain open",
+       "Representative blunt dephosphorylated cfDNA", state=blunt)
+
+    donor_name = "Source3primeadapter"
+    donor = g.input("base_ligate_oligo_0", "MethylSaferSeqS Table S1 methylated 3′ adapter donor",
+                    K.OLIGO, state=inventory_state(donor_name), chemical_state=inventory_chemistry(donor_name))
+    blocker = Segment("Inherited blunt-end blocker register", "GCCGUCGUUUUAT", inferred=True,
+                      note="SaferSeqS Table 7: dU and terminal 3′-deoxy T; MethylSaferSeqS blocker modifications unassigned")
+    blocker_scene = Scene()
+    blocker_scene.strand("blocker", [blocker], mod3="3′-deoxy T")
+    blocker_stock = g.input("blunt_adapter_blocker", "SaferSeqS blocking-oligo reference", K.OLIGO,
+                            state=blocker_scene, inferred=True)
+    adapter, joined = _first_ligation_views(blunt, donor.state.strands[donor_name].segs, blocker)
+    adapter_stock = g.product("blunt_adapter", "Annealed methylated donor in the inherited register",
+                              K.ADAPTER, state=adapter, inferred=True)
+    g.react("assemble_blunt_adapter", "INFERRED — pair the blocker with the methylated donor",
+            S.HYBRIDIZATION, ((donor, R.TEMPLATE), (blocker_stock, R.STRUCTURAL)), (adapter_stock,))
+    ligase = g.input("blunt_ligase", "First ligation catalyst of the cited preparation", K.CATALYST)
+    ligated = g.product("base_ligate_product", "Selected strand with the 3′-adapter junction",
+                        K.MOLECULAR, state=joined, inferred=True)
+    g.react("base_ligate", "INFERRED — join the methylated adapter to the cfDNA 3′ end", S.LIGATION,
+            ((x, R.TEMPLATE), (adapter_stock, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+            geometry=AdapterLigationGeometry.known(
+                "blunt", blunt, adapter,
+                statement="SaferSeqS Figure 1a and Table 7 specify the genomic 3′ acceptor and the 13-base "
+                          "blocked donor register. MethylSaferSeqS Table S1 specifies the methylated donor.",
+            ))
+    x = ligated
+    clean("first_ligation_cleanup", "Recover first-ligation material by the cited SPRI cleanup")
+    op("base_finish_ligation", "Copy the UID and join the methylated 5′ adapter in the second ligation",
+       S.LIGATION, "Coupled extension and ligation in the cited base preparation",
+       "Adapter-ligated originals among partially ligated and unligated material",
+       ("Source5primeadapter",))
     g.annotate(DetailView(x.id,'INFERRED — biotin-dU copy-primer footprint',
                           'The 3′ arm pairs with the methylated adapter window. The primer '
                           'and the copied strand retain the source capture-side modifications.',

@@ -5,11 +5,16 @@ import re,sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_model import molecule, role
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 
-AUTHORITY='Published PMC12368100 Methods220–246/activation182 and actualPDFp11; publishedSI1 TableS2 originalp2. Fig. 1A terminal splint contact; Benchling redirects to sign-in and vendor originals remain unread.'
+PAGE_FILE = "aa-trna-seq.html"
+RTA_REFERENCE = "https://nanoporetech.com/document/direct-rna-sequencing-sequence-specific-sqk-rna004/"
+RTA_A = "GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC"
+RTA_B = "GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCC" + "T" * 10
+
+AUTHORITY='Published PMC12368100 Methods 220–246 and Fig. 1A/E; published Supplementary Table 2 p. 2; ONT RNA004 sequence-specific guide for the contextual RTA register.'
 UNIVERSAL='CCTAAGAGCAAGAAGAAGCrCrUrGrGrN'
 CHARGED='/5Phos/rGrGrCrUrUrCrUrUrCrUrUrGrCrUrCrUrUrCrCrArArCrCrUrUrGrCrCrUrUAAAAAAAAAA'
 UNCHARGED='/5Phos/rGrGrCrUrUrCrUrUrCrUrUrGrCrUrCrUrUrArUrGrGrArArGrGrUrArGrGrCAAAAAAAAAA'
@@ -70,6 +75,57 @@ def terminal_splint_contact():
                  pair=(splint_contact.name, terminal_cca.name),
                  label='Universal splint contact, internal interval', mod3='…', mod5='…')
     return scene
+
+
+def _rna004_rta_views():
+    """Follow a selected dA10-bearing tRNA using the documented RNA004 RTA reference."""
+    source_arm, tail = adapter_scene("uncharged").strands["adapter"].segs
+    insert = role("Selected tRNA and unresolved upstream junctions")
+    input_state = molecule("Selected tRNA with the uncharged capture adapter", (insert, source_arm, tail))
+    input_state.strands["molecule"].mod3 = "OH"
+    input_state.ligation_end("molecule", tail.name, kind="splinted", polarity="3-prime",
+                             owner="substrate", text="dA10 end of the printed capture adapter")
+
+    donor = (
+        Segment("RTA oligo A stem", RTA_A[:20], inferred=True),
+        Segment("RTA oligo A arm", RTA_A[20:], inferred=True),
+    )
+    splint = (
+        Segment("RTA oligo B arm", RTA_B[:-30], inferred=True),
+        Segment("RTA oligo B stem", RTA_B[-30:-10], inferred=True),
+        Segment("RTA oligo B dT10 splint", RTA_B[-10:], inferred=True),
+    )
+    reagent = Scene()
+    reagent.strand("RTA donor", donor, mod5="P")
+    reagent.anneal("RTA splint", splint, to="RTA donor",
+                   pair=(splint[1].name, donor[0].name), unpaired=(splint[0].name,))
+    reagent.ligation_end("RTA donor", donor[0].name, kind="splinted", polarity="5-prime",
+                         owner="adapter", text="Phosphorylated donor in the RNA004 reference")
+
+    product = Scene()
+    product.strand("selected ligated strand", (insert, source_arm, tail, *donor),
+                   label="INFERRED — RTA attached through the deoxyadenosine tail")
+    product.anneal("RTA splint", splint, to="selected ligated strand",
+                   pair=(splint[1].name, donor[0].name), unpaired=(splint[0].name,))
+    product.junction("selected ligated strand", tail.name, donor[0].name,
+                     "Capture adapter 3′ end to RTA donor 5′ end")
+    return input_state, reagent, product
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(graph.name), '<main class="wrap"><h1>aa-tRNA-seq</h1>',
+        info("Private schematic for endogenous yeast tRNA. The RTA attachment is a selected "
+             "reference drawn from the published capture-adapter order and ONT design guide."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_aa-trna-seq.html">Research notes</a></p></main>',
+    ))
 
 
 def adapter_descriptor(which):
@@ -140,23 +196,26 @@ def protocol_graph():
     aliquot('rnl2_input','Actual20pmol fromfirstligation stock')
     nselected=g.product('uncharged9','Actual9pmol uncharged3prime adapter contribution',K.OLIGO);nrest=g.product('uncharged_rest','Untransferred unchargedadapterstock',K.OLIGO)
     g.react('uncharged_allocations','Select actual9pmol frompreparedstock',S.SPLIT,((prepared['uncharged'],R.TEMPLATE),),(nselected,nrest));g.mark_terminal(Terminal(nrest.id,Disposition.UNRESOLVED,'Untransferred adapterstock'))
+    rta_input_state, rta_view, rta_product = _rna004_rta_views()
     op('rnl2_capture','Join the uncharged 3′ adapter and the fresh universal 5′ adapter',S.LIGATION,
         geometry=AdapterLigationGeometry(
             'unavailable','unavailable',(adapter_scene('uncharged'),adapter_scene('universal')),
             'Table S2 specifies both adapter strands. The occupied native tRNA ends and splint registers remain open.'),
         inputs=((nselected,R.STRUCTURAL),(split[1],R.STRUCTURAL),reagent('rnl2','Source homemadeT4RNAligase2 catalyst',K.CATALYST,R.CATALYST),reagent('rnl2_conditions','Source1xRNL2buffer/1ulRNaseinhibitor/10percentPEG8000')),
         product='Source conventional adapter capture ofdeacylatedRNA and5primeadapterjoining; chemicallycaptured aa-linkedRNA/free/unreacted/offproducts retained; full junctions unassembled',
-        state=molecule('Adapter-captured tRNA preparation', (role('tRNA with capture adapters'),)))
+        state=rta_input_state)
     clean('rnl2_beads','Source1.8xtRNAbeads/ice4min/discardsupernatant/180ul80percentEtOH/dry/elute13ul')
     aliquot('rnl2_qc','Source quantified adapterligatedeluate analyticalaliquot',qc=True)
     aliquot('rta_input','Actual12.5ul from13ulRNAeluate')
-    rta_view = molecule('RNA004 RTA stock', (role('RTA strands and ends unassigned'),))
-    rta=g.input('rta','Actual1.5ulONT RNA004 RTA; wholeadapter/ends/geometryunassembled',K.ADAPTER,state=rta_view)
-    op('rta_ligate','Attach the source RNA004 RTA',S.LIGATION,
-       geometry=AdapterLigationGeometry.unavailable(
-           'The Methods name the adapter-captured tRNA substrate and the RNA004 RTA stock. '
-           'Their occupied joining register remains open.', x.state, rta.state),
-       state=molecule('RTA ligation product', (role('RTA-bearing tRNA preparation'),)),
+    rta=g.input('rta','Actual ONT RNA004 RTA; drawn strand orders are the manufacturer design reference',K.ADAPTER,state=rta_view)
+    op('rta_ligate', 'INFERRED — attach RTA to the capture-adapter dA10 tail', S.LIGATION,
+       geometry=AdapterLigationGeometry.known(
+           "splinted", x.state, rta.state,
+           statement="Both published 3′ capture adapters end in DNA A10. ONT's RNA004 "
+                     "design reference supplies complementary dT10 and a paired 5′-phosphorylated "
+                     "donor. The historical kit lot and full endogenous junction occupancy remain open.",
+       ),
+       state=rta_product,
        inputs=((rta,R.STRUCTURAL),reagent('rta_ligase','ActualT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rta_conditions','Actual4ulT4buffer/.5ulRNaseinhibitor')))
     clean('rta_beads','Source1.35xtRNAbeads RT cleanup/elute26ul')
     aliquot('qubit','SourceQuant-iTQubitdsDNAHS assay aliquot, retained asprinted',qc=True)
@@ -209,8 +268,11 @@ def selftest():
     c('RTAafter12point5ultransfer',g.steps['rta_ligate'].inputs[0].material,'rta_input_selected')
     c('RLAafteractualQCstock',g.steps['rla_ligate'].inputs[0].material,'rla_input_selected')
     c('DNAAssaysareQCnotlibrary',g.terminals['qubit_selected'].disposition,Disposition.QC)
-    c('RTA and RLA stocks contain only unresolved role tokens',
-      [all(seg.is_role_token() for strand in g.materials[key].state.strands.values() for seg in strand.segs)
-       for key in ('rta','rla')], [True, True])
+    c("RTA example retains source uncharged adapter and its terminal dA tract",
+      [part.top for part in g.materials["rta_ligate_product"].state.strands["selected ligated strand"].segs[1:3]],
+      [rna_bases(UNCHARGED), "A" * 10])
+    c("RLA stock retains the unresolved terminal boundary",
+      all(part.is_role_token() for strand in g.materials["rla"].state.strands.values()
+          for part in strand.segs), True)
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

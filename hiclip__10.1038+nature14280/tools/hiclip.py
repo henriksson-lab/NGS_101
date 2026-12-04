@@ -109,6 +109,10 @@ def bridge_scene(adapter_a, adapter_b, *, sealed=False):
     else:
         sc.strand("B arm", [arm1, *b_parts], mod5="p", mod3="OH")
         sc.strand("A arm", [arm2, *a_parts], mod5="p", mod3="ddC")
+        sc.ligation_end("B arm", b_parts[-1].name, kind="single-strand", polarity="3-prime",
+                        text="Adapter B 3′ hydroxyl")
+        sc.ligation_end("A arm", arm2.name, kind="single-strand", polarity="5-prime",
+                        owner="substrate", text="Downstream RNA 5′ phosphate")
     return sc
 
 
@@ -194,9 +198,10 @@ def protocol_graph():
                      chemical_state={'order':('RNAarm1','B','RNAarm2','A'),'A':a_pnk,'B':b_joined})
     g.react('second_ligation','Join B’s 3′ hydroxyl to the other RNA arm’s 5′ phosphate',
             S.PROXIMITY_LIGATION,((washed2,R.TEMPLATE),(ligase1,R.CATALYST)),(joined,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The selected arms are shown independently. Their pairing register and spatial arrangement remain open.',
-                washed2.state))
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', washed2.state,
+                statement='The selected ligation joins the two marked termini. '
+                          'The RNA duplex pairing register remains unassigned.'))
     washed3=clean('washed_hybrid',joined,'Source washed hybrid/unjoined RNA population before stringent purification')
     def stage(key, label, kind, template, extras=(), *, state=None, reason='', geometry=None):
         output = g.product(key + '_product', label, K.MOLECULAR, state=state)

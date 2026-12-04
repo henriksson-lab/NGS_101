@@ -1,5 +1,6 @@
 """Source-owned fragmented, random-nonamer SHAPE-MaP preparation."""
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, feature
+import illumina as il
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import (ProtocolGraph, MaterialKind as M, InputRole as I,
@@ -11,7 +12,7 @@ TITLE = 'SHAPE-MaP — RNA structure by mutational profiling'
 NOTES = '01_shape-map.html'
 SOURCE = '<a href="https://doi.org/10.1038/nmeth.3029">Siegfried et al. (2014)</a>, published author manuscript PMC4259394, Online Methods pp. 8–10.'
 SUMMARY = 'SHAPE RNA 2′-O-adducts cause mutations during MaP reverse transcription. This graph selects the fragmented E. coli 16S rRNA branch with random nonamer DNA primers.'
-CAVEAT = 'The 16S rRNA sequence window shows reference positions 20–39 from the model-RNA supplement; fragment boundaries and individual adduct sites are unassigned. Native component states show independent RNA, DNA and residual reagent populations. Ordered TruSeq forked-adapter strands, library PCR primer sites, index identities and acquisition cycles remain unassigned in this bounded review. No canonical Illumina endpoint supplies those values. Untreated/denatured controls and other RNA preparation routes are outside this selected preparation.'
+CAVEAT = 'The 16S rRNA sequence window shows reference positions 20–39 from the model-RNA supplement; fragment boundaries and individual adduct sites are unassigned. Native component states show independent RNA, DNA and residual reagent populations. The dA/dT junction uses a qualified TruSeq reference; the endogenous sample’s adapter and index choices, PCR sites and acquisition cycles remain unassigned. Untreated/denatured controls and other RNA preparation routes are outside this selected preparation.'
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SHOW_READ_CONTENT = False
@@ -20,6 +21,42 @@ SEQUENCING_ENDING = 'The source names MiSeq or HiSeq. Exact run lengths and prim
 
 # Model-RNA supplement, model_RNAs_DATA/16S.1m7.map, rows 20–39, sequence column.
 RIBOSOMAL_WINDOW = 'UGGCUCAGAUUGAACGCUGG'
+
+
+def truseq_reference(*, joined=False):
+    """Draw a local TruSeq single-index fork from the vendor reference sequences."""
+    universal = il.NEBNEXT_UNIVERSAL_PRIMER
+    core_width = len(il.STEM)
+    y_left = Segment("Reference universal arm", universal[:-(core_width + 1)], inferred=True)
+    universal_core = Segment("Universal paired stem", il.STEM_COMPLEMENT, inferred=True)
+    ligating_t = Segment("Adapter 3′ dT", universal[-1], inferred=True)
+    indexed_core = Segment("Indexed paired stem", il.CANONICAL_ARM_READ2[:core_width], inferred=True)
+    indexed_arm = Segment("Reference indexed arm", il.CANONICAL_ARM_READ2[core_width:], inferred=True)
+    index = Segment("Vendor example index 1", "ATCACG", inferred=True,
+                    feature=feature("shape_truseq_index_reference", "sample_index", "fixed"))
+    p7 = Segment("Reference P7-side arm", il.P7_RC, inferred=True)
+    forward = [y_left, universal_core, ligating_t]
+    reverse = [indexed_core, indexed_arm, index, p7]
+    scene = Scene()
+    if joined:
+        insert = Segment("Unknown MaP cDNA interval", "X" * 24, placeholder=True)
+        other_insert = Segment("Opposite cDNA interval", "x" * 24, placeholder=True)
+        added_a = Segment("cDNA-derived dA", "A", inferred=True)
+        forward.append(insert)
+        reverse[:0] = [other_insert, added_a]
+    scene.strand("universal strand", forward,
+                 label="INFERRED — selected local TruSeq attachment" if joined else
+                       "INFERRED — reference TruSeq universal adapter arm")
+    scene.anneal("indexed strand", reverse, to="universal strand",
+                 pair=(indexed_core.name, universal_core.name),
+                 unpaired=(y_left.name, indexed_arm.name, index.name, p7.name))
+    if joined:
+        scene.junction("universal strand", ligating_t.name, insert.name, "Adapter-to-cDNA bond")
+        scene.junction("indexed strand", added_a.name, indexed_core.name, "cDNA-to-adapter bond")
+    else:
+        scene.ligation_end("universal strand", ligating_t.name, kind="cohesive",
+                           polarity="3-prime", owner="adapter", text="Reference 3′ dT end")
+    return scene
 
 
 def native(stage):
@@ -31,6 +68,8 @@ def native(stage):
         sc = dA_tailed_scene(prepared, label='Representative dA-tailed MaP duplex')
     elif stage == 'repaired':
         sc = Scene.duplex([insert], label='Representative end-repaired blunt MaP duplex')
+    elif stage == 'adapted':
+        sc = truseq_reference(joined=True)
     else:
         sc = Scene()
     if stage in ('rna', 'modified', 'fragmented'):
@@ -46,7 +85,7 @@ def native(stage):
         sc.strand('original_RNA', [role('possible carried original SHAPE-modified RNA/fragments; recovery unresolved')], label='original RNA lineage; adducts not copied into DNA')
         if stage == 'rt':
             sc.strand('cDNA', [Segment('incorporated random DNA primer', 'N'*9), role('new DNA copy; mutations at some adduct sites; exact positions unassigned')], label='independent primer-extended DNA; not modified RNA')
-        elif stage not in ('repaired', 'tailed'):
+        elif stage not in ('repaired', 'tailed', 'adapted'):
             body = [role('MaP DNA insert; sequence and termini unassigned')]
             if stage in ('adapted', 'library'):
                 body = [role('forked-adapter-derived DNA left end; assembly unassigned'), *body,
@@ -97,13 +136,19 @@ def protocol_graph():
     x = cleanup('repair_cleanup', 'AMPure XP 1.6:1 bead cleanup', x)
     tail = inp('tail_mix', 'NEBNext E6053 dA tailing', M.CATALYST)
     x = op('da_tail', 'Add 3′ dA overhangs to the repaired duplex', K.TAILING, x, ((tail,I.CATALYST),), 'tailed')
-    ads = Scene(); ads.strand('adapter_a',[role('ordered TruSeq forked-adapter strand A; bases/ends unassigned')]); ads.strand('adapter_b',[role('independent ordered forked-adapter strand B; bases/ends unassigned')])
-    adapter = inp('truseq_adapters', 'Illumina-compatible forked TruSeq adapters named by source', M.ADAPTER, ads)
+    adapter = inp("truseq_adapters", "Study's TruSeq-compatible forked adapters, shown by vendor reference",
+                  M.ADAPTER, truseq_reference())
     ligase = inp('ligation_mix', 'NEB M2200 quick ligation module', M.CATALYST)
-    ligated = g.product('adapted', 'native adapter-ligated DNA mixture', M.MOLECULAR, state=native('adapted'))
-    g.react('ligate_adapters', 'Ligate forked adapters onto dA-tailed DNA', K.LIGATION, ((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
-        'The dA-tailed duplex and forked adapter stock are shown separately. Ordered adapter strands, ends and sealed junctions remain open.',
-        x.state, adapter.state))
+    ligated = g.product('adapted', 'Native ligated DNA mixture with a selected local junction',
+                        M.MOLECULAR, state=native('adapted'))
+    g.react('ligate_adapters', 'INFERRED — join forked adapter 3′ dT to a selected cDNA dA end',
+            K.LIGATION, ((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)), (ligated,),
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", x.state, adapter.state,
+                statement="The source names dA-tailed cDNA and forked TruSeq adapters. "
+                          "Illumina's single-index reference specifies an opposing dT end. "
+                          "The shown example does not identify the study's adapter or index member.",
+            ))
     f = inp('pcr_forward', 'fragmented-library forward PCR primer; identity unassigned', M.OLIGO)
     r = inp('pcr_reverse', 'fragmented-library reverse PCR primer; identity unassigned', M.OLIGO)
     pol = inp('pcr_polymerase', 'Q5 hot-start high-fidelity polymerase; source 30-cycle emulsion PCR', M.CATALYST)

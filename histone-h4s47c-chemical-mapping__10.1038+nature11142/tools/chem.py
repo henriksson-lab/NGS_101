@@ -30,6 +30,27 @@ def _adapter_stock(label):
     return scene
 
 
+
+SOLID_REFERENCE = "Applied Biosystems SOLiD 4 System Library Preparation Guide PN 4445673B, Chapter 2 (period kit reference)"
+
+
+def _blunt_adapter_end(label):
+    body = Segment("Paired adapter end", "X" * 8, placeholder=True, inferred=True)
+    view = Scene.duplex((body,), label=label)
+    view.ligation_end("top", body.name, kind="blunt", owner="adapter",
+                      text="Blunt ligating interface")
+    return view
+
+
+def _ligated_blunt_boundary():
+    insert = Segment("Mapped genomic insert", "X" * 18, placeholder=True)
+    adapter = Segment("Attached SOLiD adapter region", "X" * 8, placeholder=True, inferred=True)
+    view = Scene()
+    view.strand("joined", (adapter, insert), label="Representative joined strand at one genomic end")
+    view.junction("joined", adapter.name, insert.name, "Inferred adapter-to-genomic bond")
+    view.footer("The opposing strand seal and historical adapter orders remain unresolved.", "joined")
+    return view
+
 def _shortened_end():
     core = Segment("mapped genomic core", "X" * 18, placeholder=True)
     overhang = Segment("MmeI overhang", "XX", placeholder=True)
@@ -112,16 +133,21 @@ def protocol_graph_for(high_mw=False):
                     'The MmeI-generated DNA end has a two-base 3′ overhang. Its bases and the second adapter remain open.',
                     shortened.state, second_adapter.state))
     else:
-        adapter = g.input('solid_adapter', 'Source ABI SOLiD adapter stock', K.ADAPTER,
-                          state=_adapter_stock('ABI SOLiD adapter stock'))
+        adapter = g.input(
+            'solid_adapter', 'ABI SOLiD adapter preparation; representative blunt ligating end',
+            K.ADAPTER, state=_blunt_adapter_end('SOLiD fragment adaptor end'),
+            source=SOLID_REFERENCE, inferred=True)
         ligase = g.input('ligase', 'Historical ABI ligation catalytic component', K.CATALYST)
         tagged = g.product('adapter_product', 'Adapter-ligated DNA and residual reaction components',
-                           K.MOLECULAR)
-        g.react('adapter', 'Source ABI SOLiD adapter ligation', S.LIGATION,
+                           K.MOLECULAR, state=_ligated_blunt_boundary(),
+                           source=SOLID_REFERENCE, inferred=True)
+        g.react('adapter', 'INFERRED — ligate at the blunt SOLiD adapter boundary', S.LIGATION,
                 ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-                (tagged,), geometry=AdapterLigationGeometry.unavailable(
-                    'The repair steps establish blunt phosphorylated DNA. The historical adapter geometry remains open.',
-                    x.state, adapter.state))
+                (tagged,), source=SOLID_REFERENCE, geometry=AdapterLigationGeometry.known(
+                    'blunt', x.state, adapter.state,
+                    statement='The study ligates ABI adapters to further repaired blunt, phosphorylated '
+                              'DNA. The SOLiD 4 guide supports a blunt duplex interface at kit-reference '
+                              'scope; the historical adapter strands and complete seals remain open.'))
         x = tagged
     op('nick_translation','Source ABI Fragment Preparation nick translation component',S.MAGIC,'Historical ABI Fragment Preparation protocol; internal primer/enzyme geometry unreviewed','Source nick-translated library mixture; exact fates and residual substrates unassembled')
     op('pcr','Source ABI Fragment Preparation PCR component',S.MAGIC,'Historical ABI Fragment Preparation PCR primers/conditions unreviewed','Amplified source preparation plus originals/freeprimers/reactionremnants; no invented cleanup or PCR cyclecount')

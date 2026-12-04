@@ -38,3 +38,10 @@ Supplementary Information §4, lines 104–110, specifies a two-base overhang
 after shortening. [The NEB MmeI entry](https://enzymefinder.neb.com/?category=cutsLong&exact=yes&exactlen=no&type=any)
 establishes its 3′ polarity. The genomic overhang bases, ordered SOLiD adapter
 strands, and sealed junctions remain open.
+
+
+## Blunt SOLiD adapter interface
+
+The defining Supplementary Information §3 assigns ABI adapter ligation to DNA that has been blunted and phosphorylated. The period Applied Biosystems SOLiD 4 Fragment Library Preparation guide, Chapter 2, specifies duplex P1 and P2 adaptors for the corresponding blunt, phosphorylated fragment preparation. The graph now shows the blunt adapter interface for the shortest-band branch and a representative joined strand from the adapter 3′ end into the mapped DNA 5′ end. The historical guide revision, adapter orders, opposing seal and nick-translation details remain unverified.
+
+The higher-molecular-weight branch retains its distinct MmeI procedure. The cited Boyle article prints Solexa linker orders and places MmeI digestion before affinity enrichment. The yeast SOLiD supplement describes affinity recovery first and does not establish that it reused those Solexa strands. No reads were sampled. [Defining Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature11142/MediaObjects/41586_2012_BFnature11142_MOESM262_ESM.pdf) · [Applied Biosystems SOLiD 4 Library Preparation Guide](https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=18) · [Boyle et al., Experimental Procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)

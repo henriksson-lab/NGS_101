@@ -9,3 +9,5 @@ Published final author-hosted PDF verified printedDOI/title/25November2024 date;
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-024-02000-5/MediaObjects/41588_2024_2000_MOESM4_ESM.xlsx — read; Published SupplementaryData1 actualZIP/XML sharedstrings/worksheetA1–A97; firstwholemodifiedordering verified; no exacttargetmapping adopted.
 
 Mandatory wholebundle scraper was run. Hits were verified only in the selected original scopes; excluded/nonselected sources are not an absence pass.
+
+- [Study pipeline README, Paper branch](https://github.com/GuttmanLab/chipdip-pipeline/tree/Paper) — read the DPM FASTA description. It supports the A–T contact at the genomic end. The complete ordered adapter and sealed junction remain open.

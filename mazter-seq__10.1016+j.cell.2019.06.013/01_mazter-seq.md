@@ -97,3 +97,9 @@ No public reads were sampled. Table S7 and historical library source
 obligations remain open, so the protocol stays disabled.
 [Cell article](https://www.cell.com/cell/fulltext/S0092-8674(19)30676-2) ·
 [First author's publication page](https://angelcampos.github.io/publication/2019-06-27_DecipherM6A_Cell)
+
+## Ligation-active ends
+
+The published STAR Methods name NEB M0437M for both no-IP library ligations. Its manufacturer reference supports a single-stranded 5′ phosphoryl donor joining a single-stranded 3′ hydroxyl acceptor. The revised diagram shows this inferred active end class for 3iLL and end-repaired RNA, then for 5iLL-22 and cleaned cDNA. It marks both resulting bonds. The view assigns the ends required for the selected successful attachments. Exact ordered adapter polymers, terminal modifications, ligation occupancy and PCR contacts remain open pending Table S7. No public reads were sampled.
+
+[Published STAR Methods, p. e4](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf) · [NEB M0437M](https://www.neb.com/en-us/products/m0437-t4-rna-ligase-1-ssrna-ligase-high-concentration)

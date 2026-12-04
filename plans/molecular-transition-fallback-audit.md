@@ -1499,3 +1499,21 @@ Use the source to check reagent identity and reaction type before
 working on the window of paired bases. For example, a named WGA
 mix can support one primer component and a copying operation while
 its contact bases remain unresolved.
+
+Checkpoint 1560 pushed the twenty post-1540 reviews. In the
+[post-1560 round](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1560.tsv),
+begin with explicit adapter-ligation fallbacks. Check the actual
+ligation-ready substrate and adapter ends, including polarity and
+modifications, before drawing the sealed product. Use symbolic
+interiors where the evidence establishes the ends alone. When the
+study names a kit, follow the applicable revision and record any
+study-specific substitutions. Keep an unresolved junction scoped to
+the part the cited originals leave open.
+
+At checkpoint 1560, a code search found 103 lines referencing
+`AdapterLigationGeometry.unavailable` across 86 catalogue directories
+(51 documented, 29 disabled, and six notes-only). Prioritize steps
+where an identified source can resolve the native end or junction.
+Record each candidate's source and step in the ledger before deciding
+whether the fallback is still warranted. A line count is a cue for
+inspection and can include a helper used by more than one reaction.

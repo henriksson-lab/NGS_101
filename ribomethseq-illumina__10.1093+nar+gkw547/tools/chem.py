@@ -12,10 +12,12 @@ NOTES = '01_ribomethseq.html'
 SOURCE = 'Marchand et al., Nucleic Acids Research (2016), <a href="https://doi.org/10.1093/nar/gkw547">doi:10.1093/nar/gkw547</a>; original Ion Torrent method (not drawn): Birkedal et al., Angewandte Chemie (2015), <a href="https://doi.org/10.1002/anie.201408362">doi:10.1002/anie.201408362</a>.'
 SUMMARY = 'Partial alkaline hydrolysis avoids phosphodiester bonds immediately 3′ of 2′-O-methylated riboses; depletion of mapped fragment ends identifies and quantifies Nm sites.'
 KIT_MANUAL = 'https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2'
-KIT_ADAPTER_SOURCE = 'NEB E7330S/L manual v9.0_07/25, §1 and p. 20'
+KIT_ADAPTER_SOURCE = 'NEB E7330S/L manual v9.0_07/25, §§1–3 and p. 20'
 SR_ADAPTER_BASES = 'AGATCGGAAGAGCACACGTCT'
+SR_ADAPTER5_RNA = 'GUUCAGAGUUCUACAGUCCGACGAUC'
+SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
 
-CAVEAT = (f'For the named E7330S route, the 3′ adapter bases and end chemistry are inferred from the matching catalogue number in <a href="{KIT_MANUAL}#page=20">the NEB manual v9.0_07/25</a>. The <a href="https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81">2015 Liebers dissertation, p. 73</a> corroborates the fixed bases. The 2016 revision and individual sample kit assignments remain open. '
+CAVEAT = (f'For the named E7330S route, both adapter sequences and their ligation geometry are inferred from the matching catalogue number in <a href="{KIT_MANUAL}#page=20">the NEB manual v9.0_07/25</a>. The <a href="https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81">2015 Liebers dissertation, p. 73</a> corroborates the fixed bases. The 2016 revision and assignments between E7330S and the study’s stated Illumina alternative remain open. '
           'This page documents the 2016 Marchand Illumina implementation (NEBNext Small RNA library), which is its defining source. The original 2015 Birkedal RiboMethSeq protocol is a distinct earlier Ion Torrent implementation and is not drawn; nothing below is transferred onto the drawn construct. '
           'The Birkedal Angewandte article itself has still not been obtained; its Wiley Supporting Information (anie_201408362_sm_miscellaneous_information.pdf, obtained 2026-10-17) was read. '
           'According to that SI (Materials and Methods, pp. S3–S5; Figure S4), RNA at 1 µg/µl was mixed with an equal volume of 100 mM Na₂CO₃ pH 9.0 and heated at 90 °C for 1–10 min; 20–40-nt fragments were excised from a 10% denaturing gel and eluted near neutral pH to keep their 2′,3′-cyclic phosphates. '
@@ -41,7 +43,7 @@ def sr_adapter():
 def sr_forward_contact():
     """Local reference from the named kit's available vendor revision."""
     primer = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
-    adapter_prefix = 'GUUCAGAGUUCUACAGUCCGA'
+    adapter_prefix = SR_ADAPTER5_RNA[:21]
     paired_length = len(adapter_prefix)
     view = Scene()
     view.strand('Reference cDNA end', [
@@ -68,6 +70,27 @@ def sr_ligation_scene(*, ligated=False):
                         polarity='5-prime', owner='adapter', text='Preadenylated 5′ donor in E7330S manual')
     return sc
 
+
+
+def later_kit_ligation_state(*, dual=False):
+    """E7330S reference state after RT-primer annealing, before or after 5′ ligation."""
+    view = Scene()
+    fragment = Segment('hydrolysis fragment', '[RNA fragment]', placeholder=True)
+    tag3 = sr_adapter()
+    tag5 = Segment('E7330 5′ SR adapter', SR_ADAPTER5_RNA, inferred=True)
+    primer = Segment('E7330 RT primer', SR_RT_PRIMER, inferred=True)
+    parts = [tag5, fragment, tag3] if dual else [fragment, tag3]
+    view.strand('RNA', parts, label='Selected RNA with annealed RT primer',
+                mod5='' if dual else 'P', mod3='NH₂')
+    view.anneal('RT primer', (primer,), to='RNA', pair=(primer.name, tag3.name),
+                label='Kit-reference RT primer')
+    view.junction('RNA', fragment.name, tag3.name, text='Sealed 3′ adapter junction')
+    if dual:
+        view.junction('RNA', tag5.name, fragment.name, text='Sealed 5′ adapter junction')
+    else:
+        view.ligation_end('RNA', fragment.name, kind='single-strand', polarity='5-prime',
+                          owner='substrate', text='Repaired RNA 5′ phosphate')
+    return view
 
 def workflow() -> Workflow:
     return chain(molecule("total or enriched RNA", (role("RNA containing 2-prime-O-methylated riboses"),)), (
@@ -140,25 +163,41 @@ def protocol_graph() -> ProtocolGraph:
                 ((purified, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)), (rna3,),
                 geometry=AdapterLigationGeometry.known("single-strand", sr_ligation_scene(),
                     statement="RNA 3′-OH and 5′-preadenylated donor. Donor sequence and 3′ block inferred for the historical kit."))
-    adapter5_view = molecule("E7330S 5′ adapter stock", (role("sequence and native ends unassigned"),))
-    adapter5 = graph.input("ligate_5_adapter", "NEBNext E7330S 5′ RNA-adapter reagent (member/end state unassigned)",
-                           MaterialKind.ADAPTER, state=adapter5_view, source=M16)
-    ligase5 = graph.input("ligate_5_ligase", "E7330S 5′-adapter ligation enzyme component (unassigned)", MaterialKind.CATALYST, source=M16)
-    rna5 = graph.product("ligate_5_product", "dual-adapter RNA preserving hydrolysis endpoints", MaterialKind.MOLECULAR,
-                         state=molecule("dual-tagged RNA", (role("E7330S 5′ adapter"), role("hydrolysis fragment"), sr_adapter()),
-                               junctions=(("E7330S 5′ adapter", "hydrolysis fragment", "direct 5′ RNA-end ligation"),
-                                          ("hydrolysis fragment", "E7330 3′ SR adapter", "direct 3′ RNA-end ligation"))))
-    graph.react("ligate_5", "Ligate the kit 5′ adapter directly to the RNA 5′ end", StepKind.LIGATION,
-                ((rna3, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)), (rna5,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The defining Methods identify E7330S and the prepared RNA ends. "
-                    "The historical kit’s 5′ adapter sequence and end state remain open.",
-                    rna3.state, adapter5.state))
-    rt_primer = graph.input("rt_primer", "E7330S reverse-transcription primer (member unassigned)", MaterialKind.OLIGO, source=M16)
+    rt_primer = graph.input(
+        "rt_primer", "E7330S RT primer, inferred from the current vendor revision",
+        MaterialKind.OLIGO, state=Construct([Segment("E7330 SR RT primer", SR_RT_PRIMER, inferred=True)]),
+        source=KIT_ADAPTER_SOURCE, inferred=True)
+    primed = graph.product("rt_primed_ligation_pool",
+                           "3′-tagged RNA and excess 3′ adapters exposed to the RT primer",
+                           MaterialKind.MOLECULAR, state=later_kit_ligation_state(), inferred=True)
+    graph.react("anneal_rt_primer", "INFERRED — anneal RT primer before adding the 5′ adapter",
+                StepKind.HYBRIDIZATION, ((rna3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
+                (primed,), source=KIT_ADAPTER_SOURCE)
+    adapter5_view = Scene()
+    adapter5_segment = Segment("E7330 5′ SR adapter", SR_ADAPTER5_RNA, inferred=True)
+    adapter5_view.strand("adapter", (adapter5_segment,), label="Vendor-reference RNA adapter", mod3="OH")
+    adapter5_view.ligation_end("adapter", adapter5_segment.name, kind="single-strand",
+                               polarity="3-prime", owner="adapter", text="Ligating RNA 3′ hydroxyl")
+    adapter5 = graph.input("ligate_5_adapter", "E7330S 5′ SR RNA adapter from the current manual",
+                           MaterialKind.ADAPTER, state=adapter5_view,
+                           source=KIT_ADAPTER_SOURCE, inferred=True)
+    ligase5 = graph.input("ligate_5_ligase", "Kit-reference T4 RNA ligase 1 contribution",
+                           MaterialKind.CATALYST, source=KIT_ADAPTER_SOURCE)
+    rna5 = graph.product("ligate_5_product", "Dual-adapter RNA preserving hydrolysis endpoints",
+                         MaterialKind.MOLECULAR, state=later_kit_ligation_state(dual=True),
+                         inferred=True)
+    graph.react("ligate_5", "INFERRED — ligate the kit 5′ adapter to the repaired RNA",
+                StepKind.LIGATION,
+                ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
+                (rna5,), geometry=AdapterLigationGeometry.known(
+                    "single-strand", primed.state, adapter5.state,
+                    statement="The kit-reference RNA adapter 3′ hydroxyl meets the sample RNA 5′ phosphate. "
+                              "The exact 2016 reagent order and lot remain open."),
+                source=KIT_ADAPTER_SOURCE)
     rt = graph.input("rt_enzyme", "E7330S reverse-transcription enzyme (unassigned)", MaterialKind.CATALYST, source=M16)
     cdna = graph.product("rt_product", "hydrolysis-fragment cDNA", MaterialKind.MOLECULAR,
                          state=molecule("single-strand cDNA", (role("kit RT-primer-derived end"), role("antisense cDNA preserving RNA endpoints"))))
-    graph.react("rt", "Reverse-transcribe the dual-adapter RNA per the selected kit", StepKind.REVERSE_TRANSCRIPTION,
+    graph.react("rt", "Extend the previously annealed primer on dual-adapter RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna5, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
     graph.annotate(DetailView(
         cdna.id, 'INFERRED — E7330S forward PCR primer on copied 5′ adapter',
@@ -191,6 +230,6 @@ def protocol_graph() -> ProtocolGraph:
                                "Exact primer landing and index cycles are unassigned."))
     graph.declare_reviewed_scope(("input", "hydrolyse_condition", "hydrolyse", "hydrolysis_precip_condition", "hydrolysis_precip",
         "dephosphorylate_enzyme", "dephosphorylate", "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
-        "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "rt_enzyme", "rt",
+        "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "anneal_rt_primer", "rt_enzyme", "rt",
         "library_forward", "library_reverse", "library_polymerase", "library_pcr", "run_assignment", "run_variants", "library_pe75", "library_sr50"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
     return graph.require_publishable()

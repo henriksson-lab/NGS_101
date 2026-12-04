@@ -28,3 +28,7 @@ them. Their historical adapter end structures remain open.
 
 
 🟢 Published Fig. 1A shows the tRNA terminal 5′–CCA–3′ paired antiparallel to UGG within the universal adapter's RNA segment. Supplementary Table 2 fixes the universal segment as `rCrUrGrGrN`. The joint view shows only the verified three-base contact. The neighboring illustrated N–N pair gives no native discriminator identity, and the universal rN remains a degenerate substrate contact. The full charged mixture and occupied splint structures remain open.
+
+## Selected RTA attachment
+
+Figure 1E shows RTA attachment after the tRNA capture adapters. Both biological 3′ adapter orders in Supplementary Table 2 end in ten deoxyadenosines. The [ONT RNA004 design guide](https://nanoporetech.com/document/direct-rna-sequencing-sequence-specific-sqk-rna004/) shows a 5′-phosphorylated donor, a 20-base paired stem, and a ten-base thymidine tract for the poly(A)-targeting design. The selected view pairs that dT tract with the dA end of the published uncharged capture adapter and marks the resulting 3′-to-5′ bond. This reference leaves the original commercial RTA lot and native junction occupancy open. The RLA structure still requires review of the study-era kit and delegated Benchling methods. No reverse transcription or public-read analysis was added.

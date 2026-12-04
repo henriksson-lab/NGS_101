@@ -80,3 +80,17 @@ sealed junction, and subsequent cleavage and primer geometry
 remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901872/)
 [NEB E7600 manual, Figure 1](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600)
+
+The preceding end-repair step now shows the selected blunt duplex feeding
+the existing dA-tailing step. The Enzymatics Y9140-HC-L Rev 02 Product
+Description identifies blunt, 5′-phosphorylated DNA as the product of that
+formulation. The BisMapR paper names the mix without a catalogue number.
+The model uses the documented blunting endpoint and leaves the historical
+formulation and terminal phosphate assignment open. The paired insert in both
+steps uses the same schematic placeholder. The current NEB E7600 Product
+Information corroborates the hairpin and dA-tail requirement, and the BisMapR
+methods identify the local UDG treatment. Exact adapter ends and the
+sealed junction remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901872/)
+[Enzymatics product specification](https://www.qiagen.com/en-us/resources/download/protocols/end-repair-mix-high-concentration-manual)
+[NEB E7600 Product Information](https://www.neb.com/en/products/e7600-nebnext-multiplex-oligos-for-illumina-dual-index-primers-set-1)

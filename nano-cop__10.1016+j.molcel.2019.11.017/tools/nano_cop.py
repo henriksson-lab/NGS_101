@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 SOURCE = ('Drexler et al. 2020, doi:10.1016/j.molcel.2019.11.017, accepted manuscript JATS 54–56, 160, 176; '
-          'selected library operations confirmed in the published STAR Methods, p. e4.')
+          'published STAR Methods p. e4 and published Table S4.')
 NATIVE_PREP = 'Drexler et al. 2020, published STAR Methods p. e4, Oxford Nanopore direct RNA library preparation and sequencing.'
 
 
@@ -126,20 +126,75 @@ def selftest():
 PAGE_FILE='nano_cop.html'
 SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','column_dnase','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
-def c10_recognition_scene():
-    return splint_region_view("I")
+TABLE_S4 = ("Drexler et al. (2020), published Table S4, "
+            "https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44")
+OLIGO_A = "GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC"
+OLIGO_C10_BODY = "GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCC"
+C10_LENGTH = 10
+
+
+def custom_adapter_parts():
+    from chemdraw import Segment, revcomp
+
+    stem = max(length for length in range(1, len(OLIGO_A) + 1)
+               if OLIGO_C10_BODY.endswith(revcomp(OLIGO_A[:length])))
+    ligating = [
+        Segment("Oligo A paired 5′ core", OLIGO_A[:stem]),
+        Segment("Oligo A unpaired arm", OLIGO_A[stem:]),
+    ]
+    splint = [
+        Segment("C10 oligo unpaired arm", OLIGO_C10_BODY[:-stem]),
+        Segment("C10 oligo paired core", OLIGO_C10_BODY[-stem:]),
+        Segment("C10 recognition tract", "C" * C10_LENGTH),
+    ]
+    return ligating, splint
+
+
+def c10_adapter_scene(*, acceptor=False, sealed=False):
+    from chemdraw import Scene, Segment
+    from protocol_model import role
+
+    ligating, splint = custom_adapter_parts()
+    transcript = [
+        role("native transcript"),
+        role("remaining poly(I) tail, length unassigned"),
+        Segment("terminal poly(I) reference window", "I" * C10_LENGTH,
+                placeholder=True, inferred=True),
+    ]
+    scene = Scene()
+    a_name = "native RNA–oligo A" if sealed else "oligo A"
+    scene.strand(a_name, [*transcript, *ligating] if sealed else ligating,
+                 label="Native RNA sealed to oligo A" if sealed else "5′-phosphorylated oligo A",
+                 mod5="" if sealed else "p")
+    scene.anneal("C10 oligo", splint, to=a_name,
+                 pair=(splint[1].name, ligating[0].name),
+                 unpaired=(splint[0].name, splint[-1].name),
+                 label="C10 splint")
+    if acceptor and not sealed:
+        scene.anneal("native RNA", transcript, to="C10 oligo",
+                     pair=(transcript[-1].name, splint[-1].name), mod3="OH",
+                     unpaired=(transcript[-1].name,), above=True,
+                     label="INFERRED terminal window on the poly(I) RNA")
+        scene.ligation_end(a_name, ligating[0].name, kind="splinted", polarity="5-prime")
+        scene.ligation_end("native RNA", transcript[-1].name, kind="splinted",
+                           polarity="3-prime", owner="substrate")
+    if sealed:
+        scene.junction(a_name, transcript[-1].name, ligating[0].name,
+                       "INFERRED RNA 3′ to oligo A 5′ bond")
+    if acceptor or sealed:
+        scene.note("C10 oligo", "The model aligns the source-reported poly(I)/C10 recognition "
+                   "window without a Watson–Crick pairing check on inosine. Native occupied "
+                   "register and tail length remain unassigned.")
+    return scene
 
 
 def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
     from protocol_model import role
 
-    scene = c10_recognition_scene()
-    scene.strand('native RNA', [role('native transcript'), role('3′ poly(I) tail'),
-                               role('ligated C10 recognition adapter')],
-                 label='Native RNA with its first adapter')
+    scene = c10_adapter_scene(sealed=True)
     if supportive_cdna:
         scene.strand('supportive cDNA', [role('RNA-templated cDNA; copied span unspecified')],
-                     label='Supportive cDNA; separate strand', rev=True)
+                     label='Supportive cDNA region; priming connectivity unassigned', rev=True)
     if motor_attached:
         scene.strand('sequencing adapter', [role('sequencing adapter with preloaded motor')],
                      label='Attached motor-adapter component')
@@ -197,22 +252,30 @@ def selected_graph():
     chosen=g.product('ligation_input','Actual source500ngRNA contribution foradapterligation; amount relative totailingstock unassigned',K.MOLECULAR,state=tailed.state)
     rest=g.product('rna_stock','Untransferred RNA stock class; amount/presence/finalfate unassigned',K.MOLECULAR)
     g.react('ligation_allocate','Select source500ngRNA forligation without assumingwhole-stock transfer',S.SPLIT,((tailed,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'RNA stock outside selectedligationcontribution'))
-    oligos=inp('custom_adapter_stock','Actual source ONT_oligoA/ONT_oligoB_C10 supplies; wholeorderings in unreadTableS4; stockcount/packaging unassigned',K.ADAPTER)
+    from chemdraw import Construct
+    oligos = inp('custom_adapter_stock', 'Source oligo A and C10 oligo supplies; packaging unassigned',
+                 K.ADAPTER, source=TABLE_S4)
     ab=inp('adapter_buffer','Source adapter1.4uM,10mMTris7.5/50mMNaCl;95Cthen slowcool toroomtemperature',K.CONDITION)
-    oa=g.product('oligo_a_component','Source ONT_oligoA component ofaggregate actualsupplies; wholeordering unassembled',K.OLIGO)
-    ob=g.product('oligo_b_component','Source ONT_oligoB_C10 component ofaggregate actualsupplies; wholeordering unassembled',K.OLIGO,state=c10_recognition_scene())
+    a_parts, c10_parts = custom_adapter_parts()
+    oa = g.product('oligo_a_component', 'Table S4 ONT_oligoA, supplied with 5′ phosphate',
+                   K.OLIGO, state=Construct(a_parts), source=TABLE_S4)
+    ob = g.product('oligo_b_component', 'Table S4 ONT_oligoC_C10, called ONT_oligoB_C10 in Methods',
+                   K.OLIGO, state=Construct(c10_parts), source=TABLE_S4)
     g.react('adapter_inventory','Named oligo components; stockcount and packagingunassigned, notextra freshaddition',S.GENERIC,((oligos,R.TEMPLATE),),(oa,ob),changes_molecule=False)
-    adapter=g.product('custom_adapter','Source annealed customC10splinted adapter preparation; full duplex/end chemistry unassembled',K.ADAPTER,state=c10_recognition_scene())
+    adapter = g.product('custom_adapter', 'Annealed custom C10-splinted adapter',
+                        K.ADAPTER, state=c10_adapter_scene(), source=TABLE_S4)
     g.react('adapter_prepare','Source custom adapter annealing',S.HYBRIDIZATION,((oa,R.TEMPLATE),(ob,R.STRUCTURAL),(ab,R.CONDITION)),(adapter,))
     ligase=inp('ligase','Actual source T4DNA ligaseM0202M; exactligationstockvolume unassigned',K.CATALYST)
     ligsup=inp('ligation_supplies','Actual source ligation molecular supplies; internal recipe and stockpackaging unassigned')
     lc=inp('ligation_conditions','Source15min roomtemperature',K.CONDITION)
-    geometry=AdapterLigationGeometry.unavailable(
-        "The source reports poly(I)/C10 recognition. Complete Table S4 oligos, "
-        "joining ends and the occupied register remain open.", chosen.state, adapter.state)
-    joined=g.product('adapter_rna','Source adapter-ligated nativeRNA mixture; exact junction and retained species unassigned',K.MOLECULAR,
+    geometry = AdapterLigationGeometry.known(
+        "splinted", c10_adapter_scene(acceptor=True),
+        statement="Published Table S4 and the RNA002 sequence-specific RTA reference "
+        "support the inferred RNA 3′-OH to oligo A 5′-phosphate interface. The full "
+        "native occupied poly(I)/C10 register remains unassigned.")
+    joined=g.product('adapter_rna','Adapter-ligated native RNA mixture with an inferred local junction',K.MOLECULAR,
                      state=prepared_rna_scene(),chemical_state=NativeRNA().tailed('I').ligated())
-    g.react('ligate','Source C10adapter ligation topolyI RNA',S.LIGATION,((chosen,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligsup,R.STRUCTURAL),(lc,R.CONDITION)),(joined,),geometry=geometry)
+    g.react('ligate','INFERRED junction — ligate the C10 adapter to poly(I) RNA',S.LIGATION,((chosen,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligsup,R.STRUCTURAL),(lc,R.CONDITION)),(joined,),geometry=geometry)
     ssiii=inp('ssiii','Actual source SuperScriptIII supportive RT',K.CATALYST)
     rtsup = inp('rt_supplies', 'RT supplies, including unassigned priming and nucleotide contributions',
                 source=NATIVE_PREP)
@@ -269,10 +332,13 @@ def render_page():
         'is sequenced directly.</p><p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">'
         'Drexler et al. (2020)</a> · <a href="01_nano_cop.html">Research notes</a></p>',
         info('The accepted manuscript and published STAR Methods agree on the selected poly(I) '
-             'library-preparation steps. Table S1 kit assignments and Table S4 adapter orders '
-             'remain unverified. The C10 tract is shown independently of the unassigned flanks and occupied junction.'),
+             'library-preparation steps. The <a href="https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44">'
+             'published Table S4</a> gives the oligo orders and calls the splint '
+             'ONT_oligoC_C10. STAR Methods calls it ONT_oligoB_C10. The model uses '
+             'the printed sequence and shows an INFERRED local ligation register. '
+             'Sample-specific kit assignments and motor-adapter ends remain open.'),
         '<h2>Native RNA preparation</h2>',
-        state_panel('adapter_rna', 'The custom C10 adapter is ligated to the poly(I)-tailed RNA.'),
+        state_panel('adapter_rna', 'INFERRED — RNA 3′ end joined to oligo A in a selected C10 complex.'),
         state_panel('supported_rna', 'SuperScript III copies RNA into a supportive cDNA strand. '
                     'The priming position and copied span remain unassigned. RNAClean XP cleanup follows.'),
         state_panel('motor_rna', 'Ligate the sequencing adapter with its preloaded motor to the '

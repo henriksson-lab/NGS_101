@@ -42,3 +42,9 @@ LA PCR receives the copy strands released by USER. In each branch, the WGS
 PCR receives an aliquot of the purified amplified duplex preparation. The
 diagram shows representative primer-derived intervals in successful copies.
 Exact occupied sites and complete product boundaries remain unresolved.
+
+## First methylated adapter junction
+
+The published MethylSaferSeqS Methods delegate the library construction to SaferSeqS and change the custom donor and 5′ adapter to methylated orders. In the [SaferSeqS original](https://pmc.ncbi.nlm.nih.gov/articles/PMC8627329/), Figure 1a and “Primary library preparation” describe dephosphorylated, blunt cfDNA and the sequential 3′ and 5′ adapter steps. Its Supplementary Table 7 gives the blocked oligo that pairs across the donor’s 13-base constant region.
+
+The graph uses that register with the methylated donor printed in MethylSaferSeqS Table S1. It shows a selected genomic 3′-OH joining the donor 5′ phosphate and marks the new covalent bond. The UID stays on the adapter beyond that blunt junction. The cited SPRI cleanup follows first ligation before the coupled UID-copying and 5′-adapter reaction. The exact MethylSaferSeqS blocker modifications, full second-ligation geometry, and downstream occupied PCR sites remain open. No reads were sampled.

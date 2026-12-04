@@ -36,8 +36,8 @@ READ_SPECS=(sp.read_spec('Read 1','unassigned','genomicDNA; single-end Solexa','
 PE_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
 
 
-def pe_ligated_reference():
-    """One local seal using the published obsolete PE DNA adapter orders."""
+def pe_end_reference(*, sealed=False):
+    """One legacy PE adapter end before ligation or after local sealing."""
     donor_core = Segment("PE donor paired core", PE_DONOR[:len(il.STEM)], inferred=True)
     donor_arm = Segment("PE donor divergent arm", PE_DONOR[len(il.STEM):], inferred=True)
     partner_core = Segment("PE partner paired core", revcomp(donor_core.top), inferred=True)
@@ -45,6 +45,17 @@ def pe_ligated_reference():
                           inferred=True)
     dt = Segment("Adapter-derived dT", il.TRUSEQ_READ1[-1], inferred=True)
     da = Segment("Insert-derived dA", "A", inferred=True)
+    if not sealed:
+        scene = Scene()
+        scene.strand("PE donor", (donor_core, donor_arm), mod5="P",
+                     label="INFERRED — legacy PE DNA adapter")
+        scene.anneal("PE partner", (partner_arm, partner_core, dt), to="PE donor",
+                     pair=(partner_core.name, donor_core.name),
+                     unpaired=(partner_arm.name,))
+        scene.overhang("PE partner", dt.name, polarity="3-prime", owner="adapter",
+                       text="Legacy adapter 3′ dT")
+        return scene
+
     body = Segment("Genomic insert", "X" * 24, placeholder=True)
     opposite = Segment("Opposite genomic insert", "x" * 24, placeholder=True)
     scene = Scene()
@@ -112,11 +123,17 @@ def protocol_graph():
              "The cited MAP supplement identifies 3′ A tailing and the annealed Illumina adapter stock. "
              "Adapter strands, ligating ends and sealed junctions remain open.", tailed.state, adapters.state))
  g.annotate(DetailView(
+     "ligate", "INFERRED — ligating end of the legacy PE DNA adapter reference",
+     "The vendor orders form a fork with a 5′-phosphorylated donor opposite a "
+     "single 3′ dT. The dT is complementary to the representative insert 3′ dA.",
+     pe_end_reference(),
+ ))
+ g.annotate(DetailView(
      "ligate", "INFERRED — one sealed end using a legacy PE DNA adapter reference",
      "The cited MAP procedure uses adenylated DNA and annealed Illumina PE adapters. "
      "The vendor's obsolete PE DNA orders support this selected local junction. "
      "The exact CAP stock and its native junctions remain open.",
-     pe_ligated_reference(),
+     pe_end_reference(sealed=True),
  ))
  protein_state=Scene();protein_state.strand('protein',[role('purified recombinantCXXC protein')]);protein_state.strand('bacterialDNA',[role('possible contaminatingbacterialDNA targetedbyDNaseI')])
  protein=g.input('cxxc_protein','CXXC reagentpreparation withpossiblebacterialDNA;100mg source amount',M.MOLECULAR,state=protein_state)

@@ -43,3 +43,11 @@ that experiment. It does not settle the 2013 HEK293 fixed orders or
 acquisition settings. The 2013 linker, RT, cut and PCR orders remain
 unconfirmed for this preparation. No reads were sampled.
 [Sugimoto et al., Figure 3 and Materials and methods](https://edoc.mdc-berlin.de/id/eprint/21800/1/21800oa.pdf)
+
+The supplement’s miCLIP Methods (mmc9 lines 598–605) places RNA 3′
+dephosphorylation before ligation of a preadenylated linker and 5′ radiolabelling
+after ligation. The preview retains the same RNA–linker junction across
+labelling and marks the labelled RNA 5′ end. The cited 2010 iCLIP supplement
+(p. 2, “RNA linker ligation”) instead lists a 5′-phosphorylated L3 order with
+3′ puromycin, so that order does not establish the 2013 linker sequence or
+distal modification. [2010 iCLIP supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)

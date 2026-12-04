@@ -159,6 +159,42 @@ def _tagged_chromosome_scene():
     return scene
 
 
+
+PVUI_SOURCE = "NEB PvuI-HF R3150, source cut CG↑AT↓CG with a two-base 3′ AT overhang"
+ONT_SOURCE = "ONT SQK-LSK110 genomic DNA guide GDE_9108_v110_revY_11Mar2026, DNA repair/end-prep and adapter ligation"
+
+
+def _released_telotag_end(*, end_prepared=False):
+    """Derive the chromosome-side NB50 boundary from its designated release site."""
+    tagged = _tagged_chromosome_scene()
+    chromosome = tagged.strands["tagged"].segs[:3]
+    tag = top_parts()
+    site_index = next(i for i, part in enumerate(tag) if part.name == "PvuI-HF")
+    site = tag[site_index].top
+    if site != "CGATCG":
+        raise ValueError("the NB50 release site must match PvuI-HF")
+    paired = [*tag[:site_index], Segment("Retained PvuI paired bases", site[:2])]
+    terminus = (Segment("Added 3′ dA", "A", inferred=True) if end_prepared
+                else Segment("PvuI 3′ overhang", site[2:4], inferred=True))
+    view = Scene()
+    view.strand("telomere", [*chromosome, *paired, terminus],
+                label="Representative chromosome-side NB50 product", mod3="OH")
+    splint = [*complement_segments(paired),
+              Segment("telomere-complement arm", TELOMERE_ARMS[0], "r2")]
+    view.anneal("retained splint", splint, to="telomere",
+                pair=("telomere-complement arm", "G-rich overhang"),
+                label="Retained NB50.C1 splint", mod5="P")
+    view.anneal("C-rich", tagged.strands["C-rich"].segs, to="telomere",
+                pair=("duplex telomere'", "duplex telomere"), label="Native C-rich strand")
+    view.junction("telomere", "G-rich overhang", "5-prime TeloTag ligating flank",
+                  text="Sealed terminal TeloTag junction")
+    if end_prepared:
+        view.ligation_end("telomere", terminus.name, kind="cohesive", polarity="3-prime",
+                          owner="substrate", text="Kit-reference 3′ dA")
+    else:
+        view.mark("telomere", terminus.name, "Derived PvuI cleavage end")
+    return view
+
 def _cleanup(g, substrate, ident, label, beads_label, kept_label, waste_label, why):
     beads = g.input(ident + "_beads", beads_label, MaterialKind.SELECTION, source=PUBLISHED)
     kept = g.product(ident + "_eluate", kept_label, MaterialKind.MOLECULAR,
@@ -221,15 +257,22 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST, source=PUBLISHED)
     released = g.product("released", "telomere molecules released at a TeloTag restriction site",
                          MaterialKind.MOLECULAR,
-                         state=molecule("Released telomere DNA",
-                                        (role("subtelomere"), role("telomere"),
-                                         role("retained TeloTag portion after PvuI"))),
-                         source=PUBLISHED)
+                         state=_released_telotag_end(), inferred=True,
+                         source=PUBLISHED + "; " + PVUI_SOURCE)
     stub = g.product("bead_stub", "bead-bound biotinylated TeloTag remnant", MaterialKind.WASTE, source=PUBLISHED)
     g.react("release", "Release telomeres by PvuI digestion at the TeloTag (37 °C 30 min; 65 °C 20 min)",
             StepKind.DIGESTION, ((captured, InputRole.TEMPLATE), (release_enzyme, InputRole.CATALYST)),
             (released, stub), source=PUBLISHED)
     g.discard(stub, "remains on the magnetically separated streptavidin beads")
+    end_prep = g.input("ont_end_prep", "SQK-LSK110 reference repair and end-prep enzyme mixes",
+                       MaterialKind.CATALYST, source=ONT_SOURCE)
+    end_prepared = g.product(
+        "ont_end_prepared", "End-prepared PvuI eluate, representative TeloTag end",
+        MaterialKind.MOLECULAR, state=_released_telotag_end(end_prepared=True),
+        source=ONT_SOURCE, inferred=True)
+    g.react("prepare_ont_ends", "INFERRED — repair and dA-tail the released DNA before ONT ligation",
+            StepKind.END_REPAIR, ((released, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
+            (end_prepared,), source=ONT_SOURCE)
     motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock", MaterialKind.ADAPTER,
                     state=molecule("SQK-LSK110 adapter stock", (role("motor-bearing adapter assembly"),)),
                     source=PUBLISHED)
@@ -238,11 +281,11 @@ def protocol_graph() -> ProtocolGraph:
     library = g.product("library", "Telomere Profiling nanopore library", MaterialKind.LIBRARY,
                         state=molecule("Sequencing library", (role("adapter-ligated TeloTag–telomere DNA"),)))
     geometry = AdapterLigationGeometry.unavailable(
-        "The PvuI eluate is the input to the delegated workflow. Its processed ends, the "
-        "historical kit’s adapter assembly and the sealed junction remain open.",
-        released.state, motor.state)
+        "The SQK-LSK110 guide supports the representative dA-tailed TeloTag end. The "
+        "historical motor adapter’s exact assembly and the sealed junction remain open.",
+        end_prepared.state, motor.state)
     g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
-            ((released, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (kit, InputRole.CATALYST)),
+            ((end_prepared, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (kit, InputRole.CATALYST)),
             (library,), source=PUBLISHED, geometry=geometry)
     g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION, R9.4.1 FLO-MIN106D flow cells, each library split into three loads of ~16 h with EXP-WSH004 washes; MinKNOW 5.7.5 without live basecalling; Guppy v6 super-high-accuracy basecalling (published Supplementary Materials pp. 4 and 6). Motor entry is platform-driven; no sequencing primer binds the library."))

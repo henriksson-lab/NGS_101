@@ -68,4 +68,4 @@ and locus-specific PCR, which do not specify CAP-seq sequencing-library oligos.
 GSE21442 is the defining paper’s public deposit (JATS line 252). The unresolved
 vendor procedure blocks sampling the reads in this pass.
 
-The private ligation view includes one sealed dA/dT junction derived from the published legacy Illumina PE DNA adapters. Both adapter orders and the divergent fork are retained. The cited MAP method establishes the PE adapter family, but the CAP study does not assign the exact stocks or native junctions. [Illumina Adapter Sequences, v22, PE DNA](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+The ligation reference shows the published legacy Illumina PE DNA adapter before sealing, with the marked 3′ dT and phosphorylated donor. The separate sealed dA/dT reference preserves both strand orders and the divergent fork. The cited MAP method establishes the PE adapter family, but the CAP study does not assign the exact stocks or native junctions. [Illumina Adapter Sequences, v22, PE DNA](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)

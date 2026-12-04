@@ -118,14 +118,21 @@ def protocol_graph():
         b.stock('tail_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
     ), state=tailed)
     b.clean('tail_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash', state=b.x.state)
+    dpm_contact = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
+                                 label='Representative dA-tailed genomic duplex')
+    dpm_terminal = Segment('DPM bottom terminal base', 'T')
+    dpm_contact.anneal('DPM contact', [dpm_terminal], to='top',
+                       pair=(dpm_terminal.name, 'top 3-prime dA'),
+                       label='Reported DPM terminal contact')
     dpm = molecule('DPM tag stock', (role('ordered strands and ends unassigned'),))
     b.op('dpm_tag', 'Ligate the DPM tag to bead-associated genomic DNA', S.LIGATION, (
         b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL, state=dpm),
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
         b.stock('dpm_blockers', 'Biotin and Protein G', K.MOLECULAR, R.STRUCTURAL),
     ), geometry=AdapterLigationGeometry.unavailable(
-        'The source reports acquisition of a common sticky end. The DPM stock strands '
-        'and occupied junction remain open.', b.x.state, dpm),
+        'The study pipeline documents a DPM bottom-tag interval ending in T that pairs '
+        'with the genomic 3′ dA. The source reports acquisition of a common sticky end. '
+        'The complete DPM stock strands and occupied junction remain open.', b.x.state, dpm),
         state=molecule('DPM-tagged genomic DNA', (role('genomic fragment'), role('common sticky end'))))
     tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
     b.op('split_pool', 'Ligate successive Odd, Even and Terminal split-pool tags', S.LIGATION, (
@@ -177,6 +184,12 @@ def protocol_graph():
         'The 3′ biotin couples the oligo to streptavidin.',
         slot=AnnotationSlot.BEFORE_WORKFLOW))
     g.annotate(DetailView(
+        'dpm_tag', 'Local DPM contact at one genomic end',
+        'The study pipeline describes a bottom-tag interval ending in the T that pairs '
+        'with genomic 3′ dA. The diagram shows that contact alone. The remainder of '
+        'the ordered adapter and the covalent junction are unresolved.',
+        state=dpm_contact))
+    g.annotate(DetailView(
         'joint_library', 'Separate library molecules, shared barcode',
         'The shared bead barcode links genomic and antibody-ID reads during analysis. '
         'Labels give the reported regional direction; base-by-base sequencing footprints remain open.',
@@ -219,6 +232,7 @@ def render_page():
              'equal-bead-pool preparation and its reported 100/200-cycle Illumina branch.'),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
         WorkflowSection('Antibody bead preparation, immunoprecipitation and library construction'),
+        AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Read layout</h2>',
         AnnotationSlot.SEQUENCING, PlanLimitationSection('joint_library'),
         '<p><a href="01_chip-dip.html">Research notes and source scope</a></p></main>',

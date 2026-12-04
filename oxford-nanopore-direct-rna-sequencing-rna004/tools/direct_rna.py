@@ -56,7 +56,15 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "The vendor identifies the 3′ poly(A) target and supplied RTA. "
                 "The stock strands and occupied splint register remain open.", rna.state, rta.state))
-    rt = g.input("rt", "Induro reverse transcriptase with dNTPs", MaterialKind.CATALYST)
+    rt_template = g.product("rt_template", "RTA-ligated RNA template in the original ligation reaction",
+                            MaterialKind.MOLECULAR, state=adapted.state, inferred=True, source=SOURCE)
+    rt_primer = g.product("rt_primer", "Retained RTA priming component in the same ligation reaction",
+                          MaterialKind.OLIGO, inferred=True, source=SOURCE)
+    g.react("rt_substrate", "Identify the template and retained RTA priming component in the same reaction",
+            StepKind.GENERIC, ((adapted, InputRole.TEMPLATE),), (rt_template, rt_primer),
+            changes_molecule=False)
+    rt = g.input("rt", "Induro reverse transcriptase in reaction buffer", MaterialKind.CATALYST)
+    dntps = g.input("rt_dntps", "dNTPs in the reverse-transcription mix", MaterialKind.MOLECULAR)
     hybrid_view = Scene()
     hybrid_view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
                                             molecular_role("RTA; attachment details unassigned")])
@@ -65,8 +73,8 @@ def protocol_graph():
                        MaterialKind.MOLECULAR, state=hybrid_view)
     g.react("reverse_transcribe", "Synthesize the stabilizing cDNA, 60 °C 30 min then 70 °C 10 min",
             StepKind.REVERSE_TRANSCRIPTION,
-            ((adapted, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
-             (rt, InputRole.CATALYST)), (hybrid,))
+            ((rt_template, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+             (rt, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)), (hybrid,))
     rt_beads = g.input("rt_beads", "RNAClean XP beads (72 µl), 70% ethanol washes",
                        MaterialKind.SELECTION)
     rt_clean = g.product("rt_clean", "bead-purified RNA–cDNA hybrid in 23 µl water",
@@ -105,7 +113,7 @@ def protocol_graph():
     g.sequence(library, motor_sequencing_plan(
         FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
         read_uses={"Nanopore strand": "include native RNA; stabilizing cDNA is not base-called"}))
-    g.declare_reviewed_scope(("rna", "rta", "rcs", "ligase", "ligate_rta", "rt",
+    g.declare_reviewed_scope(("rna", "rta", "rcs", "ligase", "ligate_rta", "rt_substrate", "rt", "rt_dntps",
                               "reverse_transcribe", "rt_beads", "rt_cleanup",
                               "sequencing_adapter", "rla_ligase", "ligate_rla",
                               "rla_beads", "rla_cleanup", "library"), SOURCE)

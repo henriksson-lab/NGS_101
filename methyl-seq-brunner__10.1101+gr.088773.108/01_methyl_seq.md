@@ -30,3 +30,11 @@ the study order through the initial PCR, physical gel recovery and
 the second PCR. Detailed preligation processing, exact adapters and
 primer contacts remain open.
 [NEB restriction specificity chart](https://www.neb.com/en/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)
+
+### Native cleavage ends and historical kit comparison
+
+The native digest drawing now includes the terminal `CGG` on each strand. The `CG` forms the opposed 5′ overhangs, and the next G stays paired to C on the other strand. This follows the documented `C/CGG` cleavage register and is consistent with the paper’s HpaII read filter. The read filter is downstream of sequencing. [NEB recognition chart](https://www.neb.com/en/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)
+
+The 2007 Illumina *Preparing Samples for Sequencing Genomic DNA* guide, part 11251892 Rev. A, pp. 10–12, specifies fill-in and blunting, 3′ dA-tailing, and a 3′ dT adapter. A separate conditional drawing shows the end that the guide’s workflow would put into ligation and checks its A:T contact. The study names Illumina kit reagents but uses an initial PCR before gel extraction, unlike the guide’s standard order. The exact kit revision and applicability of the guide’s end treatment remain open. [Historical Illumina guide](https://www.seqanswers.com/filedata/fetch?id=307372)
+
+The [publisher’s supplemental-material landing for Protocol 1](https://genome.cshlp.org/content/suppl/2009/05/01/gr.088773.108.DC1) was located from the published article footer. It did not supply the original supplement on this pass. The actual ligation chemistry and primer contacts remain unresolved. No sequencing files were sampled.

@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (
@@ -15,17 +16,48 @@ from protocol_graph import (
 
 PAGE_FILE = "methyl-seq.html"
 SOURCE = "Brunner et al. doi:10.1101/gr.088773.108, Methyl-seq and meDIPSeq library construction"
+RESTRICTION_SITE = "CCGG"
+RESTRICTION_CUT = 1
+
+
+def restriction_duplex_parts():
+    return (
+        Segment("Paired G next to restriction overhang", RESTRICTION_SITE[-1:],
+                inferred=True),
+        Segment("Genomic duplex interval", "N" * 24, placeholder=True),
+        Segment("Paired C next to opposite restriction overhang", RESTRICTION_SITE[:1],
+                inferred=True),
+    )
 
 
 def digest_fragment():
     scene = Scene()
-    top = Segment("Genomic duplex interval", "N" * 24, placeholder=True)
-    bottom = Segment("Opposite genomic interval", "n" * 24, placeholder=True)
-    tail = Segment("Restriction-derived 5′ overhang", "CG", inferred=True)
-    scene.strand("Top", [tail, top], mod5="p")
-    scene.anneal("Bottom", [tail, bottom], to="Top", pair=(bottom.name, top.name), mod5="p")
+    parts = restriction_duplex_parts()
+    tail = Segment("Restriction-derived 5′ overhang",
+                   RESTRICTION_SITE[RESTRICTION_CUT:-RESTRICTION_CUT], inferred=True)
+    scene.strand("Top", [tail, *parts], mod5="p", mod3="OH")
+    scene.anneal("Bottom", [tail, *parts], to="Top",
+                 pair=(parts[0].name, parts[-1].name), mod5="p", mod3="OH")
     for strand in ("Top", "Bottom"):
         scene.overhang(strand, tail.name, polarity="5-prime", owner="substrate")
+    return scene
+
+
+def illumina_end_prep_reference():
+    """Illustrate filled restriction ends under the historical kit workflow."""
+    overhang = RESTRICTION_SITE[RESTRICTION_CUT:-RESTRICTION_CUT]
+    reference = Construct([
+        Segment("Restriction-derived 5′ bases", overhang, inferred=True),
+        *restriction_duplex_parts(),
+        Segment("Complement copied during end repair", overhang, inferred=True),
+    ], name="Conditional filled-end reference")
+    scene = dA_tailed_scene(repair_and_dA_tail(reference, inferred=True),
+                            label="Conditional Illumina guide end-prepared fragment")
+    adapter_tip = Segment("Guide adapter 3′ dT", "T", inferred=True)
+    scene.anneal("guide adapter", [adapter_tip], to="top",
+                 pair=(adapter_tip.name, "top 3-prime dA"),
+                 label="Guide adapter contact only")
+    scene.ligation_end("guide adapter", adapter_tip.name, kind="cohesive", polarity="3-prime")
     return scene
 
 
@@ -64,7 +96,9 @@ def protocol_graph(enzyme="HpaII"):
                 ((digest, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The reference shows the restriction digest ends. The precise preligation "
-                    "end processing and adaptor contacts require the study supplement.", digest.state))
+                    "end processing and adaptor contacts require the study supplement. "
+                    "The historical Illumina guide reference illustrates the distinct "
+                    "dA-tailed end class it uses.", digest.state))
     first = amplify(graph, ligated, "initial_pcr", "Amplify adaptor-bearing DNA", K.MOLECULAR)
     gel = graph.input("gel", "Gel extraction of 100–350 bp products", K.CONDITION)
     kept = graph.product("selected", "Gel-recovered adaptor-bearing DNA", K.MOLECULAR)
@@ -90,6 +124,13 @@ def render_page():
         info("Private preview of the HpaII branch. INFERRED — the displayed genomic ends "
              "follow the enzyme cleavage register. MspI is a separate digest."),
         workflow_panel(workflow_from_protocol_graph(graph, "second_pcr_product")),
+        info("The <a href='https://www.seqanswers.com/filedata/fetch?id=307372'>2007 Illumina "
+             "Genomic DNA guide</a>, part 11251892 Rev. A, uses blunting and dA-tailing "
+             "before ligation to a 3′ dT adapter. The study supplement is still needed "
+             "to confirm whether this sequence of end treatments applies to the "
+             "restriction fragments in Methyl-seq."),
+        panel(illumina_end_prep_reference().rows(),
+              caption="INFERRED comparison — filled and dA-tailed DNA under the historical guide"),
         '</main></body></html>',
     ))
 

@@ -181,3 +181,10 @@ physical sample or invent an index read length. Source-review checklist roles no
 reflect the existing Marchand defining-DOI boundary, while historical passes and
 blocked absence-review obligations remain intact. This migration does not establish
 full reaction validation or missing-information acceptance.
+
+
+## E7330S 5′ adapter ligation reference
+
+Marchand’s 2016 Methods name NEB E7330S or an Illumina equivalent and delegate library preparation to the manufacturer. The NEB E7330S/L manual v9.0_07/25, steps 2 and 3 and the sequence table on p. 20, places RT-primer annealing before 5′ adapter ligation. The primer sequesters surplus 3′ adapter as DNA duplexes. It also provides the complementary primer on the selected 3′-tagged target for later reverse transcription.
+
+The manual prints the all-RNA 5′ adapter `GUUCAGAGUUCUACAGUCCGACGAUC`. The kit-reference geometry joins its 3′ hydroxyl to the repaired fragment’s 5′ phosphate under T4 RNA ligase 1 conditions, retaining the already-sealed 3′ junction. The schematic now shows both the ligation-ready molecules and their sealed product. This is a version-qualified inference for the E7330S branch. The historical manual or lot and the sample allocation to the Illumina alternative remain open. No reads were sampled. [Defining Methods](https://doi.org/10.1093/nar/gkw547) · [NEB E7330S/L manual v9.0_07/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2)
