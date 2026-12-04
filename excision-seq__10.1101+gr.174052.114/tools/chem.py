@@ -143,7 +143,9 @@ def protocol_graph():
                            three_prime_overhang="A")))
     g.react("pre_a_tail", "Add opposing 3′ dA overhangs", S.TAILING,
             ((repaired, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,), source=PREPARATION_SOURCE)
-    pre_adapter = g.input("pre_adapter", "Predigestion library adapters, complete stock unresolved", K.ADAPTER)
+    pre_adapter = g.input("pre_adapter", "Predigestion library adapters, complete stock unresolved",
+                          K.ADAPTER, state=molecule("Predigestion adapter stock", (
+                              role("Adapter strands and ligation-facing end unassigned"),)))
     pre_ligase = g.input("pre_ligase", "Predigestion ligase, identity unresolved", K.CATALYST)
     pre_ligated = g.product("pre_ligated", "Predigestion adapter-bearing fragments", K.MOLECULAR,
                             state=molecule("Ligation product roles", (role("adapter interval"),
@@ -153,7 +155,9 @@ def protocol_graph():
             (pre_ligated,), source=PREPARATION_SOURCE,
             geometry=AdapterLigationGeometry.unavailable(
                 "Figure 1A shows the dA-tailed substrate. The adapter bodies and "
-                "their ligation-facing ends remain unresolved.", tailed.state))
+                "their ligation-facing ends remain unresolved. A complementary 3′ dT "
+                "would fit the depicted 3′ dA tail, but the study stock is unassigned.",
+                tailed.state, pre_adapter.state))
     pre_recipe = g.input('pre_recipe','Predigestion PCR and library workup, stocks unresolved',K.CONDITION)
     pre_library = g.product('pre_output','source predigestion library plus unassigned physical carryover',K.LIBRARY,state=ExcisionState('pre_library'))
     g.react('pre_library_boundary','Amplify the predigestion library',S.MAGIC,((pre_ligated,R.TEMPLATE),(pre_recipe,R.CONDITION)),(pre_library,),reason='Figure 1A reports PCR amplification. The full PCR stock inventory, primer contacts and physical workup await Supplemental Methods.')
@@ -165,7 +169,9 @@ def protocol_graph():
                          state=Scene.duplex([repaired_region], label="Paired interior; termini outside this view"))
     g.react("post_end_repair", "Polish the sheared fragment ends", S.END_REPAIR,
             ((sheared, R.TEMPLATE), (post_repair, R.CATALYST)), (polished,), source=PREPARATION_SOURCE)
-    post_adapter = g.input("post_adapter", "Post-digestion branch library adapters, stock unresolved", K.ADAPTER)
+    post_adapter = g.input("post_adapter", "Post-digestion branch library adapters, stock unresolved",
+                           K.ADAPTER, state=molecule("Post-digestion adapter stock", (
+                               role("Adapter strands and ligation-facing end unassigned"),)))
     post_ligase = g.input("post_ligase", "Post-digestion branch ligase, identity unresolved", K.CATALYST)
     adapted = g.product('post_adapted','source adapter-bearing fragments before enzyme selection',K.MOLECULAR,state=post_adapter_figure())
     g.react('post_adapter_boundary','Ligate adapters before post-digestion selection',S.LIGATION,
@@ -173,7 +179,7 @@ def protocol_graph():
             (adapted,),source=PREPARATION_SOURCE,
             geometry=AdapterLigationGeometry.unavailable(
                 "Figure 1B shows ligation after polishing. Complete substrate "
-                "termini and adapter ends remain unresolved.", polished.state))
+                "termini and adapter ends remain unresolved.", polished.state, post_adapter.state))
     interrupted = g.product('post_interrupted','Intact and excision-interrupted DNA coexist',
                             K.MOLECULAR,state=post_digest_figure())
     g.react('post_digest','Interrupt modified-base-bearing strands; do not physically discard them',S.DIGESTION,((adapted,R.TEMPLATE),(udg,R.CATALYST),(endo,R.CATALYST)),(interrupted,))

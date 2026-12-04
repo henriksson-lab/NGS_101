@@ -177,16 +177,23 @@ def add_library_boundary(graph, arm, recovered):
                               K.ADAPTER, state=adapter_view, inferred=True, source=guide)
         ligase = graph.input(arm + '_' + name + '_ligase', 'Guide ' + name.upper() + ' enzyme mix',
                              K.CATALYST, inferred=True, source=guide)
+        regions = [role('selected RNA fragment'), role('3′ adapter region')]
+        if end == '5′':
+            regions.insert(0, role('5′ adapter region'))
         product = graph.product(arm + '_' + name + '_joined', end + '-adapted RNA preparation',
-                                K.MOLECULAR, inferred=True)
+                                K.MOLECULAR, state=molecule(end + '-adapted RNA', regions),
+                                inferred=True)
         operation = arm + '_ligate_' + name
         limitation = 'Exact study adapter chemistry and occupied junction remain open.'
+        substrate_view = current.state
         if end == '3′':
+            substrate_view = molecule('Recovered RNA', (role('end-repaired RNA; termini unassigned'),))
             limitation += (' The Version 7.1 reference uses preadenylated RL3 at an eligible '
                            'RNA 3′ hydroxyl. The historical reagent and occupied contact are unverified.')
         graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
                     ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-                    (product,), geometry=AdapterLigationGeometry.unavailable(limitation, adapter_view),
+                    (product,), geometry=AdapterLigationGeometry.unavailable(
+                        limitation, substrate_view, adapter_view),
                     source=guide)
         inventory.extend((adapter.id, ligase.id, operation))
         current = product
@@ -194,7 +201,7 @@ def add_library_boundary(graph, arm, recovered):
             rt_primer = graph.input(arm + '_rt_primer', 'Guide RT primer',
                                     K.OLIGO, inferred=True, source=guide)
             primed = graph.product(arm + '_primed_rna', 'RNA and the retained RT primer',
-                                   K.MOLECULAR, inferred=True)
+                                   K.MOLECULAR, state=current.state, inferred=True)
             retained_primer = graph.product(arm + '_retained_rt_primer',
                                             'Previously added RT primer in the same tube',
                                             K.OLIGO, inferred=True)

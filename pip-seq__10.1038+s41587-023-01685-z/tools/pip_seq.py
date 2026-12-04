@@ -69,11 +69,17 @@ def bead_ligation_inputs() -> tuple[Scene, Scene, Scene]:
     return seed, barcodes, splint
 
 
+def capture_tail_segments() -> list[Segment]:
+    return [
+        seg("UMI", "N" * 12, "umi", placeholder=True),
+        seg("poly(T)", "T" * 19), seg("V anchor", "V", placeholder=True),
+    ]
+
+
 def bead_oligo() -> Construct:
     return Construct([
         *bead_seed_segments(), inferred_read1_completion(), inferred_barcode_cassette(),
-        seg("UMI", "N" * 12, "umi", placeholder=True),
-        seg("poly(T)", "T" * 19), seg("V anchor", "V", placeholder=True),
+        *capture_tail_segments(),
     ], name="PIP-seq bead oligo")
 
 
@@ -174,14 +180,17 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("bead_splint_annealing", "Anneal the complementary oligo to the bead seed",
                 StepKind.BINDING, ((bead_seed, InputRole.TEMPLATE), (splints, InputRole.STRUCTURAL)),
                 (annealed_seed,), source=unresolved)
-    ligation_mix = graph.product(
-        "barcoded_bead_ligation_mix", "Barcoded prototype beads in the last ligation mixture",
-        MaterialKind.MOLECULAR, state=bead_oligo(), inferred=True, source=unresolved,
+    barcode_mix = graph.product(
+        "barcoded_bead_ligation_mix", "Prototype beads bearing the four barcode blocks",
+        MaterialKind.MOLECULAR,
+        state=Construct([*bead_seed_segments(), inferred_read1_completion(),
+                         inferred_barcode_cassette()], name="Four-block bead before capture-tail attachment"),
+        inferred=True, source=unresolved,
     )
     graph.react("bead_ligation", "Build the bead barcode by repeated split-pool ligations",
                 StepKind.LIGATION,
                 ((annealed_seed, InputRole.TEMPLATE), (barcode_cassettes, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligation_mix,),
+                 (ligase, InputRole.CATALYST)), (barcode_mix,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The first splint is annealed before barcode ligation. Subsequent rounds "
                     "repeat the annealing and ligation with the next donor. Delley and Abate "
@@ -189,6 +198,23 @@ def protocol_graph() -> ProtocolGraph:
                     "remain unassigned.",
                     annealed_seed.state, barcode_cassettes.state, splints.state),
                 source=unresolved)
+    capture_tail = graph.input(
+        "capture_tail", "Prototype capture-tail donor, known 3′ region",
+        MaterialKind.ADAPTER, state=Construct(capture_tail_segments(), name="UMI and poly(T) donor region"),
+        source=source,
+    )
+    ligation_mix = graph.product(
+        "functionalized_bead_ligation_mix", "Completed bead primers in the final ligation mixture",
+        MaterialKind.MOLECULAR, state=bead_oligo(), inferred=True, source=unresolved,
+    )
+    graph.react("capture_tail_ligation", "Ligate the UMI–poly(T) capture tail",
+                StepKind.LIGATION,
+                ((barcode_mix, InputRole.TEMPLATE), (capture_tail, InputRole.STRUCTURAL),
+                 (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligation_mix,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The published UMI–poly(T) region is shown. Its ligating end and "
+                    "occupied splint register on the fourth barcode remain unassigned.", splints.state),
+                source=source)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)
     bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
@@ -340,7 +366,8 @@ def protocol_graph() -> ProtocolGraph:
         limitation="Exact cell-barcode cycle boundaries remain unavailable while the prototype barcode blocks and splints remain unassigned."))
     graph.declare_reviewed_scope((
         "bead_seed", "barcode_cassettes", "barcode_splints", "ligase",
-        "bead_splint_annealing", "bead_ligation", "barcode_workup", "barcode_cleanup", "cells",
+        "bead_splint_annealing", "bead_ligation", "capture_tail", "capture_tail_ligation",
+        "barcode_workup", "barcode_cleanup", "cells",
         "partition", "lysis_condition", "lysis", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "wta_primer",
         "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr",

@@ -118,3 +118,17 @@ still had no readable body through the publisher landing page.
 Exact enzymes, termini and occupied amplification/sequence primer
 sites remain open. No reads were sampled.
 [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/)
+
+
+## Adapter stocks in the yeast uracil branches
+
+Figure 1A shows the predigestion substrate with 3′ dA tails. A complementary
+3′ dT adapter could pair at these ends. The adapter stock and its terminal
+chemistry remain unassigned. Figure 1B documents adapter addition after
+polishing in the post-digestion route and leaves the ligation-ready termini
+open. The study deposit confirms the yeast pre- and post-digestion samples
+GSM1243342 and GSM1243343. Their linked sample pages were inaccessible during
+this pass. The published Supplemental Methods remain the procedural source
+for these assignments. No sequencing reads were sampled.
+[Defining article, Figure 1 and Methods](https://doi.org/10.1101/gr.174052.114)
+[Study series GSE51361](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE51361)

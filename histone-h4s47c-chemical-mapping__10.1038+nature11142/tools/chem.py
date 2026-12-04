@@ -42,9 +42,9 @@ def _blunt_adapter_end(label):
     return view
 
 
-def _ligated_blunt_boundary():
+def _ligated_blunt_boundary(adapter_label="Attached SOLiD adapter region"):
     insert = Segment("Mapped genomic insert", "X" * 18, placeholder=True)
-    adapter = Segment("Attached SOLiD adapter region", "X" * 8, placeholder=True, inferred=True)
+    adapter = Segment(adapter_label, "X" * 8, placeholder=True, inferred=True)
     view = Scene()
     view.strand("joined", (adapter, insert), label="Representative joined strand at one genomic end")
     view.junction("joined", adapter.name, insert.name, "Inferred adapter-to-genomic bond")
@@ -98,16 +98,20 @@ def protocol_graph_for(high_mw=False):
     op('terminator','Source THEN DNATerminator end repair/phosphorylation',S.END_REPAIR,'Lucigen DNATerminator40035-2','Further sourceblunted/phosphorylated DNA with reactionremnants; no silent cleanup',state=_prepared_duplex())
     if high_mw:
         first_adapter = g.input('shortening_adapter', 'Biotinylated adapter with an MmeI site', K.ADAPTER,
-                                state=_adapter_stock('biotinylated MmeI adapter stock'))
+                                state=_blunt_adapter_end('biotinylated MmeI adapter ligating end'))
         first_ligase = g.input('shortening_ligase', 'Source blunt-end ligation catalyst', K.CATALYST)
-        tagged = g.product('tagged_mapped_end', 'Mapped-end DNA joined to the biotinylated adapter', K.MOLECULAR)
+        tagged = g.product('tagged_mapped_end', 'Mapped-end DNA joined to the biotinylated adapter',
+                           K.MOLECULAR, state=_ligated_blunt_boundary('Attached biotinylated adapter region'),
+                           inferred=True)
         g.react('tag_shortening', 'Ligate the biotinylated adapter at the blunted mapped end',
                 S.LIGATION, ((x, R.TEMPLATE), (first_adapter, R.STRUCTURAL), (first_ligase, R.CATALYST)),
-                (tagged,), geometry=AdapterLigationGeometry.unavailable(
-                    'The supplement reports blunt ligation. The ordered biotinylated MmeI adapter strands remain open.',
-                    x.state, first_adapter.state))
+                (tagged,), geometry=AdapterLigationGeometry.known(
+                    'blunt', x.state, first_adapter.state,
+                    statement='The defining supplement specifies a blunt adapter junction on phosphorylated mapped DNA. '
+                              'Ordered biotinylated adapter strands and opposing seal remain open.'))
         affinity = g.input('biotin_selection', 'Source biotin-dependent pull-down', K.SELECTION)
-        bound = g.product('captured_mapped_end', 'Biotin-enriched mapped-end DNA', K.MOLECULAR)
+        bound = g.product('captured_mapped_end', 'Biotin-enriched mapped-end DNA',
+                          K.MOLECULAR, state=tagged.state)
         rejected = g.product('capture_remainder', 'Source nonretained pull-down fraction', K.WASTE)
         g.react('capture_mapped_end', 'Recover mapped-end DNA through the biotinylated adapter',
                 S.AFFINITY_CAPTURE, ((tagged, R.TEMPLATE), (affinity, R.SELECTION)), (bound, rejected))

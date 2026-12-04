@@ -1568,3 +1568,10 @@ Keep the scope of any inferred contact separate from the stock
 composition, exact occupied register and sealed product. Where a cited
 original is inaccessible, preserve its identity and recorded retrieval
 outcome so the later pass starts from the actual blocker.
+
+Checkpoint 1680 records twenty source-bounded reviews after 1660.
+The next pass checks remaining adapter fallbacks for distinct input
+stock, reaction and recovered product states. Where an adapter is
+obscured by a kit name, look for a source-qualified original figure or
+ordering table before assigning it. Continue to the ranked PCR geometry
+queue alongside adapter entries awaiting an identified original.

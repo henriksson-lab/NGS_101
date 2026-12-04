@@ -14,7 +14,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       feature_rows, oligo, revcomp, strand_row)
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
 from telomere import AffinityCapture, HUMAN_C_REPEAT, TelomereEnd
@@ -195,6 +195,33 @@ def _released_telotag_end(*, end_prepared=False):
         view.mark("telomere", terminus.name, "Derived PvuI cleavage end")
     return view
 
+
+def _ont_ligation_reference():
+    """Local compatible end projection for the delegated A-tailed workflow."""
+    ready = _released_telotag_end(end_prepared=True)
+    tagged = ready.strands["telomere"].segs
+    splint = ready.strands["retained splint"].segs
+    tail = tagged[-1]
+    dt = Segment("candidate AMX-F 3′ dT", revcomp(tail.top), inferred=True)
+    stem = Segment("AMX-F duplex window", "XXXXXX", placeholder=True)
+    partner, = complement_segments((stem,))
+    ready.anneal("reference AMX-F arm", (stem, dt), to="telomere",
+                 pair=(dt.name, tail.name), mod3="OH")
+    ready.anneal("opposite AMX-F arm", (partner,), to="reference AMX-F arm",
+                 pair=(partner.name, stem.name), above=True)
+    ready.ligation_end("reference AMX-F arm", dt.name, kind="cohesive", polarity="3-prime")
+
+    joined = Scene()
+    joined.strand("adapted tagged telomere", (*tagged, partner))
+    joined.anneal("joined splint strand", (stem, dt, *splint), to="adapted tagged telomere",
+                  pair=("telomere-complement arm", "G-rich overhang"))
+    joined.anneal("C-rich", ready.strands["C-rich"].segs, to="adapted tagged telomere",
+                  pair=("duplex telomere'", "duplex telomere"))
+    joined.junction("adapted tagged telomere", tail.name, partner.name, "candidate sealed tag–adapter junction")
+    joined.junction("joined splint strand", dt.name, splint[0].name, "candidate sealed adapter–splint junction")
+    return ready, joined
+
+
 def _cleanup(g, substrate, ident, label, beads_label, kept_label, waste_label, why):
     beads = g.input(ident + "_beads", beads_label, MaterialKind.SELECTION, source=PUBLISHED)
     kept = g.product(ident + "_eluate", kept_label, MaterialKind.MOLECULAR,
@@ -273,11 +300,12 @@ def protocol_graph() -> ProtocolGraph:
     g.react("prepare_ont_ends", "INFERRED — repair and dA-tail the released DNA before ONT ligation",
             StepKind.END_REPAIR, ((released, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
             (end_prepared,), source=ONT_SOURCE)
-    motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock", MaterialKind.ADAPTER,
+    motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock (AMX-F in the guide)",
+                    MaterialKind.ADAPTER,
                     state=molecule("SQK-LSK110 adapter stock", (role("motor-bearing adapter assembly"),)),
                     source=PUBLISHED)
-    kit = g.input("motor_ligase", "Delegated SQK-LSK110 ligation preparation", MaterialKind.CATALYST,
-                  source=PUBLISHED)
+    kit = g.input("motor_ligase", "Quick T4 DNA ligase in the SQK-LSK110 reference", MaterialKind.CATALYST,
+                  source=ONT_SOURCE)
     library = g.product("library", "Telomere Profiling nanopore library", MaterialKind.LIBRARY,
                         state=molecule("Sequencing library", (role("adapter-ligated TeloTag–telomere DNA"),)))
     geometry = AdapterLigationGeometry.unavailable(
@@ -287,6 +315,14 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
             ((end_prepared, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (kit, InputRole.CATALYST)),
             (library,), source=PUBLISHED, geometry=geometry)
+    ready_ref, joined_ref = _ont_ligation_reference()
+    g.annotate(DetailView("ligate_motor", "INFERRED — compatible ONT adapter contact",
+        "The SQK-LSK110 guide names AMX-F and uses dA-tailed DNA. The 3′ dT is inferred "
+        "as a compatible partner for the released tag's terminal A. The historical motor tip "
+        "was not independently assigned.", state=ready_ref))
+    g.annotate(DetailView("ligate_motor", "INFERRED — local sealed ONT junctions",
+        "The reference shows both joined strands at the same dA/dT contact. "
+        "The full motor-bearing oligos remain unresolved.", state=joined_ref))
     g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION, R9.4.1 FLO-MIN106D flow cells, each library split into three loads of ~16 h with EXP-WSH004 washes; MinKNOW 5.7.5 without live basecalling; Guppy v6 super-high-accuracy basecalling (published Supplementary Materials pp. 4 and 6). Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials) + list(g.steps)), SOURCE)

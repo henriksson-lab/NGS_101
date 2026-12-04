@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct, Scene, Segment, complement_segments, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 import seqprimers as sp
 from page import head, info, caveat, table
@@ -21,6 +22,27 @@ CAVEAT='This is a source-limited partial model from full main text,not a complet
 GEO_METHOD = "GSM2186611, GM12878 cisplatin Damage-seq replicate 1, depositor Extraction protocol"
 AD2_DONOR = Segment("Ad2 donor body", "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT", inferred=True)
 AD2_SPLINT = Segment("Ad2 paired splint body", "ACACTCTTTCCCTACACGACGCTCTTCCGATCT", inferred=True)
+
+
+def ad1_stock():
+    donor = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
+    partner = "GACTGGTTCCAATTGAAAGTGCTCTTCCGATCT"
+    opposite = revcomp(partner[:-1])
+    paired = next(i for i, (a, b) in enumerate(zip(donor, opposite)) if a != b)
+    core = Segment("Ad1 phosphorylated stem", donor[:paired], inferred=True)
+    other_core = Segment("Ad1 opposite stem", partner[-paired-1:-1], inferred=True)
+    tip = Segment("Ad1 3′ dT", partner[-1], inferred=True)
+    donor_arm = Segment("Ad1 blocked arm", donor[paired:], inferred=True)
+    partner_arm = Segment("Ad1 variable-side arm", partner[:-paired-1], inferred=True)
+    random = Segment("Ad1 variable window", "NNNNN", placeholder=True)
+    view = Scene()
+    view.strand("Ad1 phosphorylated strand", (core, donor_arm), mod5="P", mod3="SpC3")
+    view.anneal("Ad1 dT strand", (random, partner_arm, other_core, tip),
+                to="Ad1 phosphorylated strand", pair=(other_core.name, core.name),
+                unpaired=(random.name, partner_arm.name, tip.name))
+    view.ligation_end("Ad1 dT strand", tip.name, kind="cohesive", polarity="3-prime",
+                      text="3′ dT extends beyond the paired core; preceding bond is phosphorothioate")
+    return view
 
 
 def ad2_stock():
@@ -109,10 +131,24 @@ def protocol_graph():
  repaired=g.product('endrepaired','End-repaired DNA',K.MOLECULAR,state=Scene.duplex((Segment('Internal genomic duplex region','XXXX',placeholder=True),),
                                                    label='Representative repaired fragment; termini unassigned'))
  g.react('repair_ends','Repair fragment ends',S.END_REPAIR,((fragments,R.TEMPLATE),(enzyme,R.CATALYST)),(repaired,))
- a1=g.input('adapter1','Source first adapter; exact polymer/ends await SI',K.ADAPTER,state=molecule('adapter1',(role('unassembledfirstadapter'),)))
- ligated=g.product('adapter1_ligated','First-adapter-ligated DNA',K.MOLECULAR,state=repaired.state)
- g.react('ligate_first','Ligate source first adapter',S.LIGATION,((repaired,R.TEMPLATE),(a1,R.STRUCTURAL)),(ligated,),geometry=AdapterLigationGeometry.unavailable(
-     'Figure 1 identifies an end-repaired substrate and first adapter. The occupied ends remain open.',repaired.state,a1.state))
+ tailing=g.input('da_tailing','NEBNext dA-tailing activity',K.CATALYST,source=GEO_METHOD)
+ core=Construct(repaired.state.strands['top'].segs)
+ tailed=g.product('da_tailed','End-repaired dA-tailed DNA',K.MOLECULAR,
+                  state=dA_tailed_scene(EndPreparedDuplex(
+                      core, five_prime_phosphate=False, overhang_inferred=True)), inferred=True)
+ g.react('tail_ends','Add 3′ dA to repaired DNA',S.TAILING,
+         ((repaired,R.TEMPLATE),(tailing,R.CATALYST)),(tailed,),source=GEO_METHOD)
+ a1=g.input('adapter1','Ad1 oligo pair',K.ADAPTER,state=ad1_stock(),source=GEO_METHOD)
+ ligase=g.input('first_ligase','NEBNext Quick Ligase',K.CATALYST,source=GEO_METHOD)
+ ligated=g.product('adapter1_ligated','First-adapter-ligated DNA',K.MOLECULAR,
+                   state=molecule('Ad1-bearing DNA',(role('Ad1 region'),*core,role('Ad1 region at opposite end'))))
+ g.react('ligate_first','INFERRED contact — ligate Ad1 to the dA-tailed DNA',S.LIGATION,
+         ((tailed,R.TEMPLATE),(a1,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+         geometry=AdapterLigationGeometry.known(
+             'cohesive', tailed.state, a1.state,
+             statement='The deposited Ad1 orders support a paired core with an exposed 3′ dT. '
+                       'The complete occupied junction and opposing seal remain unresolved.'),
+         source=GEO_METHOD)
  heat=g.input('denaturation','Source denaturation; conditions await SI',K.CONDITION)
  denatured=g.product('denatured','Denatured first-adapter-bearing DNA',K.MOLECULAR,state=DamageState('template'))
  g.react('denature','Denature before anti-Pt selection',S.THERMAL_TREATMENT,((ligated,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
@@ -163,7 +199,8 @@ def protocol_graph():
  g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(retained.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','streptavidin','extension_products','extension_flowthrough','purify_extension','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
- g.declare_reviewed_scope(('adapter2', 'adapter2_ligase', 'adapter2_ligated', 'ligate_second'), GEO_METHOD)
+ g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
+                           'adapter2_ligase', 'adapter2_ligated', 'ligate_second'), GEO_METHOD)
  return g.require_publishable()
 def render_page():
  g=protocol_graph()

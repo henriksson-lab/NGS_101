@@ -27,6 +27,32 @@ def rt_state(copied=False):
     return MolecularState(label, tuple(scene.rows()))
 
 
+def solid_contact(*, probe=False, sealed=False):
+    """Regional SOLiD geometry with symbolic footprints and no sample register."""
+    primer = Segment('Sequencing primer footprint', 'N' * 12, placeholder=True)
+    reporter = Segment('Fluorescent probe footprint', 'N' * 8, placeholder=True)
+    primer_site = Segment('Complementary primer site', primer.bottom_text(), placeholder=True)
+    probe_site = Segment('Adjacent probe site', reporter.bottom_text(), placeholder=True)
+    scene = Scene()
+    scene.strand('RCA template', [primer_site, probe_site], label='Local gel-bound RCA template')
+    if sealed:
+        scene.anneal('Ligation product', [reporter, primer], to='RCA template',
+                     pair=(primer.name, primer_site.name))
+        scene.junction('Ligation product', reporter.name, primer.name, 'Sealed probe–primer junction')
+    else:
+        scene.anneal('Sequencing primer', [primer], to='RCA template',
+                     pair=(primer.name, primer_site.name), mod5='P')
+        if probe:
+            scene.anneal('Fluorescent probe', [reporter], to='RCA template',
+                         pair=(reporter.name, probe_site.name), mod3='OH')
+            scene.ligation_end('Sequencing primer', primer.name, kind='splinted',
+                               polarity='5-prime', owner='substrate', text='Primer 5′ phosphate')
+            scene.ligation_end('Fluorescent probe', reporter.name, kind='splinted',
+                               polarity='3-prime', text='Probe 3′ hydroxyl')
+    scene.note('RCA template', 'Symbolic local footprints; sequences, lengths and specimen register are unassigned.')
+    return scene
+
+
 class B:
     def __init__(self):
         self.g=ProtocolGraph('ExSeq selecteduntargeted expandedRNA→in-situ/ex-situreadout',authority=AUTHORITY,representation='published_instance');self.x=self.g.input('source','Sourceintactbiologicaltissue withnativeRNA; selecteduntargetedworkflow, sample-specificconditionsunassembled',K.BIOLOGICAL,primary=True)
@@ -145,29 +171,29 @@ def protocol_graph():
     b.op('quench_crosslinks', 'Quench the amplicon cross-linking reaction',
          kind=S.QUENCHING, ins=(b.cond('tris_quench', 'Source Tris quench'),),
          product='Quenched gel-bound amplicon preparation')
-    primed = Scene()
-    primed.strand('gel-bound RCA product', [role('cDNA repeat; occupied site unassigned')])
-    primed.strand('annealed SOLiD primer', [role('primer family; sequence and register unassigned')])
-    primed.note('annealed SOLiD primer', 'The selected read begins at the primer 5′ end.')
     b.op('anneal_sequencing_primer', 'Anneal one source SOLiD sequencing primer',
          kind=S.HYBRIDIZATION,
          ins=(b.stock('in_situ_oligos', 'Source sequencing-primer family; occupied sites unresolved', K.OLIGO),),
-         product='Gel-bound amplicons after sequencing-primer annealing', state=primed)
-    probes = molecule('Fluorescent SOLiD probe stock', (role('probe strands and joining ends unassigned'),))
+         product='Gel-bound amplicons after sequencing-primer annealing', state=solid_contact())
+    probes = Scene()
+    probes.strand('Fluorescent SOLiD probe', [role('probe sequence')], mod3='OH')
     ligation_supplies = (
         b.stock('solid_probes', 'Source fluorescent SOLiD probe supply; exact polymers and round allocations unresolved',
                 K.OLIGO, state=probes),
         b.stock('in_situ_other', 'Source T4 DNA ligase supply for SOLiD probe ligation; round allocations unresolved', K.CATALYST, R.CATALYST),
     )
+    first_ligated = solid_contact(sealed=True)
     b.op('ligate_fluorescent_probe', 'Ligate fluorescent sequencing probes',
-         kind=S.LIGATION, ins=ligation_supplies,
-         geometry=AdapterLigationGeometry.unavailable(
-             'The first ligation consumes the primer-bound amplicons and fluorescent probe stock. '
-             'The occupied primer and probe register and the sealed junction remain open.',
-             b.x.state, probes),
+         kind=S.LIGATION, ins=ligation_supplies, state=first_ligated,
+         geometry=AdapterLigationGeometry.known(
+             'splinted', solid_contact(probe=True),
+             statement='The ExSeq supplementary Methods place readout at the primer 5′ end. '
+                       'The cited FISSEQ chemistry supports ligation to the probe 3′ hydroxyl '
+                       'across adjacent contacts on the RCA strand. The drawing represents a '
+                       'successful first-round class; individual bases and register are unassigned.'),
          product='Fluorescent probe-ligation products retained in the specimen')
     b.op('image_first_ligation', 'Acquire fluorescence images after the first ligation',
-         kind=S.GENERIC, product='Same gel specimen after imaging')
+         kind=S.GENERIC, product='Same gel specimen after imaging', state=first_ligated)
     b.op('in_situ_sequencing', 'Continue SOLiD cleavage, ligation and imaging rounds',
          ins=(*ligation_supplies,
               b.stock('quick_cip', 'Source phosphatase used before cleavage in the 50 µm route',

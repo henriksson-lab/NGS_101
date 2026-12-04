@@ -63,3 +63,10 @@ independent reference computation. Quail’s Supplementary Protocol 4 uses
 a column after ligation. TCC specifies magnetic bead washes for this handoff.
 [Corrected TCC supplement, p. 44](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
 [Quail et al., Supplementary Protocol 4](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf)
+
+The corrected Supplementary Information, pp. 40–41, describes blunt
+ligation of the filled restriction fragments while tethered to beads.
+The model derives a representative HindIII junction from two filled
+ends and retains the contact through the EDTA quench and first wash.
+The selected contact illustrates the local join while leaving the
+contact mixture and modified termini unquantified.

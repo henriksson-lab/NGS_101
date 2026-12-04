@@ -47,7 +47,9 @@ unconfirmed for this preparation. No reads were sampled.
 The supplement’s miCLIP Methods (mmc9 lines 598–605) places RNA 3′
 dephosphorylation before ligation of a preadenylated linker and 5′ radiolabelling
 after ligation. The preview retains the same RNA–linker junction across
-labelling and marks the labelled RNA 5′ end. The cited 2010 iCLIP supplement
+labelling and marks the labelled RNA 5′ end. The model now carries that
+junction and label through gel/membrane selection and protease recovery
+to the input for reverse transcription. The cited 2010 iCLIP supplement
 (p. 2, “RNA linker ligation”) instead lists a 5′-phosphorylated L3 order with
 3′ puromycin, so that order does not establish the 2013 linker sequence or
 distal modification. [2010 iCLIP supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)

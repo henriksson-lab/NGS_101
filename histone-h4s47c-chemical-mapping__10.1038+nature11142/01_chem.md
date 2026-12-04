@@ -45,3 +45,11 @@ strands, and sealed junctions remain open.
 The defining Supplementary Information §3 assigns ABI adapter ligation to DNA that has been blunted and phosphorylated. The period Applied Biosystems SOLiD 4 Fragment Library Preparation guide, Chapter 2, specifies duplex P1 and P2 adaptors for the corresponding blunt, phosphorylated fragment preparation. The graph now shows the blunt adapter interface for the shortest-band branch and a representative joined strand from the adapter 3′ end into the mapped DNA 5′ end. The historical guide revision, adapter orders, opposing seal and nick-translation details remain unverified.
 
 The higher-molecular-weight branch retains its distinct MmeI procedure. The cited Boyle article prints Solexa linker orders and places MmeI digestion before affinity enrichment. The yeast SOLiD supplement describes affinity recovery first and does not establish that it reused those Solexa strands. No reads were sampled. [Defining Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature11142/MediaObjects/41586_2012_BFnature11142_MOESM262_ESM.pdf) · [Applied Biosystems SOLiD 4 Library Preparation Guide](https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=18) · [Boyle et al., Experimental Procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
+
+The higher-molecular-weight workflow now shows the blunt interface
+specified for the first biotinylated adapter in the defining supplement.
+The representative joined strand is carried into biotin enrichment. The
+cited Boyle DNase-seq method prints its own linker orders for Solexa.
+The H4S47C supplement instead specifies SOLiD and leaves its ordered
+strands, opposing seal and distal adapter details open.
+[Boyle et al., High-Throughput Sequencing and Data Analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2669738/)

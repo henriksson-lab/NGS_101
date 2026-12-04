@@ -66,3 +66,16 @@ as a bottom-tag interval followed by a T complementary to the genomic
 3′ dA. This establishes the local A–T contact. The trimming interval alone
 leaves the full ordered DPM strands and the sealed junction unresolved.
 [Study pipeline, DPM FASTA description](https://github.com/GuttmanLab/chipdip-pipeline/tree/Paper)
+
+
+## Antibody reporter contact with an Odd tag
+
+Supplementary Note 1 identifies the ordered reporter’s 5′-phosphorylated
+`TGACTTG` as its Odd-compatible sticky end. The cited SPRITE Table S5,
+sheet Odd_Top, gives the representative Odd2Top1 5′ tip `CAAGTCA`.
+The supplementary contact panel checks the antiparallel pairing of
+these seven bases. The panel represents a reference Odd end. The
+specific tag member and the complete genomic and antibody reporter
+ligation products remain open.
+[ChIP-DIP](https://doi.org/10.1038/s41588-024-02000-5)
+[Cited SPRITE Table S5](https://doi.org/10.1016/j.cell.2018.05.024)

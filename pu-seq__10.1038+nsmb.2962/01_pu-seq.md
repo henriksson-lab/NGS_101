@@ -65,3 +65,17 @@ selected duplex of original DNA and dU-bearing copy entering ligation.
 The study’s historical revision and exact adapter strands remain open.
 The study’s insert selection still precedes USER, as its Methods specify.
 [NEBNext Ultra E7370 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf?rev=4d4a0afe71a14d33a4ca5457312493ae#page=2)
+
+
+## Adapter terminus in the delegated kit family
+
+The PU-seq Library production and sequencing Methods delegate end cleaning and
+ligation to NEBNext Ultra and postpone USER until after insert selection.
+The E7370 manual, revision 9.1_1/23, Figure 1, shows the optional uracil-loop
+NEBNext adapter pairing a terminal 3′ dT with the fragment’s 3′ dA. Section
+2.1 identifies separately supplied oligo packs. Sections 2.4–2.5 apply the
+vendor’s immediate USER treatment only to that adapter family. The reference
+panel illustrates the vendor terminus. The precise historical oligo set,
+ligation junction and products of the study’s delayed USER treatment remain open.
+[PU-seq, Library production and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789492/)
+[NEBNext Ultra E7370 manual, Figure 1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf#page=2)

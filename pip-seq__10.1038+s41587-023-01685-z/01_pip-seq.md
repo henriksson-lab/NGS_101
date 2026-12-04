@@ -377,5 +377,10 @@ oligo before dispensing beads into barcode-containing wells. Each round is
 followed by heat inactivation, pooling and TET washes. The graph now shows
 the first annealing operation and the final recovery before the beads enter
 the cell workflow. It groups the intervening rounds and leaves the exact
-cassette and splint contacts open for the four-barcode prototype.
+cassette and splint contacts open for the four-barcode prototype. The
+final capture-tail ligation has a separate donor using the UMI–poly(T)
+region printed in the PIP-seq Methods. Delley and Abate's Methods give
+a separate post-barcoding functionalization on their earlier beads.
+The model leaves the prototype donor's ligating end and splint register
+open.
 [Published Methods, Synthesis of barcoded bead templates](https://www.nature.com/articles/s41587-023-01685-z)

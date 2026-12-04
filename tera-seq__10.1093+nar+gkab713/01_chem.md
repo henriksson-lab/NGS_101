@@ -83,3 +83,9 @@ from the kit guide, so the model retains the study's settings.
 Full motor-adapter order, physical
 junction and allocation of kit versions to individual libraries remain
 open.
+
+The study's Cell Culture and RNA Preparation sections identify endogenous
+human HeLa RNA. Its library-preparation Methods put the Qubit measurement
+on a separate aliquot after the final cleanup. The acquisition input keeps
+the verified native RNA/cDNA interval from the post-ligation preparation
+through this split. The actual motor contact remains open.

@@ -83,3 +83,19 @@ register, termini and outer linker chemistry remain open.
 ```
 {{scene: clash.paired_arm_reference()}}
 ```
+
+
+## Outer linker evidence for the hybrid library
+
+The CLASH Results and Figure 1A identify two remaining outer RNA ends
+available for linker ligation. The workflow now shows the two separate
+linker views alongside the prepared RNA arms. The cited Granneman CRAC
+Figure 1C illustrates 3′ dephosphorylation followed by an adenylated
+linker, and its deep-sequencing subsection specifies a change to
+Solexa-compatible linkers. In the CLASH paper, the named miRCat33 adapter
+appears in a separate total-RNA U2 end-mapping assay with a U2-specific
+PCR. That assay does not identify the linkers of the selected hybrid
+library. The exact CLASH outer strands, activation states and ligation
+order remain open. No reads were sampled.
+[Defining CLASH Results and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/)
+[Cited CRAC, Figure 1C and deep sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/)

@@ -108,3 +108,7 @@ of [Quail et al., Improved Protocols for Illumina Sequencing](https://pmc.ncbi.n
 The reference shows the paired adapter end, its 3′ dT contact and the opposing
 5′ phosphate on the other adapter strand. The study's adapter ends and orders, PCR contacts and exact
 selected kit remain open.
+
+The ligation product now retains the paired cDNA insert through
+post-ligation purification. The outer adapters are shown by role because
+the study leaves their exact stock and barcode position unassigned.

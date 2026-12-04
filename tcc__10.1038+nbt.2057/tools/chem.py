@@ -9,6 +9,23 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from endprep import dA_tailed_scene, repair_and_dA_tail
+from restriction import Digest, RestrictionEnzyme
+
+
+def hindiii_contact():
+    digest = Digest(RestrictionEnzyme("HindIII", "AAGCTT", 1, 5), "X" * 12, "X" * 12)
+    filled = digest.fill_in(biotin_base="C")
+    split = digest.enzyme.bottom_cut
+    view = Scene.duplex([
+        Segment("left genomic interval", digest.left_flank, placeholder=True),
+        Segment("left filled end", filled.junction[:split], inferred=True),
+        Segment("right filled end", filled.junction[split:], inferred=True),
+        Segment("right genomic interval", digest.right_flank, placeholder=True),
+    ], label="Representative filled HindIII contact")
+    view.junction("top", "left filled end", "right filled end", "Proximity ligation")
+    view.note("top", "The supplement describes biotin-dC and adjacent phosphorothioate "
+              "bonds in filled DNA. This scene represents one contact.")
+    return view
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -126,9 +143,12 @@ def protocol_graph():
         z=cleanup(g,k+'wash_tether',z,'SourceTPBS/washbufferphysicalremovalofunboundchromatin/reagents')
         z=op(g,k+'fill',z,'SourceKlenowRT40minbluntfillusingdATP/dTTP/dGTPalphaS/Biotin14dCTP',S.EXTENSION,reagent='SourceKlenow/SpdGTPalphaS/Biotin14dCTP;selectednewDNAmarkpositionsunassembled',catalyst=True,product='SelectedDNAcopieswithPSbond5primetoGandbiotinC3primetoPSplusoriginalDNA/uncopiedends/nucleotides/beads/proteins')
         z=op(g,k+'stop_fill',z,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA');z=cleanup(g,k+'wash_fill',z,'Sourcetwowashes/resuspend500ul/transfernew15mltube')
-        lig=g.input(k+'ligase','SourceT4DNAligase/ligasebuffer/BSA/Triton',K.CATALYST);out=g.product(k+'ligated','Sourcebead-tetheredligationjunctionclassesplusunligatedDNA/reagents;contact/yieldnotpredicted',K.MOLECULAR)
-        g.react(k+'ligate','Sourcebluntligation16C4hwhileprotein-tethered',S.PROXIMITY_LIGATION,((z,R.TEMPLATE),(z,R.STRUCTURAL),(lig,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(scene('Sourceknownbluntfilledgenomicends/fullcontactjunctiongeometryunassembled'),),'Genomicbluntendsknown;noactualsequencingadapteratthisproximityligationstep,completegenomicend/productgeometryunassembled.'))
-        z=op(g,k+'stop_lig',out,'SourceEDTAstopsbeforemagnetcollection',S.QUENCHING,reagent='SourceEDTA;preventsnewligationduringcollection');z=cleanup(g,k+'aspirate',z,'Sourceaspiratesupernatantafterligationquench')
+        lig = g.input(k+'ligase', 'Source T4 DNA ligase and ligation mix', K.CATALYST)
+        out = g.product(k+'ligated', 'Bead-tethered contact mixture', K.MOLECULAR,
+                        state=hindiii_contact(), inferred=True)
+        g.react(k+'ligate', 'INFERRED contact — blunt ligation of tethered fragments',
+                S.PROXIMITY_LIGATION, ((z,R.TEMPLATE),(lig,R.CATALYST)), (out,))
+        z=op(g,k+'stop_lig',out,'SourceEDTAstopsbeforemagnetcollection',S.QUENCHING,reagent='SourceEDTA;preventsnewligationduringcollection',state=out.state);z=cleanup(g,k+'aspirate',z,'Sourceaspiratesupernatantafterligationquench',state=z.state)
         z=op(g,k+'pk',z,'SourcePK65CovernightthenadditionalPK65C2h',S.DEPROTEINIZATION,reagent='SourcePK/SDS/extractionbuffer',catalyst=True,product='ReleasedDNAplusprotein-biotinpeptides/beads/reagents;proteinbiotindoesnotbecomeDNAmark')
         z=cleanup(g,k+'collect_dna',z,'Sourcetransfersupernatantfrombeads,PCIextracttwice/chloroformonce')
         z=cleanup(g,k+'ethanol',z,'SourceEtOHminus20Covernight/pellet80%wash/resuspend20ul');recovered.append(z)

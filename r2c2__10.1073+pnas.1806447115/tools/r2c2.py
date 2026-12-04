@@ -8,6 +8,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       annotation_rows, feature)
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, ClosedCircle
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_handoff import declare_input_origin
 from protocol_model import molecule, role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -100,6 +101,13 @@ def debranched_rca_rows():
     return [*debranched_rca_scene().rows(), *annotation_rows(rca_construct())]
 
 
+def lsk108_end_preparation():
+    return dA_tailed_scene(
+        EndPreparedDuplex(rca_construct(), five_prime_phosphate=False, overhang_inferred=True),
+        label="INFERRED — historical SQK-LSK108 dA-tailed concatemer",
+    )
+
+
 def ont_adapter_stock():
     return molecule("ONT SQK-LSK108 adapter stock", (role("native strands and ends unassigned"),))
 
@@ -126,9 +134,11 @@ def workflow():
     wf = Workflow(MolecularState(INITIAL_NAME, INITIAL_ROWS))
     for action, rows, note in steps:
         wf.react(action, rows, note=note)
+    prepared = lsk108_end_preparation()
+    wf.react("INFERRED — end repair and dA-tail without shearing", prepared.rows())
     geometry = AdapterLigationGeometry.unavailable(
-        "The selected SIRV route uses SQK-LSK108. Applied end preparation and the "
-        "kit-specific adapter ends remain open.", debranched_rca_scene(), ont_adapter_stock())
+        "The historical SQK-LSK108 guide supports dA-tailing before ligation. "
+        "The exact SIRV adapter ends remain open.", prepared, ont_adapter_stock())
     wf.ligate_adapter("Attach ONT 1D adapters", geometry, final_rows(),
                       name="motor-loaded R2C2 nanopore library",
                       note="The size-selected concatemer enters the delegated kit workflow.")
@@ -268,6 +278,16 @@ def protocol_graph(*, human=False):
     if human:
         _rapid_finish(graph, long_concatemers)
     else:
+        kit_reference = "ONT SQK-LSK108 CDE_9001_v108_revV, pp. 2–3"
+        end_prep = graph.input("lsk108_end_prep", "Historical Ultra II end-preparation mix",
+                               MaterialKind.CATALYST, inferred=True, source=kit_reference)
+        prepared = graph.product("lsk108_da", "Representative end-prepared concatemer",
+                                 MaterialKind.MOLECULAR, state=lsk108_end_preparation(),
+                                 inferred=True, source=kit_reference)
+        graph.react("lsk108_prepare", "INFERRED — repair and dA-tail without shearing",
+                    StepKind.END_REPAIR,
+                    ((long_concatemers, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
+                    (prepared,), source=kit_reference)
         ont_adapter = graph.input(
             "ont_adapter", "historical ONT 1D SQK-LSK108 adapter stock",
             MaterialKind.ADAPTER, state=ont_adapter_stock(), inferred=True,
@@ -281,12 +301,12 @@ def protocol_graph(*, human=False):
             source=SOURCE + " (historical ONT adapter bases unassigned)")
         graph.react("attach_ont_adapters", "Attach ONT 1D sequencing adapters",
                     StepKind.LIGATION,
-                    ((long_concatemers, InputRole.TEMPLATE),
+                    ((prepared, InputRole.TEMPLATE),
                      (ont_adapter, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (library,),
                     geometry=AdapterLigationGeometry.unavailable(
-                        "The SIRV source identifies SQK-LSK108. Applied end preparation, stock strands "
-                        "and sealed junctions remain open.", long_concatemers.state, ont_adapter.state))
+                        "The SIRV source identifies SQK-LSK108. The historical guide supports dA-tailing. "
+                        "Stock strands and sealed junctions remain open.", prepared.state, ont_adapter.state))
         graph.sequence(library, SequencingPlan(
             acquired_roles=("Sequencing output",),
             limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
@@ -296,6 +316,7 @@ def protocol_graph(*, human=False):
         "rolling_circle", "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "size_selection",
         "select_long"), SOURCE)
     if not human:
+        graph.declare_reviewed_scope(("lsk108_end_prep", "lsk108_prepare"), kit_reference)
         graph.declare_reviewed_scope(
             ("ont_adapter", "adapter_ligase", "attach_ont_adapters", "sequencing_library"), SOURCE)
     declare_input_origin(graph, "indexed_cdna",

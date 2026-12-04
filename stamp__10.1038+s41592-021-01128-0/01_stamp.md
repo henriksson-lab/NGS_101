@@ -46,3 +46,12 @@ The private model uses that reference to show a local dA-tailed duplex
 entering ligation and takes the barcoded adapter from the study-named
 kit. The exact study barcode members, hairpin polymers and sealed
 junctions remain open.
+
+The ligation input marks both guide-derived 3′ dA termini on the
+same inferred cDNA duplex. PacBio's amplicon checklist PN 101-791-700
+v07, “End-Repair/A-tailing” and “Adapter Ligation,” also places the
+barcoded overhang adapter after this end preparation. This is a separate
+vendor reference. The study does not identify a kit part number or
+sample-to-adapter assignment in its PacBio Methods.
+
+[PacBio barcoded amplicon checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Overhang-Adapters-for-Multiplexing-Amplicons.pdf)

@@ -84,6 +84,9 @@ def smrtbell_ligation(graph, amplified):
     state.strand('parent strand', [interior, tail], label='INFERRED dA-tailed cDNA reference')
     state.anneal('partner strand', [interior, tail], to='parent strand',
                  pair=(interior.name, interior.name), unpaired=(tail.name,))
+    for strand in ('parent strand', 'partner strand'):
+        state.ligation_end(strand, tail.name, kind='cohesive', polarity='3-prime',
+                           owner='substrate', text='INFERRED — cDNA 3′ dA overhang')
     damage_repair = graph.input('smrtbell_damage_repair_mix', 'Guide DNA Damage Repair Mix v2',
                                 K.CATALYST)
     repaired = graph.product('smrtbell_damage_repaired', 'Damage-repair-treated cDNA preparation',
@@ -110,6 +113,7 @@ def smrtbell_ligation(graph, amplified):
                 S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (result,), source=guide_scope,
                 geometry=AdapterLigationGeometry.unavailable(
+                    'Guide-based cDNA end preparation gives a 3′ dA overhang at each end. '
                     'Historical barcoded adapter member, polymer and exact junction remain open.',
                     state, adapter_state))
     return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup')

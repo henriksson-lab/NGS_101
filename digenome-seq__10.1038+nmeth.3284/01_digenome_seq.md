@@ -55,3 +55,15 @@ The published 2015 PDF includes the original Online Methods, “Whole-genome and
 The same Methods prints Isaac clipping strings `AGATCGGAAGAGC*` and `GCTCTTCCGATCT`. The relevant citation is Raczy et al. for the aligner. Illumina's Isaac documentation identifies the motifs as standard adapter clipping parameters and uses the asterisk as syntax. They are computational parameters. Separately, Illumina's methods collection names the TruSeq library family for the original Digenome-seq paper, and the vendor's TruSeq adapter sequences contain the shared 12-base stem. Together these sources support showing the stem as a bounded inference in the ligation product. The substrate polish is documented as blunt, but the exact historical ligating ends and any intervening end conditioning remain open. No full reagent order, specific index format, index member or acquired run mask is assigned. [Raczy et al.](https://doi.org/10.1093/bioinformatics/btt314) · [Isaac adapter clipping documentation](https://github.com/Illumina/isaac2/blob/master/src/markdown/manual.md) · [Illumina Digenome-seq methods entry](https://support.illumina.com/content/dam/illumina-marketing/documents/products/research_reviews/dna-sequencing-methods-review-web.pdf#page=18) · [Illumina adapter sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)
 
 The 2016 companion's no-PCR statement remains evidence for that version. It is not applied as a categorical original 2015 claim. The 2021 protocol supplement in the local archive does not resolve 2015 kit selection. No public sequencing reads were examined.
+
+
+## Vendor comparison for the WGS adapter contact
+
+The TruSeq DNA PCR-Free workflow guide, document 1000000039279-00,
+“Adenylate 3′ Ends,” states that opposed 3′ dA tails are added to the
+blunt polished fragments and pair with a complementary adapter 3′ dT.
+The WGS diagram includes that vendor contact as a reference. The 2015
+study’s Online Methods establish blunt polishing and adapter ligation,
+and the vendor methods collection assigns the TruSeq family. The
+historical kit member and native junction remain unresolved.
+[Illumina TruSeq DNA PCR-Free workflow guide](https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseq-dna-pcr-free-workflow/truseq-dna-pcr-free-workflow-reference-1000000039279-00.pdf)

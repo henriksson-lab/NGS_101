@@ -135,6 +135,11 @@ def protocol_graph():
         'The complete DPM stock strands and occupied junction remain open.', b.x.state, dpm),
         state=molecule('DPM-tagged genomic DNA', (role('genomic fragment'), role('common sticky end'))))
     tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
+    reporter_contact = antibody_scene()
+    reporter_contact.anneal(
+        'SPRITE Odd2Top1 reference', [Segment('Published Odd 5′ tip', 'CAAGTCA')],
+        to='antibody_id', pair=('Published Odd 5′ tip', 'Odd tag-compatible sticky end'),
+        mod5='P', label='Representative SPRITE Odd contact')
     b.op('split_pool', 'Ligate successive Odd, Even and Terminal split-pool tags', S.LIGATION, (
         b.stock('tag_plates', 'Round-specific Odd, Even and Terminal tags', K.ADAPTER, R.STRUCTURAL, state=tags),
         b.stock('tag_ligase', 'Ligase activity of the split-pool reactions'),
@@ -189,6 +194,12 @@ def protocol_graph():
         'with genomic 3′ dA. The diagram shows that contact alone. The remainder of '
         'the ordered adapter and the covalent junction are unresolved.',
         state=dpm_contact))
+    g.annotate(DetailView(
+        'split_pool', 'Representative Odd contact on the ordered antibody reporter',
+        'The source names Odd as the reporter ligation partner. SPRITE Table S5 '
+        'gives a seven-base 5′ tip that pairs with the reporter. This reference '
+        'leaves the selected study tag member and remaining junctions open.',
+        state=reporter_contact))
     g.annotate(DetailView(
         'joint_library', 'Separate library molecules, shared barcode',
         'The shared bead barcode links genomic and antibody-ID reads during analysis. '

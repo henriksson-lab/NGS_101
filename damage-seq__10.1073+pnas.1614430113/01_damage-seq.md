@@ -110,3 +110,11 @@ individual splint species remain unspecified. This resolves the Ad2 stock bounda
 left open above for this sample. The defining SI and complete run geometry remain
 open. No sequencing reads were sampled.
 [Original sample preparation record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+
+The same GM12878 cisplatin sample record prints both Ad1 oligo orders
+and identifies dA-tailing before Ad1 ligation. The ordered strands share
+a 14-base paired region and leave the 3′ dT beside the opposite
+phosphate. The shown junction class is inferred from this local register.
+The record also specifies a phosphorothioate bond before dT and a
+distal C3 spacer on the phosphorylated strand. Complete occupied seals
+remain open. [GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)

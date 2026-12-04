@@ -28,6 +28,10 @@ SOURCE = ('Commercial defining source: PacBio <a href="https://www.pacb.com/wp-c
 ARRAY_SOURCE = ('PacBio <a href="https://www.pacb.com/wp-content/uploads/Technical-overview-'
                 'Kinnex-kits-for-single-cell-RNA-full-length-RNA-and-16S-rRNA-sequencing.pdf#page=18">'
                 'Kinnex technical overview, 103-343-700 Rev02, pp. 18–21</a>.')
+FULL_LENGTH_ARRAY_SOURCE = (
+    'PacBio <a href="https://www.pacb.com/wp-content/uploads/Technical-overview-Kinnex-library-'
+    'preparation-using-Kinnex-full-length-RNA-kit-training.pdf#page=26">'
+    'full-length RNA kit training, 103-344-700, pp. 26–28</a>.')
 SUMMARY = ("Full-length cDNA is copied in eight parallel orientation-specific PCRs; the "
            "products assemble into ordered eight-insert arrays whose terminal adapters "
            "form nuclease-resistant SMRTbell templates for HiFi sequencing.")
@@ -91,12 +95,17 @@ NUCLEASE = (37, 15)
 
 
 def terminal_adapter_index_view():
+    """Barcode cores of both co-present adapters in each alternative stock."""
     indexes = Scene()
+    barcode_identity = feature('kinnex_terminal_index', 'sample_index', 'whitelist',
+                               whitelist='PacBio Kinnex adapter indexes bcM0001–bcM0004')
     for name, bases in KINNEX_TERMINAL_BARCODES.items():
         barcode = Segment('terminal-adapter index core', bases, 'cbc',
-                          feature=feature('kinnex_terminal_index', 'sample_index', 'whitelist',
-                                          whitelist='PacBio Kinnex adapter indexes bcM0001–bcM0004'))
-        indexes.strand(name, [barcode], label=f'Alternative terminal index {name}')
+                          feature=barcode_identity)
+        indexes.strand(f'{name} forward adapter', [barcode],
+                       label=f'{name} stock, forward adapter core for array end A')
+        indexes.strand(f'{name} reverse adapter', [barcode],
+                       label=f'{name} stock, reverse adapter core for array end Q')
     return indexes
 
 
@@ -258,7 +267,7 @@ def protocol_graph():
     assembly_components = graph.input(
         "assembly_components", "Kinnex terminal adapter bc01–04 stock (one per library)",
         MaterialKind.ADAPTER, state=terminal_adapter_index_view(), inferred=True,
-        source=SOURCE + " (step 5.1; PacBio index FASTA lists the core of each alternative adapter pair)")
+        source=SOURCE + " (step 5.1) " + FULL_LENGTH_ARRAY_SOURCE)
     assembly_enzyme = graph.input("assembly_enzyme", "Kinnex enzyme in Kinnex array and repair buffer",
                                   MaterialKind.CATALYST)
     ligase = graph.input("array_ligase", "Kinnex ligase", MaterialKind.CATALYST)
@@ -272,13 +281,13 @@ def protocol_graph():
         StepKind.LIGATION,
         ((pooled_clean, InputRole.TEMPLATE), (assembly_components, InputRole.STRUCTURAL),
          (assembly_enzyme, InputRole.CATALYST), (ligase, InputRole.CATALYST)), (closed,),
-        source=SOURCE + " (step 5.1) " + ARRAY_SOURCE,
+        source=SOURCE + " (step 5.1) " + ARRAY_SOURCE + " " + FULL_LENGTH_ARRAY_SOURCE,
         geometry=AdapterLigationGeometry.unavailable(
             "Kinnex enzyme generates a one-nucleotide gap at dU within the segmentation adapter "
             "to expose a single-stranded overhang. Neighboring cDNA copies present complementary "
-            "ends (illustrated as B and B′), and the forward and reverse terminal adapters join "
-            "their corresponding outer overhangs. Each library receives one pre-mixed adapter pair. "
-            "The index cores represent stock alternatives. The overhang sequences, lengths, "
+            "ends (illustrated as B and B′). The pre-mixed forward and reverse terminal adapters "
+            "carry the same barcode and join the A and Q array ends, respectively. Their barcode "
+            "cores are shown for each alternative paired stock. The overhang sequences, lengths, "
             "strand polarity and exact sealed junctions remain unresolved.",
             pooled_clean.state, assembly_components.state))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)

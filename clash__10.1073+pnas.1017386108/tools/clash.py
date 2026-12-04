@@ -66,7 +66,13 @@ def protocol_graph():
         K.MOLECULAR, primary=True, state=incoming,
         chemical_state={'RNA_arms': 'possibly paired; sequences and ends unresolved', 'covalent_RNP': 'retained'})
     condition = g.input('ligation_conditions', 'Source linker ligation at 16 °C or 25 °C', K.CONDITION)
-    linkers = g.input('library_linkers', 'Outer oligonucleotide linker contributions; ordering unresolved', K.ADAPTER)
+    linker_views = Scene()
+    linker_views.strand('5′ linker stock', [left_linker],
+                        label='5′ library linker, native end and ordering unresolved')
+    linker_views.strand('3′ linker stock', [right_linker],
+                        label='3′ library linker, native end and ordering unresolved')
+    linkers = g.input('library_linkers', 'Outer oligonucleotide linker contributions; ordering unresolved',
+                      K.ADAPTER, state=linker_views)
     ligase = g.input('unreviewed_ligase', 'Source ligase; exact identity unresolved', K.CATALYST, inferred=True)
     hybrid = g.product('hybrid', 'Selected on-bead hybrid and linker-bearing RNA class',
                        K.MOLECULAR, state=joined, inferred=True)
@@ -78,7 +84,10 @@ def protocol_graph():
                 'The defining article supports direct RNA joining and library linker attachment. '
                 'The conditional snR55–18S view illustrates the paired region and flanks described '
                 'in Results and Fig. 2A. Exact register at ligation, chemical ends, order and '
-                'retained species remain unresolved.', rna.state, paired_arm_reference()))
+                'retained species remain unresolved. CRAC Fig. 1C depicts an adenylated linker '
+                'after 3′ dephosphorylation as a predecessor reference. The CLASH hybrid-library '
+                'linker activation and order remain open.',
+                rna.state, paired_arm_reference(), linkers.state))
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Selected-hybrid projection does not establish recovery or disposal of companions.'))
     rt_primer = g.input('rt_primer', 'RT primer for the linker-bearing RNA; order unresolved',

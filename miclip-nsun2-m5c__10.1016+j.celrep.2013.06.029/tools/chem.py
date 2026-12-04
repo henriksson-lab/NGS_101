@@ -111,9 +111,9 @@ def protocol_graph():
         if kind==S.MAGIC:kw.setdefault('reason','Positive sourceoperation; complete occupied molecular substrates/products and end distributions unassembled, not a source absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Actualretainedsourcefraction; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_waste','Actualexcludedworkupfraction',K.WASTE)
+        y=g.product(k+'_kept','Actualretainedsourcefraction; recovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actualexcludedworkupfraction',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Physicalsourceworkup, no perfect purity claim');x=y
     def split(k,label,qc=False):
         nonlocal x
@@ -173,11 +173,15 @@ def protocol_graph():
         inp('radio_atp','Actual32P-ATPphosphatedonor; isotopomer/doseunassigned',K.MOLECULAR,R.STRUCTURAL)),
         product='Radiolabelled RNA complex class and co-present unlabelled material',
         kind=S.END_REPAIR, state=linked_rna(mod5='³²P'))
-    op('elute','SourceeluteproteinRNAcomplexes; detailedreagentsunassembled')
-    clean('gel_membrane','Sourcedenaturinggel/nitrocellulosetransfer/selecthigherMWradioactivesignal; actualdiscardedgel/membraneregions')
+    labelled_linker_state = x.state
+    op('elute','SourceeluteproteinRNAcomplexes; detailedreagentsunassembled',
+       state=labelled_linker_state)
+    clean('gel_membrane','Sourcedenaturinggel/nitrocellulosetransfer/selecthigherMWradioactivesignal; actualdiscardedgel/membraneregions',
+          state=labelled_linker_state)
     op('proteinase','SourceProteinaseK/3.5MureaRNArecovery',(
         inp('proteinase_k','ActualProteinaseK',K.CATALYST,R.CATALYST),inp('urea','Actual3.5Murearecoverybuffer')),
-        product='RNAwithresidualcovalentpeptideclass plusotherrecoverycomponents; not asserted unmodifiedRNA',chemical_state=TrappedClass().proteolyze().descriptor())
+        product='RNAwithresidualcovalentpeptideclass plusotherrecoverycomponents; not asserted unmodifiedRNA',
+        chemical_state=TrappedClass().proteolyze().descriptor(), state=labelled_linker_state)
     rt=g.input('rt_primer','Actual2013RToligos; inverseadapters/BamHIregion/five-randombarcode; wholeordersunassembled',K.OLIGO,state=rt_scene(),chemical_state={'barcode_random_bases':UMI_LENGTH,'five_prime_phosphate':'unassigned','source_version':'2013five-random; not2010three-random/two-experiment'})
     supplies=g.input('rt_supplies','ActualRTreagentinventory; enzyme/NTidentities/doses/packagingunassembled',K.MOLECULAR)
     enzyme=g.product('rt_enzyme','PositiveRTenzymeclassfromactualinventory',K.CATALYST);nts=g.product('rt_nts','PositiveRTnucleotideclassfromactualinventory',K.MOLECULAR)

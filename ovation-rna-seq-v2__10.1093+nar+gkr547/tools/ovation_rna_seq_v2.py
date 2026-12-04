@@ -179,9 +179,17 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                        source=source + " (kit reagents supplied by NEB; exact adapter stock unresolved)")
     ligase = g.input("adapter_ligase", "NEB library-kit ligase", MaterialKind.CATALYST,
                      source=source + " (kit and ligase not named)")
-    ligated = g.product("adapter_ligated", "adapter-ligated cDNA fragments", MaterialKind.MOLECULAR,
-                        state=molecule("native ligation product; duplex/nicks unassigned",
-                                       tuple(OVATION_LIBRARY)))
+    insert = tailed.state.strands["top"].segs[0]
+    opposite = complement_segments([insert])[0]
+    ligated_view = Scene()
+    ligated_view.strand("adapter-bearing DNA", [OVATION_LIBRARY.segments[0], insert, OVATION_LIBRARY.segments[-1]],
+                        label="Representative native ligation product")
+    ligated_view.anneal("retained insert complement", [opposite], to="adapter-bearing DNA",
+                         pair=(opposite.name, insert.name))
+    ligated_view.note("adapter-bearing DNA", "The paired region represents the retained cDNA. "
+                       "The outer adapter strands, barcode position and sealed nicks remain unassigned.")
+    ligated = g.product("adapter_ligated", "adapter-ligated cDNA fragments",
+                        MaterialKind.MOLECULAR, state=ligated_view)
     g.react("ligate_adapters", "Ligate bar-coded adapters", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),

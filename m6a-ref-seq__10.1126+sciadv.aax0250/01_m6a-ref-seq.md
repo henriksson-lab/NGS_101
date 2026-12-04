@@ -95,3 +95,8 @@ view. The study’s 10 ng input and 8% urea gel differ from the manual's
 generic conditions. The study revision and actual post-PNK termini remain
 unresolved, so the two study arms retain their ligation fallback.
 [Vazyme NR801 Version 7.1, §§7–8.1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf#page=2)
+
+The private candidate workflow now carries the 3′-adapted RNA through
+RT-primer addition into 5′ ligation, then shows both adapter regions on
+the selected product. This is the order in NR801 Version 7.1 §§8-1–8-4.
+The study-era revision and occupied terminal contacts remain open.

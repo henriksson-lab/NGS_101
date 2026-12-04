@@ -1,8 +1,9 @@
 """Digenome-seq: source-owned WGS boundary with explicit version limits."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 import illumina as il
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = "Digenome-seq — digested-genome whole-genome sequencing"
@@ -88,7 +89,20 @@ def protocol_graph():
                     "The polished input is blunt. The 2015 article does not specify whether "
                     "there was another end-conditioning reaction before ligation. "
                     "The adapter clipping motifs and the corroborating TruSeq family reference "
-                    "support common stem windows, while exact ligating ends remain open."))
+                    "support common stem windows, while exact ligating ends remain open.",
+                    repaired.state))
+    comparison = dA_tailed_scene(
+        EndPreparedDuplex(Construct([WGS_INSERT]), five_prime_phosphate=False),
+        label="TruSeq DNA PCR-Free reference fragment")
+    comparison.anneal("reference adapter end", [Segment("Adapter 3′ dT", "T")],
+                      to="top", pair=("Adapter 3′ dT", "top 3-prime dA"),
+                      label="Complementary adapter terminal base")
+    graph.annotate(DetailView(
+        "prepare_wgs_library", "TruSeq DNA PCR-Free vendor reference",
+        "Illumina document 1000000039279-00, Adenylate 3′ Ends, describes "
+        "adding opposed 3′ dA tails after polishing and a complementary adapter 3′ dT. "
+        "The original study is assigned to the TruSeq family. Its exact kit and "
+        "the historical ligation-facing ends remain unresolved.", state=comparison))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(("dna","sgrna","cas9","cleave","cleanup_condition","cleanup","shear_condition","shear",
                                   "end_repair_mix","polish","truseq_adapters","adapter_ligase","prepare_wgs_library","library"), source)

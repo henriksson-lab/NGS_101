@@ -40,7 +40,15 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    reference = reported_adapter_end(
+        'NEBNext Ultra kit-family reference', kind='cohesive',
+        polarity='3-prime', terminal_sequence='T',
+        statement='E7370 v9.1 Figure 1 depicts the optional NEBNext adapter pairing '
+                  'its terminal T to DNA dA. Exact historical stock is still unassigned.',
+    )
+    parts.extend([info(reference.statement),
+                  panel(reference.rows(), caption='E7370 adapter end reference'),
+                  info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def pop(label):

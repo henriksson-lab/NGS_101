@@ -33,7 +33,7 @@ SEQUENCING_UNAVAILABLE = ("Direct RNA sequencing is motor-driven; current RTA an
 FINAL_CAPTION = "The motor presents native RNA from its poly(A)/3-prime end; cDNA is stabilizing material."
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
-    rna = g.input("rna", "native poly(A) RNA", MaterialKind.MOLECULAR,
+    rna = g.input("rna", "native poly(A) RNA (endogenous mammalian transcript example)", MaterialKind.MOLECULAR,
                   state=molecule("native RNA", (molecular_role("RNA body"),
                                                  POLY_A_WINDOW)),
                   primary=True)
@@ -91,7 +91,7 @@ def protocol_graph():
     ligase2 = g.input("rla_ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer",
                       MaterialKind.CATALYST)
     ligated = g.product("ligated", "RLA-ligated RNA–cDNA hybrid", MaterialKind.MOLECULAR,
-                        inferred=True, source=SOURCE + " (adapter bases undisclosed)")
+                        state=FINAL_LIBRARY, inferred=True, source=SOURCE)
     g.react("ligate_rla", "Ligate RLA to the RNA–cDNA hybrid, 10 min room temperature",
             StepKind.LIGATION,
             ((rt_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -101,8 +101,7 @@ def protocol_graph():
     beads = g.input("rla_beads", "RNAClean XP beads (16 µl), two 150 µl WSB washes, 13 µl REB elution",
                     MaterialKind.SELECTION)
     library = g.product("library", "motor-adapted native RNA library",
-                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
-                        source=SOURCE + " (adapter bases proprietary)")
+                        MaterialKind.LIBRARY, state=ligated.state, inferred=True, source=SOURCE)
     waste = g.product("rla_waste", "supernatant and WSB washes with free adapter",
                       MaterialKind.WASTE)
     g.react("rla_cleanup", "Remove free adapter on RNAClean XP beads with WSB washes",

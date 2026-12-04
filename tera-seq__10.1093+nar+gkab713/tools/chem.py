@@ -33,7 +33,7 @@ def clean(g, key, x, label):
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
 def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR, state=x.state)
     assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
@@ -253,7 +253,8 @@ def protocol_graph_for(mode='both'):
            product='Motor-adapter-associated native RNA/cDNA and reaction companions')
     x=clean(g,'final_clean',x,'RNACleanXPrecovery/21ulElutionBuffer')
     x=qc(g,'qubit',x,'Separate1ulQubitDNAHSassay;retainedlibraryfornativeRNAacquisition')
-    lib=g.product('library','PhysicalnativeRNA-containingTERAlibrary;completeONTmotorgeometryunassembled',K.LIBRARY)
+    lib=g.product('library','Physical native RNA-containing TERA library; motor attachment geometry unassigned',
+                  K.LIBRARY, state=x.state)
     g.react('identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedMinION/R9.4FLO-MIN10648or72h;directRNA3prime-to5primereadout,notIllumina/PCR. AdapterdetectionandRNAselectioninsoftware occurafteracquisition.'))
     g.add_source_item(SourceItem('pending','Historical RNA001, actual kit assignment, Dynabeads and predecessor probe originals, full motor geometry','Selectedpublishedmain/TableS1;fullsource/linkedreviewincomplete,noabsenceclaim.'));return g
@@ -273,6 +274,8 @@ def selftest():
       g.steps['rt_components'].inputs[0].material, 'rta_ligation_product')
     c('Motor ligation receives the recovered RTA-primed hybrid',
       g.materials['rt_clean_kept'].state is g.materials['rt_product'].state, True)
+    c('Library retains the verified RNA/cDNA interval after the Qubit split',
+      g.materials['library'].state is g.materials['rt_product'].state, True)
     try:MixedAdapter().flatten_as_dna();bad=False
     except ValueError:bad=True
     c('MixedadapterrejectsordinaryDNAcollapse',bad,True)

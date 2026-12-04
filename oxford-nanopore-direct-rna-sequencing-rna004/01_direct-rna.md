@@ -31,6 +31,12 @@ SQK-RNA004 prepares native RNA for nanopore sequencing. The sequenced molecule i
 
 The RNA 3′ end is adapted first, so it is the end presented to the pore. The native RNA travels through the pore from 3′ toward 5′, while the cDNA strand serves as structural support.
 
+The schematic uses an endogenous mammalian transcript as its input example.
+The RLA ligation produces the regional motor-adapted RNA/cDNA state. The
+final bead cleanup carries that molecular state into the sequencing library
+while removing free adapter. The strand receiving RLA and the exact seal
+remain unassigned.
+
 ## 6. Open questions
 
 - RTA/RLA architecture and the junctions they form. The Garalde 2018 paper (earlier chemistry) and its supplement are deferred; they cannot be assumed to describe RNA004.

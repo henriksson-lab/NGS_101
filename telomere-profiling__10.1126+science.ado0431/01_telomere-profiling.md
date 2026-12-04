@@ -57,3 +57,9 @@ The motor-loaded Oxford Nanopore adapter, rather than a sequencing primer, contr
 The released NB50 model now uses the published TeloTag and the named PvuI-HF cut site. On the chromosome side, cleavage retains two paired bases of the recognition site and a two-base 3′ `AT` overhang on the TeloTag strand. The associated splint is drawn with its restriction-generated 5′ phosphate. The TeloTag barcode lies on the retained side, and the 3′ biotin-bearing section lies on the bead side of the cut.
 
 The published Supplementary Methods then delegate to standard SQK-LSK110. The available ONT guide names repair and end preparation before adapter ligation. The graph therefore shows the representative released end entering an inferred kit end-preparation step and shows one 3′ dA at that reference ligation boundary. The exact study-era guide revision, motor adapter strand orders, other fragment-end structures, and the sealed adapter junction remain open. No reads were sampled. [Published Supplementary Materials](https://www.science.org/doi/suppl/10.1126/science.ado0431/suppl_file/science.ado0431_sm.pdf) · [NEB PvuI-HF](https://www.neb.com/en-us/products/r3150-pvui-hf) · [ONT SQK-LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+
+The ONT guide lists Adapter Mix F and Quick T4 DNA ligase for its ligation
+step. The local reference pairs the prepared TeloTag end’s 3′ dA to an
+inferred compatible adapter 3′ dT and carries that pair through both
+sealed bonds. This reference leaves the actual study-era motor tip and
+full adapter assembly unresolved. [ONT SQK-LSK110 guide, §5](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
