@@ -52,3 +52,13 @@ the eluate. The workflow now represents this inferred separation of the
 capture duplex and follows its recovered RNA into QC. The study's
 manual revision, production elution conditions and residual bead-bound
 RNA remain open.
+
+### Fragmentation before library construction
+
+The study delegates its two library preparations to the Collibri
+Stranded RNA kit. The kit-family guide describes RNase III fragmentation
+and bead recovery before adapter hybridization. Both library branches
+now show that reference order and their separate retained RNA
+preparations. Historical kit revision, actual fragmentation conditions
+and the downstream molecular geometry remain open.
+[Collibri MAN0017583 Rev D.0, pp. 18–20](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017583_Collibri_Stranded_RNA_Library_Prep_Kit_for_Illumina_UG.pdf#page=19)

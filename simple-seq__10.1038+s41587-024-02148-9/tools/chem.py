@@ -107,7 +107,11 @@ def protocol_graph():
  duplex=g.product('tn5_duplex','Same annealed source duplex; complete stock stoichiometry unassigned',K.ADAPTER,state=transposon())
  g.react('tn5_anneal','Anneal representative DNA01 and pMENTs before Tn5 loading',S.HYBRIDIZATION,((top,R.TEMPLATE),(bottom,R.STRUCTURAL),b.cond('tn5_anneal_conditions','95 °C for 5 min, then cool at 1 °C/min to 4 °C')),(duplex,))
  loaded=g.product('loaded_tn5','Actual representative loaded-transposome stock, source9ul10uMduplex+10ul.5mgmlTn5+17ulcouplingbuffer',K.MOLECULAR)
- g.react('tn5_load','Source30C30min Tn5 loading',S.MAGIC,((duplex,R.TEMPLATE),b.stock('tn5_enzyme','Actual VazymeS601 unloaded Tn5',K.CATALYST,R.CATALYST),b.cond('tn5_load_conditions','Source30C30min; actual source coupling buffer')),(loaded,),reason='Loaded complex stoichiometry/free companions unassembled; no invented exact occupied transposome.')
+ g.react('tn5_load', 'Bind annealed adapter DNA to Tn5', S.BINDING,
+         ((duplex, R.TEMPLATE),
+          b.stock('tn5_enzyme', 'Source unloaded Vazyme S601 Tn5', K.MOLECULAR, R.STRUCTURAL),
+          b.cond('tn5_load_conditions', 'Source coupling buffer at 30 °C for 30 minutes')),
+         (loaded,), reason='Actual occupied complexes and free components remain unresolved.')
  selected=g.product('tn5_selected','Actual representative loaded-stock allocation; volume unassigned',K.MOLECULAR);rest=g.product('tn5_remainder','Untransferred loaded stock; exact amount unassigned',K.MOLECULAR)
  g.react('tn5_allocate','Select actual loaded-stock contribution',S.SPLIT,((loaded,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source factory stock.'))
  other=g.input('other_tn5','Actual source other11barcoded loaded-transposome stockclasses; original whole member orderings/volumes unexpanded',K.MOLECULAR)

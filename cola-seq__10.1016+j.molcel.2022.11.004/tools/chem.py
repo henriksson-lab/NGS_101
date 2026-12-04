@@ -233,8 +233,13 @@ def protocol_graph():
                    chemical_state={'five_prime':'phosphate','internal_spacer':{'type':'iSp18','after_base':len(RT_5P)}}),
           (rt_enzyme,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),
          kind=S.REVERSE_TRANSCRIPTION)
-    p.op('exosap','Actual3.5ulExoSAP-IT addition,37C30min',
-         (p.supply('exosap_stock','Actual3.5ulExoSAP-IT preparation; copresent components unassembled'),))
+    p.op('exosap', 'Enzymatic cleanup of the RT mixture with ExoSAP-IT',
+         (p.supply('exosap_stock', 'ExoSAP-IT 78250.40.UL: one stock with Exonuclease I and shrimp alkaline phosphatase',
+                   chemical_state={'study_target': 'excess RT primer',
+                                   'vendor_activity': 'ssDNA primer digestion and free nucleotide dephosphorylation',
+                                   'limit': 'Exact products and phosphate fate on retained cDNA remain unresolved.'}),
+          p.condition('exosap_conditions', 'Study cleanup: 3.5 µL ExoSAP-IT, 37 °C, 30 min')),
+         kind=S.DIGESTION)
     p.op('stop','Stop reaction and degrade RNA; residual RNA species unresolved',
          (p.supply('edta','Actual10ul0.5MEDTA',K.MOLECULAR,R.STRUCTURAL),
           p.supply('naoh','Actual10ul1NNaOH after the EDTA addition',K.MOLECULAR,R.STRUCTURAL),
@@ -331,7 +336,7 @@ SOURCE_TARGETS=(
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',
   ('spri1','size1_conditions','size1','ribozero_kit','ribozero_inventory','ribozero','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
  ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. Table S5 supplies adapter, RT and indexing stocks. Actual full junctions remain open.',
-  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
+  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap_conditions','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
 )
 def _publication_coverage(g):
  g.cover_source_item(SourceCoverage('accepted_main','modelled','sequence'))

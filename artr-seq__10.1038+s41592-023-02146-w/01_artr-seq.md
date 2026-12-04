@@ -43,3 +43,15 @@ Known source RT and adapter sequences are displayed. Standard PCR primer bodies,
 formamide eluate and through precipitation to PCR. The representative
 precursor retains the adapter UMI and SpC3 block. The bead residue has
 its own unresolved fate, and the historical PCR primer sites remain open.
+
+## Conditional E7335S primer contacts
+
+The published library amplification Methods name E7335S as an
+example. The NEB E7335-family manual v8.0, pp. 5–6, gives the
+universal primer and index-primer family. The reference model
+checks 20 paired bases on the published UMI adapter for the
+universal primer, and a 21-base contact on a complementary
+copy of the RT-primer arm for the reverse primer. The ordered
+index member, exact study reagent revision and occupied
+reaction geometry remain open. No reads were sampled.
+[NEB E7335-family manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7710)

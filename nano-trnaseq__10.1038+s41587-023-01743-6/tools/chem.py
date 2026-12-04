@@ -201,8 +201,9 @@ def protocol_graph():
 
     def aliquot(key, label, qc=False):
         nonlocal x
-        used = g.product(key + '_used', label, K.QC if qc else K.MOLECULAR)
-        rest = g.product(key + '_rest', 'Other actual stock fraction; amount/fate unassigned', K.MOLECULAR)
+        used = g.product(key + '_used', label, K.QC if qc else K.MOLECULAR, state=x.state)
+        rest = g.product(key + '_rest', 'Other actual stock fraction; amount/fate unassigned',
+                         K.MOLECULAR, state=x.state)
         g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (used, rest))
         if qc:
             g.mark_terminal(Terminal(used.id, Disposition.QC, label))
@@ -217,7 +218,7 @@ def protocol_graph():
 
     op('deacylate', 'Source 10ul tRNA water /95ul100mMTris9;37C30min',
        (inp('deacylation_buffer', 'Actual100mMTris9/37C30min'),),
-       product='Deacylated native tRNA class plus possible remaining charged/off-products; no selected genome sequence')
+       kind=S.CHEMICAL_CONVERSION, product='Deacylated native tRNA class plus possible remaining charged/off-products; no selected genome sequence')
     clean('deacylation_cleanup', 'Source ZymoR1016 retain>=17nt;1.3xethanol after RNAprepBuffer')
     aliquot('deacylation_qc', 'Actual TapeStationRNAHS aliquot, amount unassigned', qc=True)
     p5, p3 = oligo('rna5'), oligo('rna3')
@@ -236,7 +237,7 @@ def protocol_graph():
        ((pad_used, R.STRUCTURAL), inp('rnl2', 'Actual4ul6mgml in-houseT4RNAligase2', K.CATALYST, R.CATALYST),
         inp('rnl2_conditions', 'Actual20percent PEG8000/1xRnl2buffer; stock packaging unassigned'),
         inp('padding_ligation_rnasin','Actual fresh1ul RNasin protein contribution to padding ligation',K.MOLECULAR,R.STRUCTURAL)),
-       product='Source dual-end padded native tRNA class plus free/partly ligated/off-products; whole junctions unassembled',
+       kind=S.LIGATION, product='Source dual-end padded native tRNA class plus free/partly ligated/off-products; whole junctions unassembled',
        geometry=AdapterLigationGeometry.known('splinted', padding_scene(),
                   statement='Known adapter duplex and RNA3 5P donor. RNA5 5end and whole occupied tRNA ends/junctions not established by this local view.'))
     clean('padding_cleanup', 'Source2xRNACleanXP/RT15min/70percentEtOH; water elution10min')
@@ -275,7 +276,7 @@ def protocol_graph():
     op('rmx_ligate', 'INFERRED local junction — 40 µl with 1× Quick buffer, 3 µl T4 DNA ligase and 6 µl RMX; 30 min at room temperature',
        ((rmx, R.STRUCTURAL), inp('rmx_ligase', 'Actual fresh3ulT4DNA ligase M0202M; distinct post-cleanup addition', K.CATALYST, R.CATALYST),
         inp('rmx_buffer', 'Actual QuickLigation buffer')),
-       product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
+       kind=S.LIGATION, product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
        geometry=rmx_ligation_geometry(x.state, rmx.state),
        state=native_rta_contact(copied=True, motor=True))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min',
@@ -287,7 +288,7 @@ def protocol_graph():
                     K.LIBRARY, state=x.state)
     g.react('load', 'Source FLO-MIN106QC/priming/loading, historicalSQK-RNA002', S.GENERIC,
             ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(limitation='NativeRNA readout; protective cDNA is not read substrate. Whole tRNA/RMX/occupied primer landing/modified-base readout remains unassembled. No PCR or RNA004 inheritance.'))
+    g.sequence(lib, SequencingPlan(acquired_roles=('Nanopore strand',), limitation='NativeRNA readout; protective cDNA is not read substrate. Whole tRNA/RMX/occupied primer landing/modified-base readout remains unassembled. No PCR or RNA004 inheritance.'))
     g.add_source_item(SourceItem('selected_branch', 'Methods202/206 commercialtotalyeasttRNA/nativeRNA002 route; Fig1b and TableS25.',
                                'Yeast culture/extraction, synthetic-tRNA factory, alternative A/B/RNA-only strategies and LCMS gel/nucleoside digestion are separate branches, not missing source information.'))
     g.add_source_item(SourceItem('computational_settings', 'Main250:1sadapter/2sstrand; ExtendedData4caption300:2sadapter/1sstrand.',
@@ -319,7 +320,11 @@ def selftest():
     c('Motor ligation follows RT cleanup', g.steps['rmx_ligate'].inputs[0].material, 'rt_cleanup_kept')
     c('QC not sequenced', g.terminals['padded_qc_used'].disposition, Disposition.QC)
     c('Unused RTA not silently discarded', g.terminals['rta_rest'].disposition, Disposition.UNRESOLVED)
-    c('No whole native RNA product invented', g.materials['native_library'].state, None)
+    native = g.materials['native_library'].state
+    c('Loading retains the cleaned motor-adapter assembly',
+      native is g.materials['rmx_cleanup_kept'].state, True)
+    c('Native tRNA bases remain unresolved in the loading state',
+      native.strands['padded RNA'].segs[1].is_role_token(), True)
     c('Selected source-qualified publication gate',g.publication_problems(),[])
     c('Whole RNA5 has24RNA residues including source terminalN',sugar_count('rna5','RNA'),24)
     c('RNA5 terminal rN retains RNA sugar',sugar_count('rna5','DNA'),0)

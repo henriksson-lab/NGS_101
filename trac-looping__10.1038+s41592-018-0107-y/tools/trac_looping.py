@@ -184,18 +184,45 @@ def protocol_graph():
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contacts", "biotinylated bivalent contact products",
                              MaterialKind.MOLECULAR, state=digested.state)
-    unbound = graph.product("unbound_fragments", "non-biotinylated restriction fragments",
+    unbound = graph.product("unbound_fragments", "Excluded streptavidin capture fraction",
                             MaterialKind.WASTE)
     graph.react("capture", "Capture the biotinylated bivalent products",
                 StepKind.AFFINITY_CAPTURE,
                 ((digested, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
                 (captured, unbound))
-    graph.discard(unbound, "does not retain the biotinylated bivalent linker")
-    release = graph.input("capture_elution", "SDS/Proteinase K elution, phenol-chloroform and ethanol recovery", MaterialKind.CONDITION)
-    eluted = graph.product("eluted", "DNA eluted from streptavidin beads for circularization", MaterialKind.MOLECULAR)
-    graph.react("elute_capture", "Elute captured DNA and purify before dilute ligation", StepKind.MAGIC,
-                ((captured, InputRole.TEMPLATE), (release, InputRole.CONDITION)), (eluted,),
-                reason="Published elution/recovery steps are summarized; exact released molecular end states are not reconstructed.")
+    graph.discard(unbound, "Excluded capture fraction; its composition remains open.")
+    wash = graph.input("capture_wash_buffer", "Source B/W buffer with Triton X-100",
+                       MaterialKind.CONDITION)
+    washed = graph.product("washed_capture", "Beads retained through three washes",
+                           MaterialKind.MOLECULAR, state=captured.state)
+    wash_waste = graph.product("capture_washes", "Removed capture wash fractions", MaterialKind.WASTE)
+    graph.react("wash_capture", "Wash captured DNA on the beads", StepKind.CLEANUP,
+                ((captured, InputRole.TEMPLATE), (wash, InputRole.CONDITION)), (washed, wash_waste))
+    graph.discard(wash_waste, "Removed physical wash fractions.")
+    release = graph.input("capture_elution", "Source SDS elution buffer", MaterialKind.CONDITION)
+    pk = graph.input("capture_proteinase", "Source Proteinase K", MaterialKind.CATALYST)
+    released = graph.product("released_capture_dna", "Released DNA and associated material",
+                             MaterialKind.MOLECULAR)
+    residual_beads = graph.product("capture_residual_beads", "Bead fraction after DNA elution",
+                                   MaterialKind.MOLECULAR)
+    graph.react("elute_capture", "Release captured DNA with SDS and Proteinase K", StepKind.EXTRACTION,
+                ((washed, InputRole.TEMPLATE), (release, InputRole.CONDITION),
+                 (pk, InputRole.CATALYST)), (released, residual_beads))
+    graph.mark_terminal(Terminal(residual_beads.id, Disposition.UNRESOLVED,
+                                 "Residual bead-associated material outside the recovered eluate."))
+    solvent = graph.input("capture_extraction_solvent", "Source phenol-chloroform", MaterialKind.CONDITION)
+    aqueous = graph.product("capture_aqueous_dna", "Aqueous DNA fraction", MaterialKind.MOLECULAR)
+    organic = graph.product("capture_extraction_waste", "Excluded extraction fraction", MaterialKind.WASTE)
+    graph.react("extract_capture_dna", "Recover the aqueous DNA fraction", StepKind.CLEANUP,
+                ((released, InputRole.TEMPLATE), (solvent, InputRole.CONDITION)), (aqueous, organic))
+    graph.discard(organic, "Excluded organic and interphase material.")
+    ethanol = graph.input("capture_precipitation_ethanol", "Source ethanol", MaterialKind.CONDITION)
+    eluted = graph.product("eluted", "Recovered DNA for circularization", MaterialKind.MOLECULAR)
+    precip_waste = graph.product("capture_precipitation_waste", "Excluded precipitation fraction",
+                                 MaterialKind.WASTE)
+    graph.react("recover_capture_dna", "Recover captured DNA by ethanol precipitation", StepKind.CLEANUP,
+                ((aqueous, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)), (eluted, precip_waste))
+    graph.discard(precip_waste, "Excluded precipitation supernatant.")
     t7_ligase = graph.input("t7_ligase", "T7 DNA ligase", MaterialKind.CATALYST)
     circles = graph.product(
         "contact_circles", "intramolecularly circularized TrAC contact molecules",
@@ -243,5 +270,7 @@ def protocol_graph():
         "four_base_cutter", "digest", "streptavidin", "capture", "t7_ligase",
         "circularize", "phi29", "rca_hexamers", "rca", "n501", "n701", "pcr_polymerase",
         "indexed_pcr", "sequencing_library", "proteinase", "release_dna", "gap_polymerase", "gap_repair",
-        "ampure", "initial_size_selection", "split_digests", "capture_elution", "elute_capture", "size_gel", "final_size_selection"), SOURCE)
+        "ampure", "initial_size_selection", "split_digests", "capture_wash_buffer", "wash_capture", "capture_elution", "capture_proteinase",
+        "elute_capture", "capture_extraction_solvent", "extract_capture_dna",
+        "capture_precipitation_ethanol", "recover_capture_dna", "size_gel", "final_size_selection"), SOURCE)
     return graph.require_publishable()

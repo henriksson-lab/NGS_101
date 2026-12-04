@@ -246,6 +246,11 @@ def protocol_graph():
               b.stock('xt_transposase', 'Transposase component of the same kit', K.CATALYST, R.CATALYST)),
          product='Tagged ex-situ fragments; complete adapter and end geometry unresolved',
          state=tagged)
+    b.op('xt_neutralize', 'INFERRED — neutralize the Nextera XT tagmentation reaction',
+         kind=S.QUENCHING,
+         ins=(b.cond('xt_neutralization_supply', 'Nextera XT Neutralize Tagment Buffer'),),
+         product='Quenched tagmentation mixture; fragment ends remain unassembled',
+         state=tagged)
     b.op('ex_situ_library', 'Index-amplify the tagged ex-situ fragments',
          kind=S.PCR,
          ins=(b.stock('index_forward', 'Forward functional primer class from Nextera XT Index Kit', K.OLIGO),
@@ -258,6 +263,11 @@ def protocol_graph():
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Mainarticle-supporteduntargetedpreparationonly. ActualLabelX/unchargedreembed/passivationandampliconrecoveryboundariessupportidentitybeyondphysicalresolution/software. Supplementary Methods support the selected 50 µm specimen RT primer.'))
     g.add_source_item(SourceItem('computational_matching','SourceFig1C/MethodsSummaryusesrecoveredampliconsequenceasdictionaryanduniquematchesin-situreads.','Matching/segmentation/barcode-likeendogenoussequenceidentificationarecomputational, notnewwetligation or syntheticUMIinstallation.'))
     reviewed_inventory(g)
+    g.declare_reviewed_scope(
+        ('xt_neutralize', 'xt_neutralization_supply'),
+        'Illumina Nextera XT Product Documentation 15031942 v07, p. 12, Tagment Genomic DNA. '
+        'The vendor workflow neutralizes the active transposome before PCR. The ExSeq supplement names '
+        'Nextera XT but leaves the historical guide revision and quench implementation unassigned.')
     return g
 
 def selftest():
@@ -284,8 +294,10 @@ def selftest():
     c('Residualgelnotautomaticallydiscarded',g.terminals['residual_sample'].disposition,Disposition.UNRESOLVED)
     c('Second-strand synthesis uses the recovered amplicons',
       g.steps['second_strand'].inputs[0].material, 'ex_situ_amplicons')
-    c('Index PCR uses the tagmented fragments',
-      g.steps['ex_situ_library'].inputs[0].material, 'tagment_product')
+    c('Neutralization follows tagmentation',
+      g.steps['xt_neutralize'].inputs[0].material, 'tagment_product')
+    c('Index PCR uses the neutralized fragments',
+      g.steps['ex_situ_library'].inputs[0].material, 'xt_neutralize_product')
     c('Finalloadingallocationretainsstock',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('NoexperimentalNGSkitinvented',g.materials['library'].state,None)
     c('OpticalreadoutnotphysicalQCaliquot',any(t.disposition==Disposition.QC for t in g.terminals.values()),False)
@@ -311,7 +323,7 @@ def render_page():
       '<h2>Generate and read localized amplicons</h2><p>Random-primed reverse transcription produces cDNA. The article reports restricting cDNA fragments to approximately 100 bases to improve circularization, followed by circularization and RCA. The observed mean of 76 bases is not a selection target. The supplementary Methods give the phosphorylated primer for this slice. Its random octamer is the RNA-priming region. Processed cDNA ends and the circle junction remain unassembled.</p>',
       '<p>Iterative fluorescent sequencing and imaging read the localized products. Amplicons are then physically eluted from the sample and used for ex-situ Illumina resequencing. Residual sample material and the untransferred sequencing stock remain explicit physical outcomes in the graph.</p>',
       '<h2>How the readouts connect</h2><p>In-situ reads are computationally matched to longer ex-situ reads from the recovered amplicons. This extends sequence interpretation while retaining spatial localization. Endogenous sequence fingerprints are not automatically synthetic UMIs or predefined barcodes. The 17-round illustration is not assigned as a universal run length.</p>',PlanLimitationSection('library'),
-      info('The ex-situ library uses second-strand synthesis and Nextera XT. Complete adapter and index assignments and primer landing remain open.'),
+      info('The ex-situ library uses second-strand synthesis and Nextera XT. The tagmentation quench is inferred from the kit workflow. Complete adapter and index assignments and primer landing remain open.'),
       WorkflowSection('Untargeted ExSeq preparation'),
       '<p><a href="01_exseq.html">Source notes and remaining questions</a></p></div>'])
 

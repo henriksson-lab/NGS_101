@@ -6,13 +6,7 @@ Zeng et al., **Profiling lariat intermediates reveals genetic determinants of ea
 
 🟢 The retrieved original is the **accepted author manuscript** NIHMS1854138/PMC10448999, not the definitive published body. Header, introduction line72, workflow lines90–94 and STAR Methods216–230 were inspected in its original JATS text. The definitive DOI route returned HTTP403. No complete final/accepted-version equivalence is established. The automatically retrieved2021preprint and its oligo workbook are superseded and excluded from chemistry authority.
 
-The mandatory bundle scraper was run; its preprint-only oligo hits were not adopted. The accepted Methods explicitly cite Table S4 for depletion probes and Table S5 for library oligos. Those actual documents remain unresolved: the PMC manifest lists unavailable supplemental files without a verified Table-to-filename mapping. Desired primer sequences are not invented unavailable disclosure documents. No confirmed absence or complete source audit is claimed. Source investigation closed before implementation, within the bounded pass.
-
-## Adapter sequence evidence
-
-🟢 Zeng’s [University of Chicago dissertation](https://knowledge.uchicago.edu/record/2716/files/Zeng_uchicago_0330D_15529.pdf#page=104), printed pp. 81 and 93, names the preadenylated adapter with a six-base 5′ UMI in “CoLa-seq library prep” and links that ligation to Table 2.2. The table gives oYZ_adapter_V2 as `/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTGAA/3ddC/`. The method describes the adenylated state used for ligation, while the table records the phosphorylated order.
-
-🟡 The accepted STAR Methods match the dissertation for the six-base 5′ UMI, preadenylated donor, K227Q ligase, 22°C and three hours. The workflow draws the dissertation’s fixed bases and ddC as inferred for this ligation only. The dissertation uses a different primer cleanup, so this evidence does not establish revision equivalence or justify carrying over RT or PCR oligo orders. The accepted Table S5 links back to a generic supplement list, and the candidate XLSX download encounters browser verification. The current Lucigen CircLigase vendor instructions establish a 5′-phosphate and 3′-hydroxyl requirement, but do not disclose the study primer or verify its historical manual revision. Table S5 and exact delegated historical manuals remain follow-up targets. Public reads were not analyzed.
+The mandatory bundle scraper was run. The published Tables S4 and S5 have since been recovered. Their verified workbook identities and scope are recorded below.
 
 The workflow shows the topology change from single-stranded
 circular cDNA to a representative linear library duplex. The duplex
@@ -28,7 +22,9 @@ The source retains roughly5% subcellular fractions for western/RNA QC, separates
 
 For lariat enrichment, SPRI selection removes short RNA; Ribo-Zero depletes rRNA; biotinylated antisense probes from Table S4 bind abundant ncRNAs before C1-bead removal; RNA is kept from the **supernatant**. Following cleanup and Turbo DNase removal of excess probes, RppH decapping and **Terminator5′→3′ exonuclease** treatment remove susceptible linear RNA. This is not the RNase-R treatment of the separate lariat-seq validation branch. A second SPRI selection removes short material; enrichment is not perfect lariat specificity.
 
-Approximately500ng enriched RNA enters the library route. A pre-adenylated adapter with a source-declared **six-base5′ UMI** is ligated with truncatedK227Q T4RNA ligase2 for3h at22°C. Source conditions are17.5%PEG8000,1x ligase buffer,1µM adapter and10U/µl ligase. The accepted Table S5 adapter order is unverified. The fixed bases and 3′ ddC shown are inferred from the matching dissertation ligation above. Excess adapter is removed by SPRI selection. The source RT primer and SuperscriptIII copy RNA for1h at50°C; ExoSAP-IT treatment is followed by EDTA/NaOH, cDNA cleanup, CircLigase circularization and15–18 cycles of Phusion PCR with Table S5 primers. Reverse PCR primers introduce sequencing indices. A6%TBE gel selects175–750bp DNA; the source reports3nM loading and HiSeq4000 paired-end100nt. Exact index assignment/acquisition, whole oligos and complete cDNA/circle/PCR products remain unassembled.
+Approximately500ng enriched RNA enters the library route. A pre-adenylated adapter with a source-declared **six-base5′ UMI** is ligated with truncatedK227Q T4RNA ligase2 for3h at22°C. Source conditions are17.5%PEG8000,1x ligase buffer,1µM adapter and10U/µl ligase. Published Table S5 identifies the ordered phosphorylated adapter and its 3′ ddC. The accepted Methods specify the preadenylated donor used in the reaction. Excess adapter is removed by SPRI selection. The source RT primer and SuperscriptIII copy RNA for1h at50°C; ExoSAP-IT treatment is followed by EDTA/NaOH, cDNA cleanup, CircLigase circularization and15–18 cycles of Phusion PCR with Table S5 primers. Reverse PCR primers introduce sequencing indices. A6%TBE gel selects175–750bp DNA; the source reports3nM loading and HiSeq4000 paired-end100nt. Exact index assignment/acquisition, whole oligos and complete cDNA/circle/PCR products remain unassembled.
+
+🟢 The Key Resources Table identifies ExoSAP-IT as Thermo Fisher catalogue 78250.40.UL. The vendor identifies the two activities in that stock as Exonuclease I digestion of unused single-stranded primers and shrimp alkaline phosphatase dephosphorylation of unused nucleotides. The accepted Methods apply this stock to the RT mixture to degrade excess RT primer, followed by the study’s EDTA and NaOH additions. Exact products and the phosphate fate on retained cDNA are unresolved; the vendor PCR cleanup schedule is outside this study step. [Thermo Fisher catalogue 78250.40.UL](https://www.thermofisher.com/order/catalog/product/78250.40.UL/faqs)
 
 ## A lariat is a branched RNA
 
@@ -49,8 +45,7 @@ The public page now uses a validated protocol graph with explicit reviewed sourc
 The accepted STAR Methods and Key Resources Table identify CircLigase CL4115K.
 Epicentre EPILIT222 Rev. A, §§1 and 4, supports direct intramolecular closure of
 the ligatable cDNA class. Its 5′ phosphate and 3′ hydroxyl follow the enzyme
-requirements. The exact study manual revision, Table S5 RT primer order and
-junction bases remain open.
+requirements. The exact study manual revision and circle junction bases remain open.
 [CircLigase manual](https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-002_circligase-ssdna-ligase)
 
 ## Published Tables S4–S6 retrieval, 2026-12-04

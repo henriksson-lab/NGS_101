@@ -209,7 +209,32 @@ def protocol_graph():
     op('pcr_extra','Sourceadditionalcyclesfromanalytical1thirdsaturation;retainedPCRmix',S.THERMAL_TREATMENT,'Sourcecontinuedthermocycling/noexternalenzymeaddition','SourceproductionWTAproduct',state=x.state)
     clean('pcr_recover','Sourcecollectsupernatant/magneticbeadsremovedthen.8xAMPure');
     analytical_allocation('qubit_qc','Actual source Qubit dsDNA HS aliquot after WTA recovery; volume unassigned')
-    op('xt','SourceNexteraXTmanufacturerboundary',S.MAGIC,'SourceNexteraXTkit FC1311024','Sourcekitfragmentlibrary; exactloadedends/indexprimersunassembled');clean('xtclean','Source.7xSPRISelect')
+    xt_guide = 'Illumina Nextera XT 15031942 v07, Tagment Genomic DNA and Amplify Libraries'
+    stock = g.input('xt_stock', 'Amplicon Tagment Mix from Nextera XT FC-131-1024', K.MOLECULAR)
+    enzyme = g.product('xt_transposase', 'Transposase contribution to the tagment mix', K.CATALYST)
+    adapters = g.product('xt_loaded_oligos', 'Loaded oligo contribution to the same mix', K.ADAPTER)
+    g.react('xt_components', 'Identify co-present transposase and oligo classes',
+            S.GENERIC, ((stock, R.TEMPLATE),), (enzyme, adapters), changes_molecule=False, source=xt_guide)
+    buffer = g.input('xt_buffer', 'Tagment DNA Buffer', K.CONDITION)
+    tagged = g.product('xt_tagged', 'Tagmented host cDNA preparation', K.MOLECULAR)
+    g.react('xt', 'Tagment the recovered host cDNA',
+            S.TAGMENTATION, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (adapters, R.STRUCTURAL),
+                             (buffer, R.CONDITION)), (tagged,), source=xt_guide)
+    stop = g.input('xt_stop_buffer', 'Neutralize Tagment Buffer', K.CONDITION)
+    stopped = g.product('xt_stopped', 'Neutralized tagmentation preparation', K.MOLECULAR,
+                        state=Construct([role('Tagmented cDNA with native ends unresolved')]))
+    g.react('xt_neutralize', 'Neutralize the tagmentation mixture', S.QUENCHING,
+            ((tagged, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=xt_guide)
+    i5 = g.input('xt_i5', 'Nextera XT i5 primer class; specific member open', K.OLIGO)
+    i7 = g.input('xt_i7', 'Nextera XT i7 primer class; specific member open', K.OLIGO)
+    pcr_mix = g.input('xt_pcr_mix', 'Nextera PCR Master Mix polymerase contribution', K.CATALYST)
+    x = g.product('xt_indexed', 'Indexed host cDNA library before source SPRI recovery', K.MOLECULAR)
+    g.react('xt_index_pcr', 'Amplify and index the neutralized cDNA preparation', S.PCR,
+            ((stopped, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL), (pcr_mix, R.CATALYST)),
+            (x,), geometry=PCRGeometry.unavailable(
+                stopped.state, reason='The guide identifies both index primer roles. The selected '
+                'primer members and occupied sites remain open.'), source=xt_guide)
+    clean('xtclean','Source.7xSPRISelect')
     q=g.product('tapestation_qc','SourceTapeStationanalyticalallocation;volumeunassigned',K.QC);ret=g.product('pre_dash','SourceproductionlibraryafterQC',K.MOLECULAR);g.react('qc','Physicalanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(ret,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalysisnotreturned'));x=ret
     rnp=g.input('cas9_rnp','SourcepreassembledDASHCas9/pooledcrRNA:tracrRNAstock; guidesunassembled',K.CATALYST)
     op('dash','Source20ullibrary10nM+70ulRNP+10ulbuffer37C60min',S.DIGESTION,'Source10ul10xCas9NucleaseReactionBuffer;RNPinputseparate','SourceDASHcleavedtargetandremaininglibrarymixture',extra=((rnp,R.CATALYST),))
@@ -239,7 +264,7 @@ def selftest():
 
 
 PAGE_FILE='photon.html'
-SOURCE_TARGETS=(('Publishedmain192–200 selectedpreparedHeLaSG/fix/permeabilize/RT/uncaging/release andSI1Table1 originalp6wholemodifiedprimers; fixedcells are sourceinputs, not invented biologicalsequence.', ('cells', 'fix_stock', 'fix_environment', 'fix', 'pbs1_buffer', 'pbs1', 'permeabilize_stock', 'permeabilize_environment', 'permeabilize', 'pbs2_buffer', 'pbs2', 'rt_stock', 'rt_components', 'rt', 'rt_oligo_0', 'rt_oligo_1', 'uncage_stock', 'uncage', 'release_stock', 'release', 'extract_buffer', 'extract')), ('Publishedmain200–210 adapterstock10of50ul/splintedligation/C1capture/continuedTS/5cycleQ5/actualqPCRaliquot/retainedPCR; exactlocalinterface fromsameSI1Table1.', ('splint', 'p7handle', 'adapter_buffer', 'anneal_adapter', 'adapter_aliquot', 'ligation_stock', 'ligation', 'dilute_stock', 'dilute', 'beads', 'capture_buffer', 'capture', 'beadwash_buffer', 'beadwash', 'ts_stock', 'ts_components', 'ts', 'ts_oligo_0', 'tswash_buffer', 'tswash', 'pcr5_stock', 'pcr5_components', 'pcr5', 'pcr5_oligo_0', 'pcr5_oligo_1', 'qpcr_split', 'pcr_extra_stock', 'pcr_extra', 'pcr_recover_buffer', 'pcr_recover', 'qubit_qc')), ('Publishedmain212–222 NexteraXTmanufacturerinterface/cleanup/TapeStation/selectedDASHRNP/PK/cleanup/acquisition. Historical kitwholeoligos andexactrun masks unassembled, not inheritedfromkitname.', ('xt_stock', 'xt', 'xtclean_buffer', 'xtclean', 'qc', 'cas9_rnp', 'dash_stock', 'dash', 'dash_release_stock', 'dash_release', 'dashclean_buffer', 'dashclean', 'post_dash_qc', 'identity')))
+SOURCE_TARGETS=(('Publishedmain192–200 selectedpreparedHeLaSG/fix/permeabilize/RT/uncaging/release andSI1Table1 originalp6wholemodifiedprimers; fixedcells are sourceinputs, not invented biologicalsequence.', ('cells', 'fix_stock', 'fix_environment', 'fix', 'pbs1_buffer', 'pbs1', 'permeabilize_stock', 'permeabilize_environment', 'permeabilize', 'pbs2_buffer', 'pbs2', 'rt_stock', 'rt_components', 'rt', 'rt_oligo_0', 'rt_oligo_1', 'uncage_stock', 'uncage', 'release_stock', 'release', 'extract_buffer', 'extract')), ('Publishedmain200–210 adapterstock10of50ul/splintedligation/C1capture/continuedTS/5cycleQ5/actualqPCRaliquot/retainedPCR; exactlocalinterface fromsameSI1Table1.', ('splint', 'p7handle', 'adapter_buffer', 'anneal_adapter', 'adapter_aliquot', 'ligation_stock', 'ligation', 'dilute_stock', 'dilute', 'beads', 'capture_buffer', 'capture', 'beadwash_buffer', 'beadwash', 'ts_stock', 'ts_components', 'ts', 'ts_oligo_0', 'tswash_buffer', 'tswash', 'pcr5_stock', 'pcr5_components', 'pcr5', 'pcr5_oligo_0', 'pcr5_oligo_1', 'qpcr_split', 'pcr_extra_stock', 'pcr_extra', 'pcr_recover_buffer', 'pcr_recover', 'qubit_qc')), ('Publishedmain212–222 NexteraXTmanufacturerinterface/cleanup/TapeStation/selectedDASHRNP/PK/cleanup/acquisition. Historical kitwholeoligos andexactrun masks unassembled, not inheritedfromkitname.', ('xt_stock', 'xt_components', 'xt_buffer', 'xt', 'xt_stop_buffer', 'xt_neutralize', 'xt_i5', 'xt_i7', 'xt_pcr_mix', 'xt_index_pcr', 'xtclean_buffer', 'xtclean', 'qc', 'cas9_rnp', 'dash_stock', 'dash', 'dash_release_stock', 'dash_release', 'dashclean_buffer', 'dashclean', 'post_dash_qc', 'identity')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','library'))

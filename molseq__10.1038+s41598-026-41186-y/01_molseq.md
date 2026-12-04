@@ -88,3 +88,14 @@ Each selected cleavage produces a retained exposed chain and
 cap/linker-derived material before wash. Their detailed byproduct
 chemistry, the full illumination and splint schedule, and the final
 SmartSeq3 attachment geometry remain unresolved.
+
+### Fragment tagging and read use
+
+The library Methods specify Nextera XT tagmentation of the purified
+long-distance PCR product. The graph shows the enzyme and adapter DNA
+as components of one loaded preparation and carries the resulting
+mixture into the study's separate 5′ enrichment PCR. Read 1 supplies
+the spatial barcode filter, and Read 2 supplies transcript alignment.
+The reported kit cycle capacity leaves the exact per-read and index
+cycles open.
+[Published MOLseq Methods](https://doi.org/10.1038/s41598-026-41186-y)

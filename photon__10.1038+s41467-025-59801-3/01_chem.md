@@ -77,3 +77,15 @@ selected HeLa-SG route.
 ## Whole-transcriptome amplification handoff
 
 The typed graph now traces the switched cDNA into the initial PCR. PCR_TSO has a local landing on the copied switch arm, and PCR_P7 has a landing on the first daughter’s complementary P7 interval. The representative amplified material remains in the retained production stock after the separate qPCR sample is removed. Whole switch junctions and later Nextera XT geometry remain open.
+
+## Nextera XT stages before the post-PCR cleanup
+
+The published PHOTON Methods defer preparation of the recovered host
+cDNA to Nextera XT FC-131-1024 and specify the subsequent SPRIselect
+cleanup. Illumina’s 15031942 v07 guide separates tagmentation,
+neutralization, and PCR with the two index primer classes. The graph
+now shows those operations before the study’s cleanup. The guide
+serves as a kit reference. Actual adapter contacts, index members,
+cycle counts and the study’s guide revision remain open.
+[Published PHOTON Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12078482/)
+[Illumina Nextera XT guide v07](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf)

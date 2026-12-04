@@ -50,3 +50,13 @@ and derives the closed backbone with the same UPI and arm order.
 This resolves the pixel-preparation closure. The later GFP-mediated
 reporter reactions still lack checked complete gap-fill and seal
 trajectories in the graph.
+
+## Gap filling and nick sealing in each pixel reaction
+
+The published Methods specify one co-incubation with T4 DNA polymerase
+and Taq DNA ligase for each A and B pixel reaction. The graph follows
+extension with the dNTP class and nick sealing with the NAD⁺ cofactor
+as molecular steps within one retained mixture. It preserves the wash
+after each reaction and the USER treatment after the A round. Exact
+gap length, occupied reporter contacts and final junctions remain open.
+[Published molecular pixelation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11166577/)

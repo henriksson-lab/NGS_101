@@ -49,3 +49,14 @@ supplement also remains inaccessible through its PMC download route.
 No public sequencing reads were examined.
 [Lee et al. original](https://pmc.ncbi.nlm.nih.gov/articles/PMC3004291/)
 [Marson supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf)
+
+## Solexa preparation before library PCR
+
+The delegated Solexa workflow and the contemporaneous patent's
+paragraph 166 support separate end repair, single-base dA addition and
+adapter ligation on the selected captured DNA. The graph shows the
+representative blunt and dA-tailed duplexes before the ligated PCR
+precursor. The 5′ end groups, native adaptor stock and sealed junctions
+remain unassigned. The predecessor's PCR and sequencing settings stay
+with that source.
+[Cited predecessor's sequencing preparation](https://patents.google.com/patent/WO2010017518A2/en)

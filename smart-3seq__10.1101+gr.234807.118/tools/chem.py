@@ -18,9 +18,14 @@ class B:
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
+    def clean(self, key, label, reagent, retained, discarded, *, selection=False):
+        supply = (self.stock(key+'_condition', reagent, K.SELECTION, R.SELECTION)
+                  if selection else self.cond(key+'_condition', reagent))
+        kept = self.g.product(key+'_kept', retained, K.MOLECULAR)
+        waste = self.g.product(key+'_waste', discarded, K.WASTE)
+        self.g.react(key, label, S.CLEANUP, ((self.x, R.TEMPLATE), supply), (kept, waste))
+        self.g.discard(waste, 'Excluded workup fraction. Exact composition and recovery remain unassigned.')
+        self.x = kept
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
@@ -123,8 +128,16 @@ def protocol_graph():
     other=g.input('other_indexed_pcr','ActualotherdistinctlyindexedPCRproducts prepared bysamepublishedbranch; number/inputamounts/indexchoices unassembled',K.MOLECULAR,primary=True)
     pool=g.product('pre_spri_pool','ActualcombinedindexedPCRsamples beforeSPRI, N unassigned; not equimolarityassertion',K.MOLECULAR)
     g.react('pool','Sourceoption2combinecooledPCRsamples, eachdifferentindex',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));b.x=pool
-    b.clean('spri1','Source15xNulSPRIbeads/5minRT/magnet; discardactualsupernatant')
-    b.clean('respri','Source96ulReSPRI60ulwater+36ulbeadsorbindingbuffer/5minRT; discardactualsupernatant;2x1ml80%ethanol/airdry2min/elute10ul')
+    b.clean('spri1', 'Bind pooled PCR products and retain the magnetic pellet',
+            '15 × N µL SPRI bead mix, 5 min at room temperature',
+            'First SPRI bead pellet resuspended at the next step', 'First SPRI supernatant',
+            selection=True)
+    b.clean('respri', 'Resuspend the first pellet, recapture on the magnet, and wash the pellet',
+            '96 µL Re-SPRI mix (60 µL water and 36 µL bead mix or binding buffer), followed by two 1 mL 80% ethanol washes',
+            'Washed bead pellet, air-dried for 2 min', 'Re-SPRI supernatant and ethanol wash fractions')
+    b.clean('spri_elute', 'Resuspend the pellet off the magnet, then collect the supernatant on the magnet',
+            '10 µL DNA Storage Buffer, 30 s before returning to the magnet',
+            'Transferred sequencing-ready library supernatant', 'Residual magnetic bead pellet')
     b.aliquot('tapestation','SourceTapeStationHSsizeQC analyticalamountunassigned',qc=True)
     b.aliquot('qpcr','SourceqPCRdualprobequantification analyticalamountunassigned',qc=True)
     b.aliquot('loading','Sourcequantifiedsequencingpoolallocation; equimolnormalizationamounts/membershipunassembled','Actualsequencingpoolaliquot','Untransferredsourcepurifiedindexedpool')
@@ -137,7 +150,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
         'smartscribe','rt_inhib','tsrt_buffer','rt_ts','pcr_stock','pcr_components','pcr',
-        'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri',
+        'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri','spri_elute_condition','spri_elute',
         'tapestation','qpcr','loading','phix','loading_buffer','spike','library_load','library',
     ), AUTHORITY)
     return g.require_publishable()

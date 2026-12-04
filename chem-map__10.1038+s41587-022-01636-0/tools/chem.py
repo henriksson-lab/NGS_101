@@ -128,8 +128,12 @@ def protocol_graph():
         b.op(k+'_extract','55C1h800rpm extraction',S.DEPROTEINIZATION,pk)
         b.clean(k+'_pci','Actual150ulPCI/phase-lock16000g3min; RETAINtopaqueous layer')
         b.clean(k+'_chloroform','Actual150ulchloroform/invert10x/spin; RETAINtopaqueous layer')
-        b.op(k+'_precipitate','Actual6ul5MNaCl+375ulcoldEtOH,-20Covernight',S.MAGIC,(b.stock(k+'_precip_supply','Actual6ul5MNaCl and375ulEtOH supplies; separatepackaging notassigned',K.MOLECULAR,R.STRUCTURAL),))
-        b.clean(k+'_pellet','21130g4C30min, retainDNApellet;1mlcold100%EtOHwash/spin2min/airdry')
+        precipitation=b.cond(k+'_precip_supply','6 µl 5 M NaCl and 375 µl cold ethanol, −20 °C overnight')
+        b.op(k+'_precipitate','Incubate the salt/ethanol mixture for DNA precipitation',
+             S.THERMAL_TREATMENT,(precipitation,),
+             product='DNA precipitation mixture before centrifugation; recovery and carryover unassigned')
+        b.clean(k+'_pellet','Centrifuge at 21,130g, 4 °C for 30 min. Retain the DNA pellet and discard the supernatant')
+        b.clean(k+'_pellet_rinse','Rinse in 1 ml cold 100% ethanol and centrifuge at 21,130g, 4 °C for 2 min. Remove the wash and air dry')
         rn=components(g,k+'_resuspension','Actual25ul ElutionBuffer1 allocation:Tris8/1mMEDTA/1:400RNaseA',(('rnase','RNaseA component ofsame25ulbuffer',K.CATALYST,R.CATALYST),('buffer','Same25ulTris/EDTA/water inventory',K.MOLECULAR,R.STRUCTURAL)))
         b.op(k+'_rnase','25ulresuspension,37C10min800rpm',S.DIGESTION,rn)
         b.split(k+'_pcr_template','Actual21ulof25ulextractedDNA','Actual21ulPCRtemplate','Untransferred4ulextractedDNA')
@@ -232,7 +236,7 @@ def declare_page_scope(g):
         'digwash','secondary_bind','dig300_condition','dig300','mg','tagment',
         'taps_condition','taps','extraction_stock','extraction_parts','extract',
         'pci_condition','pci','chloroform_condition','chloroform','precip_supply',
-        'precipitate','pellet_condition','pellet','resuspension_stock',
+        'precipitate','pellet_condition','pellet','pellet_rinse_condition','pellet_rinse','resuspension_stock',
         'resuspension_parts','rnase','pcr_template','q5_stock','q5_parts',
         'ad1','ad2','pcr','pcr_clean_condition','pcr_clean','qc','pool_select',
     )

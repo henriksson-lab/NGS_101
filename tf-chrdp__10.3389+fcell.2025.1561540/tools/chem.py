@@ -144,13 +144,20 @@ def tagment(t,key,testing=False):
     dose='ActualspecifiedDNAQCtest8ul4ngtemplate/0.33ulTn5'if key=='dna_control'else'Source-selectedworkingtemplate/Tn5allocation; actualoptimizedamountunassigned. SourceDNA-testingreference8ul4ng/.33ulTn5 isnotassignedasoptimizeddose'
     t.take(key+'_template',dose,'UntransferredsourceDNA/cDNAstock afterselectedTn5allocation')
     loaded=t.components(key+'_tn5','ActualsourceTn5stockBGILS-EZ-E-00009O selectedallocation; '+dose+'; wholeloadedgeometryunassembled',(('enzyme','Tn5catalystcomponentofSAMEactualselectedtransposomestock; sourceDNA-testreference0.33ul, optimizeddoseunassigned',K.CATALYST,R.CATALYST,{}),('adapters','SourcefunctionalDNAadaptercomponentsofSAMEactualselectedTn5stock; wholeorders/speciesunassembled',K.ADAPTER,R.STRUCTURAL,{'state':unknown_scene('SourceTn5adapterinventoryunassembled')})))
-    t.op(key+'_tag','Source55C10min/4C Tn5tagmentation',ports=loaded+(t.cond(key+'_tag_conditions','Actual6.67ulwater+8ultemplate+5ul4xTHSTD+0.33ulTn5reference20ul; cDNArecipe reuseexplicit3.18, actualoptimizedinputconventionunassigned'),))
-    t.op(key+'_sds','Add3ul0.2percentSDS/37C5min/RT5min/ice>5min',ports=(t.stock(key+'_sds_supply','Actual3ul0.2percentSDS',K.MOLECULAR,R.STRUCTURAL),))
+    tagged = unknown_scene('Tagged RNA-derived cDNA with unassembled ends' if key.startswith('rna')
+                           else 'Tagged chromatin DNA with unassembled ends')
+    t.op(key+'_tag','Tagment the selected DNA with Tn5',kind=S.TAGMENTATION,state=tagged,
+         ports=loaded+(t.cond(key+'_tag_conditions','55 °C for 10 min, then cool to 4 °C. '
+                             'The DNA test used 6.67 µl water, 8 µl template, 5 µl 4× THS TD and 0.33 µl Tn5. Section 3.18 reuses the '
+                             'workflow for cDNA. Optimized production dose is unassigned.'),))
+    t.op(key+'_sds','Quench the tagmentation reaction with SDS',kind=S.QUENCHING,state=tagged,
+         ports=(t.cond(key+'_sds_supply','3 µl 0.2% SDS, 37 °C for 5 min, room temperature '
+                       'for 5 min, then on ice for more than 5 min'),))
     master=t.components(key+'_master','Actual25ulHigh-Fidelity2xPCRMasterMixNEBM0541 referenceallocation',(('enzyme','DNApolymerasecomponentofSAMEactual25ulmastermix',K.CATALYST,R.CATALYST,{}),('nt','NucleotidecomponentsofSAMEactual25ulmastermix',K.MOLECULAR,R.STRUCTURAL,{}),('buffer','BuffercomponentsofSAMEactual25ulmastermix',K.CONDITION,R.CONDITION,{})))
     ps=[]
     for number,role in [('one','i7'),('two','i5')]:
         sc=Scene();sc.strand('primer',[Segment('SourceIndex'+number,'[whole indexed primer unassembled]',placeholder=True,feature=feature('tfchrdp.sample.'+role,'sample_index','unknown',note='Source TruePrepV2Index'+number+' '+role+'; selectedvalue/width/wholeorderunassembled'))]);ps.append(t.stock(key+'_index_'+number,'Actual1ulIndex'+number+' '+role+' referenceprimerstock; wholeordersunassembled',K.OLIGO,R.STRUCTURAL,state=sc))
-    t.op(key+'_pcr','72C3min/98C30s/eightx98C15s60C30s72C3min/72C5min',ports=tuple(ps)+master,kind=S.PCR,state=molecular_class('indexed', substrate='RNA-derived cDNA interval' if key.startswith('rna') else 'chromatin DNA interval'),geometry=PCRGeometry.unavailable(unknown_scene('Whole taggedDNA/cDNAunassembled'),reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
+    t.op(key+'_pcr','72C3min/98C30s/eightx98C15s60C30s72C3min/72C5min',ports=tuple(ps)+master,kind=S.PCR,state=molecular_class('indexed', substrate='RNA-derived cDNA interval' if key.startswith('rna') else 'chromatin DNA interval'),geometry=PCRGeometry.unavailable(tagged,reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
     if testing:
         t.clean(key+'_test_clean','Source1xAMPureaftertestingPCR')
         t.take(key+'_test_analysis','ActualQubit/QseptestingQC; source250–600bp/>30ngsuitabilitycriteria, not imposed yield','UntransferredTn5teststockafteranalysis',qc=True);t.g.mark_terminal(Terminal(t.x.id,Disposition.UNRESOLVED,'Remaininganalyticalteststock, notsequenced'));return

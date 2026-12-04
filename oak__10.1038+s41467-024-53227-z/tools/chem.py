@@ -127,9 +127,28 @@ def rna_finish(g,key,template,final):
         template.state, reason="Mixed preamplified cDNA and ATAC enter this Multiome aliquot. "
                                "Native primer landings remain unassigned.")
     g.react(key+"_cdna_pcr","Amplify cDNA with source i5/TSO primers",StepKind.PCR,((template,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=geometry)
+    precursor = amplified
+    construction_limit = "Historical fragmentation, end repair, adaptor ligation and recovery remain unresolved."
+    if key == "rna":
+        guide = "10x Chromium Single Cell 3′ v3 CG000183 Rev A, steps 3.1–3.3"
+        end_mix = g.input("rna_fragmentation_mix", "Reference v3 fragmentation and end-conditioning mix",
+                          MaterialKind.CATALYST, source=guide)
+        body = Segment("symbolic RNA-derived cDNA duplex interval", "N" * 24, placeholder=True)
+        a_tail = Segment("3′ dA", "A", inferred=True)
+        view = Scene()
+        view.strand("fragment", [body, a_tail], label="INFERRED v3 ligation-ready GEX fragment")
+        view.anneal("opposite strand", [body, a_tail], to="fragment",
+                    pair=(body.name, body.name))
+        precursor = g.product("rna_prepared_ends", "Representative dA-tailed RNA-only cDNA fragment",
+                              MaterialKind.MOLECULAR, state=view, inferred=True)
+        g.react("rna_fragment_and_prepare", "INFERRED — fragment, repair and dA-tail RNA-only cDNA",
+                StepKind.FRAGMENTATION,
+                ((amplified, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (precursor,), source=guide)
+        construction_limit = "Historical adaptor ligation and pre-PCR recovery remain unresolved."
     kit=g.input(key+"_kit","Chromium3′v3 librarykit PN1000095; optional2–4aliquot pooling; source fragmentation/endrepair/ligation recipe delegated",MaterialKind.CONDITION)
     ligated=g.product(key+"_ligated","actual vendor-prepared pre-index cDNA fragments",MaterialKind.MOLECULAR,state=molecule("pre-index cDNA fragments",(role("fragmented/adapter-ligated cDNA; complete native ends unassigned"),)))
-    g.react(key+"_construct","Prepare source cDNA sublibrary before indexing",StepKind.MAGIC,((amplified,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(ligated,),reason="Historical source-named fragmentation/endrepair/adapter-ligation and recovery are bounded; no generic completed library is substituted for precursor.")
+    g.react(key+"_construct","Prepare source cDNA sublibrary before indexing",StepKind.MAGIC,((precursor,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(ligated,),reason=construction_limit)
     p5=g.input(key+"_p5","source partialP5 primer",MaterialKind.OLIGO,state=RNA_PARTIAL_P5)
     i7=g.input(key+"_i7","source representative i7 libraryprimer",MaterialKind.OLIGO,state=Construct([Segment("P7",il.P7),Segment("sample i7",I7_VALUE,feature=LIBRARY_I7),Segment("bindingarm",RNA_LIBRARY_I7[len(il.P7)+10:])] ))
     lp=g.input(key+"_lib_pol","source Chromiumlibrary PCR reagents; formulation/cycle count unassigned",MaterialKind.CATALYST)
@@ -212,4 +231,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_kit","rna_construct","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_kit","multi_rna_construct","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")
+REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_fragmentation_mix","rna_fragment_and_prepare","rna_kit","rna_construct","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_kit","multi_rna_construct","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")

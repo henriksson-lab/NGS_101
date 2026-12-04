@@ -186,8 +186,14 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Sourceaspiratessolution; cell/surfaceresidualnotimplicitlysequenced.'));x=solution
     pcr('ld_pcr','SourceLD-PCR perTakaraSmartseqV4 instructions; exact cycle count unassembled',SMART3,LD_REVERSE,'SourceSeqAmpDNApolymerase from same preparedPCRstock')
     clean('ld_clean','Source0.8xAMPureXP')
-    op('tagment','SourceNexteraXTFC-131-1024tagmentation; exact loadedoligos/amounts/wholeproducts unassembled',S.MAGIC,
-       (inp('xt_preparation','Source selectedhistoricalNexteraXTtagmentationpreparation',K.MOLECULAR,R.STRUCTURAL),),reason='Main168/SIFig1 establishes tagmentation followed by5prime selection; no modern constructor inherited.')
+    xt_stock = g.input('xt_preparation', 'Source Nextera XT tagmentation preparation', K.MOLECULAR)
+    xt_enzyme = g.product('xt_transposase', 'Transposase component of the loaded stock', K.CATALYST)
+    xt_adapter = g.product('xt_adapter', 'Loaded adapter DNA component; whole strands unresolved', K.ADAPTER)
+    g.react('xt_components', 'Identify the co-present transposase and adapter components',
+            S.GENERIC, ((xt_stock, R.TEMPLATE),), (xt_enzyme, xt_adapter), changes_molecule=False)
+    op('tagment', 'Tagment purified cDNA with Nextera XT', S.TAGMENTATION,
+       ((xt_enzyme, R.CATALYST), (xt_adapter, R.STRUCTURAL)),
+       product='Tagmented cDNA preparation; occupied adapter junctions remain open')
     pcr('enrich','Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery',ENRICH_FORWARD,ENRICH_REVERSE)
     clean('enrich_clean','Source0.8xAMPureXP')
     pcr('index_pcr','Source furtherPCR addsP5/i5/P7/i7; actual index identities/wholeprimers unassembled')
@@ -198,7 +204,12 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred productionstock'));x=used
     lib=g.product('library','SourceMOLseqsequencingpreparation; full molecules/read cycle mapping unassembled',K.LIBRARY)
     g.react('load','SourceMiSeqloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceMS-102-3001MiSeqv3(150-cycle) and literal150paired-endreads both retained; precise runmask unassigned. Read1 used forbarcodefiltering,Read2 separately aligned; computation does not physically remove molecules. N20purpose not automaticallyUMI. Full spatial schedules/wholePCRproducts/readlanding unresolved.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Spatial barcode filtering', 'Read 2': 'Transcriptome alignment'},
+        limitation='The published Methods report a MiSeq v3 150-cycle kit and paired-end reads. '
+                   'Exact read and index cycle allocations and native primer contacts remain open.',
+    ))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Literal132nMTris confirmed in mainXML+originalPDFp9; intended concentration unresolved. Source run-description statements not silently repaired.'))
     return _publication_scope(g)
 
@@ -371,7 +382,7 @@ REVIEWED_TARGETS=(
  'first_letter_wash','first_letter_wash_condition','first_uncage_light','first_uncage_photocleave','first_uncage_wash','first_uncage_wash_condition',
  'next_letter_letter','next_letter_splint','next_letter','next_letter_wash','next_letter_wash_condition',
  'spatial_barcoding_light','spatial_barcoding_photocleave','spatial_barcoding_wash','spatial_barcoding_wash_condition','smart3_tag','final_tag_preparation','final_tag','extraction_condition','extract',
- 'ld_pcr_stock','ld_pcr_components','ld_pcr','ld_clean_condition','ld_clean','xt_preparation','tagment',
+ 'ld_pcr_stock','ld_pcr_components','ld_pcr','ld_clean_condition','ld_clean','xt_preparation','xt_components','xt_transposase','xt_adapter','tagment',
  'enrich_stock','enrich_components','enrich','enrich_clean_condition','enrich_clean','index_pcr_stock','index_pcr_components','index_pcr','index_clean_condition','index_clean','loading_allocation','load','library')
 def _publication_scope(g):
     g.cover_source_item(SourceCoverage('selected','modelled','spatial_barcoding_wash'))

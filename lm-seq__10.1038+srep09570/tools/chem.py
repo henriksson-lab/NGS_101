@@ -27,7 +27,7 @@ REVIEWED_SCOPE = (
     'polya_elute_intermediate', 'polya_intermediate_buffer', 'polya_rebind',
     'polya_rebinding_buffer', 'polya_wash_second', 'polya_wash_second_buffer',
     'hzg883', 'fragment_elute', 'epf_buffer', 'epf_magnet', 'epf_transfer',
-    'reverse_transcribe', 'smartscribe', 'rt_nts', 'rt_additives', 'remove_rna',
+    'rt_carryover', 'carried_hzg883', 'reverse_transcribe', 'smartscribe', 'rt_nts', 'rt_additives', 'remove_rna',
     'rnases', 'rnase_conditions', 'cdna_clean', 'cdna_clean_buffer', 'cdna_transfer',
     'hzg885', 'ligate', 'rna_ligase1', 'ligation_atp', 'ligation_conditions',
     'stop_ligation', 'stop_buffer', 'ligation_clean1', 'ligation_clean1_buffer',
@@ -186,20 +186,26 @@ def protocol_graph():
     cleanup('polya_wash_second',
             'INFERRED — magnetically separate after rebinding and wash; count unassigned')
     primer = g.input('hzg883', 'Source0.75ul20uMHZG883 in8.25ulEPF stock', K.OLIGO, state=rt_primer_scene())
-    op('fragment_elute', 'SourceEPF5ulwater/2.5ul5xbuffer/.75ulprimer;85C7min/coolice', S.MAGIC,
+    op('fragment_elute', 'SourceEPF5ulwater/2.5ul5xbuffer/.75ulprimer;85C7min/coolice', S.FRAGMENTATION,
        ((primer, R.STRUCTURAL), reagent('epf_buffer', 'Source8.25ulEPF stock conditions')),
-       reason='Source heat fragmentation/primer carryover positive; exact RNA cleavage ends/sites and occupied priming unassembled.')
+       product='Fragmented RNA, added HZG883 and original beads; exact cleavage sites and priming unresolved')
     # Remove magnetic beads, preserving actual remaining supernatant separately.
     sup = g.product('epf_supernatant', 'Actual fragmentedRNA/previously added HZG883 in supernatant; amounts unassigned', K.MOLECULAR)
     bead = g.product('epf_beads', 'Magnet-retained beads and possible residual bound molecules; fate unassigned', K.MOLECULAR)
     g.react('epf_magnet', 'Source magnet separation after cooling', S.SPLIT, ((x, R.TEMPLATE),), (sup, bead))
     g.mark_terminal(Terminal(bead.id, Disposition.UNRESOLVED, 'Beads physically excluded from RT; molecular loss/fate unassigned')); x = sup
     transfer('epf_transfer', 'Source actual6.5ul supernatant transfer from8.25ulEPF')
-    op('reverse_transcribe', 'Source10ulRT:6.5ulcarryover+1water+.25DTT+1dNTP+.25inhibitor+1SmartScribe;23C10min/42C30min', S.MAGIC,
-       (reagent('smartscribe', 'Source1ul SmartScribe RT100U', K.CATALYST, R.CATALYST),
+    carried_primer = g.product('carried_hzg883', 'HZG883 carried in the transferred EPF aliquot',
+                               K.OLIGO, state=primer.state)
+    fragmented_rna = g.product('carried_rna', 'RNA fragments in the same transferred EPF aliquot',
+                               K.MOLECULAR)
+    g.react('rt_carryover', 'Identify RNA and HZG883 in the same transferred aliquot',
+            S.GENERIC, ((x, R.TEMPLATE),), (fragmented_rna, carried_primer), changes_molecule=False)
+    x = fragmented_rna
+    op('reverse_transcribe', 'Source10ulRT:6.5ulcarryover+1water+.25DTT+1dNTP+.25inhibitor+1SmartScribe;23C10min/42C30min', S.REVERSE_TRANSCRIPTION,
+       ((carried_primer, R.STRUCTURAL), reagent('smartscribe', 'Source1ul SmartScribe RT100U', K.CATALYST, R.CATALYST),
         reagent('rt_nts', 'Source1ul10mM-each dNTP', K.MOLECULAR, R.STRUCTURAL),
         reagent('rt_additives', 'Source water/DTT/RNase inhibitor; no fresh primer addition')),
-       reason='Random priming and RT are source-positive; actual RNA/primer occupancy/full copied products unassembled.',
        product='RT mixture: cDNA/RNA hybrids, free RNA, retained HZG883 and unreacted/copied classes, not pure cDNA')
     ss_cdna = Scene()
     ss_cdna.strand('retained cDNA', cdna_body(), label='Single-stranded cDNA class')
@@ -349,7 +355,11 @@ def selftest():
     try: index_primer_scene('ACGT'); rejected = False
     except ValueError: rejected = True
     c('Reject malformed sampleindex', rejected, True)
-    c('RT consumes actual EPF transfer', g.steps['reverse_transcribe'].inputs[0].material, 'epf_transfer_used')
+    c('Carried RT inputs are from the actual EPF transfer',
+      g.steps['rt_carryover'].inputs[0].material, 'epf_transfer_used')
+    c('RT receives the carried RNA and HZG883 from that same aliquot',
+      tuple(port.material for port in g.steps['reverse_transcribe'].inputs[:2]),
+      ('carried_rna', 'carried_hzg883'))
     c('No fresh RT primer addition', any(p.material == 'hzg883' for p in g.steps['reverse_transcribe'].inputs), False)
     c('Ligation follows actual10ul transfer', g.steps['ligate'].inputs[0].material, 'cdna_transfer_used')
     c('Ligation known narrow donorend', g.steps['ligate'].geometry.availability, 'known')

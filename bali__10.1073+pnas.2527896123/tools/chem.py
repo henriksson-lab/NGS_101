@@ -102,7 +102,15 @@ def protocol_graph():
         op(region+'_ligate','50ul3uMannealedindex/T4ligase100Uul25C30min',S.LIGATION,'SourceT4ligase/50mMTrisHCl7.4/10mMMgCl2/10mMDTT/1mMATP; pairannealed45uM2xSSC95C5min→65C5min→4C ramps.1Csec','SourceROIindex/UMI/handle-bearingcDNAplusunreactedclasses',retained_inputs=((used,R.STRUCTURAL),),adapter_geometry=geometry,state=population_scene('ligated', 'ligated' if region=='cortex' else 'caged'))
         wash(region+'_lig_wash','2xSSC+Draq510min→2xSSC+10percentEC5min→2xSSC5min')
     op('lysis','200ullysisbuffer60C~16h',S.MAGIC,'Sourceprinted.8Uml/RIPAbuffer; activecomponentidentity/typeunassignedinRNAparagraph','Sourcelysatecontainingbarcodedandunbarcodedmaterial;exactdissolutionchemistryunassembled',catalyst=False,magic_reason='PublishedRNAlysisparagraphgives.8Uml/RIPAwithoutenzymeidentity;sourceknownlysisboundaryopaque,noproteaseborrowedfromjointbranch.',state=pcr_input_scene())
-    wash('minelute','SourceMinEluteReactionCleanup/elute25ulEB')
+    column = g.input('minelute_buffer', 'QIAGEN MinElute Reaction Cleanup silica column and its binding/wash supplies',
+                     K.SELECTION)
+    eluate = g.product('minelute_kept', 'Recovered BALI cDNA preparation in 25 µL Buffer EB',
+                       K.MOLECULAR, state=x.state)
+    discarded = g.product('minelute_waste', 'MinElute flow-through and wash fractions', K.WASTE)
+    g.react('minelute', 'Bind DNA to silica, wash, and elute with the study’s 25 µL Buffer EB',
+            S.CLEANUP, ((x, R.TEMPLATE), (column, R.SELECTION)), (eluate, discarded))
+    g.discard(discarded, 'Removed column fractions; exact composition and cDNA recovery are unresolved.')
+    x = eluate
     allocation('qpcr_input','Source2ulqPCRaliquot;Q5/EvaGreen/universal+A012;40cycles98C15s68C20s72C20safter98C3min;thresholdone-thirdplateau',None)
     # qPCR has its own source primer inventory; analytical rather than production output.
     qf=g.input('qpcr_forward','Actual.25ul50uM universal primer',K.OLIGO,state=inventory('universal'));qr=g.input('qpcr_reverse','Actual.5ul50uM A012 primer',K.OLIGO,state=inventory('A012'));qc=g.input('qpcr_mix','Actual25ul2xQ5 and2.5ul20xEvaGreen source supplies; primers separately inventoried',K.MOLECULAR)
@@ -255,7 +263,7 @@ def walkthrough():
         'Use the second annealed index pair under the same source ligation programme and washes. Each ROI carries its own code, while the terminal UMI and amplification-arm roles are shared. Actual conversion, unreacted material and cross-region/background labelling are not quantified by this idealized class drawing.')
     add('8 · Lyse and purify the encoded material',population_scene('ligated','ligated'),
         'INFERRED — selected encoded prefixes survive physical recovery',
-        'Source RNA lysis:200 µl at60°C about16 h; the paragraph names0.8 U/ml in RIPA without identifying the active component. Do not import a protease from the joint assay. MinElute recovery elutes25 µl. Encoded and unencoded material can be co-recovered; the reference does not assert perfect enrichment.')
+        'Source RNA lysis:200 µl at60°C about16 h; the paragraph names0.8 U/ml in RIPA without identifying the active component. Do not import a protease from the joint assay. MinElute Reaction Cleanup retains DNA on silica for washing before the study’s 25 µl Buffer EB elution. Encoded and unencoded material can be co-recovered; the reference does not assert perfect enrichment.')
     w.react('9 · Use 2 µl for analytical qPCR; amplify a separate 10 µl',
         [*pcr_input_scene('A0XX').rows(), *population_scene(amplified=True).rows()],
         name='INFERRED — conditional copied-arm PCR references with separate spatial codes',

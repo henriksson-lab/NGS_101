@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from dataclasses import replace
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -30,10 +30,32 @@ class B:
 
 
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from illumina import TRUSEQ_READ1,TRUSEQ_READ2
+from pcr import PCRGeometry, PrimerExtension
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1,TRUSEQ_READ2
 AUTHORITY='PublishedPMC10864177 Strategy/Methods186–246/ExtendedData1selectedRTaseandbiotinNTcontext pluspublishedSI1MOESM1actualTables1–3p3. Standard40kHepG2PTBP1branch; noTn5/CLIP/lowinput/tissue/controlrecipeinheritance. Twooriginals; partialnotabsenceaudit.'
 RT_ARM=TRUSEQ_READ2[-21:];ADAPTER_FIXED=revcomp(TRUSEQ_READ1[-18:])+'GT'
+def vendor_pcr_extensions():
+    """Conditional contacts for the named E7335S example, not a sample assignment."""
+    precursor = Construct([
+        Segment('RT primer handle', RT_ARM),
+        Segment('random priming segment', 'N' * 10, placeholder=True),
+        Segment('copied RNA sequence', 'N' * 24, placeholder=True),
+        *oligo_scene('adapter').strands['oligo'].segs,
+    ], name='Reference adapter-ligated ARTR cDNA')
+    forward = Construct([Segment('Universal PCR Primer', NEBNEXT_UNIVERSAL_PRIMER)],
+                        name='E7335S universal forward primer')
+    width = max(n for n in range(1, len(ADAPTER_FIXED) + 1)
+                if revcomp(NEBNEXT_UNIVERSAL_PRIMER[-n:]) in ADAPTER_FIXED)
+    first = PrimerExtension(precursor, forward, width,
+                            'The universal primer pairs with the written cDNA adapter.',
+                            template_mod3='SpC3')
+    reverse = Construct([Segment('i7 PCR primer contact arm', TRUSEQ_READ2)],
+                        name='E7335S reverse-primer arm')
+    second = PrimerExtension(first.product(), reverse, len(RT_ARM),
+                             'A first copy through the RT primer exposes the i7 primer contact.')
+    return first, second
+
+
 SOURCE_ORDERS={'rt':'AGACGTGTGCTCTTCCGATCTNNNNNNNNNN','adapter':'5′Phos-NNNNNNNNAGATCGGAAGAGCGTCGTGT-3′SpC3'}
 NT_COMPOSITION=(('biotin_dutp','.05mMbiotin-16-dUTP; DNAdeoxyuridinenucleotide, notRNAUTP'),('biotin_dctp','.05mMbiotin-16-dCTP'),('dttp','.05mMdTTP'),('dctp','.05mMdCTP'),('datp','.1mMdATP'),('dgtp','.1mMdGTP'))
 # Curator-written inventory checked against the published standard ARTR Methods.
@@ -117,6 +139,11 @@ def protocol_graph():
     pcrmaster=g.input('pcr_master','ActualNEBNextUltraIIQ5MasterMixcontribution, final1xin40ul; stockvolumeunassigned',K.MOLECULAR);enz=g.product('pcr_enzyme','SameactualQ5masterDNApolymerasecomponent',K.CATALYST);pn=g.product('pcr_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);pb=g.product('pcr_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('pcr_components','Namedactualmastercomponents, nofreshseparateenzyme/NTadditions',S.GENERIC,((pcrmaster,R.TEMPLATE),),(enz,pn,pb),changes_molecule=False)
     primer_inventory=g.input('pcr_primer_inventory','Actual.5uMIlluminasequencingprimeraggregate supplies; sourceE7335Sisexample, stockcount/packaging/wholeorders/indexvaluesunassembled',K.MOLECULAR)
     pf=g.product('pcr_forward','ActualPCRforward-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);pr=g.product('pcr_reverse','ActualPCRreverse-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);g.react('pcr_primer_components','Aggregateactualprimersuppliesdecomposedintoforward/reversefunctionalclasses; noprovenpremixornewextraaddition',S.GENERIC,((primer_inventory,R.TEMPLATE),),(pf,pr),changes_molecule=False)
+    for title, extension in zip(('Universal primer on the ligated cDNA',
+                                 'i7 arm on its complementary copy'), vendor_pcr_extensions()):
+        g.annotate(DetailView(b.x.id, 'INFERRED — ' + title,
+                              extension.statement + ' E7335S is a published example; the study primer pair is open.',
+                              state=extension.rows()))
     b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),product='Sourceamplifiedlibraryclasses; originalbiotin-strands/copiedDNA/readlayoutunassembled')
     b.op('library_gel','Source6percentNovexTBEgel180to400bpselection',inputs=(b.cond('gel_conditions','Actualsource180to400bpbandwindow'),))
     b.aliquot('library_band','Actual180to400bpbandexcision','Actualselected180to400bplibrarygelpiece','Unselectedgelbands/material; fateunassigned')
@@ -214,6 +241,7 @@ def render_page():
     from page import head,info
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    from protocol_graph import AnnotationSlot
     g=protocol_graph().require_publishable()
     return assemble_page(g,[head('ARTR-seq'),'<div class="wrap" data-protocol-complete="true"><h1>ARTR-seq</h1>',
       '<p>Antibodies position a protein A/G–reverse-transcriptase fusion near an RNA-binding protein. In-situ copying incorporates biotin-bearing DNA nucleotides; captured cDNA receives a UMI adapter and is amplified for sequencing.</p>',
@@ -226,6 +254,6 @@ def render_page():
       '<h2>Preparation</h2><p>Fix and permeabilize cells, stain with primary and secondary antibodies, then bind and wash the pAG-RTase. The retained enzyme copies nearby RNA with six specified nucleotide classes. Image the labeled cells, digest protein and RNA, and capture biotin-bearing cDNA on preblocked streptavidin beads. Ligate the adapter, release cDNA with heated formamide, amplify all 10 µl of recovered cDNA for 13 cycles and select a 180–400-bp gel band.</p>',
       info('Formaldehyde and antibody proximity can retain indirect interactions: a read does not by itself prove direct RBP–RNA contact. Whole occupied RNA/cDNA complexes, biotin positions, sealed junctions and primer landing remain unresolved. The source RT mixture is prepared in 50 µl buffer; its exact final-volume convention is not inferred. E7335S is an example primer product, not an adopted complete sequence recipe.'),
       '<h2>Sequencing</h2><p>The publication uses NextSeq 550, NextSeq 2000 or NovaSeq 6000. Standard run lengths, index values and complete read/UMI cycle spans are unresolved here. Optional tissue/low-input barcode processing does not establish a cell barcode in this selected standard preparation.</p>',PlanLimitationSection('library'),
-      '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published standard preparation'),'</details>',
+      '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published standard preparation'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
       '<p><a href="01_artr-seq.html">Source notes and model limits</a></p></div>'])
 if __name__=='__main__':selftest()

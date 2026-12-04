@@ -87,8 +87,7 @@ mixtures provide PCR geometry rather than final library references.
 The printed P5–N10–TruSeqRead1 nested primer is retained, together with source
 19N guide/6N iBAR/12N PuroR target features. Previously borrowed16/10 Chromium
 and16base MissionBio widths, fixed i7 widths and complete TruSeq shells are
-removed. Native10x transcriptome completion and Tapestri internal preparation
-are explicit unread-source boundaries. NovaSeq6000 is positive; native run cycles,
+removed. Tapestri internal preparation remains an unread-source boundary. NovaSeq6000 is positive; native run cycles,
 cell/UMI widths and index acquisition remain unassigned. Off-target/RNA/DNA
 recovery is not inferred from nested-PCR specificity or computational cell calling.
 
@@ -107,3 +106,7 @@ of its 3′ arm, with P5 and the ten-base index on the unpaired 5′ tail.
 The view derives the local matching sequence from the printed primer.
 The site's position on a native first-enrichment strand and the reverse
 primer site remain unassigned.
+
+### Endogenous transcriptome library preparation
+
+Cooper et al., Methods, sends the 10x 5′ HT transcriptome library to the manufacturer's workflow after the amplified cDNA size split. 🟢 [10x Genomics CG000513 Rev C, Step 5, 5′ Gene Expression Library Construction](https://cdn.10xgenomics.com/image/upload/v1673041249/support-documents/CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf#page=26) shows enzymatic fragmentation, end repair and A-tailing of amplified mRNA-derived cDNA before size selection, adapter ligation and sample-index PCR. 🟡 The schematic applies this kit-family evidence to the retained long fraction and draws a representative duplex with opposed 3′ dA overhangs. The historical guide revision used by the study, native adapter and primer structures, and acquired read and index cycles remain unassigned.

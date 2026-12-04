@@ -76,3 +76,14 @@ The loading state carries forward the recovered assembly, including the
 separate protective cDNA. The RMX pairing register and motor placement
 remain open.
 [Published Figure 1b](https://www.nature.com/articles/s41587-023-01743-6/figures/1)
+
+## Physical ligations and native RNA loading
+
+The original Nano-tRNAseq Methods name the two adapter attachment
+reactions: padding with T4 RNA ligase 2 and motor adapter attachment
+with T4 DNA ligase. The graph now identifies each as ligation and
+carries the representative native RNA and protective cDNA through
+the loading allocation. The retained native RNA supplies the
+nanopore strand. The protective cDNA, historical RMX body and full
+occupied ligation geometry remain distinct from that readout.
+[Published Nano-tRNAseq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10791586/)

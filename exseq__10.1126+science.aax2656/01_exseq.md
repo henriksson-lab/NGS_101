@@ -19,3 +19,7 @@ The optical series precedes physical recovery of cDNA amplicons. The supplementa
 ## Source review limits
 
 This pass checked the published Figure 1 and supplementary *Library preparation for in situ sequencing*, *Automated in situ sequencing*, and *Ex situ sequencing* sections in the combined article/SI PDF. The ligation review also checked the cited FISSEQ article’s SOLiD readout and the detailed FISSEQ procedure’s Fig. 1b. ExSeq offset oligo orders remain open pending inspection of ExSeq Table S1 in the separate NIHMS1670746-supplement-Supp_Tables.xlsx workbook. The SOLiD probe formulation and historical Nextera XT and NEBNext second-strand documents remain follow-up targets.
+
+### Ex-situ tagmentation quench
+
+The [published supplementary Methods, Ex situ sequencing](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=26) name Nextera XT for tagging the duplex DNA and the separate XT Index Kit for PCR. The [Illumina Nextera XT guide, 15031942 v07, p. 12](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf) places Neutralize Tagment Buffer after tagmentation and before indexed amplification. 🟡 The schematic inserts this inferred kit step without assigning the study's guide revision, quench implementation, or fragment junctions.

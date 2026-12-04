@@ -4,7 +4,9 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
-from chemdraw import Construct, Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
 from protocol_model import role
@@ -83,14 +85,35 @@ def preparation_graph(route='in_vivo'):
     b.op('pk','AMsourceProteinaseKdigestion; doseunassigned',ports=(b.cat('proteinase_k','ActualsourceProteinaseK'),),kind=S.DEPROTEINIZATION)
     b.cleanup('dna_purification','AMsourceDNApurificationdelegatedref34; detailedkit/reagent/endgeometryunassembled',ports=(b.inp('dna_workup_supplies','ActualsourceDNApurificationinventory, chemicalidentities/stockpackagingunassembled',K.MOLECULAR,R.STRUCTURAL),))
     b.allocation('sequencing_allocation','ActualpurifiedDNAallocationforNGSlibrarypreparation; amountunassigned')
-    finishing = g.input("ngs_finishing_inventory", "Delegated Solexa genomic DNA library reagents",
-                        K.MOLECULAR, source=LIBRARY_SOURCE)
+    end_reference = "Marson et al. 2008 Experimental Procedures and WO2010017518A2 §166"
+    insert = Construct([Segment("Selected captured genomic fragment", "XXXX", placeholder=True)])
+    repaired = g.product("repaired_precursor", "Representative blunt repaired fragment",
+                         K.MOLECULAR, state=Scene.duplex(tuple(insert)), inferred=True)
+    repair_enzymes = g.input("library_end_enzymes", "Solexa end-repair enzyme contribution", K.CATALYST)
+    g.react("library_end_repair", "INFERRED — polish the selected captured DNA ends",
+            S.END_REPAIR, ((b.x, R.TEMPLATE), (repair_enzymes, R.CATALYST)),
+            (repaired,), source=end_reference)
+    tail_polymerase = g.input("library_tail_polymerase", "Polymerase role for terminal dA addition",
+                              K.CATALYST)
+    datp = g.input("library_datp", "dATP for the single-base tail", K.MOLECULAR)
+    tailed = g.product("tailed_precursor", "Representative genomic DNA with opposed 3′ dA overhangs",
+                       K.MOLECULAR, inferred=True, state=dA_tailed_scene(EndPreparedDuplex(
+                           insert, five_prime_phosphate=False, overhang_inferred=True)))
+    g.react("library_a_tail", "INFERRED — add the dA ends described for directional ligation",
+            S.TAILING, ((repaired, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)),
+            (tailed,), source=end_reference)
+    finishing = g.input("ngs_finishing_inventory", "Solexa adaptor oligo mix; native strands unassigned",
+                        K.ADAPTER, source=end_reference)
+    ligase = g.input("library_ligase", "Library ligase role", K.CATALYST)
     template = g.product("ligated_precursor", "Linker-ligated DNA entering library PCR",
                          K.MOLECULAR, state=Construct([role("adapter-ligated captured DNA")]))
-    g.react("ngs_finishing", "Prepare captured DNA for linker-mediated PCR", S.MAGIC,
-            ((b.x, R.TEMPLATE), (finishing, R.STRUCTURAL)), (template,), source=LIBRARY_SOURCE,
-            reason="Marson et al. describes end repair and linker ligation in a modified Solexa "
-                   "genomic DNA workflow. Exact native junctions and study-specific stock chemistry remain open.")
+    g.react("ngs_finishing", "Ligate the Solexa adaptors to the end-prepared DNA", S.LIGATION,
+            ((tailed, R.TEMPLATE), (finishing, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (template,), source=end_reference, geometry=AdapterLigationGeometry.unavailable(
+                "The cited procedure gives the selected dA end class and names the adaptor mix. "
+                "Historical adapter ends and occupied junctions remain open.", tailed.state))
+    g.declare_reviewed_scope(("library_end_enzymes", "library_end_repair", "library_tail_polymerase",
+                              "library_datp", "library_a_tail", "library_ligase"), end_reference)
     forward = g.input("library_forward", "Solexa forward PCR oligo role", K.OLIGO)
     reverse = g.input("library_reverse", "Solexa reverse PCR oligo role", K.OLIGO)
     polymerase = g.input("library_polymerase", "Library amplification enzyme; study-specific formulation open",
@@ -126,7 +149,7 @@ def selftest():
     c('Captureusesproducedselectionstock',a.steps['capture'].inputs[1].material,'capture_beads')
     c('Crosslinkreversalusesactualeluate',a.steps['reverse_crosslinks'].inputs[0].material,'protein_dna_eluate')
     c('Residualbeadfateexplicit','residual_beads'in a.terminals,True)
-    c('NGSusesactualDNAallocation',a.steps['ngs_finishing'].inputs[0].material,'sequencing_allocation_selected')
+    c('NGSusesactualDNAallocation',a.steps['library_end_repair'].inputs[0].material,'sequencing_allocation_selected')
     c('Noimaginedpool',any(s.kind==S.POOL for s in a.steps.values()),False)
     c('Delegated PCR uses pre-PCR linker-ligated DNA',a.steps['library_pcr'].inputs[0].material,'ligated_precursor')
     p=sources_root()/HERE.parent.name/'nbt.2776_PMC4189815.xml.txt'
@@ -154,7 +177,7 @@ def render_page():
       '<h2>Preparation</h2><p>MM1.S cells receive 5 µM bio-JQ1 and 1% formaldehyde together for 20 min. Nuclei are isolated and sonicated; BSA-blocked streptavidin T1 beads capture the biotin-linked ligand and associated chromatin. Washing precedes eluate recovery, crosslink reversal, RNase/proteinase K treatment and DNA purification.</p>',
       '<h2>Molecular relationships</h2><p>Biotin is covalently linked to the prepared ligand through a PEG-linked amide class. Ligand–BET binding and biotin–streptavidin capture are affinity interactions. The model does not assign a covalent drug–DNA bond, binding occupancy or perfect capture specificity. No DNA barcode or UMI is encoded by biotin.</p>',
       info('The selected manuscript specifies <strong>10% SDS, 65°C for 15 min</strong> for JQ1 eluate recovery. The separate AT7519 branch uses different conditions and is not substituted. In vitro Chem-seq instead fixes untreated cells and preloads beads with 200 µM ligand for 6 h, washing four times before capture; it is not a second dose added to the in-vivo sample.'),
-      '<h2>Library and reads</h2><p>Actual DNA sequencing is reported, with purification and sequencing delegated to references 34 and 33. The cited sequencing method supports an inferred Solexa genomic DNA adapter interval in the amplified library. Exact oligo stocks, PCR settings and run configuration remain open.</p>',PlanLimitationSection('library'),
+      '<h2>Library and reads</h2><p>Actual DNA sequencing is reported, with purification and sequencing delegated to references 34 and 33. The cited method supports the inferred blunt and dA-tailed precursors and a Solexa adapter interval in the amplified library. Exact oligo stocks, PCR settings and run configuration remain open.</p>',PlanLimitationSection('library'),
       WorkflowSection('In-vivo bio-JQ1 preparation'),
       '<p><a href="01_chem-seq.html">Source notes and remaining questions</a></p></div>'])
 

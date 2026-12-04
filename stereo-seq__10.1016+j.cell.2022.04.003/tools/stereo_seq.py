@@ -190,7 +190,7 @@ def protocol_graph():
     dnb_r = g.input("dnb_r", "DNB library R", MaterialKind.OLIGO,
                     state=Construct([Segment("DNB library R", DNB_R)], name="DNB library R"))
     chip_pol = g.input("chip_pcr_polymerase", "PCR polymerase for the 12-cycle CID PCR; not named in Methods", MaterialKind.CATALYST)
-    amplified_cid = g.product("amplified_cid", "Amplified CID template (12 cycles), bead-purified", MaterialKind.MOLECULAR,
+    amplified_cid = g.product("amplified_cid", "Amplified CID template (12 cycles) before bead cleanup", MaterialKind.MOLECULAR,
                               state=chip_linear_template())
     g.react("amplify_cid", "PCR-amplify the CID template (12 cycles)", StepKind.PCR,
             ((clean_cid, InputRole.TEMPLATE), (dnb_f, InputRole.STRUCTURAL), (dnb_r, InputRole.STRUCTURAL),
@@ -198,11 +198,36 @@ def protocol_graph():
             geometry=PCRGeometry.exact(chip_linear_template(), PCRPrimer("DNB library F", DNB_F, anneal_nt=len(DNB_F)),
                                        PCRPrimer("DNB library R", DNB_R, anneal_nt=len(DNB_R)),
                                        statement="Key Resources Table DNB library F/R match the oligo1 5′ end and the oligo2 3′ end; Methods give 12 cycles and AMPure cleanup. The primer pairing to these printed oligos is computed."))
+    cid_pcr_beads = g.input("cid_pcr_beads", "AMPure XP for the separate post-PCR cleanup",
+                            MaterialKind.SELECTION)
+    chip_input = g.product("chip_rca_preparation", "Recovered CID PCR product",
+                           MaterialKind.MOLECULAR, state=amplified_cid.state)
+    chip_pcr_waste = g.product("chip_pcr_waste", "Removed post-PCR material", MaterialKind.WASTE)
+    g.react("purify_cid_pcr", "Purify the amplified CID template before DNB production",
+            StepKind.CLEANUP, ((amplified_cid, InputRole.TEMPLATE),
+                               (cid_pcr_beads, InputRole.SELECTION)),
+            (chip_input, chip_pcr_waste))
+    g.discard(chip_pcr_waste, "Outside the recovered amplification product.")
+    chip_circle = g.product("chip_circles", "Inferred circular CID template class",
+                            MaterialKind.MOLECULAR)
+    closure = g.input("chip_circle_reagents", "Circularization reagent class; kit revision unassigned",
+                      MaterialKind.CONDITION)
+    g.react("close_chip_template", "INFERRED — prepare circular CID templates for RCA",
+            StepKind.MAGIC, ((chip_input, InputRole.TEMPLATE), (closure, InputRole.CONDITION)),
+            (chip_circle,), reason="The published Methods specify RCA after PCR cleanup. "
+                                   "The delegated preparation does not establish the closure "
+                                   "splint, ligase or strand selection for this graph.")
+    polymerase = g.input("chip_rca_polymerase", "Polymerase role for chip DNB production",
+                         MaterialKind.CATALYST)
+    chip_dnbs = g.product("chip_dnbs", "CID-bearing DNA nanoballs before array loading",
+                          MaterialKind.MOLECULAR)
+    g.react("make_chip_dnbs", "Generate CID DNA nanoballs by rolling-circle amplification",
+            StepKind.EXTENSION, ((chip_circle, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
+            (chip_dnbs,))
     patterned = g.product("patterned_dnb", "CID DNBs loaded on the patterned chip", MaterialKind.MOLECULAR,
-                          state=roles("CID DNB array; circle and RCA strand unconstructed"))
-    g.react("make_chip_dnbs", "Generate CID DNBs by RCA and load the patterned chip", StepKind.MAGIC,
-            ((amplified_cid, InputRole.TEMPLATE),), (patterned,),
-            reason="Methods delegate circularization, rolling-circle amplification and chip loading to the MGI DNBSEQ-Tx sequencer manual, whose revision is unidentified. No circularizing splint, polymerase or DNB strand is assigned by analogy.")
+                          state=roles("CID DNB array; surface register unassigned"))
+    g.react("load_chip_dnbs", "Load the CID DNA nanoballs onto the patterned chip",
+            StepKind.GENERIC, ((chip_dnbs, InputRole.TEMPLATE),), (patterned,), changes_molecule=False)
     cid_primer = g.input("cid_seq_primer", "CID sequencing primer", MaterialKind.OLIGO,
                          state=Construct([Segment("CID sequencing primer", CID_SEQ_PRIMER)], name="CID sequencing primer"))
     dnb_view = Scene()
@@ -342,7 +367,9 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope((
         "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "ligate_cid_oligos", "chip_ampure", "purify_cid",
-        "dnb_f", "dnb_r", "chip_pcr_polymerase", "amplify_cid", "make_chip_dnbs", "cid_seq_primer", "decode_cid",
+        "dnb_f", "dnb_r", "chip_pcr_polymerase", "amplify_cid", "cid_pcr_beads", "purify_cid_pcr",
+        "chip_circle_reagents", "close_chip_template", "chip_rca_polymerase", "make_chip_dnbs",
+        "load_chip_dnbs", "cid_seq_primer", "decode_cid",
         "pepsin", "decoded_dnb", "capture_extension", "hybridize_capture",
         "surface_ligase", "extend_surface",
         "tissue_rna", "capture_rna", "reverse_transcriptase", "reverse_transcribe",

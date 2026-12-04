@@ -128,14 +128,31 @@ def protocol_graph():
     probe_share=t.x;t.x=pooled
     t.op('cot1','Actual40foldhumanCot1DNA with2ug24plexpool',ports=(t.stock('cot1_dna','ActualhumanCot1DNAblocker allocation; sourceMethods40fold reference',K.MOLECULAR,R.STRUCTURAL),))
     t.op('speedvac','Concentratepool/Cot1to30ul',kind=S.GENERIC)
-    t.op('library_denature','Source95C5min then65C5min',ports=(t.cond('library_heat','Actualthermalprogramme; heterogeneous strands/endoccupancyunassembled'),))
-    ready=g.product('probe_ready','ActualRNAprobe workingsolution: source20ulreference plus1–2ulSUPERase-In wording',K.MOLECULAR);g.react('probe_prepare','Preheatprobe65C2min',S.MAGIC,((probe_share,R.TEMPLATE),t.stock('superase','Actual1–2ulSUPERase-In RNase-inhibitor forworkingprobesolution; exactdoseunassigned',K.MOLECULAR,R.STRUCTURAL),t.cond('probe_working_volume','Sourceprobe brought20ulwater and1–2ulinhibitor added; finalvolumeconventionunassigned')),(ready,),reason='ActualsourceRNAprobe/inhibitorworkingstock; exactactiveRNA/labeloccupancy/formulationunassembled.')
-    t.op('hybridize','Source24plex104ulreference65C24–60h',ports=((ready,R.STRUCTURAL),t.stock('hyb_buffer','Actual52ul2xhybridizationbuffer10xSSPE/10xDenhardt/10mMEDTA/.2percentSDS preheated',K.MOLECULAR,R.STRUCTURAL)),product='ActualRNA-probe/genomiclibrary/Cot1hybridizationmixture; completegenomicpairing/occupancy/offtargets unassembled')
+    t.op('library_denature', 'Denature the pooled library and blocker',
+         ports=(t.cond('library_heat', '95 °C for 5 minutes, then 65 °C for 5 minutes'),), kind=S.THERMAL_TREATMENT)
+    ready = g.product('probe_ready', 'Preheated RNA probe solution', K.MOLECULAR)
+    g.react('probe_prepare', 'Preheat the RNA probe solution before hybridization', S.THERMAL_TREATMENT,
+            ((probe_share, R.TEMPLATE),
+             t.stock('superase', 'Source 1–2 µL SUPERase-In contribution', K.MOLECULAR, R.STRUCTURAL),
+             t.cond('probe_working_volume', 'Source probe working solution at 65 °C for 2 minutes; final volume convention unassigned')),
+            (ready,))
+    t.op('hybridize', 'Hybridize the 24-plex library with RNA probes at 65 °C for 24–60 hours',
+         ports=((ready, R.STRUCTURAL),
+                t.stock('hyb_buffer', 'Source 52 µL of preheated 2× hybridization buffer', K.MOLECULAR, R.STRUCTURAL)),
+         kind=S.HYBRIDIZATION,
+         product='RNA probe and genomic library mixture; occupied products remain unresolved')
     raw=g.input('c1_raw','ActualC1streptavidinbeadstock contribution; source35ulper52ulreactionreference, exact104ulscaling/executionunassigned',K.MOLECULAR);washed=g.product('c1_washed','Actualthree-timesprewashedC1beads inbinding/washbuffer',K.SELECTION);w=g.product('c1_prewash_removed','ActualremovedC1prewashfractions',K.WASTE);g.react('c1_prewash','ThreeprewashesBEFOREhybridizationcapture;200ulbinding/washbufferper52ulreference',S.CLEANUP,((raw,R.TEMPLATE),t.cond('c1_prewash_conditions','Actualsourcebinding/washbuffer; referencevs104ulvolumeconventionunassigned')),(washed,w));g.discard(w,'ActualexcludedC1prewashfractions')
     bound=g.product('capture_product','ActualC1-retained probe/librarycomplexes; wholeoccupancy/selectivityunassembled',K.MOLECULAR);unbound=g.product('capture_unbound','Actualexcludedunboundhybridizationfraction',K.WASTE)
     g.react('capture','SourceC1capture30min/frequentpulsevortexing',S.AFFINITY_CAPTURE,((t.x,R.TEMPLATE),(washed,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actualunboundcapturefractionremovedbeforebeadwashes, not perfecttargetpurity');t.x=bound
     t.clean('capture_wash','Two0.5ml1xSSC/.1percentSDSRT washes; four0.5ml.1xSSC/.1percentSDS65C washes per52ulreference',selection=False)
-    eluate=g.product('standard_eluate','ActualNaOH-elutedstandardcapturedDNAlibraryfraction',K.MOLECULAR);beads=g.product('post_elution_beads','ActualresidualC1/probe/beadfraction; composition/fateunassigned',K.MOLECULAR);g.react('standard_elute','0.1MNaOH/pulsevortex10min; standardroute',S.MAGIC,((t.x,R.TEMPLATE),t.stock('naoh','Actual0.1MNaOHelutionallocation; volumeunassigned',K.MOLECULAR,R.STRUCTURAL)),(eluate,beads),reason='Sourceactualphysicalelution; wholeRNA/probe/DNAalkalineproducts andbindingyield unassembled, not inventedbiotin-cleavage.');g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Residual bead/probe stock outside selected DNAsequencing'));t.x=eluate
+    eluate = g.product('standard_eluate', 'Alkaline eluate containing captured library DNA', K.MOLECULAR)
+    beads = g.product('post_elution_beads', 'Residual bead and probe fraction', K.MOLECULAR)
+    g.react('standard_elute', 'Elute the captured library from the beads with NaOH', S.EXTRACTION,
+            ((t.x, R.TEMPLATE), t.cond('naoh', 'Source 0.1 M NaOH with intermittent mixing for 10 minutes')),
+            (eluate, beads))
+    g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
+                             'Residual bead and probe material outside the recovered DNA fraction.'))
+    t.x = eluate
     selected_view = Scene()
     selected_view.strand('selected captured DNA', [
         Segment('captured library DNA', '[native post-capture precursor ends unresolved]', placeholder=True),

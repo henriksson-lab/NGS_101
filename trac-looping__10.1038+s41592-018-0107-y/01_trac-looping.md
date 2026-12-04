@@ -59,3 +59,12 @@ or accept any missing-information claim.
 ## PCR entry from rolling-circle amplification
 
 The Phusion PCR takes the TempliPhi product directly. The TempliPhi 100 booklet describes random-hexamer priming, strand displacement and double-stranded concatemers. The PCR input shows a representative duplex with adjacent repeats of the biotinylated-linker sequence. The N501 and N701 annealing arms partition that linker. They face outward within one repeat and face inward across a copied circle closure on neighboring repeats. Exact genomic arms, size and competing products are unresolved. [Published Methods](https://doi.org/10.1038/s41592-018-0107-y), [TempliPhi 100 booklet](https://cytiva.yilimart.com/Assets/Images/doc/file/25640010_INSTRUCTION_01.PDF)
+
+### Recovery before contact circularization
+
+The published Methods specify three washes on the capture beads, SDS
+and Proteinase K elution, phenol–chloroform extraction, and ethanol
+precipitation. The recovered DNA pellet is the input to circularization.
+The wash, residual bead, and extraction fractions remain separate in the
+schematic, with their exact contents open.
+[Study Methods](https://doi.org/10.1038/s41592-018-0107-y)

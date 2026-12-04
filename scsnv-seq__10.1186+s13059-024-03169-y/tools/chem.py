@@ -3,12 +3,14 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from protocol_model import role
 import seqprimers as sp
 import illumina as il
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
 TITLE = "scSNV-seq — genotype-linked single-cell transcriptomes"
 NOTES = "01_scsnv-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1186/s13059-024-03169-y">Cooper et al., <i>Genome Biology</i> (2024)</a>.'
+GEX_SOURCE = ('10x Genomics CG000513 Rev C, <a href="https://cdn.10xgenomics.com/image/upload/v1673041249/support-documents/CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf#page=26">Step 5, 5′ Gene Expression Library Construction</a>.')
 SUMMARY = "A guide-associated 6-nt iBAR and an independent 12-nt PuroR barcode connect targeted DNA genotypes to 10x 5′ transcriptomes."
 CAVEAT = ("Supplementary Table S2 prints the vector-construction primers, both custom "
           "10x spike-in RT primers, the shared 10-base-indexed nested primer, the JAK1 "
@@ -161,9 +163,18 @@ def protocol_graph():
  large=g.product("large","long cDNA fraction for transcriptome construction",MaterialKind.MOLECULAR,state=amplified.state)
  small=g.product("small","small SPRI fraction for guide/iBAR and PuroR nested enrichment",MaterialKind.MOLECULAR,state=amplified.state)
  g.react("fractionate","Retain transcriptome and small SPRI fractions",StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(large,small),changes_molecule=False)
- kit=g.input("rna_kit","named10x5′HT transcriptome construction reagents",MaterialKind.CONDITION)
+ prep=g.input("rna_prep","5′ HT v2 fragmentation and end preparation reagents",MaterialKind.CONDITION)
+ fragment=Segment("endogenous cDNA fragment","N",placeholder=True)
+ prepared=g.product("rna_prepared","end-prepared endogenous transcriptome cDNA fragments",MaterialKind.MOLECULAR,
+                    state=dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphate=False,
+                                                          overhang_inferred=True)),inferred=True)
+ g.react("rna_fragment","INFERRED — fragment, end-repair and dA-tail transcriptome cDNA",
+         StepKind.FRAGMENTATION,((large,InputRole.TEMPLATE),(prep,InputRole.CONDITION)),(prepared,))
+ kit=g.input("rna_kit","remaining named 10x 5′ HT transcriptome construction reagents",MaterialKind.CONDITION)
  rna=g.product("rna_library","native transcriptome endpoint",MaterialKind.LIBRARY,state=RNA)
- g.react("rna_construct","Native5′HT transcriptome construction boundary",StepKind.MAGIC,((large,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(rna,),reason="Published Methods delegates transcriptome construction to manufacturer; exact historical operations/oligos remain outside this two-original cap.")
+ g.react("rna_construct","Complete native 5′ HT transcriptome library",StepKind.MAGIC,
+         ((prepared,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(rna,),
+         reason="The 5′ HT v2 gene expression guide describes size selection, adapter ligation and sample-index PCR. Study-specific adapter and primer structures and run settings remain unassigned.")
  guides=g.product("guide_aliquot","mixed small-fraction aliquot for guide/iBAR",MaterialKind.MOLECULAR,state=small.state)
  puros=g.product("puro_aliquot","mixed small-fraction aliquot for PuroR",MaterialKind.MOLECULAR,state=small.state)
  g.react("split_small","Aliquot small fraction for analogous nested enrichments",StepKind.SPLIT,((small,InputRole.TEMPLATE),),(guides,puros),changes_molecule=False)
@@ -190,6 +201,7 @@ def protocol_graph():
  g.sequence(dna,SequencingPlan(library=GENO,limitation="Distinct MissionBio DNA-cell identities, computationally linked to Chromium clonal descendants via vector identifiers; read/index geometry unassigned."))
  g.sequence(rna,SequencingPlan(library=RNA,limitation="Named10x5′HT endpoint; native run geometry/cycles unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
+ g.declare_reviewed_scope(("rna_prep","rna_fragment","rna_prepared"),GEX_SOURCE)
  return g.require_publishable()
 
 REVIEWED=("expanded","sample_populations","partition_condition","partition","guide_rt_primer","puro_rt_primer","rt","bead","rt_capture","cdna_forward","cdna_reverse","cdna_polymerase","cdna_pcr","spri","fractionate","rna_kit","rna_construct","split_small","guide_first_forward","guide_first_reverse","guide_polymerase","guide_first_pcr","guide_nested_forward","guide_nested_reverse","guide_nested_pcr","guide_library","puro_first_forward","puro_first_reverse","puro_polymerase","puro_first_pcr","puro_nested_forward","puro_nested_reverse","puro_nested_pcr","puro_library","tapestri_kit","tapestri_construct","genotype_library","rna_library")

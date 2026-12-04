@@ -86,3 +86,14 @@ ligase handoff. The MGI manual governing preparation of the decoded
 surface has no identified cited revision, so the exact annealed register
 remains open.
 [Author-linked MOSTA protocol](https://db.cngb.org/stomics/assets/html/stereo.seq.html)
+
+## CID nanoball preparation for the capture chip
+
+The published STAR Methods distinguish AMPure cleanup of the initial
+ligation product from cleanup of the CID PCR product. The chip graph
+now shows the second cleanup, the inferred circular precursor for the
+reported rolling-circle amplification, and separate loading of CID
+nanoballs onto the patterned chip before SE25 decoding. The MGI manual
+revision, chip circularizing oligos, occupied junction and RCA
+initiation remain unassigned.
+[Published Stereo-seq article](https://doi.org/10.1016/j.cell.2022.04.003)

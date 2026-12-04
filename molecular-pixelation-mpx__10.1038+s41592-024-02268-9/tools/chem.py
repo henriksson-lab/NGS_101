@@ -23,7 +23,7 @@ REVIEWED_INPUTS = '''cells fix_stock fix_wash_buffer block_stock block_wash_buff
  a_template a_padlock a_ligase a_ex a_rca_mix a_sap b_template b_padlock b_ligase b_ex b_rca_mix b_sap
  a_hyb_buffer a_gfp a_hyb_wash_buffer a_gap_fill_ligate_stock a_gap_wash_buffer user_stock user_wash_buffer
  b_hyb_buffer b_gfp b_hyb_wash_buffer b_gap_fill_ligate_stock b_gap_wash_buffer lambda_stock pcr_stock pcr_oligo_0 pcr_oligo_1 ampure1_buffer ampure2_buffer phix loading_buffer'''.split()
-REVIEWED_OPERATIONS = '''fix fix_wash block block_wash stain aoc_wash secondary secondary_wash a_circle a_exonuclease a_circle_aliquot a_rca_components a_rca a_rsap a_pixel_aliquot b_circle b_exonuclease b_circle_aliquot b_rca_components b_rca b_rsap b_pixel_aliquot pixelation_input a_hybridize a_hyb_wash a_gap_fill_ligate_components a_gap_fill_ligate a_gap_wash user user_wash b_hybridize b_hyb_wash b_gap_fill_ligate_components b_gap_fill_ligate b_gap_wash cell_count ex_input lambda pcr_components pcr cleanup_input ampure1 ampure2 qubit dilute interface library'''.split()
+REVIEWED_OPERATIONS = '''fix fix_wash block block_wash stain aoc_wash secondary secondary_wash a_circle a_exonuclease a_circle_aliquot a_rca_components a_rca a_rsap a_pixel_aliquot b_circle b_exonuclease b_circle_aliquot b_rca_components b_rca b_rsap b_pixel_aliquot pixelation_input a_hybridize a_hyb_wash a_gap_fill_ligate_components a_gap_fill a_gap_fill_ligate a_gap_wash user user_wash b_hybridize b_hyb_wash b_gap_fill_ligate_components b_gap_fill b_gap_fill_ligate b_gap_wash cell_count ex_input lambda pcr_components pcr cleanup_input ampure1 ampure2 qubit dilute interface library'''.split()
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -31,19 +31,15 @@ def protocol_graph():
     def op(key,label,kind,stock,product,oligos=()):
         nonlocal x
         enzymatic=kind in {S.DIGESTION,S.CIRCULARIZATION,S.LIGATION,S.EXTENSION,S.PCR,S.MAGIC}
-        supplied_components = key in {'a_gap_fill_ligate','b_gap_fill_ligate','pcr'}
-        reagent=g.input(key+'_stock',stock,K.MOLECULAR if supplied_components else K.CATALYST if enzymatic else (K.MOLECULAR if kind==S.BINDING else K.CONDITION))
+        reagent=g.input(key+'_stock',stock,K.MOLECULAR if key=='pcr' else K.CATALYST if enzymatic else (K.MOLECULAR if kind==S.BINDING else K.CONDITION))
         inputs=[(x,R.TEMPLATE)]
-        if supplied_components:
-            enzyme=g.product(key+'_enzyme',('Q5 HotStart HiFi polymerase component of the actual master mix' if key=='pcr' else 'Source Taq DNA ligase40U and T4 DNA polymerase3U components of the same gap-fill supplies'),K.CATALYST)
-            nts=g.product(key+'_nts',('Co-present Q5 master mix dNTP substrates; source concentration unassigned' if key=='pcr' else 'Actual source100uM dNTP substrates of the same gap-fill supplies; per-base convention unassigned'),K.MOLECULAR)
+        if key=='pcr':
+            enzyme=g.product(key+'_enzyme','Q5 HotStart HiFi polymerase component of the actual master mix',K.CATALYST)
+            nts=g.product(key+'_nts','Co-present Q5 master mix dNTP substrates; source concentration unassigned',K.MOLECULAR)
             buffer=g.product(key+'_buffer','Co-present source reaction buffer component',K.CONDITION)
-            components=[enzyme,nts,buffer]
             inputs.extend(((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)))
-            if key!='pcr':
-                nad=g.product(key+'_nad','Actual source 0.5mM NAD+ cofactor from the same gap-fill supplies',K.MOLECULAR)
-                components.append(nad);inputs.append((nad,R.STRUCTURAL))
-            g.react(key+'_components','Co-present source supply functions; packaging and stock count unassigned, no physical separation or extra doses',S.GENERIC,((reagent,R.TEMPLATE),),components,changes_molecule=False)
+            g.react(key+'_components','Co-present source supply functions; packaging and stock count unassigned, no physical separation or extra doses',
+                    S.GENERIC,((reagent,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
         else:
             inputs.append((reagent,R.CATALYST if enzymatic else (R.STRUCTURAL if kind==S.BINDING else R.CONDITION)))
         for i,name in enumerate(oligos):inputs.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO),R.STRUCTURAL))
@@ -119,8 +115,30 @@ def protocol_graph():
         joined=g.product(letter+'_hyb_product','Sourcepixel/AOC neighborhoodhybridizationmixture; precise binding geometry unassembled',K.MOLECULAR)
         g.react(letter+'_hybridize','Sourcepixel'+letter.upper()+' hybridization',S.HYBRIDIZATION,((x,R.TEMPLATE),(pixel,R.STRUCTURAL),(primer,R.STRUCTURAL),(hyb,R.CONDITION)),(joined,));x=joined
         wash(letter+'_hyb_wash','Main two wash-buffer washes')
-        # Simultaneous fill plus ligation remains opaque rather than falsely claiming one exact sealed junction.
-        op(letter+'_gap_fill_ligate','Main simultaneous gap-fill ligation37C20min',S.MAGIC,'SourceTaqDNAligase40U/T4DNApolymerase3U/100uMdNTP/.5mMNAD+/1xrCutSmart50ul','Source'+letter.upper()+'-UPI-bearingAOCreporters plus incomplete/unmodifiedclasses; copy/ligationgeometryunassembled')
+        key = letter + '_gap_fill_ligate'
+        supply = g.input(key + '_stock', 'Source 50 µl gap-fill ligation supplies', K.MOLECULAR)
+        polymerase = g.product(key + '_polymerase', 'T4 DNA polymerase (3 U)', K.CATALYST)
+        ligase = g.product(key + '_ligase', 'Taq DNA ligase (40 U)', K.CATALYST)
+        nts = g.product(key + '_nts', 'Source 100 µM dNTPs; per-base convention unassigned', K.MOLECULAR)
+        nad = g.product(key + '_nad', '0.5 mM NAD⁺ cofactor in the same reaction', K.MOLECULAR)
+        buffer = g.product(key + '_buffer', 'Shared 1× rCutSmart buffer, 37 °C for 20 min', K.CONDITION)
+        g.react(key + '_components', 'Identify co-present functions in the same source reaction',
+                S.GENERIC, ((supply, R.TEMPLATE),), (polymerase, ligase, nts, nad, buffer),
+                changes_molecule=False)
+        filled = g.product(letter + '_filled_reporter',
+                           'Selected gap-filled reporter class in the retained mixture', K.MOLECULAR)
+        g.react(letter + '_gap_fill', 'Fill a selected reporter gap within the shared reaction',
+                S.EXTENSION, ((x, R.TEMPLATE), (polymerase, R.CATALYST),
+                              (nts, R.STRUCTURAL), (buffer, R.CONDITION)), (filled,),
+                reason='The intermediate follows the polymerase role. Gap length and occupancy remain open.')
+        sealed = g.product(key + '_product',
+                           'Selected UPI-bearing reporters and incomplete or unmodified classes',
+                           K.MOLECULAR)
+        g.react(key, 'Seal a filled reporter nick in the same reaction',
+                S.NICK_SEALING, ((filled, R.TEMPLATE), (ligase, R.CATALYST),
+                                 (nad, R.STRUCTURAL), (buffer, R.CONDITION)), (sealed,),
+                reason='Sources describe one co-incubation. Exact join register and yield remain open.')
+        x = sealed
         wash(letter+'_gap_wash','Main one wash-buffer wash')
         if letter=='a':
             op('user','MainA-pixel USER1U/50ulwashbuffer37C30min; SI15min not substituted',S.DIGESTION,'SourceUSER','SourceA-pixel cleavage products and A-UPI-bearingAOCreporters, not physically purified')
@@ -167,9 +185,10 @@ def selftest():
            [(i.material,i.role) for i in g.steps[letter+'_rca'].inputs if i.material==letter+'_rca_nts']),
           (letter+'_rca_mix',[(letter+'_rca_nts',R.STRUCTURAL)]))
         key=letter+'_gap_fill_ligate'
-        c('Gap-fill consumes same-source NAD and nucleotide components '+letter,
-          {i.material for i in g.steps[key].inputs if i.role==R.STRUCTURAL},
-          {key+'_nts',key+'_nad'})
+        c('Gap filling and nick sealing use components from one shared reaction ' + letter,
+          ({i.material for i in g.steps[letter + '_gap_fill'].inputs if i.role is R.STRUCTURAL},
+           {i.material for i in g.steps[key].inputs if i.role is R.STRUCTURAL}),
+          ({key + '_nts'}, {key + '_nad'}))
     c('Q5 master polymerase and NT functions derive from one source addition',
       (g.steps['pcr_components'].inputs[0].material,
        [(i.material,i.role)for i in g.steps['pcr'].inputs if i.material in {'pcr_enzyme','pcr_nts'}]),

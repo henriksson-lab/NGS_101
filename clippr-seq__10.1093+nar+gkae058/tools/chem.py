@@ -31,7 +31,7 @@ class T:
  def library(self,k,label,platform,reads):
   y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY)
   self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
-  self.g.sequence(y,SequencingPlan(read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
+  self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads),read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
 
 AUTHORITY='Published OUP/NAR2024 PDF Methods77–122/Resultsmethodologyp4/actualFig1p5; associatedSIrolemap p1 andTableS8rawXML validationroles. AMXMLidentityheaderonly excluded; conservative4identity exposure/capexception recorded. No vendor/predecessor recipe inheritance.'
 
@@ -42,11 +42,20 @@ def _finish(g,x,prefix,ng):
  rt=g.product(prefix+'_kit_rt','Actual reverse-transcription catalyst class from RNA-to-cDNA preparation supplies; identity/dose unassigned',K.CATALYST)
  nt=g.product(prefix+'_kit_nt','Actual polymerization nucleotide supply class; identities/doses/sugar mixtures unassembled',K.MOLECULAR)
  rest=g.product(prefix+'_kit_other','Other actual kit molecular supplies; identities/packaging unassembled',K.MOLECULAR)
- g.react(prefix+'_kit_components','Bookkeeping inventory view of actual kit supplies; not fresh independent doses',S.GENERIC,((stock,R.TEMPLATE),),(ol,rt,nt,rest),changes_molecule=False)
+ vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, pp. 18–20'
+ rnase = g.product(prefix + '_kit_rnase', 'Collibri reference RNase III', K.CATALYST, inferred=True)
+ beads = g.product(prefix + '_kit_cleanup_beads', 'Collibri reference RNA cleanup beads', K.SELECTION,
+                   inferred=True)
+ g.react(prefix+'_kit_components','Bookkeeping inventory view of actual kit supplies; not fresh independent doses',
+         S.GENERIC,((stock,R.TEMPLATE),),(ol,rt,nt,rest,rnase,beads),changes_molecule=False)
+ b.op(prefix + '_fragment', 'INFERRED — fragment RNA with RNase III',
+      ((rnase, R.CATALYST),), kind=S.FRAGMENTATION, source=vendor)
+ b.clean(prefix + '_fragment_cleanup', 'INFERRED — retain fragmented RNA after bead cleanup',
+         ports=((beads, R.SELECTION),))
  b.op(prefix+'_library_finish','Source Collibri stranded cDNA library preparation; whole sequence/internal order unassembled',((ol,R.STRUCTURAL),(rt,R.CATALYST),(nt,R.STRUCTURAL),(rest,R.STRUCTURAL)))
  b.aliquot(prefix+'_library_qc','Actual TapeStation4200 DNA ScreenTape QC allocation; amount unassigned',True)
  b.aliquot(prefix+'_loading_allocation','Actual source loading allocation; amount unassigned')
- b.library(prefix,'Separate '+prefix+' library','Illumina NextSeq550',{'Read1':150})
+ b.library(prefix,'Separate '+prefix+' library','Illumina NextSeq550',{'Read 1':150})
 
 def protocol_graph():
  g=ProtocolGraph('CLiPPR-seq selected betaTC6 capture/RNaseR and paired CLiPP control',authority=AUTHORITY,representation='published_instance')
@@ -130,8 +139,8 @@ SOURCE_TARGETS=(
  ('Same published Methods109–114 and Results methodologyPDFp4/Fig1p5: photoreversal, physicalhalves andRNaseR enrichment; detailed ref20 conditions not inherited.',
   ('photoreversal_conditions','photoreverse','branch_halves','rnase_r_enzyme','rnase_r')),
  ('Same published Methods115–122/Fig1:10ngtreated and25nguntreatedCollibrilibraries/DNAScreenTapeQC/NextSeq550SE150. Componentviews are class-level inventories; wholekitrecipe/bodies unassembled.',
-  ('clippr_rna_input','clippr_kit_inventory','clippr_kit_components','clippr_library_finish','clippr_library_qc','clippr_loading_allocation','clippr_loading','clippr_library',
-   'clipp_rna_input','clipp_kit_inventory','clipp_kit_components','clipp_library_finish','clipp_library_qc','clipp_loading_allocation','clipp_loading','clipp_library')),
+  ('clippr_rna_input','clippr_kit_inventory','clippr_kit_components','clippr_fragment','clippr_fragment_cleanup','clippr_fragment_cleanup_condition','clippr_library_finish','clippr_library_qc','clippr_loading_allocation','clippr_loading','clippr_library',
+   'clipp_rna_input','clipp_kit_inventory','clipp_kit_components','clipp_fragment','clipp_fragment_cleanup','clipp_fragment_cleanup_condition','clipp_library_finish','clipp_library_qc','clipp_loading_allocation','clipp_loading','clipp_library')),
 )
 
 def _publication_coverage(g):

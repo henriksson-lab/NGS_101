@@ -50,3 +50,15 @@ geometry and later library preparation remain open.
 The archived PMC PDF and JATS Methods print PN 20002714 for the 4 µL pre-amplification primer addition. The publisher PDF p. 9 currently prints PN 2000207 for that step. The same Methods use PN 2000207 for Nuclei Buffer earlier in the workflow. The delegated 10x CG000338 Rev A guide names PN 2000207 as Nuclei Buffer and names PN 2000271 as Pre-Amp Primers in step 4. The component table also lists a separate PN 2000274 Pre-Amp Mix in one kit size. These sources identify different catalog entries and leave the tube used in the study unverified.
 
 The mixed RNA-derived cDNA and ATAC fragments still enter a single 10-cycle pre-amplification. The graph derives both primer roles from one commercial mix addition. The oligo species, their input contacts, and subsequent modality-specific geometries remain open. No reads were sampled. [Archived Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11499997/) · [Publisher PDF p. 9](https://www.nature.com/articles/s41467-024-53227-z.pdf#page=9)
+
+## RNA-only fragment-end preparation
+
+The published RNA-only Methods delegate sub-library construction
+to the Chromium 3′ v3 kit and specify a local partial P5 and i7
+primer substitution at library PCR. CG000183 Rev A steps 3.1–3.3
+place fragmentation, repair and A-tailing before adaptor
+ligation. The model now shows this preparative reaction with
+a representative paired cDNA fragment bearing opposite 3′ dA
+overhangs. The kit revision, actual fragment boundaries and
+adaptor-ligated molecules remain open. The mixed Multiome
+aliquot is outside this inferred region. No reads were sampled.

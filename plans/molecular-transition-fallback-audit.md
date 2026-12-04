@@ -1664,3 +1664,11 @@ originals specify separate molecular operations or distinct sample fates.
 Verify the retained material through each step before changing coverage.
 Record any remaining publication blocker, including an unverified kit
 edition, native primer contact or uninspected original.
+
+Checkpoint 1920 focused on the remaining opaque reactions in documented
+schematics, including retained enzymes and primers, phase recovery, and
+platform loading. Use the next batch to check protocols with residual
+fallbacks against the exact section of the original that describes the
+operation. Where a named kit delegates a reaction, keep the guide
+revision and application limits visible. Track vendor reference chemistry
+through the preparation without assigning unresolved historical stocks.
