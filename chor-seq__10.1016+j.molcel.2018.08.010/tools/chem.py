@@ -2,11 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,complement_segments,feature,revcomp
+from chemdraw import Construct, Scene,Segment,complement_segments,feature,revcomp
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import Drawing
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -128,9 +130,16 @@ def protocol_graph():
     b.clean('minelute','Purify the recovered ChIP DNA with MinElute')
     b.split('library_input','Allocate 100 ng of ChIP DNA to library preparation','100 ng of purified ChIP DNA','Remaining purified ChIP DNA')
     end_prep=b.stock('kapa_end_preparation','Source KAPA HyperPrep end-prep enzyme mix')
-    b.op('repair_ends', 'Repair the purified ChIP DNA ends', S.END_REPAIR, (end_prep,))
+    insert = Segment("genomic insert", "XXXXXXXX", placeholder=True,
+                     note="Schematic width; fragment sizes vary.")
+    repaired = Scene.duplex([insert], label="Repaired ChIP DNA", mod5="p")
+    repaired.strands["top"].mod5 = "p"
+    b.op('repair_ends', 'Repair and 5′-phosphorylate the ChIP DNA ends', S.END_REPAIR,
+         (end_prep,), state=repaired)
+    tailed = dA_tailed_scene(repair_and_dA_tail(Construct([insert])),
+                             label="dA-tailed ChIP DNA")
     b.op('end_a', 'Add dA in the same HyperPrep end-prep reaction', S.TAILING,
-         (end_prep,), state=source_a_end(),
+         (end_prep,), state=tailed,
          product='dA-tailed ChIP DNA with other end-prep components retained')
     index = feature('chor.sample','sample_index','unknown')
     adapters=g.input('indexed_adapters','PentaBase indexed PentAdapters, SKU 310',K.ADAPTER,
@@ -160,9 +169,28 @@ def protocol_graph():
     bulk=g.input('pcr_stock','KAPA HyperPrep PCR preparation, 10–15 cycles',K.MOLECULAR)
     e=g.product('pcr_enzyme','PCR enzyme in the prepared mixture',K.CATALYST);nt=g.product('pcr_nt','Nucleotide component of the prepared mixture',K.MOLECULAR);f=g.product('pcr_forward','Forward primer in the prepared mixture',K.OLIGO);r=g.product('pcr_reverse','Reverse primer in the prepared mixture',K.OLIGO);buf=g.product('pcr_buffer','PCR buffer in the prepared mixture',K.CONDITION)
     g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
-    b.op('onbead_pcr','INFERRED P5/P7 intervals — amplify captured DNA from the washed beads',S.PCR,((e,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='The washed bead suspension supplies the captured indexed DNA. The amplified strand shows inferred outer P5/P7 intervals. Stock primer sequences, exact landings and junctions remain open. ' + PCR_SOURCE),state=indexed_fragment(index,copied=True))
-    sup=g.product('pcr_supernatant','PCR supernatant retained after magnetic separation',K.MOLECULAR,state=b.x.state);beads=g.product('pcr_beads','Bead residue with retained template material',K.MOLECULAR)
-    g.react('postpcr_magnet','Remove the beads and retain the PCR supernatant',S.SPLIT,((b.x,R.TEMPLATE),),(sup,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Retainedbeadresiduenotimplicitlysequenced; originaltemplatefatesnotquantified.'));b.x=sup
+    copies = indexed_fragment(index, copied=True)
+    pcr_suspension = Drawing(tuple(on_bead.rows() + copies.rows()))
+    b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads',
+         S.PCR, ((e, R.CATALYST), (nt, R.STRUCTURAL), (f, R.STRUCTURAL),
+                 (r, R.STRUCTURAL), (buf, R.CONDITION)),
+         product='PCR suspension containing copied DNA and original bead-associated templates',
+         geometry=PCRGeometry.unavailable(
+             b.x.state,
+             reason='The washed beads supply the captured indexed DNA. The KAPA primer mix '
+                    'targets P5/P7 regions, while the actual SKU 310 binding sites and PCR '
+                    'primer sequences remain unverified. ' + PCR_SOURCE),
+         state=pcr_suspension)
+    sup = g.product('pcr_supernatant', 'PCR supernatant retained after magnetic separation',
+                    K.MOLECULAR, state=copies)
+    beads = g.product('pcr_beads', 'Magnet-retained bead residue; template carryover unassigned',
+                      K.MOLECULAR, state=on_bead)
+    g.react('postpcr_magnet', 'Remove the beads and retain the PCR supernatant', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (sup, beads), changes_molecule=False)
+    g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
+                             'Bead residue is outside the recovered supernatant. '
+                             'The fraction of original templates retained is unassigned.'))
+    b.x = sup
     b.clean('final_ampure','Purify the retained PCR supernatant',state=b.x.state)
     b.split('load_aliquot','Allocate a portion of the cleaned library for sequencing','qChOR loading aliquot','Remaining cleaned library stock')
     lib=g.product('library','Indexed qChOR H3K4me3 library',K.LIBRARY,state=b.x.state);g.react('load','Allocate the library for single-end sequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
@@ -211,7 +239,8 @@ def render_page():
         '<p>The Drosophila S2 reference joins the HeLa chromatin before histone capture. '
         'Each sample is indexed before pooling and before the EdU click reaction. The '
         'washed streptavidin beads supply the PCR templates, and final cleanup uses '
-        'the PCR supernatant recovered after magnetic separation.</p>',
+        'the PCR supernatant recovered after magnetic separation. The PCR view shows '
+        'original captured DNA and representative copies before that separation.</p>',
         info('<strong>INFERRED — regional adapter-end view.</strong> The representative dA:dT '
              'pair is compatible with the source-stated A-tailing and ligation. '
              'Exact Pentabase stock geometry, index sequences and PCR primer sites remain open. '

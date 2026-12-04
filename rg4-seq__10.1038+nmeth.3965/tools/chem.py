@@ -7,16 +7,15 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_
 from page import head, info
 from protocol_model import role
 import illumina as il
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
-from pcr import PCRGeometry, PCRPrimer
-from protocol_views import render_annotations
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
 
-def clean(g,key,current,procedure,*,state=None,kind=K.MOLECULAR):
+def clean(g,key,current,procedure,*,state=None,kind=K.MOLECULAR,chemical_state=None):
     reagent=g.input(key+'_reagent',procedure,K.SELECTION)
-    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',kind,state=state)
+    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',kind,state=state,chemical_state=chemical_state)
     waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
 from adapter_ligation import AdapterLigationGeometry
@@ -106,24 +105,20 @@ def pcr_duplex():
                      name="Duplex after the first extension from source ssDNA")
 
 
-def initial_pcr_contact(*, extended=False):
-    """Show initial primer binding or the selected completed first extension."""
-    footprint, _, reverse_site = pcr_duplex().segments
+def first_copy_scene(copied):
+    """Show the selected first copy alongside the original blocked strand."""
+    primer_tail, footprint, _, rt_copy = copied.segments
+    insert = Segment(CDNA_INSERT.name, "XXX...XXX", placeholder=True)
+    insert_copy = Segment("RNA-sense insert copy", insert.top, placeholder=True)
     target = Segment("DNA5′ adapter contact", A5[:len(footprint.top)])
     distal = Segment("remaining DNA5′ adapter", A5[len(footprint.top):])
-    primer_tail = Segment("forward primer 5′ tail", FORWARD.sequence[:-len(footprint.top)])
-    insert = Segment(CDNA_INSERT.name, "XXX...XXX", placeholder=True) if extended else CDNA_INSERT
     scene = Scene()
     scene.strand("ligated cDNA", (
         RT_PART, insert, target, distal,
         Segment("source six random nucleotides", "NNNNNN", placeholder=True),
     ), mod3="C3 spacer")
     scene.junction("ligated cDNA", CDNA_INSERT.name, target.name, text="sealed ligation junction")
-    complement = [primer_tail, footprint]
-    if extended:
-        complement.extend((Segment("RNA-sense insert copy", insert.top, placeholder=True),
-                           reverse_site))
-    scene.anneal("first copy" if extended else "forward primer", complement, to="ligated cDNA",
+    scene.anneal("first copy", (primer_tail, footprint, insert_copy, rt_copy), to="ligated cDNA",
                  pair=(footprint.name, target.name), unpaired=(primer_tail.name,))
     return scene
 
@@ -199,31 +194,43 @@ def graph_for_condition(condition='K+'):
                       state=linked5_state)
     g.react("ligate5","Join the 5′-phosphorylated DNA5′ adapter to the cDNA 3′ end",S.LIGATION,
             ((cDNA,R.TEMPLATE),(a5,R.STRUCTURAL),(lig5,R.CATALYST)),(linked5,),geometry=ligation_ready("5"))
-    ready=clean(g,"second_cdna_gel",linked5,"Recover the 75–500 nt ligated cDNA gel interval",state=linked5_state)
+    original = Construct(linked5_state.strands["strand"].segs, name="Gel-recovered adapter-ligated cDNA")
+    ready=clean(g,"second_cdna_gel",linked5,"Recover the 75–500 nt ligated cDNA gel interval",
+                state=linked5_state, chemical_state=original)
     forward=g.input("forward","Table 1 forward PCR primer",K.OLIGO,state=pcr_primer_scene("forward"))
     reverse=g.input("reverse","Table 1 reverse PCR primer, I2 example",K.OLIGO,state=pcr_primer_scene("reverse","I2"))
     polymerase=g.input("polymerase","KAPA HiFi ReadyMix; nine cycles after initial 95 °C hold",K.CATALYST)
     library=g.product("library","Amplified double-stranded library",K.LIBRARY,state=final_library())
-    reference = PCRGeometry.exact(
-        pcr_duplex(), FORWARD, REVERSE,
-        statement="The resulting duplex has both primer sites. The distal N6 and blocked end "
-                  "of the ligated adapter lie outside this reference product.")
-    g.annotate(DetailView(ready.id, "INFERRED — initial forward-primer contact on ligated cDNA",
-                          "The Table 1 forward primer can pair to the incoming single strand. "
-                          "The reverse-primer site requires the copied strand.",
-                          state=initial_pcr_contact().rows()))
-    g.annotate(DetailView(ready.id, "INFERRED — first extension creates the reverse-primer site",
-                          "For a selected fully copied strand, forward-primer extension copies through "
-                          "the RT-derived sequence at the original 5′ end. The first copy retains the "
-                          "forward-primer 5′ tail. The distal N6 and blocked end remain on the original.",
-                          state=initial_pcr_contact(extended=True).rows()))
-    g.annotate(DetailView(ready.id, "INFERRED — primer contacts on the derived PCR duplex",
-                          reference.statement, state=reference.rows()))
-    g.react("pcr","Copy and amplify adapter-bearing DNA",S.PCR,
-            ((ready,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(library,),
-            geometry=PCRGeometry.unavailable(
-                ready.state, reason="The incoming ligated cDNA is single-stranded. "
-                                    "The selected first extension and subsequent two-site duplex are shown as conditional structures."))
+    forward_parts = Construct((
+        Segment("Forward primer 5′ tail", FORWARD.sequence[:-FORWARD.anneal_nt]),
+        Segment("Forward primer 3′ contact", FORWARD.sequence[-FORWARD.anneal_nt:]),
+    ), name=FORWARD.name)
+    first = PrimerExtension(
+        original, forward_parts, FORWARD.anneal_nt,
+        statement="The Table 1 forward primer pairs to the insert-proximal adapter tract "
+                  "and extends toward the RT-primer-derived sequence.", template_mod3="C3 spacer")
+    forward_first = g.product("forward_first", "Forward primer contribution to the representative first copy",
+                              K.OLIGO, state=forward.state, chemical_state=forward_parts)
+    forward_remaining = g.product("forward_remaining", "Forward primer remaining in the same PCR",
+                                  K.OLIGO, state=forward.state)
+    g.react("forward_allocation", "Account for forward primer contributions within the source PCR",
+            S.SPLIT, ((forward,R.TEMPLATE),), (forward_first,forward_remaining))
+    copied = first.product("Representative completed forward-primer copy")
+    duplex = g.product(
+        "first_copy_duplex", "Original C3-blocked strand and its forward-primer copy",
+        K.MOLECULAR, state=first_copy_scene(copied), chemical_state=copied, inferred=True)
+    g.react("first_pcr_copy", "INFERRED — make the first copy from adapter-ligated cDNA",
+            S.EXTENSION, ((ready,R.TEMPLATE),(forward_first,R.STRUCTURAL),(polymerase,R.CATALYST)),
+            (duplex,), geometry=first)
+    paired_region = Construct(copied.segments[1:], name="Paired region of the first-copy duplex")
+    geometry = PCRGeometry.exact(
+        paired_region, FORWARD, REVERSE,
+        statement="The forward primer contacts the original strand and the reverse primer "
+                  "contacts the first copy. This view is restricted to their shared paired "
+                  "interval. The distal adapter and forward-primer 5′ tail remain outside it.")
+    g.react("pcr","INFERRED — amplify the representative two-site DNA within the same PCR",
+            S.PCR, ((duplex,R.TEMPLATE),(forward_remaining,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                    (polymerase,R.CATALYST)),(library,), geometry=geometry)
     library=clean(g,"library_gel",library,"Recover the 150–500 bp agarose band with GeneJET",state=library.state,kind=K.LIBRARY)
     assay=g.product("qpcr_aliquot","Separate KAPA Universal Quant assay aliquot",K.QC,state=library.state)
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
@@ -243,7 +250,8 @@ def graph_for_condition(condition='K+'):
        "adapter3", "ligase3", "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
        "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
        "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "adapter5", "ligase5", "ligate5",
-       "second_cdna_gel_reagent", "second_cdna_gel", "forward", "reverse", "polymerase", "pcr",
+       "second_cdna_gel_reagent", "second_cdna_gel", "forward", "reverse", "polymerase", "forward_allocation",
+       "first_pcr_copy", "pcr",
        "library_gel_reagent", "library_gel", "sample_qpcr", "other_libraries", "pool", "sequencing_pool",
     ), SOURCE)
     if condition=="K++PDS":
@@ -263,7 +271,6 @@ def render_page():
         info("Private representative K⁺ workflow. The Li⁺ and K⁺/PDS reactions are independent comparisons. "
              "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p>NextSeq 500, single-end 150 bases. The exact acquired index layout remains open.</p></main>',
     ))
 

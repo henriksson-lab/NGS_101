@@ -3,11 +3,14 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,STEM,STEM_COMPLEMENT,TRIM_SEEN_IN_READ1,INDEX2_PRIMER_RC
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+
+PAGE_FILE = "pt-seq-platinum.html"
+
 
 @dataclass(frozen=True)
 class OrderedDNA:
@@ -54,25 +57,64 @@ def first_adapter_scene():
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('geometry','[source full substrate/adapter/end geometry unassembled]',placeholder=True)]);return sc
 
-def primer_regions():
-    """Conditional local contacts on two different template strands."""
-    forward = ordering_oligo('universal').sequence
-    reverse = ordering_oligo('index').sequence
-    second = ordering_oligo('second_b').sequence
-    extension = ordering_oligo('extension').sequence
-    fwd_footprint = next(forward[i:] for i in range(len(forward)) if revcomp(forward[i:]) in second)
-    rev_footprint = next(reverse[i:] for i in range(len(reverse)) if reverse[i:] in extension)
+def second_adapter_scene():
+    """Compute the adapter stem and display the candidate splint separately."""
+    donor = ordering_oligo("second_b")
+    splint = ordering_oligo("second_u")
+    width = len(donor.sequence)
     sc = Scene()
-    sc.strand('adapter local region', [Segment('adapter footprint', revcomp(fwd_footprint), inferred=True)],
-              label='INFERRED interval if the second adapter is joined in this orientation')
-    sc.anneal('universal primer footprint', [Segment('universal terminal match', fwd_footprint)],
-              to='adapter local region', pair=('universal terminal match', 'adapter footprint'))
-    opposite = Scene()
-    opposite.strand('opposite local region', [Segment('copied extension-primer footprint', revcomp(rev_footprint), inferred=True)],
-              label='INFERRED complementary-copy interval')
-    opposite.anneal('indexed primer footprint', [Segment('terminal match', rev_footprint)],
-              to='opposite local region', pair=('terminal match', 'copied extension-primer footprint'))
-    return sc, opposite
+    sc.strand("donor", [Segment("Second adapter donor", donor.sequence)], mod5=donor.five_prime,
+              mod3=donor.three_prime)
+    sc.anneal("splint", [
+        Segment("Second adapter paired region", splint.sequence[:width]),
+        Segment("Unassigned N6 splint region", splint.sequence[width:], placeholder=True),
+    ], to="donor", pair=("Second adapter paired region", "Second adapter donor"),
+       mod3=splint.three_prime)
+    return sc
+
+
+def lesion_pcr_reference():
+    """Trace both founding copies for the selected, successfully ligated Fig. S1A signal class."""
+    extension = ordering_oligo("extension").sequence
+    donor = ordering_oligo("second_b")
+    template = Construct((
+        Segment("Printed extension primer", extension),
+        Segment("Copied genomic interval", "N" * 24, placeholder=True, inferred=True),
+        Segment("Joined second-adapter donor", donor.sequence, inferred=True),
+    ), name="Reference stalled copy joined to second adapter")
+    universal = Construct([
+        Segment("Printed universal PCR primer", ordering_oligo("universal").sequence),
+    ], name="Table S1 universal primer")
+    universal_width = next(width for width in range(len(universal), 0, -1)
+                           if donor.sequence.endswith(revcomp(universal.top()[-width:])))
+    first = PrimerExtension(
+        template, universal, universal_width, template_mod3=donor.three_prime,
+        statement="The reported second-adapter order provides the universal primer's paired 3′ end.",
+    )
+    index_order = ordering_oligo("index").scene("index").strands["index"].segs
+    index = Construct(index_order, name="Table S1 index primer")
+    second = PrimerExtension(
+        first.product("First PCR extension with copied primer region"), index, len(extension),
+        statement="The printed extension-primer sequence creates the indexed primer site after copying.",
+    )
+    return first, second
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(graph.name), '<main class="wrap"><h1>Pt-seq</h1>',
+        info("Private schematic for platinum adduct mapping in human genomic DNA. "
+             "The reference follows a selected adapter-linked lesion-stalled copy."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_chem.html">Research notes</a></p></main>',
+    ))
+
 
 SBFI_SITE = 'CCTGCAGG'
 
@@ -123,7 +165,16 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual source operation/component; complete molecular products and geometry unassembled.'
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',tuple(port.state for port in structural) or (unknown_scene(),),'The source adapter configuration is shown where supported. Full ligation-ready substrate and sealed junction remain unresolved.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Regional matches use the published oligo bodies. Exact second-adapter junctions and the heterogeneous amplification products remain open.')
+        if kind == S.PCR:
+            reason = (
+                "The incoming preparation contains adapted single strands. The reference views "
+                "verify sequential contacts for the selected lesion-derived copy, while whole "
+                "junction occupancy and reaction products remain open."
+                if key == "pcr1" else
+                "The retained preparation includes preamplified duplexes after SbfI and bead "
+                "cleanup. The complete duplex precursors and occupied sites remain open."
+            )
+            kw["geometry"] = PCRGeometry.unavailable(x.state, reason=reason)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -134,11 +185,8 @@ def protocol_graph():
         c = g.input(name + '_conditions', 'Source gradual-cooling annealing; temperature programme unassigned',
                     K.CONDITION)
         view = first_adapter_scene()
-        if name == 'second':
-            view = Scene()
-            for material in (a, b):
-                strand = next(iter(material.state.strands.values()))
-                view.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3)
+        if name == "second":
+            view = second_adapter_scene()
         p = g.product(name + '_adapter', 'Source two-oligo adapter inventory', K.ADAPTER, state=view)
         g.react(name + '_anneal', 'Source adapter preparation', S.HYBRIDIZATION,
                 ((a, R.TEMPLATE), (b, R.STRUCTURAL), (c, R.CONDITION)), (p,))
@@ -161,21 +209,41 @@ def protocol_graph():
     primer=reagent('extension');op('primer_extension','SourceQ5primerextension',S.EXTENSION,'SourceQ5M0544/dNTPconditionsunassigned','SelectedPt-stallednewDNAandnonstalledcopies plusoriginalDNA/unextendedprimer/reagents; no predictedstopposition',(primer,))
     op('primer_exo','Source exonucleaseI excessprimerdigestion',S.DIGESTION,'SourceexonucleaseIM0293','ExtendedandoriginalDNAplusprimer-digestproducts/reagents; no interveningcleanup invented')
     op('denature_second','Source second denaturation/ice',S.THERMAL_TREATMENT,'Sourcetemperatures/durationunassigned','Source separatedDNAclasses andreactionremnants')
+    first_reference, second_reference = lesion_pcr_reference()
     adapted_strand = Scene()
-    adapted_strand.strand('Adapted DNA contribution', [
-        Segment('Second-adapter-bearing DNA', '[single strand; complete junction unresolved]',
-                placeholder=True),
-    ])
-    second=assemble('second',reagent('second_u'),reagent('second_b'));op('second_ligation','Source secondadapterligation16Covernight',S.LIGATION,'SourceT4DNAligaseM0202/PEG8000','Second-adapterligatedDNAplusunligatedDNA/freeadapters/3amineblockedoligos/reactionremnants; exactNN6annealinggeometryunassembled',(second,),state=adapted_strand)
-    universal_contact, indexed_contact = primer_regions()
-    g.annotate(DetailView(x.id, 'INFERRED — Universal primer contact',
-                          'The universal primer matches the second adapter in the shown orientation.',
-                          state=universal_contact))
-    g.annotate(DetailView(x.id, 'INFERRED — Indexed primer contact',
-                          'The indexed primer matches a complementary copy of the extension-primer interval.',
-                          state=indexed_contact))
+    adapted_strand.strand("adapted copy", first_reference.template.segments,
+                          mod3=first_reference.template_mod3,
+                          label="INFERRED — selected stalled copy with the second adapter")
+    adapted_strand.junction("adapted copy", "Copied genomic interval", "Joined second-adapter donor",
+                            "Selected second-adapter bond")
+    second = assemble("second", reagent("second_u"), reagent("second_b"))
+    op("second_ligation", "INFERRED — join the second adapter to a selected stalled copy",
+       S.LIGATION, "Source T4 DNA ligase and PEG8000",
+       "Second-adapter-ligated DNA plus other substrates and residual reaction material",
+       (second,), state=adapted_strand)
     preamplified = sbfi_background_site()
     f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r),state=preamplified)
+    g.annotate(DetailView(
+        "pcr1", "INFERRED — universal primer extends from the ligated donor arm",
+        "In the selected Figure S1A signal class, the 5′-phosphorylated donor joins the "
+        "stalled extension's 3′ end. Its printed sequence supplies the universal contact.",
+        state=first_reference,
+    ))
+    g.annotate(DetailView(
+        "pcr1", "INFERRED — indexed primer extends on the computed first copy",
+        "Copying through the original extension primer creates the indexed-primer footprint. "
+        "The original six-base sample index is carried on the indexed primer.",
+        state=second_reference,
+    ))
+    copied = second_reference.product("Selected lesion-derived strand after two PCR extensions")
+    copied_scene = Scene()
+    copied_scene.strand("copied", copied.segments, label=copied.name)
+    g.annotate(DetailView(
+        "pcr1", "INFERRED — lesion-derived reference strand after two extensions",
+        "This computed strand retains the indexed-primer tail and the copied universal region. "
+        "It illustrates the lesion-stalled route without assigning a genomic stop position.",
+        state=copied_scene,
+    ))
     clean('pcr1_cleanup','Source1.2xAMPureXPcleanup')
     op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=sbfi_background_ends())
     clean('sbf1_cleanup','Source1.2xAMPureXPcleanup')
@@ -197,6 +265,13 @@ def selftest():
         except ValueError:bad=True
         c('InvalidPSbondrejected '+str(bonds),bad,True)
     g=protocol_graph();c('Inputcontrolseparatestored',g.terminals['input_control'].disposition,Disposition.STORED);c('Primerdigestremainsuntilsecondligation',g.steps['denature_second'].inputs[0].material,'primer_exo_product');c('SecondPCRfollowedbysecondSbfIbeforecleanup',g.steps['sbf2'].inputs[0].material,'pcr2_product');c('NoPCRafterfinaldigest',g.steps['final_cleanup'].inputs[0].material,'sbf2_product');c('Unknownwholegeometrypreventspromotion',bool(g.publication_problems()),True)
+    first_reference, second_reference = (
+        view.state for view in g.annotations if isinstance(getattr(view, "state", None), PrimerExtension)
+    )
+    c("Computed founding copies have the 20- and 32-base local contacts",
+      (first_reference.anneal_nt, second_reference.anneal_nt), (20, 32))
+    c("Indexed primer uses the full computed first extension",
+      second_reference.template.top(), first_reference.product().top())
     source=Source(sources_root()/'pt-seq-platinum__10.1126+sciadv.adx6809'/'sciadv.adx6809_supp_sciadv.adx6809_tables_s1_to_s5_adx6809_tables_s1_to_s5.xlsx.txt','get_sources --slugs pt-seq-platinum__10.1126+sciadv.adx6809;TableS1rows5–11')
     if have(c,source,label='PublishedTableS1'):
         text=source.path.read_text();c('WholemodifiedfirstUsourceinventory',a.starred() in text,True);c('WholemodifiedfirstBsourceinventory',b.starred() in text,True);c('Allsevenorderedoligosreadfromsource',all(ordering_oligo(n).starred() in text for n in ('first_u','first_b','extension','second_u','second_b','universal','index')),True)

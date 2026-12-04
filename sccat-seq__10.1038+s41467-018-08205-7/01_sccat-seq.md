@@ -90,3 +90,9 @@ describes qPCR-based cycle selection and its own custom Nextera primers.
 For the single-cell final chromatin PCR, Liu et al. cite it for cycle
 selection and separately name universal and barcode reagents. Their
 experimental sequences remain unresolved.
+
+### First ISPCR copy and cDNA recovery
+
+The published RNA-branch Methods give one ISPCR species and an 18-cycle program. The first-copy panel checks the complete ISPCR contact on a representative switched strand using the scCAT-seq paper’s own oligo sequences, including its `ACAT` TSO linker. Copying produces the complementary strand, and the derived founding duplex has both inward-facing sites for the same ISPCR oligo. This transition occurs within the stated preamplification. The RNA insert and anchoring register vary. [Liu et al., scCAT-seq Methods](https://doi.org/10.1038/s41467-018-08205-7)
+
+The amplified cDNA is recovered with 1× XP beads before an aliquot enters RNA-branch tagmentation. The final RNA PCR still depends on the in-house Tn5 adapter stock and the choice of primers, which remain unresolved. The separate chromatin branch keeps its own PCR and cleanup.

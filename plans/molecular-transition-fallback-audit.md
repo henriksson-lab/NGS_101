@@ -1470,3 +1470,32 @@ audit reported 839 catalogue entries, of which 21 were reviewed, one had
 an accepted missing-information claim, 467 were in progress, 348 were
 blocked and two were pending. Track closure against these per-protocol
 records as well as the rolling count of reviews.
+
+Checkpoint 1540 records twenty reviews in the post-1520 ledger. The GBS
+model can check both primer contacts after deriving a selected filled
+duplex from the nicked input. Boyle DNase-seq can check ordered copying on
+a continuous reference while the native linker junction is still open.
+For the [post-1540 round](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1540.tsv),
+start with the remaining PCR fallbacks where contact stages are blurred.
+Reuse `PrimerExtension` for one physical strand when the source supports
+its input and primer. Where primer identity is conditional, derive the
+copy and later contact in the reference view and keep the source workflow
+qualified. For mixed preparations, check which subpopulation each
+represented copying step follows.
+
+All 839 current catalogue directories occur in at least one dated
+molecular-transition ledger. Use the latest recorded blocker to choose
+follow-up work. At checkpoint 1540, a code search found
+`PCRGeometry.unavailable` in protocol tools for 302 documented, 146
+disabled, 77 notes-only, six construct and one assay entries. Use these
+matches to find candidates. Inspect the incoming material, geometry and
+source scope before deciding whether each fallback can be replaced.
+
+The post-1540 reviews found three recurring reasons to keep an
+unresolved contact: conflicting study and vendor part numbers,
+an unspecified historical kit revision, and unknown primer occupancy
+on a mixed preparation. Record which reason applies at the step.
+Use the source to check reagent identity and reaction type before
+working on the window of paired bases. For example, a named WGA
+mix can support one primer component and a copying operation while
+its contact bases remain unresolved.

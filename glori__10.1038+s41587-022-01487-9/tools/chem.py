@@ -1,8 +1,8 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 import illumina as il
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import chain, molecule, role
 import seqprimers as sp
@@ -84,46 +84,34 @@ UMI = Segment("10-nt UMI", "N"*10, "umi", placeholder=True, length_bp=10,
 DNA_ADAPTER_ARM = Segment("3′ DNA-adapter arm", il.TRIM_SEEN_IN_READ1[:22], "r2", note="3′ SpC3 block")
 
 
-def _conditional_p7_footprint(template_parts):
-    scene = Scene()
-    scene.strand("cDNA", list(template_parts), label="Source UMI-tagged cDNA", mod3="SpC3")
-    footprint = Segment("Indexed primer 3′ arm", il.TRUSEQ_READ2[-len(DNA_ADAPTER_ARM):],
-                        inferred=True)
-    scene.anneal("reference P7 footprint", [footprint], to="cDNA",
-                 pair=(footprint.name, DNA_ADAPTER_ARM.name),
-                 label="Conditional compatible indexed-primer footprint")
-    return scene
-
-def _conditional_first_copy():
-    insert = Segment("Converted-RNA cDNA insert", "XXX...XXX", placeholder=True)
-    template = (*tuple(RT_PRIMER), insert, UMI, DNA_ADAPTER_ARM)
-    footprint, *extension = complement_segments(template, " copy")
-    index = Segment("E7335 sample index", "NNNNNN", placeholder=True, inferred=True,
-                    feature=feature("e7335_reference_index", "sample_index", "unknown"))
-    tail = (Segment("P7 arm", il.P7, inferred=True), index,
-            Segment("Unpaired proximal primer sequence",
-                    il.TRUSEQ_READ2[:-len(DNA_ADAPTER_ARM)], inferred=True))
-    view = Scene()
-    view.strand("ligated cDNA", template, mod3="SpC3")
-    view.anneal("conditional first copy", (*tail, footprint, *extension), to="ligated cDNA",
-                pair=(footprint.name, DNA_ADAPTER_ARM.name),
-                unpaired=tuple(segment.name for segment in tail))
-    return view
-
-
-def _conditional_p5_footprint():
-    rt_region = RT_PRIMER.top()
-    primer = il.NEBNEXT_UNIVERSAL_PRIMER
-    view = Scene()
-    view.strand("Reference second strand", [
-        Segment("Copy of the RT primer", revcomp(rt_region), inferred=True),
-    ])
-    view.anneal("Reference P5 primer", [
-        Segment("Unpaired 5′ primer arm", primer[:-len(rt_region)]),
-        Segment("P5 terminal contact", primer[-len(rt_region):],
-                note="The E7335 vendor guide marks the terminal C–T bond as phosphorothioate."),
-    ], to="Reference second strand", pair=("P5 terminal contact", "Copy of the RT primer"))
-    return view
+def _conditional_pcr_extensions(template_parts):
+    """Trace two complete first copies with the Shen 2024 E7335 reference primers."""
+    template = Construct(template_parts, name="Source UMI-tagged single-strand cDNA")
+    index_primer = Construct((
+        Segment("P7 arm", il.P7, "r2", inferred=True),
+        Segment("E7335 sample index", "NNNNNN", placeholder=True, inferred=True,
+                feature=feature("e7335_reference_index", "sample_index", "unknown")),
+        Segment("NEBNext index primer 3′ arm", il.TRUSEQ_READ2, "r2", inferred=True,
+                note="E7335 Set 1: terminal phosphorothioate bond"),
+    ), name="2024 E7335 index-primer family")
+    first = PrimerExtension(
+        template, index_primer, len(DNA_ADAPTER_ARM),
+        statement="The reference NEBNext index-primer family pairs to the published cDNA adapter arm.",
+        template_mod3="SpC3",
+    )
+    rt_footprint = RT_PRIMER.top()
+    universal_primer = Construct((
+        Segment("NEBNext universal primer 5′ tail",
+                il.NEBNEXT_UNIVERSAL_PRIMER[:-len(rt_footprint)], "r1", inferred=True),
+        Segment("NEBNext universal primer 3′ arm",
+                il.NEBNEXT_UNIVERSAL_PRIMER[-len(rt_footprint):], "r1", inferred=True,
+                note="E7335 Set 1: terminal phosphorothioate bond"),
+    ), name="2024 NEBNext universal PCR primer")
+    second = PrimerExtension(
+        first.product("Reference indexed first copy"), universal_primer, len(rt_footprint),
+        statement="The reference universal primer pairs to the RT-primer region in the computed first copy.",
+    )
+    return first, second
 
 
 def _adapter(name, parts, *, mod5):
@@ -270,18 +258,22 @@ def protocol_graph() -> ProtocolGraph:
         "The 19-base linker pairs with the RT primer's 19-base 3′ region; the primer's "
         "extra 5′ A remains unpaired. This establishes the declared local pairing, not conversion yield.",
         state=rt_priming_scene()))
-    graph.annotate(DetailView("library_pcr", "Conditional indexed-primer footprint",
-        "The 3′ suffix of the vendor E7780 i7 family pairs to the published cDNA adapter arm. "
-        "This reference does not assign the primer lot or selected index in the 2023 preparation.",
-        state=_conditional_p7_footprint(tagged_cdna_parts)))
-    graph.annotate(DetailView("library_pcr", "INFERRED — first copy creates the P5 template",
-        "In a selected complete extension with the E7335 index-primer architecture, polymerase "
-        "copies through the UMI, unknown cDNA insert and printed RT primer. The six-base index "
-        "window belongs to the vendor reference. The 2023 study primer remains unassigned.",
-        state=_conditional_first_copy()))
-    graph.annotate(DetailView("library_pcr", "INFERRED — P5 primer on the copied RT-primer region",
-        "Shen 2024 step 92 names the NEBNext universal primer from the E7335 kit family. "
-        "Its 3′ end matches a complementary copy of the printed RT primer. The copy must "
-        "reach that region, and the 2023 study primer assignment remains open.",
-        state=_conditional_p5_footprint()))
+    first, second = _conditional_pcr_extensions(tagged_cdna_parts)
+    graph.annotate(DetailView("library_pcr", "INFERRED — indexed primer makes the first copy",
+        "Shen 2024 Step 92 names the NEBNext index primer from E7335S. Its 22-base 3′ suffix "
+        "pairs to the actual adapter arm shown in the 2023 preparation. A complete extension "
+        "through the UMI, cDNA and printed RT primer produces the strand used in the next view. "
+        "The six-base index window describes the vendor family. The 2023 primer remains unassigned.",
+        state=first))
+    graph.annotate(DetailView("library_pcr", "INFERRED — universal primer copies the first extension",
+        "The NEBNext universal primer named in Shen 2024 Step 92 pairs to the copied RT-primer "
+        "region. The template shown is the product computed in the preceding view. The 2023 "
+        "primer assignment and resulting library ends remain open.",
+        state=second))
+    representative = second.product("Reference strand carrying both outer arms")
+    representative_state = molecule(representative.name, tuple(representative))
+    graph.annotate(DetailView("library_pcr", "INFERRED — product of the two reference extensions",
+        "The strand retains the P5 primer tail and the copied P7 arm, sample-index window and UMI. "
+        "This is a product of the 2024 primer-family example; it does not assign the 2023 amplicon.",
+        state=representative_state))
     return graph.require_publishable()

@@ -38,3 +38,9 @@ revision does not identify the study lot.
 Revision D, pages 21–23, identifies the primer cocktail and its two-adapter substrate class. The PCR now draws the representative paired insert and records both adapter-bearing ends. Exact strand paths, occupied contacts and study index assignments remain unresolved, as does the recovery of partially ligated species. The successful product class passes through the kit's separate post-PCR bead cleanup before sequencing. The graph follows the article's exception for additional fragmentation and size selection.
 
 The private graph includes a conditional TruSeq Nano LT adapter 1 junction. Rev. D lists adapter 1 in an LT set. The manufacturer oligo table supplies its six-base index and both ligating strands. The model pairs the 12-base stem and shows both bonds at one selected dA/dT junction. The study does not identify this kit format, adapter member or occupied PCR sites. [Illumina Adapter Sequences, v22, p. 80](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+
+## Conditional amplification of an LT adapter 1 example
+
+The new panels follow a representative strand with the printed TruSeq Universal Adapter at its 5′ end and the printed Index Adapter 1 at its 3′ end. Canonical P7 pairs to the distal arm of Index Adapter 1 and copies that strand. Canonical P5 then pairs to the copied universal region on the computed first product. The example preserves the printed sample index as a labelled feature.
+
+Illumina revision D, “Enrich DNA Fragments” and LT Set B contents, identifies the PCR Primer Cocktail and lists AD001. Its kit instructions do not identify the cocktail's oligo sequences. The reference contacts establish pairing in this selected example. The exact study kit format, adapter, primer identities and occupied PCR sites remain open. No reads were sampled.

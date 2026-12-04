@@ -9,6 +9,8 @@ import seqprimers as sp
 
 TITLE = "scRepli-seq — single-cell DNA replication sequencing"
 AUTHORITY = "Miura et al., Nature Protocols2020, doi:10.1038/s41596-020-0378-5; published Procedure17–79, Reagents, WGA overview and Library preparation/sequencing"
+SEQPLEX_SOURCE = ("Sigma-Aldrich SeqPlex Enhanced DNA Amplification Kit (SEQXE) "
+                  "technical bulletin, SeqPlex Process and Amplification")
 SOURCE = '<a href="https://doi.org/10.1038/s41596-020-0378-5">Miura et al., Nature Protocols (2020)</a>; published Procedure17–79 and Reagents.'
 SUMMARY = "Individual S-phase and G1 control cells undergo SeqPlex WGA, Eco57I adaptor digestion, KAPA LTP preparation, NEXTflex index-adaptor ligation and TPC1/TPC2 library PCR. Genomic copy number reports replication timing."
 CAVEAT = "The matched NEXTflex catalogue manual supports a representative duplex end and regional TPC footprints. Exact study adapter members, native SeqPlex strands, cut coordinates, residual handles and complete first-cycle PCR geometry remain unassigned. The predicted SEQXE and single-index trimming patterns are analysis observations, not synthesized oligos or a measured index width. No canonical TruSeq shell is substituted. Independent original DNA and modified-primer-derived PCR daughters remain distinct; component-specific cleanup recovery is unresolved."
@@ -82,11 +84,14 @@ def state(label, stage):
     if stage in {"cell", "fragmented"}:
         sc.strand("genomic", [role(label+" genomic DNA" if stage=="cell" else label+" heat-fragmented genomic DNA; native ends unassigned")],label="genomic population within this one cell lineage")
     elif stage in {"preamp", "wga"}:
-        # Source places universal SEQXE adaptor sequence at the ends of WGA products
-        # (overview); pre-amplification ends and any end asymmetry are not reported.
-        end = ("pre-amplification end; SEQXE presence/structure unassigned" if stage=="preamp"
-               else "universal SEQXE adaptor end; native strands unassigned")
-        sc.strand("copies", [role("left "+end),role(label+" DNA copies"),role("right "+end)],label="pre-amplification DNA" if stage=="preamp" else "SeqPlex WGA daughter population")
+        sc.strand("copies", [
+            role("universal SEQXE end"),
+            role(label + " DNA copies"),
+            role("opposite universal SEQXE end"),
+        ], label="Representative pre-amplification product" if stage=="preamp"
+                 else "SeqPlex WGA daughter population")
+        sc.note("copies", "The kit describes one universal primer for both ends. "
+                          "Native sequence, strand geometry and site occupancy are unassigned.")
         sc.strand("originals", [role("possible carried original genomic DNA and primers; native recovery unassigned")],label="independent possible carried populations")
     elif stage in {"digested", "repaired", "tailed"}:
         sc.strand("dna", [role("possible residual SEQXE; left end unassigned"),role(label+" WGA genomic fragment"),role("possible residual SEQXE; right end unassigned")],label=stage+" native DNA population")
@@ -154,12 +159,29 @@ def protocol_graph():
         react("lyse","Lyse and heat-fragment single-cell genomic DNA",K.FRAGMENTATION,((cell,I.TEMPLATE),(lysis,I.CONDITION)),(x,))
         prep=inp("seqplex_prep","SeqPlex Library Preparation Buffer/Enzyme;95°C2min then16/24/37°C20min each,75°C5min",M.CATALYST)
         pre=prod("preamp","native pre-amplification population","preamp")
-        react("preamp_step","Perform source SeqPlex pre-amplification",K.MAGIC,((x,I.TEMPLATE),(prep,I.CATALYST)),(pre,),reason="Steps20–22 specify kit preparation but native ordered oligos, priming geometry and intermediates remain unassigned; no final library is substituted.")
-        f=inp("wga_forward","native SeqPlex (DOP-PCR-based) priming role A within kit reagents; sequence and number of distinct species unassigned (not asserted distinct from role B)",M.OLIGO)
-        r=inp("wga_reverse","native SeqPlex (DOP-PCR-based) priming role B within kit reagents; sequence and number of distinct species unassigned (may be the same species as role A)",M.OLIGO)
-        enzyme=inp("wga_polymerase","DNA Polymerase for SeqPlex and5×Amplification Mix",M.CATALYST)
+        react("preamp_step", "Copy DNA fragments with SeqPlex pre-amplification reagents",
+              K.EXTENSION, ((x,I.TEMPLATE),(prep,I.CATALYST)), (pre,),
+              reason="The kit describes semi-degenerate priming and strand displacement; "
+                     "the ordered oligos and individual copied strands remain unassigned.",
+              source=SEQPLEX_SOURCE + "; " + AUTHORITY)
+        mix = inp("wga_mix", "5× SeqPlex Amplification Mix", M.MOLECULAR, source=SEQPLEX_SOURCE)
+        primer = prod("wga_primer", "Universal SeqPlex PCR primer in the amplification mix",
+                      kind=M.OLIGO)
+        other_mix = prod("wga_mix_components", "Other components of the same amplification mix",
+                         kind=M.CONDITION)
+        react("wga_components", "Identify the universal primer contribution of the 5× mix",
+              K.GENERIC, ((mix,I.TEMPLATE),), (primer,other_mix), changes_molecule=False,
+              source=SEQPLEX_SOURCE)
+        enzyme = inp("wga_polymerase", "DNA Polymerase for SeqPlex", M.CATALYST)
         wga=prod("wga","SeqPlex WGA population","wga")
-        react("wga_step","Whole-genome amplify 94°C2min;24cycles94°C15s/70°C5min;70°C30min (Steps23–25)",K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(enzyme,I.CATALYST)),(wga,),geometry=PCRGeometry.unavailable(pre.state,reason="Actual native pre-amplification input. SeqPlex primer species and first-cycle sites unassigned; end roles do not establish distinct ordered primer species."))
+        react("wga_step", "Whole-genome amplify for 24 cycles with the universal primer (Steps 23–25)",
+              K.PCR, ((pre,I.TEMPLATE),(primer,I.STRUCTURAL),(other_mix,I.CONDITION),
+                      (enzyme,I.CATALYST)), (wga,),
+              geometry=PCRGeometry.unavailable(
+                  pre.state, symmetric_species=True,
+                  reason="The named kit uses one universal primer for both ends of pre-amplified DNA. "
+                         "The exact primer bases and first-cycle sites remain unassigned."),
+              source=SEQPLEX_SOURCE + "; " + AUTHORITY)
         x=cleanup("wga_cleanup",wga,"1.7×AMPure XP;Steps26–32","wga")
         x=aliquot("digestion_input",x,"500–800ng (Step34)","wga")
         eco=inp("eco57i","Primer Removal Enzyme Eco57I / Buffer / Solution;37°C1h,65°C20min",M.CATALYST)

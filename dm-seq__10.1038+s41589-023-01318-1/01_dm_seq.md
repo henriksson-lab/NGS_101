@@ -62,3 +62,10 @@ The optimized GBM run carries its reported single-end 75-base read
 as a structured acquisition field. The comparison branch remains
 unassigned. Exact primer members, contacts and the volume handoff
 between deamination and indexing remain open.
+
+
+## Post-deamination substrate for indexing
+
+The optimized Methods and the published Supplementary Note's deamination and indexing sections carry adapter-bearing DNA directly through SPRI cleanup to indexing. The private model follows a representative original strand with a 5pyC adapter arm at each end and a continuous, partially deaminated genomic interval. The cleanup and analytical qPCR split preserve the displayed state of the retained preparative DNA. Copy-derived and residual DNA remain possible components. Pairing of those strands at PCR entry is open, including reannealing after deamination.
+
+The supplement describes the custom 5pyC adapter as analogous to IDT 10005974. IDT's July 2022 product catalogue lists that item as a stubby adapter. The catalogue identifies the commercial format. Exact custom orders, indexed primer members and loaded contacts require direct evidence for the study material. Extended Data Fig. 5b supports adapter-derived indexing by successful amplification of an adapter-ligated test substrate. Its caption gives the adapter classes and qualitative assay outcome. The figure's rendered sequence panel and the full cited ACE deamination chapter remain open. No reads were sampled. [Defining article](https://doi.org/10.1038/s41589-023-01318-1) · [IDT July 2022 catalogue](https://www.bio-science.hu/images/IDT/xgen-ngs-product-catalog%20%281%29.pdf#page=3)

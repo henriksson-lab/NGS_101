@@ -57,16 +57,6 @@ delegated kit procedures, the complete condition/replicate inventory, and
 physical index acquisition and assignments. The Li⁺ and K⁺/PDS comparisons
 remain separate. No public sequencing reads were examined.
 
-The indexing reaction starts with adapter-ligated single-stranded cDNA.
-The two-site PCR diagram is a separate reference for its derived duplex.
-It does not specify the occupied first-cycle geometry.
+## First PCR extension
 
-The incoming-strand detail now computes the Table 1 forward primer's local
-contact on the ligated DNA5′ adapter. It retains the adapter's distal
-sequence and blocked end and leaves the primer's 5′ tail unpaired. The
-reverse site appears in the separate derived-duplex reference. This checks
-pairing geometry for the selected strand, with actual occupancy unmeasured.
-
-## First PCR extension, 2026-12-04
-
-The Online Methods give the two PCR stocks after the denaturing gel recovery of ligated single-stranded cDNA. Supplementary Table 1 independently lists the complete oligo orders. The private PCR detail now follows a selected first extension to the RT-derived 5′ end of the original strand. This creates the reverse-primer binding site while preserving the original adapter’s distal N6 and C3 block and the first copy’s forward-primer 5′ tail. The input geometry still describes a single strand, and the extension detail represents a conditional full copy. Actual extension completion, study-specific index assignments and acquired index layout remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome) · [Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx)
+The Online Methods give the two PCR stocks after denaturing gel recovery of ligated single-stranded cDNA. Supplementary Table 1 lists both oligo orders. Within the one source PCR, the graph now tracks the forward primer's pairing to the incoming strand and the extension that creates the reverse-primer site. The first-copy duplex retains the original strand’s distal N6 and C3 block and the first copy’s forward-primer 5′ tail. The next step checks both primer contacts on the resulting paired region. Only the representative complete copy is modeled. Actual completion across the pool, study-specific index assignments and acquired index layout remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome) · [Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx)

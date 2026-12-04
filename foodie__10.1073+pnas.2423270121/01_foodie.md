@@ -6,7 +6,7 @@
 
 ## Source preparation and chemical meaning
 
-🟢 Start30,000freshK562/GM12878cells, no selected heat-shock/fixation alternative. Source450g5min, coldPBSwash/500g5min4°C. Cold permeabilization10mMTris7.4/10mMNaCl/3mMMg/.1%IGEPAL/.1%Tween/.1%digitonin;550g5min4°C, aspirate supernatant. Tagment with25µl2×TD,1µlVazymeS111,24µlPBS/.1%digitonin,37°C30min800rpm. The2×TDstock is20mMTAPS8.5/10mMMg/20%DMF. Add100µlice-coldRSB,550g5min4°C and retain nuclear pellet. Actual source transposome stock contributes DNA adapters and catalyst; whole loaded oligos are unassembled rather than imported from another Nextera recipe.
+🟢 Start30,000freshK562/GM12878cells, no selected heat-shock/fixation alternative. Source450g5min, coldPBSwash/500g5min4°C. Cold permeabilization10mMTris7.4/10mMNaCl/3mMMg/.1%IGEPAL/.1%Tween/.1%digitonin;550g5min4°C, aspirate supernatant. Tagment with25µl2×TD,1µlVazymeS111,24µlPBS/.1%digitonin,37°C30min800rpm. The2×TDstock is20mMTAPS8.5/10mMMg/20%DMF. Add100µlice-coldRSB,550g5min4°C and retain nuclear pellet. The bulk tagmentation preparation contributes adapters and catalyst. The paper names S111 and leaves the adapter loading history and whole oligo assignments open.
 
 🟢 PreparedDddB is the selected footprinting catalyst. Source uses its prepared enzyme/DRB reaction at37°C10min for fresh bulk material, followed by ZymoDNAclean/concentration. Chemical cytosine-to-uracil conversion and protected/incompletely converted template classes remain distinct from thymine subsequently reported by DNA copying/sequencing. Conversion does not establish perfect protection specificity or quantitative TF occupancy. Fixed-cell and DddA comparison branches are not mixed into the selected route.
 
@@ -33,3 +33,7 @@ The directly linked published CommentIn [10.1073/pnas.2425203122](https://doi.or
 ## Bulk PCR material before and after the qPCR split
 
 The bulk PCR starts from cleaned adapter-bearing DNA. The graph shows the original DNA and preamplified copies as separate classes in the retained aliquot used for the second PCR stage. The paper names Nextera primers for this branch. Their exact bulk sequences and occupied sites remain unresolved, and the custom single-cell oligos belong to a separate branch. [Published Library Amplification Methods](https://doi.org/10.1073/pnas.2423270121)
+
+## TruePrep comparison
+
+The published “DNA Deamination Activity Assays” Methods direct readers to the TruePrep DNA Library Prep Kit V2 manual for a separate purified-DNA preparation and specify a replacement polymerase mix. The [Vazyme manufacturer manual v6.2](https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf), “Library Structure” and §2.2, supplies the adapter-facing regions and names the N5/N7 index-primer families. The private bulk diagram adds a conditional view that checks both 3′ footprints on an end-completed TruePrep reference duplex. The actual bulk S111 oligos, primer choices and end-completion state remain open. The TruePrep programme and the custom single-cell oligos do not establish those assignments. No public reads were sampled.

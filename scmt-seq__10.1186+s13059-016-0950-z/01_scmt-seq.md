@@ -10,7 +10,9 @@ The 2026-10-18 bounded pass inspected three originals: published PMC4858893 Meth
 
 🟢 Cell lysis uses2% Triton,20mM NaCl/Tris and RNase inhibitor with ERCC RNA. The nucleus is physically pipetted in0.2µl into4µl RRBS lysis buffer; cytosol and ERCC RNA remain in the RNA branch.
 
-🟢 The cytosolic branch follows Smart2-seq, substituting SuperScriptIII forII. Amplification and purification precede the selection of0.1ng cDNA for Nextera tagmentation/library construction. The representative cDNA amplification reference follows the cited 2014 Smart2-seq oligo architecture. See the preamplification audit below. RNA templates remain independent molecules.
+🟢 The cytosolic branch follows Smart2-seq with SuperScript III in place of SuperScript II. After amplification and purification, the study uses 0.1 ng cDNA for Nextera library preparation and assesses the library with an Agilent Bioanalyzer 2100. The representative cDNA amplification reference follows the cited 2014 Smart2-seq oligo architecture. See the preamplification audit below. RNA templates remain independent molecules.
+
+The schematic tracks the material used for quality assessment separately from the retained RNA library. The Methods identify the instrument and leave the amount used for QC and the resulting trace unassigned.
 
 🟢 Released nuclear DNA is digested with MspI with a lambda-DNA spike-in. End repair/dA tailing precedes adapter ligation, bisulfite conversion and purification. Lambda DNA remains an independent population, first introduced at digestion. The ligation-ready drawing shows opposed3′ A ends derived from the supplied duplex, while5′ phosphorylation and adapter geometry remain unassigned. A canonical Y-adapter or TruSeq index length is not substituted.
 

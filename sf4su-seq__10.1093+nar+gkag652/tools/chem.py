@@ -287,33 +287,48 @@ def protocol_graph():
                 StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                                      (pcr_polymerase, InputRole.CATALYST)),
                 (sr_product,), geometry=sr_extension)
-    library = graph.product("library_library", "indexed sequencing library",
-                            MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)
-    dimer = graph.product("adapter_dimer", "source-observed adapter-dimer product class", MaterialKind.MOLECULAR, state=molecule("adapter dimer", (role("adapter-derived short DNA product"),)))
-    graph.react("library_pcr", "INFERRED kit reference — index and amplify cDNA", StepKind.PCR,
-                ((sr_product, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
-                (library, dimer), geometry=PCRGeometry.unavailable(
-                    sr_scene, reason="This founding SR-primer strand supplies a site for the indexed primer. "
-                    "The selected indexed reverse copy is shown separately. Actual later-cycle occupancy remains open."))
     indexed_docking = PrimerExtension(
         sr_copy, reverse.state, len(RT_PRIMER),
         statement="The common 3′ end of the guide's indexed primer anneals to the copied RT-primer region.")
-    graph.annotate(DetailView("library_pcr", "INFERRED kit reference — indexed primer binding",
-                              "The common reverse-primer footprint is explicit. The six-base index remains unassigned.",
-                              state=indexed_docking.rows()))
     indexed_copy = indexed_docking.product("Selected indexed first copy")
-    copy_scene = Scene()
-    copy_scene.strand("indexed copy", list(indexed_copy), label=indexed_copy.name)
-    graph.annotate(DetailView("library_pcr", "INFERRED kit reference — indexed primer extension",
-                              "Copying through the SR primer retains the incoming indexed primer's P7 "
-                              "and six-base index interval, and creates the opposite P5 complement. "
-                              "This is a selected strand, with the study index unassigned.",
-                              state=copy_scene))
+    parent_arm = next(iter(sr_copy))
+    copied_arm = tuple(indexed_copy)[-1]
+    if revcomp(parent_arm.top) != copied_arm.top:
+        raise ValueError("the indexed strand must retain the complement of the SR PCR primer")
+    founding_duplex = Scene()
+    founding_duplex.strand("SR strand", sr_copy, label=sr_copy.name)
+    founding_duplex.anneal(
+        "indexed strand", indexed_copy, to="SR strand",
+        pair=(copied_arm.name, parent_arm.name), label=indexed_copy.name,
+        unpaired=tuple(part.name for part in indexed_copy if part.is_role_token()))
+    founding_duplex.note(
+        "indexed strand", "The 5′ P7, index and upstream portion of the reverse arm are unpaired. "
+        "The insert sequence "
+        "and its length are schematic; the study's index member is unassigned.")
+    indexed_product = graph.product(
+        "indexed_first_duplex", "Conditional founding PCR duplex with one unpaired index tail",
+        MaterialKind.MOLECULAR, state=founding_duplex,
+        chemical_state=indexed_copy, inferred=True)
+    graph.react(
+        "indexed_pcr_extension", "INFERRED within the same kit PCR — copy the SR-primer strand",
+        StepKind.EXTENSION,
+        ((sr_product, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+         (pcr_polymerase, InputRole.CATALYST)),
+        (indexed_product,), geometry=indexed_docking)
+
+    library = graph.product("library_library", "indexed sequencing library",
+                            MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)
+    dimer = graph.product("adapter_dimer", "source-observed adapter-dimer product class", MaterialKind.MOLECULAR, state=molecule("adapter dimer", (role("adapter-derived short DNA product"),)))
+    graph.react("library_pcr", "INFERRED kit reference — continue library amplification", StepKind.PCR,
+                ((indexed_product, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
+                (library, dimer), geometry=PCRGeometry.unavailable(
+                    founding_duplex, reason="The founding reference retains the unpaired indexed tail. "
+                    "Subsequent copies and actual later-cycle occupancy remain open."))
     graph.mark_terminal(Terminal(dimer.id, Disposition.UNRESOLVED, "Supplementary Figure4C shows an adapter-dimer band; its experiment-specific removal or carryover is not assigned by the inspected source."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=SPEC.ACQUIRED_ROLES, read_lengths=SPEC.READ_LENGTHS, limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_polymerase",
-                     "sr_pcr_extension", "library_pcr", "library_library", "adapter_dimer"))
+                     "sr_pcr_extension", "indexed_pcr_extension", "library_pcr", "library_library", "adapter_dimer"))
     graph.annotate(Highlight("library_pcr", "Source-observed adapter dimers",
                             "Supplementary Figure 4C shows a separate adapter-dimer band. The graph retains that product class with an unresolved study-specific fate, rather than inventing complete removal."))
     graph.annotate(Highlight("ligate_3p", "Conditional dated kit-guide implementation",

@@ -2,13 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P5, P5_RC, P7, P7_RC
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 
 TITLE='Methyl-CODEC selected hydroxy-dCTP route'
@@ -41,6 +41,8 @@ def local_ligation(substrate):
 
 def render_page():
     from model_completeness import markup
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return "\n".join((
@@ -48,7 +50,8 @@ def render_page():
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
         info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The "
              "converted strands carry the Figure S1A flow-cell arms. The full quadruplex fold, USER cleavage and final library geometry remain unresolved."),
-        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
+        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 
 
@@ -70,13 +73,31 @@ def conversion_products(base):
             regions = (
                 Segment('native adapter flow-cell arm', prefix, inferred=True),
                 role('native-side adapter interval'),
-                *regions,
+                *regions[:3],
+                Segment("Adapter UMI", "DDD", "umi", placeholder=True, inferred=True,
+                        bottom="HHH", feature=feature(f"bridge_{native}_umi", "umi", "random"),
+                        note="Supplementary Table S1: D = A, G or T"),
+                *regions[3:],
                 role('copied-side adapter interval'),
                 Segment('copied opposite flow-cell arm', suffix, inferred=True),
             )
         scene.strand(native, regions,
                      label='INFERRED representative product containing the ' + native + ' native strand')
     return scene
+
+
+def _conditional_first_contacts(converted):
+    """Check reference oligos complementary to the two depicted 3′ flow-cell arms."""
+    for strand, arm_name, reference in (("first", "P7", P7), ("second", "P5", P5)):
+        template = Construct(converted.strands[strand].segs,
+                             name=f"Selected converted strand with 3′ {arm_name}-derived site")
+        primer = Construct([Segment(
+            f"Canonical {arm_name} reference oligo", reference, inferred=True,
+        )], name=f"Canonical {arm_name} reference")
+        yield arm_name, PrimerExtension(
+            template, primer, len(reference),
+            statement=f"The reference oligo pairs across the depicted {arm_name}-derived end.",
+        )
 
 
 def protocol_graph():
@@ -137,6 +158,14 @@ def protocol_graph():
                                 'selected converted single strands. The Roche KK2623 data sheet '
                                 'names those targets. Exact primer lengths, sequences and occupied '
                                 'first-copy contacts remain unresolved.'))
+    for arm, extension in _conditional_first_contacts(x.state):
+        g.annotate(DetailView(
+            "pcr", f"INFERRED — conditional {arm} contact on a converted single strand",
+            "The canonical full-arm oligo checks the depicted Figure S1A/Table S1 terminal region. "
+            "The Roche KK2623 data sheet identifies the target class; the exact primer footprint "
+            "in that stock has not been assigned.",
+            state=extension,
+        ))
     x = amplified
     clean('pcr_clean','Sourceconsecutive0.65xAMPuretwice/final20uleluate')
     qc('qubit','SourceQubitdsDNAHSQC')

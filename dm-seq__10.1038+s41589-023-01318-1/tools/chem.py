@@ -20,7 +20,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',
+                  K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -28,7 +29,8 @@ def cleanup(g,key,x,label):
 
 
 def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
+    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',
+                   K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 def index_pcr(g, key, x, *, commercial):
@@ -51,7 +53,9 @@ def index_pcr(g, key, x, *, commercial):
     buffer=g.product(key+'_buffer','Buffer component from same actual KAPA ReadyMix allocation; exact formulation unassigned',K.CONDITION)
     g.react(key+'_components','Expose actual ReadyMix components, not physical separation or fresh stocks',S.GENERIC,((master,R.STRUCTURAL),),(cat,nt,buffer),changes_molecule=False)
     y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+    g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
+        x.state, reason='The retained original strand has adapter-derived ends. Exact 5pyC '
+                        'orders, index primer footprints and strand associations at PCR entry remain open.'));return y
 
 SOURCE='AssociatedPMC10763687 optimizedMethods199/GBMacquisition227; publishedMOESM1 Table1renderedp2 anddetailedprocedure572–800; DOI10.1038/s41589-023-01318-1. Main50µlA3A andSIcommercial100µlformamidebranchesdistinct.'
 COPY_WRITTEN='GA/5mC/TGGAGTT/5mC/AGA/5mC/GTGTG/5mC/T/5mC/TT/5mC/GAT/5mC/'
@@ -103,6 +107,24 @@ def copied_strand_preview():
     return state
 
 
+def deaminated_template():
+    """Track a continuous original DNA strand through the two post-deamination allocations."""
+    state = Scene()
+    adapter_5 = Segment("Retained 5′ adapter arm", "[5pyC adapter arm]", placeholder=True)
+    genomic = Segment("Deaminated genomic interval", "[partially deaminated DNA]", placeholder=True,
+                      note="Selected original strand. Unprotected C can become dU and 5mC can "
+                           "become dT. Protected cytosines can remain modified.")
+    adapter_3 = Segment("Retained 3′ adapter arm", "[5pyC adapter arm]", placeholder=True)
+    state.strand("original", (adapter_5, genomic, adapter_3),
+                 label="Representative original adapter-bearing strand")
+    state.junction("original", adapter_5.name, genomic.name, "Adapter-to-genomic boundary")
+    state.junction("original", genomic.name, adapter_3.name, "Genomic-to-adapter boundary")
+    state.strand("copy_pool", (Segment("Other DNA classes", "[copy-derived and residual DNA]",
+                                       placeholder=True),),
+                 label="Other DNA classes; strand associations unassigned")
+    return state
+
+
 def render_page():
     title = "DM-Seq — private optimized GBM preview"
     return "\n".join((
@@ -148,10 +170,12 @@ def graph_for_branch(branch='optimized_gbm'):
     deaminase=g.input('deaminase','Source commercialAPOBEC contribution; SI-specific allocation' if branch=='si_commercial' else 'Source optimized A3A contribution; dose/conditions require citedACE reference, not SIcommercialAPOBEC substitution',K.CATALYST)
     if branch=='si_commercial':
         x=op(g,'denature',x,'SourceSI20%formamide85°C10min thencoldblock',S.THERMAL_TREATMENT,reagent='Source16µlDNA+4µlformamide; coolingblocknotationreportedinsource')
-        x=op(g,'deaminate',x,'SourcecommercialAPOBEC100µltotal;4°C→50°Cslowramp/hold',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',extra_inputs=((deaminase,R.CATALYST),))
+        x=op(g,'deaminate',x,'SourcecommercialAPOBEC100µltotal;4°C→50°Cslowramp/hold',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',
+             state=deaminated_template(),extra_inputs=((deaminase,R.CATALYST),))
     else:
         x=op(g,'denature',x,'Sourceoptimizedmain snapcoolingafterDNAdenaturation',S.THERMAL_TREATMENT,reagent='SourceoptimizedA3AconditionsperdirectACEreference; nocommercial100µlformamidemerge')
-        x=op(g,'deaminate',x,'SourceoptimizedA3A50µlreactionperreference25',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',extra_inputs=((deaminase,R.CATALYST),))
+        x=op(g,'deaminate',x,'SourceoptimizedA3A50µlreactionperreference25',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',
+             state=deaminated_template(),extra_inputs=((deaminase,R.CATALYST),))
     x=cleanup(g,'deamination_clean',x,'Source1.2xSPRI')
     x=qc(g,'qpcr',x,'SourceSIanalyticalqPCRaliquotsetsindexcycles; materialnotreusedforlibrary')
     x=index_pcr(g,'index_pcr',x,commercial=branch=='si_commercial')

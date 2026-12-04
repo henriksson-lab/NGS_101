@@ -50,3 +50,9 @@ vendor's example RT program does not define the study's RT conditions.
 The exact historical kit edition, adapter activation chemistry, primer
 landings and physical recovery of blocked fragments remain open. The
 bundle primer scraper was rerun for this pass.
+
+### Conditional first PCR copies
+
+The historical E7300 v5.0 manual puts PCR directly after RT and prints the 5′ SR adapter, SR PCR primer, SR RT primer and example Index Primer 1. In a reference cDNA that reaches the 5′ RNA adapter, the SR PCR primer binds to the copied 5′ adapter and extends through the insert and RT-primer-derived region. The reverse primer then pairs with the complement of the RT-primer-derived segment in that first PCR copy. The ordered panels compute both contacts. [NEB E7300 v5.0, pp. 8 and 18](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+
+This is a reference for the kit family. The actual study kit revision, primer index, extent of first-strand synthesis and native PCR template contacts remain open. The bound and free-adapter reference populations stay separate. No sequencing files were sampled.

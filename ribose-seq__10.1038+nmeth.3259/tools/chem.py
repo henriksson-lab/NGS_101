@@ -9,8 +9,8 @@ import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,oligo,circle_rows,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
-from pcr import PCRGeometry
-from protocol_graph import Disposition,Terminal,InputRole as R,MaterialKind as K,ProtocolGraph,SequencingPlan,StepKind as S
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import AnnotationSlot,DetailView,Disposition,Terminal,InputRole as R,MaterialKind as K,ProtocolGraph,SequencingPlan,StepKind as S
 from protocol_model import molecule,role
 PAGE_FILE='ribose-seq.html'
 TITLE='Ribose-seq — cyclic-phosphate capture and ribonucleotide-bearing circles'
@@ -80,27 +80,38 @@ def pcr2_circle_site():
     return scene
 
 
-def pcr1_first_copy_site():
-    """Check a PCR.1 contact outside the initial PCR.2 footprint."""
-    first_copy = revcomp(L_FIXED[PCR2_CIRCLE_FOOTPRINT:])
-    footprint = next(
+def primer_copy_references():
+    """Connect the printed contacts on a conditional, single-traversal window."""
+    umi, adapter, _, _ = CIRCLE_REFERENCE
+    footprint = PCR2_CIRCLE_FOOTPRINT
+    # Open a display window at the edge of the PCR.2 contact. Its end
+    # bounds the drawing rather than fixing where the circular copy stops.
+    circle_window = Construct([
+        Segment("Far side of Adaptor.L", adapter.top[footprint:], "r2", inferred=True),
+        Segment("Unknown genomic interval (schematic width)", "X" * 24, placeholder=True),
+        Segment("Captured ribonucleotide position", "N", placeholder=True),
+        umi,
+        Segment("PCR.2 contact on Adaptor.L", adapter.top[:footprint], "r1", inferred=True),
+    ], name="Conditional circle window across the capture junction")
+    pcr2_extension = PrimerExtension(
+        circle_window, Construct([Segment("PCR.2", PCR2)], name="Printed PCR.2"),
+        footprint, "If PCR.2 copies through the junction and reaches the distal Adaptor.L arc, "
+        "the window yields a DNA copy spanning the UMI and captured-ribonucleotide position.")
+    first_copy = pcr2_extension.product("Conditional first PCR.2 copy")
+    distal_copy = revcomp(adapter.top[footprint:])
+    pcr1_footprint = next(
         length for length in range(len(PCR1_ARM), 0, -1)
-        if first_copy.endswith(revcomp(PCR1_ARM[-length:]))
+        if distal_copy.endswith(revcomp(PCR1_ARM[-length:]))
     )
-    site = Segment("Copied Adaptor.L binding interval", first_copy[-footprint:], "r2", inferred=True)
-    remaining = Segment("Upstream copied Adaptor.L", first_copy[:-footprint], "r2", inferred=True)
-    primer = [
-        Segment("P7", il.P7, "p7"),
-        Segment("Printed index 1", INDEXES[0], "cbc", feature=INDEX),
-        Segment("PCR.1 arm outside this contact", PCR1_ARM[:-footprint], "r2"),
-        Segment("PCR.1 paired 3′ arm", PCR1_ARM[-footprint:], "r2"),
-    ]
-    scene = Scene()
-    scene.strand("copy", [remaining, site], label="Local reference copy made from the circle")
-    scene.anneal("PCR.1", primer, to="copy", pair=(primer[-1].name, site.name),
-                 unpaired=tuple(part.name for part in primer[:-1]))
-    scene.arrow("PCR.1", "Extend toward the copied genomic capture interval")
-    return scene
+    pcr1_extension = PrimerExtension(
+        first_copy, Construct([
+            Segment("P7", il.P7, "p7"),
+            Segment("Printed Index 1", INDEXES[0], "cbc", feature=INDEX),
+            Segment("PCR.1 arm", PCR1_ARM, "r2"),
+        ], name="Printed PCR.1 Index 1 example"),
+        pcr1_footprint, "PCR.1 uses the copied distal Adaptor.L contact on this "
+        "conditional PCR.2 product. Actual copy endpoints remain open.")
+    return pcr2_extension, pcr1_extension
 
 
 def oligos():
@@ -161,7 +172,13 @@ def protocol_graph():
  p2=g.input('pcr2','PCR.2',K.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
  polymerase=g.input('polymerase','source alternative:Phusion or EconoTaq',K.CATALYST)
  amplified=g.product('amplified','circle-derived PCR library',K.MOLECULAR,state=FINAL_LIBRARY)
- g.react('pcr','Amplify with PCR1/PCR2; exact circular product geometry unassembled',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state, reason='The reaction starts from single-stranded circles. The reference panels show PCR.2 on the circle and PCR.1 on a derived copy. Full extension paths and occupied sites remain unresolved.'))
+ g.react('pcr','Amplify with PCR.1 and PCR.2',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state, reason='PCR starts from single-stranded circles. A checked copy reference connects the primer contacts within one modeled traversal. Actual extension lengths and occupied sites remain unresolved.'))
+ pcr2_extension, pcr1_extension = primer_copy_references()
+ g.annotate(DetailView('pcr', 'INFERRED — PCR.2 copies across the capture junction',
+                       pcr2_extension.statement,
+                       state=pcr2_circle_site().rows() + pcr2_extension.rows()))
+ g.annotate(DetailView('pcr', 'INFERRED — PCR.1 binds the conditional PCR.2 copy',
+                       pcr1_extension.statement, state=pcr1_extension.rows()))
  page_aliquot=g.product('page_aliquot','Analytical aliquot for6%PAGE confirmation; amount unassigned',K.QC,state=amplified.state)
  retained_pcr=g.product('retained_pcr','PCR material retained for library purification',K.MOLECULAR,state=amplified.state)
  g.react('split_page','Reserve analytical PAGE aliquot and retain library material',S.SPLIT,((amplified,R.TEMPLATE),),(page_aliquot,retained_pcr),changes_molecule=False)
@@ -196,11 +213,10 @@ def render_page():
   '<p>AtRNL-compatible cyclic-phosphate/2-prime-phosphate end classes and the residual junction2-prime phosphate remain distinct from a free3-primeOH substrate. The exact circular-PCR product and genomic coordinates are unassembled. Index1 is a printed primer reference choice, not a claim that every experimental sample used it.</p>',
   '<h2>Known adapter and primer orders</h2>','<seq>'+''.join(oligos())+'</seq>',
   panel(adapter_scene().rows(),caption='Source-exact adapter common-arm pairing and3-primeT overhang. Adaptor.S has twenty nucleotides and a non-nucleotide3-prime amine; the source5-prime phosphates are retained.'),
-  panel(pcr2_circle_site().rows(), caption="INFERRED — PCR.2 pairs to a local arc of the circular Adaptor.L template. The complete circular-PCR path remains unresolved."),
-  panel(pcr1_first_copy_site().rows(), caption="INFERRED — PCR.1 binds a local interval of the PCR.2 copy if extension reaches the other side of Adaptor.L. The panel checks the interval outside the initial PCR.2 footprint."),
   '<h2>Sequencing and stock boundaries</h2>',
   '<p>MiSeq single-end50 cycles: the first eight raw cycles are the UMI. The six-base printed index family is known; the acquired index mask and exact loaded sequencing-primer molecules remain unassigned. PAGE analytical material is separated from retained library material. Equimolar pool contributions and final loading aliquots have explicit untransferred remainders; amounts and other pool members are unassigned.</p>',
-  WorkflowSection('Full preparation and molecular validation'),'</div>'))
+  WorkflowSection('Full preparation and molecular validation'),
+  AnnotationSlot('after_workflow'),'</div>'))
 
 def selftest():
  import re

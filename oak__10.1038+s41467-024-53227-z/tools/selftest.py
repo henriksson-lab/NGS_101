@@ -13,6 +13,9 @@ c("RNA aliquot PCR checks both opposing primer sites",
   (rna_geometry.forward_hit.strand,rna_geometry.reverse_hit.strand),("bottom","top"))
 c("RNA-only bead architecture is not assigned to the Multiome aliquot",
   graph.steps["multi_rna_cdna_pcr"].geometry.availability,"unavailable")
+c("Both Multiome pre-amplification primer roles derive from one supplied mix",
+  tuple(graph.producer_of(name).id for name in ("multi_pre_primers", "multi_pre_other")),
+  ("multi_pre_components", "multi_pre_components"))
 source=Source(sources_root()/H.parent.name/"s41467-024-53227-z_PMC11499997.xml.txt","Defining2024 OAK published Methods")
 if have(c,source):
     text="".join(source.path.read_text().split())

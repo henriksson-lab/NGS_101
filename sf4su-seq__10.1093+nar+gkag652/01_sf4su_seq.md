@@ -130,3 +130,7 @@ remains open.
 ## Indexed first-copy detail, 2026-12-04
 
 The supplement names E7300S. Its dated reference manual v9.0_07/25 (PCR workflow and Set 1 primer table, p. 16) supplies the common reverse-primer arm and the indexed family. The inferred view now follows the indexed primer’s extension on the SR-primer-derived strand. The selected copy starts with its P7 and six-base index interval, carries the RNA-derived sequence, and ends with the copied complement of the SR primer’s P5 region. The actual index member, acquired index cycles, later-cycle occupancy and adapter-dimer fate remain open. No reads were sampled in this pass. [Defining article](https://doi.org/10.1093/nar/gkag652) · [Dated NEB kit manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?hash=5B733FC9B41103A865143C75D0F3FC5D&rev=d0964a2e637843b1afcb9f7d666d07b2)
+
+### Founding PCR duplex
+
+The indexed-primer copy is now shown as a molecular transition within the same kit-reference PCR. The resulting duplex pairs the initial SR strand to its indexed copy, leaving the new 5′ P7, six-base index and upstream reverse-primer region unpaired on the indexed strand. This duplex is the representative input to continued amplification. The diagram does not assign an index member, the native later-cycle PCR contacts or adapter-dimer recovery. It uses the same RppH-treated endogenous RNA substrate and retains unknown insert sequence and length. [Supplementary Methods and E7300S assignment](https://doi.org/10.1093/nar/gkag652)

@@ -17,11 +17,13 @@ c("published cDNA PCR primer",ss2.ISPCR,"AAGCAGTGGTATCAACGCAGAGT")
 c("published modified oligo-dT primer",ss2.OLIGO_DT,
   "AAGCAGTGGTATCAACGCAGAGTAC"+"T"*30+"VN")
 graph = chem.protocol_graph()
+founding = graph.steps["first_ispcr_copy"]
 preamp = graph.steps["preamp"]
-c("cDNA preamplification starts with single-stranded cDNA and one ISPCR species",
-  ([port.material for port in preamp.inputs if port.role is chem.InputRole.STRUCTURAL],
-   len(preamp.geometry.template.strands), preamp.geometry.symmetric_species),
-  (["ispcr"], 1, True))
+c("cDNA preamplification reuses one ISPCR species across the first copy and cycling",
+  (founding.inputs[0].material, preamp.inputs[0].material,
+   [port.material for port in preamp.inputs if port.role is chem.InputRole.STRUCTURAL],
+   preamp.inputs[1:] == founding.inputs[1:], preamp.geometry.symmetric_species),
+  ("switched", founding.outputs[0], ["ispcr"], True, True))
 hold = graph.steps["atac_initial_hold"]
 pcr = graph.steps["atac_preamp"]
 cleanup = graph.steps["cleanup_atac_preamp"]

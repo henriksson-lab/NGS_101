@@ -79,3 +79,9 @@ catalogue P5 arm and the TPC2 footprint on the other source arm.
 The manufacturer index window is symbolic. Actual study revision,
 adapter member, acquired index cycles and whole first-cycle products
 remain unassigned. [Bioo Scientific guide](https://search.cosmobio.co.jp/cosmo_search_p/search_gate2/docs/BIO_/514104.20140221.pdf)
+
+## Universal SeqPlex amplification primer
+
+The defining procedure names SeqPlex Enhanced SEQXE-50XN and uses the pre-amplification product with separate 5× Amplification Mix and DNA Polymerase for SeqPlex. The manufacturer describes pre-amplification as copying with semi-degenerate 3′ regions and a universal 5′ region to make overlapping amplicons flanked by the universal end sequence. The next reaction is single-primer PCR. The model now represents that one primer contribution from the amplification mix for both ends, with the study’s 24-cycle program. The exact ordered primer, native strand geometry and primer binding sites remain unassigned. [Miura et al., Steps 20–25](https://doi.org/10.1038/s41596-020-0378-5) · [Sigma-Aldrich SEQXE technical bulletin, pp. 1 and 4](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/419/804/seqxebul.pdf)
+
+The separately supplied TPC1 and TPC2 primers belong to the downstream NEXTflex-adapted library PCR. The diagram keeps WGA, physical SEQXE removal and the later library reactions distinct. No sequencing files were sampled.

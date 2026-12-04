@@ -75,3 +75,9 @@ then UP1 on the opposite copy. Both complete primers face inward on the
 derived duplex. The tail window sets no native tail length or species
 frequency. The exact working Tang 2010 recipe, amine-primer product
 distribution and historical library-kit geometry remain unassigned.
+
+## Transcriptome library PCR reference
+
+Hou et al. identify NEBNext Ultra DNA Prep E7370 for barcoding and amplification of sheared cDNA. [NEB E7370 v4.0, June 2016](https://studylib.net/doc/18513683/neb-%23e7370s---new-england-biolabs), §§1.1–1.4, describes ligation, USER treatment for the NEBNext hairpin option, cleanup and amplification, and lists E7335 as one compatible oligo set. That revision follows the February 2016 publication. The [NEB E7335 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5#page=5), Set 1 primer table, supplies the reference hairpin and primers.
+
+The reference shows a 32-base indexed-primer footprint spanning the insert-derived dA and opened adapter arm. Its computed first copy supplies the universal primer's 33-base footprint. The six-base index window belongs to the E7335 reference. The study's exact kit revision, adapter and primer choices, and actual occupied junctions remain unassigned. The nuclear scRRBS workflow remains physically independent. No reads were sampled.

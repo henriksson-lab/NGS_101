@@ -2,7 +2,7 @@
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
-from protocol_graph import DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight
+from protocol_graph import DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight,SourceClaim,SourceDiscrepancy
 import illumina as il
 import seqprimers as sp
 TITLE="OAK — overloading and unpacking droplet barcodes"
@@ -170,11 +170,31 @@ def protocol_graph():
         recovered=recovery(g,key,copied)
         if not atac:rna_finish(g,"rna",recovered,RNA)
         else:
-            pre=g.input("multi_pre_primers","4µlPN20002714 preampprimer mix; species unassigned",MaterialKind.OLIGO)
-            pre_other=g.input("multi_pre_other","same PN20002714 commercial mix opposite binding role; species unassigned",MaterialKind.OLIGO)
+            primer_mix=g.input(
+                "multi_pre_mix", "One 4 µL pre-amplification primer mix; study part number unresolved",
+                MaterialKind.MOLECULAR)
+            pre=g.product("multi_pre_primers", "Primer contribution from the pre-amplification mix",
+                          MaterialKind.OLIGO)
+            pre_other=g.product("multi_pre_other", "Opposite primer role from that same mix",
+                                MaterialKind.OLIGO)
+            g.react("multi_pre_components", "Track both primer roles from one commercial mix",
+                    StepKind.GENERIC, ((primer_mix,InputRole.TEMPLATE),), (pre,pre_other),
+                    changes_molecule=False)
             pol=g.input("multi_pre_pol","NEBNextHighFidelity2×50µl/100µl reaction;10cycles",MaterialKind.CATALYST)
             amp=g.product("multi_preamp","pre-amplified mixed cDNA/ATAC populations",MaterialKind.MOLECULAR,state=carrier("preamplified mixed products; native duplex ends unassigned",copied=True,atac=True,duplex=True))
             g.react("multi_preamp_pcr","Pre-amplify both modalities10cycles",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),(pre_other,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(recovered.state,reason="Named commercial primer mix on actual mixed ss-cDNA/ATAC inputs; species/first-cycle geometry unassigned. One mix does not establish one molecular primer species."))
+            g.annotate(SourceDiscrepancy(
+                "multi_preamp_pcr", "Part number for the Multiome pre-amplification primers",
+                (
+                    SourceClaim("OAK Methods, archived PMC11499997 PDF and JATS", "PN 20002714"),
+                    SourceClaim("OAK Methods, publisher PDF p. 9", "PN 2000207"),
+                    SourceClaim("10x CG000338 Rev A, step 4, pp. 43–44", "Pre-Amp Primers PN 2000271"),
+                ),
+                model_choice="The model uses the reported single 4 µL primer mix with unresolved identity.",
+                evidence="The vendor guide calls PN 2000207 Nuclei Buffer and lists PN 2000271 as the "
+                         "primer mix. The corresponding Pre-Amp Mix in one kit size is PN 2000274.",
+                uncertainty="The article copies disagree, and the historical tube or run record "
+                            "has not been established. Primer orders and strand contacts remain unresolved."))
             amp=clean(g,"multi_preamp_cleanup",amp,"1.6×SPRI;40µlEB")
             ra=g.product("multi_rna_aliquot","RNA preparation aliquot; mixed cDNA/ATAC retained",MaterialKind.MOLECULAR,state=amp.state)
             aa=g.product("multi_atac_aliquot","10µlATAC preparation aliquot; mixed cDNA/ATAC retained",MaterialKind.MOLECULAR,state=amp.state)
@@ -192,4 +212,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_kit","rna_construct","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_kit","multi_rna_construct","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")
+REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_kit","rna_construct","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_kit","multi_rna_construct","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")

@@ -100,7 +100,37 @@ def conditional_indexed_site():
     return scene
 
 
+def published_pcr_overlap():
+    """Paired intervals drawn after PCR in the defining Figure S2F."""
+    left = Segment("Universal primer overlap", UNIVERSAL_PCR_PRIMER[-len(RT_LEFT):])
+    if left.top != revcomp(RT_LEFT):
+        raise ValueError("Figure S2F universal overlap must pair to the source RT arm")
+    insert = Segment("Chimera-derived insert", "X" * 30, placeholder=True)
+    right = Segment("Linker and adjacent primer-derived sequence", revcomp(RT_RIGHT))
+    right_tail = Segment("Figure S2F indexed extension", TRUSEQ_READ2[:-24])
+    scene = Scene()
+    scene.strand("plus", (left, insert, right), label="Upper strand as drawn in Fig. S2F",
+                 mod5="…", mod3="…")
+    scene.anneal("minus", (
+        Segment("P7 sequence", P7),
+        role("native sample index; member unassigned", molecular_feature=INDEX),
+        right_tail,
+        Segment("Original RT primer right arm", RT_RIGHT),
+        insert,
+        Segment("Original RT primer left arm", RT_LEFT),
+    ), to="plus", pair=("Original RT primer left arm", left.name),
+        label="Lower strand as drawn in Fig. S2F")
+    return scene
+
+
 TOPOLOGY_PANELS = ((
+    "Paired sequence drawn after PCR in Figure S2F",
+    panel(published_pcr_overlap().rows(),
+          caption="The original figure depicts 49 paired bases at the universal end and the "
+                  "opposite continuation into an indexed arm. The figure omits nine 5′ bases "
+                  "of the full NEB Universal PCR primer. The displayed intervals preserve "
+                  "the figure’s boundaries; the complete physical termini remain unresolved."),
+), (
     "Conditional universal PCR primer footprint",
     panel(conditional_universal_site().rows(),
           caption="INFERRED — the E7335 universal primer pairs with the source RT "
@@ -322,7 +352,8 @@ def protocol_graph():
                     circle.state,
                     reason="Actual modified circular ss-cDNA is the input. The references show "
                            "conditional universal-primer pairing on the circle and indexed-primer "
-                           "pairing on its copy. First-copy extent, occupied sites and selected index remain unresolved."))
+                           "pairing on its copy. Fig. S2F fixes the paired intervals drawn after PCR. "
+                           "First-copy extent, occupied sites and selected index remain unresolved."))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR does not establish destruction/removal of the modified originalcircle or off-target products. Native class recovery at final gel selection remains unassigned.'))
     graph.annotate(SourceDiscrepancy(
         "photoreverse", "Photoreversal wavelength in the 2017 author protocol",

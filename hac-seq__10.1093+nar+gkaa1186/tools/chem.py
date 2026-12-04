@@ -2,11 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from illumina import P5, P7, TRUSEQ_READ2
+from pcr import PCRGeometry, PrimerExtension
+from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -34,6 +34,9 @@ def finish(g,x,limitation):
 
 SOURCE='Published HAC-seq main PMC7969016 Methods65/77/81/85,Results95/103/Fig2caption107 and originalFig2p6. Source three groups not collapsed. WorkbookTableS1 opening is cleavage-ratio data, not an operational primer table; SI DOCXcaption only. Whole kit/end/read geometry unassembled.'
 GROUPS=('Ctrl','HAC','DM-HAC')
+VENDOR_RT_PRIMER = "AGACGTGTGCTCTTCCGATCT"
+VENDOR_FORWARD_ARM = TRUSEQ_SMALL_RNA_RA5.removesuffix("CGATC")
+VENDOR_FORWARD = P5 + VENDOR_FORWARD_ARM
 def demethylate(g,key,x,label):
  e=g.input(key+'_alkb','Source160pmolAlkB-WT+200pmolAlkB-D135S andRNasin; enzymeproduction/whole molecularcofactorstates unassembled',K.CATALYST)
  conditions=g.input(key+'_buffer','Source100ulreaction,50ul2xbuffer stock:0.6MKCl/4mMMgCl2/0.1mM(NH4)2Fe(SO4)2.6H2O/0.6mM2ketoglutarate/4mMascorbicacid/0.1mgmlBSA/0.1MMESpH5.0;stocknotfinal concentrations',K.CONDITION)
@@ -84,7 +87,7 @@ def vendor_rt_contact(*, linked):
  """Historical E7300 v5.0 reference. The study kit SKU and revision are open."""
  sc=Scene()
  adaptor=Segment('3′ SR adapter','AGATCGGAAGAGCACACGTCT',inferred=True)
- primer=Segment('SR RT primer','AGACGTGTGCTCTTCCGATCT',inferred=True)
+ primer=Segment('SR RT primer',VENDOR_RT_PRIMER,inferred=True)
  parts=[Segment('RNA insert','[RNA]',placeholder=True),adaptor] if linked else [adaptor]
  sc.strand('adapter',parts,label='RNA-linked adapter' if linked else 'Excess free adapter',
            mod5='' if linked else 'rApp',mod3='NH₂')
@@ -93,18 +96,44 @@ def vendor_rt_contact(*, linked):
  sc.anneal('primer',[primer],to='adapter',pair=(primer.name,adaptor.name),label='SR RT primer')
  return sc
 
-def vendor_pcr_stocks():
- sc=Scene()
- sc.strand('SR primer',[Segment('SR primer',P5+'GTTCAGAGTTCTACAGTCCGA',inferred=True)],
-           label='E7300 v5.0 SR primer; terminal phosphorothioate bond')
- sc.strand('index primer',[
+def vendor_index_primer_parts():
+ return [
      Segment('P7',P7,inferred=True),
      Segment('Index Primer 1 example','CGTGAT',inferred=True,
              feature=feature('hac.vendor_index_1','sample_index','fixed',
                              note='NEB E7300 v5.0 p. 18 example; study member unassigned.')),
      Segment('Reverse primer arm',TRUSEQ_READ2,inferred=True),
- ],label='E7300 v5.0 Index Primer 1; terminal phosphorothioate bond')
+ ]
+
+def vendor_pcr_stocks():
+ sc=Scene()
+ sc.strand('SR primer',[Segment('SR primer',VENDOR_FORWARD,inferred=True)],
+           label='E7300 v5.0 SR primer; terminal phosphorothioate bond')
+ sc.strand('index primer',vendor_index_primer_parts(),
+           label='E7300 v5.0 Index Primer 1; terminal phosphorothioate bond')
  return sc
+
+
+def vendor_pcr_copy_reference():
+    """Conditional DNA copies from the printed E7300 v5.0 adapter and primers."""
+    cdna = Construct([
+        Segment("SR RT primer-derived region", VENDOR_RT_PRIMER, inferred=True),
+        Segment("Unknown cDNA insert", "X" * 24, placeholder=True),
+        Segment("Copy of the 5′ SR adapter", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
+    ], name="Conditional full E7300 v5.0 first-strand cDNA")
+    forward = PrimerExtension(
+        cdna,
+        Construct([Segment("SR primer", VENDOR_FORWARD, inferred=True)],
+                  name="Historical SR PCR primer"),
+        len(VENDOR_FORWARD_ARM),
+        "The SR primer's 3′ arm can bind the copied 5′ adapter if RT reaches it.")
+    reverse = PrimerExtension(
+        forward.product("Conditional first PCR copy"),
+        Construct(vendor_index_primer_parts(),
+                  name="Historical Index Primer 1 example"),
+        len(VENDOR_RT_PRIMER),
+        "The index primer's 3′ arm can bind the copied RT-primer region in this product.")
+    return forward, reverse
 
 def graph_for_group(group):
  if group not in GROUPS:raise ValueError('Explicit source Ctrl/HAC/DM-HAC group required')
@@ -158,6 +187,13 @@ def graph_for_group(group):
  g.annotate(DetailView('kit_pcr','INFERRED — E7300 v5.0 reference PCR stocks',
      'The 2018 manual lists an SR primer and a choice of index primers. This vendor example does not identify the study kit revision, actual index or covalent amplicon.',
      state=vendor_pcr_stocks()))
+ forward, reverse = vendor_pcr_copy_reference()
+ g.annotate(DetailView('kit_pcr', 'INFERRED — SR primer on conditional first-strand cDNA',
+     forward.statement + ' The exact study kit and RT extent remain unassigned.',
+     state=forward.rows()))
+ g.annotate(DetailView('kit_pcr', 'INFERRED — Index Primer 1 on the conditional first PCR copy',
+     reverse.statement + ' The example index is a vendor reference.',
+     state=reverse.rows()))
  return finish(g,x,'SourceIlluminaNextSeq500;exactrunlength/indexcycles/wholeoligosandprimerlandinggeometryunassembled. Authors report3primecleaved/full-lengthRNAendscompatiblewithlibraryligationand5primecleaved3endblocked. Failedligationdoesnotphysicallydestroyall5primefragments; sourcekit workupandactualoffproducts notmolecularlyassembled. RNAcleavage ratio/sitecalling iscomputational,notliteralRNAremoval. AlkBnotassumedperfect; sourceAlkB-resistanttRNA sites andfalsepositiveslimitquantitation.')
 def protocol_graph():return graph_for_group('HAC')
 def selftest():

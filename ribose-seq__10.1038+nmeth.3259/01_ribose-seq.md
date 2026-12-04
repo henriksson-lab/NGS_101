@@ -66,7 +66,7 @@ The study's library-construction Methods and corrected Supplementary Table 8
 identify PCR.2 and four indexed PCR.1 oligos. The first reference view checks
 the 30-base 3′ contact of PCR.2 on the circular Adaptor.L arc. Extension from
 this site crosses the UMI and captured-ribonucleotide junction. A second
-view checks a 19-base 3′ PCR.1 contact on the copied Adaptor.L interval
+view checks a 27-base 3′ PCR.1 contact on the copied Adaptor.L interval
 outside the first primer's footprint, conditional on PCR.2 reaching that
 interval. Complete extension lengths, occupied sites and the mature
 library remain unresolved.
@@ -78,3 +78,9 @@ workflow now carries circles and the T5-digested linear material together
 into Tpt1. The NAD-derived material stays in the reaction until AMPure
 cleanup. The predecessor's RNA linker and sequencing orders are outside
 this DNA workflow's source scope. [Schutz et al., 2010](https://doi.org/10.1261/rna.1934910)
+
+### Connected primer copy reference
+
+The PCR details now trace one continuous reference from the circular PCR.2 contact through the UMI, the captured-ribonucleotide position, and the unknown genomic interval to the far side of Adaptor.L. The computed DNA copy supplies the checked 27-base PCR.1 contact. The circular view retains the captured rNMP. Its complementary position in the daughter is modeled as part of ordinary DNA, with no assigned base. The window ends at the edge of the modeled traversal for display. It leaves native bypass, polymerase stopping position, repeated traversals and the mature product distribution open. [Library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/) · [Corrected Supplementary Table 8](https://doi.org/10.1038/s41592-019-0505-9)
+
+Schutz et al. Figure 1 and the Tpt1 results explain the upstream cyclic-phosphate capture and junction phosphate removal. They do not assign ribose-seq’s PCR route. No sequencing files were sampled. [Cited predecessor](https://doi.org/10.1261/rna.1934910)

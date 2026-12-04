@@ -7,8 +7,15 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from checks import Check, Source, have
 from storage import sources_root
-chem.protocol_graph()
+graph = chem.protocol_graph()
 check = Check()
+first, second = [view.state for view in graph.annotations
+                 if isinstance(getattr(view, "state", None), chem.PrimerExtension)]
+check("reference universal primer sees the full first extension",
+      second.template.top(), first.product().top())
+check("both identifiers survive on the reference product",
+      [part.feature for part in second.product() if part.feature],
+      [chem.UMI.feature, first.primer.segments[1].feature])
 source = Source(sources_root() / HERE.parent.name / "s41587-022-01487-9.pdf.txt",
                 "GLORI defining Liu2023 Methods, Library preparation and sequencing")
 if have(check, source):

@@ -10,12 +10,13 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 import illumina as il
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 
+PAGE_FILE = "radd-seq.html"
 KIT_GUIDE="Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev. D, June 2015"
 
 
@@ -54,6 +55,45 @@ def lt_adapter_junction():
     scene.junction("universal strand", top_tail.name, insert.name)
     scene.junction("indexed strand", added_a.name, opposite_stem.name)
     return scene
+
+
+def _lt_reference_extensions(junction):
+    """Continue the two-ended adapter 1 example with canonical reference oligos."""
+    universal_then_insert = junction.strands["universal strand"].segs
+    insert_then_indexed = junction.strands["indexed strand"].segs
+    template = Construct(
+        [*universal_then_insert, *insert_then_indexed[1:]],
+        name="Single strand after denaturing a two-ended LT adapter 1 example",
+    )
+    p7 = Construct([Segment("Reference P7 oligo", il.P7, "r2", inferred=True)],
+                   name="Canonical P7 reference")
+    first = PrimerExtension(
+        template, p7, len(il.P7),
+        statement="Canonical P7 pairs to the terminal sequence of the printed index adapter 1.",
+    )
+    p5 = Construct([Segment("Reference P5 oligo", il.P5, "r1", inferred=True)],
+                   name="Canonical P5 reference")
+    second = PrimerExtension(
+        first.product("Reference first copy carrying the copied universal arm"), p5, len(il.P5),
+        statement="Canonical P5 pairs to the copied TruSeq Universal Adapter region.",
+    )
+    return first, second
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info("Private schematic for endogenous genomic DNA. The two-ended LT adapter 1 "
+             "example is inferred; the study's kit format and oligo identities remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_radd-seq.html">Research notes</a></p></main>',
+    ))
 
 
 def protocol_graph():
@@ -139,11 +179,12 @@ def protocol_graph():
                 'cohesive',tail_state,adapter,
                 statement='The named kit guide gives opposed 3′ dA tails and adapter 3′ dT. '
                           'The actual indexed oligo members and whole product occupancy remain unassigned.'))
+    junction = lt_adapter_junction()
     g.annotate(DetailView('nano_ligate', 'INFERRED — local ligated end for a TruSeq Nano LT example',
                           'Illumina 15041110 Rev. D lists an LT set containing adapter 1. Its printed '
                           'strands give this representative junction after A:T pairing and sealing. '
                           'The RADD-seq study did not designate that adapter member or kit format.',
-                          state=lt_adapter_junction()))
+                          state=junction))
     recovery=g.input('nano_recovery_beads','TruSeq Nano post-ligation purification beads',
                      K.SELECTION,source=KIT_GUIDE)
     recovered=g.product('nano_recovered','Recovered adapter-bearing preparation',
@@ -167,6 +208,21 @@ def protocol_graph():
                 recovered.state,reason='The kit guide identifies the PCR primer cocktail and '
                                        'the two-adapter substrate class. Exact study primer identities, '
                                        'occupied contacts and adapter strand paths remain unresolved.'))
+    first_reference, second_reference = _lt_reference_extensions(junction)
+    g.annotate(DetailView(
+        "nano_amplify", "INFERRED — P7 reference on a two-ended LT adapter 1 example",
+        "With the printed Illumina adapter 1 at each end, the canonical P7 reference "
+        "pairs to a site already present on a selected denatured ligation strand. "
+        "Its extension copies the indexed arm, genomic insert and universal arm.",
+        state=first_reference,
+    ))
+    g.annotate(DetailView(
+        "nano_amplify", "INFERRED — P5 reference on the first extension",
+        "The canonical P5 reference pairs to the universal-adapter region in the "
+        "computed first copy. These panels establish compatibility in this example. "
+        "The kit's PCR Primer Cocktail compositions and study contacts remain open.",
+        state=second_reference,
+    ))
     post_pcr_beads=g.input('nano_amplified_cleanup_beads','TruSeq Nano post-PCR purification beads',
                           K.SELECTION,source=KIT_GUIDE)
     library=g.product('library','Recovered sequencing library',K.LIBRARY,state=amplified.state,
@@ -203,6 +259,13 @@ def selftest():
       g.steps['nano_amplify'].geometry.template is g.materials['nano_recovered'].state, True)
     c('Post-PCR recovery consumes amplified DNA',
       g.steps['nano_amplified_cleanup'].inputs[0].material, 'nano_amplified')
+    reference_extensions = [view.state for view in g.annotations
+                            if isinstance(getattr(view, "state", None), PrimerExtension)]
+    first_reference, second_reference = reference_extensions
+    c("The second reference uses the computed first-copy template",
+      second_reference.template.top(), first_reference.product().top())
+    c("The second reference preserves the adapter's sample-index feature",
+      [part.feature.id for part in second_reference.product() if part.feature], ["nano_lt_index_1"])
     c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
     c.report()
 if __name__=='__main__':selftest()

@@ -38,3 +38,9 @@ second PCR receives the retained preparation, including amplified duplexes.
 The two local matches computed from Table S1 are shown separately in the model.
 The indexed primer's match requires a complementary copy of the
 extension-primer interval. The actual joined strands and occupied sites remain open.
+
+## Founding PCR copies in the lesion-stalled route
+
+Supplementary Figure S1A and Table S1 support a selected second-adapter junction. The printed second-adapter strands pair over 33 bases. The 5′-phosphorylated B strand can join the stalled copy’s 3′ end, while the U strand presents the six variable bases at its 3′ end. Those variable bases remain unassigned to a molecular identifier.
+
+The revised reference follows the selected ligated single strand. The universal primer pairs through a 20-base terminal footprint and its first complete extension copies through the original 32-base extension primer. That computed first product supplies the indexed primer’s 32-base site. The second PCR copy carries the six-base sample index printed within the indexed primer. It has no assigned genomic stop sequence. The background SbfI duplex and digest remain distinct from this selected copy. Whole-reaction occupancy, the full two-site PCR relation and the cited E7546 and E7595 kit instructions remain open. No reads were sampled.

@@ -58,20 +58,53 @@ def lookup_p7_scene():
 def optical_pair(n):
     s=Scene();seg='code'+str(n+1);s.strand('code',[Segment(seg,CODES[n],feature=feature('scope.optical.'+str(n+1),'feature_barcode','fixed',group='scope.optical',note='Onecomponentofbead opticalcombination, notRNAUMI'))],label='PartiallocalOBOcodeview; upstreamSp18/DNAprefixanddownstreamddC retainedinchemical_state')
     s.anneal('probe',[Segment('probe',revcomp(CODES[n]))],to='code',pair=('probe',seg),mod5='Cy5');return s
+def bead_identifiers():
+    return (
+        Segment("12-base cell barcode", "N" * 12, placeholder=True,
+                feature=feature("scope.cell", "cell_barcode", "unknown",
+                                note="Sequencing barcode of the bead in the lookup and RNA libraries")),
+        Segment("UMI", "[UMI]", placeholder=True,
+                feature=feature("scope.umi", "umi", "random",
+                                note="Figure 1b shows this region. Its width remains unresolved.")),
+    )
+
+
 def lookup_extension_view():
     scene = Scene()
-    scene.strand('bead-free DNA', [Segment('bead oligo', '[full bead oligo unassigned]', placeholder=True)])
-    scene.strand('lookup extension', [
-        Segment('ordered NexterapolyA primer', NEXTERAPOLYA),
-        Segment('copied bead oligo', '[extent and bases unassigned]', placeholder=True),
-    ], label='Representative NexterapolyA-primed strand; occupied register unassigned')
+    scene.strand("bead-free DNA", (
+        Segment("bead PCR handle", "[PCR handle]", placeholder=True),
+        *bead_identifiers(),
+        Segment("oligo(dT)", "[oligo(dT)]", placeholder=True),
+    ), label="Released capture-strand interval, Fig. 1b")
+    scene.strand("lookup extension", [
+        Segment("ordered NexterapolyA primer", NEXTERAPOLYA),
+        Segment("copied bead oligo", "[extent and bases unassigned]", placeholder=True),
+    ], label="Representative NexterapolyA-primed strand; occupied register unassigned")
     return scene
+
+
+def lookup_p7_contact():
+    """Reference contact conditional on copying through the NexterapolyA handle."""
+    primer = lookup_p7_scene().strands["primer"].segs
+    footprint = primer[-1]
+    if not NEXTERAPOLYA.startswith(footprint.top):
+        raise ValueError("lookup P7 3′ arm must match the installed NexterapolyA prefix")
+    site = Segment("Complementary copied Nextera handle", revcomp(NEXTERAPOLYA[:len(footprint.top)]),
+                   inferred=True)
+    view = Scene()
+    view.strand("reference copy", (site,), label="Site on a conditional complementary strand",
+                mod5="…")
+    view.anneal("P7", primer, to="reference copy", pair=(footprint.name, site.name),
+                unpaired=tuple(seg.name for seg in primer[:-1]), label="Table S2 P7 primer 1")
+    return view
 
 
 def bead_cdna():
     scene = Scene()
     scene.strand('cdna', (
-        Segment('bead-linked capture oligo', '[capture oligo]', placeholder=True),
+        Segment('bead-linked capture handle', '[PCR handle]', placeholder=True),
+        *bead_identifiers(),
+        Segment('capture oligo(dT)', '[oligo(dT)]', placeholder=True),
         Segment('copied transcript', '[cDNA]', placeholder=True),
         Segment('template-switch-derived end', '[switch-derived end]', placeholder=True),
     ), label='Representative bead-bound first strand')
@@ -113,7 +146,7 @@ def protocol_graph():
     b.split('lookup4','Source4ulextensionreactionselectedforPCR',[('selected','Source4ulPCRtemplate',None),('rest','Untransferredextensionreactionstock',Disposition.UNRESOLVED)])
     p7=g.input('lookup_p7','SourceTableS2P7primer1; selectedexemplar/actualwellpositionunassigned',K.OLIGO,state=lookup_p7_scene());p5=g.input('lookup_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,state=oligo_scene(UNIVERSAL,mod3='PSatfinal2internucleotidebonds'))
     stock=g.input('lookup_pcr_stock','Source8ulKAPAreadyPCRmix; componentamountsunassembled',K.MOLECULAR);cat=g.product('lookup_pcr_cat','KAPAcatalystcomponent',K.CATALYST);nt=g.product('lookup_pcr_nt','NucleotidesofsamePCRmix',K.MOLECULAR);g.react('lookup_pcr_components','OnepreparedsourcePCRmix, notnewNTaddition',S.GENERIC,((stock,R.TEMPLATE),),(cat,nt),changes_molecule=False)
-    b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. Exact bead oligo, occupied primer registers and full products remain open.'))
+    b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. The printed P7 3′ arm matches the NexterapolyA prefix and requires its complement. Occupied P5 registers and full products remain open.'))
     b.split('lookup_pcr5','Source5ulperPCRforpool',[('selected','Source5ulPCRproductforpool',None),('rest','UntransferredselectedwellPCRstock',Disposition.UNRESOLVED)])
     selected_lookup=b.x
     otherpool=g.product('other_lookup127_aliquots','127separatelyindexedlookupPCR5ulaliquots; atthisoutputstillseparate',K.MOLECULAR);otherrest=g.product('other_lookup127_remainders','UntransferredDNA/extension/PCRstocksforother127separatewells',K.MOLECULAR)
@@ -199,7 +232,7 @@ PAGE_FILE = 'scope-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
     graph = protocol_graph()
@@ -211,6 +244,12 @@ def render_page():
         info('Private preview of the 2018 preparation. The regional RNA library follows '
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
+        '<h2>Bead-free DNA lookup</h2>',
+        panel(lookup_extension_view().rows(), caption="Klenow primer and bead-derived identifiers"),
+        panel(lookup_p7_contact().rows(),
+              caption="INFERRED — P7 contacts the complement of the NexterapolyA handle "
+                      "if that region is copied. Primer 1 is a stock example; the assigned well remains open."),
+        '<h2>Regional RNA library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
         '</main>',
     ))

@@ -1,5 +1,6 @@
 """Hou2016: protocol-owned cytoplasmic/Tang and nuclear/scRRBS native routes."""
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+import illumina as il
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -22,6 +23,36 @@ READ_LENGTHS={"Read 1":100,"Read 2":100}
 FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"NativeE7370 endpoint roles; Tang/SOLiD sequencing ends not inherited.","Published HiSeq2000/2500 PE100."),("Genome and methylome library",DNA,(),"One physical scRRBS library supplies CNV and methylation observations.","Published HiSeq2000/2500 PE100; index acquisition unassigned."))
 SHOW_READ_CONTENT=False
 READ_SPECS={name:(sp.read_spec("Read 1",100,"RNA-derived cDNA" if name=="Transcriptome library" else "nuclear DNA methylation/CNV insert","include"),sp.read_spec("Read 2",100,"opposite insert end","include"),sp.read_spec("Index 1 (i7)","unassigned","native index acquisition/width unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","native index acquisition/width unassigned","undetermined")) for name,*_ in FINAL_LIBRARIES}
+
+def _rna_e7370_reference():
+    """Trace founding copies for the E7335 oligo option in the E7370 v4.0 manual."""
+    template = Construct((
+        Segment("USER-opened universal-side arm", il.NEBNEXT_ARM_READ1, "r1", inferred=True),
+        Segment("Selected sheared RNA-derived cDNA", "N" * 24, placeholder=True),
+        Segment("Insert-derived dA", "A", inferred=True),
+        Segment("USER-opened indexed-side arm", il.NEBNEXT_ARM_READ2, "r2", inferred=True),
+    ), name="Selected denatured reference strand after USER")
+    index = Construct((
+        Segment("P7 arm", il.P7, "r2", inferred=True),
+        Segment("E7335 reference index window", "NNNNNN", "cbc", placeholder=True, inferred=True,
+                feature=feature("sctrio_e7335_reference_index", "sample_index", "unknown")),
+        Segment("E7335 index-primer recognition arm", il.TRUSEQ_READ2, "r2", inferred=True,
+                note="E7335 Set 1 primer table: terminal phosphorothioate bond"),
+    ), name="E7335 indexed primer family")
+    first = PrimerExtension(
+        template, index, 1 + len(il.NEBNEXT_ARM_READ2),
+        statement="The indexed primer's 3′ end spans the insert-derived dA and opened adapter arm.",
+    )
+    universal = Construct([
+        Segment("E7335 universal primer", il.NEBNEXT_UNIVERSAL_PRIMER, "r1", inferred=True,
+                note="E7335 Set 1 primer table: terminal phosphorothioate bond"),
+    ], name="E7335 universal primer")
+    second = PrimerExtension(
+        first.product("Reference indexed first copy"), universal, len(il.NEBNEXT_ARM_READ1),
+        statement="The universal primer binds the copied USER-opened universal region.",
+    )
+    return first, second
+
 
 def populations(*labels):
  sc=Scene()
@@ -145,13 +176,27 @@ def protocol_graph():
  frag=g.product("rna_fragments","150–250bp cDNA fragments; terminal amine classes unassigned",MaterialKind.MOLECULAR,state=populations("fragmented cytoplasmic cDNA","fragmented ERCC cDNA","residual RNA/native amine-terminal fragments; class recovery unassigned"))
  g.react("shear","Shear selected cDNA",StepKind.FRAGMENTATION,((selected,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(frag,))
  kit=g.input("e7370","NEBNextUltraDNA E7370 native preparation; historical oligos/order unassigned",MaterialKind.CONDITION)
- native=g.product("rna_native","native barcodedE7370 prePCR material",MaterialKind.MOLECULAR,state=populations("nativeE7370-prepared cDNA; end/strand geometry unassigned"))
- g.react("e7370_prepare","NativeE7370 library-preparation boundary before amplification",StepKind.MAGIC,((frag,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(native,),reason="Defining2016 source names barcoding/amplification usingE7370. Native historical endprep/adapter oligos and internal preparation order are outside inspected cap; a2023 manual is not substituted.")
+ native=g.product("rna_native","E7370-prepared cDNA before the library PCR",MaterialKind.MOLECULAR,state=populations("nativeE7370-prepared cDNA; end/strand geometry unassigned"))
+ g.react("e7370_prepare","NativeE7370 library-preparation boundary before amplification",StepKind.MAGIC,((frag,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(native,),reason="Defining2016 source names barcoding/amplification usingE7370. E7370 v4.0 illustrates a separate vendor reference; its June 2016 revision follows the study and does not identify the kit options used in the original preparation.")
  rf=g.input("rna_forward","nativeE7370 PCR primerA",MaterialKind.OLIGO)
  rr=g.input("rna_reverse","nativeE7370 PCR primerB",MaterialKind.OLIGO)
  rp=g.input("rna_polymerase","nativeE7370 PCR polymerase",MaterialKind.CATALYST)
  rna=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA)
  g.react("rna_index_pcr","Amplify source barcoded cDNA library",StepKind.PCR,((native,InputRole.TEMPLATE),(rf,InputRole.STRUCTURAL),(rr,InputRole.STRUCTURAL),(rp,InputRole.CATALYST)),(rna,),geometry=PCRGeometry.unavailable(native.state,reason="Actual nativeE7370 prepared input; exact kit primer/junction assembly unassigned."))
+ first_reference, second_reference = _rna_e7370_reference()
+ g.annotate(DetailView(
+     "rna_index_pcr", "INFERRED — indexed primer contact on a USER-opened E7370 reference",
+     "NEB E7370 v4.0 recommends the E7335 oligo set as one option. In this example, the "
+     "indexed primer contacts the insert-derived dA and opened adapter arm. The guide "
+     "postdates the study, so the historical oligo set, USER procedure and index remain unassigned.",
+     state=first_reference,
+ ))
+ g.annotate(DetailView(
+     "rna_index_pcr", "INFERRED — universal primer copies the first extension",
+     "The universal primer binds the copied universal region of the computed first extension. "
+     "The example applies to RNA-derived cDNA and leaves the scRRBS library chemistry separate.",
+     state=second_reference,
+ ))
  protease=g.input("protease","protease nuclear release",MaterialKind.CATALYST)
  lam=g.input("lambda","60fg unmethylated lambda DNA",MaterialKind.MOLECULAR)
  naked=g.product("naked","released nuclear DNA and independent lambda DNA",MaterialKind.MOLECULAR,state=dna_population("released DNA"))

@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "smart-seq2__10.103
 import smartseq2 as ss2
 from chemdraw import Construct, Row, Scene, Segment, complement_segments
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_extensions import analyte_split
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE="scCAT-seq — transcriptome and chromatin accessibility"
@@ -80,33 +80,53 @@ def protocol_graph():
                                          ss2.ISPCR+ss2.TSO_LINKER+"GGG",
                                          placeholder=True),)))
     duplex_reference = ss2.preamp_template(linker_inferred=False)
+    switched_reference = Construct(complement_segments(tuple(duplex_reference)),
+                                  name="Representative switched first-strand cDNA")
     switched_view = Scene()
-    switched_view.strand("first-strand cDNA", complement_segments(tuple(duplex_reference)),
+    switched_view.strand("first-strand cDNA", switched_reference,
                          label="INFERRED representative switched first-strand cDNA")
     switched=g.product("switched","template-switched first-strand cDNA",MaterialKind.MOLECULAR,
-                       state=switched_view,inferred=True)
+                       state=switched_view,chemical_state=switched_reference,inferred=True)
     g.react("template_switch","Copy the template-switch oligo onto the first-strand cDNA 3′ end",StepKind.TEMPLATE_SWITCHING,((first_strand,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
     ispcr=g.input("ispcr","Published SMART/ISPCR primer",MaterialKind.OLIGO,
                   state=Construct((Segment("ISPCR",ss2.ISPCR),)))
     preamp_pol=g.input("preamp_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
-    amplified=g.product("amplified_cdna","amplified full-length transcript cDNA",MaterialKind.MOLECULAR,
-                        state=duplex_reference,inferred=True)
-    g.react("preamp","Preamplify the Smart-seq2 cDNA",StepKind.PCR,
-            ((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),
-             (preamp_pol,InputRole.CATALYST)),(amplified,),
-            geometry=PCRGeometry.unavailable(
-                switched.state, symmetric_species=True,
-                reason="The published reaction consumes switched first-strand cDNA and one "
-                       "ISPCR species. Later duplex primer sites are shown on a reference copy."))
-    ispcr_reference = ss2.ispcr_geometry(duplex_reference)
-    g.annotate(DetailView(amplified.id, "INFERRED — opposing ISPCR sites on a copied duplex",
-                          ispcr_reference.statement, state=ispcr_reference.rows()))
-
+    first_ispcr = PrimerExtension(
+        switched_reference, ispcr.state, len(ss2.ISPCR),
+        statement="The published ISPCR oligo binds the terminal copy of the complete SMART handle.")
+    complementary_cdna = first_ispcr.product("Complement copied by ISPCR")
+    duplex = Scene()
+    duplex.strand("ISPCR copy", complementary_cdna, label=complementary_cdna.name)
+    duplex.anneal("original", switched_reference, to="ISPCR copy",
+                  pair=(tuple(switched_reference)[-1].name, tuple(complementary_cdna)[0].name),
+                  label=switched_reference.name)
+    founding = g.product("ispcr_duplex", "Representative founding ISPCR duplex",
+                         MaterialKind.MOLECULAR, state=duplex,
+                         chemical_state=complementary_cdna, inferred=True)
+    ispcr_reagents = ((ispcr, InputRole.STRUCTURAL), (preamp_pol, InputRole.CATALYST))
+    g.react("first_ispcr_copy", "INFERRED within preamplification — copy the switched first strand",
+            StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *ispcr_reagents),
+            (founding,), geometry=first_ispcr)
+    amplified = g.product("amplified_cdna", "Preamplified full-length transcript cDNA",
+                          MaterialKind.MOLECULAR, state=duplex, inferred=True)
+    g.react("preamp", "Continue the 18-cycle cDNA preamplification with the same ISPCR stock",
+            StepKind.PCR, ((founding, InputRole.TEMPLATE), *ispcr_reagents),
+            (amplified,), geometry=ss2.ispcr_geometry(complementary_cdna))
+    rna_xp = g.input("rna_xp_beads", "AMPure XP beads, 1:1 on KingFisher Flex",
+                     MaterialKind.SELECTION)
+    cleaned_cdna = g.product("cleaned_cdna", "Preamplified cDNA recovered in water",
+                             MaterialKind.MOLECULAR, state=duplex, inferred=True)
+    cDNA_waste = g.product("rna_preamp_waste", "Nonretained bead cleanup material",
+                           MaterialKind.WASTE)
+    g.react("clean_cdna", "Recover amplified cDNA with 1× XP beads and elute in water",
+            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (rna_xp, InputRole.SELECTION)),
+            (cleaned_cdna, cDNA_waste), changes_molecule=False)
+    g.discard(cDNA_waste, "Removed during the source bead cleanup.")
     rna_adapter=g.input("rna_transposome","in-house Tn5 transposome for 2 ng amplified cDNA (loaded adapters not stated for this branch)",MaterialKind.ADAPTER,inferred=True,source=SOURCE_METHODS)
     rna_tn5=g.input("rna_tn5","in-house Tn5 transposase, 0.3 µl in 1x TAG buffer",MaterialKind.CATALYST)
     rna_template=g.product("rna_template","tagmented Smart-seq2 cDNA after SDS release of Tn5",MaterialKind.MOLECULAR,state=RNA,inferred=True,source=SOURCE_METHODS+" (adapter identity on the RNA branch inferred)")
     rna_waste=g.product("rna_tagment_waste","non-library cDNA tagmentation products",MaterialKind.WASTE)
-    g.react("tagment_rna","Tagment 2 ng cDNA at 55 °C for 10 min, then release Tn5 with 0.1% SDS",StepKind.TAGMENTATION,((amplified,InputRole.TEMPLATE),(rna_adapter,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(rna_template,rna_waste));g.discard(rna_waste,"does not retain a library-eligible heterologous adapter pair")
+    g.react("tagment_rna","Tagment 2 ng cDNA at 55 °C for 10 min, then release Tn5 with 0.1% SDS",StepKind.TAGMENTATION,((cleaned_cdna,InputRole.TEMPLATE),(rna_adapter,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(rna_template,rna_waste));g.discard(rna_waste,"does not retain a library-eligible heterologous adapter pair")
 
     atac_adapter=g.input("atac_transposome","in-house Tn5 transposome whose adapters match the published preamp primers",MaterialKind.ADAPTER)
     atac_tn5=g.input("atac_tn5","in-house Tn5 transposase, 0.3 µl in 1x TAG buffer",MaterialKind.CATALYST)
@@ -153,7 +173,7 @@ def protocol_graph():
             (atac_pre, waste), changes_molecule=False, source=SOURCE_METHODS)
     g.discard(waste, "Nonretained cleanup material; native molecular partition remains unassigned")
 
-    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","preamp","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
+    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","first_ispcr_copy","preamp","rna_xp_beads","clean_cdna","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
     endpoint_src=SOURCE_METHODS+" (endpoint primer sequence not published in the defining paper)"
     def endpoint(prefix,template,state,label,pcr_label,pcr_reason,polymerase_label):
         f=g.input(prefix+"_forward",label+" forward endpoint primer",MaterialKind.OLIGO,inferred=True,source=endpoint_src)

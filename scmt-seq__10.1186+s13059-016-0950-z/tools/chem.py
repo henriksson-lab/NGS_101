@@ -217,11 +217,22 @@ def protocol_graph():
     rna_f = g.input('rna_f', 'native RNA-library PCR primer A', MaterialKind.OLIGO)
     rna_r = g.input('rna_r', 'native RNA-library PCR primer B', MaterialKind.OLIGO)
     rna_pol = g.input('rna_pol', 'Nextera library PCR polymerase', MaterialKind.CATALYST)
-    rna_library = g.product('rna_library', RNA.name, MaterialKind.LIBRARY, state=RNA)
+    rna_pcr_product = g.product('rna_pcr_product', 'Amplified Nextera RNA library',
+                                MaterialKind.MOLECULAR, state=RNA)
     g.react('rna_pcr', 'Complete native Nextera library; cycle count unassigned', StepKind.PCR,
             ((tagged, InputRole.TEMPLATE), (rna_f, InputRole.STRUCTURAL),
-             (rna_r, InputRole.STRUCTURAL), (rna_pol, InputRole.CATALYST)), (rna_library,),
+             (rna_r, InputRole.STRUCTURAL), (rna_pol, InputRole.CATALYST)), (rna_pcr_product,),
             geometry=PCRGeometry.unavailable(tagged.state, reason='Actual tagged cDNA input; native gap/PCR geometry unassigned.'))
+    bioanalyzer = g.input('rna_bioanalyzer', 'Agilent Bioanalyzer 2100', MaterialKind.CONDITION)
+    rna_qc = g.product('rna_qc', 'RNA library material used for quality assessment',
+                       MaterialKind.QC, state=RNA)
+    rna_library = g.product('rna_library', RNA.name, MaterialKind.LIBRARY, state=RNA)
+    g.react('rna_library_qc', 'Assess the RNA library with the Bioanalyzer',
+            StepKind.SAMPLING,
+            ((rna_pcr_product, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+            (rna_library, rna_qc), changes_molecule=False)
+    g.mark_terminal(Terminal(rna_qc.id, Disposition.QC,
+                             reason='The QC amount and reported trace are unassigned.'))
 
     rrbs_lysis = g.input('rrbs_lysis', 'RRBS nuclear DNA-release conditions', MaterialKind.CONDITION)
     genome = g.product('genome', 'released nuclear genomic DNA', MaterialKind.MOLECULAR,
@@ -306,7 +317,8 @@ def protocol_graph():
         'cell','lysis','ercc','separate','cytosol','nucleus','rt_primer','rt','reverse_transcribe',
         'copied','tso','template_switch','switched','ispcr','pre_pol','preamp_classes','ispcr_copy_tso','ispcr_copy_rt','preamp','amplified',
         'cdna_recovery','purify_cdna','purified_cdna','cdna_amount','take_cdna','cdna_aliquot',
-        'transposome','tn5','tagment','tagged','rna_f','rna_r','rna_pol','rna_pcr','rna_library',
+        'transposome','tn5','tagment','tagged','rna_f','rna_r','rna_pol','rna_pcr','rna_pcr_product',
+        'rna_bioanalyzer','rna_library_qc','rna_qc','rna_library',
         'rrbs_lysis','release_dna','genome','lambda','mspi','digest','fragments','endprep',
         'prepare_ends','prepared','adapters','ligase','ligate','ligated','bisulfite','convert',
         'converted','bs_recovery','purify_bs','recovered_bs','dna_f','dna_r','dna_pol',

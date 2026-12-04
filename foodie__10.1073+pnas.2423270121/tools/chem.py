@@ -6,13 +6,16 @@ Protein production and whole occupied chromatin geometry remain outside the grap
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,complement_segments,revcomp,feature
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+import nextera as nx
 from nextera import ME
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRPrimer
 P5_TAIL='GGAGTGGTAGGTGTGGG'
 P7_TAIL='GGGAGTGAGGTGAGGTG'
 TN5_BC1='TATATTGTGAG'
+PAGE_FILE = 'foodie.html'
+TRUEPREP_REFERENCE = 'https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf'
 AUTHORITY='PublishedPMC11670102main184–188/282–300; publishedSI TableS2 actualPDFp6(printed38). Two originals, preprint excluded.'
 
 def single_cell_adapter(which):
@@ -51,6 +54,39 @@ def bulk_pcr_precursor(*,preamplified=False):
                   unpaired=tuple(segment.name for segment in complement))
     return sc
 
+def trueprep_reference_contacts():
+    """Check the named primer family on a separate end-completed TruePrep reference duplex."""
+    template = Construct((
+        Segment("TruePrep N5-facing adapter", nx.ADAPTOR_S5, "r1", inferred=True),
+        Segment("Representative paired genomic insert", "N" * 24, placeholder=True),
+        Segment("TruePrep N7-facing adapter complement", revcomp(nx.ADAPTOR_S7), "r2", inferred=True),
+    ), name="Reference TruePrep duplex after end completion")
+    n5 = PCRPrimer("N5 3′ contact", nx.S5, anneal_nt=len(nx.S5), inferred=True)
+    n7 = PCRPrimer("N7 3′ contact", nx.S7, anneal_nt=len(nx.S7), inferred=True)
+    return PCRGeometry.exact(
+        template, n5, n7,
+        statement="TruePrep V2 manual Library Structure and §2.2, on the selected reference "
+                  "duplex. The bulk FOODIE S111 adapter sequences and contacts remain open.",
+    )
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(graph.name), '<main class="wrap"><h1>FOODIE</h1>',
+        info("Private bulk FOODIE schematic for endogenous chromatin DNA. "
+             "The TruePrep example shows primer contacts on a separate reference duplex."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        f'<p><a href="{TRUEPREP_REFERENCE}">TruePrep reference</a> · '
+        '<a href="01_foodie.html">Research notes</a></p></main>',
+    ))
+
+
 def protocol_graph():
     g=ProtocolGraph('FOODIE selected fresh-cell bulk library',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source30000freshK562orGM12878cells; actualchosenlineunassigned, noheatshock/fixationbranchmerged',K.BIOLOGICAL,primary=True)
@@ -67,9 +103,9 @@ def protocol_graph():
     clean('cell_wash','Source450g5minpellet/equalvolumecoldPBS/500g5min4C')
     op('permeabilize','Sourcecoldpermeabilization10mMTris7.4/10mMNaCl/3mMMg/.1percentIGEPAL/.1percentTween/.1percentdigitonin',S.MAGIC,(inp('perm_conditions','Sourcepermeabilizationbuffer'),),reason='Sourcepermeabilizationpositive; fullcellular/nuclearcomplexesunassembled.')
     clean('nuclei','Source550g5min4C; carefullyaspiratesupernatant, retainnucleipellet')
-    bulk=g.input('transposome_stock','Sourceactual1ulVazymeS111transposomestock; exactloadedoligoidentitiesunassembled',K.MOLECULAR)
-    tn=g.product('tn5_enzyme','CatalystcomponentoftheactualS111stock',K.CATALYST);ad=g.product('tn5_adapters','DNAcomponentofsameS111stock, notTableS2singlecellcustomoligos',K.ADAPTER);tb=g.product('tn5_stock_buffer','ConditioncomponentofsameS111stock',K.CONDITION)
-    g.react('transposome_components','Representcomponentsofsamesourcephysicalstock, notfreshindependentadditions',S.GENERIC,((bulk,R.TEMPLATE),),(tn,ad,tb),changes_molecule=False)
+    bulk=g.input('transposome_stock','Selected Vazyme S111 tagmentation preparation; adapter-loading history and oligo identities unresolved',K.MOLECULAR)
+    tn=g.product('tn5_enzyme','CatalystcomponentoftheactualS111stock',K.CATALYST);ad=g.product('tn5_adapters','Adapter contribution to bulk tagmentation; source of loading and oligo identities unresolved',K.ADAPTER);tb=g.product('tn5_stock_buffer','ConditioncomponentofsameS111stock',K.CONDITION)
+    g.react('transposome_components','Account for contributions of the bulk tagmentation preparation',S.GENERIC,((bulk,R.TEMPLATE),),(tn,ad,tb),changes_molecule=False)
     op('tagment','Source25ul2xTD/1ulS111/24ulPBS+.1percentdigitonin;37C30min800rpm',S.MAGIC,((tn,R.CATALYST),(ad,R.STRUCTURAL),(tb,R.CONDITION),inp('tag_conditions','Source2xTD20mMTAPS8.5/10mMMg/20percentDMF beforemixing')),
        reason='SourceTn5positive; fullfragmentends/loadedoligos/occupiedchromatinunassembled.',product='SourceTn5tagged/unreactedchromatin and othermixtureclasses; fulladapters/productdistributionunassembled')
     clean('tag_stop','Source100ulicecoldRSB/550g5min4C; carefullyaspiratesupernatant')
@@ -81,6 +117,14 @@ def protocol_graph():
     e=g.product('q5u','Source1xQ5Umastermixpolymerasecomponent',K.CATALYST);bs=g.product('bst3','SourceBst3.0component .08Uul',K.CATALYST);nts=g.product('pcr_nts','NucleotidecomponentofsamepreparedPCRstock; doseunassigned',K.MOLECULAR);f=g.product('pcr_forward','Source1.25uMNexteraforwardprimer, exactbulkwholebodyunassembled',K.OLIGO);rev=g.product('pcr_reverse','Source1.25uMNexterareverseprimer, exactbulkwholebodyunassembled',K.OLIGO);buf=g.product('pcr_buffer','ConditioncomponentofsamePCRstock',K.CONDITION)
     g.react('pcr_components','Componentrepresentationofsameactualpreparedstock, noextramolecularadditions',S.GENERIC,((mix,R.TEMPLATE),),(e,bs,nts,f,rev,buf),changes_molecule=False)
     op('preamp','Source65C5min/80C12min/98C2min then5cycles98C15s/60C30s/72C1min',S.PCR,((e,R.CATALYST),(bs,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(rev,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The cleaned original adapter-bearing DNA enters bulk PCR. Exact historical adapter arms and primer binding sites remain unresolved.'),state=bulk_pcr_precursor(preamplified=True),product='SourcepreamplifiedDNA/copyclasses andcopresentprimers/nucleotides/catalysts; originalU-containingtemplates mayremain')
+    g.annotate(DetailView(
+        "preamp", "INFERRED — two contacts on an end-completed TruePrep reference",
+        "The TruePrep V2 comparator guide lists the adapter-facing regions in Library Structure "
+        "and the N5/N7 primer families in §2.2. The two terminal footprints face one another "
+        "across the representative insert. This view does not assign the bulk S111 oligos, "
+        "sample-index tails, or the end-completion state just before the study's first PCR cycle.",
+        state=trueprep_reference_contacts(),
+    ))
     production=g.product('remaining_pcr','Actualremainingpreamplifiedreactionafteraliquotsampling; volumeunassigned',K.MOLECULAR,state=x.state);qc=g.product('qpcr_aliquot','ActualcollectedqPCRaliquot; volumeunassigned',K.MOLECULAR)
     g.react('qpcr_split','Sourcesamplesaliquotafter5cycles; remainingreactionretained',S.SPLIT,((x,R.TEMPLATE),),(production,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source20cycleqPCRmonitoring determinesadditionalcycles; wholeqPCRpreparationunassembled, notproductionlibrary.'));x=production
     template=g.product('remaining_template','Templatecomponentofsamereactionremainder',K.MOLECULAR,state=production.state);ce=g.product('remaining_enzymes','Co-retainedQ5U/Bst3catalysts fromsamereaction, activityunassigned',K.CATALYST);cn=g.product('remaining_nts','Co-retainednucleotidesfromsamereaction, amountsunassigned',K.MOLECULAR);cb=g.product('remaining_buffer','Co-retainedconditioncomponentofsamereaction',K.CONDITION)
