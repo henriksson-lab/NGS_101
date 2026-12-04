@@ -60,6 +60,16 @@ def protocol_graph():
     lib=g.product('library','Source selected modified native-RNA nanopore library; whole molecular geometry unassembled',K.LIBRARY)
     g.react('load','Actual selected native-RNA sequencing stock',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. Flowcell/motor/run/read landing unassembled; no successor or kit defaults.'))
+    g.add_source_item(SourceItem(
+        'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
+        'The table identifies the annealed pair as a replacement for the reverse transcription '
+        'adapter (RTA). Its RNA docking register and occupancy in the selected library remain open.',
+    ))
+    g.add_source_item(SourceItem(
+        'basecalling_reference', 'Published Code availability repository, README basecalling section',
+        'The authors name SQK-RNA001 and FLO-MIN106 as basecaller settings. The README does not '
+        'assign a physical adapter stock, flow cell or exact kit revision to the five-minute branch.',
+    ))
     return g
 
 def render_page():
@@ -67,10 +77,10 @@ def render_page():
 
     title = 'PORE-cupine'
     graph = protocol_graph()
-    adapter = Workflow(MolecularState('Supplementary Table 3 oligos',
+    adapter = Workflow(MolecularState('Supplementary Table 3 replacement RTA oligos',
                                       tuple(adapter_inventory().rows())))
     adapter.react('INFERRED — anneal the verified 20-base contact', adapter_contact().rows(),
-                  name='Local A/B contact',
+                  name='Local contact within the replacement RTA',
                   note='Only the paired interval is displayed. The flanks and RNA docking '
                        'geometry remain unresolved.')
     return '\n'.join((
@@ -82,7 +92,7 @@ def render_page():
              'contact. Their placement on the selected RNA and the motor junction are '
              'unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Tetrahymena adapter reference</h2>',
+        '<h2>Tetrahymena replacement RTA</h2>',
         workflow_panel(adapter),
         '</main>',
     ))

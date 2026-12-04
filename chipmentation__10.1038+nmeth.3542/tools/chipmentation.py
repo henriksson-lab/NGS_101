@@ -5,9 +5,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan
+from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan,DetailView
 import seqprimers as sp
 import nextera as nx
+from illumina import P5, P7
 TITLE='ChIPmentation — bead-bound ChIP DNA tagmentation'
 NOTES='01_chipmentation.html'
 SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods2015</a>, ChIPmentation and amplification Methods, Supplementary Note ChIP version 2, and Supplementary Table 2.'
@@ -19,6 +20,19 @@ SAMPLE=feature('chipmentation_sample','sample_index','unknown',note='Native cust
 # Their placement represents one compatible product of the cited primer family.
 ATAC_FORWARD_END = nx.S5 + nx.ME[:7]
 ATAC_REVERSE_END = nx.S7 + nx.ME[:6]
+
+def atac_primer_reference():
+    scene = Scene()
+    scene.strand('Ad1_noMX', [Segment('P5', P5, inferred=True),
+                              Segment('Forward 3′ arm', ATAC_FORWARD_END, inferred=True)])
+    scene.strand('Ad2 family', [
+        Segment('P7', P7, inferred=True),
+        Segment('ATAC reference index', 'N' * 8, placeholder=True,
+                feature=feature('chipmentation.atac_reference_index', 'sample_index', 'unknown')),
+        Segment('Reverse 3′ arm', ATAC_REVERSE_END, inferred=True),
+    ])
+    return scene
+
 FINAL_LIBRARY=Construct([
     role('forward primer upstream region'),
     Segment('ATAC forward primer-derived region', ATAC_FORWARD_END, inferred=True),
@@ -103,6 +117,12 @@ def protocol_graph():
  choice=inp('cycles','N=rounded-up qPCR Cq; source50µl enrichment reaction')
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene())
  g.react('enrich','Enrich using qPCR-selected cycle number',K.PCR,((ex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST),(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
+ g.annotate(DetailView(
+     'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',
+     'Buenrostro et al., Supplementary Table 1, lists unindexed Ad1_noMX and indexed Ad2 primers. '
+     'The eight-base window describes that reference family. Its member and width in the '
+     'selected ChIPmentation library, and both native annealing sites, remain unassigned.',
+     state=atac_primer_reference()))
  x=recover('size_upper','0.7×AMPure removes long>600bp fraction; retain supernatant',amp)
  x=recover('size_lower','2×AMPure recovery from remaining reaction DNA',x)
  lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=x.state);g.react('retain','Retain recovered library',K.GENERIC,((x,I.TEMPLATE),),(lib,),changes_molecule=False)

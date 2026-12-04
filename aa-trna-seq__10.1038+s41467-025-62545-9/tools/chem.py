@@ -238,8 +238,20 @@ def protocol_graph():
     aliquot('loading','Actualsequencerloadingallocation fromfinishedstock')
     lib=g.product('library','Source aa-tRNA direct RNA library; exact motor junction unassigned',
                   K.LIBRARY,state=x.state)
-    g.react('load','SourcePromethIONP2Solo/P2RNAflowcell',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='DirectRNAcurrentreadout; aminoacidbridge notencodedasabase. WholeRTA/RLA/motor/readlanding/biologicaltRNA sequences and2prime/3primeesterregisterunassembled. Basecaller/chargingclassification computational, no physicaltranscriptconversion asserted.'))
+    g.react('load', 'Load the native RNA library on a PromethION RNA flow cell', S.GENERIC,
+            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Nanopore strand',),
+        read_uses={'Nanopore strand': 'Native RNA passes through the pore 3′ to 5′. Basecalled reads are displayed 5′ to 3′.'},
+        limitation='The published Methods report PromethION P2 Solo or P2 Integrated with '
+                   'MinKNOW 24.06.10. The full RLA/motor junction and exact read entry register '
+                   'remain open. The amino acid bridge is not a nucleotide.',
+    ))
+    g.add_source_item(SourceItem(
+        'benchling_preparation',
+        'Published Methods link the exact Benchling protocol 1vXce4Gw.',
+        'The cited link redirected to sign-in. Historical RLA structure and application remain open.',
+    ))
     g.add_source_item(SourceItem('temperature','Publishedmainoriginalp11 literallystates18,000xg10min40C duringacidPCIextraction.','Preserve printed40C; intendedtemperatureunresolved, not silently normalizedto4C or a provenauthorerror.'))
     g.add_source_item(SourceItem('bridge_scope','Mainactivation182/Methodschemicalcapture andSIchemicalbridge: aminoacylesterretained plusamino-N–adapter-Pconnection.','Qualitative selectedclassonly; atommap/occupiedRNA/aminoacididentities/allproductsunassembled. UniversalNisstructuraldegeneracy, notUMI; internaladapterclassesnotcell/sampleidentifiers.'))
     return g

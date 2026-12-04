@@ -43,3 +43,17 @@ The PCR takes the recovered linear band as its input. The match is a
 conditional reference because the exact APE1 cleavage bond, termini and
 full amplification products remain unresolved.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4344187/)
+
+### Conditional custom sequencing-primer site
+
+The associated manuscript’s “Deep sequencing” Methods (PMC4344187,
+line 136) print the 32-base custom HiSeq primer. Extending qNTI201 through
+the retained RT-primer arm yields a candidate strand whose complement
+pairs across that full primer. The inferred reference follows one
+printed RT-primer member and depends on preservation of the binding
+interval after APE1 treatment. It leaves the complete amplified
+library, actual occupied site and run cycle configuration open.
+
+```
+{{scene: chem.conditional_read_primer_view()}}
+```

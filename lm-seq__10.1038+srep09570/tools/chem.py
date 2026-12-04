@@ -1,4 +1,4 @@
-"""Published LM-Seq, selected 100ng/overnight/SE branch; private partial model.
+"""Published LM-Seq, selected 100 ng, overnight ligation, single-end branch.
 
 Known physical oligos do not establish occupied cDNA or full PCR/read geometry.
 """
@@ -23,7 +23,9 @@ POLYA_PROTOCOL = 'https://de.scribd.com/document/136989962/NEB-mRNA-Lisolation-M
 POLYA_AUTHORITY = 'NEB E7490S/L instruction manual v1.1 (August 2012), protocol steps 2–9.'
 REVIEWED_SCOPE = (
     'total_rna', 'polya_bind', 'polya_beads', 'polya_wash', 'polya_wash_buffer',
-    'polya_final_capture',
+    'polya_wash_first', 'polya_wash_first_buffer',
+    'polya_elute_intermediate', 'polya_intermediate_buffer', 'polya_rebind',
+    'polya_rebinding_buffer', 'polya_wash_second', 'polya_wash_second_buffer',
     'hzg883', 'fragment_elute', 'epf_buffer', 'epf_magnet', 'epf_transfer',
     'reverse_transcribe', 'smartscribe', 'rt_nts', 'rt_additives', 'remove_rna',
     'rnases', 'rnase_conditions', 'cdna_clean', 'cdna_clean_buffer', 'cdna_transfer',
@@ -173,8 +175,16 @@ def protocol_graph():
        (reagent('polya_beads', 'Actual prepared15ulNEBNextoligo-dTbead aliquot:prewash twice100ul2xbindingbuffer/resuspend50ul2xbindingbuffer; factory bead manufacture opaque', K.MOLECULAR, R.STRUCTURAL),),
        reason='Oligo d(T)25 captures poly(A) RNA. Occupied targets and residual populations are unassigned.')
     cleanup('polya_wash', 'Initial magnetic separation (NEB E7490 v1.1): 2 min at room temperature; bead-bound material retained')
-    op('polya_final_capture', 'Incomplete poly(A) workup before final elution', S.MAGIC,
-       reason='The historical guide elutes and rebinds RNA before the final elution, with two wash sets. LM-Seq specifies one post-binding wash without identifying the affected set. The exact path to the final bead-bound input is unresolved.')
+    cleanup('polya_wash_first', 'INFERRED — first post-binding wash series; count unassigned')
+    op('polya_elute_intermediate', 'INFERRED — elute RNA from the beads in the same tube',
+       S.EXTRACTION, (reagent('polya_intermediate_buffer', 'Guide intermediate elution conditions'),),
+       product='Eluted RNA and original capture beads remain together', inferred=True)
+    op('polya_rebind', 'INFERRED — rebind RNA to the retained oligo(dT) beads',
+       S.GENERIC, (reagent('polya_rebinding_buffer', 'Guide rebinding conditions'),),
+       product='RNA associated with the original beads, with unbound material still present',
+       inferred=True)
+    cleanup('polya_wash_second',
+            'INFERRED — magnetically separate after rebinding and wash; count unassigned')
     primer = g.input('hzg883', 'Source0.75ul20uMHZG883 in8.25ulEPF stock', K.OLIGO, state=rt_primer_scene())
     op('fragment_elute', 'SourceEPF5ulwater/2.5ul5xbuffer/.75ulprimer;85C7min/coolice', S.MAGIC,
        ((primer, R.STRUCTURAL), reagent('epf_buffer', 'Source8.25ulEPF stock conditions')),
@@ -264,7 +274,11 @@ def protocol_graph():
     transfer('loading', 'Actual sequencer-loading fraction of pooled stock; volume unassigned')
     lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled', K.LIBRARY)
     g.react('load', 'Source HiSeq2500 SE51 plus10base index read', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(limitation='Published SE51/index10 and SmallRNA index-primer name; exact primer ordering/landing/acquired index orientation unassembled. N6 is random primer, not UMI; analysis filters are computational, not physical cleanup.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Index 1'),
+        read_lengths={'Read 1': 51, 'Index 1': 10},
+        limitation='HiSeq 2500. Exact sequencing-primer landings and acquired index orientation remain open.',
+    ))
     g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
     g.add_source_item(SourceItem('ligation_direction', 'Published ligation-direction discrepancy', AUTHORITY))
     g.cover_source_item(SourceCoverage('ligation_direction', 'modelled', 'ligate'))
@@ -281,6 +295,7 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('historical_polya', 'modelled', 'polya_bind'))
     g.add_source_item(SourceItem('polya_wash_scope', 'Wash and rebinding path before final elution',
                                  'Supplementary Methods step 1b–c and NEB E7490S/L v1.1 steps 11–27.'))
+    g.cover_source_item(SourceCoverage('polya_wash_scope', 'modelled', 'polya_rebind'))
     return g
 
 def render_page():
@@ -289,14 +304,14 @@ def render_page():
     from protocol_views import render_annotations
     from protocol_graph import AnnotationSlot
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     return '\n'.join((
-        head(TITLE), '<div class="wrap"><h1>LM-Seq</h1>',
+        head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>LM-Seq</h1>',
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
-        info('Private source-qualified preview. The '
+        info('The '
              f'<a href="{POLYA_PROTOCOL}">August 2012 NEB E7490 v1.1 manual</a> '
-             'supports the initial poly(A) capture. The wash and rebinding path before the final '
-             'elution remains unresolved. The selected branch uses 100 ng total RNA, '
+             'supports the two capture rounds shown. LM-Seq specifies a one-wash exception '
+             'without identifying which wash series it changes. The selected branch uses 100 ng total RNA, '
              'overnight ligation and HiSeq 2500 single-end 51 plus 10 index cycles.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Reaction workflow</h2>', workflow_panel(workflow_from_protocol_graph(graph, 'library')),
@@ -350,8 +365,8 @@ def selftest():
     c('Incoming PCR species is the conditional single strand, not its derived duplex',
       g.steps['pcr'].geometry.template, g.materials['ligation_transfer2_used'].state)
     c('Whole PCR copied products unassembled', g.materials['pcr_product'].state, None)
-    c('Publication remains gated on wash and rebinding scope', g.publication_problems(),
-      ["authoritative source item 'polya_wash_scope' is not accounted for"])
+    c('Final recovery follows the post-rebinding wash',
+      g.steps['fragment_elute'].inputs[0].material, 'polya_wash_second_kept')
     c.report()
 
 if __name__ == '__main__': selftest()

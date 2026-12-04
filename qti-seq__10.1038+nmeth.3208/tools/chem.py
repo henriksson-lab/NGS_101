@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
 from protocol_model import closed_circle, role
@@ -81,6 +81,21 @@ def conditional_first_copy_contact():
     raise ValueError('qNTI201 lacks a shared 3′ match in the source RT primer blocks')
 
 
+def conditional_read_primer_view():
+    # Extend qNTI201 through the retained left-arm bases in the reference register.
+    site = revcomp(conditional_first_copy_contact())
+    arm = revcomp(SourceRTPrimer().left)
+    copied = arm[arm.index(site) + len(site):]
+    daughter = PCR_F + copied
+    scene = Scene()
+    scene.strand('candidate template', [Segment('candidate sequencing arm',
+                                               revcomp(daughter), inferred=True)])
+    scene.anneal('custom HiSeq primer', [Segment('source read primer', READ_PRIMER)],
+                 to='candidate template', pair=('source read primer', 'candidate sequencing arm'),
+                 shift=len(daughter) - daughter.index(READ_PRIMER) - len(READ_PRIMER))
+    return scene
+
+
 def primer_left_scene():
     p=SourceRTPrimer();s=Scene();s.strand('left',[Segment('source leftDNAblock',p.left)],mod5='P',label='PartialleftDNAblockofoneprimer; Ølinker/rightblock retainedinchemical_state, not silentlyjoined');return s
 
@@ -143,7 +158,12 @@ def protocol_graph():
     others=g.input('other_barcoded_libraries','Actualotherqualifiedbarcodedlibraryaliquots; wholeindependentpreparations/stockfatesunassembled',K.MOLECULAR)
     pool=g.product('barcoded_pool','Actualsourceequal-amountbarcodedlibrarypool',K.MOLECULAR);g.react('pool','Sourceequalamountqualifiedbarcodedsamplespooled',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.aliquot('loading','Source3–5pMHiSeqloadingallocation, volumeunassigned')
-    b.finish('library','QTIselectedculturedcellbarcodedlibrarypool','AssociatedAMHiSeq/custom32ntsequencingprimer '+READ_PRIMER+'; wholeprimerlanding/physicalrunmaskunassembled. Processing25–35ntreads/Psite12ntoffset is computational, notcompletephysicalreadgeometry or proofexactinitiationselectivity.')
+    library = b.finish('library','QTIselectedculturedcellbarcodedlibrarypool','AssociatedAMHiSeq/custom32ntsequencingprimer '+READ_PRIMER+'; wholeprimerlanding/physicalrunmaskunassembled. Processing25–35ntreads/Psite12ntoffset is computational, notcompletephysicalreadgeometry or proofexactinitiationselectivity.')
+    g.annotate(DetailView(
+        library.id, 'INFERRED — conditional custom HiSeq primer contact',
+        'The reported read primer matches a representative qNTI201 extension through the retained '
+        'RT-primer arm. The modeled register requires that APE1 reopening preserves that arm.',
+        state=conditional_read_primer_view()))
     return g
 
 def selftest():

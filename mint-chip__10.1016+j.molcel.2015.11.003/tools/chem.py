@@ -5,7 +5,7 @@ from chemdraw import Scene,Segment,complement_segments,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from illumina import TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -174,21 +174,49 @@ def protocol_graph():
         b.clean(name+'_postpcr1','1× SPRI, retain DNA above 100 bp')
         b.split(name+'_pcr2_input','Actual 2–40 ng from PCR1 DNA stock',
                 'Actual 2–40 ng PCR2 input','Untransferred PCR1 stock; fate unassigned')
-        b.op(name+'_pcr2','PCR2, up to 12 cycles (usually eight)',S.MAGIC,
-             (b.stock(name+'_pcrmix2','Source PfuUltra II Fusion HS master mix aliquot',
-                      K.MOLECULAR,R.STRUCTURAL),
-              b.stock(name+'_primers2','Table S2 forward/reverse 2 with assay index on reverse 2',
-                      K.MOLECULAR,R.STRUCTURAL,
-                      chemical_state={'assay_index_2':feature('mint.assay.'+name,'feature_barcode','unknown',
-                          note='Source reverse 2 assay index identifies '+name+'; member and coordinate unassigned')})))
+        pcr2_forward = Scene()
+        pcr2_forward.strand('forward', [
+            Segment('P5 and linker', P5[:-4]),
+            Segment('SBS3 annealing arm', TRUSEQ_READ1),
+        ], label='Table S2 PCR2_for')
+        pcr2_reverse = Scene()
+        pcr2_reverse.strand('reverse', [
+            Segment('P7', P7),
+            Segment('Index 2', 'CTACCAGG', feature=feature(
+                'mint.assay.' + name, 'feature_barcode', 'whitelist',
+                whitelist='Published Supplemental Information Table S2, footnote b')),
+            Segment('SBS12 annealing arm', TRUSEQ_READ2),
+        ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
+        b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
+            b.stock(name + '_pcrmix2', 'PfuUltra II Fusion HS master mix aliquot'),
+            b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
+                    K.OLIGO, R.STRUCTURAL, state=pcr2_forward),
+            b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',
+                    K.OLIGO, R.STRUCTURAL, state=pcr2_reverse),
+        ), geometry=PCRGeometry.unavailable(
+            Scene(),
+            reason='Table S2 gives the SBS3 and SBS12 arms. The selected PCR1 preparation has '
+                   'unresolved product geometry, so actual PCR2 contacts remain unassigned.'))
         b.clean(name+'_postpcr2','Double SPRI (0.6× and 0.95×), retain DNA at 200–700 bp')
         b.split(name+'_qc','Source Qubit/BioAnalyzer/KAPAquant analytical aliquots','Actual production library after QC allocation','Actual consumed/retained analytical QC aliquots; quantities unassigned',disposition=Disposition.QC)
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,tuple((x,R.TEMPLATE)for x in libraries),(final,))
-    g.sequence(final,SequencingPlan(limitation='NextSeq500/HiSeq2500 paired-end; sampleindex#1 versus assayindex#2; exact runmask/whole oligos/landing unassembled. Randomhexamer is priming class, not dedup UMI.'))
+    g.sequence(final,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'First six sequenced bases identify the T7-adapter sample barcode.'},
+        limitation='NextSeq500/HiSeq2500 paired-end; sampleindex#1 versus assayindex#2; exact runmask/whole oligos/landing unassembled. Randomhexamer is priming class, not dedup UMI.'))
     g.add_source_item(SourceItem('identifier_scope','Source main72–86/146–170 index#1 sample identity before pooledChIP versus index#2 antibody assay at PCR2.','Table S2 defines both index families. Per-pool and per-assay assignments, occupied junctions and exact sequencing geometry remain open.'))
     return g
+
+# Metadata columns interrupt the printed sequence in the extracted Table S2.
+SOURCE_OLIGO_EXCEPTIONS = {
+    f'{assay}_pcr2_{direction}': 'Table S2 orders the whole primer across two continued rows '
+                                'interrupted by the role column. The local selftest checks '
+                                'the joined sequence against those rows.'
+    for assay in ('h3', 'h3k4me3', 'h3k27ac', 'h3k27me3')
+    for direction in ('forward', 'reverse')
+}
+
 
 def selftest():
     from checks import Check,Source,have
@@ -197,5 +225,16 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2015.11.003_PMC4707994.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2015.11.003')):
         t=p.read_text();c('Original carrier receives water','instead of ligation mix' in t,True);c('Original two separate MNase pools','pool 1' in t and 'pool 2' in t,True)
+    table = p.with_name('publisher-S1097276515008631-mmc1.pdf.txt')
+    if have(c, Source(table, 'Published Supplemental Information, Table S2')):
+        import re
+        for direction, suffix in (('forward', 'for'), ('reverse', 'rev')):
+            # Separate sequence continuations from the adjacent role text.
+            label = 'PCR2_' + suffix
+            body = ''.join(seg.top for seg in g.materials['h3_pcr2_' + direction].state.strands[direction].segs)
+            printed = re.search(
+                r'^([ACGT]{35,})[^\n]*\n' + label + r'\n(?:[a-z]\n|\(index[^\n]*\n)*([ACGT]{15,})',
+                table.read_text(), re.M)
+            c('Whole Table S2 order ' + label, ''.join(printed.groups()) if printed else None, body)
     c('Privatepartial unready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

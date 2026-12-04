@@ -3,12 +3,14 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
 from pcr import PCRGeometry
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 BOTTOM_AS_PRINTED_3_TO_5='GGTTACCGCGGCCCGGAAAGAAATACAAAAACCGCAGAACCAGT'
 BOTTOM_5_TO_3=BOTTOM_AS_PRINTED_3_TO_5[::-1]
 TOP='TGACCAATGGCGCCGGGCCTTTCTTTATGTTTTTGGCGTCTTGG'
@@ -76,18 +78,36 @@ def add_library_handoff(graph):
                 ((retained, R.TEMPLATE), (conditions, R.CONDITION)), (washed, separated))
     graph.discard(separated, 'Outside the retained bead preparation; recovery is unquantified.')
     premix = graph.input('hek_pcr_premix', 'HEK-1 indexing PCR premix added directly to the beads', K.MOLECULAR)
-    universal = graph.product('hek_universal', 'NEBNext Universal PCR Primer contribution', K.OLIGO)
-    indexed = graph.product('hek_index1', 'NEBNext E7335S Primer Mix–Index 1 contribution', K.OLIGO)
+    vendor_source = 'NEB E7335 manual v8.0 (June 2024), Set 1 primer table, p. 5'
+    index = Segment('Index 1 primer bases', 'CGTGAT', inferred=True,
+                    feature=feature('prim_seq.hek1.sample', 'sample_index', 'fixed'))
+    universal_view = molecule('INFERRED — E7335 Universal Primer reference', (
+        Segment('P5 and primer arm', P5[:-4] + TRUSEQ_READ1, inferred=True),
+    ))
+    indexed_view = molecule('INFERRED — E7335 Index 1 Primer reference', (
+        Segment('P7', P7, inferred=True),
+        index,
+        Segment('Index PCR primer arm', TRUSEQ_READ2, inferred=True),
+    ))
+    for view in (universal_view, indexed_view):
+        view.note('molecule', 'Terminal C–T phosphorothioate bond in vendor reference.')
+    universal = graph.product('hek_universal', 'NEBNext Universal PCR Primer contribution', K.OLIGO,
+                              state=universal_view, inferred=True, source=vendor_source)
+    indexed = graph.product('hek_index1', 'NEBNext E7335S Primer Mix–Index 1 contribution', K.OLIGO,
+                            state=indexed_view, inferred=True, source=vendor_source)
     mastermix = graph.product('hek_mastermix', 'NEBNext PCR Master Mix contribution', K.CATALYST)
     graph.react('hek_pcr_components', 'Identify the co-present premix components', S.GENERIC,
                 ((premix, R.TEMPLATE),), (universal, indexed, mastermix), changes_molecule=False)
+    for primer, title in ((universal, 'Universal PCR Primer'), (indexed, 'Index 1 Primer')):
+        graph.annotate(DetailView(primer.id, 'INFERRED — E7335 ' + title,
+                                  vendor_source))
     amplified = graph.product('hek_amplified', 'HEK-1 library indexing PCR product', K.MOLECULAR)
-    graph.react('hek_index_pcr', 'Amplify the washed bead preparation with index 1 (15 cycles)', S.PCR,
+    graph.react('hek_index_pcr', 'INFERRED — amplify the washed bead preparation with index 1 (15 cycles)', S.PCR,
                 ((washed, R.TEMPLATE), (universal, R.STRUCTURAL), (indexed, R.STRUCTURAL),
                  (mastermix, R.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     washed.state, reason='The deposited sample names the two primer contributions. '
-                    'Their complete stock composition and binding sites on the captured DNA remain unassigned.'))
+                    'The named vendor reference specifies their sequences. Binding sites on captured DNA remain unassigned.'))
     ampure = graph.input('hek_ampure', '0.75× AMPure XP cleanup and elution', K.CONDITION)
     library = graph.product('hek_library', 'Purified HEK-1 sequencing library', K.LIBRARY)
     remainder = graph.product('hek_cleanup_remainder', 'Separated PCR cleanup fractions', K.WASTE)
@@ -119,7 +139,10 @@ def render_page():
         '<p><a href="01_prim-seq.html">Research notes</a></p>',
         info('Private preview of the HEK-1 library handoff. The source RNA-linker component remains separately modelled.'),
         info(GEO_SOURCE),
+        info('INFERRED — E7335 manual v8.0 supplies the displayed reference primer orders. '
+             'The sample record does not identify a kit lot or establish primer placement.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'hek_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info(PLATFORM_NOTE), '</main>',
     ])
 

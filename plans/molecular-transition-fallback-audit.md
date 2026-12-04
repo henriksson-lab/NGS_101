@@ -1630,3 +1630,13 @@ handoff or primer contact that can remove a specific publication blocker.
 Keep evidence from adjacent library branches separate, including run
 settings reported for a different preparation. A partial repair stays
 private until its source, molecular workflow and publication checks pass.
+
+Checkpoint 1840 revisited both private and public entries. The catalogue
+directories all have at least one exact match in the round ledgers. Use
+those matches as an inventory of past work. For the next batch, prioritize
+disabled and notes entries with an actionable source target, alongside
+public entries whose latest review still flags an opaque reaction.
+For each candidate, identify the specific remaining publication or
+molecular obligation before opening the sources, then record which
+evidence changes that obligation. A positive local contact or assigned
+read role can improve a model while a separate source obligation stays open.

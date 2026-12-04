@@ -6,8 +6,21 @@
 
 The private preview follows the untreated HeLa control through the downstream DNA library handoff. The first Silane cleanup yields the cDNA acceptor fraction. The published Methods specify the single-stranded cDNA adapter as `5′-/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTG/3SpC3/-3′`. The 5′ phosphate participates in the junction with the compatible cDNA 3′ hydroxyl. The terminal C3 block remains at the distal adapter end. The six variable nucleotides serve as a UMI, as documented in the read-processing Methods.
 
-The second Silane cleanup follows ligation. Its recovered, adapter-bearing cDNA provides the input to the separately described dual-index PCR. The drawn cDNA body is symbolic and the preview ends at this library precursor. Exact study index assignments, PCR geometry and read layout remain open.
+The second Silane cleanup follows ligation. Its recovered, adapter-bearing cDNA provides the input to the separately described dual-index PCR. The drawn cDNA body is symbolic. The preview carries the eluate through index PCR and cleanup into the published paired-end acquisition. Exact study index assignments, primer footprints and index reads remain open.
 
 ## Source scope
 
 Verified published Methods “BACS for Ψ detection” and bioinformatic read processing in the cached version of record. The selected scope is the ordinary untreated human control cDNA handoff. The study-era dual-index kit original and downstream indexing evidence remain to be reviewed. No information has been certified absent.
+
+## Dual-index amplification and acquisition
+
+The published BACS Methods state that the second Silane eluate feeds
+10–12 cycles of amplification with NEBNext Ultra II Q5 Master Mix and
+NEBNext 96 Unique Dual Index Primer Pairs. They report 0.8× AMPure XP
+purification and paired-end 60 bp sequencing on a NextSeq 2000.
+The model represents i5 and i7 as components of one supplied dual-index
+pair. The vendor’s accessible v11.0 (June 2026) guide confirms that
+stock format as a reference. It postdates the study, so the exact
+study-era kit revision and per-sample index assignments remain open.
+No reads were sampled.
+[Vendor manual, pp. 1–2 and §1](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440_e6442_e6444_e6446_e6448.pdf?rev=7d50c085040f468fb40edc49c240cb87)

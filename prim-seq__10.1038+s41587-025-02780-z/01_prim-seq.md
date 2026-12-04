@@ -51,3 +51,14 @@ The record specifies 150 cycles on each end in paired-end sequencing.
 The graph records both acquired read lengths. The original published
 Methods and applicable vendor specification still need review for exact
 oligo identity and placement on the captured precursor.
+
+## HEK-1 indexing primer reference
+
+The HEK-1 sample record names NEB E7335S Universal PCR Primer and Index 1.
+The Set 1 primer table in NEB manual v8.0 (June 2024), p. 5, prints both
+orders and a terminal C–T phosphorothioate bond on each. Its Index 1
+primer contains CGTGAT, with ATCACG listed as the expected index read.
+The display uses those sequences as a vendor reference. The study kit lot,
+actual bead-bound primer contacts and index acquisition remain open.
+[NEB E7335 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=45002200f625434a9217d46599a1cbe2#page=5)
+[HEK-1 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8332737)

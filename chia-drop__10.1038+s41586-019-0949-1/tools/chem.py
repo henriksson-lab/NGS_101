@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
@@ -216,7 +216,7 @@ def _chia_graph(spec):
     graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)), (repaired,))
     tail_reagents = graph.input("tail_reagents", "commercial A-tailing reagents", MaterialKind.CATALYST)
-    duplex = EndPreparedDuplex(insert, five_prime_phosphate=False)
+    duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
     tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
@@ -224,8 +224,24 @@ def _chia_graph(spec):
                 ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)), (tailed,))
     adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide reference PN-220026", MaterialKind.ADAPTER)
     ligase = graph.input("multiplex_ligase", "commercial adapter-ligation reagents", MaterialKind.CATALYST)
-    ligated = graph.product("ligated", "adapter-ligated barcoded DNA", MaterialKind.MOLECULAR,
-                            state=molecule("ligated copies", (role("one genomic copy bearing barcode and commercial adapter; exact junction unresolved"),)))
+    # Show one successful local junction. The opposite adapter and distal
+    # adapter architecture remain outside this conditional view.
+    tail = Segment("fragment 3-prime dA", "A", inferred=True)
+    adapter_body = Segment("unknown adapter sequence", "XXX...XXX",
+                           placeholder=True, inferred=True)
+    insert_name = next(iter(insert)).name
+    joined = [*insert, tail, adapter_body]
+    joined_complement = complement_segments(joined)
+    sealed = Scene()
+    sealed.strand("top", joined, label="INFERRED local ligation product")
+    sealed.anneal("bottom", [
+        *joined_complement, Segment("opposite fragment 3-prime dA", "A", inferred=True),
+    ], to="top", pair=(insert_name + "'", insert_name), label="local complement")
+    sealed.junction("top", tail.name, adapter_body.name, "conditional 3′ dA–adapter join")
+    sealed.junction("bottom", tail.name + "'", insert_name + "'",
+                    "conditional adapter dT–fragment join")
+    ligated = graph.product("ligated", "Adapter-ligated barcoded DNA",
+                            MaterialKind.MOLECULAR, state=sealed, inferred=True)
     ready = dA_tailed_scene(duplex, label=insert.name)
     ready.anneal("v2 library adapter", [role("commercial adapter body"),
                                       Segment("inferred dT", "T", inferred=True)],

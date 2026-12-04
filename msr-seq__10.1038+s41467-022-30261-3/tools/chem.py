@@ -153,6 +153,10 @@ def conditional_library():
     r2 = sp.locate(library,sp.TRUSEQ['R2'])
     if r2 is None or r2.free5 or r2.strand != 'top' or not r2.reads.startswith(cho_parts()[-3].top):
         raise ValueError('the Read 2 primer must read the selected CHO barcode first')
+    index = sp.locate(library, sp.TRUSEQ['I1'])
+    i1_order = SOURCE_ORDERS['pcr_r'][24:30]
+    if index is None or index.free5 or index.strand != 'bottom' or not index.reads.startswith(revcomp(i1_order)):
+        raise ValueError('the index primer must read the complement of the selected I1 order first')
     return library
 
 
@@ -219,8 +223,11 @@ def render_page():
               caption='INFERRED — multiplex PCR primer on L2, including its terminal ddC'),
         panel(conditional_indexed_contact().rows(),
               caption='INFERRED — indexed primer contact on a complementary CHO copy'),
-        sp.diagram(conditional_library(), (sp.TRUSEQ['R2'],),
-                   caption='INFERRED — Read 2 begins at the CHO barcode on the selected workbook product.'),
+        sp.diagram(conditional_library(), (sp.TRUSEQ['R2'], sp.TRUSEQ['I1']),
+                   caption='INFERRED — candidate Read 2 and index primer sites on the workbook product.'),
+        info('The Read 2 site starts at the CHO barcode. The separate index primer site '
+             'faces the I1 index in the opposite orientation. Index 1 acquisition remains open '
+             'for the selected study run.'),
         '<p><a href="01_msr-seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

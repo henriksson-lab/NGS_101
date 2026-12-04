@@ -5,6 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -41,11 +42,52 @@ def rc_a1_regions():
 def protocol_graph():
     graph = ProtocolGraph("LAF-Seq: first copy of the adapter-ligated DNA", authority=SOURCE,
                           representation="published_instance")
-    original = Construct([Segment("5′ adapter P1", P1), Segment("Lesion-adjoining human DNA (symbolic length)", "N" * 8, placeholder=True), *rc_a1_regions()],
+    insert = Segment("Lesion-adjoining human DNA (symbolic length)", "N" * 8, placeholder=True)
+    rc_a1 = rc_a1_regions()
+    original = Construct([Segment("5′ adapter P1", P1), insert, *rc_a1],
                          name="Recovered P1/RC-A1 single strand")
-    bound = graph.input("bead_bound_reporter", "Washed capture beads bearing selected dual-adapter DNA",
-                        MaterialKind.MOLECULAR, state=strand(original, mod3="inverted dT"),
-                        chemical_state=original, primary=True)
+    rc_only = Construct([insert, *rc_a1], name="Eluted RC-A1-ligated human DNA")
+    incoming = graph.input("rc_a1_ligated_dna", rc_only.name, MaterialKind.MOLECULAR,
+                           state=strand(rc_only, mod3="inverted dT"),
+                           chemical_state=rc_only, primary=True)
+    splint_contact = "TAATCACCGACTGCCCATAGAGAGG"[-len(P1):]
+    if splint_contact != revcomp(P1):
+        raise ValueError("The published BRAF15-1 terminal interval does not match P1.")
+    adapter_segment = Segment("P1 adapter", P1)
+    contact = Segment("BRAF15-1 P1-complementary interval", splint_contact)
+    ready = Scene()
+    ready.strand("P1", [adapter_segment], mod3="OH")
+    ready.anneal("BRAF15-1 terminal interval", [contact], to="P1",
+                 pair=(contact.name, adapter_segment.name))
+    ready.ligation_end("P1", adapter_segment.name, kind="splinted",
+                        polarity="3-prime", owner="adapter")
+    adapter = graph.input("p1_adapter", "P1 adapter for the 5′ end ligation",
+                          MaterialKind.ADAPTER)
+    splint = graph.input("p1_splint", "Biotinylated splint oligo preparation",
+                         MaterialKind.OLIGO)
+    ligase = graph.input("t7_ligase", "T7 DNA ligase", MaterialKind.CATALYST)
+    ligated = graph.product("p1_ligated_dna", "Representative P1/RC-A1 joined preparation",
+                            MaterialKind.MOLECULAR, state=strand(original, mod3="inverted dT"),
+                            chemical_state=original, inferred=True)
+    ligated.state.junction("dna", "5′ adapter P1", insert.name, "P1 ligation junction")
+    graph.react("ligate_p1", "INFERRED — join P1 to the 5′ end using a biotinylated splint",
+                StepKind.LIGATION,
+                ((incoming, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (splint, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+                (ligated,), geometry=AdapterLigationGeometry.known(
+                    "splinted", ready,
+                    statement="Table 1 verifies the P1 contact with the BRAF15-1 splint. "
+                              "The human DNA contact and exact occupied nick are unresolved."))
+    capture = graph.input("second_capture_beads", "Streptavidin magnetic beads",
+                          MaterialKind.SELECTION)
+    bound = graph.product("bead_bound_reporter", "Washed capture beads bearing selected dual-adapter DNA",
+                          MaterialKind.MOLECULAR, state=ligated.state, chemical_state=original)
+    capture_waste = graph.product("second_capture_waste", "Separated unbound and wash fractions",
+                                  MaterialKind.WASTE)
+    graph.react("capture_and_wash", "Capture the biotinylated splint complexes and wash the beads",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (capture, InputRole.SELECTION)),
+                (bound, capture_waste))
+    graph.discard(capture_waste, "Outside the selected bead preparation.")
     release = graph.input("release_buffer", "Published alkaline elution of the ligated library",
                           MaterialKind.CONDITION, source=SOURCE)
     recovered = graph.product("recovered_ssdna", "Eluted and recovered dual-adapter single-stranded DNA",
@@ -127,7 +169,7 @@ def protocol_graph():
                    limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
                               "physical sequencing primer and acquired length remain open."))
     graph.add_source_item(SourceItem("library_completion", "Ligation, occupancy and acquisition geometry",
-                                     "Native ligation intermediates and the historical Ion workflow "
+                                     "The first RC-Ai ligation, occupied P1 splint contact and historical Ion workflow "
                                      "remain unverified."))
     return graph
 
@@ -137,7 +179,7 @@ def render_page():
     return "\n".join([
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private DNA library preview from the final capture-bead wash through the library PCR and sequencing handoff. The human insert is symbolic."),
+        info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. The human insert is symbolic."),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
         "</main>",
     ])

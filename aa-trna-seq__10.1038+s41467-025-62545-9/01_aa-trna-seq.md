@@ -38,3 +38,16 @@ region through AMPure/WSB recovery into sequencing. The RLA attachment
 is a source-reported reaction. Its receiving strand and contact are
 unassigned. The historical adapter geometry and the Benchling-linked
 preparation remain open.
+
+## Native-strand acquisition and linked protocol access
+
+The published Methods specify PromethION RNA flow cells with either P2 Solo
+or P2 Integrated and MinKNOW 24.06.10. The ONT RNA004 guide
+DRS_9195_v4_revL_29June2026 supports the native RNA translocation direction
+of 3′ to 5′ and the displayed basecall orientation of 5′ to 3′. The guide
+is a reference for acquisition direction. The exact study RLA/motor
+junction and first observed nucleotide remain open. The linked Benchling
+protocol 1vXce4Gw redirected to sign-in during this review.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12368100/)
+[ONT RNA004 guide](https://nanoporetech.com/resources/technique/targeted-sequencing/document/direct-rna-sequencing-sqk-rna004)
+[Linked Benchling protocol](https://benchling.com/protocols/1vXce4Gw/acylated-deacylated-trna-library-preparation-for-rna004-sequencing-final)

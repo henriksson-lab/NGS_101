@@ -83,3 +83,10 @@ names the Q5 master-mix catalog number, which does not identify a primer kit.
 The exact study primer set, index choice and first-cycle occupancy remain
 open. The m1A-MAP primer stock is not substituted.
 [NEB index-primer manual, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
+
+### Library handoff
+
+Published ESI §10g describes transferring 21 µL of the 23 µL post-PCR
+eluate to a new tube for storage at −20 °C, followed by HiSeq X Ten
+paired-end 150-base sequencing. The graph retains that transfer. The
+source section leaves the sequencer loading allocation unspecified.

@@ -53,3 +53,14 @@ used in a study library, complete native inserts, physical Read 1
 placement and baseline cycle/index mask remain open. No reads were
 sampled.
 [Published Methods and Supplementary Data 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9072684/)
+
+### Conditional index primer site
+
+The same conditional duplex provides a full site for the standard
+TruSeq Index 1 primer. In this orientation, the calculated read begins
+with ATCACG, the reverse complement of the workbook I1 ordering
+CGTGAT. This index is distinct from the CHO barcode that begins the
+Read 2 insert read. The paper’s baseline read-processing section
+establishes paired insert reads. The exact instrument index acquisition
+and Read 1 primer placement remain open.
+[Published Methods and Supplementary Data 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9072684/)

@@ -35,3 +35,16 @@ oligonucleotide workflow remain open. No vendor example setting is
 assigned to the study.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10287960/)
 [Monarch T1030 manual, pp. 2 and 5–7](https://www.neb.com/en/-/media/nebus/files/manuals/manualt1030.pdf?rev=3a38f156896540df9191eef0f51eed72)
+
+### Adaptase tail at the Read 2 boundary
+
+The study’s “Illumina library preparation and genome sequencing”
+Methods (JATS line 85) specify MiniSeq paired-end 2 × 150 acquisition.
+The named kit’s April 2022 IDT technical note (RUO22-0691_001, p. 3,
+Fig. 1A) places the synthetic Adaptase tail at the beginning of raw
+Read 2. The model now preserves the tail between the biological DNA
+and the R2 adapter, and its copied interval on the opposing strand.
+This is inferred from the kit workflow. Exact historical tail bases,
+lengths, adapters, primer contacts, index reads and the study’s
+trimming interval remain open. No reads were sampled.
+[IDT technical note](https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/technical-report/tail-trimming-for-better-data-technical-note.pdf#page=3)

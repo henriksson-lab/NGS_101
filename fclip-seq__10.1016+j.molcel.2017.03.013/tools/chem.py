@@ -160,8 +160,13 @@ def protocol_graph():
     reverse_pcr = PrimerExtension(first_pcr.product("Selected first PCR copy"),rpix,len(fixed3.top),
                                   statement="A complete first PCR copy creates the common indexed-primer site.")
     phusion = graph.input("phusion", "Phusion HF polymerase", MaterialKind.CATALYST)
+    indexed_copy = reverse_pcr.product("Selected indexed descendant")
+    duplex = Scene.duplex(
+        tuple(indexed_copy), label="INFERRED — representative indexed library duplex",
+        unpaired=tuple(part.name + "'" for part in indexed_copy if part.is_role_token()),
+    )
     amplified = graph.product("amplified_cdna", "Amplified cDNA library", MaterialKind.MOLECULAR,
-                              state=molecule("Amplified library", (role("Library strands and ends unassigned"),)))
+                              state=duplex, inferred=True)
     graph.react("amplify_library", "Amplify the first-strand preparation with Phusion HF", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
@@ -176,7 +181,7 @@ def protocol_graph():
                                   state=geometry.rows()))
     library_gel = graph.input("library_gel", "6% acrylamide gel", MaterialKind.SELECTION)
     library = graph.product("library_eluate", "Gel-purified cDNA library", MaterialKind.LIBRARY,
-                            state=amplified.state)
+                            state=amplified.state,inferred=True)
     excluded = graph.product("nonselected_library_gel", "Separated library gel fractions", MaterialKind.WASTE)
     graph.react("recover_library", "Recover amplified library from acrylamide", StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (library_gel, InputRole.SELECTION)), (library, excluded))
@@ -184,7 +189,8 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         limitation="GSM2459873 reports paired-end HiSeq 2500 sequencing. Physical library "
-                   "ends, read lengths and sequencing-primer placement remain open.",
+                   "ends, read lengths and sequencing-primer placement remain open. The drawn "
+                   "duplex follows the selected fully copied descendant.",
     ))
     graph.declare_reviewed_scope(
         ("size_selected_rna", "three_prime_adapter", "truncated_kq", "attach_three_prime",
@@ -204,7 +210,7 @@ def render_page():
         head("fCLIP-seq"), '<main class="wrap"><h1>fCLIP-seq</h1>',
         '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
-             "Table S5 supplies the ordered stocks. The inferred primer contacts describe selected template copies."),
+             "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
         f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_eluate")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

@@ -71,3 +71,17 @@ products and read geometry remain open.
 ```
 {{scene: chem.pcr1_forward_contact()}}
 ```
+
+### PCR2 primer inputs and paired-end acquisition
+
+The associated manuscript’s “Library construction” section assigns the
+post-PCR1 aliquot to a second PCR. Its two structural primer inputs now
+use the SBS3 and SBS12 arms from published Table S2. The reverse primer
+drawing shows the table’s CTACCAGG index example. The actual index
+assigned to each assay, PCR1 duplex architecture and PCR2 landing sites
+remain open. The paired-end sequencing plan records that the first six
+bases of Read 1 carry the T7-adapter sample barcode, as stated in the
+original data-processing Methods. Full read lengths and index acquisition
+cycles remain unresolved.
+[Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/)

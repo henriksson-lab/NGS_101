@@ -153,7 +153,27 @@ def protocol_graph():
     b.clean('second_strand_cleanup', 'HighPrep cleanup before streptavidin capture')
     bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
     g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Actualsource streptavidinselectionpreparation; support/formulation/doseunassembled',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
-    b.op('library_finish','Source Illumina libraryproduction fromcapturedpreparation',S.MAGIC,(b.stock('finish_preparation','Actualsource libraryfinishingreactionstock; PCR/primer/adapters/index/NT/internalfractionationunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Positive sourceIlluminasequencing endpoint; no kit, readmode, PCRprogramme or wholeadapter recipe invented fromplatformname.')
+    b.clean('bound_cdna_wash', 'Wash the bead-bound cDNA before library preparation')
+    b.op('end_repair', 'Repair the ends of the bead-bound library DNA', S.END_REPAIR,
+         (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),))
+    b.op('add_a', 'Add A to the repaired DNA', S.TAILING,
+                  (b.stock('tailing_mix', 'NEBNext A-addition reagents'),))
+    adapter = b.stock('common_adapter', 'Annealed P7MPX_linker_for and P7MPX_linker_rev stock',
+                      K.ADAPTER, R.STRUCTURAL)
+    b.op('library_ligation', 'Ligate the common adapter on the beads', S.LIGATION,
+         (adapter, b.stock('library_ligase', 'NEBNext adapter ligation reagents')),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The sample records on-bead ligation of the annealed common adapter. Its exact duplex '
+             'end and the sealed junction remain open.', unknown_scene()))
+    b.clean('post_ligation', 'Wash beads after common adapter ligation')
+    fwd = b.stock('library_pe1', 'PE1.0 amplification primer', K.OLIGO, R.STRUCTURAL)
+    rev = b.stock('library_pe2', 'Indexed PE2_MTX amplification primer', K.OLIGO, R.STRUCTURAL)
+    b.op('library_pcr', 'Amplify the washed bead preparation (15–18 cycles)', S.PCR,
+         (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),
+         geometry=PCRGeometry.unavailable(
+             b.x.state, reason='The deposited sample names the two PCR inputs. '
+             'Complete orders, index member and sites on the bead-bound precursor remain open.'))
+    b.clean('library_size_selection', 'HighPrep size selection for the 300–500 bp library')
     b.split('loading','ActualsourceIlluminasequencingloadingallocation, amountunassigned','Selectednative5PSeqloadingaliquot','Untransferredfinishednative5PSeqlibrarystock, amount/fateunassigned')
     lib=g.product('native_library','Source native5PSeqsequencinglibrary, fullmolecules/readgeometryunassembled',K.LIBRARY);g.react('library_load','Source Illumina acquisition; actualloadingallocationunassembled',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Native 5′P ligation, fragmentation and random RT followed by biotin-primed synthesis and capture. The deposited protocol reports both single-end and earlier paired-end routes. Exact run assignment remains open. Main141barcodecollapse and17ntstopoffset/3ntperiodicity arecomputational, notnewchemicaltreatments or28ntRPFproduction.'))
     for name,cap_only in (('cap_control',True),('composite_control',False)):
@@ -173,13 +193,13 @@ def render_page():
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_5pseq.html">Research notes</a></p>',
         info('Private diagram of the source native 5′ phosphate route. The deposited '
-             'primer order contains seven random bases, while the read description gives eight. '
-             'Whole-library finishing and exact acquisition remain open.'),
+             'rP5_RND order contains eight variable RNA bases. Exact finishing oligos '
+             'and acquisition remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')), '</main>',
     ))
 
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
-    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['library_finish'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',g.steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',g.steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
+    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',g.steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',g.steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

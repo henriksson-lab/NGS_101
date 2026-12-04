@@ -86,3 +86,11 @@ does not assign one to the selected run in the reviewed material.
 The exact native loaded oligos, nick-translation and occupied PCR
 geometry, study index and the defining paper's linked web protocol
 remain open. No reads were sampled.
+
+The primer reference now shows the full *Ad1_noMX* order and the Ad2
+family layout from the cited ATAC-seq Supplementary Table 1. In that
+table, Ad1 has no index and Ad2 has an eight-base sample-index window.
+These widths and orders describe the cited family. The ChIPmentation
+study’s selected primer members, actual index width and initial contact
+geometry remain unresolved.
+[Original ATAC-seq Supplementary Table 1](https://doi.org/10.1038/nmeth.2688)

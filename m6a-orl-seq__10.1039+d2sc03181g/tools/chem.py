@@ -38,7 +38,7 @@ REVIEWED_SCOPE = (
     'qpcr_forward', 'qpcr_reverse', 'qpcr_master', 'qpcr_components',
     'cycle_qc_split', 'cycle_qc_measure', 'pcr_transfer', 'q5_master',
     'q5_components', 'neb_universal', 'neb_index', 'pcr', 'pcr_clean',
-    'pcr_clean_conditions', 'final_transfer', 'loading', 'load', 'library',
+    'pcr_clean_conditions', 'final_transfer', 'load', 'library',
 )
 RNA_LINKER = INDEX2_PRIMER_RC[:19]
 RNA_LINKER_LENGTH = len(RNA_LINKER)
@@ -264,14 +264,13 @@ def protocol_graph():
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL)),
        geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family reference has a local adapter-body contact. The actual NEB set, index and occupied first-cycle contacts remain open.'))
     cleanup('pcr_clean','Source45ulVAHTSbeads on50ulPCR(.9x),two80percentEtOHwashes/elute23ul.1xTE')
-    transfer('final_transfer','Source21ulfrom23uleluate')
-    transfer('loading','Actualloadingaliquot; untransferredlibrarystockfateunassigned')
+    transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube for storage at −20 °C')
     lib=g.product('library','Selectedm6AORLHiSeqXTenlibrary; wholemolecules/index/readlandingunassembled',K.LIBRARY)
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='HiSeq X Ten paired-end 2 × 150. Exact NEB primer and index '
-                   'identities, index acquisition and primer landing remain open.'))
+                   'identities, index acquisition, primer landing and loading allocation remain open.'))
     g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
     g.add_source_item(SourceItem('barcode_discrepancy', 'Published barcode-length discrepancy', AUTHORITY))
     g.cover_source_item(SourceCoverage('barcode_discrepancy', 'modelled', 'dna5_ligate'))

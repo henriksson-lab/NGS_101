@@ -43,3 +43,17 @@ second-strand primer. The later same-author protocol corroborates
 capture of biotinylated duplex cDNA as an intermediate. The original
 sample's complete library finishing and read geometry remain open.
 [Detailed 5PSeq follow-up protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4732566/)
+
+## On-bead library finishing
+
+The GSM1541704 extraction record describes end repair and A addition
+after the bound cDNA is washed. It names a common adapter prepared
+from P7MPX_linker_for and P7MPX_linker_rev. The adapter-ligated material
+stays on the beads through washing and enters PCR with PE1.0 and indexed
+PE2_MTX. HighPrep size selection follows PCR and enriches the 300–500 bp
+library fraction. The cited 3′T-fill Methods describe a related on-bead
+workflow with a differently named linker and PCR format. This model
+follows the local 5PSeq instructions. The precise adapter, relevant kit
+revision and exact primer ordering and placement remain open.
+[Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704)
+[3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

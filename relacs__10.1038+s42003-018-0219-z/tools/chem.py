@@ -209,7 +209,20 @@ def protocol_graph():
     final=g.product('library_pool','ActualnormalizedRELACSlibrarypoolwith10percentPhiX',K.MOLECULAR);g.react('final_pool','Poolactualnormalizedcontributionsand10percentPhiX',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE),(phix,R.TEMPLATE)),(final,));x=final
     op('denature','Sourcedenaturation/instrumentloadingprep; exactIlluminarecipeunassembled',ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),kind=S.GENERIC)
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
-    lib=g.product('library','ActualRELACSH3K27acHiSeqDNAsequencinglibrary; wholeproductsunassembled',K.LIBRARY);g.react('load','SourceHiSeq3000PE75',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read1':75,'Read2':75},limitation='SourceHiSeq3000PE75/10percentPhiX. SI1bothreadsbeginnuclearbarcode/ChIPindexseparate; fullprimers/readlanding/indexcyclesunassembled. No baselineUMIvariantinheritance.'))
+    library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY)
+    g.react('load', 'Load the HiSeq 3000 library', S.GENERIC,
+            ((x, R.TEMPLATE),), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Index 1', 'Read 2'),
+        read_lengths={'Read 1': 75, 'Read 2': 75},
+        read_uses={
+            'Read 1': 'Nuclear barcode followed by genomic sequence',
+            'Index 1': 'Illumina ChIP library index',
+            'Read 2': 'Nuclear barcode followed by genomic sequence',
+        },
+        limitation='Supplementary Figure 1 identifies the nuclear barcodes and the separate index read. '
+                   'Index cycle count and native primer landings remain open.',
+    ))
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     return g
 

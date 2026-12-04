@@ -38,3 +38,21 @@ The private model shows one representative small-cDNA PCR duplex with
 ends derived from the two Table S2 primers. The reverse primer contributes
 the inverted index region on the displayed strand. The index value,
 native primer registers and intervening sequence remain open.
+
+## Transcriptome acquisition
+
+The published “Library indexing, sequencing, and data analysis”
+Methods (JATS line 89) specify NovaSeq 6000 paired-end 2 × 150 bp
+sequencing of the indexed pool. Supplementary Figure S1B (PDF p. 4)
+shows the cell barcode and UMI in Read 1 and transcript-derived
+sequence in Read 2 for both the short and long RNA libraries. It
+also labels a sample-index region, while Table S2 specifies
+an 8-base i7 in the indexed reverse-primer families. The publication
+does not establish the acquired index cycle mask.
+
+The 10x Chromium Next GEM 3′ v3.1 dual-index reference guide
+(CG000315 Rev E, “Sequencing”) describes its own 28-base Read 1
+and 90-base Read 2 configuration. The model uses the reported
+150-base mates for the local study. Exact local primer contacts
+and identifier cycle boundaries remain unresolved. No reads were
+sampled.

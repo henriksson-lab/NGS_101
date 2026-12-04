@@ -122,7 +122,7 @@ def protocol_graph():
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual second-ligation reagents')])
     motor = Scene()
-    motor.strand('RNA', rta_parts, label='RLA-associated native RNA region')
+    motor.strand('RNA', rta_parts, label='RMX-associated native RNA region')
     motor.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
     motor.note('RNA','RNA002 RMX attaches during this step. Receiving strand and exact junction remain open.')
     op('kit_second_ligation','Ligate the RNA002 sequencing adapter for 15 minutes',second_supplies,
@@ -134,7 +134,12 @@ def protocol_graph():
     allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
     lib=g.product('native_rna_library','ActualNano-CnativeRNAsequencinglibraryreportingDNAcontacts; wholegeometryunassembled',K.LIBRARY,state=x.state)
     g.react('load','SourceFLO-MIN106/R9/MinIONMK2.0/48–72h',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='NativeRNAreadoutofDNAcontacts. HistoricalRNA002wholeadapters/readlanding/tail/featurecyclesunassembled; nocDNAreadoutorRNA004inheritance. Viewpoint/mapping/contactfilterscomputational, notDNAUMIsorphysicalselections.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Variable-length native RNA read reporting chromatin contacts'},
+        limitation='MinION R9 direct RNA acquisition. Historical RNA002 adapter strands '
+                   'and native read landing remain unresolved.',
+    ))
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))
     g.add_source_item(SourceItem('source_quantities','Main231printedBSA10ugul;239recipe50.5ul;243IVT31ul.','Retainactualvalueswithoutnormalizingorpublicationerrorclaim.55→53.5,11→10and28.5fromunknownrepairedstockexplicit.'))
     return g

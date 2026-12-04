@@ -39,7 +39,11 @@ class B:
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
     def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
+        library = self.g.product(key, label, K.LIBRARY)
+        self.g.react(key + '_load', label, S.GENERIC, ((self.x, R.TEMPLATE),),
+                     (library,), changes_molecule=False)
+        self.g.sequence(library, plan)
+        return library
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
@@ -212,7 +216,12 @@ def protocol_graph():
     others=g.input('other_libraries','Actualotherqualifiedbarcodedlibraryaliquots; sourceorigins/stockremaindersunassembled',K.MOLECULAR)
     pool=g.product('pool','ActualsourcebarcodedlibraryNGSpool',K.MOLECULAR);g.react('pool_libraries','Sourcephysicalpoolofbarcodedlibrariesbeforesequencing',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
-    b.finish('library','HyPro-seqselectedPNCTRrepeatRNAseqpool','PublishedNextSeq500v2.5/75cycleSE; actualbarcodedkitprimers/index/runlandingunassembled. HyProMSprotein60ulC1/3ml3aliquotroute isnotthisRNApurification or aNGSoutput.')
+    b.finish('library', 'HyPro-seq RNA library pool', SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Stranded transcript-derived cDNA'},
+        limitation='The published Methods specify single-read sequencing on NextSeq 500 '
+                   'using a 75-cycle kit. Exact Read 1 cycles, index acquisition and primer landing remain open.',
+    ))
     # A true separate control preparation; its downstream RNAseq products are not silently merged.
     prior=b.x;b.x=g.input('infusion_cells','ActualseparateDSPfixed/permeabilizedpreparedcells forHyProinfusioncontrol; fullpreparationboundaryunassembled',K.BIOLOGICAL,primary=True)
     b.op('infusion_control','Sourcecontrol5.4ugmlHyProinPBS5minthenproximitylabeling',inputs=(b.stock('infusion_hypro','Actualseparate5.4ugmlHyProfusioncontrolstock'),b.stock('infusion_bp','Actualcontrolbiotinphenoladdedsolution1mM'),b.stock('infusion_h2o2','Actualcontrolperoxideaddedsolution.2mM'),b.cond('infusion_program','Source5minPBSinfusionthen1minbiotinylation; controlallocation/quenchandRNAseqworkupnotinstantiated')))

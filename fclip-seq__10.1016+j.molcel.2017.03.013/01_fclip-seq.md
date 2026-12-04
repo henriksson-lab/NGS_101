@@ -75,3 +75,15 @@ that ligation and preserves the 5′ phosphate through its gel recovery.
 The end class is inferred for joining molecules. Native end occupancy
 and the exact stock formulations remain unresolved.
 [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+
+## Conditional indexed library duplex
+
+The selected fully copied first strand can seed two consecutive copies with
+the published Table S5 PCR primers. Their computed descendant gives a
+representative P5/P7 duplex with the six-base sample-index window marked.
+The HEK293T sample record places the amplified material in a 6% acrylamide
+gel before HiSeq 2500 sequencing, so the representative duplex follows
+that physical recovery. Actual index assignment, whole library population
+and sequencing-primer placement remain open.
+[Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx)
+[Original HEK293T sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)

@@ -164,3 +164,13 @@ primer option and indexed oligo unassigned, so the checked contact
 remains conditional. No reads were sampled.
 [Cited PRO-seq method](https://doi.org/10.1126/science.1229386)
 [Original Jurkat sample GSM3309956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956)
+
+## Reverse transcription in the cited GX option
+
+Kwak et al. Supporting Online Material, p. 3, prints the alternative GX
+5′ adapter and GX2 reverse-transcription primer. The new conditional panel
+pairs GX2 to the shared VRA3 end and follows the selected cDNA copy toward
+the GX 5′ adapter. The supplement uses carried-over GX2 with GX1 in PCR.
+Exact GX1 ordering, contacts on the actual Jurkat cDNA and the option used
+for either replicate remain open. No reads were sampled.
+[Cited PRO-seq Supporting Online Material](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)

@@ -32,10 +32,12 @@ def adapted_precursor():
     s = Scene()
     s.strand('parent', [
         Segment('bisulfite-treated original', '[converted DNA; U positions unassigned]', placeholder=True),
+        Segment('Adaptase tail', '[variable low-complexity tail]', placeholder=True, inferred=True),
         Segment('3′ stubby R2 adapter', '[R2 adapter]', placeholder=True, inferred=True),
     ], label='INFERRED adapted parent strand')
     s.strand('copy', [
         Segment('copied R2 region', '[R2 primer region]', placeholder=True, inferred=True),
+        Segment('copied Adaptase tail', '[tail complement]', placeholder=True, inferred=True),
         Segment('converted-DNA copy', '[uracil-free DNA copy]', placeholder=True, inferred=True),
         Segment('3′ stubby R1 adapter', '[R1 adapter]', placeholder=True, inferred=True),
     ], label='INFERRED complementary library strand')
@@ -78,7 +80,12 @@ def protocol_graph():
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')
     b.split('library_qc','ActualQubitandqPCRQCaliquotsfromqualifiedlibrary',[('production','Remainingproductionlibrary',None),('qubit','SourceQubitQCaliquot; quantityunassigned',Disposition.QC),('qpcr','SourceqPCRQCaliquot; quantityunassigned',Disposition.QC)])
     b.split('loading','Selectedsequencingaliquot/remainder; amountunassigned',[('selected','Sourceproductionloadingaliquot',None),('rest','Untransferredfinishedlibrarystock',Disposition.UNRESOLVED)])
-    lib=g.product('library','SelectedssGap-seqproductionlibraryaliquot',K.LIBRARY);g.react('load','SourceMiniSeqMidOutput300cyclePE150',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMiniSeq2x150; exacthistoricalindexes/wholeprimerlandingunassembled. C→T/G→AreportlabelsnotchemicalU-to-Trepair. Computationaldedup/windowfiltersnotphysicaldiscard.'))
+    lib=g.product('library','SelectedssGap-seqproductionlibraryaliquot',K.LIBRARY);g.react('load','SourceMiniSeqMidOutput300cyclePE150',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='Published MiniSeq paired-end acquisition. The vendor xGen model places synthetic '
+                   'Adaptase tail sequence at the start of raw Read 2. Historical indexes, exact '
+                   'primer contacts and the local trimming interval remain open.'))
     g.add_source_item(SourceItem('source_differences','Main200–300bp vsSI300–500bp; main1ul10ugulRNaseA vsSI.2mgml.','Sourcevariantsretained; historicalkitgeometry/proteinbranchdetailsunassembled. Noabsenceaudit.'));return g
 
 def selftest():

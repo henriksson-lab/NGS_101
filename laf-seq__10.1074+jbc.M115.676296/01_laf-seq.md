@@ -6,7 +6,7 @@ Li, Ko and Li (2015), *High-resolution Digital Mapping of N-Methylpurines in Hum
 
 Published Table 1 and the library preparation Methods identify the recovered single-stranded DNA as carrying P1 on its original 5′ end and RC-A1 on its original 3′ end for the selected barcode-1 example. Figure 3 shows this adapter pair for an amplified BRAF exon 15 fragment. The original Table 1 ordering for RC-A1 is `Phosphate-ATCGTTACCTTAGCTGAGTCGGAGACACGCAGGGATGAGATGG-inverted T`. The library PCR uses adapter A `CCATCTCATCCCTGCGTGTCTC` and P1 `CCTCTCTATGGGCAGTCGGTGAT`.
 
-The model starts after the adapter-ligated DNA has been recovered from the beads. The full A primer matches the terminal body of RC-A1 by reverse complement and initiates the first complementary copy within the library PCR. The resulting copy ends at the complement of P1. The source recognises an inverted dT on the original strand and the model retains it as a terminal modifier. The human insert stays symbolic. The reverse complement of the manufacturer’s barcode 1 sequence matches the structured sample-barcode region in RC-A1. [Barcode reference](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017530_TorrentSuite5.8_UG.pdf#page=400)
+The first extension uses adapter-ligated DNA recovered from the second capture. The full A primer matches the terminal body of RC-A1 by reverse complement and initiates the first complementary copy within the library PCR. The resulting copy ends at the complement of P1. The source recognises an inverted dT on the original strand and the model retains it as a terminal modifier. The human insert stays symbolic. The reverse complement of the manufacturer’s barcode 1 sequence matches the structured sample-barcode region in RC-A1. [Barcode reference](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017530_TorrentSuite5.8_UG.pdf#page=400)
 
 ## Scope
 
@@ -37,3 +37,16 @@ verified A-initiated first-copy step. This view uses the human genomic
 DNA route and symbolic insert bases. The complete upstream adapter
 ligation and the historical Ion template and read-primer geometry
 remain open. [Published Methods, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
+
+## Second ligation and capture
+
+The Methods and Figure 3 place T7 DNA ligase and biotinylated
+oligonucleotides between the first RC-Ai elution and the second
+streptavidin capture. Table 1 specifies BRAF15-1 as an oligo used
+to assist P1 ligation. Its terminal interval is the reverse
+complement of P1. The model displays that local contact and marks
+the intended P1 junction on a representative product before
+capture, washing and recovery. The upstream RC-Ai ligation,
+occupied human DNA contact during the P1 ligation and historical
+Ion sequencing-primer geometry remain open. No reads were sampled.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)

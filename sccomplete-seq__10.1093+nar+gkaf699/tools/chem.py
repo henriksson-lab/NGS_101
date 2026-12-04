@@ -39,8 +39,6 @@ class B:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
-    def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
@@ -177,7 +175,17 @@ def protocol_graph():
         b.aliquot(name+'_qc','SourceBioanalyzeranalyticalsize/concentrationQC amountunassigned',qc=True)
         selected.append(b.aliquot(name+'_pool_input','Sourceactualindexedlibrarypoolallocation, volumeunassigned','Selected'+name+'librarypoolaliquot','Untransferred'+name+'librarystock'))
     pool=g.product('library_pool','ActualsourceindexedlargeRNA/smallRNA/ADT/HTOsequencingpool',K.MOLECULAR);g.react('pool','Sourcephysicalindexedfourlibrarypool, exactamounts/indexchoicesunassigned',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,));b.x=pool
-    b.finish('library','scComplete-seqselectedPBMCfourlibrarypool','PublishedNovaSeq6000PE150; FigureS1assignsR1cellbarcode/UMI andR2transcript, exactwholebeadarms/identifierlengths/runmask/primersitesunassembled. No genomicDNA or completeallRNAclassrecovery claim.')
+    library = g.product('library', 'scComplete-seq selected PBMC four-library pool', K.LIBRARY)
+    g.react('library_load', 'Load the indexed pool for paired-end acquisition', S.GENERIC,
+            ((pool, R.TEMPLATE),), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The published NovaSeq 6000 run acquired both 150 bp mates. Figure S1B labels '
+                   'the cell barcode and UMI in Read 1 and transcript-derived sequence in Read 2 '
+                   'for the long and short RNA libraries. Exact contact, index acquisition '
+                   'and cycle-level identifier boundaries remain unresolved.',
+    ))
     return g
 
 def render_page():
@@ -188,7 +196,7 @@ def render_page():
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>scComplete-seq</h1>',
         info("Private schematic for the selected PBMC workflow. "
-             "The existing historical 10x reagent, library and read boundaries remain unresolved."),
+             "The published NovaSeq 6000 run acquired both 150 bp mates. For the long and short RNA libraries, Figure S1B assigns the cell barcode and UMI to Read 1 and the transcript to Read 2. Exact cycle boundaries and index acquisition remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         info('The <a href="https://doi.org/10.1093/nar/gkaf699">study Methods</a> report '
              'two depletion reactions for 50 ng of selected input. '

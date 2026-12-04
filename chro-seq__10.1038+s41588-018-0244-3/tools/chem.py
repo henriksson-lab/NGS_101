@@ -242,6 +242,23 @@ def protocol_graph():
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the cited TruSeq option",
         pcr_reference.statement, state=pcr_reference.rows()))
+    gx2 = Construct((
+        Segment("Kwak GX2 RT primer", "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
+                inferred=True),
+    ), name="Cited GX2 reference")
+    gx_rna = Construct((
+        Segment("Cited GX 5′ adapter", "CTGAACAAGCAGAAGACGGCATACGA", inferred=True),
+        role("nascent RNA"),
+        Segment("VRA3 bases", VRA3.replace("U", "T"), inferred=True),
+    ), name="Kwak GX RNA in DNA notation")
+    gx2_reference = PrimerExtension(
+        gx_rna, gx2, len(rp1_contact),
+        "The cited GX option uses GX2 for reverse transcription and carries excess GX2 into PCR. "
+        "The supplement names GX1 as its other primer. Jurkat sample records leave the option open.",
+        template_mod3="inverted dT")
+    graph.annotate(DetailView(
+        "reverse_transcribe", "INFERRED — RT contact in the cited GX option",
+        gx2_reference.statement, state=gx2_reference.rows()))
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

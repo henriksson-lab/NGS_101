@@ -66,3 +66,18 @@ expose the Methods and the historical protocol link was inaccessible. This
 blocks applying particular Garalde ligation, reverse-transcription or motor
 operations to the PORE-cupine branch. The current Oxford Nanopore protocol
 would not establish the version used in this experiment.
+
+## Replacement adapter and acquisition evidence
+
+Published Supplementary Table 3 identifies Oligo A as the shared strand
+that anneals to a target-specific Oligo B to replace the reverse
+transcription adapter (RTA). The private adapter panel identifies that
+role for the Tetrahymena pair. The table leaves the RNA docking register
+and motor junction open.
+[Published Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx)
+
+The authors’ linked code README gives SQK-RNA001 and FLO-MIN106 as
+Albacore configuration names. Those settings describe the analysis
+workflow. The exact kit revision and physical flow cell for the selected
+five-minute sample still need experiment-specific evidence.
+[Author analysis repository](https://github.com/awjga/PORE-cupine#to-basecall-raw-fast5-output-for-both-fast5-and-fastq-is-required)
