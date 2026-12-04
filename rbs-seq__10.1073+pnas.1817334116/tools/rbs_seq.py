@@ -3,11 +3,55 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from illumina import TRUSEQ_SMALL_RNA_RA5
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Methodspp3–6/9–11; correction 10.1073/pnas.1905628116 adds a funding acknowledgment'
+
+
+PAGE_FILE = 'rbs-seq.html'
+TITLE = 'RBS-seq — RNA bisulfite sequencing'
+LEGACY_OLIGOS = 'https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm'
+FIVE_PRIME_ADAPTER = Segment('Candidate Illumina 5′ RNA adapter',
+                             TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
+
+
+def five_prime_adapter_scene():
+    scene = Scene()
+    scene.strand('5′ adapter', [FIVE_PRIME_ADAPTER], mod3='OH')
+    scene.ligation_end('5′ adapter', FIVE_PRIME_ADAPTER.name,
+                       kind='single-strand', polarity='3-prime', owner='adapter')
+    return scene
+
+
+def selected_ligated_rna():
+    scene = Scene()
+    insert = Segment('RNA insert', '[RNA fragment]', placeholder=True)
+    adapter3 = Segment('3′ adapter', '[3′ adapter identity unresolved]', placeholder=True)
+    scene.strand('Selected ligated RNA', [FIVE_PRIME_ADAPTER, insert, adapter3])
+    scene.junction('Selected ligated RNA', FIVE_PRIME_ADAPTER.name, insert.name, '5′ adapter junction')
+    return scene
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_rbs_seq.html">Research notes</a></p>',
+        info('Private preview of the bisulfite-treated poly(A) RNA route. '
+             'INFERRED — the displayed 5′ RNA adapter matches the legacy Illumina '
+             'sequence and the reverse complement of the source’s second trimming string. '
+             'The full study oligo order remains unresolved.'),
+        f'<p>The SI names the v1.5 3′ adapter. The <a href="{LEGACY_OLIGOS}">'
+        'Illumina v1.5 table</a> gives ATCTCGTATGCCGTCTTCTGCTTG; the study’s '
+        'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
+        'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
 
 @dataclass(frozen=True)
 class RNA:
@@ -115,24 +159,34 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((a3_mix, R.TEMPLATE), (a3, R.STRUCTURAL), (lig2, R.CATALYST),
              (mg, R.STRUCTURAL), (buf3, R.CONDITION)), (linked3,),
             geometry=unreviewed_adapter_end('v1.5 small RNA 3′'))
-    a5 = g.input('adapter5', 'Source Illumina 5′ adapter', K.ADAPTER)
+    adapter5_state = five_prime_adapter_scene()
+    a5 = g.input('adapter5', 'Source Illumina 5′ adapter; candidate sequence inferred',
+                 K.ADAPTER, state=adapter5_state)
     a5_heat = g.input('adapter5_heat', '70 °C for two minutes, then ice', K.CONDITION)
-    a5_ready = g.product('adapter5_prepared', '5′ adapter heated in its own tube', K.ADAPTER)
+    a5_ready = g.product('adapter5_prepared', '5′ adapter heated in its own tube', K.ADAPTER,
+                         state=adapter5_state)
     g.react('heat_adapter5', 'Heat the 5′ adapter alone', S.THERMAL_TREATMENT,
             ((a5, R.TEMPLATE), (a5_heat, R.CONDITION)), (a5_ready,))
     lig1 = g.input('ligase1', 'T4 RNA ligase', K.CATALYST)
     ligation_atp = g.input('ligase1_atp', 'ATP for the 5′ adapter ligation', K.MOLECULAR)
-    linked5 = g.product('linked5', 'Doubly ligated RNA and residual substrates', K.MOLECULAR)
-    g.react('ligate5', 'Ligate the separately heated 5′ adapter at 20 °C', S.LIGATION,
+    linked5 = g.product('linked5', 'Doubly ligated RNA and residual substrates', K.MOLECULAR,
+                        state=selected_ligated_rna())
+    g.react('ligate5', 'INFERRED — ligate the separately heated 5′ adapter at 20 °C', S.LIGATION,
             ((linked3, R.TEMPLATE), (a5_ready, R.STRUCTURAL), (lig1, R.CATALYST),
-             (ligation_atp, R.STRUCTURAL)), (linked5,), geometry=unreviewed_adapter_end('5′ adapter'))
+             (ligation_atp, R.STRUCTURAL)), (linked5,), geometry=AdapterLigationGeometry.known(
+                 'single-strand', adapter5_state,
+                 statement='The selected RNA 5′ end ligates to the 3′ hydroxyl of the '
+                           'candidate Illumina 5′ RNA adapter.'))
     scope += ['adapter3', 'adapter3_heat', 'heat_adapter3', 'ligase2', 'ligase2_mg',
               'ligase2_buffer', 'ligate3', 'adapter5', 'adapter5_heat', 'heat_adapter5',
               'ligase1', 'ligase1_atp', 'ligate5']
     primer=g.input('rt_primer','Source barcodedRTprimer; exact member, barcode/end/priming geometry unassembled',K.OLIGO);rt=g.input('ssii','SuperScriptII per source supplier procedure',K.CATALYST)
     rt_view = Scene()
     rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
-    rt_view.strand("RNA template class", [Segment("original RNA", "[retained RNA template]", placeholder=True)])
+    rt_view.strand("RNA template class", [
+        FIVE_PRIME_ADAPTER, Segment("original RNA", "[retained RNA template]", placeholder=True),
+        Segment("3′ adapter region", "[3′ adapter identity unresolved]", placeholder=True),
+    ])
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((linked5,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']

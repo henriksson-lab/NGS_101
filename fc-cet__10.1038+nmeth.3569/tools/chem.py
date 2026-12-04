@@ -39,6 +39,10 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.append(panel(
+        telp_anchor_contact().rows(),
+        caption='Conditional TELP anchor contact',
+    ))
     parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)
 
@@ -91,6 +95,21 @@ class CyclizedDNA:
 TELP_SOURCE = ('Peng et al., TELP, doi:10.1093/nar/gku818, Materials and Methods '
                'and Figure 1. fC-CET Methods ref. 23 delegates library construction to TELP.')
 ANCHOR_G_COUNT = 9
+
+
+def telp_anchor_contact():
+    # The predecessor describes H at the primer's genomic junction. Only
+    # the fixed G:C interval is aligned here because the adjacent base varies.
+    view = Scene()
+    tail = Segment('fixed poly(C) interval', 'C' * ANCHOR_G_COUNT)
+    anchor = Segment('TELP anchor G tract', 'G' * ANCHOR_G_COUNT)
+    view.strand('template', [role('genomic DNA'), tail, role('remaining variable 3′ tail')],
+                label='Selected anchor-compatible TELP template')
+    view.anneal('anchor', [anchor], 'template', (anchor.name, tail.name),
+                label='TELP anchor paired G tract')
+    view.note('anchor', 'The primer has a 3′ H at the junction. Its genomic partner and '
+                        'actual occupancy in fC-CET remain unassigned.')
+    return view
 
 
 def telp_tail(g, branch, current):

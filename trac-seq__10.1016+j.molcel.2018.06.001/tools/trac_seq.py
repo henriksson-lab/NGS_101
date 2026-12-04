@@ -4,7 +4,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import TRIM_SEEN_IN_READ1, TRUSEQ_SMALL_RNA_RA5
+from page import head, info
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import (
@@ -41,24 +43,62 @@ class SelectedSite:
     @property
     def downstream5(self):return 'phosphate' if self.cleaved else 'not assigned'
 
+PAGE_FILE = 'trac-seq.html'
+TITLE = 'TRAC-seq — m7G-directed RNA cleavage'
+KIT_REFERENCE = 'NEB E7300S/L manual v5.0 (May 2018), pp. 5 and 18'
+ADAPTER_3 = Segment('3′ SR adapter', TRIM_SEEN_IN_READ1[:21], inferred=True)
+ADAPTER_5 = Segment('5′ SR RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
+RT_PRIMER = Segment('SR RT primer', revcomp(ADAPTER_3.top), inferred=True)
+RNA_FRAGMENT = role('Selected cleavage fragment; sequence unassigned')
+
 LIBRARY_SOURCE = (
     'Lin et al. 2019, 10.1038/s41596-019-0226-7, Steps 52–62; '
     'Step 62 explicitly links the documented example to the original GSE112670 samples.'
 )
 
 
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_trac_seq.html">Research notes</a></p>',
+        info('Private schematic. INFERRED — the dataset-linked follow-up and '
+             'NEB E7300S/L manual v5.0 support the displayed adapter and RT-primer '
+             'sequences. The historical study lot and index assignment remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
+def ligated_rna_scene(*, five_prime=False, primed=False):
+    scene = Scene()
+    segments = (ADAPTER_5, RNA_FRAGMENT, ADAPTER_3) if five_prime else (RNA_FRAGMENT, ADAPTER_3)
+    scene.strand('selected RNA', segments, mod5='' if five_prime else 'p', mod3='NH2')
+    scene.junction('selected RNA', RNA_FRAGMENT.name, ADAPTER_3.name, '3′ adapter ligation')
+    if five_prime:
+        scene.junction('selected RNA', ADAPTER_5.name, RNA_FRAGMENT.name, '5′ adapter ligation')
+    if primed:
+        scene.anneal('retained RT primer', [RT_PRIMER], to='selected RNA',
+                     pair=(RT_PRIMER.name, ADAPTER_3.name))
+    return scene
+
+
 def inferred_library(g, rna):
     """Use the authors’ dataset-linked follow-up for the library operation order."""
     def ligand(key, template, end):
-        stock = molecule(f'{end} SR adaptor stock', (role('ordered strands and ends unassigned'),))
+        five_prime = end == '5′'
+        stock = Scene()
+        stock.strand(f'{end} SR adapter', [ADAPTER_5 if five_prime else ADAPTER_3],
+                     mod5='' if five_prime else 'rApp', mod3='OH' if five_prime else 'NH2')
         adapter = g.input(key + '_adapter', f'{end} SR adaptor from NEBNext E7300S',
                           K.ADAPTER, state=stock)
         enzyme = g.input(key + '_enzyme', f'NEBNext {end} ligation enzyme mix', K.CATALYST)
-        adapted = molecule(f'{end} adaptor-ligated RNA', (role('selected RNA with attached SR adaptor'),))
+        adapted = ligated_rna_scene(five_prime=five_prime, primed=five_prime)
         product = g.product(key + '_rna', f'RNA preparation after {end} adaptor attachment',
                             K.MOLECULAR, state=adapted)
         geometry = AdapterLigationGeometry.unavailable(
-            'Historical adaptor polymers, reactive ends and occupied registers remain open.',
+            'The vendor reference gives the adapter body and modifications. Exact study lot '
+            'and ligation-compatible RNA population remain unverified.',
             template.state, adapter.state)
         g.react(key, f'INFERRED — {end} SR adaptor ligation', S.LIGATION,
                 ((template, R.TEMPLATE), (adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
@@ -66,14 +106,19 @@ def inferred_library(g, rna):
         return product
 
     ligated = ligand('ligate_3', rna, '3′')
-    primer = g.input('sr_rt_primer', 'SR RT primer from NEBNext E7300S', K.OLIGO)
+    primer = g.input('sr_rt_primer', 'SR RT primer from NEBNext E7300S', K.OLIGO,
+                     state=molecule('Inferred SR RT primer', (RT_PRIMER,)))
     hybrid = g.product('rt_primed_rna', 'SR RT primer annealed to 3′ adaptor-bearing molecules',
-                       K.MOLECULAR,state=ligated.state)
+                       K.MOLECULAR, state=ligated_rna_scene(primed=True))
     g.react('anneal_rt_primer', 'INFERRED — anneal SR RT primer before 5′ adaptor ligation',
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
     ligated = ligand('ligate_5', hybrid, '5′')
     rt = g.input('rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST)
-    cDNA_view = molecule('Selected first-strand cDNA', (role('copied RNA and adaptor-derived regions'),))
+    cDNA_view = molecule('Selected first-strand cDNA', (
+        RT_PRIMER, role('Copy of the selected RNA'),
+        Segment('Copy of the 5′ SR RNA adapter', revcomp(ADAPTER_5.top.replace('U', 'T')),
+                inferred=True),
+    ))
     cdna = g.product('cdna', 'First-strand cDNA reaction preparation',
                      K.MOLECULAR, state=cDNA_view)
     # The primer port refers to the same annealed reagent, with no second addition.
@@ -103,7 +148,7 @@ def inferred_library(g, rna):
         'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',
         'sr_pcr_primer', 'index_primer', 'pcr_enzyme', 'pcr',
         'library_cleanup_reagent', 'library_cleanup', 'library',
-    ), LIBRARY_SOURCE)
+    ), LIBRARY_SOURCE + ' Component reference: ' + KIT_REFERENCE + '.')
 
 
 def protocol_graph():

@@ -75,7 +75,8 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (library_gel, InputRole.SELECTION)), (library, excluded))
     graph.discard(excluded, "Outside the recovered library fraction.")
     graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
-                                 "HiSeq 2500 is reported. The physical library and read layout remain open."))
+                                 "Paired-end HiSeq 2500 sequencing is reported. The physical library, "
+                                 "read lengths and sequencing-primer placement remain open."))
     graph.declare_reviewed_scope(
         ("three_prime_mix", "urea_page", "recover_three_prime", "five_prime_adapter", "ligase", "attach_five_prime",
          "rt_primer", "reverse_transcriptase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "phusion",
@@ -94,6 +95,8 @@ def render_page():
         '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of HEK293T fCLIP-seq using the matched sample preparation record."),
         workflow_panel(workflow_from_protocol_graph(graph, "library_eluate")),
+        info("The sample record reports paired-end HiSeq 2500 sequencing. "
+             "Read lengths and primer placement remain open."),
         "</main>",
     ])
 

@@ -50,3 +50,20 @@ claim, source item exclusion or accepted missing-information audit.
 The private preview now begins with the intact budding yeast route from Figure 1A. It follows UV crosslinking, cell extract, IgG capture and TEV release before the source-described Solexa steps. IgG flow-through has an unresolved fate, and the precursor capture/extraction workup remains partial. The Solexa adapter and PCR states retain unassigned bases until their orders can be verified.
 
 The actual PNAS download and the PMC article's corrected attachment URL were identified and tried. Neither yielded a readable SI body in this pass. Table S5 therefore remains a source requirement for the Solexa oligos, and the detailed procedures are still open. The preview has no sequence-bearing reaction or finished marker. [PNAS supplement](https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf) · [PMC attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/2701050/bin/0901997106_0901997106SI.pdf)
+
+## Historical Solexa candidate contact
+
+🟡 Daniela Hahn’s Edinburgh thesis, Table 2.16 and §2.12.11, describes
+a CRAC route with the Solexa 5′ DNA–RNA linker, miRCat33 3′ linker and
+miRCat33 RT primer. The table attributes the Solexa 5′ linker to Granneman
+et al. 2009 and identifies miRCat33 as an IDT linker. The historical RT primer
+pairs to the linker’s suffix in the private preview. The selected RNA view
+preserves the DNA/RNA boundary, the 5′ inverted ddT of the Solexa linker,
+and the 3′ ddC of the miRCat33 linker. These are candidate assignments for
+the 2009 workflow. [Hahn thesis, Table 2.16](https://era.ed.ac.uk/server/api/core/bitstreams/afead521-6678-456b-b2ce-4380692542c6/content)
+
+The corrected PMC PDF link still failed to open and the legacy PNAS
+Table S5 link redirected to the main article. The historical candidate leaves
+the original linker and primer orders, original detailed workup, PCR and
+sequencing layout open. The protocol is still disabled. Public sequencing
+reads were not sampled.

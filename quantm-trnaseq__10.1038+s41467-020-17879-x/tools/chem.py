@@ -158,7 +158,15 @@ def protocol_graph():
     master=g.input('q5_master','ActualsourceNEBNextUltraIIQ5commercialmaster; detailedformulationunassembled',K.MOLECULAR)
     pol=g.product('q5_enzyme','SameactualcommercialmasterQ5polymerase',K.CATALYST);pnt=g.product('q5_nt','SameactualcommercialmasterdNTP inventory; doseunassigned',K.MOLECULAR);pbuf=g.product('q5_buffer','Sameactualcommercialmasterconditions',K.CONDITION)
     g.react('q5_components','Copresent actual commercial-master components, not extra independent additions',S.GENERIC,((master,R.TEMPLATE),),(pol,pnt,pbuf),changes_molecule=False)
-    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason='The incoming circle is shown. Exact occupied primer registers and verified product geometry remain open.'),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
+    forward_contact = revcomp(RT_LEFT[-25:])
+    reverse_contact = RT_BIND[:15]
+    if not SOURCE_ORDERS['pcr_f'].endswith(forward_contact) or not SOURCE_ORDERS['pcr_r'].endswith(reverse_contact):
+        raise ValueError('QuantM PCR primers do not match the reported RT-derived handle intervals')
+    pcr_contact_scope = (
+        f'The forward primer has a {len(forward_contact)}-base 3′ match to the circular RT-derived '
+        f'handle. The indexed primer has a {len(reverse_contact)}-base 3′ match to a complementary '
+        'copy of the other handle. Occupied registers, the spacer traversal and exact products remain open.')
+    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason=pcr_contact_scope),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
     b.op('agarose','Source2percentagarose/.05mgmlEtBr/100–250bp excision',inputs=(b.stock('etbr','ActualEtBrstain'),b.cond('agarose_condition','Actualsourcegelcut')),product='Sourceexcised100–250bpPCRlibraryfraction; fullinternalproductsunassembled')
     b.clean('final_extract','SourceQiaquickgelcleanupatRT/alloptionalsteps/ethanol/two75percentwashes/10ulwater',inputs=(b.stock('glycoblue_final','ActualGlycoBluecarrier'),))
     b.aliquot('final_qc','ActualQubit/DNAHSBioanalyzer/qPCRanalyticalallocations, scheduleunassembled',qc=True)
@@ -166,7 +174,7 @@ def protocol_graph():
     other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
     pool=g.product('library_pool','Actualmultiplexedlibrarypool, proportionsunassigned',K.MOLECULAR);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));b.x=pool
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
-    lib=g.product('library','SelectedQuantM sourcepoolNGSlibrary; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':110},limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
+    lib=g.product('library','SelectedQuantM sourcepoolNGSlibrary; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 110}, acquired_roles=('Read 1',),limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
     return g
 
 def render_page():

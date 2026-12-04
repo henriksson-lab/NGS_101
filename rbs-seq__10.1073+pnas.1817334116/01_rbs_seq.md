@@ -73,3 +73,23 @@ Their source-defined roles do not supply the actual transcriptome-wide
 HiSeq library polymers. The historical adapter sequences and modifications,
 barcoded RT and PCR geometry, and complete acquired run layout remain open.
 This pass sampled no public reads.
+
+## Transcriptome-wide trimming evidence and legacy adapter identity
+
+🟢 The SI’s sequencing-library methods name Illumina v1.5 for the 3′ adapter
+and an Illumina 5′ adapter. The same SI, p. 8, lists two transcriptome-wide
+trimming strings, distinct from the MiSeq validation strings. The first
+starts with `TGGAATTCTCGGGTGCCAAGG`. Illumina’s legacy oligo table instead
+lists the v1.5 3′ adapter as `/5rApp/ATCTCGTATGCCGTCTTCTGCTTG/3ddC/`.
+The methods identify a reagent while the analysis identifies a trimming
+target. The actual 3′-end architecture remains open until those two records
+can be reconciled. [Illumina legacy oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+🟡 The second trimming string, `GATCGTCGGACTGTAGAACTCTGAAC`, is the reverse
+complement in DNA notation of Illumina’s legacy `GUUCAGAGUUCUACAGUCCGACGAUC`
+5′ RNA adapter. Together these sources support showing that candidate sequence
+in the separately heated adapter, the selected ligation product and retained
+RNA entering reverse transcription. The private page depicts one of the six
+reported routes, bisulfite-treated poly(A) RNA. Complete study 3′ adapter,
+barcoded RT and PCR geometry, and read-primer layout remain unresolved. No
+public sequencing reads were sampled.

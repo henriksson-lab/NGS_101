@@ -1,10 +1,11 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, feature
+from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from accuracy_protocols import _workflow
 
 # Supplementary Figures S9-S10 legends: in those capillary-electrophoresis assays the NGS
@@ -74,6 +75,20 @@ def oligos():
 
 REPAIRED_INSERT = Construct([Segment("unassigned repaired duplex interior", "X" * 24,
                                      placeholder=True)])
+
+# Published Supplementary Text, Quantification of library conversion efficiency by ddPCR.
+DDPCR_ASSAY_PRIMERS = ("CACTCTTTCCCTACACGACG", "AGTTCAGACGTGTGCTCTTC")
+
+
+def ddpcr_contact_scene():
+    """Illustrate the inferred local target footprints of the separate conversion assay."""
+    scene = Scene()
+    for i, sequence in enumerate(DDPCR_ASSAY_PRIMERS, start=1):
+        primer = Segment(f"Published assay primer {i}", sequence)
+        site = Segment(f"Inferred complementary footprint {i}", revcomp(sequence), inferred=True)
+        scene.strand(f"primer_{i}", [primer])
+        scene.anneal(f"footprint_{i}", [site], to=f"primer_{i}", pair=(site.name, primer.name))
+    return scene
 
 
 def _cleanup(graph, ident, label, material, kept_label, reviewed, *, state=None):
@@ -181,29 +196,59 @@ def protocol_graph():
                 (amplified,), geometry=PCRGeometry.unavailable(
                     final,
                     reason="The custom duplex-library primer sequences remain unassigned."))
-    panel = graph.input("capture_panel", "IDT pan-cancer hybrid-selection panel; xGen hybridization and wash kit with xGen Universal blockers",
-                        MaterialKind.SELECTION)
-    captured = graph.product("captured_library", "library after two rounds of hybrid selection",
-                             MaterialKind.MOLECULAR, state=final)
-    off_target = graph.product("off_target", "uncaptured library molecules", MaterialKind.WASTE)
-    graph.react("hybrid_selection", "Two rounds of hybrid selection (between-round handling not stated in this article)",
-                StepKind.AFFINITY_CAPTURE,
-                ((amplified, InputRole.TEMPLATE), (panel, InputRole.SELECTION)), (captured, off_target))
-    graph.discard(off_target, "Molecules not retained by the hybrid-selection capture are washed away.")
+    captured = amplified
+    for capture_round in (1, 2):
+        suffix = "" if capture_round == 2 else "_first"
+        panel = graph.input(
+            "capture_panel" + suffix,
+            f"Round {capture_round} IDT pan-cancer panel and xGen hybridization, wash and blocker supplies",
+            MaterialKind.SELECTION)
+        selected = graph.product(
+            "captured_library" + suffix, f"Library retained after hybrid selection round {capture_round}",
+            MaterialKind.MOLECULAR, state=final)
+        off_target = graph.product("off_target" + suffix, "Uncaptured library molecules", MaterialKind.WASTE)
+        step = "hybrid_selection" + suffix
+        caption = f"Hybrid selection round {capture_round}"
+        if capture_round == 2:
+            caption += " (between-round processing unresolved)"
+        graph.react(step, caption, StepKind.AFFINITY_CAPTURE,
+                    ((captured, InputRole.TEMPLATE), (panel, InputRole.SELECTION)), (selected, off_target))
+        graph.discard(off_target, "Molecules excluded from the respective hybrid selection.")
+        reviewed.extend((panel.id, step))
+        captured = selected
     post_forward = graph.input("post_capture_forward", "post-capture PCR forward primer (not specified in this article)",
                                MaterialKind.OLIGO)
     post_reverse = graph.input("post_capture_reverse", "post-capture PCR reverse primer (not specified in this article)",
                                MaterialKind.OLIGO)
     post_polymerase = graph.input("post_capture_pcr", "post-capture PCR polymerase (not specified in this article)",
                                   MaterialKind.CATALYST)
-    library = graph.product("sequencing_library", "Duplex-Repair sequencing library",
-                            MaterialKind.LIBRARY, state=final)
+    post_capture = graph.product("post_capture_amplified", "Amplified post-capture library",
+                                 MaterialKind.LIBRARY, state=final)
     graph.react("post_capture_pcr_step", "Amplify after the second hybrid selection", StepKind.PCR,
                 ((captured, InputRole.TEMPLATE), (post_forward, InputRole.STRUCTURAL),
                  (post_reverse, InputRole.STRUCTURAL), (post_polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
+                (post_capture,), geometry=PCRGeometry.unavailable(
                     final,
                     reason="The article states that libraries were amplified after the second hybrid selection but gives no primers."))
+    quantification = graph.product("quantification_aliquot", "Library aliquot for quantification", MaterialKind.QC)
+    quantified = graph.product("quantified_library", "Quantified library stock", MaterialKind.LIBRARY, state=final)
+    graph.react("quantify", "Quantify after post-capture PCR (assay aliquot inferred)", StepKind.SPLIT,
+                ((post_capture, InputRole.TEMPLATE),), (quantified, quantification), changes_molecule=False)
+    graph.mark_terminal(Terminal(quantification.id, Disposition.QC, "Study quantification method and aliquot unassigned."))
+    contribution = graph.product("pool_contribution", "Clinical library contribution to the pool",
+                                 MaterialKind.LIBRARY, state=final)
+    remainder = graph.product("quantified_remainder", "Untransferred quantified library",
+                              MaterialKind.LIBRARY, state=final)
+    graph.react("pool_allocation", "Allocate stock to the sequencing pool", StepKind.SPLIT,
+                ((quantified, InputRole.TEMPLATE),), (contribution, remainder), changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Amount and fate unassigned."))
+    other_libraries = graph.input("other_libraries", "Other quantified clinical libraries in the sequencing pool",
+                                  MaterialKind.LIBRARY)
+    library = graph.product("sequencing_library", "Pooled duplex-UMI sequencing library",
+                            MaterialKind.LIBRARY, state=final)
+    graph.react("pool", "Pool quantified libraries for sequencing", StepKind.POOL,
+                ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
+                (library,), changes_molecule=False)
     graph.sequence(library, SequencingPlan(
         limitation="HiSeq 2500 rapid run (100 bp paired-end) or HiSeq X (151 bp paired-end) is reported, but custom adapter and sequencing-primer bases are unavailable, so read starts and UMI cycles are not derived."))
     graph.declare_reviewed_scope((
@@ -211,7 +256,8 @@ def protocol_graph():
         "blunt_ends", "nick_ligase", "seal_nicks", "restricted_tailing_enzyme",
         "datp_only", "restricted_a_tail", "duplex_umi_adapters", "adapter_ligase", "ligation_peg",
         "adapter_ligation", "pcr_forward", "pcr_reverse", "pcr_polymerase", "amplified_library",
-        "library_pcr", "capture_panel", "captured_library", "off_target", "hybrid_selection",
-        "post_capture_forward", "post_capture_reverse", "post_capture_pcr", "post_capture_pcr_step", "sequencing_library", *reviewed,
+        "library_pcr", "post_capture_forward", "post_capture_reverse", "post_capture_pcr",
+        "post_capture_pcr_step", "quantify", "pool_allocation", "other_libraries", "pool",
+        "sequencing_library", *reviewed,
     ), source)
     return graph.require_publishable()

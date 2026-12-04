@@ -22,7 +22,7 @@ class B:
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
+        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
 from dataclasses import dataclass
 from chemdraw import feature
 from illumina import P5,P7
@@ -58,8 +58,6 @@ def lookup_p7_scene():
 def optical_pair(n):
     s=Scene();seg='code'+str(n+1);s.strand('code',[Segment(seg,CODES[n],feature=feature('scope.optical.'+str(n+1),'feature_barcode','fixed',group='scope.optical',note='Onecomponentofbead opticalcombination, notRNAUMI'))],label='PartiallocalOBOcodeview; upstreamSp18/DNAprefixanddownstreamddC retainedinchemical_state')
     s.anneal('probe',[Segment('probe',revcomp(CODES[n]))],to='code',pair=('probe',seg),mod5='Cy5');return s
-def unknown_scene():
-    s=Scene();s.strand('unknown',[Segment('unassembled','[whole source product unassembled]',placeholder=True)]);return s
 def lookup_extension_view():
     scene = Scene()
     scene.strand('bead-free DNA', [Segment('bead oligo', '[full bead oligo unassigned]', placeholder=True)])
@@ -67,6 +65,17 @@ def lookup_extension_view():
         Segment('ordered NexterapolyA primer', NEXTERAPOLYA),
         Segment('copied bead oligo', '[extent and bases unassigned]', placeholder=True),
     ], label='Representative NexterapolyA-primed strand; occupied register unassigned')
+    return scene
+
+
+def bead_cdna():
+    scene = Scene()
+    scene.strand('cdna', (
+        Segment('bead-linked capture oligo', '[capture oligo]', placeholder=True),
+        Segment('copied transcript', '[cDNA]', placeholder=True),
+        Segment('template-switch-derived end', '[switch-derived end]', placeholder=True),
+    ), label='Representative bead-bound first strand')
+    scene.note('cdna', 'Full capture oligo, template-switch junction and SMRT primer registers remain unassigned.')
     return scene
 
 
@@ -116,7 +125,7 @@ def protocol_graph():
     b.clean('lookup_page','SourceafterSYBRGoldstainingextract~180bpband/gelpurification; unselectedgelphysicalfractions')
     b.split('lookup_qc','SourceBioanalyzerQCaliquot vsstock; volumesunassigned',[('library','LookupDNAproductionstock',None),('qc','SourceBioanalyzerQCaliquot',Disposition.QC)])
     b.split('lookup_load','Sourcequalifiedlookupaliquotforloading',[('aliquot','SelectedlookupDNAaliquot',None),('rest','UntransferredlookupDNAstock',Disposition.UNRESOLVED)])
-    phix=g.input('lookup_phix','Source40percentPhiXDNAcontrollibrary contribution',K.MOLECULAR);lib=g.product('lookup_library','SourceDNAlookup+40percentPhiXloadingmixture',K.LIBRARY);g.react('lookup_phix_mix','Sourceactual40percentPhiXspike',S.GENERIC,((b.x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNextSeq50026baseR1/8baseI1 customRead1 '+READ1+'; barcode12nt/readlandingwholeproductsunassembled. LookupisbeadbatchtechnicalDNA, notsecondbiologicalmodality.'))
+    phix=g.input('lookup_phix','Source40percentPhiXDNAcontrollibrary contribution',K.MOLECULAR);lib=g.product('lookup_library','SourceDNAlookup+40percentPhiXloadingmixture',K.LIBRARY);g.react('lookup_phix_mix','Sourceactual40percentPhiXspike',S.GENERIC,((b.x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 26, 'Index 1': 8}, acquired_roles=('Read 1', 'Index 1'), limitation='SourceNextSeq50026baseR1/8baseI1 customRead1 '+READ1+'; barcode12nt/readlandingwholeproductsunassembled. LookupisbeadbatchtechnicalDNA, notsecondbiologicalmodality.'))
     # CellularRNA branch consumes anactualaliquotofretainedfactorybeads.
     b.x=final_beads;production,rest=b.split('bead_aliquot','Source500beads/ulloadingaliquot; actualvolumeunassigned',[('production','SelectedfactorybeadsforcellularRNAcapture',None),('rest','Untransferredpreparedbeadbatchstock; storage/lateruseunassigned',Disposition.UNRESOLVED)])
     cells=g.input('cells','SourceU87/3T3singlecellsforliveimage/microwellRNAcapture; actualmixproportionsunassigned',K.BIOLOGICAL,primary=True);b.x=cells
@@ -138,13 +147,13 @@ def protocol_graph():
         p=g.input('cy5probe'+str(n+1),'Sourceopticalcycle'+str(n+1)+'200nMCy5probe',K.OLIGO,state=oligo_scene(revcomp(c),mod5='Cy5'));b.op('optical'+str(n+1),'Sourcecyclebackgroundscan/probehybridRT10min/wash/probescan',S.HYBRIDIZATION,((p,R.STRUCTURAL),),product='Sourceprobehybridizedbead/cDNAmixture; exactoccupancyunassigned')
         b.clean('optical_strip'+str(n+1),'Source150mMNaOHRT10minstrip/wash; retainbeads/cDNA, fluorescentprobephysicalreleasedfraction')
     region,otherregions=b.split('regions','Sourcecutdeviceinto10separateregions',[('selected','SelectedregionPDMS/beads, indexidentityunassigned',None),('other9','Other9physicallyseparateregions forindependentlibraryprep',None)])
-    b.op('region_extract','Source100percentethanol/vortex/sonicate/centrifuge; pelletbeads andremovePDMS',S.MAGIC,(b.cond('extract_conditions','Sourceethanolextractionconditions'),),product='Sourcebeadpellet; residualPDMS/ethanolfractionsseparatedbelow')
+    b.op('region_extract','Source100percentethanol/vortex/sonicate/centrifuge; pelletbeads andremovePDMS',S.MAGIC,(b.cond('extract_conditions','Sourceethanolextractionconditions'),),product='Sourcebeadpellet; residualPDMS/ethanolfractionsseparatedbelow',state=bead_cdna())
     b.clean('region_wash','SourcephysicalPDMSremoval/150mMNaOH/TE-SDS/TE-TW/waterwashes')
     pcrs=b.split('region_two_pcr','Sourceeachregionbeadssplitintotwo50ulPCRs',[('one','First50ulPCRbeadtemplate',None),('two','Second50ulPCRbeadtemplate',None)])
     froms=[]
     for j,templ in enumerate(pcrs):
         b.x=templ;st=g.input('region_pcr_stock'+str(j),'SourcepreparedKAPAHifiHotStart1x/SMRTpcr1uM50ulreaction'+str(j),K.MOLECULAR);cat=g.product('region_cat'+str(j),'SamePCRstockcatalystcomponent',K.CATALYST);nts=g.product('region_nt'+str(j),'SamePCRstocknucleotidecomponent',K.MOLECULAR);pr=g.product('region_primer'+str(j),'SamePCRstockSMRTpcrspecies',K.OLIGO,state=oligo_scene(SMRT));g.react('region_components'+str(j),'RepresentonesourcepreparedPCRreaction, nofreshNTaddition',S.GENERIC,((st,R.TEMPLATE),),(cat,nts,pr),changes_molecule=False)
-        b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,((cat,R.CATALYST),(nts,R.STRUCTURAL),(pr,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='SourcesingleSMRTspecies, completeinwardsites/productunassembled.',symmetric_species=True));froms.append(b.x)
+        b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,((cat,R.CATALYST),(nts,R.STRUCTURAL),(pr,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(templ.state,reason='SourcesingleSMRTspecies, completeinwardsites/productunassembled.',symmetric_species=True));froms.append(b.x)
     rpool=g.product('region_pcr_pool','ActualselectedregiontwoPCRproductpool',K.MOLECULAR);g.react('region_pool','SourcepooltwoPCRproductsofSAMEregion',S.POOL,tuple((x,R.TEMPLATE)for x in froms),(rpool,));b.x=rpool;b.clean('region_spri','SourceSPRI.6:1')
     b.split('tag_aliquot','Source.6ngcDNAselectedpertagmentation',[('selected','Source.6ngselectedcDNA',None),('rest','UntransferredamplifiedregionalcDNAstock',Disposition.UNRESOLVED)])
     b.op('tagment','SourcehistoricalNexteraXTFC1311024.6nginput; loadedstockcompositionunassembled',S.MAGIC,(b.stock('xt_stock','ActualsourceXTtagmentationmolecularpreparation, loadedoligowholeorderingsunassembled',K.MOLECULAR,R.STRUCTURAL),))
@@ -153,7 +162,7 @@ def protocol_graph():
     otherlib=g.product('other_region_aliquots','Sourceother9separatelypreparedqualifiedRNA-libraryaliquotsforpool',K.MOLECULAR);otherrest=g.product('other_region_remainders','Untransferredotherregionpreparedlibrary/cDNAstocksandphysicalworkupfractions',K.MOLECULAR)
     g.react('other_region_libraries','Other9physicalregionlibraries:beadextraction/2PCR12cycles/0.6ngXT/universalP5+i7/2SPRI; per-regionwholeproductsunassembled',S.MAGIC,((otherregions,R.TEMPLATE),b.stock('other_region_preparation','ActualotherregionseparateRNA-libraryreagentpreparations',K.MOLECULAR,R.STRUCTURAL)),(otherlib,otherrest),reason='Sourceparallelregionpreparationpositive; nocrossregionDNAtemplatepoolinvented.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Otherregionstocks/workupfractions.'))
     pool=g.product('rna_pooled_library','ActualpooledregionalRNA-libraryaliquots',K.MOLECULAR);g.react('rna_pool','SourcepoolseparatequalifiedregionlibrariesAFTERindexing',S.POOL,((b.x,R.TEMPLATE),(otherlib,R.TEMPLATE)),(pool,))
-    phix=g.input('rna_phix','Source20percentPhiXDNAcontrollibrary',K.MOLECULAR);out=g.product('rna_library','SourceRNA-derivedlibrarypool+20percentPhiX',K.LIBRARY);g.react('rna_phix_mix','SourceactualPhiXspike',S.GENERIC,((pool,R.TEMPLATE),(phix,R.SPIKE_IN)),(out,),changes_molecule=False);g.sequence(out,SequencingPlan(limitation='SourceNextSeq50021R1/66R2/8I1 customRead1 '+READ1+';12ntcellbarcodeandUMIexistenceexplicit, UMIlength/fullbeadsequence/wholelandingunassembled. TechnicalDNAlookupisnotsecondbiologicalmodality. Optical/celllinking/computationalfiltersnotphysicaldiscard.'))
+    phix=g.input('rna_phix','Source20percentPhiXDNAcontrollibrary',K.MOLECULAR);out=g.product('rna_library','SourceRNA-derivedlibrarypool+20percentPhiX',K.LIBRARY);g.react('rna_phix_mix','SourceactualPhiXspike',S.GENERIC,((pool,R.TEMPLATE),(phix,R.SPIKE_IN)),(out,),changes_molecule=False);g.sequence(out,SequencingPlan(read_lengths={'Read 1': 21, 'Read 2': 66, 'Index 1': 8}, acquired_roles=('Read 1', 'Read 2', 'Index 1'), limitation='SourceNextSeq50021R1/66R2/8I1 customRead1 '+READ1+';12ntcellbarcodeandUMIexistenceexplicit, UMIlength/fullbeadsequence/wholelandingunassembled. TechnicalDNAlookupisnotsecondbiologicalmodality. Optical/celllinking/computationalfiltersnotphysicaldiscard.'))
     g.add_source_item(SourceItem('unassembled','Fullcommercialcaptureoligo/TSO/junctions/readprimerlanding/history-specificstockformulationsunassembled.','Source3originalcapclosed, noabsenceorfamilyrecipeinheritance.'));return g
 
 def selftest():

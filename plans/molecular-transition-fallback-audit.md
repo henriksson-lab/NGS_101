@@ -1092,3 +1092,15 @@ bounded scope of a review. The next batch should prioritize unfinished protocols
 where a recoverable original can close a publication blocker. For remaining PCR
 fallbacks, prioritize a verified local primer contact and an explicit product
 state wherever the reviewed sources establish them.
+
+The [post-1060 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1060.tsv)
+starts with disabled workflows whose published methods may establish specific
+adapter or primer contacts. Check first whether those contacts resolve a
+publication blocker and record the precise outstanding dependency if they do not.
+
+Checkpoint 1080 records twenty reviews. TAP-seq and QuantM-tRNAseq show where
+published primers establish a local contact on a preceding product, even with
+an unresolved insert or second contact. Continue testing those relationships
+against the actual input material. For source-limited protocols, prioritize
+cited originals that would change the publication decision and record which
+individual step they can establish.

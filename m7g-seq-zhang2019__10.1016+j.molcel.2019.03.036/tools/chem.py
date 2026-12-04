@@ -102,7 +102,13 @@ def protocol_graph():
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
                            'The exact historical primer orders and first-cycle contacts remain open.'))
-    lib=g.product('library','Source enriched m7G-seq library',K.LIBRARY);g.react('load','Source sequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNextSeq500 singleend80bp. Whole primer landing/read masks unassembled. N10 literal degeneracy has unassigned purpose and read landing; no molecule-UMI meaning assigned.'))
+    lib = g.product('library', 'Source enriched m7G-seq library', K.LIBRARY)
+    g.react('load', 'Source sequencer loading', S.GENERIC, ((x, R.TEMPLATE),), (lib,),
+            changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 80},
+        limitation='Reported NextSeq 500 single-end 80 bp. Complete primer landing and read masks '
+                   'remain open. The N10 tract has unassigned purpose and read placement.'))
     g.add_source_item(SourceItem('pending','Cited MethodS1 actual supplement1 PDF PMC gated; associated AM recipe not claimed entirely equivalent to final published body. Input/beforepulldown companion branches and complete sealed constructs unassembled.','No source absence claim.'));return g
 
 def selftest():

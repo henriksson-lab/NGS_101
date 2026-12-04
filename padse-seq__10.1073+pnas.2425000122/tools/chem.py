@@ -35,13 +35,14 @@ TP_TAIL='GGCACATAAAGACTCAAAA'
 TP=TP_HEAD+'N'*30+TP_TAIL
 FP='AACCAAATAAACAACAGTCTTTAA'
 RP='TCAGCACATTCAGTTTCATCTCAAG'
+MOLECULAR_ID = feature('padse.tp.mid','inline_barcode','random',note='SourceTPmolecularID; ordinaryUMIusage/minimalcontextnotassumed')
 SOURCE_ORDERINGS={'sp':'N3-'+SP,**{k:'N3-'+v for k,v in BP.items()},'assori':ASSORI,'tp':TP,'fp':FP,'rp':RP}
 def literal(seq,azide=False):
     identity=next((k for k,v in BP.items()if v==seq),None)
     ident=feature('padse.protein.'+identity,'feature_barcode','fixed',note='Sourceassignedprotein-IDprobebodycontext; minimalbarcode-onlyintervalunassembled')if identity else None
     s=Scene();s.strand('source',[Segment('source_whole',seq,feature=ident)],mod5='SourceazideN3(non-nucleotide),notNmer'if azide else'Unassigned');return s
 def template():
-    s=Scene();s.strand('template',[Segment('head',TP_HEAD),Segment('molecular_id','N'*30,placeholder=True,feature=feature('padse.tp.mid','inline_barcode','random',note='SourceTPmolecularID; ordinaryUMIusage/minimalcontextnotassumed')),Segment('tail',TP_TAIL)]);return s
+    s=Scene();s.strand('template',[Segment('head',TP_HEAD),Segment('molecular_id','N'*30,placeholder=True,feature=MOLECULAR_ID),Segment('tail',TP_TAIL)]);return s
 def local_candidate(a,b,inferred=True):
     """Longest exact antiparallel span, conditional context; nopreferredbinding/end-product claim."""
     candidates=[];brc=revcomp(b)
@@ -93,9 +94,18 @@ def protocol_graph():
     g.react('sda_components','Trackcopresenttemplate/previousBPprimer/othercellcompartmentcomponents, NOnewprimerstockorphysicalseparation',S.GENERIC,((b.x,R.TEMPLATE),),(templ,primer,other),changes_molecule=False);b.x=templ
     b.op('sda','Source10UNtBbvCI/5UKlenow3to5exo−/500nMdNTP1xCutSmart3h37C',S.EXTENSION,((primer,R.STRUCTURAL),(other,R.STRUCTURAL),b.stock('nickase_sda','SourceactualSECOND10UNtBbvCIaddition'),b.stock('klenow','Source5UKlenowFragment3to5exo−'),b.stock('sda_nt','Source500nMdNTPmolecularsubstrate; perbase/totalconventionunassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('sda_buffer','Source1xCutSmart3h37C')),product='Copresentcells/Ada/SPandSDA/bidirectionallyextendedreporters/proteinIDs+molecularIDs/offproductclasses; wholejunctionsandcopyyieldunassembled')
     reporter = Scene()
-    reporter.strand('SDA reporter', [Segment('reporter DNA', '[native reporter strands and registers unassigned]',
-                                             placeholder=True)],
-                    label='Reporter DNA recovered in the SDA supernatant')
+    if not TP_HEAD.endswith(RP) or any(FP not in probe for probe in BP.values()):
+        raise ValueError('The source reporters no longer contain the modeled primer intervals')
+    reporter.strand('SDA reporter', (
+        Segment('FP142s interval in the BP-derived region', FP, inferred=True),
+        Segment('remaining protein-ID region and junction', '[BP-derived region]', placeholder=True),
+        Segment('copied TP molecular ID', 'N' * 30, placeholder=True, inferred=True,
+                feature=MOLECULAR_ID),
+        Segment('complementary RPcel interval', revcomp(RP), inferred=True),
+    ), label='INFERRED representative BP extension product containing both IDs')
+    reporter.note('SDA reporter',
+                  'Compatible primer intervals shown on a complete-copy path. '
+                  'Exact nick and release boundaries, retained flanks and other reporter species remain open.')
     sup=g.product('sda_supernatant','SourcecollectedSDAreportercontainingsupernatant',
                   K.MOLECULAR,state=reporter);surface=g.product('surface_residual','Sourcecell/surface-associatedresidualfraction',K.MOLECULAR);g.react('collect_supernatant','SourcecollectSDA supernatant, notentirecellcompartment',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('collection','Sourcephysicalsupernatantcollection')),(sup,surface));g.mark_terminal(Terminal(surface.id,Disposition.UNRESOLVED,'Residualcells/Ada/DNAfateunassigned.'));b.x=sup
     b.op('heat_stop','Source80C20mininactivation',S.THERMAL_TREATMENT,(b.cond('heat_conditions','Source80C20min'),),state=b.x.state)
@@ -116,7 +126,8 @@ def render_page():
         '<p><a href="01_padse-seq.html">Research notes</a></p>',
         info('Private preview of the published human fixed-cell HER2 case. '
              'Source probes, the reporter template, and RPcel and FP142s are shown in their '
-             'preparative steps. The PCR product is transferred to Sangon for library preparation. '
+             'preparative steps. INFERRED — the reporter shows compatible intervals on one complete-copy path. '
+             'The PCR product is transferred to Sangon for library preparation. '
              'Its complete geometry and the outsourced adapter, index and read layout remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',

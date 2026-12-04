@@ -103,11 +103,18 @@ def protocol_graph():
           (polymerase, I.CATALYST)), (amplified,),
          geometry=PCRGeometry.unavailable(recovered.state,
                                           reason="Exact PCR oligos and their binding sites remain open."))
+ column = g.input("pcr_cleanup_column", "QIAquick PCR Purification column from the cited Solexa preparation",
+                  M.SELECTION)
+ purified = g.product("purified_pcr", "Column-purified PCR library", M.MOLECULAR, state=amplified.state)
+ rejected = g.product("pcr_cleanup_rejected", "Separated column-workup fractions", M.WASTE)
+ g.react("purify_pcr", "Column-purify the amplified library before gel extraction", K.CLEANUP,
+         ((amplified, I.TEMPLATE), (column, I.SELECTION)), (purified, rejected))
+ g.discard(rejected, "Only the column-recovered material is carried into gel extraction.")
  gel = g.input("gel", "Gel extraction in the cited Solexa preparation", M.SELECTION)
- lib = g.product("library", "Size-selected CAP Solexa library", M.LIBRARY, state=amplified.state)
+ lib = g.product("library", "Size-selected CAP Solexa library", M.LIBRARY, state=purified.state)
  excluded = g.product("gel_excluded", "Library material outside the recovered gel slice", M.WASTE)
  g.react("gel_select", "Select the amplified library by gel extraction", K.CLEANUP,
-         ((amplified, I.TEMPLATE), (gel, I.SELECTION)), (lib, excluded))
+         ((purified, I.TEMPLATE), (gel, I.SELECTION)), (lib, excluded))
  g.discard(excluded, "Only the selected gel fraction is carried into sequencing.")
  g.sequence(lib, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope((
@@ -115,5 +122,5 @@ def protocol_graph():
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
      "concentration_precipitation", "precipitate", "primer_a", "primer_b", "polymerase",
-     "library_pcr", "gel", "gel_select", "library"), source)
+     "library_pcr", "pcr_cleanup_column", "purify_pcr", "gel", "gel_select", "library"), source)
  return g.require_publishable()

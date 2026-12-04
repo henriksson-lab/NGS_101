@@ -81,9 +81,9 @@ def adapter_scene():
 def intended_acceptor_scene():
     """Inferred end interpretation by default; never a source-known occupied cDNA."""
     sc = Scene()
-    sc.strand('intended cDNA', [Segment('unassembled cDNA', '[unassembled cDNA]',
-                                      placeholder=True, inferred=True)], mod3='INFERRED 3primeOH')
-    sc.ligation_end('intended cDNA', 'unassembled cDNA', kind='single-strand',
+    sc.strand('intended cDNA', [replace(part, inferred=True) for part in cdna_body()],
+              mod3='INFERRED 3primeOH')
+    sc.ligation_end('intended cDNA', 'copied transcript', kind='single-strand',
                     polarity='3-prime', owner='substrate', text='INFERRED intended cDNA 3primeOH acceptor')
     return sc
 
@@ -105,11 +105,17 @@ def index_primer_scene(index='NNNNNNNNNN'):
 def lc056_scene():
     sc = Scene(); sc.strand('LC056', [Segment('source LC056', NEBNEXT_UNIVERSAL_PRIMER)]); return sc
 
+def cdna_body():
+    return [
+        Segment('RT-primer tail', RT_TAIL),
+        Segment('random priming hexamer', 'NNNNNN', placeholder=True),
+        Segment('copied transcript', 'X' * 20, placeholder=True),
+    ]
+
 def representative_copies():
     donor = PhysicalDonor()
     precursor = Construct([
-        Segment('RT-primer tail', RT_TAIL),
-        Segment('random hexamer and cDNA insert', 'X' * 26, placeholder=True),
+        *cdna_body(),
         Segment('ligated donor body', donor.body),
         Segment('terminal ddC base', donor.terminal_base),
     ], name='Inferred ligated cDNA')
@@ -182,9 +188,13 @@ def protocol_graph():
         reagent('rt_additives', 'Source water/DTT/RNase inhibitor; no fresh primer addition')),
        reason='Random priming and RT are source-positive; actual RNA/primer occupancy/full copied products unassembled.',
        product='RT mixture: cDNA/RNA hybrids, free RNA, retained HZG883 and unreacted/copied classes, not pure cDNA')
-    op('remove_rna', 'Source+.5ulRNaseH+.5ulRNaseA→11ul;37C15min/95C5min', S.MAGIC,
-       (reagent('rnases', 'Source RNaseA/H catalysts', K.CATALYST, R.CATALYST), reagent('rnase_conditions', 'Source11ulRNA digestion/heating conditions')),
-       reason='Source RNA hydrolysis positive; exact full cDNA/substrate/end/population states unassembled.')
+    ss_cdna = Scene()
+    ss_cdna.strand('retained cDNA', cdna_body(), label='Single-stranded cDNA class')
+    ss_cdna.note('retained cDNA', 'Transcript sequence, occupied hexamer and cDNA length are unassigned.')
+    op('remove_rna', 'Source+.5ulRNaseH+.5ulRNaseA→11ul;37C15min/95C5min', S.DIGESTION,
+       (reagent('rnases', 'Source RNaseA/H catalysts', K.CATALYST, R.CATALYST),
+        reagent('rnase_conditions', 'Source11ulRNA digestion/heating conditions')),
+       state=ss_cdna, product='Single-stranded cDNA with RNA digestion products and residual reagents')
     cleanup('cdna_clean', 'Source20ulAMPure on11ul;15minRT/wash twice200ul80percentEtOH/dry/elute12ulEB')
     transfer('cdna_transfer', 'Source10ul transfer from12ul eluate')
     donor = g.input('hzg885', 'Source1.5ul20uM physical HZG885 with appendedddC', K.ADAPTER,
@@ -197,7 +207,7 @@ def protocol_graph():
         'candidate ligated cDNA',
         [replace(part, inferred=True) for part in first.template], mod3='ddC',
     )
-    ligated_view.junction('candidate ligated cDNA', 'random hexamer and cDNA insert',
+    ligated_view.junction('candidate ligated cDNA', 'copied transcript',
                           'ligated donor body', 'Conditional donor attachment')
     op('ligate', 'Source30ul:10cDNA/3buffer/9.5PEG50/3ATP10mM/1.5donor/3RNA1;22C12–16h', S.LIGATION,
        ((donor, R.STRUCTURAL), reagent('rna_ligase1', 'Source3ul T4RNA ligase1 stock10000Uml', K.CATALYST, R.CATALYST),

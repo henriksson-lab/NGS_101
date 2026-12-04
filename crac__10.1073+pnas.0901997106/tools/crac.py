@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -36,9 +36,52 @@ def original_sanger_linkers():
     return (OriginalLinker('three_prime','DNA','3-prime',NucleotideBlock('C','2,3-dideoxy','normal')),
             OriginalLinker('five_prime','DNA–RNA hybrid','5-prime',NucleotideBlock('T','2,3-dideoxy','reported_inverted')))
 
-def unreviewed_end(label):
-    sc=Scene();sc.strand('adapter',[Segment('unassembled source end','[unreviewed '+label+' end]',placeholder=True)])
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Original Solexa linker identity/end chemistry is in uninspected SI/TableS5; not a source-absence claim.')
+HISTORICAL_REFERENCE = (
+    'Daniela Hahn thesis, Table 2.16 and §2.12.11, Edinburgh Research Archive; '
+    'sequence assignment to the 2009 study remains inferred.'
+)
+MIRCAT_BODY = Segment('miRCat33 DNA body', 'TGGAATTCTCGGGTGCCAAGG', inferred=True)
+SOLEXA_DNA = Segment('Solexa linker DNA', 'GTTCA', inferred=True)
+SOLEXA_RNA = Segment('Solexa linker RNA', 'GAGUUCUACAGUCCGACGAUC', inferred=True)
+RT_PRIMER = Segment('miRCat33 RT primer', 'CCTTGGCACCCGAGAATT', inferred=True)
+MIRCAT_CONTACT = Segment('miRCat33 RT contact', revcomp(RT_PRIMER.top), inferred=True)
+MIRCAT_LEADER = Segment('miRCat33 upstream bases',
+                        MIRCAT_BODY.top[:-len(MIRCAT_CONTACT.top)], inferred=True)
+if MIRCAT_LEADER.top + MIRCAT_CONTACT.top != MIRCAT_BODY.top:
+    raise ValueError('Historical miRCat33 RT primer does not pair with the linker suffix')
+RNA_INSERT = Segment('Selected RNA fragment', '[RNA insert]', placeholder=True)
+
+
+def candidate_adapter(*, five_prime=False):
+    view = Scene()
+    if five_prime:
+        view.strand('Historical 5′ linker', [SOLEXA_DNA, SOLEXA_RNA], mod5='invddT')
+    else:
+        view.strand('Historical 3′ linker', [MIRCAT_BODY], mod5='rApp', mod3='ddC')
+    return view
+
+
+def candidate_repaired_rna():
+    view = Scene()
+    view.strand('Selected RNA', [RNA_INSERT], mod3='OH')
+    return view
+
+
+def selected_rna(*, five_prime=False, phosphorylated=False, primed=False):
+    view = Scene()
+    segments = [RNA_INSERT, MIRCAT_LEADER, MIRCAT_CONTACT]
+    if five_prime:
+        segments[:0] = [SOLEXA_DNA, SOLEXA_RNA]
+    view.strand('Candidate selected RNA', segments,
+                mod5='invddT' if five_prime else 'p' if phosphorylated else '', mod3='ddC')
+    view.junction('Candidate selected RNA', RNA_INSERT.name, MIRCAT_LEADER.name, '3′ ligation')
+    if five_prime:
+        view.junction('Candidate selected RNA', SOLEXA_RNA.name, RNA_INSERT.name, '5′ ligation')
+    if primed:
+        view.anneal('Candidate RT primer', [RT_PRIMER], to='Candidate selected RNA',
+                    pair=(RT_PRIMER.name, MIRCAT_CONTACT.name))
+    return view
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -77,18 +120,28 @@ def protocol_graph():
         g.react(key,label,S.CLEANUP if key=='tca_recovery' else S.SELECTION,((x,R.TEMPLATE),(reagent,R.STRUCTURAL if key=='tca_recovery' else R.SELECTION)),(keep,waste));g.discard(waste,'Actual physical selection rejects only');return keep
     captured=select('nickel_capture',denatured,'Nickel-bound His-tagged RNP after source washing','Source nickel affinity resin and extensive guanidine-removing washes')
     ap=g.input('phosphatase','Source alkaline phosphatase for terminal2′/3′phosphates',K.CATALYST)
-    repaired=g.product('repaired','Dephosphorylated RNA-containing RNP population; end fractions and exact structures unassigned',K.MOLECULAR)
+    repaired=g.product('repaired','Dephosphorylated RNA-containing RNP population; end fractions and exact structures unassigned',
+                       K.MOLECULAR, state=candidate_repaired_rna())
     g.react('repair3','Source on-bead RNA-end dephosphorylation',S.DEPHOSPHORYLATION,((captured,R.TEMPLATE),(ap,R.CATALYST)),(repaired,))
     ligase=g.input('ligation_enzyme','Source on-bead RNA-linker ligation enzyme; exact original Solexa formulation unreviewed',K.CATALYST)
-    a3=g.input('solexa_adapter3','Solexa-compatible3′linker; exact polymer/modifications uninspected in TableS5',K.ADAPTER)
-    linked3=g.product('linked3','3′linker-bearing source RNA/RNP and residual substrate classes',K.MOLECULAR)
-    g.react('ligate3','Source3′linker ligation; no Sanger-linker sequence inheritance',S.LIGATION,((repaired,R.TEMPLATE),(a3,R.STRUCTURAL),(ligase,R.CATALYST)),(linked3,),geometry=unreviewed_end('Solexa3′linker'))
+    a3=g.input('solexa_adapter3','Candidate miRCat33 linker; study assignment inferred',K.ADAPTER,
+               state=candidate_adapter())
+    linked3=g.product('linked3','3′linker-bearing source RNA/RNP and residual substrate classes',K.MOLECULAR,
+                      state=selected_rna())
+    g.react('ligate3','INFERRED — candidate 3′ linker ligation',S.LIGATION,((repaired,R.TEMPLATE),(a3,R.STRUCTURAL),(ligase,R.CATALYST)),(linked3,),geometry=AdapterLigationGeometry.unavailable(
+        'The candidate linker is drawn from the historical reference. The 2009 study order remains unverified.',
+        repaired.state, a3.state))
     pnk=g.input('pnk','T4polynucleotide kinase',K.CATALYST);atp=g.input('gamma_atp','Source[γ-32P]ATP phosphate donor',K.MOLECULAR)
-    labelled=g.product('labelled','5′phosphorylated/radiolabelled RNA-containing RNP; free nucleotide material retained until workup',K.MOLECULAR)
+    labelled=g.product('labelled','5′phosphorylated/radiolabelled RNA-containing RNP; free nucleotide material retained until workup',
+                       K.MOLECULAR, state=selected_rna(phosphorylated=True))
     g.react('label5','Source5′phosphorylation/radiolabelling between linker ligations',S.PHOSPHORYLATION,((linked3,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL)),(labelled,))
-    a5=g.input('solexa_adapter5','Solexa-compatible5′linker; exact TableS5 polymer/end topology unreviewed',K.ADAPTER)
-    linked5=g.product('linked5','Both-linker-bearing RNP population; exact geometry/unreacted classes unassigned',K.MOLECULAR)
-    g.react('ligate5','Source5′linker ligation on nickel beads',S.LIGATION,((labelled,R.TEMPLATE),(a5,R.STRUCTURAL),(ligase,R.CATALYST)),(linked5,),geometry=unreviewed_end('Solexa5′linker'))
+    a5=g.input('solexa_adapter5','Candidate 5′ Solexa linker; study assignment inferred',K.ADAPTER,
+               state=candidate_adapter(five_prime=True))
+    linked5=g.product('linked5','Both-linker-bearing RNP population; exact geometry/unreacted classes unassigned',
+                      K.MOLECULAR, state=selected_rna(five_prime=True))
+    g.react('ligate5','INFERRED — candidate 5′ linker ligation on nickel beads',S.LIGATION,((labelled,R.TEMPLATE),(a5,R.STRUCTURAL),(ligase,R.CATALYST)),(linked5,),geometry=AdapterLigationGeometry.unavailable(
+        'The candidate linker is drawn from the historical reference. The 2009 study order remains unverified.',
+        labelled.state, a5.state))
     imidazole=g.input('imidazole','Actual molecular imidazole contribution forsource RNPelution; doseunreviewed',K.MOLECULAR)
     eluate=g.product('eluate','Eluted source RNP mixture, including unassigned soluble carryover',K.MOLECULAR)
     g.react('elute','Source nickel elution before TCA',S.GENERIC,((linked5,R.TEMPLATE),(imidazole,R.STRUCTURAL)),(eluate,),changes_molecule=False,reason='Reported affinity elution; complete recovery and binding changes not calculated')
@@ -97,9 +150,18 @@ def protocol_graph():
     pk=g.input('proteinase','Source proteinaseK release from membrane slices',K.CATALYST)
     release=g.product('released','RNA-containing proteolysis mixture; peptide/crosslink remnants not silently removed',K.MOLECULAR)
     g.react('proteolyze','Source proteinaseK treatment',S.DEPROTEINIZATION,((selected,R.TEMPLATE),(pk,R.CATALYST)),(release,))
-    ready=g.product('recovered_rna','Source recovered RNA for RT; exact SI extraction/workup unassembled',K.MOLECULAR)
+    ready=g.product('recovered_rna','Source recovered RNA for RT; exact SI extraction/workup unassembled',K.MOLECULAR,
+                    state=selected_rna(five_prime=True))
     g.react('rna_recovery','Unassembled original RNA-recovery procedure',S.MAGIC,((release,R.TEMPLATE),),(ready,),reason='Main reports recovered RNA; gated SI determines exact extraction/cleanup and remnant fate.')
-    primer=g.input('rt_primer','Original Solexa-linker RT primer; sequence/version unreviewed',K.OLIGO);rt=g.input('rt_enzyme','Source reverse transcriptase; exact SI identity/conditions unreviewed',K.CATALYST)
+    primer_state = Scene()
+    primer_state.strand('Candidate RT primer', [RT_PRIMER])
+    primer=g.input('rt_primer','Candidate miRCat33 RT primer; study assignment inferred',K.OLIGO,
+                   state=primer_state)
+    primed = g.product('primed_rna','Candidate primed 3′ linker on recovered RNA',
+                       K.MOLECULAR, state=selected_rna(five_prime=True, primed=True))
+    g.react('anneal_rt_primer','INFERRED — candidate RT-primer contact',S.HYBRIDIZATION,
+            ((ready,R.TEMPLATE),(primer,R.STRUCTURAL)),(primed,))
+    rt=g.input('rt_enzyme','Source reverse transcriptase; exact SI identity/conditions unreviewed',K.CATALYST)
     rt_supplies=g.input('rt_supplies','Actual RT aggregate functional supplies; sourceSolexaidentity/amounts/stockpackaging remainunreviewed',K.MOLECULAR)
     rt_nt=g.product('rt_nts','Copresent DNA nucleotide functional component, not an extra dose',K.MOLECULAR)
     rt_buffer=g.product('rt_buffer','Copresent RT buffer functional component; exact recipe unreviewed',K.CONDITION)
@@ -109,7 +171,7 @@ def protocol_graph():
     rt_view.strand("RNA template class", [Segment("original RNA", "[retained RNA template]", placeholder=True)])
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with RNA template/carryover retained; observed mutation/deletion signatures are copying outcomes',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'cDNA_effect':'crosslink-associated errors inferred, no DNA mutation assigned to RNA'})
-    g.react('rt','Source linker-primed cDNA synthesis',S.REVERSE_TRANSCRIPTION,((ready,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(hybrid,))
+    g.react('rt','Source linker-primed cDNA synthesis',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(hybrid,))
     f=g.input('pcr_forward','Original Solexa-compatible PCR forward primer; unreviewed TableS5',K.OLIGO);r=g.input('pcr_reverse','Original Solexa-compatible PCR reverse primer; unreviewed TableS5',K.OLIGO);poly=g.input('polymerase','Source PCR enzyme/formulation; exact SI details unreviewed',K.CATALYST)
     pcr_supplies=g.input('pcr_supplies','Actual PCR aggregate functional supplies; sourceSolexaformulation/stockpackaging remainunreviewed',K.MOLECULAR)
     pcr_nt=g.product('pcr_nts','Copresent actual PCR nucleotide functional class',K.MOLECULAR)
@@ -122,6 +184,7 @@ def protocol_graph():
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
         'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','rt','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
+    g.declare_reviewed_scope(('anneal_rt_primer',), HISTORICAL_REFERENCE)
     g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry',SUPPLEMENT))
     return g
 
@@ -133,7 +196,9 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_crac.html">Research notes</a></p>',
         info('Private preview of the 2009 in vivo budding yeast protocol. The '
-             'Solexa branch used modified linkers. Their sequences are still under review.'),
+             'INFERRED — the displayed historical linker and RT-primer sequences are '
+             'candidate assignments from an Edinburgh thesis. The original Table S5 is '
+             'still required to verify the 2009 orders.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr_gel_kept')),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
         'the Solexa oligos and detailed preparation.</p>',

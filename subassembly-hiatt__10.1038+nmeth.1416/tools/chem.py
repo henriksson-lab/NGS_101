@@ -69,6 +69,17 @@ def native_tag_scene():
     sc=Scene();sc.strand('tag',[Segment('native genomic end tag','N'*20,placeholder=True,feature=feature('subassembly.native_tag','linked_read_barcode','unknown',note='Native fragment-end sequence;not a synthesized random barcode.'))])
     sc.note('tag','Identifier component only;no arbitrary genomic sequence or full final library assembled.');return sc
 
+def adapted_pool(*classes):
+    scene = Scene()
+    for label, region in classes:
+        scene.strand(label, (
+            Segment('incoming DNA region', region, placeholder=True),
+            Segment('ligated adapter', '[adapter]', placeholder=True),
+        ), label=label)
+        scene.note(label, 'Local attachment view; opposite end, paired strand and junction register are unassigned.')
+    return scene
+
+
 def unknown_geometry(reason):
     sc=Scene();sc.strand('unknown',[Segment('unassembled strands','[unassembled heterogeneous molecular geometry]',placeholder=True)])
     return AdapterLigationGeometry('unavailable','unavailable',(sc,),reason)
@@ -76,12 +87,12 @@ def unknown_geometry(reason):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     def reagent(key,label,kind=K.CATALYST,state=None):return g.input(key,label,kind,state=state.as_scene() if hasattr(state,'as_scene') else state)
-    def op(key,x,label,kind,reagents=(),geometry=None):
-        y=g.product(key+'_product',label+';reaction species remain until workup',K.MOLECULAR)
+    def op(key,x,label,kind,reagents=(),geometry=None,*,state=None):
+        y=g.product(key+'_product',label+';reaction species remain until workup',K.MOLECULAR,state=state)
         kw={} if geometry is None else {'geometry':geometry}
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),**kw);return y
     def clean(key,x,label,*,kind=K.MOLECULAR):
-        sel=reagent(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained DNA after '+label,kind);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
+        sel=reagent(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained DNA after '+label,kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical column/gel workup;no quantitative purity/recovery assumed');return y
     def pcr(key, x, f, r, label, *, mix=None):
         if mix is None:
@@ -102,9 +113,9 @@ def protocol_graph():
                    (dye, R.STRUCTURAL))
         return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), *mix),
                   PCRGeometry.unavailable(
-                      Scene(), reason='Source primers known; heterogeneous product and primer landing geometry unresolved.'))
+                      x.state if x.state is not None else Scene(), reason='Source primers known; heterogeneous product and primer landing geometry unresolved.'))
     def split(key,x,labels):
-        ys=tuple(g.product(key+'_'+str(i),label,K.MOLECULAR) for i,label in enumerate(labels))
+        ys=tuple(g.product(key+'_'+str(i),label,K.MOLECULAR,state=x.state) for i,label in enumerate(labels))
         g.react(key,'Take independent physical aliquots',S.SPLIT,((x,R.TEMPLATE),),ys);return ys
     def replicate_pcr(key, template, f, r, count, label):
         aliquots = split(key + '_allocate', template, tuple(
@@ -133,7 +144,9 @@ def protocol_graph():
     adapters=reagent('tag_adapters','Annealed Ad1/Ad1_rc andAd2/Ad2_rc;two source T-tailed adapters',K.ADAPTER,state=AdapterMixture((SourceOligo('Ad1',AD1),SourceOligo('Ad1_rc',revcomp(AD1[:-1]),True),SourceOligo('Ad2',AD2),SourceOligo('Ad2_rc',revcomp(AD2[:-1]),True)),(adapter_scene(AD1,'Ad1'),adapter_scene(AD2,'Ad2'))))
     ligase=reagent('quick_ligase','NEB Quick Ligase,roomtemperature15min')
     geom=AdapterLigationGeometry.known('cohesive',adapter_scene(AD1,'Ad1'),adapter_scene(AD2,'Ad2'),statement='Published Table4 exact paired cores,top3primeT andbottom5primeP;Protocol2step6 ligates to A-tailed DNA. Full source insert/product geometry unassembled.')
-    x=op('tag_ligation',x,'Ligate tag-adjacent adaptors',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST)),geom)
+    x=op('tag_ligation',x,'Ligate tag-adjacent adaptors',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST)),geom,
+         state=adapted_pool(('Ad1-bearing class', '[genomic fragment]'),
+                            ('Ad2-bearing class', '[genomic fragment]')))
     x=clean('ligated_size',x,'400–800bp6%TBE selection/ethanol recovery')
     chosen,unused=split('bottleneck',x,('Dilution chosen for complexity bottleneck','Untransferred ligated material'))
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred material not assumed disposed;alternative dilution trials are not physically pooled.'))
@@ -168,7 +181,8 @@ def protocol_graph():
     main=op('repair2',main,'Step11 End-It end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('repair2_cleanup',main,'QIAquick purification')
     main=op('atail2',main,'Step12 Taq3primeA tailing',S.TAILING,((taq,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('atail2_cleanup',main,'QIAquick purification')
     bp=reagent('breakpoint_adapter','Illum_rev/Illum_rev_rc;source terminalPS bond andbottom5primeP',K.ADAPTER,state=AdapterMixture((SourceOligo('Illum_rev',BP,ps_after=(len(BP)-2,)),SourceOligo('Illum_rev_rc',revcomp(BP[:-1]),True)),(adapter_scene(BP,'breakpoint',True),)))
-    main=op('breakpoint_ligation',main,'Step13 breakpoint-adjacent adaptor ligation',S.LIGATION,((bp,R.STRUCTURAL),(ligase,R.CATALYST)),AdapterLigationGeometry.known('cohesive',adapter_scene(BP,'breakpoint',True),statement='Published source calls T-tailed adapter;Table4 two oligos pair with a3primeT overhang. Full insert/junction unassembled.'))
+    main=op('breakpoint_ligation',main,'Step13 breakpoint-adjacent adaptor ligation',S.LIGATION,((bp,R.STRUCTURAL),(ligase,R.CATALYST)),AdapterLigationGeometry.known('cohesive',adapter_scene(BP,'breakpoint',True),statement='Published source calls T-tailed adapter;Table4 two oligos pair with a3primeT overhang. Full insert/junction unassembled.'),
+            state=adapted_pool(('Breakpoint-adapter class', '[resheared concatemer interval]')))
     main=clean('breakpoint_cleanup',main,'QIAquick purification')
     left,right,unused=split('end_pcr_split',main,('Ad1-targeted PCR aliquot','Ad2-targeted PCR aliquot','Untransferred breakpoint-ligation preparation'))
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred source eluate not presumed discarded.'))

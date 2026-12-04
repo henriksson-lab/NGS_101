@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_handoff import declare_input_origin
 from protocol_views import handoff_section
 from protocol_model import role
@@ -27,21 +27,25 @@ def target_panel_example(key):
 
 def targeted_product_view(key):
     """Show regional primer-derived boundaries of one conditional targeted product."""
-    return Scene.duplex([
+    return Construct([
         Segment('PartialRead1-derived end', PARTIAL_READ1, inferred=True),
         Segment('Target and bead-derived regions; positions unresolved', 'N', placeholder=True),
         Segment('ARFIP2 '+key+' primer-derived region', revcomp(PANEL1_ARFIP2[key]), inferred=True),
-    ], label='Inferred ARFIP2 amplicon class; target interval and other pool products unresolved')
+    ], name='Inferred ARFIP2 amplicon class')
 
 
-def adapted_product_scene(forward, reverse):
+def adapted_product_scene(forward, reverse, geometry):
     """Show primer-derived regions of an intended final PCR copy."""
     forward_body = forward.state.strands['primer'].segs[0]
     opposite_end = [replace(segment, inferred=True)
                     for segment in complement_segments(reverse.state.segments)]
     return Scene.duplex([
         Segment('Forward primer-derived bases', forward_body.top, inferred=True),
+        Segment('Retained PartialRead1 bases', PARTIAL_READ1[geometry.forward_hit.end:], inferred=True),
         Segment('Unassigned intervening length and sequence', 'N', placeholder=True),
+        Segment('Retained nested primer-derived region',
+                revcomp(PANEL1_ARFIP2['inner'][geometry.reverse_hit.end -
+                                             geometry.reverse_hit.start:]), inferred=True),
         *opposite_end,
     ], on='Forward primer-derived bases',
         label='Locally reconstructed PCR copy; full target and bead-derived sequence open')
@@ -70,9 +74,25 @@ def pcr(g,key,template,forward,reverse,label,conditions):
         body=CROP_OUTER if key=='outer' else CROP_INNER
         crop=g.input(key+'_crop','SourceSI10µl12µM '+('CROPouter' if key=='outer' else 'CROPinner')+'; AM2µl differs; gene-relative excess not derived from unspecified panel count',K.OLIGO,state=Construct([Segment('CROP primer',body)]))
         ports.append((crop,R.STRUCTURAL))
-    regional_product = adapted_product_scene(f, r) if key == 'adapters' else targeted_product_view(key)
+    if key == 'adapters':
+        geometry = PCRGeometry.exact(
+            template.state, PCRPrimer('Targeted10X', TARGETED10X),
+            PCRPrimer('N7XX', r.state.top(), anneal_nt=len(r.state.get('N7 primer tail').top)),
+            statement='The local contacts land on the inferred ARFIP2 PCR2 product. '
+                      'The target interior and bead-derived regions are symbolic.')
+        regional_product = adapted_product_scene(f, r, geometry)
+    elif key == 'inner':
+        geometry = PCRGeometry.single_contact(
+            template.state, PCRPrimer('PartialRead1', PARTIAL_READ1), strand='bottom',
+            statement='PartialRead1 lands on its copied site in the inferred PCR1 product. '
+                      'The ARFIP2 inner target site remains unassigned.')
+        regional_product = targeted_product_view(key)
+    else:
+        geometry = PCRGeometry.unavailable(
+            template.state, reason='The starting bead-derived and target primer sites remain open.')
+        regional_product = targeted_product_view(key)
     out=g.product(key+'_product',label,K.MOLECULAR,state=regional_product,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
-    g.react(key,'INFERRED — ' + label,S.PCR,ports,(out,),geometry=PCRGeometry.unavailable(template.state,reason='The input shows the preceding preparation. Exact target and bead-derived sequences and occupied primer sites remain open.'))
+    g.react(key,'INFERRED — ' + label,S.PCR,ports,(out,),geometry=geometry)
     return out
 
 def aliquot(g,key,material,label):
@@ -83,7 +103,7 @@ def aliquot(g,key,material,label):
     return selected
 SOURCE='https://doi.org/10.1038/s41592-020-0837-5; publishedSI MOESM1 steps16–41 and Tables S1/S6, associatedAMMethods189–207 comparison; finalVORprocedure equivalence unverified'
 TITLE='TAP-seq — 10x3primev2/CROP-seq branch'
-LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. The PCR diagrams show inferred primer-derived regions, with one published ARFIP2 example from the gene pools. Historical bead sequence, target-panel landing geometry and the intervening product remain unassigned. CROP-seq and gene targets share the targeted library.'
+LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. The PCR diagrams show inferred primer-derived regions, with one published ARFIP2 example from the gene pools. The ARFIP2 example shows the shared handle contact in PCR2 and both local adapter-primer contacts in PCR3. Historical bead sequence, inner target-panel landing and intervening sequence remain unassigned. CROP-seq and gene targets share the targeted library.'
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -196,6 +216,10 @@ def selftest():
     c('no invented30base target placeholder',list(unknown_template('test'))[0].is_role_token(),True)
     c('source existing cell identity structured',g.materials['cdna'].chemical_state['cell_barcode'].role,'cell_barcode')
     c('source UMI not redefined from26cycles',g.materials['cdna'].chemical_state['umi'].role,'umi')
+    c('PCR3 uses both source-derived contacts on the selected PCR2 class',
+      (g.steps['adapters'].geometry.forward_hit.end - g.steps['adapters'].geometry.forward_hit.start,
+       g.steps['adapters'].geometry.reverse_hit.end - g.steps['adapters'].geometry.reverse_hit.start),
+      (18, 15))
     c('required fullassembly not excluded','unassembled_source' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 

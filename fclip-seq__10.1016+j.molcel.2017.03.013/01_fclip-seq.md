@@ -20,3 +20,22 @@ The private graph also follows the first-strand cDNA through Phusion HF library 
 recovery from the 6% acrylamide gel, as reported in the GSM2459873 extraction protocol
 in the family SOFT export, line 65. The sample record identifies the PCR primers by
 role. Their ordered sequences, occupied sites and the full physical library remain open.
+
+## Bounded follow-up
+
+GSE93651 family SOFT lines 50–69 identify GSM2459873, report the HiSeq 2500
+platform and describe joining paired-end reads. The sample links to SRA
+experiment SRX2495288 (line 86). The PEAR minimum joined length is a processing
+parameter and leaves the sequencing cycle counts open. The bundle scraper
+recovered the two cutadapt motifs at line 68. These identify trimmed sequence
+intervals without establishing the full ordered adapter molecules, end
+modifications or PCR primers.
+
+The published ScienceDirect article listing identifies the defining paper,
+but direct inspection through the web reader could not retrieve its body or
+supplement links. The journal PDF has a recorded HTTP 403. The authors'
+Mendeley Data version 3 landing page describes autoradiography and refers
+back to the paper's methods. The defining full methods and chemistry
+supplement therefore remain open, and no public read sequences were sampled.
+
+[ScienceDirect publication](https://www.sciencedirect.com/science/article/pii/S1097276517302034) · [Mendeley Data v3](https://data.mendeley.com/datasets/74kw2kwjz6/3)

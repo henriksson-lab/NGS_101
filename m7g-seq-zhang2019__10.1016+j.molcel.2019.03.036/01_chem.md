@@ -45,3 +45,11 @@ representative single-stranded cDNA ligation product, including the
 RT primer-derived region, unresolved copied tract, and C3-blocked
 DNA linker, as its input. The final publisher article and
 its Method S1 still need to be checked against this manuscript.
+
+The NEB E7335 family manual gives a candidate indexed-primer contact. Its
+printed Index 2 primer ends in a 22-base tract complementary to the published
+cDNA-linker body. This establishes sequence compatibility for that tract. The
+study's NEB kit revision, actual index choice, and second primer contact remain
+open. The selected graph records the study's reported 80-base single-end
+acquisition with the within-read feature layout unresolved.
+[NEB E7335 manual, p. 5](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf#page=5).

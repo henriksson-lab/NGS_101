@@ -19,8 +19,18 @@ def a_tail_scene():
                               note='Schematic region; sequence and length unassigned')])
     return dA_tailed_scene(repair_and_dA_tail(body), 'Representative end-prepared duplex')
 
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('whole source products','[unassembled]',placeholder=True)]);return s
+def adapted_fragment():
+    scene = Scene()
+    scene.strand('fragment', (
+        Segment('adapter-derived end', '[adapter]', placeholder=True),
+        Segment('genomic fragment', 'XXXX', placeholder=True),
+        Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
+    ), label='Representative adapter-ligated DNA')
+    scene.anneal('insert_complement', (
+        Segment('genomic complement', 'xxxx', placeholder=True),
+    ), to='fragment', pair=('genomic complement', 'genomic fragment'))
+    scene.note('fragment', 'Adapter strands, exact junctions and residual classes remain unresolved.')
+    return scene
 
 def protocol_graph():
     g=ProtocolGraph('SSB-Seq2014 selected DIG branch',authority=AUTHORITY,representation='published_instance')
@@ -33,7 +43,7 @@ def protocol_graph():
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(k,label):
         nonlocal x
-        y=g.product(k+'_kept','Actual source retained workup fraction; no perfect purification assumed',K.MOLECULAR);w=g.product(k+'_removed','Actual separated workup fractions',K.WASTE)
+        y=g.product(k+'_kept','Actual source retained workup fraction; no perfect purification assumed',K.MOLECULAR,state=x.state);w=g.product(k+'_removed','Actual separated workup fractions',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Source removed fractions, molecular recovery/carryover unassigned');x=y
     def split(k,label,branches):
         nonlocal x
@@ -73,13 +83,13 @@ def protocol_graph():
         Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
     ])
     op('ligate','Source.1ulIlluminaadaptoroligomix/1000UT4ligaseRT30min',S.LIGATION,(inp('adapter','SourceactualIlluminaAdaptoroligomix; historicalwholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),inp('ligase','SourceT4DNAligase1000U',K.CATALYST,R.CATALYST),inp('ligation_conditions','SourceRT30min; fullbufferunassembled')),
-       geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_view),'The prepared duplex has representative reciprocal 3′ dA ends. The native adapter ends and sealed junction remain unresolved.'))
+       geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_view),'The prepared duplex has representative reciprocal 3′ dA ends. The native adapter ends and sealed junction remain unresolved.'),state=adapted_fragment())
     clean('ligation_clean','SourceQIAquickPCRpurification')
     clean('pre_pcr_gel','Source2percentEgel/200–400bpbandexcise/MinEluteelute12ul; retainedbandandactualrejectedgel separate')
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)
     f=g.product('pcr_forward','SourcewholeFwprimer',K.OLIGO,state=oligo(FORWARD));rev=g.product('pcr_reverse','SourcewholeRvprimer',K.OLIGO,state=oligo(REVERSE));e=g.product('pcr_enzyme','SourcePCRpolymerasecomponent; identityunassembled',K.CATALYST);nts=g.product('pcr_nts','SourcedNTPcomponentofsamePCRstock',K.MOLECULAR);buf=g.product('pcr_buffer','SourceconditioncomponentofsamePCRstock',K.CONDITION)
     g.react('pcr_components','Representcomponentsofsamepreparedstock, notfreshduplicateadditions',S.GENERIC,((pcrstock,R.TEMPLATE),),(f,rev,e,nts,buf),changes_molecule=False)
-    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole historicaladapter/primerlanding and amplifiedDNAproducts unassembled; sourcewholeprimersretained.'))
+    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='Whole historicaladapter/primerlanding and amplifiedDNAproducts unassembled; sourcewholeprimersretained.'))
     clean('post_pcr_gel','Source2.5percentagarose/220–500bpbandexcise/Qiagengelpurification')
     split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
     lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

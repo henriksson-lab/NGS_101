@@ -49,3 +49,21 @@ This page covers **CXXC Affinity Purification plus sequencing**, the named DNA m
 ## Final readout
 
 A mapped read marks an adapter-ligated genomic fragment retained because its clustered unmethylated CpGs bound CXXC under the chosen salt conditions. CAP-seq reports affinity enrichment, not a base-by-base conversion call.
+
+## Bounded follow-up
+
+Skene’s supplemental “Library Preparation and Illumina Solexa Sequencing”
+places QIAquick PCR purification between amplification and gel extraction.
+The CAP graph now shows that workup, with the column-recovered material
+entering the gel. The defining methods delegate this portion of library
+construction to Skene.
+
+The defining JATS supporting-information inventory (lines 254–334) lists CpG
+island datasets, result figures and Table S1. The Table S1 worksheet identifies
+sample and lane metadata and analysis parameters. Skene’s supplement identifies
+the adapter stock and primer roles but leaves its historical Illumina procedure
+revision open. The bundle scraper also surfaced primers from the earlier
+Illingworth et al. 2008 reagent and assay methods, including expression cloning
+and locus-specific PCR, which do not specify CAP-seq sequencing-library oligos.
+GSE21442 is the defining paper’s public deposit (JATS line 252). The unresolved
+vendor procedure blocks sampling the reads in this pass.

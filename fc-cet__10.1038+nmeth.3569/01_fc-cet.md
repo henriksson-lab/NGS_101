@@ -36,3 +36,15 @@ The primary source now denotes DNA-containing mESC biological preparations befor
 Reference 23 is Peng et al.’s published TELP method, DOI `10.1093/nar/gku818`. Its Materials and Methods and Figure 1 specify terminal-transferase addition of a 3′ poly(C) tail and an anchor primer with nine consecutive Gs followed by H at the 3′ end. fC-CET explicitly directs library construction to TELP. The preview now shows the corresponding C tract on the selected anchor-compatible DNA population in each source branch. This interval is part of the variable tail. The model leaves total tail length and primer occupancy unassigned. [Peng et al., TELP](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381050/).
 
 The fC-CET manuscript specifies one on-bead MightyAmp extension before indexed NEBNext PCR. Peng et al. use a different extension setup and a two-stage amplification route. The order and geometry of the fC-CET-specific extension and adapter ligation, complete historical oligos and study index selection remain open. The primary study lists GSE66144 and the public record links SRP055375 and PRJNA275968. WT1_Output is GSM1615111. This pass identified the study deposit without sampling reads. [GEO GSE66144](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66144).
+
+## Anchor contact follow-up
+
+The publisher’s TELP PDF, Materials and Methods and Figure 1, specifies an
+anchor ending in nine G bases followed by H at the genomic junction. The
+private preview aligns the fixed nine G:C pairs for a compatible template
+using the model’s strand geometry. The terminal H and its variable genomic
+partner remain outside the checked interval. This reference view leaves
+occupation of particular fC-CET molecules open. The fC-CET manuscript’s
+library method (JATS line 129) changes the extension and amplification setup,
+so TELP Figure 4 does not establish the adapted library’s PCR contacts or
+read/index layout. [Peng et al., publisher PDF](https://academic.oup.com/nar/article-pdf/43/6/e35/17434177/gku818.pdf)

@@ -80,3 +80,20 @@ carries each class into the next PCR through cleanup and allocation. This view
 leaves the occupied primer registers, intervening target sequence and exact
 bead-derived regions open. The complete intermediate and finished physical
 library assemblies remain required before promotion.
+
+## Local contacts across the ARFIP2 PCR example
+
+The published protocol’s PCR2 and PCR3 steps and the primer orders in Tables
+S1 and S6 support local contact checks on the already selected ARFIP2 example.
+PCR2 reuses PartialRead1 at its copied site on the shown PCR1 product. The
+inner gene primer’s target register remains unassigned. On the shown PCR2
+product, the 3′ end of Targeted10X pairs over 18 bases of the copied
+PartialRead1 region, while the 3′ N7XX tail pairs over 15 bases of the
+ARFIP2 inner primer’s adapter-derived region on the opposite strand.
+
+The PCR3 product now retains the intervening known primer-derived bases
+and the unspecified eight-base index. The displayed contact lengths are
+sequence comparisons for this selected model, without a claim about actual
+template populations. Historical starting bead geometry, target interiors,
+and whole-panel and read-primer assemblies remain open. No public reads
+were sampled.

@@ -51,3 +51,11 @@ library PCR. The graph shows only the conditional paired adapter-bearing
 cDNA region entering PCR. The article does not pin the guide revision or
 the separately supplied adapter stock, so the exact ligation and PCR
 contacts remain open.
+
+## Pre-enrichment input and pulldown libraries
+
+The defining Results describe separate sequencing libraries from RNA before and after streptavidin enrichment. The graph now follows both materials to distinct library and sequencing endpoints. It places the input split after post-click recovery as an inference. The authors' later detailed method identifies this split in Basic Protocol 4 step 8 and prepares both libraries in Basic Protocol 6 step 16. The graph uses the defining article's library preparation settings and leaves the split amount and storage unassigned. [Defining Results and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/), [Detailed method](https://pmc.ncbi.nlm.nih.gov/articles/PMC9097300/)
+
+The bounded recheck covered defining Methods JATS 95–115, Results 177–181, Data Availability, supplementary legends Table S1–S4 and Figure S1, and the later method's Basic Protocol 4 step 8 and Basic Protocol 6 materials and steps 16–17. The source bundle was rescanned. The supplementary tables describe RNA enrichments, and motif hits belong to the sequence-enrichment analysis.
+
+The later method lists KK8541 as an example and explicitly leaves the library construction strategy open. This supplies a vendor-document lead rather than identifying the deposited study libraries' depletion reagents, adapters or PCR primers. A follow-up should compare the KK8541 guide with the RiboErase guide already consulted. The original paper identifies GSE172281, and reads were left unsampled pending review of the applicable preparation sources. [GSE172281](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE172281), [KK8541 vendor guide candidate](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-1.pdf)

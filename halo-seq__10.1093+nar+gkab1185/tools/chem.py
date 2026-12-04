@@ -59,6 +59,17 @@ def protocol_graph():
     g.react('click','Actual source extracted-RNA CuAAC labeling',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(biotin,R.STRUCTURAL),(ascorbate,R.STRUCTURAL),(thpta,R.STRUCTURAL),(copper,R.CATALYST),(tris,R.CONDITION),(environment,R.CONDITION)),(reacted,))
     current=reacted
     current=clean(g,'ethanol',current,'Source sodiumacetate/ethanolrecovery forlargescaleRNA; QuickRNAMinitestalternative notmerged',molecular_reagent=True)
+    split_source = ('Published Results, Quantification of subcellular transcriptomes; '
+                    'post-click split location inferred with Engel et al. 2022, '
+                    'DOI10.1002/cpz1.424 Basic Protocol 4 step 8 and Basic Protocol 6 step 16')
+    input_rna = g.product('input_rna', 'Pre-enrichment input RNA for its own library',
+                          K.MOLECULAR, source=split_source, inferred=True)
+    capture_rna = g.product('capture_rna', 'RNA aliquot for streptavidin selection',
+                            K.MOLECULAR, source=split_source, inferred=True)
+    g.react('input_split', 'INFERRED — allocate pre-enrichment input before streptavidin capture',
+            S.SPLIT, ((current, R.TEMPLATE),), (input_rna, capture_rna),
+            source=split_source, changes_molecule=False)
+    current = capture_rna
     beads=g.input('beads','SourcePiercestreptavidinmagneticbeads2h4°C then3B&Wwashes5min',K.SELECTION)
     bound=g.product('bound','SourcebiotinRNA-associatedbeads plus possible nonspecific/carryovermolecules',K.MOLECULAR);waste=g.product('capture_waste','Physicalcaptureflowthrough/washfractions; exact RNArecovery unquantified',K.WASTE)
     g.react('capture','SourceRNAstreptavidincapture',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(beads,R.SELECTION)),(bound,waste));g.discard(waste,'Actual sourcephysicalmagneticseparation/washes.')
@@ -71,12 +82,19 @@ def protocol_graph():
     g.discard(bead_fraction, 'Physical bead fraction excluded from the eluate.')
     current = released
     current=clean(g,'directzol',current,'SourceDirectZolkitRNAcleanup,10µlwaterelution; internal stepsopaque')
-    library_input=g.product('rna_100ng','Actual100ng RNA allocated from source10ul eluate to library preparation',K.MOLECULAR)
-    untransferred=g.product('rna_untransferred','Untransferred RNA stock from source10ul eluate; mass and later use unassembled',K.MOLECULAR)
-    g.react('library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
+    add_library(g, current, prefix='', stock_description='from the 10 µL pulldown eluate')
+    add_library(g, input_rna, prefix='input_', stock_description='from the pre-enrichment RNA stock')
+    g.add_source_item(SourceItem('pending_originals','Namedphotochemistrypredecessorsandhistoricalvendororiginals','MainMethods/Results159–165; KAPARNAHyperPrep,DirectZol and clickedRNAadductgeometryunreviewed'))
+    return g
+
+
+def add_library(g, current, *, prefix, stock_description):
+    library_input=g.product(prefix + 'rna_100ng', f'100 ng RNA for library preparation {stock_description}', K.MOLECULAR)
+    untransferred=g.product(prefix + 'rna_untransferred', f'Untransferred RNA {stock_description}', K.MOLECULAR)
+    g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     current=library_input
-    kit=g.input('kapa','Source rRNA-depletedRNAHyperPreplibrary(KAPA/Roche),100ngRNA; exact edition/rRNA-removal mechanism/internal stepsunreviewed',K.CONDITION)
+    kit=g.input(prefix + 'kapa','Source rRNA-depletedRNAHyperPreplibrary(KAPA/Roche),100ngRNA; exact edition/rRNA-removal mechanism/internal stepsunreviewed',K.CONDITION)
     # The rRNA-depleted study library names the kit family, but not the catalogue number.
     # KR1351 v4.21 §§7–12 are a conditional reference for the precursor class only.
     precursor = Scene.duplex(
@@ -84,19 +102,17 @@ def protocol_graph():
          Segment('adapter-bearing context; ends unassigned', 'XXXX', placeholder=True, inferred=True)),
         label='INFERRED — representative adapter-ligated cDNA region')
     pre=g.product(
-        'pre_pcr', 'RNA-derived preparation after the delegated HyperPrep workflow',
+        prefix + 'pre_pcr', 'RNA-derived preparation after the delegated HyperPrep workflow',
         K.MOLECULAR, state=precursor, inferred=True,
         source='Conditional KAPA RNA HyperPrep with RiboErase (HMR) KR1351 v4.21 §§7–12; study revision unpinned')
-    g.react('kit_handoff','INFERRED — historical HyperPrep preparation up to library amplification',
+    g.react(prefix + 'kit_handoff','INFERRED — historical HyperPrep preparation up to library amplification',
             S.MAGIC, ((current,R.TEMPLATE),(kit,R.CONDITION)),(pre,),
             reason='KR1351 supports the representative adapter-ligated cDNA class before amplification. '
                    'Study kit revision, depletion chemistry, selected adapters and physical workup remain open.')
-    f=g.input('pcr_forward','SourcekitPCRforwardmember, exactidentityunreviewed',K.OLIGO);r=g.input('pcr_reverse','SourcekitPCRreversemember, exactidentityunreviewed',K.OLIGO);enzyme=g.input('pcr_enzyme','SourcekitPCRcatalyst, exactidentityunreviewed',K.CATALYST)
-    library=g.product('library','Source14cycleamplifiedlibrary plus originaltemplates/reactioncarryover; exact selectiongeometryunassembled',K.LIBRARY)
-    g.react('pcr','Source14PCRcycles',S.PCR,((pre,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pre.state, reason='The matching-family guide supplies a representative precursor class. Study-specific adapter ends, primer identities and binding sites remain open.'))
+    f=g.input(prefix + 'pcr_forward','SourcekitPCRforwardmember, exactidentityunreviewed',K.OLIGO);r=g.input(prefix + 'pcr_reverse','SourcekitPCRreversemember, exactidentityunreviewed',K.OLIGO);enzyme=g.input(prefix + 'pcr_enzyme','SourcekitPCRcatalyst, exactidentityunreviewed',K.CATALYST)
+    library=g.product(prefix + 'library','Source14cycleamplifiedlibrary plus originaltemplates/reactioncarryover; exact selectiongeometryunassembled',K.LIBRARY)
+    g.react(prefix + 'pcr','Source14PCRcycles',S.PCR,((pre,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pre.state, reason='The matching-family guide supplies a representative precursor class. Study-specific adapter ends, primer identities and binding sites remain open.'))
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
-    g.add_source_item(SourceItem('pending_originals','Namedphotochemistrypredecessorsandhistoricalvendororiginals','MainMethods/Results159–165; KAPARNAHyperPrep,DirectZol and clickedRNAadductgeometryunreviewed'))
-    return g
 
 def selftest():
     from checks import Check
@@ -113,6 +129,12 @@ def selftest():
     c('CuAAC contributions originate from actual grouped supplies',all(g.producer_of(k).id=='click_components' for k in ('click_biotin','click_ascorbate','click_thpta','click_copper','click_tris')),True)
     c('Photolabel step does not add fresh DBF or PA',tuple(p.material for p in g.steps['photolabel'].inputs),('pa_product','photolabel_stock'))
     c('Historical kit consumes actual100ng allocation',g.steps['kit_handoff'].inputs[0].material,'rna_100ng')
+    c('Pre-enrichment library bypasses the capture workflow',
+      (g.steps['input_library_input_allocation'].inputs[0].material,
+       g.steps['capture'].inputs[0].material), ('input_rna', 'capture_rna'))
+    c('Input and pulldown produce separate sequencing libraries',
+      {key for key, terminal in g.terminals.items() if terminal.disposition == Disposition.SEQUENCING},
+      {'input_library', 'library'})
     c('Untransferred RNA stock has explicit unresolved fate',g.terminals['rna_untransferred'].disposition,Disposition.UNRESOLVED)
     c('historicalkit/readboundariespreventpublication',bool(protocol_graph().publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

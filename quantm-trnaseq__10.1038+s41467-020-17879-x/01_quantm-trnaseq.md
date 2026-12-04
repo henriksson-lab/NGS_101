@@ -25,3 +25,10 @@ The main article cites Kurschat2005 (reference27, DOI10.1261/rna.2170705) for op
 Reference 27, Kurschat et al., Figure 1 and Materials and Methods, uses a separate DNA splint and T4 DNA ligase to join RNA fragments. Pinkard et al. cite the splint strategy, then specify their own double-stranded adapter and RNA ligase 2. The predecessor contributes conceptual precedent without supplying the QuantM-tRNA-seq reagents or reaction conditions. [Kurschat et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC1370878/)
 
 The preview now includes the representative selected single-stranded cDNA, its intramolecular CircLigase junction, and the recovered circle entering PCR. The drawn cDNA preserves the source RT primer and iSp18 as a nonnucleotide spacer. Exact copy and stop positions, PCR primer registers, actual index assignment, and sequencing-primer landing remain open. The Rnl2, CircLigase and Q5 instructions explicitly invoked by the published Methods also require version-matched review. The cached source manifest records the separate Protocol Exchange item as inaccessible through the automated route. Its applicability has yet to be verified.
+
+The Data 1 PCR oligos support two local sequence matches. The forward
+primer's 3′ 25 bases are complementary to the last 25 bases of the
+RT-derived DNA upstream of iSp18. The indexed primer's 3′ 15 bases
+match the first 15 bases of the RT priming arm, placing its complementary
+site on the copied strand. These matches leave the behavior at iSp18
+and the boundaries of the amplified products open.

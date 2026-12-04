@@ -83,7 +83,7 @@ def swift_library(g, template):
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
     extended_state = mixture(
         ('Adaptase-tagged original strand', (INSERT, TAIL, FIRST_STUB)),
-        ('Separate extension strand used for ligation', (role('complementary extension product'),)))
+        ('New copy used to assist ligation; not the sequenced strand', (role('complementary extension product'),)))
     extension = g.input('extension_mix', 'Swift Extension enzyme and reagents; component sequences unassigned',
                         K.CATALYST)
     extended = g.product('extension_product', 'source extension mixture', K.MOLECULAR,
@@ -119,7 +119,7 @@ def swift_library(g, template):
          (role('full 5′ kit end'), role('insert context'), sequenced_motif,
           role('insert context beyond motif'), TAIL, role('full 3′ kit end'))),
         ('Possible other products', (role('unquantified background or residual molecules'),)))
-    indexed = g.product('index_pcr_product', 'complement-derived library after indexing PCR',
+    indexed = g.product('index_pcr_product', 'Indexed library representing the recovered genomic complement',
                         K.LIBRARY, state=indexed_state)
     g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,
             ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION)),
@@ -174,12 +174,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,'Labeled adduct stable to release conditions; this is not the complementary-strand sequencing substrate. Final disposal is unassigned.'))
     ready = cleanup(g, 'release_cleanup', 'Bio-Spin P-6 exchange and Zymo ssDNA/RNA concentration',
                     released, released.state)
-    library = swift_library(g, ready)
+    qubit = g.product('qubit_aliquot', 'Qubit concentration measurement aliquot', K.QC,
+                      state=ready.state)
+    library_input = g.product('library_input', 'Measured complementary DNA for Swift preparation',
+                              K.MOLECULAR, state=ready.state)
+    g.react('allocate_qubit', 'Measure recovered DNA concentration before library preparation',
+            S.SPLIT, ((ready, R.TEMPLATE),), (qubit, library_input))
+    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration assay.'))
+    library = swift_library(g, library_input)
     g.sequence(library, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     g.declare_reviewed_scope((
         'dna', 'sonication', 'shear', 'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
         'tag_cleanup_condition', 'tag_cleanup_step', 'beads', 'capture', 'naoh', 'release',
-        'release_cleanup_condition', 'release_cleanup_step',
+        'release_cleanup_condition', 'release_cleanup_step', 'allocate_qubit',
     ), g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
     g.add_source_item(SourceItem('supporting_information', 'Defining chemical/genomic recipe', SI_SOURCE))

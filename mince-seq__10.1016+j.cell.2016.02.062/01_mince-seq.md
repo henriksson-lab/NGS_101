@@ -34,3 +34,23 @@ This capped pass accepts no missing-information claim. The private preview is no
 The MINCE-seq Results explicitly link both sequenced libraries to the fragment-recovery method of Henikoff et al. (2011). The cited *Solexa Sequencing and Analysis* section names Illumina PE-930-1001 and describes modifications to preserve short inserts. Illumina's 2015 oligo reference, document 1000000002694 v00, p. 30, supplies the legacy PE Read 1 handle. The local interval shown on both library preparation steps is inferred from that source relationship. It does not assign the complete ordered adapters, the occupied polymerase geometry, original sample indexes or a MINCE-seq-specific run mask. [Henikoff et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) · [Illumina oligo reference](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
 
 The source inventory now covers the reviewed S2 pulse steps and both sequencing outputs. The original MINCE-seq [Supplemental Information and Tables](https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx) remains unread. The full Henikoff 2011 supplement, historical capture reagent instructions and exact library operations remain follow-up obligations. The local model remains a private preview.
+
+## Bounded follow-up
+
+The defining manuscript’s supplementary-material index identifies the
+Supplemental Information and Tables DOCX by name. A direct attempt to open
+that linked file through the web reader could not retrieve it. The cited
+Henikoff 2011 PMC article opened to a browser challenge on this pass. The
+existing review of its Solexa method therefore still applies within the scope
+recorded above.
+
+The defining manuscript names GSE76120. The study record GSM1974529 reports
+mapping paired-end 25 bp reads for its one-hour thymidine chase. The selected
+pulse-only input and pull-down are separate samples. Direct GEO access for
+GSM1974516 and GSM1974517 did not return those records in this pass, and the
+family SOFT request failed DNS resolution. The chase metadata does not assign
+the pulse-only run mask. The authors’ 2018 methods chapter describes
+paired-end sequencing but is a later protocol version. No read sequences
+were sampled while the defining library-method supplement remained unread.
+
+[Defining manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/) · [Chase sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1974529) · [Later methods chapter](https://research.fredhutch.org/content/dam/stripe/henikoff/files/2018_Protocol_MINCE-SeqMappingInVivoNascentC.pdf)

@@ -44,3 +44,25 @@ version of record and gated supplements, the historical E7300S guide and
 oligo identities, the full AlkB front end and older cleavage procedure sources
 remain open. Current kit documentation cannot establish the historical edition.
 No sequencing reads were sampled while the source review remains open.
+
+## Historical component reference
+
+🟢 The [NEB E7300S/L Set 1 instruction manual v5.0, May 2018](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+shows primer hybridization between the two adapter ligations on printed p. 5.
+Its p. 18 oligo table gives the 3′ adapter
+`5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′`, the SR RT primer
+`5′-AGACGTGTGCTCTTCCGATCT-3′`, and the 5′ RNA adapter
+`5′-rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC-3′`.
+
+🟡 This dated Set 1 manual and the authors’ dataset-linked follow-up support a
+conditional drawing of the selected adapter-ligated RNA, annealed RT primer,
+and fully copied first strand. The kit manual’s default 50 °C RT schedule
+does not replace the follow-up’s dataset-linked 60 °C step. The kit edition
+and index primer actually used for the 2018 samples remain open.
+
+The version-of-record ScienceDirect page and associated PMC supplementary PDF
+could not be opened for procedural review. The cached archive still identifies
+the main article as the accepted manuscript, and its available bundle returned
+zero oligo-scraper hits. The full AlkB front end and older cleavage sources
+remain to be checked. The private page builds locally. The protocol is still
+disabled and no sequencing reads were sampled.
