@@ -60,6 +60,17 @@ def digest_views():
     return intact, Drawing(tuple(left.rows()) + tuple(right.rows()))
 
 
+def spike_in_view():
+    """Draw a printed interval of one member of the six-control stock."""
+    control = Scene()
+    control.strand('DNA-1', [
+        role('rest of DNA-1'),
+        Segment('DNA-1 Table 3 interval', 'GATGTGATGGGT'),
+        role('rest of DNA-1'),
+    ], label='DNA-1 control strand window')
+    return control
+
+
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Booth 2014 published supplementary Methods, genomic RRBS arms')
     intact, cut_view = digest_views()
@@ -67,7 +78,8 @@ def protocol_graph():
     independent_preparation = (
         'dna', 'cut', 'digest', 'edta', 'stopped', 'stop_digest',
         'digest_cleanup', 'digest_cleanup_condition', 'digest_cleanup_dna', 'digest_cleanup_waste',
-        'controls', 'truseq', 'adapter', 'library_prep', 'prepared', 'truseq_cleanup',
+        'controls', 'spike_in', 'spiked_digest', 'truseq', 'adapter', 'library_prep',
+        'prepared', 'truseq_cleanup',
         'truseq_cleanup_condition', 'truseq_cleanup_dna', 'truseq_cleanup_waste',
         'bisulfite_mix', 'protect_buffer', 'thermal', 'converted', 'bisulfite', 'workup',
         'workup_condition', 'workup_dna', 'workup_waste', 'pcr_template', 'workup_stock',
@@ -107,13 +119,20 @@ def protocol_graph():
         react('stop_digest', 'Quench the digest with EDTA', S.QUENCHING,
               ((cut, R.TEMPLATE), (edta, R.CONDITION)), (stopped,))
         current = clean('digest_cleanup', stopped, 'GeneJET purification and EB elution')
-        control = stock('controls', 'Synthetic control DNA spike-ins', K.MOLECULAR)
+        control_view = spike_in_view()
+        control = stock('controls', 'Synthetic control DNA spike-ins', K.MOLECULAR,
+                        state=control_view)
+        mixed = product('spiked_digest', 'Recovered genomic digest with separate control DNA',
+                        state=Drawing(tuple(cut_view.rows()) + tuple(control_view.rows())))
+        react('spike_in', 'Add the six-control DNA stock to the recovered digest',
+              S.GENERIC, ((current, R.TEMPLATE), (control, R.SPIKE_IN)), (mixed,),
+              changes_molecule=False)
         kit = stock('truseq', 'Historical TruSeq library preparation reagents')
         adapter = stock('adapter', 'Study TruSeq adapter stock diluted 1:10', K.ADAPTER)
         prepared = product('prepared', f'{arm} independently prepared adapter-bearing DNA',
                            state=RedState('input'))
-        react('library_prep', 'Prepare one adapter-bearing library with synthetic control spike-ins',
-              S.MAGIC, ((current, R.TEMPLATE), (control, R.SPIKE_IN), (kit, R.CONDITION),
+        react('library_prep', 'Prepare one adapter-bearing library from the spiked digest',
+              S.MAGIC, ((mixed, R.TEMPLATE), (kit, R.CONDITION),
                         (adapter, R.STRUCTURAL)), (prepared,),
               reason='The historical TruSeq revision and exact end processing, adapter members and junctions remain unassigned.')
         current = clean('truseq_cleanup', prepared, 'Final TruSeq AMPure purification and water elution')

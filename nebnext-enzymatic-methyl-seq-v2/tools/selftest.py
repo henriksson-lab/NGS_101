@@ -13,4 +13,13 @@ if have(c,s):
  c('source Read1 trim motif',M.TRIM_READ1 in text,True)
  c('source Read2 trim motif',M.TRIM_READ2 in text,True)
  c('selected low-input branch adds carrier','Add1µlofthe' in text and 'NEBNextCarrierDNAto27µl' in text,True)
+udi=Source(sources_root()/H.parent.name/'manuale3390_e3392_e3400_e3402_e3404_e3406_e3408.pdf.txt',
+           'Source original LV UDI v2.0_6/26, Table 3.1')
+if have(c,udi):
+ text=''.join(udi.path.read_text().split())
+ table=text.split('Table3.1.IndexSequences',1)[1].split('Table3.2.',1)[0]
+ c('LV UDI manual revision','Version2.0_6/26' in text,True)
+ c('E3390 Table 3.1 A1 i7','A1P7142'+M.E3390_A1_I7 in table,True)
+ c('E3390 Table 3.1 A1 i5 and reverse complement',
+   'P5109'+M.E3390_A1_I5+M.revcomp(M.E3390_A1_I5) in table,True)
 c.report()

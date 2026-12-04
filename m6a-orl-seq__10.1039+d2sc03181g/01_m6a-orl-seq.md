@@ -70,3 +70,16 @@ The selected 293T poly(A) RNA graph now has a working private preview. It displa
 The cited m1A-MAP author manuscript describes the same modified 3′ linker, RT primer and 5′ adapter, and the same deadenylase-before-RecJf order. Its method specifies TGIRT, distinct cleanup and explicitly written PCR primers. The m6A-ORL-seq ESI instead specifies SuperScript III, OCC workups and named NEB universal/index reagents. The predecessor documents inheritance of those local library components. Its PCR primers do not establish the reagent identities or study index choices in m6A-ORL-seq. [m1A-MAP author manuscript, STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)
 
 The exact preparative NEB primer set and index choice remain unresolved and hold publication. The selected ESI's own library sequence and QC primers are preserved. Other historical kit details and complete physical library geometry also remain open.
+
+## Conditional preparative PCR contact — 2026-12-04
+
+Published ESI §10f names an NEB universal primer and an NEB index primer.
+NEB's E7335/E7500/E7710/E7730 manual, Index Primers Set 1 table, gives
+an index-primer 3′ tail that is complementary to the 22-base DNA adapter
+body printed in ESI Table S1. The private page now computes this local
+contact on the representative ligated cDNA. It leaves the primer's
+upstream region unassigned and shows the contact as conditional. ESI §10f
+names the Q5 master-mix catalog number, which does not identify a primer kit.
+The exact study primer set, index choice and first-cycle occupancy remain
+open. The m1A-MAP primer stock is not substituted.
+[NEB index-primer manual, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)

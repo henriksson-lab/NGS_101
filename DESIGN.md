@@ -65,8 +65,11 @@ Build gaps and source-review blockers are reported separately. The historical
 `molecular_state_audit.tsv` remains a work queue, not current visual certification.
 Presentation scores do not change chemistry completeness, source-review outcomes
 or public catalogue eligibility. The presentation score remains advisory. Published schematics must display
-a sequence in at least one visible reaction step. The publication check
-uses the sequence-bearing step detection from the presentation audit.
+a fixed sequence of at least three consecutive known bases on one displayed
+strand in the input or output of a visible reaction step. This minimum admits
+intact short recognition motifs and excludes dispersed bases, isolated end
+symbols and two-base cleavage fragments. The presentation audit also reports
+a six-base diagnostic for prioritizing richer sequence coverage.
 The public index and search list only schematics that pass. A catalogue
 entry can be marked `disabled` while a known issue is being repaired.
 The normal site build skips its diagram builder and omits the entry

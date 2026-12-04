@@ -8,13 +8,13 @@ Flyamer et al.'s single-nucleus Hi-C workflow, designed around whole-genome ampl
 
 - 🟢 Flyamer et al., *Nature* 2017, DOI [10.1038/nature21711](https://doi.org/10.1038/nature21711); author manuscript is available as [PMC5639698](https://pmc.ncbi.nlm.nih.gov/articles/PMC5639698/).
 - 🟢 The method isolates nuclei before fixation, digests with DpnII, performs proximity ligation without biotin enrichment, and uses phi29 multiple-displacement amplification.
-- 🟡 The outer Illumina library shell is reconstructed because exact kit oligos are not printed.
+- 🟡 The outer Illumina library shell marks the unresolved VBCF adapter and primer positions.
 - 🟢 The Supplementary Information (`nature21711_supp_NIHMS852755-supplement-supp_info.pdf.txt`)
   says the embryonic/zygote branch sends sonicated MDA DNA to a sequencing service
   for library preparation without naming its adapter or PCR oligos. Its separate
-  K562 branch describes an indexed Illumina adapter and Illumina primers after
-  end repair and dA attachment, but likewise prints no sequences. These branch
-  descriptions cannot establish that one adapter set was shared by both.
+  MEL branch describes an indexed Illumina adapter, end repair, dA attachment and
+  an Illumina 2007 protocol. The single-nucleus K562 branch refers back to the
+  mouse sequencing preparation.
 
 ## 3. Distinguishing chemistry
 
@@ -31,3 +31,9 @@ Deferred: Cited GenomiPhi method31, manufacturer manual and VBCF detailed prepar
 ## GenomiPhi and the sequencing-service input
 
 The published mouse workflow lists GenomiPhi V2 and Single Cell GenomiPhi as alternatives. The selected view follows the V2 option, whose product guide establishes random-hexamer priming and strand-displacement copying. A contact-bearing daughter represents one class within the amplified mixture. After cleanup and NanoDrop measurement, the source sends 1 µg of DNA, or the whole yield if lower, to sonication. The subsequent cleanup supplies fragmented MDA DNA to VBCF. Exact amplified topologies, fragment ends and the provider’s adapter and PCR molecules remain unresolved. [Flyamer et al.](https://doi.org/10.1038/nature21711), [cited GenomiPhi V2 method](https://doi.org/10.2144/000112755), [GenomiPhi V2 manual](https://cdn.cytivalifesciences.com/api/public/content/digi-14718-original)
+
+The cited Kumar paper’s *Single-cell WGA* section specifies amplification at 30°C for 4 h and enzyme inactivation at 65°C for 10 min. The Flyamer supplement adds 65°C overnight decrosslinking for 14–16 h and leaves its placement within that workflow unresolved. The Kumar procedure starts with intact HUVECs in sample buffer. Its cell lysis and neutralization details do not define the treatment of preprocessed mouse nuclei. [Cited GenomiPhi V2 method, p. 880](https://www.tandfonline.com/doi/pdf/10.2144/000112755#page=2)
+
+## Sequencing-library source follow-up
+
+The known DpnII cut and junction contribute a four-base GATC sequence. The unresolved step is the mouse VBCF preparation after sonication and cleanup. Supplementary Methods identifies the 300–1300 bp selection and paired 125-base HiSeq 2500 v4 sequencing. It gives no applicable manual identifier for the service preparation. The VBCF March 2019 service guide lists multiple DNA preparation offerings and does not identify the earlier Flyamer project’s kit or oligos. The project’s historical work order, preparation protocol or kit identifier remains an open source target. Reads from the published GSE80006 deposit were not sampled while this source dependency remains open. [Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5639698/#SD1) · [VBCF March 2019 DNA service guide](https://www.viennabiocenter.org/fileadmin/user_upload/VBCF/NGS/Downloads/LibPreps2019.pdf#page=1)

@@ -40,3 +40,16 @@ The private preview now follows the baseline input-control and pull-down librari
 Supplementary Table 4 supplies the HPRT1 forward and reverse primers in the separate RT-qPCR validation workflow. Their source-printed bases are visible in that reaction. The NGS adapter, primer and index oligos remain unresolved.
 
 The 2014 Illumina TruSeq RNA Sample Preparation v2 guide (15026495 F) describes cDNA end repair, A-tailing and ligation. The G4RP-seq article gives the kit family and no edition or catalog number. The guide's applicability to this ribodepleted preparation has not been established. The exact historical Ribo-Zero and TruSeq editions, TRIZOL instructions and source library geometry still block publication. [Illumina TruSeq RNA Sample Preparation v2 guide](https://support.illumina.com/downloads/truseq_rna_sample_preparation_v2_guide_15026495.html)
+
+## Delegated TRIzol phase separation — 2026-12-04
+
+Published Methods delegate extraction of RNA from the heat-treated beads to
+the TRIzol manufacturer's instructions. The historical MAN0001271 insert,
+“Phase separation,” uses chloroform and transfers the RNA-containing aqueous
+phase. The interphase and organic fraction are separate physical outputs.
+The model now carries the aqueous fraction through RNA recovery into DNase
+treatment. The study does not identify its manual revision or the fate of
+the remaining phases, and the precise bead-specific extraction and RNA
+recovery settings remain open. Ribo-Zero and TruSeq library assembly still
+block publication.
+[Historical TRIzol insert](https://www.yumpu.com/en/document/view/38132492/trizol-reagent)

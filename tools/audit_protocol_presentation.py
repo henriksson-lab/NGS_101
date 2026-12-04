@@ -20,7 +20,8 @@ from presentation_audit import measure,priority
 
 FINISHED={'documented','construct','assay'}
 COLUMNS=('score','protocol','dir','catalogue_status','page_status','page','model_level',
-    'visible_steps','visible_molecular_steps','visible_sequence_steps','hidden_steps',
+    'visible_steps','visible_molecular_steps','visible_sequence_steps',
+    'visible_contiguous_sequence_steps','visible_longest_sequence','hidden_steps',
     'visible_strand_states','visible_sequence_states','visible_words','legacy_panels',
     'visible_max_diagram_width','visible_max_strand_prefix_columns',
     'source_review_status','unread_relevant_sources','unavailable_relevant_sources','historical_disposition','reasons')
@@ -104,7 +105,10 @@ def main(argv=None):
         for r in rows:
             out.write(f'{r["score"]:5.1f}  {r["protocol"]}  [{r["page_status"]}; model {r["model_level"]}]\n')
             out.write(f'       steps {r["visible_steps"]} visible / {r["hidden_steps"]} hidden; '
-                      f'{r["visible_sequence_steps"]} sequence-bearing; {r["visible_words"]} prose words\n')
+                      f'{r["visible_sequence_steps"]} sequence-bearing, '
+                      f'{r["visible_contiguous_sequence_steps"]} with six consecutive known bases; '
+                      f'longest sequence {r["visible_longest_sequence"]} bases; '
+                      f'{r["visible_words"]} prose words\n')
             out.write('       '+('; '.join(r['reasons']) or 'No weighted flags; still requires visual/source review.')+'\n')
     if a.output:
         a.output.write_text(out.getvalue());print(f'Wrote {len(rows)} of {total} entries to {a.output}')

@@ -12,4 +12,13 @@ The Results (p. 259) describe no fragmentation or size selection for the I-RNA l
 
 ## Source limits
 
-The relevant published PDF sections were read in the follow-up. The [linked Supplemental Protocol](https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1) remained inaccessible. The two exact historical kit manuals and study-specific adapter and PCR junctions also remain open. No reads were sampled, and no sequence absence is asserted.
+The [linked Supplemental Protocol](https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1) remained inaccessible. The study does not identify which manual revision GeneWorks followed or assign individual sample indexes. No reads were sampled.
+
+## Historical kit follow-up
+
+The November 2010 TruSeq Small RNA guide (15004197 Rev. A, pp. 3–5, 10–11 and 17–24) identifies RS-200-0012 as Indices A and specifies ligation of RA3 and RA5 to RNA before reverse transcription. The vendor oligo table identifies RA3 (15013207) and RA5 (15013205), so the kit-defined I-RNA ligation products retain the input RNA between those two adapters. RT and PCR follow after ligation, with the index supplied by an RPI primer. The article’s AMPure/size-selection discrepancy remains open and the kit’s own gel-selection protocol does not settle it. [Illumina TruSeq Small RNA 15004197 Rev. A](https://genome.med.harvard.edu/documents/illumina/TruSeq_SmallRNA_SamplePrep_Guide_15004197_A.pdf) · [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+- RA5 ordered bases, 5′→3′. `{{= illumina.TRUSEQ_SMALL_RNA_RA5.replace('T', 'U') }}`
+- RA3 ordered bases, 5′→3′. `{{= illumina.TRUSEQ_SMALL_RNA_RA3 }}`
+
+The contemporaneous TruSeq RNA guide (15008136 Rev. A, pp. 36–38, 44–51 and 55–64), linked from Illumina’s FC-122-1001 support record, shows a distinct B-RNA library route. Fragmentation precedes cDNA synthesis. The kit places indexed adapters on dA-tailed double-stranded cDNA before PCR. The kit inventory identifies the index adapter family as AR001–AR012. GeneWorks’ exact B-RNA input workup and index assignment remain unresolved. [Illumina TruSeq RNA 15008136 Rev. A](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq_rna_sampleprep_guide_15008136_a.pdf)

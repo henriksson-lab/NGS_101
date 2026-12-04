@@ -6,7 +6,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'lib')]
 from checks import Check
-from presentation_audit import has_sequence_step,measure,priority
+from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority
 from model_completeness import SIGNALS
 
 c=Check()
@@ -34,6 +34,17 @@ c('Hidden long sequences cannot improve visible sequence coverage',measure(hidde
 c('Inline-hidden diagrams are separate from visible ones',measure('<div style="display:none">'+visible+'</div>')['visible_steps'],0)
 c('Publication requires a sequence in a visible reaction step',has_sequence_step(visible),True)
 c('Final state cannot satisfy the publication check',has_sequence_step('<svg>'+row()+'</svg>'),False)
+c('A concrete input to a visible reaction satisfies publication',
+  has_sequence_step(workflow(('GATC','GA'))),True)
+c('A concrete state next to a hidden reaction cannot satisfy publication',
+  has_sequence_step(workflow(('GATC','GA')).replace(
+      'class="chem-reaction-label"', 'class="chem-reaction-label" hidden')),False)
+c('A short intact recognition motif satisfies publication',
+  has_sequence_step(workflow(('XXX','XXXCCAXXX'))),True)
+c('Isolated bases or two-base end fragments alone cannot satisfy publication',
+  has_sequence_step(workflow(('NGA','ANANANANANAN'))),False)
+c('The advisory aggregate still reports the six dispersed bases',
+  measure(workflow(('NGA','ANANANANANAN')))['visible_sequence_steps'],1)
 c('Hidden sequence cannot satisfy the publication check',has_sequence_step(hidden),False)
 c('Inline-hidden SVG sequence spans cannot satisfy publication',
   has_sequence_step(visible.replace('<tspan>', '<tspan style="display: none !important">')),False)
@@ -46,6 +57,26 @@ c('A hidden strand glyph cannot turn visible text into a rendered strand',
 
 c('A placeholder-only workflow cannot satisfy the publication check',
   has_sequence_step(workflow(('[unassembled product]',)*4)),False)
+c('Dispersed concrete bases cannot satisfy publication',
+  has_contiguous_sequence_step(workflow(('ANANANANANAN',)*2)),False)
+c('Short runs on different strands cannot satisfy publication',
+  has_contiguous_sequence_step('<svg class="chem-workflow"><text class="chem-reaction-label">Copy</text>'
+                    +row('ACG')+row('TGC')+'</svg>'),False)
+c('Visible bases spanning adjacent colored segments can satisfy publication',
+  has_contiguous_sequence_step('<svg class="chem-workflow"><text class="chem-reaction-label">Copy</text>'
+                    +letters+'</svg>'),True)
+c('Hidden sequence interrupts a visible concrete run',
+  has_contiguous_sequence_step(visible.replace('ACGTACGT','ACG<tspan hidden>A</tspan>CGT')),False)
+routed = ('<svg class="chem-workflow"><text class="chem-reaction-label">Ligate</text>'
+          '<g><polygon class="chem-routed-strand"/>'
+          + ''.join('<text class="chem-routed-base">'+b+'</text>' for b in 'ACGTAC')
+          + '</g></svg>')
+c('One routed strand can satisfy the contiguous check',
+  has_contiguous_sequence_step(routed),True)
+c('A hidden routed base breaks the visible run',
+  has_contiguous_sequence_step(routed.replace('>T</text>', ' hidden>T</text>')),False)
+c('Hidden routed geometry cannot establish a displayed strand',
+  has_contiguous_sequence_step(routed.replace('<polygon','<polygon hidden')),False)
 c('A visible molecular walkthrough ranks ahead of a hidden one',priority(measure(visible))['score']<priority(measure(hidden))['score'],True)
 c('Many empty reaction arrows do not earn a low score',priority(empty)['score']>priority(measure(visible))['score'],True)
 report={'version':1,'signals':{s:0 for s in SIGNALS}}

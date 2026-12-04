@@ -19,10 +19,11 @@ PAGE_FILE = 'lm-seq.html'
 TITLE = 'LM-Seq'
 NOTES = '01_lm-seq.html'
 AUTHORITY = 'Hou et al. 2015 published Methods, Figure 1 and Supplementary Methods steps 1–8 and Table 2.'
-POLYA_PROTOCOL = ('https://www.neb.com/en-us/protocols/'
-                  'protocol-for-use-with-nebnext-poly-a-mrna-magnetic-isolation-module-neb-e7490')
+POLYA_PROTOCOL = 'https://de.scribd.com/document/136989962/NEB-mRNA-Lisolation-Manual'
+POLYA_AUTHORITY = 'NEB E7490S/L instruction manual v1.1 (August 2012), protocol steps 2–9.'
 REVIEWED_SCOPE = (
     'total_rna', 'polya_bind', 'polya_beads', 'polya_wash', 'polya_wash_buffer',
+    'polya_final_capture',
     'hzg883', 'fragment_elute', 'epf_buffer', 'epf_magnet', 'epf_transfer',
     'reverse_transcribe', 'smartscribe', 'rt_nts', 'rt_additives', 'remove_rna',
     'rnases', 'rnase_conditions', 'cdna_clean', 'cdna_clean_buffer', 'cdna_transfer',
@@ -168,10 +169,12 @@ def protocol_graph():
         g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (stock, aliquot))
         g.mark_terminal(Terminal(aliquot.id, Disposition.QC, label + '; assay preparations/volumes unassembled')); x = stock
 
-    op('polya_bind', 'Source15ulNEBNextpolyA beads prewashed twice100ul2xbindingbuffer/resuspended50ul;50ulRNA+50ulbeads/one postbinding wash', S.MAGIC,
+    op('polya_bind', 'Initial poly(A) binding (NEB E7490 v1.1): 65°C for 5 min, hold at 4°C, then 5 min at room temperature', S.MAGIC,
        (reagent('polya_beads', 'Actual prepared15ulNEBNextoligo-dTbead aliquot:prewash twice100ul2xbindingbuffer/resuspend50ul2xbindingbuffer; factory bead manufacture opaque', K.MOLECULAR, R.STRUCTURAL),),
-       reason='Source polyA capture positive; historical kit binding/incubation and full populations unassembled.')
-    cleanup('polya_wash', 'Source magnetic mRNA selection and one postbinding wash; bead-bound fraction retained')
+       reason='Oligo d(T)25 captures poly(A) RNA. Occupied targets and residual populations are unassigned.')
+    cleanup('polya_wash', 'Initial magnetic separation (NEB E7490 v1.1): 2 min at room temperature; bead-bound material retained')
+    op('polya_final_capture', 'Incomplete poly(A) workup before final elution', S.MAGIC,
+       reason='The historical guide elutes and rebinds RNA before the final elution, with two wash sets. LM-Seq specifies one post-binding wash without identifying the affected set. The exact path to the final bead-bound input is unresolved.')
     primer = g.input('hzg883', 'Source0.75ul20uMHZG883 in8.25ulEPF stock', K.OLIGO, state=rt_primer_scene())
     op('fragment_elute', 'SourceEPF5ulwater/2.5ul5xbuffer/.75ulprimer;85C7min/coolice', S.MAGIC,
        ((primer, R.STRUCTURAL), reagent('epf_buffer', 'Source8.25ulEPF stock conditions')),
@@ -273,8 +276,11 @@ def protocol_graph():
         'The intended reaction pairs the cDNA 3′ hydroxyl with the adapter 5′ phosphate.',
         'The donor chemistry and T4 RNA ligase 1 support this interpretation.',
         'The original occupied cDNA and ligated product remain open.'))
-    g.add_source_item(SourceItem('historical_polya', 'Historical manufacturer capture instructions',
-                                 'Supplementary Methods step 1 delegates mRNA binding to the NEB protocol.'))
+    g.add_source_item(SourceItem('historical_polya', 'Historical manufacturer binding instructions',
+                                 POLYA_AUTHORITY))
+    g.cover_source_item(SourceCoverage('historical_polya', 'modelled', 'polya_bind'))
+    g.add_source_item(SourceItem('polya_wash_scope', 'Wash and rebinding path before final elution',
+                                 'Supplementary Methods step 1b–c and NEB E7490S/L v1.1 steps 11–27.'))
     return g
 
 def render_page():
@@ -287,9 +293,10 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<div class="wrap"><h1>LM-Seq</h1>',
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
-        info('Private source-qualified preview. The historical NEB poly(A) binding '
-             f'procedure remains open. The <a href="{POLYA_PROTOCOL}">current vendor guide</a> '
-             'describes the named kit family. The selected branch uses 100 ng total RNA, '
+        info('Private source-qualified preview. The '
+             f'<a href="{POLYA_PROTOCOL}">August 2012 NEB E7490 v1.1 manual</a> '
+             'supports the initial poly(A) capture. The wash and rebinding path before the final '
+             'elution remains unresolved. The selected branch uses 100 ng total RNA, '
              'overnight ligation and HiSeq 2500 single-end 51 plus 10 index cycles.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Reaction workflow</h2>', workflow_panel(workflow_from_protocol_graph(graph, 'library')),
@@ -343,8 +350,8 @@ def selftest():
     c('Incoming PCR species is the conditional single strand, not its derived duplex',
       g.steps['pcr'].geometry.template, g.materials['ligation_transfer2_used'].state)
     c('Whole PCR copied products unassembled', g.materials['pcr_product'].state, None)
-    c('Historical poly(A) guide remains a required source', g.publication_problems(),
-      ["authoritative source item 'historical_polya' is not accounted for"])
+    c('Publication remains gated on wash and rebinding scope', g.publication_problems(),
+      ["authoritative source item 'polya_wash_scope' is not accounted for"])
     c.report()
 
 if __name__ == '__main__': selftest()

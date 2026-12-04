@@ -15,7 +15,7 @@ CITATION = 'Defining source: <a href="https://doi.org/10.1038/nature21711">Flyam
 SUMMARY = "This view follows the isolated-zygote-pronucleus branch: pronuclei are extracted before fixation; DpnII contacts are ligated without biotin enrichment and whole molecules are amplified by phi29 MDA."
 STEPS = (("Isolate and fix nuclei", "Prepare intact single nuclei before the restriction reaction."),
          ("Digest and ligate", "DpnII cuts GATC; compatible chromatin ends are proximity-ligated without biotin fill-in."),
-         ("Reverse crosslinks", "Purify the complete single-nucleus ligation mixture rather than selecting streptavidin-bound junctions."),
+         ("Decrosslink and amplify", "The GenomiPhi V2 workflow includes overnight decrosslinking. The supplement leaves its placement within the workflow unspecified."),
          ("MDA then library prep", "Amplify with phi29 multiple-displacement amplification and convert amplified DNA to an indexed sequencing library."))
 READOUT = "Paired reads identify restriction fragments; computational filtering distinguishes contact ligations from other MDA products."
 JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. The labels mark the two sealed bonds."
@@ -100,20 +100,21 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.PROXIMITY_LIGATION,
             ((digested, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
             (contacts,))
-    phi29 = g.input("phi29", "phi29 strand-displacing polymerase",
+    phi29 = g.input("phi29", "GenomiPhi V2 phi29 strand-displacing polymerase",
                     MaterialKind.CATALYST)
     hexamers = g.input("mda_hexamers", "GenomiPhi V2 random hexamer primer pool",
                       MaterialKind.OLIGO,
                       state=molecule("representative random primer", (
                           Segment("random hexamer", "N" * 6, placeholder=True),
                       )))
-    decrosslinking = g.input("decrosslinking", "MDA workflow modified to include overnight 65°C decrosslinking (14–16 h); internal order unassigned", MaterialKind.CONDITION)
+    mda_incubation = g.input("mda_incubation", "Cited GenomiPhi V2 amplification: 30°C for 4 h, then 65°C for 10 min for enzyme inactivation", MaterialKind.CONDITION)
+    decrosslinking = g.input("decrosslinking", "Study modification: 65°C for 14–16 h for decrosslinking; placement within the cited workflow unresolved", MaterialKind.CONDITION)
     amplified = g.product("amplified", "whole-genome MDA contact mixture",
                           MaterialKind.MOLECULAR, state=amplified_material(), inferred=True)
     g.react("mda", "Amplify the entire single-nucleus ligation mixture",
             StepKind.EXTENSION,
             ((contacts, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL), (phi29, InputRole.CATALYST),
-             (decrosslinking, InputRole.CONDITION)),
+             (mda_incubation, InputRole.CONDITION), (decrosslinking, InputRole.CONDITION)),
             (amplified,))
     ampure = g.input("ampure", "AMPure XP post-MDA cleanup", MaterialKind.SELECTION)
     recovered = g.product("recovered", "cleaned MDA products", MaterialKind.MOLECULAR, state=amplified.state)

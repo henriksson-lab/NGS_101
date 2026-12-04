@@ -43,3 +43,14 @@ follow from direct ligation to the dA-tailed concatemer.
 The newer guide establishes compatibility for this kit designation. Exact
 study revision, AMX oligos, motor assembly and number of occupied ends
 remain open.
+
+## Reference example in the NlaIII digest
+
+The paper uses GRCh38 to predict restriction sites and shows the MYC
+region in Fig. 3c. The digestion diagram illustrates 20 bases upstream
+of one NlaIII site in that region, GRCh38 chr8:127735837–127735860
+including the site. The rest of the fragment is abbreviated. The
+model follows that flank into the illustrated concatemer and
+adapted library. Contact partners and study-specific haplotypes
+remain open.
+[UCSC GRCh38 MYC interval](https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=chr8%3A127735837-127735860)

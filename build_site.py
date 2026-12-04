@@ -68,7 +68,7 @@ def rel(p: Path) -> str:
 
 
 # ----------------------------------------------------------------- 1. build
-NO_SEQUENCE_STEP = "No sequence is shown in a visible reaction step"
+NO_SEQUENCE_STEP = "No strand in a visible reaction shows three consecutive known bases"
 
 
 def build_pages() -> dict[str, tuple[bool, str]]:

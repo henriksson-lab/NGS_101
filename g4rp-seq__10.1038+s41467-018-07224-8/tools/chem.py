@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 PAGE_FILE = 'g4rp-seq.html'
 TITLE = 'G4RP-seq'
@@ -13,11 +13,6 @@ NOTES = '01_g4rp_seq.html'
 HPRT1_QPCR_PRIMERS = ('ACCAGTCAACAGGGGACATAA', 'CTTCGTGGGGTCCTTTTCACC')
 
 
-def clean(g,key,current,procedure):
-    reagent=g.input(key+'_reagent','Actual TRIZOL molecular extraction reagent; quantity/partition chemistry unassembled',K.MOLECULAR)
-    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',K.MOLECULAR)
-    waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
-    g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.STRUCTURAL)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
 SOURCE='Yang et al.2018 DOI10.1038/s41467-018-07224-8; published non-manuscript PMC6226477 Methods138–148, limitations116 and SI Fig6/7. Exact historical kits unreviewed.'
 @dataclass(frozen=True)
 class SelectedPartition:
@@ -65,7 +60,24 @@ def protocol_graph():
     heat=g.input('release_heat','Source70°C1h reverse-crosslink incubation',K.CONDITION)
     released=g.product('released','Heat-treated capture material, released RNA plus beads/probe/protein/nucleic acid remnants; no complete crosslink reversal assumed',K.MOLECULAR)
     g.react('reverse_crosslink','Source heated reversal on beads; no physical removal at heat alone',S.THERMAL_TREATMENT,((bound,R.TEMPLATE),(heat,R.CONDITION)),(released,))
-    current=clean(g,'trizol',released,'Source TRIZOL RNA extraction from beads per manufacturer')
+    trizol = g.input('trizol_reagent', 'Source TRIzol extraction reagent', K.MOLECULAR)
+    chloroform = g.input('trizol_chloroform', 'Chloroform specified for phase separation', K.MOLECULAR)
+    phase_spin = g.input('trizol_phase_spin', 'Manufacturer phase-separation centrifugation', K.CONDITION)
+    aqueous = g.product('trizol_aqueous', 'Transferred RNA-containing aqueous phase', K.MOLECULAR)
+    residual = g.product('trizol_residual', 'Interphase, organic phase and untransferred material', K.MOLECULAR)
+    g.react('trizol', 'Separate the TRIzol phases and transfer the RNA-containing aqueous phase',
+            S.EXTRACTION, ((released, R.TEMPLATE), (trizol, R.STRUCTURAL),
+                           (chloroform, R.STRUCTURAL), (phase_spin, R.CONDITION)),
+            (aqueous, residual),
+            source='Main Methods, G4RP experimental procedures; TRIzol MAN0001271 Phase separation.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'These fractions do not feed the RNA route. Study disposition is open.'))
+    current = g.product('trizol_kept', 'Recovered RNA following TRIzol aqueous-phase workup', K.MOLECULAR)
+    recovery_waste = g.product('trizol_recovery_waste', 'Workup supernatant and wash fractions', K.WASTE)
+    g.react('trizol_recovery', 'Recover RNA from the aqueous phase', S.CLEANUP,
+            ((aqueous, R.TEMPLATE),), (current, recovery_waste),
+            reason='The exact study precipitation, wash and resuspension settings remain open.')
+    g.discard(recovery_waste, 'RNA recovery removes supernatant and wash fractions.')
     dnase=g.input('dnase','Source DNase treatment, exact preparation/workup unreviewed',K.CATALYST)
     treated=g.product('dnase_product','Source RNA-containing DNase-treated mixture with DNA digestion debris retained',K.MOLECULAR)
     g.react('dnase_digest','Source DNAase treatment before thermal fragmentation',S.DIGESTION,((current,R.TEMPLATE),(dnase,R.CATALYST)),(treated,))
@@ -91,11 +103,11 @@ def protocol_graph():
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'sonicate',
         'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture', 'release_heat',
-        'reverse_crosslink', 'trizol', 'trizol_reagent', 'dnase', 'dnase_digest',
+        'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'trizol_recovery', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribodeplete', 'truseq',
         'library_prep', 'library', 'input_library_prep', 'input_library',
     ), SOURCE)
-    g.add_source_item(SourceItem('unreviewed_kit','Named historical RiboZero/TruSeq/TRIZOL documents and full read geometry','Published mainMethods138/148'))
+    g.add_source_item(SourceItem('unreviewed_kit','Historical RiboZero/TruSeq, remaining TRIzol workup and full read geometry','Published mainMethods138/148'))
     return g
 
 def qpcr_control_panel():

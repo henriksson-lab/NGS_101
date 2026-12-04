@@ -43,7 +43,16 @@ The private preview now follows both gel fractions through independent half-volu
 
 The published supporting information was accessible through the publisher's PDF indexing route. Its sequencing section specifies MiSeq v3, loading at 27–30 pM, at least 50 cycles for Read 1 and two 8-cycle index reads. Exact Read 1 length, additional acquired read layout and selected oligo/index members are unassigned. The tube-based controls appear as separate preparations in the supplement and are not used to reconstruct the gel fractions. [Published supporting information](https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf)
 
-Publication remains on hold while the cited Nextera XT DNA Library Preparation Guide 15031942 Rev E remains unread. Its historical reaction implementation and the exact positions of library adapters and sequencing primers stay open.
+The cited Nextera XT DNA Library Preparation Guide is available as a
+mirror bearing the original January 2015 date and part number 15031942
+Rev. E. Pages 8–16 establish ATM and TD tagmentation, NT neutralization,
+the initial extension and 12-cycle PCR with N7XX and S5XX index primers,
+and AMPure XP cleanup. Each Gel-seq fraction now follows its own copy
+of these stages, with the half-volume exception from the published
+article. ATM is one stock that supplies the catalyst and loaded arms.
+The exact kit oligo sequences, first-cycle contacts, selected indexes
+and study-specific handling after cleanup remain unassigned.
+[Nextera XT Rev. E](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support)
 
 ## Single-primer SMART amplification reference
 

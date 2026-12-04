@@ -13,7 +13,7 @@ import seqprimers as sp
 TITLE="scRRBS — single-cell reduced-representation bisulfite sequencing"
 NOTES="01_scrrbs.html"
 AUTHORITY="Guo et al., Genome Research2013, doi:10.1101/gr.161679.113; PMC3847781 Methods103–105 and data processing111–113"
-SOURCE='<a href="https://doi.org/10.1101/gr.161679.113">Guo et al., Genome Research (2013)</a>, Figure 1 and Methods: Construction of single-cell RRBS sequencing libraries.'
+SOURCE='<a href="https://doi.org/10.1101/gr.161679.113">Guo et al., Genome Research (2013)</a>, Figure 1 and Methods: Construction of single-cell RRBS sequencing libraries and data processing. The digest shows an example from <a href="https://www.ncbi.nlm.nih.gov/nuccore/NC_001416.1?report=fasta">lambda RefSeq NC_001416.1</a>, positions 760–786 including both cut sites, before library size selection.'
 SUMMARY="Single-cell and unmethylated lambda DNA are MspI-digested, filled and A-tailed, ligated to premethylated indexed Illumina adaptors, bisulfite-converted and amplified with PfuTurbo Cx then Phusion. A 200–500-bp native-PAGE fraction enters paired-end HiSeq2000 sequencing."
 CAVEAT="Native adaptor strands, protection positions, index member/width, library primers, first-cycle geometry and transfer between PCR rounds remain unassigned in this bounded scope. Original U-bearing DNA and methylated adaptor molecules are distinct from ordinary PCR daughters. No canonical TruSeq fork or six-base index is substituted; component-specific column and gel recovery remains unresolved."
 FINAL_LIBRARY=None
@@ -21,6 +21,7 @@ SEQ_PRIMERS=()
 SEQUENCING_ENDING="Source paired-end HiSeq2000 sequencing; native primer sites, read lengths and index acquisition remain unassigned."
 READ_SPECS=(sp.read_spec("Read 1",None,"Bisulfite-derived mouse or lambda genomic DNA; methylation readout C/T versus G/A depends on strand","include"),sp.read_spec("Read 2",None,"Opposite end of same source paired-end library","include"),sp.read_spec("Sequencing output",None,"Native ligated index; width, read role and acquisition unassigned","undetermined"))
 INDEX=feature("library_sample_index","sample_index","unknown",group="single_cell_library",note="Source indexed adaptor; native coordinate, member, width and acquired read role unassigned")
+LAMBDA_MSPI_WINDOW = "CCGGGCTTCGCTCACTGTTCAGGCCGG"  # NC_001416.1, 760–786 inclusive
 
 
 def later_protocol_contacts():
@@ -45,11 +46,19 @@ def role(name,*,indexed=False):
     return Segment(name,"["+name+"]",placeholder=True,feature=INDEX if indexed else None)
 
 
-def add_mspi_duplex(scene, species, *, prepared):
-    """Illustrate a fragment bounded by two sites, with unassigned genomic interior."""
-    digest = Digest(MSPI, "X" * 16, "X" * 16)
+def add_mspi_duplex(scene, species, *, prepared, reference_window=None):
+    """Illustrate the two cut ends on a reference window or unknown duplex."""
+    site_length = len(MSPI.site)
+    if reference_window is None:
+        middle = Segment("unknown genomic interior", "X" * 16, placeholder=True)
+    else:
+        if [i for i in range(len(reference_window)) if reference_window.startswith(MSPI.site, i)] != [
+            0, len(reference_window) - site_length
+        ]:
+            raise ValueError("Reference window must be bounded by two adjacent MspI sites")
+        middle = Segment("lambda reference fragment interior", reference_window[site_length:-site_length])
+    digest = Digest(MSPI, middle.top, middle.top)
     filled = digest.fill_in()
-    middle = Segment("unknown genomic interior", digest.right_flank, placeholder=True)
     overhang = Segment("MspI 5′ cohesive end", MSPI.overhang)
     left_pair = Segment("retained left genomic base", MSPI.site[MSPI.bottom_cut:])
     right_pair = Segment("retained right genomic base", MSPI.site[:MSPI.top_cut])
@@ -88,7 +97,8 @@ def population(stage,*,carrier=False):
             sc.strand(species, [role(species + " released dsDNA")],
                       label="independent genomic DNA source")
         elif stage in {"digested", "prepared"}:
-            add_mspi_duplex(sc, species, prepared=stage == "prepared")
+            add_mspi_duplex(sc, species, prepared=stage == "prepared",
+                            reference_window=LAMBDA_MSPI_WINDOW if species == "unmethylated lambda spike-in" else None)
         elif stage in {"ligated","sulfonated","converted"}:
             for strand in ("a","b"):
                 text=(species+" "+strand+" native premethylated-indexed-adaptor-ligated DNA; strands/junctions/index coordinate unassigned")

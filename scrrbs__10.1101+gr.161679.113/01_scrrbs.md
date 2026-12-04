@@ -55,12 +55,17 @@ the representative view.
 
 Re-read Guo et al. 2013, Figure 1 and Methods “Construction of single-cell
 RRBS sequencing libraries” (JATS lines 103–105), and checked the bundle
-scraper's scope. The diagram now shows representative mouse and lambda
-duplexes bounded by two MspI cuts, with paired placeholders for the
-genomic interior. The same cut coordinates derive the two 5′ CG overhangs
+scraper's scope. The diagram shows representative mouse and lambda
+duplexes bounded by two MspI cuts. The mouse interior uses a paired
+placeholder. The lambda example uses positions 760–786 of
+[RefSeq NC_001416.1](https://www.ncbi.nlm.nih.gov/nuccore/NC_001416.1?report=fasta)
+(including both MspI sites), consistent with the 48,502-bp lambda control
+reference described in data processing. The example illustrates digestion and
+end preparation before size selection. Its recovery in the sequenced library
+was not assessed. The same cut coordinates derive the two 5′ CG overhangs
 and the recessed fills. The end-prepared products show new fill-in on
 each strand and opposed 3′ dA tails. Fill-in C is unmodified. Native
-genomic methylation and exact flank sequence remain unassigned.
+mouse genomic methylation and exact flank sequence remain unassigned.
 
 The [Invitrogen MethylCode kit manual](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/methylcode_bisulfite_man.pdf),
 version A (6 March 2007), pp. 6–7, corroborates the conversion program and

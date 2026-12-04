@@ -14,9 +14,18 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
 def seg(name,top,tag=None,**kw): return Segment(name,top,tag,**kw)
 
 NLAIII=RestrictionEnzyme('NlaIII','CATG',4,0)
+MYC_NLAIII_FLANK = Segment(
+    'MYC reference flank', 'GTAGGCGCGCGTAGTTAATT',
+    note='GRCh38 chr8:127735837–127735856, immediately upstream of a CATG site'
+)
+MYC_REFERENCE_URL = (
+    'https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&amp;position=chr8%3A127735837-127735860'
+)
+
 def chromatin_locus(letter):
     return Construct([
         seg(f'locus {letter} left','X'*12,placeholder=True),
+        *([MYC_NLAIII_FLANK] if letter == 'A' else []),
         seg(f'NlaIII site {letter}',NLAIII.site,'me'),
         seg(f'locus {letter} right','X'*12,placeholder=True),
     ],name=f'crosslinked locus {letter}')
@@ -28,11 +37,14 @@ def chromatin_rows():
     return out
 def restriction_fragment_scene(letter):
     """One physical NlaIII product with its enzyme-derived 3-prime overhang."""
-    body=seg(f'restriction fragment {letter}','X'*24,placeholder=True)
+    body = [seg(f'restriction fragment {letter} remainder', 'X'*24, placeholder=True)]
+    if letter == 'A':
+        body.append(MYC_NLAIII_FLANK)
+    anchor = body[-1]
     over=seg(f'{letter} cohesive {NLAIII.overhang} end',NLAIII.overhang,'me')
-    sc=Scene(); sc.strand('top',[body,over],label=f'fragment {letter}')
-    sc.anneal('bottom',complement_segments([body]),to='top',
-              pair=(body.name+"'",body.name),label=f'fragment {letter}')
+    sc=Scene(); sc.strand('top',[*body,over],label=f'fragment {letter}')
+    sc.anneal('bottom',complement_segments(body),to='top',
+              pair=(anchor.name+"'",anchor.name),label=f'fragment {letter}')
     sc.mark('top',over.name,f'NlaIII {NLAIII.end} overhang')
     return sc
 
@@ -42,7 +54,8 @@ def digested_rows():
         out.extend(restriction_fragment_scene(letter).rows())
     return out
 CONCATEMER=Construct([
-    seg('contact fragment A','X'*24,placeholder=True),seg('A-B NlaIII ligation junction',NLAIII.site,'me'),
+    seg('contact fragment A','X'*24,placeholder=True), MYC_NLAIII_FLANK,
+    seg('A-B NlaIII ligation junction',NLAIII.site,'me'),
     seg('contact fragment B','X'*24,placeholder=True),seg('B-C NlaIII ligation junction',NLAIII.site,'me'),
     seg('contact fragment C','X'*24,placeholder=True),
 ],name='multiway Pore-C concatemer')

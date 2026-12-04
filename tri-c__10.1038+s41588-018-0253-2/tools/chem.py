@@ -9,12 +9,13 @@ from endprep import EndPreparedDuplex,dA_tailed_scene
 import seqprimers as sp
 TITLE='Tri-C — targeted multiway chromatin contacts'
 NOTES='01_tri_c.html'
-SOURCE='Oudelaar et al., Nature Genetics2018, <a href="https://doi.org/10.1038/s41588-018-0253-2">doi:10.1038/s41588-018-0253-2</a>; defining Methods and cited2018 detailed protocol.'
+SOURCE='Oudelaar et al., Nature Genetics2018, <a href="https://doi.org/10.1038/s41588-018-0253-2">doi:10.1038/s41588-018-0253-2</a>; defining Methods, Supplementary Table 5 and cited2018 detailed protocol. The digestion step shows an internal reference window of the R2 viewpoint from <a href="https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm9&amp;position=chr11%3A32150965-32151084">UCSC mouse mm9</a>.'
 SUMMARY='Native NlaIII concatemers are gently sheared, adapted and indexed before two viewpoint-capture rounds. Captured DNA is amplified from streptavidin beads; capture probes remain separate molecules.'
 CAVEAT="""Published source boundaries: article Methods uses2.9nM total capture-probe pool; cited2018 ProtocolExchange v1 Capture enrichment p.7 says2.9nM per oligonucleotide. The2018 materials list p.2 names E6040, while its library-prep heading p.5 says E7370. The2019 v2 revision names E6040 and presents E7645 UltraII as a later low-input option; it does not identify the historical kit lot. Both detailed versions state10nmol in3.46µl gives2.9µM; arithmetic gives about2.9mM. The graph uses the source-listed end-repair/dA/ligation operations with actual kit identity and probe concentration unassigned. The article0.7:1 post-sonication cleanup differs from the2018 protocol1.8× instruction; the graph follows the article for that step. Superseded preprint values are not current authority. The 3′ dT donor end is inferred from the ProtEx dA-tailed substrate and NEB E6040 ligation instructions. Whole adapter strands, selected indexes and exact PCR/USER boundaries remain unresolved."""
 SHEARING_ID=feature('sonication_endpoint','umi','random',note='Physical genomic shearing coordinate used computationally for deduplication; no synthesized nucleotide barcode.')
 SAMPLE_ID=feature('tri_c_sample','sample_index','unknown',note='Differential library index; native member, count and width unassigned.')
 ENDPOINT=role('physical sonication endpoint; coordinate identifier, no added barcode bases',molecular_feature=SHEARING_ID)
+R2_REFERENCE = "GGTCAAAGTAGCATACACCCATCT"  # mm9 chr11:32150965–32150988, 1-based inclusive
 def contact_parts():
  return [role('viewpoint fragment'),Segment('first NlaIII ligation junction','CATG'),role('reporter fragment1'),Segment('second NlaIII ligation junction','CATG'),role('reporter fragment2')]
 FINAL_LIBRARY=Construct([role('native Illumina end A'),ENDPOINT,*contact_parts(),role('native indexed Illumina end B',molecular_feature=SAMPLE_ID)],name='Tri-C source-limited captured endpoint')
@@ -32,11 +33,18 @@ def fixed_state():
 def fragment_state():
  sc=Scene()
  for i,label in enumerate(('viewpoint fragment','reporter fragment1','reporter fragment2')):
-  body=role(label+' body; locus sequence/length unassigned')
-  opposite=complement_segments([body])[0]
+  if i == 0:
+   body = [role('remaining left R2 flank'),
+           Segment('R2 viewpoint reference window', R2_REFERENCE),
+           role('remaining right R2 flank')]
+   anchor = body[1]
+  else:
+   anchor = role(label+' body; locus sequence/length unassigned')
+   body = [anchor]
+  opposite = complement_segments(body)
   tail=Segment(label+' top3′CATG','CATG');bottom_tail=Segment(label+' bottom3′CATG','CATG')
-  sc.strand('top'+str(i),[body,tail],label='NlaIII fragment; cleavage-derived5′P',mod5='p')
-  sc.anneal('bottom'+str(i),[opposite,bottom_tail],to='top'+str(i),pair=(opposite.name,body.name),unpaired=(opposite.name,),label='NlaIII fragment; cleavage-derived5′P',mod5='p')
+  sc.strand('top'+str(i),[*body,tail],label='NlaIII fragment; cleavage-derived5′P',mod5='p')
+  sc.anneal('bottom'+str(i),[*opposite,bottom_tail],to='top'+str(i),pair=(anchor.name+"'",anchor.name),unpaired=tuple(part.name for part in opposite if part.is_role_token()),label='NlaIII fragment; cleavage-derived5′P',mod5='p')
   sc.overhang('top'+str(i),tail.name,polarity='3-prime',owner='substrate',text='NlaIII3′CATG')
   sc.overhang('bottom'+str(i),bottom_tail.name,polarity='3-prime',owner='substrate',text='NlaIII3′CATG')
  return sc

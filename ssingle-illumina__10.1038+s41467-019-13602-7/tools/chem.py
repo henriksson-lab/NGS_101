@@ -39,7 +39,13 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([
+        '<h2>Local P5G10 contact</h2>',
+        panel(p5g10_contact().rows(),
+              caption='INFERRED — Figure 1 places the P5G10 guanines on the '
+                      'copy’s polyC tail. This reference window has no fixed full tail length.'),
+        info(READOUT), '</main>',
+    ])
     return '\n'.join(parts)
 
 def selftest():
@@ -77,6 +83,20 @@ def chimeric_primer():
 
 def primer_parts(name,seq):
     return [Segment(name+' fixed body',seq[:-2]),Segment(name+' degenerate anchor',seq[-2:],placeholder=True)]
+
+def p5g10_contact():
+    """Figure 1 local contact class; the HN anchor lies outside this resolved window."""
+    scene = Scene()
+    g_run = P5G10[-12:-2]
+    primer = Segment('P5G10 G tract', g_run)
+    tail = Segment('complementary window within variable polyC tail', revcomp(g_run), inferred=True)
+    scene.strand('polyC template', [tail], label='Selected local polyC window')
+    scene.anneal('P5G10 contact', [primer], to='polyC template',
+                 pair=(primer.name, tail.name), label='Paired G tract of P5G10')
+    scene.note('P5G10 contact', 'The complete primer also carries the 5′ adapter arm and '
+                                 '3′ HN anchor. Anchor pairing and the cap are outside this window.')
+    return scene
+
 
 def oligos():
     return [oligo('P5G10',primer_parts('P5G10',P5G10)),oligo('P7T12',primer_parts('P7T12',P7T12)),'<p>Chimeric linear primer as written: oligo-d(T)50-r(T)3; three terminal ribothymidines are preserved as RNA chemistry.</p>']
@@ -187,7 +207,7 @@ def protocol_graph():
     amplified=g.product('amplified','source libraryPCR products plus unassigned residual molecular classes',K.MOLECULAR,state=EndHistory('library'))
     g.react('pcr','Source anchored-primer libraryPCR; full product assembly unresolved',S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),(g.input('pcr_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('pcr_buffer','Actual1xPCRbuffer',K.CONDITION),R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
         dna.state, reason='The source reports both primers and the cleaned capped polyC-tailed input. '
-                          'The variable tail and genomic junctions leave full primer placement and '
+                          'Figure 1 supports a conditional local G10/polyC reference. The variable tail and genomic junctions leave full primer placement and '
                           'product assembly unresolved.'))
     library=cleanup(g,'library','Final2xVAHTS cleanup; source Qubit assessment',amplified,amplified.state)
     qa=g.product('library_qa','Actual QubitdsDNAHS analytical allocation from20µlfinaleluate; amountunassigned',K.QC)

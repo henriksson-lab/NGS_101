@@ -1,10 +1,11 @@
-"""Source-local bounded partial model; no inherited kit recipe or finished library claim."""
+"""Source-local Gel-seq separation and independent Nextera XT preparations."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
 from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer
 from protocol_views import render_annotations
 from page import head,info
@@ -30,7 +31,8 @@ def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),
+        info(LIMIT),
+        info(f'Both fractions follow the tagmentation, indexing and cleanup stages of the cited <a href="{XT_URL}">Nextera XT Rev. E guide</a>, using half-volume reactions.'),
         info(f'<a href="{ESI}">Published supplementary sequencing methods</a> report MiSeq v3, at least 50 Read 1 cycles and two 8-cycle index reads.'),detail(),
         ''.join(f'<h2>{label}</h2>' + workflow_panel(workflow_from_protocol_graph(g, endpoint))
                 for label, endpoint in ENDPOINTS),
@@ -40,8 +42,8 @@ def selftest():
     from checks import Check
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Historical Nextera XT workflow remains a required source', g.publication_problems(),
-      ["authoritative source item 'unassembled_source' is not accounted for"])
+    c('Native SMART amplification source remains required', g.publication_problems(),
+      ["authoritative source item 'native_smart_amplification' is not accounted for"])
     c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
@@ -55,10 +57,16 @@ TITLE='Gel-seq — pre-separation RT and independent genomic/cDNA branches'
 NOTE='01_gel_seq.html'
 SOURCE='Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620–2624'
 LIMIT = ('The two fractions generate independent libraries. The RT diagram shows an '
-         'inferred primer-derived cDNA interval. The historical Nextera XT Rev E chemistry, '
-         'exact historical SMART-Seq reagent sequences and full library geometry remain open. '
+         'inferred primer-derived cDNA interval. Exact SMART-Seq and Nextera XT reagent '
+         'sequences, native PCR contacts and selected index members remain open. '
          'The primer companion view shows a conditional copied SMART duplex.')
 ESI = 'https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf'
+XT_URL = 'https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support'
+XT_SOURCE = 'Illumina Nextera XT DNA Library Preparation Guide 15031942 Rev. E, January 2015, pp. 8–16'
+XT_TARGETS = ('xt_atm', 'xt_atm_inventory', 'xt_transposase', 'xt_loaded_adapters', 'xt_buffer', 'xt_tagged',
+              'xt_tagment', 'xt_neutralizer', 'xt_neutralized', 'xt_quench',
+              'xt_i7', 'xt_i5', 'xt_mix', 'xt_indexed', 'xt_pcr',
+              'xt_cleanup_selection', 'xt_cleanup_kept', 'xt_cleanup_waste', 'xt_cleanup')
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
 TRANSCRIBED=(RANDOM_PRIMER,)
@@ -84,6 +92,39 @@ def primer_iia_reference():
                   'cDNA has already been copied. The 2017 kit oligo and first copying '
                   'events in the recovered hybrid preparation remain unresolved.')
 
+
+
+def nextera_xt_library(g, branch, material):
+    prefix = branch + '_'
+    atm = g.input(prefix + 'xt_atm', 'Prepared Amplicon Tagment Mix (ATM)', K.MOLECULAR)
+    transposase = g.product(prefix + 'xt_transposase', 'ATM: Nextera XT transposase component', K.CATALYST)
+    adapters = g.product(prefix + 'xt_loaded_adapters', 'ATM: transposome-loaded adapter arms', K.ADAPTER)
+    g.react(prefix + 'xt_atm_inventory', 'Track the catalyst and loaded arms in the same ATM stock',
+            S.GENERIC, ((atm, R.TEMPLATE),), (transposase, adapters), changes_molecule=False)
+    tagment_buffer = g.input(prefix + 'xt_buffer', 'TD tagmentation buffer', K.CONDITION)
+    tagged_state = Construct([role('Transposome-tagged DNA fragments; physical end layout unresolved')])
+    tagged = g.product(prefix + 'xt_tagged', f'Tagmented {branch} DNA', K.MOLECULAR, state=tagged_state)
+    g.react(prefix + 'xt_tagment', f'Tagment the {branch} DNA at half volume', S.TAGMENTATION,
+            ((material, R.TEMPLATE), (transposase, R.CATALYST), (adapters, R.STRUCTURAL),
+             (tagment_buffer, R.CONDITION)), (tagged,))
+    stop = g.input(prefix + 'xt_neutralizer', 'NT Neutralize Tagment Buffer', K.CONDITION)
+    neutralized = g.product(prefix + 'xt_neutralized', f'Neutralized {branch} fragments',
+                            K.MOLECULAR, state=tagged_state)
+    g.react(prefix + 'xt_quench', 'Neutralize transposome activity before PCR', S.QUENCHING,
+            ((tagged, R.TEMPLATE), (stop, R.CONDITION)), (neutralized,), changes_molecule=False)
+    i7 = g.input(prefix + 'xt_i7', 'Nextera XT N7XX Index 1 primer; member unassigned', K.OLIGO)
+    i5 = g.input(prefix + 'xt_i5', 'Nextera XT S5XX Index 2 primer; member unassigned', K.OLIGO)
+    mix = g.input(prefix + 'xt_mix', 'Nextera PCR Master Mix', K.CATALYST)
+    indexed = g.product(prefix + 'xt_indexed', f'Dual-indexed {branch} PCR library', K.LIBRARY)
+    g.react(prefix + 'xt_pcr', 'Extend and amplify with both index primers',
+            S.PCR, ((neutralized, R.TEMPLATE), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL),
+                    (mix, R.CATALYST)), (indexed,),
+            geometry=PCRGeometry.unavailable(
+                neutralized.state, reason='Rev. E assigns the two primer families and the '
+                'initial extension in the PCR program. Their sequences and tagmented contacts '
+                'in this study remain unresolved.'))
+    return cleanup(g, prefix + 'xt_cleanup', indexed, f'Cleaned {branch} Nextera XT library',
+                   'Post-PCR AMPure XP cleanup in Rev. E; branch-specific bead volumes unassigned')
 
 
 @dataclass(frozen=True)
@@ -164,14 +205,8 @@ def protocol_graph():
                           reference.statement, state=reference.rows()))
     clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered amplified cDNA; carryover unquantified','SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned')
     for branch, material in (('genomic', gcon), ('transcript', clean)):
-        kit = g.input(branch + '_xt_kit', 'Nextera XT library kit for half-volume reactions',
-                      K.CONDITION)
-        prepared = g.product(branch + '_library', f'Independent {branch} Nextera XT library',
-                             K.LIBRARY)
-        g.react(branch + '_xt_prep', f'Construct the {branch} Nextera XT library',
-                S.MAGIC, ((material, R.TEMPLATE), (kit, R.CONDITION)), (prepared,),
-                reason='The source explicitly delegates the half-volume library reactions '
-                       'to the Rev E guide. Exact kit operations and reagent polymers remain open.')
+        prepared = nextera_xt_library(g, branch, material)
+        g.declare_reviewed_scope((branch + '_' + target for target in XT_TARGETS), XT_SOURCE)
         loading = g.product(branch + '_loading', f'{branch.title()} sequencing contribution', K.LIBRARY)
         remainder = g.product(branch + '_library_stock', 'Unassigned untransferred library stock',
                               K.LIBRARY)
@@ -186,13 +221,13 @@ def protocol_graph():
                        'additional read layout and primer/index identities remain open.'))
 
     g.declare_reviewed_scope(REVIEWED + (
-        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', 'genomic_xt_kit',
-        'genomic_xt_prep', 'genomic_load_allocate', 'genomic_loading',
-        'transcript_xt_kit', 'transcript_xt_prep', 'transcript_load_allocate',
-        'transcript_loading'), SOURCE)
-    g.add_source_item(SourceItem('unassembled_source',
-        'Nextera XT Rev E library chemistry and sequencing geometry',
-        'Published Experimental methods reference 13 explicitly names guide 15031942 Rev E.'))
+        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', 'genomic_load_allocate',
+        'genomic_loading', 'transcript_load_allocate', 'transcript_loading'), SOURCE)
+    g.add_source_item(SourceItem(
+        'native_smart_amplification',
+        'Primer II A and first-copy geometry on the actual gel-recovered hybrid',
+        'Gel-seq Experimental section and the cited SMART-Seq v4 procedure. '
+        'The copied SMART reference does not establish geometry on the native hybrid.'))
     return g
 
 

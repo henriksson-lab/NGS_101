@@ -134,6 +134,20 @@ def adapted_cdna_view():
     return scene
 
 
+
+def vendor_index_contact():
+    """Reference contact for an E7335-family index primer, with no kit assignment."""
+    scene = adapted_cdna_view()
+    adapter = scene.strands['cDNA'].segs[-1]
+    footprint = Segment('candidate index-primer 3′ contact',
+                        TRUSEQ_READ2[-len(adapter.top):], inferred=True)
+    extension = Segment('candidate index-primer 5′ region', '[index and upstream sequence]',
+                        placeholder=True, inferred=True)
+    scene.anneal('candidate index primer', [extension, footprint], to='cDNA',
+                 pair=(footprint.name, adapter.name), unpaired=(extension.name,),
+                 label='Conditional NEB E7335-family contact')
+    return scene
+
 def sequence_of(sc):
     return ''.join(s.top for strand in sc.strands.values() for s in strand.segs)
 
@@ -248,7 +262,7 @@ def protocol_graph():
     pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
     op('pcr','Source50ul:23cDNA/25master/1universal/1index;98C30s,98C10s65C75scyclescuedbyqPCR,65C5min4Chold',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL)),
-       geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. Complete NEB primer orders, index member and first-cycle contacts remain open.'))
+       geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family reference has a local adapter-body contact. The actual NEB set, index and occupied first-cycle contacts remain open.'))
     cleanup('pcr_clean','Source45ulVAHTSbeads on50ulPCR(.9x),two80percentEtOHwashes/elute23ul.1xTE')
     transfer('final_transfer','Source21ulfrom23uleluate')
     transfer('loading','Actualloadingaliquot; untransferredlibrarystockfateunassigned')
@@ -300,6 +314,11 @@ def render_page():
         '<h2>RT primer binding</h2>',
         panel(rt_binding_scene().rows(),
               caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),
+        '<h2>Conditional preparative PCR contact</h2>',
+        panel(vendor_index_contact().rows(),
+              caption='INFERRED — the documented NEB E7335-family index primer tail can '
+                      'pair to the published cDNA adapter body. The study primer set, '
+                      'index choice and exact occupied substrate remain open.'),
         '</main>',
     ))
 

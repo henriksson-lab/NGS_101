@@ -77,3 +77,20 @@ the catalog link does not identify a study-specific oligo, its site,
 or the index width. Figure 1a identifies P5 and P7 as the adapter regions
 used to amplify from the capture beads. The graph marks these regions
 on the selected captured template with exact primer footprints left open.
+
+## Capture-step probe display — 2026-12-04
+
+The two hybridization steps now show the published Hba-1 capture probe from
+the *Oligonucleotide sequences* worksheet, row 94. The accepted Online Methods
+(pp. 18–19, “Oligonucleotide Capture”) add the denatured libraries and blockers
+to the prewarmed probe pool and repeat the capture on recovered material.
+The probe strand illustrates one published pool member. Its exact footprint on
+the generic denatured strand and its overlap with the sonicated fragment
+remain unassigned.
+
+The cited 2014 Capture-C original was traced to the publisher and Oxford
+repository. Neither route exposed its full protocol in this pass. Its
+adaptation scope, the historical SeqCap EZ and Illumina source details and
+sample-specific index acquisition remain open.
+[Hughes et al. 2014](https://doi.org/10.1038/ng.2871)
+[Oxford repository record](https://ora.ox.ac.uk/objects/uuid:70c4e8bd-b9fb-40a2-a40c-4052d65a48f7)

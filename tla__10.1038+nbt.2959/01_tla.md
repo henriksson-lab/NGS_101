@@ -71,3 +71,19 @@ source audit or confirmed missing-information statement follows from this pass.
 ## Visible restriction and ligation chemistry
 
 The NlaIII digest now displays the two separate products around one cut, with the CATG extension at the 3′ end of the corresponding strand on each product. The sealed primary junction shows CATG once, paired to its complement. The NspI step displays the corresponding products with the required degenerate R and Y flanks. These are local molecular classes. The schematic leaves the occupied genomic flanks, junction order, anchor primer pair and historical Illumina library kit open. [Published article](https://doi.org/10.1038/nbt.2959) · [NEB Enzyme Finder](https://enzymefinder.neb.com/)
+
+## Published inverse-PCR primer example — 2026-12-04
+
+The original Online Methods direct readers to Supplementary Table 2 for the
+inverse-PCR primer orders. The printed table pairs both shown oligos in the
+patient-derived CCR row for the PSD2 anchor. The PCR setup shows these as
+separate reagent strands beside the generic circle. The published orders do
+not determine their occupied sites or the captured fragments in that circle.
+
+Simonis et al. (2006), Figure 1a and the 4C procedure, establish the
+prior digestion, ligation and reverse-crosslinking workflow. That predecessor
+uses HindIII and then DpnII with a microarray endpoint. TLA names NlaIII
+and NspI and prepares a separate sequencing library after inverse PCR.
+Splinter et al. (2012) and the study-specific Illumina preparation remain open.
+[Simonis et al. original](https://doi.org/10.1038/ng1896)
+[Splinter et al.](https://doi.org/10.1016/j.ymeth.2012.04.009)

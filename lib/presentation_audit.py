@@ -12,6 +12,19 @@ from model_completeness import level, SIGNALS
 
 VOID={'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
 NONPROSE={'head','script','style','nav','header','footer','svg','pre','code','seq'}
+FIXED_RUN = re.compile(r"[ACGTU]+", re.IGNORECASE)
+CONTIGUOUS_BASES = 6
+MIN_PUBLISHED_SEQUENCE = 3
+
+
+def _step(label=None):
+    return {'label':label,'strands':0,'fixed_bases':0,'longest_sequence':0}
+
+
+def _record_sequence(strand):
+    length = max(map(len, FIXED_RUN.findall(''.join(strand['chunks']))), default=0)
+    group = strand['group']
+    group['longest_sequence'] = max(group['longest_sequence'], length)
 
 
 class Presentation(HTMLParser):
@@ -31,7 +44,7 @@ class Presentation(HTMLParser):
         svg=next((f['svg'] for f in reversed(self.stack) if 'svg' in f),None)
         if tag=='svg':
             svg={'hidden':hidden,'workflow':'chem-workflow' in classes,
-                 'groups':[{'label':None,'strands':0,'fixed_bases':0}],
+                 'groups':[_step()],
                  'width':0.0,'label_columns':0}
             try:
                 svg['width']=float(attrs.get('viewbox','').split()[2])
@@ -41,17 +54,32 @@ class Presentation(HTMLParser):
             self.diagrams.append(svg);f['svg']=svg
         group=svg['groups'][-1] if svg and hidden==svg['hidden'] else None
         if svg and tag=='text' and 'chem-reaction-label' in classes:
-            group={'label':'','strands':0,'fixed_bases':0};svg['groups'].append(group)
-            f['reaction']=group
+            group=_step('');svg['groups'].append(group)
+            if hidden == svg['hidden']:
+                f['reaction']=group
+            else:
+                group['label']=None
+                group=None
         if group is not None and (('chem-strand-box' in classes and tag=='polygon')
                                    or ('fold-strand' in classes and tag=='g')):
             group['strands']+=1
         row=next((f['row'] for f in reversed(self.stack) if 'row' in f),None)
         if group is not None and 'chem-strand-text' in classes:
-            row={'group':group,'svg':svg,'text':[]};f['row']=row
-        if group is not None and row is not None and tag=='tspan':
-            f['bases']=row['group']
-        if group is not None and classes & {'fold-base','chem-routed-base'}:f['fold_bases']=group
+            row={'group':group,'svg':svg,'text':[],'chunks':[]};f['row']=row
+        if row is not None and tag=='tspan' and 'row' in self.stack[-1]:
+            f['bases']=row
+        if tag=='g' and group is not None:
+            f['routed_strand']={'group':group,'chunks':[],'drawn':'fold-strand' in classes}
+        if classes & {'fold-base','chem-routed-base','chem-routed-strand'}:
+            strand=next((frame['routed_strand'] for frame in reversed(self.stack)
+                         if 'routed_strand' in frame),None)
+            if strand is not None:
+                if 'chem-routed-strand' in classes:
+                    strand['drawn'] |= group is not None
+                else:
+                    f['routed_base']=strand
+            if group is not None and classes & {'fold-base','chem-routed-base'}:
+                f['fold_bases']=group
         if tag=='script' and 'data-model-completeness' in attrs:f['report']=True
         if tag=='pre' and not hidden:self.legacy_panels+=1
         if tag not in VOID:self.stack.append(f)
@@ -66,11 +94,15 @@ class Presentation(HTMLParser):
         svg=next((frame['svg'] for frame in reversed(self.stack) if 'svg' in frame),None)
         hidden_in_visible_svg = (svg is not None and not svg['hidden']
                                  and self.stack[-1]['hidden'])
+        if hidden_in_visible_svg and not tooltip:
+            for frame in self.stack:
+                if 'bases' in frame or 'routed_base' in frame:
+                    frame['text'].append(' ')
         if not tooltip and not hidden_in_visible_svg:
             row=next((f['row']for f in reversed(self.stack)if 'row'in f),None)
             if row is not None:row['text'].append(data)
             for frame in self.stack:
-                if any(k in frame for k in ('reaction','bases','fold_bases','report')):
+                if any(k in frame for k in ('reaction','bases','fold_bases','routed_base','report')):
                     frame['text'].append(data)
         if (self.stack and not any(f['hidden'] or f['tag'] in NONPROSE for f in self.stack)):
             self.words.extend(re.findall(r"[A-Za-z][A-Za-z’'-]*",data))
@@ -88,14 +120,29 @@ class Presentation(HTMLParser):
                 marker=re.search(r"[35]['′][-−–]",''.join(row['text']))
                 if marker is not None:
                     row['svg']['label_columns']=max(row['svg']['label_columns'],marker.end())
+                if row['group']['strands']:
+                    _record_sequence(row)
+            if 'routed_strand' in frame:
+                strand=frame['routed_strand']
+                if strand['drawn']:
+                    _record_sequence(strand)
             if 'reaction' in frame:frame['reaction']['label']=' '.join(text.split())
             if 'bases' in frame:
                 # A literal adapter alongside N/X insert placeholders still counts.
                 # Descriptive role tokens and tooltip lengths never become bases.
+                row=frame['bases']
                 if re.fullmatch('[ACGTUNRYSWKMBDHVXacgtunryswkmbdhvx]+',text):
-                    frame['bases']['fixed_bases']+=sum(c in 'ACGTUacgtu' for c in text)
+                    row['group']['fixed_bases']+=sum(c in 'ACGTUacgtu' for c in text)
+                visible_text=''.join(frame['text'])
+                if re.fullmatch('[ACGTUNRYSWKMBDHVXacgtunryswkmbdhvx ]+',visible_text):
+                    row['chunks'].append(visible_text)
+                else:
+                    row['chunks'].append(' ')
             if 'fold_bases' in frame:
                 frame['fold_bases']['fixed_bases']+=sum(c in 'ACGTUacgtu' for c in text)
+            if 'routed_base' in frame:
+                strand=frame['routed_base']
+                strand['chunks'].append(text if len(text)==1 else ' ')
             if 'report' in frame:
                 try:self.reports.append(json.loads(text))
                 except (ValueError,TypeError):self.reports.append(None)
@@ -118,6 +165,17 @@ class Presentation(HTMLParser):
                 prefix+'_sequence_steps':sum(g['strands']>0 and g['fixed_bases']>=6 for g in steps.values()),
                 prefix+'_strand_states':sum(g['strands']>0 for d in diagrams for g in d['groups']),
                 prefix+'_sequence_states':sum(g['strands']>0 and g['fixed_bases']>=6 for d in diagrams for g in d['groups'])})
+            longest_by_step = {}
+            for diagram in diagrams:
+                if diagram['workflow']:
+                    for group in diagram['groups']:
+                        label = group['label']
+                        if label is not None:
+                            longest_by_step[label] = max(longest_by_step.get(label, 0),
+                                                         group['longest_sequence'])
+            result[prefix+'_longest_sequence'] = max(longest_by_step.values(), default=0)
+            result[prefix+'_contiguous_sequence_steps'] = sum(
+                length >= CONTIGUOUS_BASES for length in longest_by_step.values())
             # Advisory geometry counters: real long sequences legitimately need
             # scrolling, so these do not change the reaction/sequence priority.
             result[prefix+'_max_diagram_width']=max((d['width']for d in diagrams),default=0.0)
@@ -140,8 +198,23 @@ def measure(text):
 
 
 def has_sequence_step(text: str) -> bool:
-    """Check that the visible reaction workflow displays a concrete sequence."""
-    return measure(text)["visible_sequence_steps"] > 0
+    """Require a concrete interval in the input or output of a visible reaction."""
+    presentation=Presentation()
+    presentation.feed(text)
+    presentation.close()
+    return any(
+        diagram['workflow'] and not diagram['hidden']
+        and any(output['label']
+                and max(input_state['longest_sequence'], output['longest_sequence'])
+                >= MIN_PUBLISHED_SEQUENCE
+                for input_state, output in zip(diagram['groups'], diagram['groups'][1:]))
+        for diagram in presentation.diagrams
+    )
+
+
+def has_contiguous_sequence_step(text: str) -> bool:
+    """Check for six consecutive concrete bases on one strand in a visible step."""
+    return measure(text)["visible_contiguous_sequence_steps"] > 0
 
 
 def priority(metrics):

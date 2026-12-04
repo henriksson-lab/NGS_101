@@ -143,3 +143,22 @@ capture of the ligation product and does not identify a matching
 historical oligo kit or USER treatment. Adapter and PCR landing
 uncertainty therefore remain explicit. No public sequencing reads
 were sampled.
+
+## Historical adaptor follow-up
+
+The study names the NEB Illumina adaptor with E7370S at ligation. The
+June 2016 E7370 v4.0 manual §1.2 names the NEBNext Adaptor for Illumina
+as the recommended ligation reagent across several separately purchased
+oligo sets. A contemporary E7335 manual names E7370 as compatible and
+prints E7337A on p. 5, with a 5′ phosphate, an internal dU, and a 3′ dT
+on a phosphorothioate linkage. The sequence matches the library’s
+canonical NEBNext hairpin model. The step shows the paired stem and the
+two local sealed bonds for this candidate. The selected oligo set and
+study adaptor lot remain unassigned. [E7370 v4.0 manual](https://studylib.net/doc/18513683/neb-%23e7370s---new-england-biolabs) · [2016 E7335 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+The historical E7370 instructions call for USER treatment specifically
+with the NEBNext adaptor. The paper goes directly from ligation to
+streptavidin capture and does not specify if or when USER was used.
+The ligation illustration is confined to the stem. The model leaves
+the distal loop state, PCR binding sites and sequencing index scheme
+unresolved. No reads were sampled.

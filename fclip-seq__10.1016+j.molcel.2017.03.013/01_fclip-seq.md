@@ -39,3 +39,21 @@ back to the paper's methods. The defining full methods and chemistry
 supplement therefore remain open, and no public read sequences were sampled.
 
 [ScienceDirect publication](https://www.sciencedirect.com/science/article/pii/S1097276517302034) · [Mendeley Data v3](https://data.mendeley.com/datasets/74kw2kwjz6/3)
+
+## 3′ adapter ligation and sequencing handoff — 2026-12-04
+
+GSM2459873 reports 3′ adapter ligation with the NEB double-mutant truncated
+KQ ligase on the end-treated 25–160 nt RNA fraction. The manufacturer's
+M0373 product information specifies a compatible RNA 3′ hydroxyl and a
+preadenylated adapter 5′ end. The diagram shows those inferred end classes
+with their sequences unspecified. Free adapter is a separate component
+before reported gel recovery. The gel-purified PCR library now feeds the
+reported paired-end HiSeq 2500 endpoint, with read lengths and primer
+positions unassigned.
+
+The later fCLIP-seq methods article identifies the same general order but
+does not by itself establish which oligos or conditions were used in 2017.
+The defining full methods and the exact modified oligo orders remain open.
+[Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+[NEB M0373](https://www.neb.com/en/products/m0373-t4-rna-ligase-2-truncated-kq)
+[Later fCLIP-seq methods article](https://doi.org/10.1016/j.ymeth.2018.06.004)

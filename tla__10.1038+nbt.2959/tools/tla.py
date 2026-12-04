@@ -79,6 +79,10 @@ def ligated_junction():
     return sc
 
 
+# Supplementary Table 2, patient-derived CCR row, PSD2 anchor.
+PSD2_PRIMERS = ("CTTGGGCTTTGGGATGAT", "TTTCCCACAAGTCTGATTTC")
+
+
 PCR_COUNT = 8
 PCR_ALIQUOT_UL = 25
 
@@ -232,9 +236,16 @@ def walkthrough(g):
     add('6 · Dilute and ligate again to form circular PCR templates',g.materials['circular'].state,
         'INFERRED — covalently joined chimeric circle class',
         'Inactivate NspI at 65°C for 25 min. The detailed recipe dilutes to 14 ml and adds a fresh 100 U Roche ligase for overnight ligation at 16°C; the main Methods describe 5 ng/µl DNA to favor intramolecular closure. Precipitate, QIAquick purify and quantify. This is a second ligase addition, not the recovered first stock. Circle ordering is schematic; exact junctions and retained nick states are not established for an occupied molecule.')
-    add('7 · Select 800 ng circles; assemble and divide one PCR setup',g.materials['pcr_template'].state,
-        'INFERRED — same circular templates, distributed among eight reactions',
-        'Source 200 µl setup: 800 ng template, 40 µl 5× PCR buffer, 4 µl 10 mM dNTPs, 10 µl primer set and 4 µl Phire polymerase; water to volume. The source prints 10 mM for the primer set; no unit correction is imposed here. Divide this single setup into eight 25 µl reactions, giving 100 ng template per reaction. Untransferred circle stock remains separate.')
+    primer_scene = Scene()
+    for number, sequence in enumerate(PSD2_PRIMERS, start=1):
+        primer_scene.strand(f'PSD2 primer {number}', [Segment(f'PSD2 primer {number}', sequence)],
+                            label=f'Published PSD2 anchor primer {number}')
+    pcr_setup = Drawing((*g.materials['pcr_template'].state.rows(), *primer_scene.rows()))
+    add('7 · Select 800 ng circles; assemble and divide one PCR setup', pcr_setup,
+        'Circular templates and a published example primer pair',
+        'The separate primer strands are the Supplementary Table 2 pair for the PSD2 anchor '
+        'in the patient-derived CCR row. The circle is generic and its occupied sites are '
+        'unassigned. Source 200 µl setup: 800 ng template, 40 µl 5× PCR buffer, 4 µl 10 mM dNTPs, 10 µl primer set and 4 µl Phire polymerase; water to volume. The source prints 10 mM for the primer set; no unit correction is imposed here. Divide this single setup into eight 25 µl reactions, giving 100 ng template per reaction. Untransferred circle stock remains separate.')
     add('8 · Outward anchor primers amplify across each circle',g.materials['amplified'].state,
         'INFERRED — linear anchor-bounded chimeric PCR products',
         'Choose two outward-facing primers within the anchor-containing primary fragment, directed toward its two neighboring primary restriction sites. Unlike the 4C comparison, TLA primers have no dangling NGS adapters. Source programme: 98°C 30 s; 34 cycles of 98°C 5 s / 55°C 5 s / 72°C 2 min; 72°C 5 min final. Pool the eight completed reactions. This generic drawing does not select a Table2 pair, invent its binding coordinates or claim one unique product.')
@@ -252,7 +263,7 @@ def render_page():
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
         '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
-        info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. No study-specific anchor pair, target map or clone is selected. The CATG cohesive ends and restored core are known locally. Genomic cleavage coordinates and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
+        info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. The PCR setup illustrates the published PSD2 primer pair. No target map or clone is assigned to the generic template. The CATG cohesive ends and restored core are known locally. Genomic cleavage coordinates and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
         info("<a href='https://enzymefinder.neb.com/'>NEB Enzyme Finder</a> documents both enzymes’ 3′ CATG extensions. NlaIII recognizes CATG. The NspI recognition class RCATGY retains that core and therefore re-cuts only a subset of primary sites. TLA keeps captured fragment interiors, then fragments its larger PCR products for sequencing; it does not use the 4C adapter-tailed inverse-PCR endpoint."),
         '<h2 id="preparation">From spatial proximity to an anchor-spanning library</h2>',
         "<p>Crosslinking preserves proximity before DNA is digested and ligated. NspI trimming and a second ligation produce circular chimeric template classes. Outward primers on an anchor-containing fragment amplify across the circle; the resulting products undergo a separate, unassigned Illumina library preparation.</p>",
@@ -283,6 +294,9 @@ def selftest():
         text=' '.join(supp.path.read_text().split())
         check("generic source protocol independently names the PCR polymerase", "Phire Polymerase" in text,True)
         check("source distinguishes TLA primers from adapter-tailed 4C primers", "TLA primers do not contain dangling sequences" in text,True)
+        table = text.split("Supplementary Table 2 De Vree et al.", 1)[1]
+        check("both PSD2 primer sequences match Supplementary Table 2",
+              all(primer in table for primer in PSD2_PRIMERS), True)
         dimensions=re.search(r"divideover(\d+)x(\d+)ulrxns",re.sub(r"\s+","",text))
         check("PCR array dimensions match the independently printed preparation",(PCR_COUNT,PCR_ALIQUOT_UL),tuple(map(int,dimensions.groups())) if dimensions else None)
     check.report()

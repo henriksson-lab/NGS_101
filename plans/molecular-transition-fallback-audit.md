@@ -1244,3 +1244,36 @@ continuous sequence on a displayed strand from dispersed end bases and
 single-site chemistry examples. Compare candidate rules across existing public
 pages before changing the gate, including strands rendered one base per SVG
 element.
+
+The [post-1220 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1220.tsv)
+includes the first repairs from that comparison. Run
+`python3 tools/audit_protocol_presentation.py --site _site --built-only --format tsv`
+on a fresh site and compare `visible_sequence_steps` with
+`visible_contiguous_sequence_steps`. The latter requires six consecutive
+concrete bases on one displayed strand in a visible reaction. The initial
+503-page comparison flagged 12 entries for review: NEBNext EM-seq v2,
+redBS-seq, EMP cloning, TLA, scRRBS, DRIP-seq, STARmap, snHi-C, NicE-seq,
+NG Capture-C, Tri-C and Pore-C. DRIP-seq now passes the diagnostic with its
+documented intact restriction site. Review the other flagged workflows
+against their sources before enforcing the new check at publication. Keep the
+aggregate metric for presentation triage.
+
+Use the longest-run column when interpreting the six-base diagnostic.
+STARmap's published five-base SEDAL junction is a real sequence in a reaction.
+Its original Tables S1/S2 remain open for complete probe orders. This case
+shows why the diagnostic threshold needs source review before it becomes a
+publication rule.
+
+The publication rule accepts three consecutive known bases on one displayed
+strand in the input or output of a visible reaction. This handles the intact
+NicE-seq three-base recognition example, STARmap's five-base junction and
+EMP cloning's intact DpnI input while excluding dispersed bases and truncated
+dinucleotide ends. All 503 local copies of pages in the assembled catalogue
+report passed the new rule. The six-base report remains a review signal.
+
+Checkpoint 1240 completes the current 20-row ledger. An exact-directory
+comparison against the molecular-transition ledgers found entries for all
+839 catalogue directories. Those entries include capped passes and repeated
+reviews. For the next batch, prioritize the latest unresolved blockers with
+specific original-source targets, including disabled notes-only entries
+whose original kit documentation is now available.

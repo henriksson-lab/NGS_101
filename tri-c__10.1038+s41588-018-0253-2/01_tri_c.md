@@ -94,3 +94,21 @@ cleavage site unresolved. The E6040/E7370 source discrepancy remains live.
 [NEB E6040 procedure](https://www.neb.com/en-fr/protocols/protocol-e6040-for-use-with-nebnext-singleplex-e7350-or-multiplex-e7335-e7500-oligos-for-illumina)
 
 No public reads were sampled.
+
+## R2 viewpoint in the NlaIII digest
+
+The digest illustrates one of the source's four named viewpoints. The
+reference window at mm9 chr11:32150965–32150988 lies within the R2
+interval in published Supplementary Table 5. The diagram shows it in
+the duplex, with the remaining flanks abbreviated. The reference
+window identifies a genomic target and leaves capture-oligo polarity
+and exact physical sequence open.
+[UCSC mm9 R2 interval](https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm9&position=chr11%3A32150965-32151084)
+
+The cited Davies et al. Online Methods, under “Oligonucleotide
+capture”, corroborate the separate hybridization, bead washes and
+post-capture amplification. The model uses the 2018 Tri-C Protocol
+Exchange v1 assignments for those operations. The exact study
+adapter and primer strands, selected indexes, USER cleavage site
+and index acquisition remain open.
+[NG Capture-C](https://doi.org/10.1038/nmeth.3664)

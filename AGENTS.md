@@ -317,7 +317,8 @@ distinction does not waive source checks or establish that information is absent
 ## Rules that are easy to break
 
 - **A finished schematic needs sequence in a visible reaction step.** The site
-  verifier checks sequence-bearing workflow diagrams before publication.
+  verifier requires at least three consecutive known bases on one displayed
+  strand in the input or output of a visible reaction before publication.
   Final-library panels, closed details and placeholder-only reactions do not
   satisfy this check. Use reviewed source evidence for the displayed sequence.
   Set catalogue status `disabled` to skip a known-broken protocol in the normal

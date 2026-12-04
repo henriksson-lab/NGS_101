@@ -50,8 +50,10 @@ def captured_state():
  sc.strand("captured library strand",list(FINAL_LIBRARY),label="denatured target strand; captured orientation/extent unassigned")
  sc.mark("captured library strand", FINAL_LIBRARY.segments[0].name, "P5 adapter region used by capture PCR")
  sc.mark("captured library strand", FINAL_LIBRARY.segments[-1].name, "P7 adapter region used by capture PCR")
- sc.strand("biotin capture probe",[role("pool member complementary to chosen viewpoint",length_bp=120)],label="independent 5′-biotinylated probe; no covalent attachment",mod5="Biosg")
- sc.note("biotin capture probe","Hybridization retains target molecules; the generic pool does not assign a base-resolved binding coordinate")
+ sc.strand("biotin capture probe", [Segment("source Hba-1 capture probe", HBA_PROBE)],
+           label="Published Hba-1 probe, one example of a hybridizing pool member", mod5="Biosg")
+ sc.note("biotin capture probe",
+         "Noncovalent capture. The generic library drawing leaves the probe footprint and its overlap with this fragment unassigned.")
  return sc
 
 SOURCE_METHODS = ("Online Methods of the accepted author manuscript, "

@@ -74,3 +74,9 @@ The validated publisher PDF is ACS Figshare 4643818, file 7563712, with resource
 The published supplement identifies Swift Accel-NGS 1S Plus. The historical DL-IL1SP-12/48 manufacturer manual gives Adaptase installation of a truncated 3′ adapter, complementary extension, 5′ adapter ligation, SPRI separations and indexing PCR. Its appendix gives candidate single and dual index sequences. The study-selected format and members, complete adapter and primer sequences, and exact read geometry remain unassigned. The preview shows the `TTAGGG` repeat unit reported among the WT sequencing reads as a representative library insert motif. Fragment context and the exact lesion position remain unspecified. [Swift 1S Plus manual](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf).
 
 ENA identifies paired WT-MEF run SRR5140161 under PRJNA359996, with SRR5140160 as the untagged control and SRR5140162 as the Ogg1-knockout run. A bounded FASTQ range request to the ENA file host failed to connect. An SRA Toolkit attempt for the first 1,000 WT spots returned no reads before timeout. No adapter motif or read layout was inferred from these attempts. [BioProject PRJNA359996](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA359996).
+
+The historical Swift guide's “Data Analysis and Informatics” section (printed
+p. 10) places the untrimmed Adaptase tail at the start of Read 2. Read 1 can
+reach it near the end when the read spans the insert. These are kit-level
+predictions. The observed study-specific tail, adapter and exact trimming
+remain unresolved.

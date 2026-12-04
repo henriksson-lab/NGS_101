@@ -49,7 +49,11 @@ TITLE='OG-seq — oxidative biotin tagging and complementary-strand readout'
 NOTES='01_og-seq.html'
 SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
 CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
-READOUT='Source HiSeq125-cycle paired-end v4, region-scale enrichment near150bp. A sequence read from the complementary strand is not a retained OG chemical base or an exact single-base lesion call. Untreated input control and Ogg1-knockout biological samples are separate source branches.'
+READOUT=('Source HiSeq 125-cycle paired-end v4, with enrichment at roughly 150 bp resolution. '
+         'Reads reflect the complementary strand. The historical Swift guide predicts an untrimmed '
+         'Adaptase tail at the start of Read 2 and potentially near the end of Read 1 if it reaches '
+         'the far end of the insert. Tail length and trimming for this study remain unverified. '
+         'Untreated input and Ogg1-knockout samples are separate source branches.')
 PREVIEWS = (('Selected OG enrichment and complementary-strand route', 'polish'),)
 SI_SOURCE = 'ACS Supporting Information 10.1021/jacs.6b12604.s001, pp. S2–S3'
 KIT_SOURCE = 'Swift Accel-NGS 1S Plus DNA Library Kit for Illumina, DL-IL1SP-12/48 manual pp. 5–11'

@@ -26,3 +26,9 @@ A literal reviewed subset covers the source-supported preparation and allocation
 The author lab's copy of the Cell version of record confirms the poly(A)-selected library, MiSeq library QC and HiSeq 4000 paired-end 2 × 75 reads. The final publication contains a kit discrepancy. The APEX-seq library-preparation Methods describe TruSeq Stranded mRNA and explicitly call the libraries stranded. The Key Resources Table names TruSeq RNA Sample Preparation v2 and gives RS-122-2001. Illumina's specifications list RS-122-2001 under RNA v2 and different catalog numbers for the Stranded mRNA family. [Published Cell article](https://static1.squarespace.com/static/5cb63ceb0b77bd52bea84443/t/6228e7185945fa24ab28fe46/1646847779526/Atlas%2Bof%2BSubcellular%2BRNA%2BLocalization%2BRevealed%2Bby%2BAPEX-seq.pdf)
 
 Both named kit manuals support poly(A) RNA selection on oligo(dT) beads followed by elution. The preview shows a representative eight-base local duplex to illustrate that shared step, with full RNA-tail length and bead-oligo sequence unassigned. The exact kit, downstream strand chemistry, adapter/index assignments and applicable extraction/workup details remain under review. [Stranded mRNA guide](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf) · [RNA v2 guide](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/004.TruSeq_RNA_SamplePrep_v2_Guide_15026495_A.pdf)
+
+Both candidate kit guides describe blunt cDNA receiving one dA on each 3′ end
+before adapter ligation. The preview now shows that shared, inferred geometry
+with unknown cDNA bases. The guides differ in how the duplex is prepared, and
+the study's kit discrepancy still prevents assigning strand chemistry or the
+exact adapter and index.

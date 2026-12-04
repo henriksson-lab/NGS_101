@@ -72,3 +72,15 @@ nuclease validation of mapping specificity. Their assay oligos are outside
 this native-break route. The remaining SI scope plus the mixed-sugar
 copying, anchored PCR and complete run geometry still block publication.
 No public reads were sampled.
+
+## Local anchored PCR contact — 2026-12-04
+
+Published Figure 1 places the G tract of P5G10 against the copied strand's
+polyC tail after TdT extension. The Library construction Methods give the
+full P5G10 order, including its 3′ HN anchor. The private page now computes
+the local G:C duplex using the published primer tract. The illustration
+does not assign a total tail length, the HN or ddC position relative to the
+annealed interval, or the exact library product. The PCR graph retains the
+capped, single-stranded input and its unresolved geometry. The separately
+delegated Helicos procedure belongs to the SMS branch.
+[Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)

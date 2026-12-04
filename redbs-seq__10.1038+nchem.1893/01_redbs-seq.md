@@ -38,3 +38,9 @@ The two displayed paths each start from a distinct genomic DNA preparation and p
 The MspI step displays a representative `CCGG` site and resulting 5′ `CG` overhangs. The unknown flanks stand for genomic DNA outside the displayed interval. The cleavage specification supports these shapes without assigning the later TruSeq end processing. [NEB MspI specificity](https://www.neb.com/en/products/r0106-mspi)
 
 The reduction and quench receive explicit chemical contributors. The PCR allocates 10 µL of worked-up DNA and uses the named KAPA master mix and TruSeq primer mix. Qubit and TapeStation aliquots have separate physical destinations from the library carried forward for sequencing. Exact lot-specific kit and primer identity, original kit end processing, and final binding geometry remain open.
+
+The published Supplementary Methods p. 5 add the six-member internal DNA
+control stock after digest cleanup and before TruSeq preparation. The spike-in
+step shows a local sequence on the printed DNA-1 strand from Supplementary
+Table 3 p. 15. The remaining control sequences, modification positions and
+their adapter junctions are outside the displayed window.

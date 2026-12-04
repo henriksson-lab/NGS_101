@@ -52,3 +52,12 @@ Ntera2 libraries. No public sequencing reads were inspected.
 [Weber et al.](https://www.nature.com/articles/ng1598)
 [GSE45530 series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE45530)
 [MCF7 implementation](https://doi.org/10.7554/eLife.17548)
+
+The restriction workflow now draws the intact six-base EcoRI recognition duplex
+on the extracted substrate as well as the derived cohesive end after cleavage.
+The recognition sequence is defined by the restriction enzyme and the locus
+remains unspecified. The MeDIP delegate's publisher index still provides its
+abstract and supplement list, while the full Methods could not be inspected.
+No adapter or read geometry was inferred from the EcoRI window.
+[2012 Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/)
+[Weber et al. publisher record](https://www.nature.com/articles/ng1598)

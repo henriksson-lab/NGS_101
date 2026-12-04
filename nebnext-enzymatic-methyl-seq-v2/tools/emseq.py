@@ -15,9 +15,14 @@ CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs co
 CAVEAT += (" The E7165AVIAL 3′ dT end and sealed nick boundaries are inferred from "
            "direct ligation to the E8015 dA-tailed substrate. Stem footprint, complete "
            "adapter strands and cytosine protection chemistry remain open.")
+CAVEAT += (" The PCR product shows two local duplex windows from E3390 well A1, "
+           "an example of the selected kit. The drawings do not place the windows "
+           "relative to each other or specify complete primer strands.")
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
+E3390_A1_I5 = 'CCTTTCAC'
+E3390_A1_I7 = 'TCTTGTTT'
 def ss(label,parts):return molecule(label,tuple(parts))
 def endpoint(label,payload,left,right):return Construct((left,*payload,right),name=label)
 def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
@@ -53,6 +58,22 @@ LEFT=role('native LV UDI end A; physical i5 N8 member/position unassigned',molec
 RIGHT=role('native LV UDI end B; physical i7 N8 member/position unassigned',molecular_feature=I7)
 FINAL_LIBRARY=endpoint('native EM-seq v2 library',(role('sample/control DNA copied from converted originals; U readout T/A and protected sites C/G'),),LEFT,RIGHT)
 FINAL_CAPTION='Native EM-seq endpoint. Physical eight-base LV indexes are source-known; native outer strands, selected well and acquired cycles remain unassigned.'
+
+
+def example_index_windows():
+    """Local PCR-product duplexes for the manufacturer’s E3390 A1 example."""
+    scene = Scene()
+    for label, sequence, index_feature in (
+        ('i5, forward-workflow orientation', E3390_A1_I5, I5),
+        ('i7, expected read orientation', E3390_A1_I7, I7),
+    ):
+        name = f'E3390 A1 {label}'
+        index = Segment(name, sequence, feature=index_feature)
+        complement = Segment(name + ' complement', revcomp(sequence), feature=index_feature)
+        scene.strand(name, [index], label=name)
+        scene.anneal(name + ' complement', [complement], to=name,
+                     pair=(complement.name, index.name))
+    return scene
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Converted DNA: protected5mC/5hmC reports C, unmodified genomic C reports T after copying; read/index acquisition unassigned','include'),)
 NAMES=('sample DNA','unmethylated lambda control','CpG-methylated pUC19 control')
 def population(stage,*,adapted=False,ss_dna=False,carrier=False):
@@ -154,10 +175,11 @@ def protocol_graph():
  enzyme=g.input('apobec','APOBEC and deamination reagents §1.8; no cleanup before PCR',M.CATALYST)
  converted=g.product('converted','physical C-to-U original strands',M.MOLECULAR,state=population('U at formerly unmodifiedC;5caC/5gmC retained',adapted=True,ss_dna=True,carrier=True))
  g.react('deaminate','Deaminate unmodifiedC to physicalU',K.CHEMICAL_CONVERSION,((singles,I.TEMPLATE),(bottoms,I.TEMPLATE),(carrier_original,I.TEMPLATE),(enzyme,I.CATALYST)),(converted,))
- f=g.input('forward','LV UDI forward; source physicalN8 index, selectedwell/strand unassigned',M.OLIGO)
- r=g.input('reverse','LV UDI reverse; source physicalN8 index, selectedwell/strand unassigned',M.OLIGO)
+ f=g.input('forward','Forward primer in the 5 µL premixed LV UDI well aliquot',M.OLIGO)
+ r=g.input('reverse','Reverse primer in the same 5 µL LV UDI aliquot',M.OLIGO)
  pol=g.input('q5u','Q5U source input-dependent4–14cycles §1.9',M.CATALYST)
- amp=pcr(g,'pcr',converted,FINAL_LIBRARY,'Q5U copying of converted strands',f,r,pol)
+ amp=pcr(g,'pcr',converted,example_index_windows(),
+         'Q5U copying and index incorporation §1.9 (E3390 A1 example index windows)',f,r,pol)
  clean=recover(g,'pcr_cleanup',amp,'§1.10 0.8X72µl bead cleanup')
  sequence(g,clean,FINAL_LIBRARY)
  g.annotate(SourceDiscrepancy('pcr','LV index kit identifiers in E8015',(

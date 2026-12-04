@@ -3,7 +3,8 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified'):
@@ -93,10 +94,24 @@ def protocol_graph():
                              'Residual material does not enter the library path.'))
     kit = g.input('truseq', 'Named TruSeq library supplies; exact family remains discrepant',
                   K.MOLECULAR)
+    insert = Segment('cDNA insert', 'X' * 16, placeholder=True)
+    duplex = g.product('blunt_cdna', 'Representative blunt cDNA before adenylation',
+                       K.MOLECULAR, state=Scene.duplex([insert], on=insert.name))
+    g.react('cdna_preparation', 'INFERRED — make library cDNA and prepare blunt ends',
+            S.MAGIC, ((eluted, R.TEMPLATE), (kit, R.STRUCTURAL)), (duplex,),
+            reason='Both named manuals lead to blunt cDNA. Their second-strand and end-preparation routes differ.')
+    tailing = g.input('adenylation_mix', 'Candidate-kit adenylation enzyme mix', K.CATALYST)
+    tailed = g.product('tailed_cdna', 'Representative cDNA with opposing 3′ dA overhangs',
+                       K.MOLECULAR, state=dA_tailed_scene(EndPreparedDuplex(
+                           Construct((insert,)), five_prime_phosphate=False,
+                           overhang_inferred=True)))
+    g.react('adenylate', 'INFERRED — add one dA to each cDNA 3′ end', S.TAILING,
+            ((duplex, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,),
+            source='Illumina 15031047 Rev. E and 15026495 Rev. A, adenylation sections')
     library = g.product('library', 'Reported stranded cDNA library from poly(A)-selected RNA',
                         K.LIBRARY)
-    g.react('library_prep', 'Prepare the RNA sequencing library', S.MAGIC,
-            ((eluted, R.TEMPLATE), (kit, R.STRUCTURAL)), (library,),
+    g.react('library_prep', 'Ligate adapters and finish the RNA sequencing library', S.MAGIC,
+            ((tailed, R.TEMPLATE), (kit, R.STRUCTURAL)), (library,),
             reason='The Methods name Stranded mRNA, and the resource table specifies RNA v2. '
                    'The preparation-specific polymer identities, reactions and exact '
                    'adapter and index assignments remain open.')
@@ -106,8 +121,8 @@ def protocol_graph():
                      'TruSeq Stranded mRNA; libraries described as stranded.'),
          SourceClaim('Cell Key Resources Table, Critical Commercial Assays',
                      'TruSeq RNA Sample Preparation v2, RS-122-2001.')),
-        'The shared oligo(dT) selection is shown. The manual-specific downstream reactions remain open.',
-        'Separate Illumina manuals document both families and their use of oligo(dT) beads.',
+        'The shared oligo(dT) selection and inferred cDNA-end geometry are shown.',
+        'Both Illumina manuals document oligo(dT) selection and dA addition to blunt cDNA before ligation.',
         'The exact kit used, its reagents and finished molecular structure remain unresolved.'))
     qa=g.product('miseq_qa','Source MiSeq library-QA contribution; aliquotamount/cyclesunassigned',K.LIBRARY)
     retained=g.product('library_after_qa','Preparedlibrary stock afteranalyticalallocation',K.LIBRARY)
@@ -120,7 +135,8 @@ def protocol_graph():
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods report MiSeq QA, followed by HiSeq 4000 paired-end 2 × 75. Exact library, index and primer geometry remain open.'))
     g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_qc','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a', 'poly_a_elution_buffer',
-                             'elute_poly_a', 'truseq', 'library_prep', 'loaded_library'),
+                             'elute_poly_a', 'truseq', 'cdna_preparation', 'adenylation_mix',
+                             'adenylate', 'library_prep', 'loaded_library'),
                              SOURCE)
     g.add_source_item(SourceItem('pending_kit',
         'Which named TruSeq workflow was used and applicable historical workup documents',
@@ -139,7 +155,8 @@ def render_page():
         info(f'Private preview of the mammalian poly(A) route from the '
              f'<a href="{PUBLISHED}">published article</a>. '
              'Poly(A) selection shows an illustrative local duplex. '
-             'Full bead-oligo and RNA-tail lengths are unassigned.'),
+             'Full bead-oligo and RNA-tail lengths are unassigned. The blunt and dA-tailed '
+             'cDNA ends are inferred from the two candidate kit manuals.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
         f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '

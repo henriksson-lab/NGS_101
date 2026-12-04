@@ -1,11 +1,37 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments
+from illumina import NEBNEXT_HAIRPIN_MODEL
 from pcr import PCRGeometry
 import seqprimers as sp
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
-from endprep import EndPreparedDuplex,dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+
+
+HISTORICAL_ADAPTER = (
+    "NEB E7370 v4.0 (June 2016), §1.2, and NEB E7335 2016 manual, Figure 1 and p. 5 "
+    "(NEBNext Adaptor for Illumina E7337A)."
+)
+
+
+def historical_adapter_junction(insert):
+    """Illustrate the cohesive end for the named kit's recommended adaptor."""
+    hairpin = NEBNEXT_HAIRPIN_MODEL
+    adenine = Segment("substrate 3′ dA", "A")
+    thymine = Segment("candidate adaptor 3′ dT", hairpin.overhang_3, inferred=True)
+    stem_3 = Segment("candidate adaptor 3′ stem", hairpin.right_stem, inferred=True)
+    stem_5 = Segment("candidate adaptor 5′ stem", hairpin.left_stem, inferred=True)
+    pairing = Scene()
+    pairing.strand("fragment", [insert, adenine], label="dA-tailed genomic DNA")
+    pairing.anneal("adaptor", [stem_3, thymine], to="fragment",
+                   pair=(thymine.name, adenine.name), label="INFERRED NEBNext adaptor end")
+    pairing.ligation_end("fragment", adenine.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    pairing.ligation_end("adaptor", thymine.name, kind="cohesive", polarity="3-prime")
+    sealed = ligation_product_scene(
+        Construct([stem_3, thymine, insert, adenine, stem_5]), insert.name, adenine.name,
+        label="INFERRED regional junctions for the recommended NEBNext adaptor")
+    return pairing, sealed
 
 
 def nice_library():
@@ -36,10 +62,10 @@ CAVEAT = ("<b>Published article/deposit differences.</b> The article Methods spe
           "<b>INFERRED accessible-site example.</b> The CCA motif illustrates the documented "
           "Nt.CviPII nick and possible nick-translation tract. The genomic coordinates, "
           "tract length and biotin occupancy remain open. "
-          "<b>Oligo identity under review.</b> The article names E7370S. The available "
-          "E7370 manual is Version 9.1_1/23 and requires separate oligo kits; it does "
-          "not establish the study's historical oligo choice. The endpoint therefore "
-          "shows molecular roles without selecting index architecture or adapter bases.")
+          "<b>INFERRED — adaptor junction.</b> The June 2016 E7370 manual names the "
+          "recommended NEBNext adaptor, whose stem is printed in the contemporary "
+          "E7335 oligo manual. The local view illustrates ligation with this candidate. "
+          "The study's adaptor lot, USER treatment, and PCR primer identities remain unresolved.")
 FINAL_CAPTION = 'Role-level endpoint: copied genomic DNA between unassigned native library ends. Internally biotinylated bead-bound originals remain distinct from PCR daughters. Fragment boundaries arise during later random sonication and end preparation. Exact adapter arms, index architecture and primer sites are not assigned by this model; the study-specific oligo identity remains an open source question.'
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
@@ -185,21 +211,23 @@ def protocol_graph() -> ProtocolGraph:
             label="Representative genomic duplex with opposed 3′ dA overhangs"))
     graph.react("a_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
-    adapter = graph.input("nebnext_adapter", "NEBNext Ultra E7370 adapter",
+    pairing, sealed = historical_adapter_junction(genomic_insert)
+    adapter = graph.input("nebnext_adapter", "NEB Illumina adaptor named with E7370S",
                           MaterialKind.ADAPTER,
-                          state=molecule("study adapter identity under review", (role("NEB Illumina adapter"),)))
+                          state=molecule("study adapter identity under review", (role("NEB Illumina adapter"),)),
+                          source=HISTORICAL_ADAPTER)
     ligase = graph.input("adapter_ligase", "NEBNext Ultra adapter ligase",
                          MaterialKind.CATALYST)
     adapted = graph.product("adapted_pool", "adapter-ligated labelled and unlabelled fragments",
-                            MaterialKind.MOLECULAR, state=native_fragment("native ligation reaction; labelled and unlabelled genomic fragments"))
-    graph.react("adapter_ligation", "Ligate the NEBNext Ultra adapter",
+                            MaterialKind.MOLECULAR, state=sealed, inferred=True)
+    graph.react("adapter_ligation", "INFERRED — ligate at the recommended NEBNext adaptor junction",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The Methods establish dA-tailed genomic fragments and name E7370S. "
-                    "The historical adapter strands, native ends and sealed junction remain open.",
-                    tailed.state, adapter.state))
+                source=HISTORICAL_ADAPTER,
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", pairing, statement="Conditional local dA:dT contact with the "
+                    "recommended vendor adaptor. Its distal loop and study lot are unassigned."))
     streptavidin = graph.input("streptavidin", "streptavidin affinity beads",
                               MaterialKind.SELECTION)
     bound = graph.product("bound_library", "bead-bound internally biotinylated molecules",
