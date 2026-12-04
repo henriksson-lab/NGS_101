@@ -33,3 +33,10 @@ without assigning a historical reagent revision, adapter family, or index.
 🟡 MS/proteinpurification (main626–628) andFISH imaging use separateprotocolbranches/physicalreadouts, not NGSlibraries or additionalcounts. Separateinfusioncontrolprovenance recorded, fullcontrolNGSlibraryworkupoutsidepartialgraph. Deferred: wholeHyProenzymefactory andhistorical E6350/E7765 revisions and adapter sources, fullsourcecapture/labelchemistry/endproducts/readlandings. No acceptedabsenceaudit.
 
 The generic source-text guard does not expand the printed `(GA)10` notation. Its sole local exception is checked against the original main descriptor, extracting the source repeat count and confirming the whole20nt expansion and `/3Dig_N/` modification; no bases are substituted.
+
+## Conditional adapter ligation and PCR handoff
+
+The [NEB E7760/E7765 manual, Version 7.0_4/25, §§4.6–4.9](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+continues the same depleted-RNA workflow through adapter ligation, separate USER treatment, bead cleanup, PCR enrichment and a second cleanup. The graph shows the USER-treated ligation product as the material entering PCR after its first cleanup. Section 4.8 lists both separate and combined primer stock formats. The graph identifies the two primer contributions without assigning a stock format or index combination.
+
+The STAR Methods identify E7765 and barcoded primers for the study. The dated kit reference establishes the order of its own operations. It leaves the experiment’s historical oligo set, adapter and junction bases, and primer contacts open. The rRNA depletion and actual index-read configuration still require historical source verification before any public read analysis.

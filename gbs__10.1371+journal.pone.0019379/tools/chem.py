@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
-from chemdraw import Scene, Segment, Construct, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, complement_segments, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
@@ -85,11 +85,12 @@ def nicked_adapter_junction(adapter_kind):
 
 def heterotypic_copy_geometry(forward, reverse):
     """Regional evidence on a selected continuous copy after initial end filling."""
+    barcode_end = nicked_adapter_junction('barcode').strands['continuous'].segs[:-1]
+    common_end = nicked_adapter_junction('common').strands['continuous'].segs[:-1]
     template = Construct([
-        Segment('Copied barcode adapter arm', il.TRUSEQ_READ1, inferred=True),
-        Segment('Selected sample index', BARCODE, feature=INDEX, inferred=True),
-        role('ApeKI fragment including unresolved genomic ends', inferred=True),
-        Segment('Copied common adapter arm', revcomp(COMMON), inferred=True),
+        *barcode_end,
+        role('ApeKI fragment with unresolved genomic interior', inferred=True),
+        *complement_segments(list(common_end)),
     ], name='Conditional filled heterotypic GBS duplex')
     return PCRGeometry.exact(
         template, PCRPrimer('Published PCRA', forward.top(), len(il.TRUSEQ_READ1)),
@@ -167,12 +168,22 @@ def protocol_graph():
     other=g.product('pcr_other','Other source master-mix components; formulation unassigned',K.MOLECULAR)
     g.react('pcr_components','Expose copresent functions of oneactualsource master mix',S.GENERIC,((mix,R.STRUCTURAL),),(taq,nts,other),changes_molecule=False)
     copy_contacts = heterotypic_copy_geometry(f.state, r.state)
-    g.annotate(DetailView(selected.id, 'INFERRED — PCR primer sites after end filling',
-                          copy_contacts.statement, state=copy_contacts.rows()))
-    copied=g.product('pcr','Selected new PCR descendants plus original nicked DNA,displaced/unligated adapter strands and reaction remnants;all end classes retained',K.MOLECULAR)
-    g.react('amplify','Source initial72°C5min fill/copy then18PCRcycles;polymerase copying does not ligase-seal the original5OH nick',S.PCR,((selected,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL)),(copied,),geometry=PCRGeometry.unavailable(selected.state,reason='The incoming pool includes nicked templates. The companion view checks '
-                  'the two primer contacts on one class after end filling. Other molecular '
-                  'endpoints and first-copy timing remain unresolved.'))
+    filled=g.product(
+        'filled_pool', 'PCR mixture after recessed-end copying, with one filled barcode/common duplex shown',
+        K.MOLECULAR, state=copy_contacts.template, inferred=True)
+    g.react(
+        'fill_recessed_ends', 'INFERRED — extend recessed genomic 3′ ends before PCR cycling',
+        S.EXTENSION, ((selected,R.TEMPLATE),(taq,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL)),
+        (filled,), reason='Elshire Discussion describes extension after displacement or dissociation '
+        'of the unligated adapter strands. The aliquot stays in the same PCR mixture, and '
+        'the drawing follows only a filled barcode/common class.')
+    copied=g.product(
+        'pcr', 'PCR descendants, displaced adapter strands and residual precursors in the same reaction',
+        K.MOLECULAR)
+    g.react(
+        'amplify','INFERRED — amplify the filled barcode/common class during 18 PCR cycles',
+        S.PCR, ((filled,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),
+                (nts,R.STRUCTURAL),(other,R.STRUCTURAL)), (copied,), geometry=copy_contacts)
     copied=recover('pcr_cleanup',copied,'Source PCRcleanup,30µl final elution;no fragment-size excision')
     copied=qc('experion',copied,'Source1µl Experion assay;dimer-size assessment is not molecular size selection')
     loaded=g.product('loading','Source selected library contribution from post-QA stock; loadingvolume unassigned',K.MOLECULAR)
@@ -181,7 +192,7 @@ def protocol_graph():
     lib=g.product('library','Source accepted GBS library;heterotypic/homotypic and residual species not perfectly partitioned',K.LIBRARY)
     g.react('assessment','Source acceptance/reconstruction decision if excessive dimers;not physical fragment removal',S.GENERIC,((loaded,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
-    g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
+    g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))
     return g
 
@@ -191,9 +202,9 @@ def render_page():
         head('GBS'), '<main class="wrap"><h1>GBS</h1>',
         '<p><a href="01_gbs.html">Research notes</a></p>', info(SOURCE),
         info('Private incomplete model. Both adapter types are unphosphorylated and '
-             'ligation leaves an unsealed junction per end. The companion view shows '
-             'primer contacts after copying one heterotypic duplex. Other product '
-             'classes and original nicked templates remain in the model.'),
+             'ligation leaves an unsealed junction per end. Recessed-end copying supplies '
+             'a duplex with both primer sites for the representative barcode/common class. '
+             'The graph leaves the other products and residual precursor populations unresolved.'),
         panel(barcode_adapter().rows(), caption='Published CTCC barcode-adapter component'),
         panel(common_adapter().rows(), caption='Source common-adapter component'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
@@ -215,6 +226,11 @@ def selftest():
     c('Experion aliquot is QC rather than production',g.terminals['experion_assay'].disposition,Disposition.QC)
     c('Ligation ATP and enzyme derive from same actual added solution',tuple(g.producer_of(k).id for k in ('ligase','ligation_atp')),('ligation_components','ligation_components'))
     c('Source loading leaves QA material outside acquisition',g.steps['loading_allocate'].inputs[0].material,'experion')
+    fill = g.steps['fill_recessed_ends']
+    amplify = g.steps['amplify']
+    c('End filling starts with the native nicked PCR aliquot', fill.inputs[0].material, 'pcr_aliquot')
+    c('PCR contacts use the actual filled material in the graph',
+      amplify.geometry.template is g.materials[amplify.inputs[0].material].state, True)
     c('Original and copied whole molecular geometry incomplete',bool(g.publication_problems()))
     original=Source(sources_root()/'gbs__10.1371+journal.pone.0019379'/'journal.pone.0019379_PMC3087801.xml.txt','Published PMC3087801 Methods83/105/Discussion197')
     table=Source(sources_root()/'gbs__10.1371+journal.pone.0019379'/'journal.pone.0019379_supp_pone.0019379.s004.docx.txt','Published TableS1 via standard source fetch')

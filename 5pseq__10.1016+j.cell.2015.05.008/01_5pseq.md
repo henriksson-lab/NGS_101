@@ -16,3 +16,22 @@
 
 
 🟡 The local private partial graph instantiates only the primary poly(A)-enrichment route after native5P ligation. TotalRNA remains a mixture; the drawn5P molecule is one source substrate class, not all input molecules. Captured cDNA and nonretained fractions remain distinct with unknown recovery. Randomhexamer primers carry no UMI feature; the unlocated randommolecule feature stays on the sourceDNA/RNAoligo chemical metadata. Independent prepared cap-control stocks have unresolved common-sample allocation; capCIP→TAP and compositeTAPwithoutCIP stay outside native production. Controls' downstream libraries, library loading allocations and whole final molecules are not fabricated.
+
+## Deposited adapter and second-strand handoff
+
+The original *S. cerevisiae* sample GSM1541704 in GSE63120 prints the
+rP5_RND hybrid order with a fixed DNA handle followed by RNA CU and
+eight variable RNA bases. It also names the 5′-biotinylated
+BioNotI–P5–PET primer and places its single second-strand synthesis
+cycle before HighPrep cleanup and streptavidin capture. The new
+private preview checks the primer's 28-base local contact on a
+conditional first-strand copy. The biotin enters on this second-strand
+primer. The output shows the selected molecular class without
+assigning native occupancy.
+
+The record delegates library finishing to the cited 3′T-fill article
+and describes local exceptions. The historical adapter sequences
+and index assignment, actual read layout for the selected run and
+the defining publisher supplements remain open. No reads were sampled.
+[Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704) ·
+[Cited 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

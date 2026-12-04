@@ -1,0 +1,243 @@
+"""Private Ucaps-seq workflow for endogenous mammalian genomic DNA."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry
+from protocol_graph import (
+    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
+    SequencingPlan, SourceItem, StepKind as S, Terminal,
+)
+from protocol_model import molecule, role
+
+PAGE_FILE = "ucaps-seq.html"
+TITLE = "Ucaps-seq — uracil mapping in mammalian genomic DNA"
+ARTICLE = "https://doi.org/10.1021/jacs.1c11269"
+SUPPLEMENT = "https://ndownloader.figshare.com/files/33287658"
+AUTHORITY = "Jiang et al. (2022), Figure 1c–d and ACS Supporting Information, pp. 9–11 and Table S1."
+AD1_F = TRIM_SEEN_IN_READ1[1:]
+AD1_R = "NNNNNGACTGGTTCCAATTGAAAGTGCTCTTCCGATCT"
+AD2_F = TRIM_SEEN_IN_READ2
+AD2_R = TRUSEQ_READ1 + "NNNNN"
+O3P = TRUSEQ_READ2[1:]
+SH = "NNGACTGGTTCCAATTGAAAGTGCTCTTCCG"
+INSERT = Segment("Genomic duplex interval", "N", placeholder=True)
+EXTENSION = role("Selected extension ending before the adduct", inferred=True)
+
+
+def ad1_duplex():
+    core = AD1_F[:14]
+    forward = (Segment("Ad1-F paired core", core), Segment("Ad1-F arm", AD1_F[len(core):]))
+    reverse = (
+        Segment("Ad1-R variable end", AD1_R[:5], placeholder=True),
+        Segment("Ad1-R nonpaired arm", AD1_R[5:-15]),
+        Segment("Ad1-R paired core", AD1_R[-15:-1]),
+        Segment("Ad1-R terminal dT", AD1_R[-1:], note="Preceding phosphorothioate bond"),
+    )
+    scene = Scene()
+    scene.strand("F", forward, mod5="P", mod3="C3 block")
+    scene.anneal("R", reverse, to="F", pair=(reverse[2].name, forward[0].name),
+                 unpaired=(reverse[0].name, reverse[1].name))
+    scene.ligation_end("R", reverse[-1].name, kind="cohesive", polarity="3-prime", owner="adapter")
+    return scene
+
+
+def extension_view():
+    """The O3p terminal T is paired to the selected insert's added dA."""
+    scene = Scene()
+    end = Segment("Insert-derived dA and attached Ad1-F", "A" + AD1_F, inferred=True)
+    genomic = Segment("Genomic interval immediately before the block", "N", placeholder=True)
+    adduct = role("UdgX-bound deoxyribose at the original dU site")
+    scene.strand("captured DNA", (adduct, genomic, end), mod3="C3 block",
+                 label="Selected bead-associated template")
+    primer = Segment("O3p", O3P)
+    copied = Segment("Copied genomic interval", "N", placeholder=True, inferred=True)
+    scene.anneal("extension", (primer, copied), to="captured DNA", pair=(primer.name, end.name),
+                 label="INFERRED — O3p copy stops before the adduct", mod3="OH")
+    return scene
+
+
+def ad2_view(*, joined=False):
+    """The Ad2-R five-base degeneracy splints the free end of the selected copy."""
+    scene = Scene()
+    adapter = Segment("Ad2-F", AD2_F)
+    complement = Segment("Ad2-R paired core", AD2_R[:-5])
+    splint = Segment("Ad2-R five-base splint", AD2_R[-5:], placeholder=True)
+    if joined:
+        copied_end = Segment("Selected copy terminal window", "N" * len(splint.top),
+                             placeholder=True, inferred=True)
+        scene.strand("product", (Segment("O3p", O3P), EXTENSION, copied_end, adapter), mod3="C3 block",
+                     label="INFERRED — Ad2-F joined to the selected copy")
+        scene.junction("product", copied_end.name, adapter.name, "Extension 3′ end to Ad2-F 5′ end")
+    else:
+        scene.strand("product", (adapter,), mod5="P", mod3="C3 block", label="Ad2-F")
+    scene.anneal("splint", (complement, splint), to="product", pair=(complement.name, adapter.name),
+                 mod3="C3 block", label="Ad2-R")
+    if not joined:
+        scene.ligation_end("splint", splint.name, kind="splinted", polarity="3-prime", owner="adapter")
+    return scene
+
+
+def protocol_graph():
+    graph = ProtocolGraph(TITLE, authority=AUTHORITY, representation="published_instance")
+    dna = graph.input("genomic_dna", "Extracted mammalian genomic DNA", K.MOLECULAR, primary=True)
+
+    def convert(key, label, material, kind, extra=(), state=None, **options):
+        product = graph.product(key + "_product", label, K.MOLECULAR, state=state)
+        graph.react(key, label, kind, ((material, R.TEMPLATE), *extra), (product,), **options)
+        return product
+
+    def cleanup(key, label, material, *, retained_kind=K.MOLECULAR, state=None, extra=()):
+        kept = graph.product(key + "_kept", label, retained_kind, state=state)
+        removed = graph.product(key + "_removed", "Separated fraction", K.WASTE)
+        graph.react(key, label, S.CLEANUP, ((material, R.TEMPLATE), *extra), (kept, removed))
+        graph.discard(removed, "Physical separation in the published preparation.")
+        return kept
+
+    sonication = graph.input("sonication", "Physical sonication", K.CONDITION)
+    end_prep = graph.input("end_prep_mix", "NEBNext Ultra II End Prep mix", K.CATALYST)
+    sheared = convert("shear", "Sonicate the genomic DNA", dna, S.FRAGMENTATION, ((sonication, R.CONDITION),))
+    purified = cleanup("fragment_cleanup", "Recover sheared DNA after bead cleanup", sheared)
+    repaired = convert("end_repair", "Repair the sheared fragment ends", purified, S.END_REPAIR,
+                       ((end_prep, R.CATALYST),),
+                       state=Scene.duplex((INSERT,), label="Selected repaired duplex"))
+    tailed = convert("tail", "Add opposing 3′ dA overhangs", repaired, S.TAILING,
+                     ((end_prep, R.CATALYST),),
+                     state=dA_tailed_scene(EndPreparedDuplex(Construct([INSERT]),
+                                                             five_prime_phosphate=False)))
+    ad1 = graph.input("ad1", "Annealed Adaptor 1", K.ADAPTER, state=ad1_duplex())
+    ad1_ligase = graph.input("ad1_ligase", "NEBNext Ultra II ligation master mix", K.CATALYST)
+    joined = convert(
+        "ad1_ligation", "Ligate Adaptor 1 to the end-prepared DNA", tailed, S.LIGATION,
+        ((ad1, R.STRUCTURAL), (ad1_ligase, R.CATALYST)),
+        geometry=AdapterLigationGeometry.known("cohesive", tailed.state, ad1.state,
+            statement="The Ad1-R terminal dT is opposite the Ad1-F 5′ phosphate. The selected DNA carries a 3′ dA."),
+    )
+    recovered = cleanup("ad1_cleanup", "Recover adaptor-ligated DNA with beads", joined)
+    heat = graph.input("denaturation", "Heat denaturation", K.CONDITION)
+    single = convert("denature", "Denature the adaptor-ligated DNA", recovered, S.THERMAL_TREATMENT,
+                     ((heat, R.CONDITION),),
+                     state=molecule("Selected single strand", (role("Genomic 5′ flank"),
+                         Segment("Original lesion", "U", note="Deoxyuridine in DNA"),
+                         role("Genomic 3′ flank"), Segment("Ad1-F region", AD1_F))))
+    udgx = graph.input("udgx", "Biotinylated UdgX for DNA labeling", K.CATALYST)
+    trapped = convert("capture_adduct", "Excise uracil and trap the deoxyribose with UdgX",
+                      single, S.CHEMICAL_CONVERSION, ((udgx, R.CATALYST),),
+                      state=molecule("Selected covalent DNA–UdgX complex",
+                          (role("Genomic 5′ flank"), role("UdgX-bound deoxyribose"),
+                           role("Genomic 3′ flank"), Segment("Ad1-F region", AD1_F))))
+    stop_conditions = graph.input("stop_conditions", "Source reaction stop conditions", K.CONDITION)
+    stopped = convert("stop", "Terminate the labeling reaction", trapped, S.QUENCHING,
+                      ((stop_conditions, R.CONDITION),), state=trapped.state)
+    cleaned = cleanup("remove_free_udgx", "Remove free UdgX by bead and organic workup",
+                      stopped, state=stopped.state)
+    capture = graph.input("streptavidin", "Streptavidin C1 beads", K.SELECTION)
+    bound = cleanup("retain_complex", "Retain the DNA–UdgX complexes on streptavidin beads",
+                    cleaned, state=cleaned.state, extra=((capture, R.SELECTION),))
+
+    o3p = graph.input("o3p", "Ordered O3p primer", K.OLIGO,
+                      state=Construct([Segment("O3p", O3P)]))
+    kapal = graph.input("kapa", "KAPA HiFi extension catalyst in ReadyMix", K.CATALYST)
+    extended = convert("extend", "INFERRED — selected O3p copy stops before the original dU site",
+                       bound, S.EXTENSION, ((o3p, R.STRUCTURAL), (kapal, R.CATALYST)),
+                       state=extension_view())
+    exo = graph.input("exoi", "Exonuclease I for residual primer digestion", K.CATALYST)
+    digested = convert("digest_primer", "Digest excess O3p", extended, S.DIGESTION,
+                       ((exo, R.CATALYST),), state=extended.state)
+    washed = cleanup("extension_wash", "Wash bead-associated extension products", digested,
+                     state=digested.state)
+    alkali = graph.input("alkali", "Alkaline elution followed by neutralization", K.CONDITION)
+    residual = graph.product("residual_template", "Beads and remaining captured template", K.MOLECULAR)
+    copies = molecule("Selected released extension",
+                      (Segment("O3p", O3P), EXTENSION))
+    eluate = graph.product("extension_eluate", "Released extension products", K.MOLECULAR, state=copies)
+    graph.react("release", "Release extension DNA from its bead-associated template",
+                S.STRAND_SEPARATION, ((washed, R.TEMPLATE), (alkali, R.CONDITION)), (eluate, residual))
+    graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                                 "Residual captured template and bead fate remain open."))
+
+    sh = graph.input("sh", "Biotinylated SH depletion probe", K.OLIGO,
+                     state=molecule("SH depletion probe", (Segment("Variable SH bases", SH[:2], placeholder=True),
+                                                           Segment("Fixed SH bases", SH[2:]))))
+    sh_beads = graph.input("sh_beads", "Streptavidin 6FF for removal of SH complexes", K.SELECTION)
+    after_sh = cleanup("sh_depletion", "Remove SH-bound full-length copies and collect the supernatant",
+                       eluate, state=copies, extra=((sh, R.STRUCTURAL), (sh_beads, R.SELECTION)))
+    ready = cleanup("extension_precip", "Recover extension DNA from the SH supernatant", after_sh,
+                    state=after_sh.state)
+    ad2 = graph.input("ad2", "Annealed Adaptor 2", K.ADAPTER, state=ad2_view())
+    ligase = graph.input("ad2_ligase", "Instant Stick Ends Ligase Master Mix", K.CATALYST)
+    terminal_view = ad2_view(joined=True)
+    adapted = convert(
+        "ad2_ligation", "INFERRED — add Adaptor 2 to the released extension product",
+        ready, S.LIGATION, ((ad2, R.STRUCTURAL), (ligase, R.CATALYST)), state=terminal_view,
+        geometry=AdapterLigationGeometry.known("splinted", ready.state, ad2.state,
+            statement="The blocked Ad2-R strand presents its variable 3′ region. The inferred substrate joins to the Ad2-F 5′ phosphate."),
+    )
+    assay = graph.product("ligation_qc", "2% ligation aliquot for PCR and native PAGE", K.QC)
+    productive = graph.product("pcr_input", "Remaining Ad2-ligated products", K.MOLECULAR,
+                               state=adapted.state)
+    graph.react("pcr_allocation", "Separate the analytical aliquot and production PCR input",
+                S.SPLIT, ((adapted, R.TEMPLATE),), (assay, productive))
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source ligation inspection aliquot."))
+
+    forward = graph.input("pcr_forward", "NEBNext multiplex forward PCR primer role", K.OLIGO)
+    reverse = graph.input("pcr_reverse", "NEBNext multiplex reverse PCR primer role", K.OLIGO)
+    q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix", K.CATALYST)
+    amplified = convert("pcr", "Amplify the Adaptor 2-ligated library", productive, S.PCR,
+                        ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (q5, R.CATALYST)),
+                        geometry=PCRGeometry.unavailable(productive.state,
+                           reason="The source identifies the primer family. Its exact study members and occupied sites remain open."))
+    library = cleanup("library_cleanup", "Recover purified library after DNA FragSelect XP cleanup",
+                      amplified, retained_kind=K.LIBRARY)
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},
+        limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The sample-index layout and exact primer sites remain open.",
+    ))
+    graph.declare_reviewed_scope((
+        "genomic_dna", "sonication", "end_prep_mix", "ad1_ligase",
+        "denaturation", "stop_conditions", "shear", "fragment_cleanup", "end_repair", "tail", "ad1", "ad1_ligation",
+        "ad1_cleanup", "denature", "udgx", "capture_adduct", "stop", "remove_free_udgx",
+        "streptavidin", "retain_complex", "o3p", "kapa", "extend", "exoi", "digest_primer",
+        "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
+        "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
+        "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept",
+    ), AUTHORITY)
+    graph.add_source_item(SourceItem(
+        "complete_library", "Remaining library assembly and original-source review",
+        "Exact historical PCR primer members, source-linked kit and reagents, final library duplex and sample-index geometry remain open.",
+    ))
+    return graph
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info('Private schematic based on the ACS article and Supporting Information. '
+             'The selected molecular views represent host DNA and the named oligo orders.'),
+        workflow_panel(workflow_from_protocol_graph(graph, "library_cleanup_kept")),
+        info('The reported paired-end run uses 150 bases per read. The analysis uses the strand-aware '
+             'position adjacent to Read 1 to report the original dU site.'),
+        f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '
+        '<a href="01_ucaps-seq.html">Research notes</a></p></main>',
+    ))
+
+
+def selftest():
+    from checks import Check
+
+    graph = protocol_graph()
+    check = Check()
+    check("O3p pairs to the A-tailed and adapter-linked region", O3P, revcomp("A" + AD1_F))
+    check("SH fixed region matches the first adaptor", SH[2:] in AD1_R, True)
+    check("Production PCR uses the output of the ligation allocation", graph.steps["pcr"].inputs[0].material, "pcr_input")
+    check("Publication remains held for complete source assembly", graph.publication_problems(),
+          ["authoritative source item 'complete_library' is not accounted for"])
+    check.report()

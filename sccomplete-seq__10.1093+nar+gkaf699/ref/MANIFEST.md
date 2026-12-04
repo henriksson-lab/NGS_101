@@ -6,4 +6,6 @@ All originals/text twins remain outside the checkout under `/husky/henriksson/NG
 
 - [nar_gkaf699_supp_gkaf699_supplemental_files_Supplementary_scCompleteseq.pdf](https://pmc-oa-opendata.s3.amazonaws.com/PMC12276002.1/gkaf699_supplemental_files.zip#Supplementary%20scCompleteseq.pdf): Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.
 
-Only selected originals above were read. Source identity/version is explicit; cached unselected documents and superseded preprints are not authority. No full missing-information audit.
+- [Bio-Rad SEQuoia RiboDepletion instructions](https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf), catalog 17006487, document 10000132295 Ver B (May 2024). Reviewed Introduction, First and Second Hybridization and Depletion, Amplification, and Postamplification Cleanup, pp. 1–4. The original applies to the cited product, with the study's exact guide revision and quantitative settings open.
+
+The Bio-Rad original was read through the online PDF viewer. The registered archival fetch returned HTTP 403. No full missing-information audit was completed.

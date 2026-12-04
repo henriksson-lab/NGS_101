@@ -11,3 +11,11 @@ In the human colorectal biospecimen benchmark, [published Figure 1B and the Resu
 The paper delegates details to [US11486003B2](https://patents.google.com/patent/US11486003B2/en). Its worked example describes annealing a restriction-site oligonucleotide to the single-stranded concatemer before EcoRI digestion. The example then describes purifying and sequencing the released molecules. The article explicitly places its own limited-cycle adapter/index PCR after digestion. The exact restriction oligo, enzyme and terminal structure in the colorectal study remain unverified, so the example does not supply their study-specific identities.
 
 The published supplements and kit-specific primer sequences remain open. No reads were sampled.
+
+## Probe assembly and circularization
+
+🟢 The published Methods, “Preparation of Bridge Capture Probe Panels,” pre-anneal a left and right target probe to the common bridge before pooling the assembled complexes into the panel. Figure 1A assigns the target-binding, UMI and indexing-primer contact regions to the probes and the restriction-recognition region to the bridge. Figure 1B orders target hybridization, gap filling, ligation and selective digestion of unsuccessful constructs before rolling-circle amplification. The bridge acts as the RCA primer.
+
+🟡 The cited patent’s Figure 2B identifies the two templates for gap filling. The bridge provides the sequence copied at one join, and the endogenous human DNA supplies the intervening target sequence copied at the other. The private workflow shows both copying steps within one gap-fill operation, then seals the joins to create a circle. The study Figure 1 supports this topology. The checked Figure 2B embodiment does not establish exact probe, bridge or gap sequences for the colorectal panel.
+
+The partial workflow uses symbolic sequence roles and leaves PCR geometry unresolved. The article points to Supplemental Table S1 for the 282-probe panel, Table S2 for the expanded panel, and Table S3 for the colorectal sample design. The publisher’s “Supplemental Data” section points back to the defining DOI. The original supplements, matching kit documentation, named oligo identities and complete library/read geometry remain to be checked.

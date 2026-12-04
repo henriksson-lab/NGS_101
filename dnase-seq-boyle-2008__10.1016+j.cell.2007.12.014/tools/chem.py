@@ -1,4 +1,5 @@
 """Source-owned bounded model; no inherited historical library recipe."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -7,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 import seqprimers as sp
 
 def mixture(*species):
@@ -38,14 +39,15 @@ def render_page():
     parts.extend(['<h2>Source-qualified preparation</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     for title, content in globals().get('TOPOLOGY_PANELS', ()):
         parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
-    parts.append(info('INFERRED — the PCR reference views show local pairing to '
-                      'the printed linker strands if those strands remain intact in the PCR input. '
-                      'The DNase-tag junctions and actual first-cycle geometry remain unresolved.'))
+    forward_copy, reverse_copy = pcr_reference_copies()
+    parts.append(info('INFERRED — this ordered copy example assumes a continuous '
+                      'linker II–tag–linker I template strand. The original junctions '
+                      'and first-cycle geometry remain unresolved.'))
     parts.extend((
-        panel(local_primer_contact(LINKER_I_BOTTOM, PCR_FORWARD, unpaired5=1).rows(),
-              caption='INFERRED — forward primer on the linker I bottom-strand reference'),
-        panel(local_primer_contact(LINKER_II_TOP, PCR_REVERSE).rows(),
-              caption='INFERRED — reverse primer on the linker II top-strand reference'),
+        panel(forward_copy.rows(),
+              caption='INFERRED — forward primer copies the last linker I base and tag'),
+        panel(reverse_copy.rows(),
+              caption='INFERRED — reverse primer on the copied linker II arm'),
     ))
     parts.extend(['<h2>Sequencing boundary</h2>',
                   sp.diagram(FINAL_LIBRARY, SEQ_PRIMERS, caption=FINAL_CAPTION),
@@ -128,35 +130,37 @@ TOPOLOGY_PANELS = (
 )
 
 
-def local_primer_contact(linker, primer, *, unpaired5=0):
-    """Check a terminal match against one printed partner-strand reference."""
-    paired_width = len(linker) - unpaired5
-    template = Segment('linker contact region', linker[unpaired5:], inferred=True)
-    template_parts = [template]
-    if unpaired5:
-        template_parts.insert(0, Segment('linker base beyond primer 3′ end',
-                                         linker[:unpaired5], inferred=True))
-    primer_core = Segment('PCR primer 3′ contact', primer[-paired_width:])
-    primer_parts = [primer_core]
-    if len(primer) > paired_width:
-        primer_parts.insert(0, Segment('PCR primer upstream region', primer[:-paired_width]))
-    view = Scene()
-    view.strand('linker reference', template_parts)
-    view.anneal('PCR primer', primer_parts, to='linker reference',
-                pair=(primer_core.name, template.name))
-    return view
+def pcr_reference_copies():
+    """Compute one possible copy route on a continuous, conditional precursor."""
+    # The terminal degenerate linker II dinucleotide pairs with two tag bases.
+    # It is included in the tag below, where the base identities are unknown.
+    template = Construct([
+        Segment('Linker II bottom core', LINKER_II_BOTTOM[:-2], inferred=True),
+        Segment(TAG_REGION, 'X' * MMEI_TOP_OFFSET, placeholder=True),
+        Segment('Linker I bottom', LINKER_I_BOTTOM, inferred=True),
+    ], name='Conditional continuous linker II–tag–linker I strand')
+    forward = PrimerExtension(
+        template, Construct([Segment('Forward PCR primer', PCR_FORWARD)],
+                            name='Printed forward PCR primer'),
+        len(LINKER_I_BOTTOM) - 1,
+        'Conditional copy from the linker I contact on the continuous strand.')
+    first_copy = forward.product('Conditional forward PCR copy')
+    reverse = PrimerExtension(
+        first_copy, Construct([Segment('Reverse PCR primer', PCR_REVERSE)],
+                              name='Printed reverse PCR primer'),
+        len(PCR_REVERSE),
+        'Conditional reverse contact on the copied linker II end.')
+    if reverse.product().top() != revcomp(first_copy.top()):
+        raise ValueError('conditional PCR copies must produce opposing library strands')
+    return forward, reverse
 
 
 def amplicon_reference():
-    """Conditional PCR copy if the two linked oligo strands remain intact."""
-    linker_i_copy = revcomp(LINKER_I_BOTTOM)
-    if not PCR_FORWARD.endswith(linker_i_copy[:-1]) or LINKER_II_TOP != revcomp(PCR_REVERSE):
-        raise ValueError('printed primers must match the selected linker references')
+    forward, _ = pcr_reference_copies()
+    # Make the inferred assignment visible across the conditional product.
     library = Construct([
-        Segment('Forward PCR primer', PCR_FORWARD, inferred=True),
-        Segment('Last base copied from linker I', linker_i_copy[-1], inferred=True),
-        Segment(TAG_REGION, 'X' * MMEI_TOP_OFFSET, placeholder=True),
-        Segment('Copied reverse primer', revcomp(PCR_REVERSE), inferred=True),
+        replace(part, name=TAG_REGION if part.placeholder else part.name, inferred=True)
+        for part in forward.product()
     ], name='Conditional Solexa DNase amplicon')
     landing = sp.locate(library, SEQ_PRIMERS[0])
     if landing is None or landing.strand != 'bottom' or landing.reads_from != TAG_REGION:
@@ -206,7 +210,7 @@ def protocol_graph():
     pcr = g.input('pcr_condition', 'source PCR; exact program/polymerase source supplement deferred', K.CONDITION)
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
                           state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name), inferred=True)
-    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='Primer polymers are verified; full source strand assembly through unreviewed end/MmeI boundary remains unassigned, so exact template sites are not asserted.'))
+    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))
     library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,amplified.state,library=True)
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)

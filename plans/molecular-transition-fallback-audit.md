@@ -1454,3 +1454,19 @@ native reaction or settle a publication blocker. For a notes-only entry with
 a suitable defining source, establish a connected workflow and run the visible
 sequence and library checks before considering promotion. Record the specific
 unresolved molecule, acquisition detail or procedural original in the ledger.
+
+The [post-1520 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1520.tsv)
+tracks the current round. Use its private workflow repairs to identify the
+next procedural original or missing molecular handoff. For PCR fallbacks,
+check whether the available source supports a contact on the incoming
+strand, on a derived copy, or only on a reference library. Render the
+contact at that stage and retain any source-supported nick or gap in the
+incoming material.
+
+Use the latest source-review status alongside the molecular-transition
+ledger to select follow-ups. A bounded pass can improve a model while
+leaving its source review open. At checkpoint 1540 preparation, the source
+audit reported 839 catalogue entries, of which 21 were reviewed, one had
+an accepted missing-information claim, 467 were in progress, 348 were
+blocked and two were pending. Track closure against these per-protocol
+records as well as the rolling count of reviews.

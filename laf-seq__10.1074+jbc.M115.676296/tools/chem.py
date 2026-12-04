@@ -7,9 +7,8 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from pcr import PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
-from protocol_model import role
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 
 PAGE_FILE = "laf-seq.html"
 SOURCE = "Li, Ko and Li, doi:10.1074/jbc.M115.676296, Table 1, Methods and Fig. 3"
@@ -42,7 +41,7 @@ def rc_a1_regions():
 def protocol_graph():
     graph = ProtocolGraph("LAF-Seq: first copy of the adapter-ligated DNA", authority=SOURCE,
                           representation="published_instance")
-    original = Construct([Segment("5′ adapter P1", P1), role("lesion-adjoining human DNA"), *rc_a1_regions()],
+    original = Construct([Segment("5′ adapter P1", P1), Segment("Lesion-adjoining human DNA (symbolic length)", "N" * 8, placeholder=True), *rc_a1_regions()],
                          name="Recovered P1/RC-A1 single strand")
     template = graph.input("dual_adapter_ssdna", original.name, MaterialKind.MOLECULAR,
                            state=strand(original, mod3="inverted dT"), chemical_state=original,
@@ -60,13 +59,57 @@ def protocol_graph():
     graph.react("first_copy", "Extend primer A from RC-A1 during library PCR", StepKind.EXTENSION,
                 ((template, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
                 (product,), geometry=extension)
-    graph.mark_terminal(Terminal(
-        product.id, Disposition.UNRESOLVED,
-        "Selected first copy within the library PCR. Remaining amplification and Ion PGM acquisition remain open.",
-    ))
-    graph.declare_reviewed_scope(("dual_adapter_ssdna", "primer_a", "polymerase", "first_copy"), SOURCE)
-    graph.add_source_item(SourceItem("library_completion", "Remaining ligation, amplification and acquisition geometry",
-                                     "Defining Methods, Table 1 and applicable Ion Torrent PGM original documentation"))
+    p1_order = Construct([Segment("P1 PCR primer", P1)], name="P1 PCR primer")
+    p1_primer = graph.input("primer_p1", p1_order.name, MaterialKind.OLIGO,
+                            state=p1_order, source=SOURCE)
+    opposite_extension = PrimerExtension(
+        copied, p1_order, len(P1),
+        "The first A-primed copy creates the full complementary P1 site.",
+    )
+    daughter = opposite_extension.product("Selected P1-initiated daughter")
+    duplex = Scene.duplex(daughter.segments, on="P1 PCR primer",
+                          label="Selected ordinary DNA PCR duplex")
+    copied_pair = graph.product("copied_pair", "Representative DNA duplex in the library PCR",
+                                MaterialKind.MOLECULAR, state=duplex, inferred=True)
+    graph.react("opposite_copy", "INFERRED — extend P1 on the complementary copy",
+                StepKind.EXTENSION,
+                ((product, InputRole.TEMPLATE), (p1_primer, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)), (copied_pair,), geometry=opposite_extension)
+    pcr_geometry = PCRGeometry.exact(
+        daughter, PCRPrimer("P1", P1, len(P1)), PCRPrimer("Adapter A", A, len(A)),
+        statement="The two verified first-copy operations define the selected daughter duplex.",
+    )
+    amplified = graph.product("amplified", "Amplified barcoded preparation", MaterialKind.LIBRARY,
+                              state=duplex, inferred=True)
+    graph.react("amplify", "Continue the reported 10–14-cycle library PCR",
+                StepKind.PCR, ((copied_pair, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                               (p1_primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
+                (amplified,), geometry=pcr_geometry)
+    qc = graph.product("bioanalyzer_aliquot", "Library aliquot for Bioanalyzer QC", MaterialKind.QC)
+    production = graph.product("retained_library", "Library retained for pooling", MaterialKind.LIBRARY,
+                               state=duplex)
+    graph.react("allocate_qc", "Analyze library size and quantity on a separate aliquot",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (qc, production))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library QC."))
+    other_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded libraries",
+                                  MaterialKind.LIBRARY, primary=True)
+    pool = graph.product("pool", "Pooled barcoded libraries", MaterialKind.LIBRARY, state=duplex)
+    graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
+                ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
+    one_touch = graph.input("one_touch", "Ion OneTouch 2 and Ion Sphere particles",
+                            MaterialKind.MOLECULAR)
+    loaded = graph.product("loaded", "Ion 318 chip template preparation", MaterialKind.LIBRARY,
+                           state=duplex)
+    graph.react("load", "Prepare Ion Sphere templates and load the Ion 318 chip",
+                StepKind.MAGIC, ((pool, InputRole.TEMPLATE), (one_touch, InputRole.STRUCTURAL)),
+                (loaded,), reason="The original names the preparation system. Its exact physical "
+                                  "templating and sequencing oligo geometry remain open.")
+    graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",),
+                   limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
+                              "physical sequencing primer and acquired length remain open."))
+    graph.add_source_item(SourceItem("library_completion", "Ligation, occupancy and acquisition geometry",
+                                     "Native ligation intermediates and the historical Ion workflow "
+                                     "remain unverified."))
     return graph
 
 
@@ -76,7 +119,7 @@ def render_page():
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private DNA library preview after recovery of the adapter-ligated single strand. The human insert is symbolic."),
-        workflow_panel(workflow_from_protocol_graph(graph, "a_primed_copy")),
+        workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
         "</main>",
     ])
 
@@ -91,8 +134,8 @@ def selftest():
           graph.steps["first_copy"].inputs[0].material, "dual_adapter_ssdna")
     check("The first copy ends with the copied P1 arm",
           graph.materials["a_primed_copy"].chemical_state.top().endswith(revcomp(P1)), True)
-    check("The first copy is an unresolved PCR intermediate", graph.terminals["a_primed_copy"].disposition,
-          Disposition.UNRESOLVED)
+    check("The A-initiated copy feeds P1 extension",
+          graph.steps["opposite_copy"].inputs[0].material, "a_primed_copy")
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     src = Source(sources_root() / HERE.parent.name / "PMC4645595.html.txt",
                  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/")

@@ -1380,6 +1380,16 @@ check("upper-case English words and all-lower-case runs are not sequences",
 check("--find matches the reverse strand across a line break",
       spx.find(_doc, "TCGGACTGTAGAACTCTGAACG"), [3, 8])
 
+_cache_probe = "ACGTACGTACGTACGTACGT"
+_cache_probe_results = []
+for _i in range(32):
+    _name = f"probe_{_i}"
+    _cache_probe_results.append(spx.contained(_cache_probe, {_name: _cache_probe}))
+    _cache_probe_results.append(spx.contained(_cache_probe, {}))
+check("temporary known-sequence mappings do not share stale k-mer indexes",
+      _cache_probe_results,
+      [result for i in range(32) for result in ([f"probe_{i}"], [])])
+
 # NEB E7600 v6.0_6/24 p.3 prints unbracketed CdUA inside a codon-spaced oligo.
 # Keep the complete molecule and its marks, rather than two hits around dU.
 _neb_du = ("NEBNext Adaptor\n"

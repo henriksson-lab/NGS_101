@@ -13,3 +13,21 @@ The actual published main/full Methods and its named materials/methods PDF suppl
 ## Follow-up library handoff check
 
 The indexed published abstract locates the sequencing experiment in mouse embryonic fibroblast genomic DNA. The publisher’s supporting-information listing identifies a Methods PDF and a separate high-confidence peak annotation workbook. The Methods PDF itself and the full article could not be opened in this pass. The library input and reagent handoff therefore remain open. No reads were sampled while those procedural originals remain unread.
+
+## Recovered original and first private workflow
+
+The publisher's Figshare record identifies Supporting Information
+bi9b00782_si_001.pdf by the parent DOI and file checksum. Pages S2–S3
+describe the mouse genomic workflow, including fragmentation, model
+spike-ins, the Fpg control allocation, matched input, metal-affinity
+capture, wash and elution. The private page traces the untreated
+enriched route and its matched input into separate size-selected
+libraries. The selected DNA interval is from the synthetic OG
+sequence 1 spike-in in Table S2. Its modified residue stays on the
+physical DNA and has no assigned mouse genomic coordinate.
+
+The study names NP604 and HiSeq X Ten. The kit's edition, library
+oligos, occupied primer sites and complete read geometry remain open.
+The separate Fpg control is reserved without assigning its downstream
+chemistry in this preview. No reads were sampled.
+[Original Supporting Information](https://doi.org/10.1021/acs.biochem.9b00782.s001)

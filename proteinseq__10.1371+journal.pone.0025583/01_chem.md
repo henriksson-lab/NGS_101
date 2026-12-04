@@ -67,3 +67,15 @@ that continues into the bead wash. This local reaction leaves native
 occupancy, antibody linkage chemistry, other pool members, and the
 connection from the full reporter to its preamplified form open.
 [Figure S1](https://doi.org/10.1371/journal.pone.0025583.s001) · [Table S5](https://doi.org/10.1371/journal.pone.0025583.s009) · [Table S6](https://doi.org/10.1371/journal.pone.0025583.s010)
+
+### From the joined probe to preamplification
+
+The Table S7 universal reverse primer pairs to the selected joined probe
+1 reporter. Its first copy creates the opposite primer site. The private
+view derives the selected preamplified duplex from these sites and
+retains the probe 1 interior into the indexing aliquot. Table S7 labels
+these orders for the qPCR assay. The NGS Methods identify the same
+primer roles, but do not print their orders in that paragraph. The private
+view therefore treats the contacts as a comparison and leaves the
+native NGS primer assignments open.
+[Published Methods](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0025583) · [Table S7](https://doi.org/10.1371/journal.pone.0025583.s011)

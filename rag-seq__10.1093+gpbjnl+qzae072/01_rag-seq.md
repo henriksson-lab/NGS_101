@@ -33,3 +33,8 @@ tracts, actual member and acquired read cycles remain open. This local
 repair leaves DASH depletion, the pre-amplification and upstream
 RNA/DNA tagmentation outside its scope.
 [Published RAG-seq article and Table S2](https://doi.org/10.1093/gpbjnl/qzae072)
+
+
+## Reference primer contacts on the final DNA
+
+🟡 The published library method names NovaSeq 6000, and the data-processing method identifies paired-end raw reads. The representative DNA product assembled from Table S2 supports a full TruSeq Read 1 reference contact on the P5-derived end. Extension from that contact starts with two primer-derived bases, `CT`, before reaching the unresolved interval. On the other end, the 21-base 3′ portion of the Nextera Index 1 reference contacts the P7-derived region adjacent to the symbolic eight-base index. These are computed reference-primer contacts. They leave the primers loaded in the study, Read 2 placement, exact insert boundary, and acquired cycles open.

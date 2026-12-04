@@ -29,7 +29,7 @@ def source_rna_end():
 
 KIT_GUIDE = (
     "Illumina TruSeq Small RNA Sample Preparation Guide, part 15004197 Rev. C "
-    "(2011), pp. 3–4, 19–28"
+    "(2011), pp. 3–4, 19–28, 29–34"
 )
 
 
@@ -129,6 +129,25 @@ def build_library(b):
         ),
         state=library, product="Indexed small-RNA library, represented at kit-family scope",
     )
+    gel = g.input(
+        "kit_page", "TruSeq Small RNA Rev. C 6% TBE PAGE and DNA ladder",
+        K.SELECTION, source=KIT_GUIDE, inferred=True,
+    )
+    selected = g.product(
+        "gel_selected", "Recovered adapter-bearing DNA in the kit-family size fraction",
+        K.MOLECULAR, state=library, source=KIT_GUIDE, inferred=True,
+    )
+    excluded = g.product("gel_excluded", "Amplicon material outside the recovered gel fraction",
+                         K.WASTE, source=KIT_GUIDE, inferred=True)
+    g.react(
+        "library_size_selection", "INFERRED — select and recover amplified DNA by PAGE",
+        S.SELECTION, ((b.x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+        source=KIT_GUIDE, changes_molecule=False,
+        reason="Rev. C describes excision relative to the 145 bp and 160 bp DNA ladder "
+               "bands. The actual PA-m6A-seq fraction and study kit revision remain open.",
+    )
+    g.discard(excluded, "Only the recovered gel fraction continues in this kit-family route.")
+    b.x = selected
     b.aliquot("loading", "Allocate the preparation for sequencing", state=library)
     endpoint = g.product("library", "PA-m6A-seq sequencing library", K.LIBRARY, state=library)
     g.react("library_load", "Submit the prepared library for sequencing", S.GENERIC,
@@ -140,7 +159,7 @@ def build_library(b):
     ))
     g.add_source_item(SourceItem(
         "kit_family", KIT_GUIDE,
-        "Kit-family input ends, ligation order, first-strand cDNA and indexed PCR. "
+        "Kit-family input ends, ligation order, first-strand cDNA, indexed PCR and PAGE selection. "
         "The guide does not establish the study’s kit revision, actual oligos, "
         "enzyme conditions, gel selection or sequencing settings.",
     ))

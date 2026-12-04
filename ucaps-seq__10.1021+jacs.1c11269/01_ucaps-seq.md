@@ -1,21 +1,21 @@
-# Ucaps-seq — limited published library handoff
+# Ucaps-seq — endogenous mammalian DNA
 
-[Jiang et al., UdgX-Mediated Uracil Sequencing at Single-Nucleotide Resolution](https://doi.org/10.1021/jacs.1c11269), JACS144,1323–1331 (2022), PMID35037455.
+[Jiang et al., UdgX-Mediated Uracil Sequencing at Single-Nucleotide Resolution](https://doi.org/10.1021/jacs.1c11269), JACS 144, 1323–1331 (2022). The draft covers the endogenous mammalian DNA workflow in Figure 1 and the published [Supporting Information](https://doi.org/10.1021/jacs.1c11269.s001).
 
-🟢 Published identity and indexed abstract/Results excerpts were inspected. The indexed publisher record identifies17January2022 publication and CC-BY licensing. These excerpts orient a future source review; they are not a full Methods/supplement reading and this entry is not counted as chemistry-collected.
+## Source review
 
-🟡 Discovery describes UdgX crosslinking and polymerase stalling as the distinguishing proposed preparation/readout boundary. No new source-verified full reaction graph, oligo ordering or read layout was assembled in this capped attempt. Computational single-nucleotide calling is not itself reaction validation, and the detailed UdgX chemical intermediate must be verified before representing it.
+🟢 Read the Results accompanying Figures 1 and 3 in the publisher-typeset article and the original Supporting Information, “Ucaps-seq library preparation” (pp. S9–S11), “Data processing” (p. S14), and the rendered Table S1 (pp. S27–S28). The ACS Figshare record links the exact 3,490,251-byte PDF to the article DOI. Its checksum matches the archived PDF. Ran the mandatory oligo scraper and checked the relevant orders in the rendered table.
 
-## Library handoff in endogenous mammalian DNA profiling
+## Endogenous DNA workflow
 
-🟢 The published Results paragraph accompanying Figure 1d identifies the physical input to the second ligation. The primer-extension DNA is released from the beads by alkaline treatment. The released copies enter Adaptor 2 ligation, and the ligated material enters library PCR. Thus, the extension products and the bead-associated template have distinct roles at this handoff. This records the order and material identity for the endogenous DNA profiling workflow. The adaptor junction, primer-binding sites and any fraction-specific cleanup still require the experimental supplement.
+🟢 The source shears genomic DNA by sonication, prepares the ends and ligates Adaptor 1. Following heat denaturation, biotinylated UdgX excises the uracil and forms a covalent complex with the deoxyribose at that site. The study purifies the product and retains labelled DNA on streptavidin beads. KAPA HiFi extends O3p on the retained template. The method digests residual primer, washes the beads, and releases the extension products in an alkaline eluate. The extension duplex and captured template remain distinct at this handoff.
 
-## Actual source availability
+🟢 The source hybridizes biotinylated SH to full-length extension products, captures the hybrids on streptavidin 6FF and recovers DNA from the supernatant. That fraction enters Adaptor 2 ligation. The study uses a 2% aliquot for PCR and native PAGE to check ligation and advances the rest through library PCR and cleanup.
 
-The standard source tool obtained no validated original. Publisher main DOI route is manual; direct primary full-page access returned403. An independently indexed published-PDF mirror returnedHTTP202 and was not accepted as a PDF. Both actual URLs are retained in the external manifest. No challenge workaround or repeated blocked-host attempt was made.
+🟡 The draft follows one selected molecule and models O3p pairing across the printed Ad1-F sequence and adjacent dA. It models the Ad2-R variable 3′ end as a splint and the selected product as joined to the ordered Ad2-F 5′ phosphate. The genomic sequence, the possible exact member of the Ad2-R pool and the complete library duplex are unresolved.
 
-The article points to Supporting Information, but its exact accessible original/download identity was not resolved in this pass. Do not invent a missing-disclosure document or assert that sequences/reaction details are absent. The main/fullMethods and its actual chemistry supplement remain needed originals. The mandatory bundle scraper was run on the empty validated bundle, which supplies no absence evidence. Source-check records distinguish unavailable originals from ordinary unread predecessor/protein-mechanism/vendor material.
+## Sequencing boundary and remaining review
 
-## Next source pass
+🟢 The supplement reports paired 150-base reads on NovaSeq 6000. The reported positional analysis uses the Read 1 alignment start.
 
-Obtain the published original and its actual Supporting Information; verify title/DOI/version and inspect original tables/figures plus scraper pointers. Establish capture chemistry, stalled versus full-length populations, physical fraction fates, first/second adapter ends and read reporting from those sources. No preprint, modern kit or another uracil-sequencing recipe supplies these facts. No missing-information conclusion has passed the two-reader gate.
+The cited DNAzol extraction and NEBNext Ultra II DNA Library Prep Kit instructions for the HeLa/B-cell route remain unread. The historical NEBNext Multiplex Oligos documentation and study primer members remain open, along with exact PCR contacts, final duplex and index layout. The graph follows the supplemental operations to sequencing and retains a publication blocker for the remaining original-source review and exact final library assembly. Public reads have not been sampled pending that procedural source review. No claim of confirmed absence has been made.

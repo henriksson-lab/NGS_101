@@ -82,7 +82,7 @@ for this documentation-only adjudication.
 The final Cell Methods support the preview's current sequence and operation claims. Publisher supplemental routes and the linked NIHMS106456 PDF did not supply a readable supplement in this pass. The source item blocking publication remains active. Detailed nuclei preparation, DNase-end conditioning, complete linker junctions, and reaction workups remain source review obligations.
 
 The private preview now shows two pairing references derived from the
-sequences on printed p. 320. The forward primer has a 20-base terminal
+sequences on printed p. 320. The forward primer has a 21-base terminal
 match on the linker I bottom strand, with one linker base beyond the
 primer's 3′ end. The reverse primer matches the linker II top strand
 throughout. These references assume retention of the printed strands.
@@ -118,3 +118,10 @@ The linked NIHMS106456 PDF and the publisher supplement routes still
 returned no inspectable document in this pass. The original source
 item remains open. No reads were sampled.
 [Linked NIHMS supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/2669738/bin/NIHMS106456-supplement-supplemental.pdf)
+
+
+## Ordered copy reference
+
+The private preview now derives both strands of the conditional amplicon from the printed linker and primer sequences. The reference starts with a continuous linker II–tag–linker I strand and assumes the nominal MmeI stagger. The variable linker II dinucleotide occupies the two staggered tag positions in that reference. The forward primer has a 21-base contact on the printed 22-base linker I bottom strand, leaving one C to be added during copying. The reverse primer then pairs on the copied linker II core, and extension gives the complementary library strand. The full sequencing primer still lands immediately before the tag.
+
+This copy route checks the sequence relation under the stated continuity assumption. The historical junctions and actual first-cycle geometry still require the [original supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/2669738/bin/NIHMS106456-supplement-supplemental.pdf). The original PDF and publisher attachment route remained unreadable in this pass. No sequencing files were sampled.

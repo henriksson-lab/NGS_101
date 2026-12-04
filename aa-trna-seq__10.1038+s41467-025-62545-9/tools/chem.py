@@ -7,9 +7,9 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene,Segment,feature
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 
-AUTHORITY='Published PMC12368100 Methods220–246/activation182 and actualPDFp11; publishedSI1 TableS2 originalp2. Closed two-original pass; Benchling/vendor originals unread.'
+AUTHORITY='Published PMC12368100 Methods220–246/activation182 and actualPDFp11; publishedSI1 TableS2 originalp2. Fig. 1A terminal splint contact; Benchling redirects to sign-in and vendor originals remain unread.'
 UNIVERSAL='CCTAAGAGCAAGAAGAAGCrCrUrGrGrN'
 CHARGED='/5Phos/rGrGrCrUrUrCrUrUrCrUrUrGrCrUrCrUrUrCrCrArArCrCrUrUrGrCrCrUrUAAAAAAAAAA'
 UNCHARGED='/5Phos/rGrGrCrUrUrCrUrUrCrUrUrGrCrUrCrUrUrArUrGrGrArArGrGrUrArGrGrCAAAAAAAAAA'
@@ -58,6 +58,19 @@ def adapter_scene(which):
             Segment('source DNA A10 tail','A'*10,note='Deoxyadenosine tail, not RNA polyadenylation')]
         mod='P'
     s.strand('adapter',parts,mod5=mod);return s
+
+def terminal_splint_contact():
+    """Sequence-resolved interval of the Fig. 1A chemical-ligation precursor."""
+    terminal_cca = Segment('tRNA terminal CCA', 'CCA', note='Native terminal RNA')
+    splint_contact = Segment('Universal splint contact', rna_bases(UNIVERSAL)[1:4],
+                            note='Source RNA UGG, with T as the drawing alphabet')
+    scene = Scene()
+    scene.strand('tRNA', (terminal_cca,), label='Aminoacylated tRNA 3′ end')
+    scene.anneal('splint', (splint_contact,), to='tRNA',
+                 pair=(splint_contact.name, terminal_cca.name),
+                 label='Universal splint contact, internal interval', mod3='…', mod5='…')
+    return scene
+
 
 def adapter_descriptor(which):
     if which=='universal':blocks=[{'sugar':'DNA','bases':UNIVERSAL.split('r')[0]},{'sugar':'RNA','bases':''.join(re.findall(r'r([ACGUN])',UNIVERSAL))}]
@@ -116,6 +129,12 @@ def protocol_graph():
     op('chemical_capture','Sourceactivatedcharged3adapter+universal5splint/100mMMES5.5/2.5mMMg/50mMHEI6.5/25C30min',S.CHEMICAL_CONVERSION,
         ((activated,R.STRUCTURAL),(split[0],R.STRUCTURAL),reagent('hei','SourceHEI catalyst',K.CATALYST,R.CATALYST),reagent('chemical_conditions','Source MES/Mg/HEIbuffer; actualRNAmixture')),
         product='Selected aa-tRNA retains aminoacylester and gains amino-N–adapter-P phosphoramidate bridge; uncharged/native/freeadapter/otherclasses copresent',chemical_state=charged_product_descriptor())
+    g.annotate(DetailView(
+        'chemical_capture', 'Universal splint contact on the tRNA 3′ end',
+        'Published Fig. 1A shows the terminal CCA paired with the universal splint RNA UGG. '
+        'The neighboring N–N register is depicted with variable identities and is outside '
+        'this three-base view. The whole complex and native aminoacyl ester register remain open.',
+        state=terminal_splint_contact()))
     clean('tbu_selection','Source10percentTBU70–150nt/crushsoak4Covernight/EtOH/GlycoBlue/NaOAc4.5; mixed RNA classes retained',extra=(reagent('glycoblue','Source GlycoBlue physical coprecipitant/carrier',K.MOLECULAR,R.STRUCTURAL),))
     aliquot('gel_qc','SourceNanodrop selectedRNA analyticalaliquot',qc=True)
     aliquot('rnl2_input','Actual20pmol fromfirstligation stock')

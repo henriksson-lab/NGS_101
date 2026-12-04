@@ -2,10 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene,Segment,revcomp,feature
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
+from protocol_model import molecule, role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -18,9 +20,9 @@ class B:
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,*,state=None):
+    def clean(self,key,label,*,state=None,source=None):
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
+        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w),source=source);self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
@@ -55,7 +57,7 @@ def local_repeat_pair():
     s=Scene();s.strand('probe',[Segment('sourceGA10probe',PROBE)],mod3='DIG')
     s.anneal('rna',[Segment('conditionalRNArepeatwindow','UC'*10,inferred=True,note='Conditional20ntwindowclasswithinlargerPNCTRUCnrepeat; fullRNAregister/occupancyunassembled')],to='probe',pair=('conditionalRNArepeatwindow','sourceGA10probe'));return s
 
-KIT_REFERENCE = "NEBNext Ultra II Directional RNA E7760/E7765 manual, Version 7.0_4/25, overview and §§4.1–4.5"
+KIT_REFERENCE = "NEBNext Ultra II Directional RNA E7760/E7765 manual, Version 7.0_4/25, overview and §§4.1–4.9"
 
 
 def kit_precursor_states():
@@ -75,6 +77,41 @@ def kit_precursor_states():
     tailed.strands["top"].label = "first-strand DNA with 3′ dA"
     tailed.strands["bottom"].label = "dUTP-marked second strand with 3′ dA"
     return first, second, tailed
+
+
+def extend_kit_reference(b, tailed):
+    """Continue the named current-kit route without assigning the study oligo set."""
+    limit = ("Conditional 2025 kit workflow. The 2021 adapter stock, exact adapter "
+             "ends, ligation junctions and primer contacts remain unassigned.")
+    adapter = b.stock("kit_adapter", "NEBNext adapter from a separately purchased oligo kit",
+                      K.OLIGO, source=KIT_REFERENCE, inferred=True)
+    b.op("kit_ligate", "INFERRED kit reference — ligate adapters to end-prepared cDNA",
+         S.LIGATION, (adapter,
+                     b.cat("kit_ligase", "NEBNext Ultra II Ligation Master Mix"),
+                     b.stock("kit_ligation_enhancer", "NEBNext Ligation Enhancer")),
+         product="Conditional adapter-ligated cDNA; junctions unassigned",
+         geometry=AdapterLigationGeometry.unavailable(limit, tailed), source=KIT_REFERENCE)
+    opened = molecule("Conditional PCR substrate",
+                      (role("USER-treated adapter-ligated cDNA; junctions unassigned",
+                            inferred=True),))
+    b.op("kit_user", "INFERRED kit reference — treat ligated cDNA with USER",
+         S.DIGESTION, (b.cat("kit_user_enzyme", "NEBNext USER Enzyme"),),
+         product="Conditional USER-treated ligation product", state=opened,
+         source=KIT_REFERENCE)
+    b.clean("kit_ligation_cleanup", "INFERRED kit reference — recover ligated cDNA on beads",
+            state=opened, source=KIT_REFERENCE)
+    b.op("library_construct", "INFERRED kit reference — amplify with barcoded primers",
+         S.PCR,
+         (b.stock("kit_pcr_forward", "Forward PCR primer contribution", K.OLIGO,
+                  source=KIT_REFERENCE, inferred=True),
+          b.stock("kit_pcr_reverse", "Reverse PCR primer contribution", K.OLIGO,
+                  source=KIT_REFERENCE, inferred=True),
+          b.cat("kit_pcr_enzyme", "NEBNext Ultra II Q5 Master Mix")),
+         product="Barcoded stranded RNA library; historical oligos and read sites unassigned",
+         geometry=PCRGeometry.unavailable(opened, reason=limit),
+         source=KIT_REFERENCE)
+    b.clean("kit_pcr_cleanup", "INFERRED kit reference — recover amplified library on beads",
+            source=KIT_REFERENCE)
 
 
 def protocol_graph():
@@ -122,9 +159,7 @@ def protocol_graph():
     b.op("kit_endprep", "INFERRED kit reference — end-repair and add opposing 3′ dA overhangs",
          S.END_REPAIR, (b.cat("kit_endprep_enzyme", "E7765 Ultra II End Prep Enzyme Mix"),),
          state=tailed, source=KIT_REFERENCE)
-    b.op("library_construct", "Complete E7765 library construction with barcoded primers",
-         inputs=(b.stock("library_stock", "Study adapter and barcoded-primer stocks; exact choices unassigned"),),
-         product="Source barcoded stranded RNA library; historical ligation product, index PCR and read geometry unassembled")
+    extend_kit_reference(b, tailed)
     b.aliquot('quant','SourceNGSBIOPB71.15-01qPCRquantification analyticalamountunassigned',qc=True)
     own=b.aliquot('pool_input','Actualselectedindexedlibrarypoolcontribution, amountunassigned')
     others=g.input('other_libraries','Actualotherqualifiedbarcodedlibraryaliquots; sourceorigins/stockremaindersunassembled',K.MOLECULAR)

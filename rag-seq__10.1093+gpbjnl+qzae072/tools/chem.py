@@ -3,10 +3,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import P5,P7,TRUSEQ_READ1
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -61,6 +62,19 @@ class B:
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self,key,label,plan):
         y=self.g.product(key,label,K.LIBRARY,state=self.x.state);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
+
+def primer_contact_view(library, primer, label):
+    hit = sp.locate(library, primer)
+    if hit is None or hit.strand != 'bottom':
+        raise ValueError(f'{primer.name} no longer lands on the expected library strand')
+    paired = Segment('Derived template contact', revcomp(primer.seq[hit.free5:]), inferred=True)
+    oligo = Segment('Reference primer footprint', primer.seq[hit.free5:], inferred=True)
+    scene = Scene()
+    scene.strand('template', (paired,), label='Library template interval', mod5='…', mod3='…')
+    scene.anneal('primer', (oligo,), to='template', pair=(oligo.name, paired.name),
+                 label=label, mod5='…' if hit.free5 else '')
+    return scene
+
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
@@ -153,6 +167,20 @@ def protocol_graph():
     b.aliquot('qubit','SourceQubitanalyticalallocation amountunassigned',qc=True)
     b.aliquot('loading','SourceNovaSeqloadingallocation amountunassigned')
     b.finish('library','RAG3.0selectedlibrary','SourceNovaSeq6000pairedend; actual sample index, complete physical read mask and unmodeled molecular classes remain open. No claim of exact RNAstrand-transfer endpoints or complete rRNAremoval.')
+    library = g.materials['library'].state
+    g.annotate(DetailView(
+        'library', 'INFERRED — reference Read 1 footprint on the P5-derived end',
+        'The representative Table S2 product pairs with the TruSeq Read 1 reference. '
+        'Extension begins with two known primer-derived bases, CT, before the unresolved tract. '
+        'This is a compatibility check for the reference primer.',
+        state=primer_contact_view(library, sp.TRUSEQ['R1'], 'TruSeq Read 1 reference')))
+    g.annotate(DetailView(
+        'library', 'INFERRED — reference i7 footprint beside the P7-derived index',
+        'The 3′ end of the Nextera Index 1 reference shares the P7-derived footprint and '
+        'would extend into the eight-position index window. The actual loaded sequencing '
+        'primers, Read 2 placement, and run cycles remain open.',
+        state=primer_contact_view(library, sp.NEXTERA['I1'], 'Nextera Index 1 reference')))
+
     return g
 
 def selftest():

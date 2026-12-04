@@ -4,7 +4,13 @@
 
 **This note covers library-preparation components, not a reconstructed2015 NAD capture recipe.** The full defining chemistry Methods and2017 detailed main remain inaccessible via standard routes. The main article's abstract is not substituted for preparation evidence. The2017 component demonstrations are version-qualified and do not prove recipe equivalence to2015.
 
-🟢 The2015 table explicitly prints a preadenylated C3-blocked DNA adapterA (the source notation is `rAp-5′-5′-pCTGTAGGCACCATCAAT-spacer C3`) and adapterB with an `N5` region. Exact displayed N5 meaning, complete table styling, sample barcode assignments and full adapter junctions are not curated here. These entries are not adopted as complete molecular inputs.
+## 2015 oligo contacts and JM109 sample barcodes
+
+🟢 Supplementary Table 1, page 1, prints AdaptorA as `3′ rAp-5′-5′-pCTGTAGGCACCATCAAT-spacer C3 3′` and AdaptorB as `3′ rAp-5′-5′-pCNNNNNGCTGTTCGTCAGGAGAGG-spacer C3 3′`. Preserve the source's five unspecified nucleotides in AdaptorB. Their experimental purpose and individual sequences remain open.
+
+🟡 The table's RTprimerA (`ATTGATGGTGCCTACAG`) is the reverse complement of all 17 DNA bases in AdaptorA. RTprimerB (`CCTCTCCTGACGAACAGC`) is the reverse complement of the 18 known bases immediately 3′ of the AdaptorB N5 tract. At the second contact, the RT primer’s 3′ end would extend toward the N5 tract. These contacts follow from the listed oligos. The full Methods are still needed to place them on the actual RNA–DNA intermediates.
+
+🟢 The original PDF underlines the six 5′ bases of each barcoded primer. For the matched JM109 comparison in Extended Data Fig. 2b, the table assigns Fwd-BC1 (`AACTTG`) and Rev-BC2 (`CCACGC`) to A1, and Fwd-BC3 and Rev-BC4 (both `GCTCCA`) to B1. The forward primers share the 3′ suffix `GTCCTTGGTGCCCGAGTG`, which is reverse-complementary to phosphorylated, 3′-C3-blocked AnchorA (`pCACTCGGGCACCAAGGAC-spacer C3`). The reverse primer suffix is identical to RTprimerA in both samples. These sequence relations constrain the candidate PCR contacts. The complete precursor, exact junctions, final sequencing adapters and read layout remain open.
 
 🟢 **2017 SI Fig1 actual RNA ligation benchmark:**5pmol pooled5′-phosphorylated random21mer RNA is first dephosphorylated with FastAP in10µl containing2×standard ligation buffer/2-ME/BSA and no DMSO; the reaction is heat-inactivated. Water, phosphorylated and preadenylated17nt DNA adapters with3′C3 blocks, DMSO and RNL1, RNL2truncated or both are then added. Twelve-percent denaturing PAGE/SYBR Gold/Typhoon analysis compares physical ligation products and residual RNA. This is a component benchmark, not a total-RNA NAD enrichment preparation.
 

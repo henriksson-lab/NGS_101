@@ -12,6 +12,16 @@
       "inspection_scope": "PublishedACSidentity/abstract/SIindex only; main403/no full article or exactSI file acquired.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "acs_si",
+      "role": "supplement",
+      "locator": "https://ndownloader.figshare.com/files/18105281",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Genomic DNA enrichment and sequencing on pp. S2–S3, model spike-in sequences in Table S2.",
+      "source_identity": "ACS Figshare 10046006, bi9b00782_si_001.pdf, DOI 10.1021/acs.biochem.9b00782.s001.",
+      "md5": "d3065bf539211b6c30e2676501b6b059"
     }
   ],
   "bounded_checks": [
@@ -43,16 +53,30 @@
         "Actual publisher Supporting Information Methods PDF; download URL remains unconfirmed",
         "Applicable directly cited predecessor or kit originals once the library preparation is identified"
       ]
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1520",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Source-positive affinity enrichment and library boundary",
+      "locations": "Published SI pp. S2–S3 and Table S2",
+      "findings": "The original SI supports a private untreated genomic and matched-input workflow. The fixed DNA interval is a synthetic spike-in.",
+      "deferred": [
+        "Full publisher article, Fpg control model and exact NP604 kit geometry and sequencing."
+      ],
+      "oligo_scraper": "Ran the standard scraper on the recovered SI; inspected the printed /OG/ model window.",
+      "verification": "Three checks, built both private workflow views and passed pairing lint."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "PublishedindexnamesMatMethPDF/peakXLSX; exactSI URLunverified, notguessed; sourcechemistryunread."
+    "notes": "Original Methods SI recovered and examined. The NP604 study-era guide and library substrate remain open."
   },
   "missing_claims": [],
-  "conclusion": "Identityonly/sourceblocked/uncollected; no fabricatedgraph.",
+  "conclusion": "First private model covers the original SI’s selected untreated and matched input library routes. Full defining article and study-era NP604 source remain open.",
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round33",
     "date": "2026-10-30",

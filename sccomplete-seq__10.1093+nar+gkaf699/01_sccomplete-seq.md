@@ -14,9 +14,9 @@
 
 🟢Actual100µlproduct split into fourequal25µlaliquots: two stored−20°C, one1×SPRI smallcDNA fraction, one0.6×pelletlargecDNA plus supernatant→2×SPRIprotein/HTOfraction. Proteinpool allocates5µlHTO and5µlADTplusremainder. FigS1confirmsrRNAdepletion AFTER indexedlibraryproduction in bothsmall/largeRNAcDNAbranches; no suchstepinADT/HTO. Largebranchfragment/end-repair/dAtail/ligation/indexing delegates historicalv3.1recipe and remainsopaque. SmallPCR11cyclesforPBMC (12celllines); ADT15cycles60°Canneal; HTO15cycles64°Canneal. AlluseKAPAHiFi/1µMforward+reverse; knownsamepreparedreactionNTs/catalysts represented as components rather than extra freshstocks.
 
-🟢Libraryforward `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGC*T*C` (terminalC retained). Short/ADTreverses canonicalP7+[8nti7]+`GTGACTGGAGTTCCT`; HTOreverseP7+[8nti7]+`GTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T`; longreverseP7+[8nti7]+`GTGACTGGAGTTCAGACGTGT`. Fullhistoricalbeadarm/cellbarcode/UMI/readlandings unassembled. SourceFigureS1assignscellbarcode/UMI meanings but not lengths here.50ngselectedRNAcDNAlibraryinputwithtwoSEQuoiaRibodepletionreactions anduntransferredstock retained; actualvendorworkup opaque. BioanalyzerQC thenactualindexed4librarypool/selectedaliquots+remainders; NovaSeq6000PE150. Stoichiometry/indexselection/completephysicalreadmask unassigned.
+🟢Libraryforward `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGC*T*C` (terminalC retained). Short/ADTreverses canonicalP7+[8nti7]+`GTGACTGGAGTTCCT`; HTOreverseP7+[8nti7]+`GTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T`; longreverseP7+[8nti7]+`GTGACTGGAGTTCAGACGTGT`. Fullhistoricalbeadarm/cellbarcode/UMI/readlandings unassembled. SourceFigureS1assignscellbarcode/UMI meanings but not lengths here.50ngselectedRNAcDNAlibraryinputwithtwoSEQuoiaRibodepletionreactions anduntransferredstock retained; see the ribosomal cDNA depletion section for the revised vendor workup. BioanalyzerQC thenactualindexed4librarypool/selectedaliquots+remainders; NovaSeq6000PE150. Stoichiometry/indexselection/completephysicalreadmask unassigned.
 
-🟡Deferred: directly linked historical10xv3.1/manual andSEQuoiavendorrevision, wholebeadbarcodes/UMI/capturearms/ADTHTOconjugates, occupiedTS/copyproducts. Two publishedoriginals closed; no predecessorconstructorimport or acceptedabsenceaudit.
+🟡Deferred: directly linked historical 10x v3.1 manual and study-specific SEQuoia settings, wholebeadbarcodes/UMI/capturearms/ADTHTOconjugates, occupiedTS/copyproducts. Two publishedoriginals closed; no predecessorconstructorimport or acceptedabsenceaudit.
 
 ## Same-GEM RNA preparation and representative preamp site
 
@@ -27,3 +27,9 @@ phases. The printed reverse preamplification primer in Supplementary
 Table S2 supports a checked conditional 19-base 3′ footprint on a
 copied LNA-TSO body. The forward site and complete RNA, ADT and HTO
 products remain unresolved.
+
+## Ribosomal cDNA depletion
+
+The historical [Bio-Rad SEQuoia RiboDepletion instructions](https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf), catalog 17006487, document 10000132295 Ver B (May 2024), describe two serial hybridizations with biotinylated probes and two streptavidin-bead captures on already indexed cDNA. Each capture removes the bead fraction and advances the supernatant. PCR consumes the second supernatant before SPRISelect cleanup. The revised graph follows those steps on the small and large cDNA branches. It treats the study's parallel reactions collectively at each step. The reporter libraries bypass depletion.
+
+The published Methods report two reactions for 50 ng of input. The reviewed vendor revision gives 0.1–20 ng per reaction in Table 4. The model preserves the study's combined allocation and uses the vendor guide for the reaction order and fraction fates. The exact reaction loads, guide revision used by the authors, PCR cycle count, primer and probe sequences, and study-specific cleanup ratio remain open. The 10x v3.1 procedural original and the NEB M0280S instructions remain unread. Public reads remain unsampled.

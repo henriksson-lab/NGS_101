@@ -40,7 +40,7 @@ The1µl Experion aliquot is separated from the30µl PCR eluate. A later loading 
 
 ## PCR contacts after end filling
 
-Published Methods 105–107 prints PCRA and PCRB and describes the initial extension. Discussion 197 describes filling after displacement or dissociation of the unligated adapter strands. The private page shows both inward primer contacts on a derived barcode/common duplex with an unspecified genomic interior, separate from the incoming nicked population. The illustrated copy leaves the genomic junction sequences and the individual filled or displaced species unresolved. Original nicked molecules remain distinct from the filled copies.
+Published Methods 105–107 prints PCRA and PCRB and describes the initial extension. Discussion 197 describes filling from recessed genomic 3′ hydroxyls after displacement or dissociation of the unligated adapter strands. The graph now consumes the actual nicked PCR aliquot in a recessed-end extension and passes the resulting mixture directly to thermal cycling. The representative filled barcode/common duplex preserves the two locally known ApeKI boundaries and leaves the genomic interior unspecified. Both primers pair inward on that duplex. Extension copies the ligated adapter templates into the newly continuous strands. Residual nicked molecules and free or displaced adapters can remain in the mixture. The source leaves the timing and extent of end filling open. The timing mechanism cited to [Vos et al. 1995, reference 33](https://doi.org/10.1093/nar/23.21.4407) remains a deferred original.
 
 ## The common-adapter junction, 2026-12-04
 

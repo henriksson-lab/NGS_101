@@ -1,0 +1,159 @@
+"""Private selected HEK293T m6A-SEAL preparation and matched input."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
+                            SequencingPlan, SourceItem, StepKind as S)
+from protocol_model import role
+
+PAGE_FILE = 'm6a-seal.html'
+TITLE = 'm6A-SEAL — human poly(A) RNA and matched input'
+GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615'
+SOURCE = ('Wang et al. 2020, Supplementary Fig. 1 and Table 1, and authors’ '
+          'matching human input description GSM4487615')
+KIT_SOURCE = ('NEBNext Ultra II Directional RNA Library Prep manual E7760/E7765, '
+              'sections 1A.3–1A.4, as a kit-family reference')
+
+
+def selected_site_state(label, modification):
+    scene = Scene()
+    site = Segment('Selected adenosine', 'A', note=modification)
+    scene.strand('RNA', [role('RNA before site'), site, role('RNA after site')],
+                 label=label)
+    return scene
+
+
+def protocol_graph():
+    graph = ProtocolGraph(TITLE, authority=SOURCE)
+    rna = graph.input('poly_a_rna', 'Endogenous HEK293T poly(A) RNA', K.MOLECULAR, primary=True)
+    magnesium = graph.input('fragmentation_mix', 'NEBNext magnesium fragmentation module',
+                             K.CONDITION)
+    fragmented = graph.product('fragmented_rna', 'Fragmented HEK293T poly(A) RNA',
+                               K.MOLECULAR, state=selected_site_state('Selected RNA site', 'm6A'))
+    graph.react('fragment_rna', 'Fragment the poly(A) RNA', S.FRAGMENTATION,
+                ((rna, R.TEMPLATE), (magnesium, R.CONDITION)), (fragmented,))
+    control = graph.product('input_rna', 'Reserved fragmented RNA for the matched input',
+                            K.MOLECULAR, state=fragmented.state)
+    enrichment = graph.product('enrichment_rna', 'Fragmented RNA for SEAL enrichment',
+                               K.MOLECULAR, state=fragmented.state)
+    graph.react('reserve_input', 'Reserve a matched input before chemical enrichment', S.SPLIT,
+                ((fragmented, R.TEMPLATE),), (control, enrichment), changes_molecule=False)
+    fto = graph.input('fto', 'Source FTO', K.CATALYST)
+    hydroxymethyl = graph.product('hydroxymethyl_rna', 'Selected hm6A RNA after FTO oxidation',
+                                  K.MOLECULAR, state=selected_site_state('Selected oxidized site', 'hm6A'))
+    graph.react('fto_oxidation', 'Oxidize the selected m6A site to hm6A', S.CHEMICAL_CONVERSION,
+                ((enrichment, R.TEMPLATE), (fto, R.CATALYST)), (hydroxymethyl,))
+    dtt = graph.input('dtt_labeling', 'DTT contribution to the selected labeling reaction',
+                      K.MOLECULAR)
+    acidic = graph.input('acidic_labeling', 'Reported acidic labeling environment', K.CONDITION)
+    dithiolated = graph.product('dithiolated_rna', 'Selected dm6A RNA with a free sulfhydryl group',
+                                K.MOLECULAR, state=selected_site_state('Selected labeling intermediate', 'dm6A'))
+    graph.react('add_dtt', 'Convert the hm6A site to the sulfhydryl-bearing dm6A intermediate',
+                S.CHEMICAL_CONVERSION, ((hydroxymethyl, R.TEMPLATE), (dtt, R.STRUCTURAL), (acidic, R.CONDITION)),
+                (dithiolated,))
+    mtsea = graph.input('mtsea_biotin', 'MTSEA–biotin tag', K.MOLECULAR)
+    label_conditions = graph.input('biotin_conditions', 'MTSEA coupling conditions unresolved', K.CONDITION)
+    tagged = graph.product('tagged_rna', 'Selected biotin-tagged RNA',
+                           K.MOLECULAR, state=selected_site_state('Selected tagged RNA', 'dm6A linked to biotin'))
+    graph.react('add_biotin', 'Attach biotin to the sulfhydryl-bearing RNA', S.CHEMICAL_CONVERSION,
+                ((dithiolated, R.TEMPLATE), (mtsea, R.STRUCTURAL), (label_conditions, R.CONDITION)), (tagged,))
+    beads = graph.input('streptavidin', 'Streptavidin affinity beads', K.SELECTION)
+    captured = graph.product('captured_rna', 'Bead-associated RNA', K.MOLECULAR, state=tagged.state)
+    unbound = graph.product('unbound_rna', 'Unbound capture fraction', K.WASTE)
+    graph.react('capture_rna', 'Capture biotin-tagged RNA on streptavidin beads', S.AFFINITY_CAPTURE,
+                ((tagged, R.TEMPLATE), (beads, R.SELECTION)), (captured, unbound))
+    graph.discard(unbound, 'The unbound material lies outside the selected recovered RNA.')
+    elution = graph.input('dtt_elution', 'DTT contribution to affinity elution', K.MOLECULAR)
+    separation = graph.input('bead_separation', 'Physical bead removal after DTT treatment', K.SELECTION)
+    recovered = graph.product('recovered_rna', 'DTT-eluted RNA for the enrichment library',
+                              K.MOLECULAR)
+    residual = graph.product('bead_residual', 'Separate post-elution bead fraction', K.WASTE)
+    graph.react('elute_rna', 'Elute the selected RNA from the affinity beads', S.CLEANUP,
+                ((captured, R.TEMPLATE), (elution, R.STRUCTURAL), (separation, R.SELECTION)), (recovered, residual))
+    graph.discard(residual, 'Excluded bead-associated reaction material, with recovery unassigned.')
+    graph.declare_reviewed_scope(
+        ('poly_a_rna', 'fragmentation_mix', 'fragment_rna', 'reserve_input', 'fto',
+         'fto_oxidation', 'dtt_labeling', 'acidic_labeling', 'add_dtt', 'mtsea_biotin',
+         'biotin_conditions', 'add_biotin',
+         'streptavidin', 'capture_rna', 'dtt_elution', 'bead_separation', 'elute_rna'), SOURCE)
+    for prefix, preparation in (('input', control), ('enriched', recovered)):
+        add_library(graph, prefix, preparation)
+    graph.add_source_item(SourceItem(
+        'full_methods', 'Defining Methods and historical library mixture',
+        'Full published Methods and exact study guide revision, oligo and run geometry remain open.'))
+    return graph
+
+
+def add_library(graph, prefix, preparation):
+    rt = graph.input(prefix + '_rt', 'Directional kit first-strand synthesis enzyme mix',
+                     K.CATALYST, inferred=True)
+    primer = graph.input(prefix + '_rt_primer', 'Directional kit priming oligo class',
+                         K.OLIGO, inferred=True)
+    rna_region = Segment('RNA template interval', 'N' * 24, placeholder=True)
+    copy = Segment('First-strand cDNA interval', 'n' * 24, placeholder=True)
+    hybrid = Scene()
+    hybrid.strand('RNA', [rna_region], label='Selected RNA template interval')
+    hybrid.anneal('cDNA', [copy], to='RNA', pair=(copy.name, rna_region.name),
+                  label='Inferred first-strand cDNA interval')
+    first = graph.product(prefix + '_first', 'First-strand cDNA synthesis preparation',
+                          K.MOLECULAR, state=hybrid, inferred=True)
+    graph.react(prefix + '_make_first', 'INFERRED — synthesize the first-strand cDNA',
+                S.REVERSE_TRANSCRIPTION, ((preparation, R.TEMPLATE), (primer, R.STRUCTURAL),
+                                          (rt, R.CATALYST)), (first,), source=KIT_SOURCE)
+    polymerase = graph.input(prefix + '_ds_mix', 'Directional kit second-strand enzyme mix',
+                             K.CATALYST, inferred=True)
+    nucleotide = graph.input(prefix + '_dutp', 'Kit nucleotide mixture including dUTP',
+                              K.MOLECULAR, inferred=True)
+    view = Scene.duplex([Segment('Representative cDNA interval', 'N' * 24, placeholder=True)],
+                        label='Regional cDNA duplex')
+    view.note('bottom', 'Second DNA strand made with dUTP. Exact U positions and duplex ends are unresolved.')
+    duplex = graph.product(prefix + '_duplex', 'cDNA duplex containing a dUTP-marked second strand',
+                           K.MOLECULAR, state=view, inferred=True)
+    graph.react(prefix + '_make_duplex', 'INFERRED — synthesize the marked second strand',
+                S.EXTENSION, ((first, R.TEMPLATE), (polymerase, R.CATALYST),
+                              (nucleotide, R.STRUCTURAL)), (duplex,), source=KIT_SOURCE)
+    library = graph.product(prefix + '_library', 'Reported directional human library', K.LIBRARY)
+    graph.react(prefix + '_finish', 'Complete the directional library preparation', S.MAGIC,
+                ((duplex, R.TEMPLATE),), (library,),
+                reason='The study kit revision, actual adapter and PCR primer installations, '
+                       'and molecular finishing through loading remain unresolved.')
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='Published Table 1, human HiSeq X Ten runs. Physical read-primer sites '
+                   'and sample index geometry remain open.'))
+    graph.declare_reviewed_scope((prefix + '_rt', prefix + '_rt_primer', prefix + '_make_first',
+                                 prefix + '_ds_mix', prefix + '_dutp',
+                                 prefix + '_make_duplex', prefix + '_finish'), SOURCE + '; ' + KIT_SOURCE)
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<p><a href="01_m6a-seal.html">Research notes</a></p>',
+        info('Private partial reconstruction. RNA labeling is a selected molecular path. '
+             'The cDNA steps are inferred at kit-family scope. The historical adapter and '
+             'primer assignments remain open.'),
+        '<h2>Matched input</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        '<h2>Affinity-enriched RNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'enriched_library')),
+        '</main>',
+    ))
+
+
+def selftest():
+    from checks import Check
+
+    graph = protocol_graph()
+    check = Check()
+    check('Matched input leaves the enrichment route before FTO',
+          graph.steps['input_make_first'].inputs[0].material, 'input_rna')
+    check('Enriched cDNA uses the actual recovered affinity fraction',
+          graph.steps['enriched_make_first'].inputs[0].material, 'recovered_rna')
+    check('Outstanding Methods keep the preview private', bool(graph.publication_problems()), True)
+    check.report()

@@ -1,30 +1,27 @@
 # High-Resolution Specificity from DNA Sequencing Highlights Alternative Modes of Lac Repressor Binding
 
-DefiningDOI: 10.1534/genetics.114.170100. Capped source-local pass;no finished public schematic or acceptedabsence.
+DefiningDOI: 10.1534/genetics.114.170100
 
-Sources actually inspected/accesschecked:
+Zuo and Stormo (2014), Genetics 198, 1329–1341. The working schematic traces the published LacOR2 substrate from synthetic strand through separate recovery and indexing of shifted and unshifted bands.
 
-- Unavailable: https://academic.oup.com/genetics/article/198/3/1329/6065695 — Defining published Spec-seq original identified by primary publisher index; why: Generic DOI/PMC routes failed;verify returned printed title/DOI and Methods before use;no challenge bypass.; HTTP 403
-- Unavailable: https://doi.org/10.1534/genetics.114.170100 — journal article; no open full text found (publisher page only)
-- Unavailable: https://pmc.ncbi.nlm.nih.gov/articles/PMC4224169/ — PMC article page: full text; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested)
-- Unavailable: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4224169/fullTextXML — full-text JATS XML (Europe PMC); HTTP 500
+## Sources reviewed
 
-Primary title/DOI/PMID25209146 identify the original2014experimental Spec-seq method (PMC4224169),rather than its2015review/tutorial. Primary abstract/overview support the admission boundary:matched bound/unboundDNA fractions are sequenced to estimate relative binding specificity. The method has not yet been chemistry-collected.
+- The [published journal article](https://academic.oup.com/genetics/article/198/3/1329/6065695), Methods, “Library design and preparation” and “Bound and unbound DNA separation for sequencing”. The indexed publisher PDF supplied the Methods text for this pass.
+- File S1, p. 4 SI, “Primer sequences” and “Randomized libraries sequences”, and Figure S1 on p. 5 SI, inspected in the publisher PDF containing the Supporting Information.
+- [GSM1499819](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1499819), the Lac repressor + LacO deposit record for R2, R3.1, R3.2 and R4, through the extraction and data-processing fields. No raw reads were sampled.
 
-Standard retrieval failed to obtain any original:EuropePMCfullTextXML returnedHTTP500;PMCarticle host is cooling down after a challenge;the DOI route found no open full text. A coordinator-declared standard attempt at the exact publisher originalHTML returnedHTTP403. No challenge bypass,alternate revision substitution or recursive chase was attempted.
+## Duplex preparation and fluorescence
 
-This entry records source access and a bounded library handoff. No abstract-only chemistry graph or invented EMSA/library recipe was created,andregistration does not count as collected chemistry. Actual originalMethods/SI are necessary. Retrieval barriers are not evidence that details or sequences were omitted by the publication.
+🟢 File S1 lists the LacOR2 template as `GATAGTCTCATTTTCACC AATTGTNANCGNTNACAATT AGATCGGAAGAGCGGTT` and PE2-reversed-FAM as `/56-FAM/TGCTGAACCGCTCTTCCGATCT`. Methods use the FAM-labeled reverse primer and Taq polymerase to copy the degenerate synthetic strand. Exonuclease I removes residual single-stranded DNA before column purification.
 
-Deferred actual source targets/questions:
+🟡 The primer’s 3′ end pairs to the complete right-hand LacOR2 handle. Copying produces the complementary strand across the operator and left handle, with the FAM-bearing 5′ primer tail unpaired. The model derives the copied strand and checks pairing. This derivation is specific to LacOR2.
 
-- Defining2014experimental original fullMethods and its directly linked supplemental materials
-- Actual bound/unboundEMSA fraction recovery,primer/index/library/modified-oligo details and acquisition/run geometry
-- Source-version/repository identity of any future mirror;2015Spec-seq review is not automatically original experimental chemistry
+## Fraction recovery and indexing
 
-Mandatory standard source retrieval/primer scraper ran;hits are pointers,not evidence,andonly stated original scopes support the model. No two-pass absenceaudit performed.
+🟢 Lac repressor binding is followed by native electrophoresis and fluorescence imaging. The shifted and unshifted bands are excised, extracted and column-purified separately. Each recovered fraction is indexed and amplified independently with the named PE1-Genetics1/2 and PE2.0 primer classes.
 
-## DNA recovery and indexing
+🟢 File S1 gives PE1-Genetics1 as `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT NN GATAGTCTCATTTTCACC` and PE1-Genetics2 as the same sequence with `NNN` at that barcode position. Both designs have the same 3′ contact on the copied strand. The dinucleotide primer illustrates that contact, with design and barcode assignment to particular fractions left open.
 
-The [published Methods excerpt](https://pmc.ncbi.nlm.nih.gov/articles/PMC4224169/) identifies separate recovery paths for DNA from shifted and unshifted gel bands. The DNA from each band is extracted and column-purified separately. Each recovered DNA fraction then enters its own indexing PCR with the named PE1-Genetics1/2 and PE2.0 primer classes. The index distinguishes the gel fractions at sequencing and analysis. The methods describe MiSeq single-end 75-base sequencing as sufficient for a typical library. This is a recommended layout, with actual run layout and exact index placement still to be verified.
+## Sequencing boundary
 
-The original supplement and complete Methods remain open for the precise primer sequences, sample-to-index assignments and library structure. No later Spec-seq variant is used to establish them.
+🟢 The paper recommends a typical MiSeq single-end 75-base run. GSM1499819 describes an inline fraction barcode followed by the `GATAGTCTCATTTTCACC` flank, the binding site and downstream PE2 sequence. The manufacturer’s historical PE PCR Primer 2.0 documentation should be checked against the name and application in the Methods before resolving the opposite primer site and full amplicon. The actual run cycle count and barcode-to-fraction mapping remain open. No absence claim is made.

@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       revcomp, workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from page import head,info
 from protocol_views import render_annotations
@@ -64,13 +64,20 @@ INDEX1=P5+'TCTTTCCCTACACGACGCTCTTCCGATC'+'CGTGAT'+'GCGAAACCTGGTCCGGTATC'
 REVERSE=P7+'CGATTCGAGAACGTGACTGC'
 def index_primer():
     return Construct([Segment('source P5 prefix',P5),Segment('source intervening sequence','TCTTTCCCTACACGACGCTCTTCCGATC'),Segment('source index1','CGTGAT',feature=feature('proteinseq.index1','sample_index','fixed',note='Printed TableS8 member; not an assigned experimental sample.')),Segment('source primer body','GCGAAACCTGGTCCGGTATC')])
+UNIVERSAL_FORWARD = "CGATTCGAGAACGTGACTGC"
+UNIVERSAL_REVERSE = "GCGAAACCTGGTCCGGTATC"
+
+
 def indexing_precursor():
-    """Conditional Figure S3 reporter reference with Table S8 primer-binding arms."""
+    """Conditional amplified product with the two universal primer sites."""
+    left = PROBE_1_ACCEPTOR.index(UNIVERSAL_FORWARD) + len(UNIVERSAL_FORWARD)
+    right = PROBE_1_DONOR.index(revcomp(UNIVERSAL_REVERSE))
     return Construct([
-        Segment("index forward binding arm", index_primer().segments[-1].top, inferred=True),
-        Segment("PLA reporter interior", "N", placeholder=True, inferred=True),
-        Segment("index reverse binding arm", revcomp(REVERSE[len(P7):]), inferred=True),
-    ], name="Inferred preamplified ligation-product duplex")
+        Segment("Index forward binding arm", UNIVERSAL_REVERSE, inferred=True),
+        Segment("Copy of probe 1 donor interior", revcomp(PROBE_1_DONOR[:right]), inferred=True),
+        Segment("Copy of probe 1 acceptor interior", revcomp(PROBE_1_ACCEPTOR[left:]), inferred=True),
+        Segment("Index reverse binding arm", revcomp(UNIVERSAL_FORWARD), inferred=True),
+    ], name="Conditional preamplified probe 1 reporter")
 
 
 def first_index_extension(template):
@@ -140,9 +147,35 @@ def protocol_graph():
                 statement='Figure S1 places both 10-base terminal contacts at the same nick '
                           'for pair 1. Tables S5 and S6 establish the probe orders.'))
     x=clean('ligation_wash',y,'One source bead wash after ligation;associated DNA and proteins remain',state=joined)
-    uf=g.input('universal_forward','100nM source universal forward primer;whole body unreviewed',K.OLIGO);ur=g.input('universal_reverse','100nM source universal reverse primer;whole body unreviewed',K.OLIGO)
-    y=g.product('universal_pcr_product','New DNA PCR copies plus original bead/protein/DNA classes and reaction components',K.MOLECULAR,state=indexing_precursor(),inferred=True,source=SOURCE)
-    g.react('universal_pcr','Published NGS universalPCR35cycles;PlatinumTaq/dNTPmix/UNG,dNTPcompositionunassembled,noimportedqPCRdUTPrecipe',S.GENERIC,((x,R.TEMPLATE),(uf,R.STRUCTURAL),(ur,R.STRUCTURAL)),(y,));x=y
+    uf = g.input('universal_forward', 'Universal forward primer role', K.OLIGO)
+    ur = g.input('universal_reverse', 'Universal reverse primer role', K.OLIGO)
+    taq = g.input('universal_polymerase', 'Source Platinum Taq', K.CATALYST)
+    y = g.product('universal_pcr_product', 'New PCR copies plus original reaction classes',
+                  K.MOLECULAR, state=indexing_precursor(), inferred=True, source=SOURCE)
+    reporter = Construct(joined.strands['probe pair 1'].segs, name='Selected joined probe 1 reporter')
+    reverse_probe = PCRPrimer('Table S7 universal reverse', UNIVERSAL_REVERSE,
+                              len(UNIVERSAL_REVERSE))
+    initial_copy = PrimerExtension(
+        reporter, Construct([Segment(reverse_probe.name, reverse_probe.sequence)]),
+        reverse_probe.anneal_nt,
+        'The Table S7 reverse order can bind the joined reporter before a complementary strand exists.',
+    )
+    opposite = PCRGeometry.exact(
+        y.state, reverse_probe,
+        PCRPrimer('Table S7 universal forward', UNIVERSAL_FORWARD, len(UNIVERSAL_FORWARD)),
+        statement='Conditional duplex bounded by the Table S7 universal primer sites. '
+                  'Study-specific NGS preamplification orders and occupancy remain unverified.',
+    )
+    g.annotate(DetailView(x.id, 'INFERRED — first copy from the joined probe pair',
+                         initial_copy.statement, state=initial_copy.rows()))
+    g.annotate(DetailView(x.id, 'INFERRED — later contacts on the selected PCR duplex',
+                         opposite.statement, state=opposite.rows()))
+    g.react('universal_pcr', 'Preamplify the recovered reporter preparation for 35 cycles',
+            S.PCR, ((x, R.TEMPLATE), (uf, R.STRUCTURAL), (ur, R.STRUCTURAL), (taq, R.CATALYST)),
+            (y,), geometry=PCRGeometry.unavailable(
+                x.state, reason='The checked order comparison covers the Table S7 assay. Native '
+                                'NGS primer assignments and occupancy are still open.'))
+    x = y
     x=save(g,'preamp_split',x,'24µL preamplification preparation for indexing')
     f=g.input('index_forward','Published TableS8 Index1 example',K.OLIGO,state=index_primer());r=g.input('index_reverse','Published TableS8 reverse primer',K.OLIGO,state=Construct([Segment('source P7 prefix',P7),Segment('source reverse body','CGATTCGAGAACGTGACTGC')]))
     index_mix = g.input("index_pcr_mix", "Platinum Taq indexing mix", K.CATALYST)

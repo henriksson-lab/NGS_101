@@ -6,6 +6,10 @@ from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+PAGE_FILE = "sccomplete-seq.html"
+SEQUOIA_IFU = "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf"
+
+
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -55,7 +59,7 @@ LIB_F=P5+TRUSEQ_READ1[4:24]
 SHORT_R_TAIL='GTGACTGGAGTTCCT'
 LONG_R_TAIL=TRUSEQ_READ2[:21]
 SOURCE_ORDERINGS={'LNA':LNA_ORDER,'preF':PRE_F,'preR':PRE_R,'HTOadd':HTO_ADD[:-2]+'*'+HTO_ADD[-2]+'*'+HTO_ADD[-1],'libF':LIB_F[:-2]+'*'+LIB_F[-2]+'*'+LIB_F[-1],'shortR':P7+'[8bpi7index]'+SHORT_R_TAIL,'HTOr':P7+'[8bpi7index]'+HTO_ADD[:-2]+'*'+HTO_ADD[-2]+'*'+HTO_ADD[-1],'longR':P7+'[8bpi7index]'+LONG_R_TAIL}
-AUTHORITY='Published PMC12276002Methods62–89 plus actualSI TableS2p2/FigS1p4. PreparedPBMCbranch withRNA/ADT/HTO, source four physical25ulaliquots. No historical10xwholeconstructor inherited.'
+AUTHORITY='Published PMC12276002Methods62–89 plus actualSI TableS2p2/FigS1p4. PreparedPBMCbranch withRNA/ADT/HTO, source four physical25ulaliquots. Bio-Rad 17006487 document 10000132295 Ver B, pp. 1–4, for ribodepletion fraction order.'
 def tso_scene():
     s=Scene();s.strand('tso',[Segment('literalsourceU-bearingbody',LNA_PREFIX),Segment('source terminalrG2','GG',note='Two explicitlyprintedrG residues'),Segment('source terminalLNA','G',note='Source +G LNA, not ordinaryDNA residue')],mod5='biotin');return s
 
@@ -79,6 +83,38 @@ def copied_tso_precursor(*, show_primer=False):
 
 def indexed_scene(tail):
     s=Scene();s.strand('reverse',[Segment('sourceP7',P7),Segment('source8nti7','N'*8,placeholder=True,feature=feature('sccomplete.i7','sample_index','unknown')),Segment('source right body',tail)]);return s
+
+def deplete_ribosomal_cdna(builder, branch):
+    """Follow the Bio-Rad kit workflow across the study's parallel reactions."""
+    graph = builder.g
+    builder.aliquot(
+        branch + "_deplete_input", "Select 50 ng for two parallel SEQuoia reactions",
+        "Selected indexed cDNA library", "Untransferred indexed cDNA library",
+    )
+    for cycle in (1, 2):
+        prefix = f"{branch}_deplete_round{cycle}"
+        probes = builder.stock(prefix + "_probes", "SEQuoia biotinylated rRNA-cDNA probe mix", K.OLIGO)
+        mix = builder.cat(prefix + "_hyb_mix", "SEQuoia Amplification Mix used for hybridization")
+        hybrids = builder.op(
+            prefix + "_hybridize", f"Hybridize depletion probes, round {cycle}",
+            S.HYBRIDIZATION, (probes, mix),
+            product="Indexed library with probe-bound rRNA-derived cDNA in the reaction",
+        )
+        beads = builder.stock(prefix + "_beads", "Streptavidin-coated Purification Beads",
+                              K.SELECTION, R.SELECTION)
+        flowthrough = graph.product(prefix + "_supernatant", "Supernatant retained from the bead capture",
+                                    K.MOLECULAR)
+        captured = graph.product(prefix + "_bead_fraction", "Beads with probe-bound cDNA", K.WASTE)
+        graph.react(prefix + "_capture", f"Capture biotin–cDNA hybrids, round {cycle}",
+                    S.AFFINITY_CAPTURE, ((hybrids, R.TEMPLATE), beads), (flowthrough, captured))
+        graph.discard(captured, "Separated bead-bound fraction in the Bio-Rad kit procedure.")
+        builder.x = flowthrough
+
+    builder.pcr(branch + "_deplete_pcr",
+                "Amplify the retained supernatants with the SEQuoia reagent set",
+                None, None, product="Amplified library from the retained supernatants")
+    builder.clean(branch + "_deplete_cleanup", "Recover amplified depleted library after SPRISelect cleanup")
+
 
 def protocol_graph():
     b=B('scComplete-seq selectedPBMC totalRNA/ADT/HTO preparation',AUTHORITY,'Actual preparedPBMCconditionpool aftersourceFcblock/0.5ugpermillionhashtag/0.125ugpermillionADTcoc ktail and0.02%FBSwashes; wholeconjugatesunassembled',K.BIOLOGICAL);g=b.g
@@ -127,13 +163,31 @@ def protocol_graph():
     for name,prepared in finished:
         b.x=prepared
         if name in ('small','large'):
-            b.aliquot(name+'_deplete_input','Source50ngselectedRNAcDNAlibraryfor twoSEQuoiaRibodepletionreactions','Actualselected50ngRNAcDNAlibrary','UntransferredRNAcDNAlibrarystock')
-            b.op(name+'_deplete','SourceSEQuoiaRibodepletiontwo-reactionworkup, wholevendorprocedureunassembled',inputs=(b.stock(name+'_deplete_stock','ActualSEQuoiamolecularreactionstock; wholevendorrevision/formulationunassembled'),),product='SourcepostdepletionRNAcDNAlibrarypreparation; rRNA/otherclasses/yieldunassigned')
+            deplete_ribosomal_cdna(b, name)
         b.aliquot(name+'_qc','SourceBioanalyzeranalyticalsize/concentrationQC amountunassigned',qc=True)
         selected.append(b.aliquot(name+'_pool_input','Sourceactualindexedlibrarypoolallocation, volumeunassigned','Selected'+name+'librarypoolaliquot','Untransferred'+name+'librarystock'))
     pool=g.product('library_pool','ActualsourceindexedlargeRNA/smallRNA/ADT/HTOsequencingpool',K.MOLECULAR);g.react('pool','Sourcephysicalindexedfourlibrarypool, exactamounts/indexchoicesunassigned',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,));b.x=pool
     b.finish('library','scComplete-seqselectedPBMCfourlibrarypool','PublishedNovaSeq6000PE150; FigureS1assignsR1cellbarcode/UMI andR2transcript, exactwholebeadarms/identifierlengths/runmask/primersitesunassembled. No genomicDNA or completeallRNAclassrecovery claim.')
     return g
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(graph.name), '<main class="wrap"><h1>scComplete-seq</h1>',
+        info("Private schematic for the selected PBMC workflow. "
+             "The existing historical 10x reagent, library and read boundaries remain unresolved."),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        info('The <a href="https://doi.org/10.1093/nar/gkaf699">study Methods</a> report '
+             'two depletion reactions for 50 ng of selected input. '
+             f'<a href="{SEQUOIA_IFU}">Bio-Rad document 10000132295, Ver B, Table 4</a> '
+             'gives 0.1–20 ng per reaction. The schematic uses the study allocation and the '
+             'verified kit fraction order. The study reaction loads and cycle count remain unassigned.'),
+        '<p><a href="01_sccomplete-seq.html">Research notes</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -145,7 +199,16 @@ def selftest():
     c('Secondstoredstocknotsequenced',g.terminals['stored2'].disposition,Disposition.UNRESOLVED)
     c('Proteinselectionusesactual.6supernatant',g.steps['protein_select'].inputs[0].material,'protein_supernatant')
     c('HTOandADTeachactual5ul',len(g.steps['protein_allocations'].outputs),3)
-    c('NoRNAdepletionimposedonADT','adt_deplete' in g.steps,False)
+    c('Reporter libraries skip ribosomal-cDNA capture',
+      [step.id for step in g.steps.values()
+       if step.kind == S.AFFINITY_CAPTURE and step.id.startswith(('adt_', 'hto_'))], [])
+    for branch in ('small', 'large'):
+        c(f'{branch} second hybridization consumes first capture supernatant',
+          g.steps[f'{branch}_deplete_round2_hybridize'].inputs[0].material,
+          f'{branch}_deplete_round1_supernatant')
+        c(f'{branch} postdepletion PCR consumes second capture supernatant',
+          g.steps[f'{branch}_deplete_pcr'].inputs[0].material,
+          f'{branch}_deplete_round2_supernatant')
     c('Fouractualpoolcontributions',len(g.steps['pool'].inputs),4)
     c('ShortRNAdepletionafterindexPCR',g.steps['small_deplete_input'].inputs[0].material,'small_pcr_product')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkaf699_supp_gkaf699_supplemental_files_Supplementary_scCompleteseq.pdf.txt'

@@ -11,3 +11,16 @@ The model starts after the adapter-ligated DNA has been recovered from the beads
 ## Scope
 
 The private preview ends at the selected first copy. Physical recovery, both complete ligation interfaces, later PCR, and whole Ion PGM read placement have not been assembled. The manufacturer guide is used only to verify barcode identity and boundaries. It does not specify the software version or exact read plan used by the paper.
+
+## Opposite PCR copy and sequencing handoff
+
+The full P1 primer pairs with the complement created by the A-initiated
+first copy. The private page now computes that opposite extension and
+shows a selected duplex with both verified primer sites. The reported
+10–14-cycle PCR, analytical aliquot, barcoded library pool and Ion Sphere
+preparation then follow the published Methods. The selected duplex carries
+the previously verified RC-A1 barcode. The Methods identify the RC-Ai
+end for Ion PGM acquisition. The exact physical sequencing-primer order
+and acquired length remain open, as do the upstream adapter-ligation
+intermediates.
+[Published library and sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)

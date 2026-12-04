@@ -368,18 +368,20 @@ def known_sequences() -> dict[str, str]:
 
 _KMER = 15
 _NOT_ACGT = re.compile(f"[^ACGT{GAP}]")
-_index_cache: dict[int, dict[str, list[tuple[str, int]]]] = {}
+_index_cache: dict[int, tuple[dict[str, str], dict[str, list[tuple[str, int]]]]] = {}
 
 
 def _kmer_index(known: dict[str, str]) -> dict[str, list[tuple[str, int]]]:
-    idx = _index_cache.get(id(known))
-    if idx is None:
-        idx = {}
-        for name, k in known.items():
-            for i in range(len(k) - _KMER + 1):
-                idx.setdefault(k[i:i + _KMER], []).append((name, i))
-        _index_cache.clear()
-        _index_cache[id(known)] = idx
+    # Retain the source mapping so its identity cannot be recycled.
+    cached = _index_cache.get(id(known))
+    if cached is not None:
+        return cached[1]
+    idx = {}
+    for name, k in known.items():
+        for i in range(len(k) - _KMER + 1):
+            idx.setdefault(k[i:i + _KMER], []).append((name, i))
+    _index_cache.clear()
+    _index_cache[id(known)] = (known, idx)
     return idx
 
 

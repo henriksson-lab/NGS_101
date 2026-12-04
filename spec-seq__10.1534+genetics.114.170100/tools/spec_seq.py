@@ -1,0 +1,155 @@
+"""Original 2014 Spec-seq, represented by the LacOR2 substrate."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from illumina import TRUSEQ_P5_FULL
+from page import head, info
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
+                            SequencingPlan, StepKind as S)
+from protocol_views import WorkflowSection, assemble_page
+
+
+PAGE_FILE = "spec-seq.html"
+TITLE = "Spec-seq — Lac repressor binding"
+DOI = "https://doi.org/10.1534/genetics.114.170100"
+METHODS = "Zuo and Stormo (2014), Library design and preparation; Bound and unbound DNA separation for sequencing"
+SI = "Zuo and Stormo (2014), File S1 p. 4 SI, Primer sequences and Randomized libraries sequences"
+HANDLE = "GATAGTCTCATTTTCACC"
+SITE = "AATTGTNANCGNTNACAATT"
+END = "AGATCGGAAGAGCGGTT"
+FAM_REVERSE = "TGCTGAACCGCTCTTCCGATCT"
+LIMIT = ("The article names PE2.0. Its exact study implementation, individual fraction "
+         "barcode assignments and complete sequencing-primer geometry remain to be checked.")
+
+
+def substrate():
+    return Construct([
+        Segment("PE1 contact", HANDLE),
+        Segment("LacOR2 degenerate operator", SITE),
+        Segment("PE2 contact", END),
+    ], name="LacOR2 synthesized strand")
+
+
+def copy_geometry(template):
+    primer = Construct([
+        Segment("FAM primer 5′ tail", FAM_REVERSE[:-len(END)]),
+        Segment("FAM primer contact", FAM_REVERSE[-len(END):]),
+    ], name="PE2-reversed-FAM")
+    return PrimerExtension(template, primer, len(END), SI)
+
+
+def labeled_duplex(copy):
+    scene = Scene()
+    scene.strand("template", copy.template, label="LacOR2")
+    scene.anneal("reverse", copy.product(), to="template",
+                 pair=("FAM primer contact", "PE2 contact"),
+                 label="FAM-labeled copied strand", mod5="FAM",
+                 unpaired=("FAM primer 5′ tail",))
+    return scene
+
+
+def pe1_design(barcode_length):
+    return Construct([
+        Segment("P5 and Read 1 arm", TRUSEQ_P5_FULL),
+        Segment("Fraction barcode", "N" * barcode_length, "idx", placeholder=True,
+                feature=feature(f"spec_seq_fraction_{barcode_length}nt",
+                                "sample_index", "unknown")),
+        Segment("PE1 contact", HANDLE),
+    ], name=f"PE1-Genetics{barcode_length - 1}")
+
+
+def protocol_graph():
+    g = ProtocolGraph(TITLE, authority=METHODS)
+    template = substrate()
+    copy = copy_geometry(template)
+    duplex = labeled_duplex(copy)
+    ss = g.input("site_oligo", template.name, K.OLIGO, state=template, primary=True, source=SI)
+    fam = g.input("fam_reverse", copy.primer.name, K.OLIGO, state=copy.primer, source=SI)
+    taq = g.input("taq", "Taq DNA polymerase", K.CATALYST)
+    filled = g.product("filled", "FAM-labeled LacOR2 duplex", K.MOLECULAR,
+                       state=duplex, chemical_state=copy.product())
+    g.react("fill", "Copy the synthetic LacOR2 strand and retain the fluorescent primer",
+            S.EXTENSION, ((ss, R.TEMPLATE), (fam, R.STRUCTURAL), (taq, R.CATALYST)),
+            (filled,), geometry=copy)
+
+    exo = g.input("exo_i", "Exonuclease I to remove unextended ssDNA", K.CATALYST)
+    purified = g.product("purified", "Column-purified FAM-labeled duplex", K.MOLECULAR, state=duplex)
+    waste = g.product("digested", "Unextended single strands and cleanup waste", K.WASTE)
+    g.react("clean", "Digest residual single strands and purify the duplex", S.CLEANUP,
+            ((filled, R.TEMPLATE), (exo, R.CATALYST)), (purified, waste),
+            changes_molecule=False)
+    g.discard(waste, "Removed by exonuclease treatment and column cleanup.")
+
+    laci = g.input("laci", "Purified Lac repressor", K.BIOLOGICAL)
+    mix = g.product("binding_mix", "Equilibrated DNA and Lac repressor", K.MOLECULAR, state=duplex)
+    g.react("bind", "Incubate LacOR2 variants with Lac repressor", S.BINDING,
+            ((purified, R.TEMPLATE), (laci, R.ANALYTE)), (mix,), changes_molecule=False)
+    gel = g.input("emsa", "Native PAGE, gel excision and separate column cleanup", K.SELECTION)
+    fractions = tuple(g.product(fraction, f"DNA recovered from the {fraction} band",
+                                K.MOLECULAR, state=duplex, chemical_state=template)
+                      for fraction in ("shifted", "unshifted"))
+    g.react("separate", "Recover shifted and unshifted bands independently", S.SELECTION,
+            ((mix, R.TEMPLATE), (gel, R.SELECTION)), fractions, changes_molecule=False)
+
+    # The source gives both PE1 designs. It does not map a particular design or
+    # index value to either traced fraction.
+    pe1 = g.input("pe1", "Indexed PE1-Genetics1/2 primer class", K.OLIGO, source=SI)
+    pe2 = g.input("pe2", "PE2.0 named in Methods", K.OLIGO)
+    polymerase = g.input("index_pcr_mix", "Index amplification polymerase", K.CATALYST)
+    example = pe1_design(2)
+    forward = PCRPrimer(example.name + " (one listed design)", example.top(), len(HANDLE))
+    for fraction in fractions:
+        geometry = PCRGeometry.single_contact(
+            template, forward, strand="bottom",
+            statement="Both listed PE1 designs share this exact contact. The drawing shows "
+                      "the dinucleotide design as an example. " + LIMIT)
+        library = g.product(f"{fraction.id}_library", f"Indexed {fraction.id} fraction",
+                            K.LIBRARY)
+        g.react(f"index_{fraction.id}", f"Index and amplify the {fraction.id} band alone", S.PCR,
+                ((fraction, R.TEMPLATE), (pe1, R.STRUCTURAL), (pe2, R.STRUCTURAL),
+                 (polymerase, R.CATALYST)), (library,), geometry=geometry)
+        g.sequence(library, SequencingPlan(limitation=LIMIT, acquisition="unspecified"))
+
+    g.declare_reviewed_scope(("site_oligo", "fam_reverse", "pe1", "fill"), SI)
+    g.declare_reviewed_scope(("taq", "exo_i", "clean", "laci", "bind", "emsa", "separate",
+                              "shifted", "unshifted", "pe2", "index_pcr_mix",
+                              "index_shifted", "index_unshifted", "shifted_library",
+                              "unshifted_library"),
+                             METHODS)
+    return g
+
+
+def render_page():
+    return assemble_page(protocol_graph(), (
+        head(TITLE), '<div class="wrap">', f"<h1>{TITLE}</h1>",
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
+        info(f'<a href="{DOI}">Zuo and Stormo (2014)</a>. The printed LacOR2 sequence '
+             'illustrates one of the tested operator pools. The DNA strands shown in the '
+             'protein binding and separation steps track the DNA carried along each path.'),
+        WorkflowSection("Prepare one labeled pool, then recover and index both fractions",
+                        paths=(("shifted_library", ()), ("unshifted_library", ("separate",)))),
+        info("The Methods recommend a typical MiSeq single-end 75-base read. The study’s "
+             "GSM1499819 metadata place the fraction barcode inside the read before the "
+             "operator and its flanking sequence. " + LIMIT),
+        "</div>",
+    ))
+
+
+def selftest():
+    from checks import Check
+
+    check = Check()
+    graph = protocol_graph()
+    copy = copy_geometry(substrate())
+    check("FAM primer matches the complete printed LacOR2 contact",
+          revcomp(copy.primer.top()[-len(END):]), END)
+    check("the two indexing steps receive separately recovered bands",
+          [graph.steps[f"index_{band}"].inputs[0].material for band in ("shifted", "unshifted")],
+          ["shifted", "unshifted"])
+    check("bounded schematic renders the labeled precursor",
+          "FAM-labeled copied strand" in render_page(), True)
+    check.report()

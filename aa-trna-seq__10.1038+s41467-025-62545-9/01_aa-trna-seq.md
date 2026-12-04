@@ -2,7 +2,7 @@
 
 [Defining publication](https://doi.org/10.1038/s41467-025-62545-9).
 
-🟢 Two publishedoriginals: mainPMC12368100Methods220–246 andactivation182, plusSI1actualSupplementaryTable2originalp2 andchemical-bridge/FigS3captioncontext. Selected biologicalyeastRNAbranch, notsyntheticFlexizyme/hairpinorall-RNA5′adaptervalidation. FullBenchlingprotocol is directlylinked but ordinaryunread withincap; no current-exportequivalence claimed.
+🟢 Two publishedoriginals: mainPMC12368100Methods220–246 andactivation182, plusSI1actualSupplementaryTable2originalp2 andchemical-bridge/FigS3captioncontext. Selected biologicalyeastRNAbranch, notsyntheticFlexizyme/hairpinorall-RNA5′adaptervalidation. The exact [Benchling protocol linked in the published Methods](https://benchling.com/protocols/1vXce4Gw/acylated-deacylated-trna-library-preparation-for-rna004-sequencing-final) redirects to sign-in. Its contents and revision remain unverified.
 
 🟢 Nativeaminoacylester onterminaltRNA ispreserved; HEI-catalyzedcoupling adds **phosphoramidate N–P** connection fromaminoacidamino group toactivated5′adapterphosphate. Aminoacid remains a **non-nucleotidebridge**, not aDNA/RNAbase or inferredG/Csubstitution. Exactester2′/3′register, residueidentities/siteoccupancy andfullsealedtRNAproducts areunassembled. Latercurrent-signal/basecaller classification doesnotbyitself changechemicaltRNAsequenceorproteinidentity.
 
@@ -25,3 +25,6 @@ enzymatic ligation presents the printed adapters while leaving their
 occupied tRNA registers open. The RNA004 RTA and RLA then enter distinct
 ligations, with the source cleanup and analytical allocations between
 them. Their historical adapter end structures remain open.
+
+
+🟢 Published Fig. 1A shows the tRNA terminal 5′–CCA–3′ paired antiparallel to UGG within the universal adapter's RNA segment. Supplementary Table 2 fixes the universal segment as `rCrUrGrGrN`. The joint view shows only the verified three-base contact. The neighboring illustrated N–N pair gives no native discriminator identity, and the universal rN remains a degenerate substrate contact. The full charged mixture and occupied splint structures remain open.

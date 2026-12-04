@@ -35,3 +35,19 @@ supports the vendor reference geometry. The sample records do not
 establish the exact historical guide revision, sample indexes, protein
 tag sequences, or run-specific read lengths. The original central
 Methods and protocol exceptions remain open.
+
+## Transcript library reference
+
+The first private workflow starts with the donor 1 isotype cell preparation
+in the author-deposited transcript record. It shows the manufacturer
+reference for poly(dT) priming and template switching, Silane recovery,
+and amplification. The reference gene-expression product retains the
+16-base cell barcode, 10-base UMI and two sample-index regions. The
+deposited processing masks specify 26/10/10/90 for the transcript sample
+and 26/10/10/25 for the matched protein sample. These masks do not
+establish the complete instrument configuration. The actual oligos,
+physical protein-library processing and study-specific exceptions need
+the original Methods. No sequencing reads were sampled.
+[Transcript sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244176) ·
+[Protein sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244191) ·
+[10x guide CG000331 Rev E](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf)

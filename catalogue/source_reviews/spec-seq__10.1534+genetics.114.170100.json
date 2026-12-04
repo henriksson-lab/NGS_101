@@ -1,42 +1,41 @@
 {
   "dir": "spec-seq__10.1534+genetics.114.170100",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
-      "id": "blocked1",
+      "id": "published",
       "role": "defining",
       "locator": "https://academic.oup.com/genetics/article/198/3/1329/6065695",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "Defining published Spec-seq original identified by primary publisher index; why: Generic DOI/PMC routes failed;verify returned printed title/DOI and Methods before use;no challenge bypass.; HTTP 403"
+      "inspection_scope": "Published 2014 journal PDF, Methods: Library design and preparation and Bound and unbound DNA separation for sequencing. Indexed PDF supplied these sections after standard local fetching did not produce the binary."
     },
     {
-      "id": "blocked2",
-      "role": "defining",
-      "locator": "https://doi.org/10.1534/genetics.114.170100",
-      "availability": "unavailable",
+      "id": "file_s1",
+      "role": "supplement",
+      "locator": "https://academic.oup.com/genetics/article/198/3/1329/6065695 (Supporting Information File S1)",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "journal article; no open full text found (publisher page only)"
+      "discovered_from": "published",
+      "inspection_scope": "File S1 as included in indexed publisher PDF, p. 4 SI Primer sequences and Randomized libraries sequences, p. 5 SI Figure S1."
     },
     {
-      "id": "blocked3",
-      "role": "defining",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4224169/",
-      "availability": "unavailable",
+      "id": "lac_operator_geo",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1499819",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "PMC article page: full text; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested)"
+      "discovered_from": "published",
+      "inspection_scope": "Sample identity, extraction protocol, MiSeq instrument, accession links and submitted data-processing read layout. Metadata inspection only."
     },
     {
-      "id": "blocked4",
-      "role": "defining",
-      "locator": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4224169/fullTextXML",
-      "availability": "unavailable",
+      "id": "historical_pe2",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
+      "availability": "unread",
       "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "full-text JATS XML (Europe PMC); HTTP 500"
+      "discovered_from": "published",
+      "inspection_scope": "Deferred check of Oligonucleotide Sequences for Paired End (PE) DNA (Obsolete), named PE PCR Primer 2.0 and applicability to the original Spec-seq method."
     }
   ],
   "bounded_checks": [
@@ -69,16 +68,28 @@
         "Complete original Methods and linked original supplementary materials",
         "Exact library primer sequences, index assignments, run metadata, and applicable delegated sources"
       ]
+    },
+    {
+      "round": "2026-12-04-molecular-transition-checkpoint-1540",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Original published LacOR2 substrate and specifically its fluorescent duplex, gel fractions and downstream index-PCR handoff.",
+      "locations": "Published Methods as above, File S1 p. 4 SI and Figure S1, GSM1499819 sample and declared read layout fields.",
+      "findings": "Computed FAM primer contact and copied strand with known fluorescent tail; represented separately recovered fractions and one verified shared PE1 primer contact. Indexed barcode precedes the constant flank and operator in submitted read layout.",
+      "deferred": [
+        "Historical vendor PE2.0 sequence and study applicability; exact fractions/barcodes and actual instrument cycle counts remain open questions."
+      ],
+      "verification": "Local focused tests, wrapper-free page build, pairing lint and diff whitespace check passed. Source-oligo guard skipped for unavailable extracted files.",
+      "oligo_scraper": "Ran on external manifest-only bundle, zero extracted files. Oligos inspected directly in the indexed publisher PDF File S1."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Direct relevant source targets/questions listed;no recursive source chase or complete missing-information audit."
+    "notes": "Published supplement and matching GEO metadata inspected. Vendor original deferred. No raw reads sampled and no missing-information claim accepted."
   },
   "missing_claims": [],
   "pending_sources": [
-    "Defining2014experimental original fullMethods and its directly linked supplemental materials",
-    "Actual bound/unboundEMSA fraction recovery,primer/index/library/modified-oligo details and acquisition/run geometry",
-    "Source-version/repository identity of any future mirror;2015Spec-seq review is not automatically original experimental chemistry"
+    "Illumina Adapter Sequences (1000000002694 v22), Oligonucleotide Sequences for Paired End (PE) DNA (Obsolete), to check the historical PE2.0 primer and its applicability."
   ]
 }
