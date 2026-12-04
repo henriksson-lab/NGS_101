@@ -1,5 +1,4 @@
 """Source-owned bounded model; no inherited historical library recipe."""
-from dataclasses import dataclass
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -48,17 +47,11 @@ def render_page():
         panel(local_primer_contact(LINKER_II_TOP, PCR_REVERSE).rows(),
               caption='INFERRED — reverse primer on the linker II top-strand reference'),
     ))
-    sc = Scene(); sc.strand('final', list(FINAL_LIBRARY), label='source library roles')
-    parts.extend([panel(sc.rows(), caption=FINAL_CAPTION), '<h2>Sequencing boundary</h2>',
+    parts.extend(['<h2>Sequencing boundary</h2>',
+                  sp.diagram(FINAL_LIBRARY, SEQ_PRIMERS, caption=FINAL_CAPTION),
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
                   '<p>' + html.escape(SEQUENCING_ENDING) + '</p>', '</main>'])
     return '\n'.join(parts)
-
-def selftest():
-    g = protocol_graph(); page = render_page()
-    assert g.publication_problems(), 'Incomplete source boundary must block finished publication'
-    assert 'data-protocol-complete=' not in page, 'Partial preview must not advertise completion'
-    print('PASS source-qualified graph and rendering; symbolic kit boundaries remain explicit')
 
 PAGE_FILE = 'dnase-seq-boyle-2008.html'
 TITLE = 'DNase-seq — Boyle 2008 Solexa MmeI tag branch'
@@ -73,6 +66,8 @@ LINKER_II_BOTTOM = 'CAAGCAGAAGACGGCATACGANN'
 PCR_REVERSE = 'CAAGCAGAAGACGGCATACGA'
 PCR_FORWARD = 'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA'
 SEQUENCING_PRIMER = 'CCACCGACAGGTTCAGAGTTCTACAGTCCGAC'
+MMEI_TOP_OFFSET, MMEI_BOTTOM_OFFSET = 20, 18  # NEB R0637 nominal cleavage offsets
+TAG_REGION = 'Nominal genomic tag'
 OLIGOS = (('Linker I top', LINKER_I_TOP, '5′ Bio-'), ('Linker I bottom', LINKER_I_BOTTOM, '5′ P-'), ('Linker II top', LINKER_II_TOP, '5′ P-'), ('Linker II bottom', LINKER_II_BOTTOM, '5′-'), ('PCR reverse', PCR_REVERSE, '5′-'), ('PCR forward', PCR_FORWARD, '5′-'), ('Sequencing primer', SEQUENCING_PRIMER, '5′-'))
 def oligos():
     return [oligo(name, [Segment(name, seq)], five=mod, three='-3′') for name, seq, mod in OLIGOS]
@@ -106,10 +101,11 @@ def mmei_cut_reference(*, captured=False):
     if motif not in ('TCCAAC', 'TCCGAC'):
         raise ValueError('printed linker I must end at an MmeI recognition site')
     site = Segment('MmeI site', motif)
-    genomic = Segment('Unknown paired genomic tag', 'X' * 18, placeholder=True)
-    overhang = Segment('Two-base genomic overhang', 'XX', placeholder=True)
+    genomic = Segment('Unknown paired genomic tag', 'X' * MMEI_BOTTOM_OFFSET, placeholder=True)
+    overhang = Segment('Two-base genomic overhang', 'X' * (MMEI_TOP_OFFSET - MMEI_BOTTOM_OFFSET),
+                       placeholder=True)
     opposite_site = Segment('Opposite MmeI site', revcomp(motif))
-    opposite_tag = Segment('Unknown paired genomic tag complement', 'X' * 18,
+    opposite_tag = Segment('Unknown paired genomic tag complement', 'X' * MMEI_BOTTOM_OFFSET,
                            placeholder=True)
     scene = Scene()
     scene.strand('linker-directed strand', [site, genomic, overhang],
@@ -151,10 +147,29 @@ def local_primer_contact(linker, primer, *, unpaired5=0):
     return view
 
 
-FINAL_LIBRARY = Construct((role('linker-I PCR-derived source end; exact assembly deferred'), role('DNase-adjacent genomic tag; source readout 20 bases'), role('opposite linker-II-derived source end')), name='Solexa DNase library roles')
-FINAL_CAPTION = 'Exact oligo reagents are displayed above. Source-qualified library roles do not invent a fully assembled product through the unreviewed end-preparation/MmeI boundary.'
-SEQ_PRIMERS = ()
-SEQUENCING_UNAVAILABLE = 'The source prints a linker-I sequencing primer and 20 bp Illumina tags. Complete final-library polymer and exact run-primer landing geometry remain unassembled; no source-unavailability inference about other run/index settings.'
+def amplicon_reference():
+    """Conditional PCR copy if the two linked oligo strands remain intact."""
+    linker_i_copy = revcomp(LINKER_I_BOTTOM)
+    if not PCR_FORWARD.endswith(linker_i_copy[:-1]) or LINKER_II_TOP != revcomp(PCR_REVERSE):
+        raise ValueError('printed primers must match the selected linker references')
+    library = Construct([
+        Segment('Forward PCR primer', PCR_FORWARD, inferred=True),
+        Segment('Last base copied from linker I', linker_i_copy[-1], inferred=True),
+        Segment(TAG_REGION, 'X' * MMEI_TOP_OFFSET, placeholder=True),
+        Segment('Copied reverse primer', revcomp(PCR_REVERSE), inferred=True),
+    ], name='Conditional Solexa DNase amplicon')
+    landing = sp.locate(library, SEQ_PRIMERS[0])
+    if landing is None or landing.strand != 'bottom' or landing.reads_from != TAG_REGION:
+        raise ValueError('the full printed sequencing primer must read into the reference genomic tag')
+    return library
+
+
+SEQ_PRIMERS = (sp.custom('Read 1', 'Boyle linker I sequencing primer', SEQUENCING_PRIMER,
+                         'Boyle et al. (2008), p. 320 Experimental Procedures',
+                         min_anneal=len(SEQUENCING_PRIMER)),)
+FINAL_LIBRARY = amplicon_reference()
+FINAL_CAPTION = 'INFERRED — the printed sequencing primer on the conditional amplicon. The first sequenced base lies in the DNase-adjacent tag.'
+SEQUENCING_UNAVAILABLE = 'The source reports 20 bp Illumina tags. The displayed landing follows from the nominal MmeI cut and the retained linker strands in the reference. Actual tag termini and full native-product geometry remain open.'
 SEQUENCING_ENDING = 'Read starts report DNase-adjacent genomic positions. Identical 5-prime starts on a strand are computationally collapsed after sequencing; 454 ~108bp tags are a separate source branch.'
 READ_SPECS = (sp.read_spec('Read 1',20,'DNase-adjacent genomic tag','include'),)
 def boundary_geometry(state, why):
@@ -189,10 +204,11 @@ def protocol_graph():
     forward = g.input('forward', 'printed linker-specific forward PCR primer', K.OLIGO, state=molecule('PCR forward primer',(Segment('PCR forward',PCR_FORWARD),)))
     reverse = g.input('reverse', 'printed linker-specific reverse PCR primer', K.OLIGO, state=molecule('PCR reverse primer',(Segment('PCR reverse',PCR_REVERSE),)))
     pcr = g.input('pcr_condition', 'source PCR; exact program/polymerase source supplement deferred', K.CONDITION)
-    amplified = g.product('amplified', 'linker-PCR product; library roles only', K.MOLECULAR, state=FINAL_LIBRARY)
-    g.react('pcr', 'Amplify using the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='Primer polymers are verified; full source strand assembly through unreviewed end/MmeI boundary remains unassigned, so exact template sites are not asserted.'))
-    library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,FINAL_LIBRARY,library=True)
-    g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
+    amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
+                          state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name), inferred=True)
+    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='Primer polymers are verified; full source strand assembly through unreviewed end/MmeI boundary remains unassigned, so exact template sites are not asserted.'))
+    library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,amplified.state,library=True)
+    g.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Relevant original chemistry supplement remains unreviewed', 'Cell Supplemental Data and PMC2669738 NIHMS106456 supplemental PDF; confirmed original identity, no readable supplement body'))
     return g

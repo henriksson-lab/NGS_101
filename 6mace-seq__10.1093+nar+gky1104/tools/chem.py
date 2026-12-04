@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -34,7 +34,8 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             info('Private incomplete model. ' + CAVEAT),
+             info(f'<a href="{PHI29_REFERENCE}">{PHI29_AUTHORITY}</a>. The current product reference supports the displacement capability used in the local model.')]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
@@ -66,7 +67,9 @@ PAGE_FILE='6mace-seq.html'
 TITLE='6mACE-seq (DNA)'
 NOTES='01_6mace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gky1104">Defining article</a>; Published main Methods82–84; published TableS1 rows3–7; Supplementary Methods/legends relevant headings and FigS1–S2'
-CAVEAT='Human DNA protection branch. INFERRED — the shown post-release PG162 contact is the interval established by the PG160 order. The selected Phi29 product shows the locally copied duplex. The remaining reverse-adapter contact and the geometry used for forward ligation remain open. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
+PHI29_AUTHORITY = "NEB M0269 Product Information, strand-displacing DNA synthesis"
+PHI29_REFERENCE = "https://www.neb.com/en/products/m0269-phi29-dna-polymerase"
+CAVEAT='Human DNA protection branch. INFERRED — the shown post-release PG162 contact is the interval established by the PG160 order. The selected Phi29 product shows the locally copied duplex. The selected on-bead reverse-adapter seal and possible Phi29 fill show one end. The protected-strand identity and forward closure remain open. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
 READOUT='Source MiSeq/NextSeq single-end; read-start pileups report protected6mA positions computationally, not a chemical conversion of adenine.'
 PREVIEWS=(("Source-qualified partial molecular route","library"),)
 
@@ -110,12 +113,22 @@ def protocol_graph():
         'blunt', reverse_substrate, reverse_adapter,
         statement='Published Methods and Table S1 support a selected 3′ PG161 end facing '
                   'a phosphorylated genomic 5′ end. The distal PG161 overhang remains visible.')
-    current=source_ligation(g,'reverse','INFERRED — PG160/PG161 T4 DNA ligation at 25 °C for 2 h',
-                            current, reverse_adapter, geometry=reverse_geometry)
-    current=cleanup(g,'reverse_wash','Actual source sequential bead washes after reverse',current,current.state)
-    reagent=g.input('fill_reagent','Phi29 fill and source bead washes',K.CATALYST)
-    product=g.product('fill_product','Phi29 fill and source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('Phi29 fill products on captured DNA; no exact end product inferred'),)))
-    g.react('fill','Phi29 fill',S.EXTENSION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
+    genomic = reverse_substrate.strands['top'].segs[0]
+    current = source_ligation(
+        g, 'reverse', 'INFERRED — PG160/PG161 T4 DNA ligation at 25 °C for 2 h',
+        current, reverse_adapter, geometry=reverse_geometry, state=reverse_product_view(genomic),
+    )
+    current = cleanup(g, 'reverse_wash', 'Actual source sequential bead washes after reverse',
+                      current, current.state)
+    reagent = g.input('fill_reagent', 'On-bead Phi29 DNA polymerase (NEB M0269)',
+                      K.CATALYST, source=PHI29_AUTHORITY)
+    product = g.product('fill_product', 'Selected on-bead reverse-adapter fill product',
+                        K.MOLECULAR, state=reverse_product_view(genomic, filled=True), inferred=True)
+    g.react('fill', 'INFERRED — fill across PG161 from the opposing genomic 3′ end', S.EXTENSION,
+            ((current, R.TEMPLATE), (reagent, R.CATALYST)), (product,),
+            reason='The selected fill is conditional on the shown nick and continued template contact. '
+                   'The discarded/wash fractions are represented at the separate workup.',
+            source=PHI29_AUTHORITY)
     current=product
     current=cleanup(g,'fill_wash','Actual source sequential bead washes after fill',current,current.state)
     reagent=g.input('pnk2_reagent','Second T4PNK then source bead washes',K.CATALYST)
@@ -230,10 +243,43 @@ def adapter_duplex(short_name, long_name):
     return adapter
 
 
-def source_ligation(g,ident,label,template,adapter,*,geometry=None):
-    donor=g.input(ident+'_adapter','source adapter duplex and source-written end modifications',K.ADAPTER,state=adapter)
-    ligase=g.input(ident+'_ligase',label,K.CATALYST)
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed'))
+def reverse_product_view(genomic, *, filled=False):
+    """Selected PG161-to-genome seal, before or after a complete local copy."""
+    opposite, = complement_segments([genomic])
+    pg161 = SOURCE_OLIGOS['PG161'][0]
+    pg160 = SOURCE_OLIGOS['PG160'][0]
+    overhang_length = len(pg161) - len(pg160)
+    overhang = Segment('distal PG161 interval', pg161[:overhang_length], inferred=True)
+    stem = Segment('PG161 stem interval', pg161[overhang_length:], inferred=True)
+    scene = Scene()
+    scene.strand('PG161-genome', [overhang, stem, genomic], mod5='phosphate',
+                  label='PG161 covalently joined to the selected genomic strand')
+    scene.junction('PG161-genome', stem.name, genomic.name, 'Inferred seal')
+    if filled:
+        stem_copy, overhang_copy = complement_segments([overhang, stem])
+        scene.anneal('opposing genome', [opposite, stem_copy, overhang_copy],
+                     to='PG161-genome', pair=(opposite.name, genomic.name),
+                     label='Representative copy across the PG161 interval')
+        scene.strand('free PG160', [Segment('released PG160', pg160, inferred=True)],
+                      label='PG160 displaced in this selected fill path')
+    else:
+        scene.anneal('opposing genome', [opposite], to='PG161-genome',
+                     pair=(opposite.name, genomic.name), mod3='OH',
+                     label='Opposing genomic strand with available 3′ hydroxyl')
+        scene.anneal('PG160', [Segment('unsealed PG160', pg160, inferred=True)],
+                     to='PG161-genome', pair=('unsealed PG160', stem.name), mod5='OH',
+                     label='Separate PG160 facing the 3′ hydroxyl at the nick')
+    return scene
+
+
+def source_ligation(g, ident, label, template, adapter, *, geometry=None, state=None):
+    donor = g.input(ident + '_adapter', 'Source adapter duplex and source-written end modifications',
+                    K.ADAPTER, state=adapter)
+    ligase = g.input(ident + '_ligase', label, K.CATALYST)
+    out = g.product(ident + '_product', label, K.MOLECULAR,
+                    state=state if state is not None else downstream_state(
+                        'source adapter-ligated DNA roles; exact junction assembly unreviewed'),
+                    inferred=state is not None)
     available_views = (template.state, adapter) if isinstance(template.state, Scene) else (adapter,)
     if geometry is None:
         geometry = AdapterLigationGeometry.unavailable(

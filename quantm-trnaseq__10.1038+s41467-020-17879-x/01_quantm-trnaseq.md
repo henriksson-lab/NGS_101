@@ -59,3 +59,23 @@ primer's first DNA block, beside the iSp18 spacer. The forward primer has
 a free 5′ tail. The indexed primer matches a complementary copy of the
 other handle, so its possible contact belongs downstream of the original
 single-stranded molecule. Spacer traversal and full products remain open.
+
+## Conditional first copy and indexed-primer contact
+
+In the orientation shown in published Figure 1a, a forward primer
+extended on the closed cDNA can copy the remaining RT handle, the
+junction NN, the captured cDNA and the RT binding arm in that order.
+That route approaches iSp18 from the other side. The calculated primer
+contact requires copying the DNA up to the indexed site within the
+RT arm and places no requirement on copying through the spacer. The
+private panel checks the 15-base indexed-primer contact on that
+conditional forward product.
+
+The known sequence before the copied NN ends in the small-RNA RA5
+motif on this reference. The deposited analysis procedure removes the
+first two bases before trimming the 5′ adapter, consistent with the
+junction analysis in Figure 2e. The model leaves instrument-primer
+identity, actual first-copy extent and native end distributions open.
+The separate Protocol Exchange DOI still returned no readable source
+through the checked route. No sequencing reads were sampled.
+[Defining paper, Figs. 1–2 and read alignment Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7428014/) · [Protocol Exchange locator](https://doi.org/10.21203/rs.3.pex-1031/v1)

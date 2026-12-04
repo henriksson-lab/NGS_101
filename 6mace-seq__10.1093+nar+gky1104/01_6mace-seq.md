@@ -123,3 +123,22 @@ PG161 3′ hydroxyl. It preserves the PG161 phosphate at the distal
 end and leaves complete sealed products and the downstream fill-in
 distribution open.
 [Published article and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+
+## Selected PG161 seal and Phi29 fill
+
+Main Methods 84 orders the first phosphorylation before ligation
+and the Phi29 fill after ligation and bead washing. Table S1 prints
+a 5′ phosphate on PG161 and gives PG160 without one. In the
+selected geometry, PG161 joins through its 3′ end to the phosphorylated
+genomic strand. PG160 remains a separate paired strand across the
+nick from the other genomic 3′ hydroxyl.
+
+The current NEB M0269 description supports strand displacement. The
+private fill view derives a continuous copy of the complete PG161
+interval from the available opposing genomic end and retains the
+displaced PG160 strand before washing. This is a representative
+path. Actual nick occupancy, fill lengths, post-exonuclease strand
+identity, forward closure and TruSeq PCR geometry remain open.
+No public reads were sampled.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+[NEB M0269 Product Information](https://www.neb.com/en/products/m0269-phi29-dna-polymerase)

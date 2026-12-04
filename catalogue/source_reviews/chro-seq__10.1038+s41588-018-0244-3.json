@@ -217,6 +217,33 @@
       "relevance": "relevant",
       "discovered_from": "study_geo",
       "inspection_scope": "Original Supporting Online Material, pp. 2–3, archived in the PRO-seq source directory. The two 5′ adapter/primer paths share VRA3. GX and TruSeq are protocol choices; the Jurkat deposit does not select one. The regional complementary sequence is conditional on the inferred VRA3 assignment."
+    },
+    {
+      "id": "published_paper",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41588-018-0244-3.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_q5_reference",
+        "date": "2026-12-04",
+        "locations": "Published PDF extract 2070–2113, especially 2109–2113; bibliography 1917–1923",
+        "finding": "The version of record assigns the amplification method to NEB Q5 M0491L and identifies Illumina as the sequencing platform. The accepted JATS manuscript has different manufacturer wording."
+      }
+    },
+    {
+      "id": "neb_q5_pcr",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_paper",
+      "pass_1": {
+        "reviewer": "audit_q5_reference",
+        "date": "2026-12-04",
+        "locations": "Current M0491 PCR document, PCR Reaction Components and General Guidelines §13",
+        "finding": "Current manufacturer reference supports the Q5 reaction components and blunt duplex product. Exact 2018 revision and actual study cycling and primer selections remain open."
+      }
     }
   ],
   "linked_information": {
@@ -285,7 +312,7 @@
     {
       "original": "Wuarin1994 actual linked7pagePDF molcellb00011-0193.pdf",
       "from": "Original PMC359256 fulltext/PDF anchors",
-      "status": "Registered actualPDFroute now tested: PMCPreparingToDownload gate; no originalPDFreading or acceptedabsence. Alternate original route/pageimage reading remains open."
+      "status": "Registered actualPDFroute now tested: PMCPreparingToDownload gate; no originalPDFreading or acceptedabsence. Alternate original route/pageimage reading remains open. On 2026-12-04 the PMC page-2 route returned a browser challenge, the linked CDN scan failed to load, and UNIGE record unige:135760 limited the published file to sign-in. Methods remains unread."
     },
     {
       "original": "Mahat2016 original supplemental NIHMS869228-supplement.docx",
@@ -300,7 +327,7 @@
     {
       "original": "GSE117832 linked SRX4480699–4480702/BioSamples and SRP155663; citedKwak2013/Danko2015",
       "from": "Original study family metadata extraction/relations405106–405281",
-      "status": "Individual GEO records GSM3309956 and GSM3309957 checked for sample identity, extraction, sequencing and processing. SRX4480700 and SRX4480701 are matching raw SRA experiments. GEO describes aligned bigWig supplements and does not establish trimming in the raw submission. The unidentified Illumina manufacturer-protocol citation in the defining library Methods still blocks read sampling."
+      "status": "GSM3309956 and GSM3309957 connect to raw SRX4480700 and SRX4480701. Processed bigWigs do not establish library trimming in the raw submission. Read analysis awaits remaining procedural-source review and raw read-layout checks."
     },
     {
       "original": "MOESM1 original30figures/remaining linked studies; MOESM2 remaining reporting body; MOESM3 remaining6result sheets",
@@ -311,13 +338,14 @@
   "open_model_questions": [
     "Exact study-specific adapter/RT/PCR oligo orders and first6bpUMI-bearing variants remain unassigned, not confirmed absent.",
     "Exact final sequencing-primer sites, instrument cycle masks and individual sample indexes remain unassigned.",
-    "Main says manufacturer protocolIllumina without guide identity; source identification question, not an invented unavailable component document."
+    "The published Methods identify the NEB M0491 PCR procedure. Exact historical Q5 instructions, study cycling conditions, and any unreported choices remain unassigned."
   ],
   "model_corrections": [
     "Removedrna_cell_assays family imports/custom_library and generic44ntinsert/8ntbiotinUMI placeholders; source-known roles have no fabricated lengths.",
     "GraphnowownsactualChROisolation/runon/recovery/hydrolysis/threecapture-releases/twoligations/RppH/PNK/RT/PCRorder; localcapture/releasefunction only repeats its own source recipe.",
     "Source-specificbiotinCTP/UTP+ATP/GTPdeclared; role-leveladapter/PCRgeometry remains explicit rather than filling from predecessor choices.",
-    "Recovered actualTable1 sampleUMImembership; leChROlength-extension/RNasecocktail/nohydrolysis corrects repositorynote, not publicationerror."
+    "Recovered actualTable1 sampleUMImembership; leChROlength-extension/RNasecocktail/nohydrolysis corrects repositorynote, not publicationerror.",
+    "Use the published Q5 PCR reference and a representative blunt duplex. The accepted-manuscript wording about an unspecified Illumina protocol is retained only as historical source evidence."
   ],
   "verification_checkpoints": [
     {

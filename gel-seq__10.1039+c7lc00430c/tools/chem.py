@@ -65,7 +65,7 @@ XT_URL = 'https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation
 XT_SOURCE = 'Illumina Nextera XT DNA Library Preparation Guide 15031942 Rev. E, January 2015, pp. 8–16'
 XT_TARGETS = ('xt_atm', 'xt_atm_inventory', 'xt_transposase', 'xt_loaded_adapters', 'xt_buffer', 'xt_tagged',
               'xt_tagment', 'xt_neutralizer', 'xt_neutralized', 'xt_quench',
-              'xt_i7', 'xt_i5', 'xt_mix', 'xt_indexed', 'xt_pcr',
+              'xt_i7', 'xt_i5', 'xt_mix', 'xt_initial_extension', 'xt_extended', 'xt_indexed', 'xt_pcr',
               'xt_cleanup_selection', 'xt_cleanup_kept', 'xt_cleanup_waste', 'xt_cleanup')
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
@@ -115,14 +115,20 @@ def nextera_xt_library(g, branch, material):
     i7 = g.input(prefix + 'xt_i7', 'Nextera XT N7XX Index 1 primer; member unassigned', K.OLIGO)
     i5 = g.input(prefix + 'xt_i5', 'Nextera XT S5XX Index 2 primer; member unassigned', K.OLIGO)
     mix = g.input(prefix + 'xt_mix', 'Nextera PCR Master Mix', K.CATALYST)
+    extended = g.product(
+        prefix + 'xt_extended', f'{branch.capitalize()} library after initial extension',
+        K.MOLECULAR, state=Construct([role('Post-extension tagmented fragments; ends unresolved')]),
+    )
+    g.react(prefix + 'xt_initial_extension', 'Initial 72 °C extension in the indexing PCR mix',
+            S.EXTENSION, ((neutralized, R.TEMPLATE), (mix, R.CATALYST),
+                          (i7, R.STRUCTURAL), (i5, R.STRUCTURAL)), (extended,))
     indexed = g.product(prefix + 'xt_indexed', f'Dual-indexed {branch} PCR library', K.LIBRARY)
-    g.react(prefix + 'xt_pcr', 'Extend and amplify with both index primers',
-            S.PCR, ((neutralized, R.TEMPLATE), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL),
+    g.react(prefix + 'xt_pcr', 'Amplify the extended preparation for 12 cycles',
+            S.PCR, ((extended, R.TEMPLATE), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL),
                     (mix, R.CATALYST)), (indexed,),
             geometry=PCRGeometry.unavailable(
-                neutralized.state, reason='Rev. E assigns the two primer families and the '
-                'initial extension in the PCR program. Their sequences and tagmented contacts '
-                'in this study remain unresolved.'))
+                extended.state, reason='Rev. E assigns the two primer families. Their orders '
+                'and productive contacts in this study remain unresolved.'))
     return cleanup(g, prefix + 'xt_cleanup', indexed, f'Cleaned {branch} Nextera XT library',
                    'Post-PCR AMPure XP cleanup in Rev. E; branch-specific bead volumes unassigned')
 
@@ -236,6 +242,12 @@ def source_checks(c,g):
     c('Reverse transcription precedes physical fractionation',g.steps['separate'].inputs[0].material,'mixed')
     c('Distinct genomic and transcript fractions survive selection',tuple(g.steps['separate'].outputs),('gdna_gel','cdna_gel','gel_reject'))
     c('Proteolysis is restricted to genomic branch',g.steps['deproteinize'].inputs[0].material,'genomic_filter_kept')
+    for branch in ('genomic', 'transcript'):
+        extension = g.steps[branch + '_xt_initial_extension']
+        pcr = g.steps[branch + '_xt_pcr']
+        c(f'{branch} index PCR follows extension in the same reagent mix',
+          (extension.outputs[0], {port.material for port in extension.inputs[1:]}),
+          (pcr.inputs[0].material, {port.material for port in pcr.inputs[1:]}))
     c('Random hexamer is priming sequence, not a declared UMI',len(RANDOM_PRIMER)-len(rt.SMART_HANDLE+'AC'),6)
 
 REVIEWED=('cells', 'lysis', 'lysate', 'rt_primers', 'tso', 'reverse_transcriptase', 'mixed', 'gel_device', 'gdna_gel', 'cdna_gel', 'gel_reject', 'genomic_soak', 'genomic_soaked', 'genomic_filter_selection', 'genomic_filter_kept', 'genomic_filter_waste', 'transcript_soak', 'transcript_soaked', 'transcript_filter_selection', 'transcript_filter_kept', 'transcript_filter_waste', 'protease', 'deproteinized', 'vacuum', 'gdna_concentrated', 'genomic_water', 'cdna_concentrated', 'transcript_water', 'pcr_primer', 'pcr_mix', 'amplified_cdna', 'cdna_purified_selection', 'cdna_purified_kept', 'cdna_purified_waste', 'lyse', 'rt', 'separate', 'genomic_elution', 'genomic_filter', 'transcript_elution', 'transcript_filter', 'deproteinize', 'genomic_concentration', 'transcript_concentration', 'cdna_pcr', 'cdna_purified')

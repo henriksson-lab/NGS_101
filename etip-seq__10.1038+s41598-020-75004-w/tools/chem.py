@@ -4,11 +4,15 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp
-from endprep import EndPreparedDuplex, dA_tailed_scene
-from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
+TRUSEQ_LT_GUIDE = (
+    'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012, '
+    'pp. 63–81 and 99–117, LT kit workflow'
+)
 SOURCE_ORDERS={'top':'GTTGGATCCGATA[Bio-dT]CGC','bottom':'GGCCGCGATATCGGATCCAACT'}
 TOP=SOURCE_ORDERS['top'].replace('[Bio-dT]','T')
 BOTTOM=SOURCE_ORDERS['bottom']
@@ -34,13 +38,13 @@ def adaptor_scene(end='insert'):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
-def adapted_etipb_fragment():
+def adapter_bearing_fragment(label):
     scene = Scene()
     scene.strand('fragment', [
         Segment('left sequencing adaptor region', '[adaptor]', placeholder=True),
         Segment('captured DNA', 'N' * 24, placeholder=True),
         Segment('right sequencing adaptor region', '[adaptor]', placeholder=True),
-    ], label='Representative adapter-bearing eTIPb fragment')
+    ], label=label)
     scene.anneal('DNA complement', [Segment('captured DNA complement', 'n' * 24, placeholder=True)],
                  to='fragment', pair=('captured DNA complement', 'captured DNA'),
                  label='Captured DNA duplex portion')
@@ -55,8 +59,8 @@ class Builder:
         if kind==S.MAGIC:kw.setdefault('reason','Source positive operation; exact occupied substrates/full molecular products, conversion and off-products remain unassembled, not an absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
-    def cleanup(self,key,label,ports=()):
-        y=self.g.product(key+'_kept','Actual retained workup fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_excluded','Actual excluded workup fraction',K.WASTE)
+    def cleanup(self,key,label,ports=(),state=None):
+        y=self.g.product(key+'_kept','Actual retained workup fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_excluded','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(key+'_conditions',label),),(y,w));self.g.discard(w,'Source workup fraction excluded, not quantitative molecular purity.');self.x=y
     def allocate(self,key,label,selected,rest,qc=False):
         a=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
@@ -93,9 +97,42 @@ def preparation_graph(branch='b'):
         b.cleanup(prefix+'_ethanol','Sourceethanolprecipitationwithglycogencarrier',ports=(b.inp(prefix+'_glycogen','Actualsourceglycogen molecularcarrier',K.MOLECULAR,R.STRUCTURAL),))
     def finish(prefix,cycles,is_a=False):
         if is_a:
-            inv=b.components(prefix+'_kit','ActualTruSeqDNALTsupplies aggregateinventory; stockcount/packaging/formulationsunassigned',[
-                ('adapters',K.OLIGO,R.STRUCTURAL,'Actualkitadapterclass, wholeoligos/modificationsunassembled'),('forward',K.OLIGO,R.STRUCTURAL,'ActualkitPCRforwardprimerclass; wholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'ActualkitPCRreverseprimerclass; wholebody/indexunassigned'),('enzymes',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclass; otherkitcatalysts/exactcompositionunassembled'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actualkitnucleotidecomponentclasses, exactstocks/dosesunassigned'),('conditions',K.CONDITION,R.CONDITION,'Actualkitconditions unassembled')])
-            b.op(prefix+'_library_pcr','SourceTruSeqDNALTpreparation/'+str(cycles)+'PCRcycles; no inheritedvendorrecipe',ports=inv)
+            insert = Construct([Segment('Sheared genomic duplex interval', 'N' * 24,
+                                        placeholder=True, note='Schematic span')])
+            blunt = Scene.duplex(insert.segments, label='Representative end-repaired TruSeq LT duplex')
+            b.op(prefix+'_library_repair', 'INFERRED — end-repair the sheared fragment',
+                 ports=(b.cat(prefix+'_end_repair_mix', 'TruSeq LT End Repair Mix'),),
+                 kind=S.END_REPAIR, state=blunt, source=TRUSEQ_LT_GUIDE)
+            b.cleanup(prefix+'_repair_cleanup', 'INFERRED — clean up the end-repaired DNA',
+                      state=blunt)
+            tailed = dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
+                                     label='TruSeq LT duplex with opposing 3′ dA tails')
+            b.op(prefix+'_library_tail', 'INFERRED — add 3′ dA overhangs',
+                 ports=(b.cat(prefix+'_tail_mix', 'TruSeq LT A-Tailing Mix'),),
+                 kind=S.TAILING, state=tailed, source=TRUSEQ_LT_GUIDE)
+            geometry = reported_adapter_end(
+                'TruSeq LT compatible adapter terminus', kind='cohesive', polarity='3-prime',
+                terminal_sequence='T', inferred=True, substrate_scenes=(tailed,),
+                statement='Illumina guide 15026486 Rev. C, pp. 67 and 103, specifies a single '
+                          '3′ T on the adapter. The study index, lot and full strands remain open.')
+            adapter = b.inp(prefix+'_sequencing_adaptor', 'TruSeq LT indexed adapter contribution',
+                            K.ADAPTER, R.STRUCTURAL, state=geometry.scenes[0],
+                            inferred=True, source=TRUSEQ_LT_GUIDE)
+            adapted_state = adapter_bearing_fragment('Representative adapter-bearing eTIPa duplex interval')
+            b.op(prefix+'_library_adapter', 'INFERRED — ligate the indexed sequencing adapters',
+                 ports=(adapter, b.cat(prefix+'_ligase_mix', 'TruSeq LT Ligation Mix')),
+                 kind=S.LIGATION, state=adapted_state, geometry=geometry, source=TRUSEQ_LT_GUIDE)
+            b.cleanup(prefix+'_ligation_cleanup', 'INFERRED — retain adapter-ligated DNA after cleanup',
+                      state=adapted_state)
+            primers = b.components(prefix+'_primer_mix', 'TruSeq LT PCR Primer Cocktail',
+                                   [('forward', K.OLIGO, R.STRUCTURAL, 'Forward primer, order unassigned'),
+                                    ('reverse', K.OLIGO, R.STRUCTURAL, 'Reverse primer, order unassigned')])
+            master = b.cat(prefix+'_pcr_master', 'TruSeq LT PCR Master Mix')
+            b.op(prefix+'_library_pcr', f'Amplify the cleaned adapter-bearing fragments for {cycles} cycles',
+                 ports=primers+(master,), kind=S.PCR, source=AUTHORITY + ' ' + TRUSEQ_LT_GUIDE,
+                 geometry=PCRGeometry.unavailable(
+                     b.x.state, reason='The study reports ten cycles. Exact adapter members, '
+                                       'primer orders and native contacts remain unresolved.'))
         else:
             insert = Construct([Segment('captured DNA', 'N' * 24, placeholder=True)])
             blunt = Scene()
@@ -114,7 +151,7 @@ def preparation_graph(branch='b'):
                             K.ADAPTER, R.STRUCTURAL)
             b.op(prefix+'_library_adapter', 'Ligate the paired-end sequencing adaptor',
                  ports=(adaptor, b.cat(prefix+'_library_ligase', 'Sequencing-adaptor ligase, identity unassigned')),
-                 kind=S.LIGATION, state=adapted_etipb_fragment(),
+                 kind=S.LIGATION, state=adapter_bearing_fragment('Representative adapter-bearing eTIPb fragment'),
                  geometry=AdapterLigationGeometry.unavailable(
                      'The captured duplex has source-specified 3′ dA tails. The sequencing adaptor '
                      'strands and exact sealed junctions remain unresolved.', tailed))
@@ -128,7 +165,7 @@ def preparation_graph(branch='b'):
         b.allocate(prefix+'_loading','Actuallibraryallocationforsequencing; amountunassigned','Actualsequencingallocation','Untransferredlibrary stock/fateunassigned')
         lib=g.product(prefix+'_library','ActualsourceHiSeq2000PE100libraryclass; wholeduplex/index/readlandingunassembled',K.LIBRARY)
         g.react(prefix+'_load','SourceHiSeq2000pairedend100bpeach',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-        g.sequence(lib,SequencingPlan(read_lengths={'Read1':100,'Read2':100},limitation='SourceHiSeq2000PE100; historicaladapter/index/wholeprimers/readlandingunassembled; UMI meaning not assigned in selected model. Mappingfilters computationalonly.'))
+        g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':100,'Read 2':100},limitation='SourceHiSeq2000PE100; historicaladapter/index/wholeprimers/readlandingunassembled; UMI meaning not assigned in selected model. Mappingfilters computationalonly.'))
     if branch=='a':
         p1=g.product('p1','ActualTEST500-retainedbeadP1; mostlycovalentG, notpure',K.MOLECULAR);p2=g.product('p2','ActualTEST500releasedP2 includingTandresealedG, notpure',K.MOLECULAR)
         g.react('salt_fractionate','SourceTEST5004CphysicalP1/P2fractionation',S.CLEANUP,((b.x,R.TEMPLATE),b.inp('test500','ActualTEST500.5MNaCl')),(p1,p2))

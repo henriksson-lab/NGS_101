@@ -44,7 +44,7 @@ biotin attachment nor a downstream reported RT event physically deletes it.
 
 🟢 The authors' GSE63655 record for WT_Pulldown_Rep1 (GSM1554813, SRX768620) describes two poly(A) selections and rRNA depletion, followed by N₃-CMC labeling, carbonate treatment, DBCO–PEG4–biotin conjugation and streptavidin capture. Its library description names 3′ dephosphorylation, T4 RNA ligase 1 linker attachment, reverse transcription, denaturing PAGE, CircLigase II circularization, cut-oligo annealing, BamHI linearization, PCR and final gel purification. The deposited run description gives 50-base single-end sequencing. [Deposited sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
 
-🟡 The private diagram starts at the deposited circular cDNA intermediate. The local six-base duplex and resulting cDNA termini follow from the reported cut-oligo/BamHI operation and the enzyme recognition and cleavage site. The duplex view shows only the local binding window. [BamHI recognition and cut site](https://www.neb.com/en-au/products/r0136-bamhi)
+🟡 The downstream portion of the private diagram follows the deposited circular cDNA intermediate. The local six-base duplex and resulting cDNA termini follow from the reported cut-oligo/BamHI operation and the enzyme recognition and cleavage site. The duplex view shows only the local binding window. [BamHI recognition and cut site](https://www.neb.com/en-au/products/r0136-bamhi)
 
 The deposited sample delegates library construction to a modified iCLIP
 method. The recovered defining Methods identify the cited author group
@@ -92,6 +92,20 @@ describe a modified iCLIP assembly and cite König and colleagues.
 
 The private graph derives the 23-base pairing window from the printed RT
 primer and cut oligo and places the new termini at the BamHI cleavage
-position. It records both PCR orders. The native cDNA assembly, full PCR
-precursor and occupied contacts still require review. The cited iCLIP
-procedure remains to be checked for applicability. No reads were sampled.
+position. It records both PCR orders. The full PCR precursor and occupied contacts still require review. The
+cited iCLIP main methods and the remaining supplement dependency are
+recorded below. No reads were sampled.
+
+## From the recovered RNA to the cDNA circle
+
+König et al. (2010), Methods “iCLIP analyses,” describes denaturing gel
+selection, circularization, and BamHI reopening of RT-derived cDNA.
+CeU-seq supplies its own oligo orders, sample barcode width, cleanup
+and acquisition. The private workflow checks the 11-base CeU-seq RT
+contact on the ligated RNA linker and carries the sample barcode and
+selected first strand through gel recovery, circularization and
+precipitation into BamHI reopening. The exact RT stop, upstream capture
+handoff and PCR occupancy remain open. The linked König supplement
+could not be retrieved via its PMC attachment on this pass. No reads
+were sampled.
+[König et al., iCLIP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/)

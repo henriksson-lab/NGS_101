@@ -76,3 +76,18 @@ and 20 bases, respectively. The preview shows those conditional
 contacts. The actual 2009 orders and complete product remain
 unresolved pending the named SI.
 [Wlotzka thesis, CRAC oligonucleotides](https://era.ed.ac.uk/bitstream/handle/1842/5047/Wlotzka2011.pdf?isAllowed=y&sequence=1#page=53)
+
+## Candidate first-strand linker copy
+
+The 2010 CRAC follow-up's “Cross-linking and analyses of cDNA” methods
+name the IDT 5′ Solexa and miRCat-33 linkers and cite the 2009 article for
+those choices. This corroborates the candidate linker names. Exact 2009
+oligo orders and handling still require the defining supplement, whose
+PMC-linked PDF and Europe PMC route did not provide a readable file.
+[2010 follow-up methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892368/)
+
+The private RT step now carries the historical primer into a selected
+first-strand window. It shows the bases first copied from the candidate
+miRCat-33 linker upstream of the primer contact while retaining the
+original RNA template. This conditional view leaves copied insert extent,
+native occupancy and the PCR precursor unresolved. No reads were sampled.

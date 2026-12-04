@@ -16,7 +16,7 @@ Selected published main genomic route. PAB conjugates AP sites; cleavage does no
 
 3. 🟢 Source Zymo-Spin cleanup after PAB. Molecular representation: recovered PAB-conjugated and background DNA.
 
-4. 🟢 Main VAHTS ND607 end repair/dA-tail and customP5 ligation; bead cleanup. Molecular representation: P5-associated PAB-labelled DNA; exact kit/end junction assembly unreviewed.
+4. 🟢 Main VAHTS ND607 end repair/dA-tail and customP5 ligation; bead cleanup. Molecular representation: a selected P5-linked junction on the prepared DNA, described below.
 
 5. 🟢 EndoIV37C30min at source PAB-labelled sites. Molecular representation: source free3′OH cleavage class and corresponding PAB-associated end fragments, complementary DNA and possible uncleaved DNA; all retained.
 
@@ -28,7 +28,7 @@ Selected published main genomic route. PAB conjugates AP sites; cleavage does no
 
 Main HiSeq2000 or DNBSEQ-T7 PE150. Left/right libraries are physically separate; their mapped coordinate intersection is computational. One-library putative AP calls are a separate analysis branch.
 
-Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work; vendor ND607 manual directly named but uninspected.
+Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work; the exact study revision of the inspected ND607 kit manual is unassigned.
 
 This capped pass is incomplete and makes no accepted missing-information claim. Local preview has no finished-publication marker.
 
@@ -66,8 +66,8 @@ A literal reviewed subset records the selected genomic route and these verified 
 
 The published P5 strands pair for 30 bases and leave one 3′ dT, compatible
 with the source dA-tailed substrate. The diagram retains the end modifications
-and shows this local ligation geometry. Complete sealed P5 and P7 product
-assembly and PCR sites remain unresolved.
+and shows this local ligation geometry. P7 product assembly and PCR sites remain unresolved. The selected P5
+junction is described below.
 
 The printed P5 bottom and blocked rhP5 support a conditional 30-base duplex
 with an unpaired terminal dT on rhP5. The local view retains the ribo-G and
@@ -78,3 +78,21 @@ the L and R libraries without assigning a platform to either library.
 ## Conditional rhP5 activation, 2026-12-04
 
 The defining R-library Methods print the 5′ amino/3′ C3-blocked rhP5 order and combine the R eluate with thermostable RNase H2 and Q5. Applying the RNase H2 cleavage relation documented in the original rhPCR study to a compatible, annealed local primer puts the cut immediately 5′ of the embedded rG. The private page now shows the resulting 5′ C6-amino DNA prefix ending in 3′-OH and the separate 5′-phosphorylated rG–ATCT fragment carrying its 3′ C3 blocker. This is a conditional calculation for a compatible duplex. The actual R-eluate strand, occupied footprint, cleavage and complete Q5 extension product remain unresolved. The HaiGene C5051A manufacturer instructions, VAHTS kit revision and exact L/R indexing primers remain open. No reads were sampled. [Defining R-library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/) · [Dobosy et al., Figure 1](https://doi.org/10.1186/1472-6750-11-80)
+
+## ND607 end preparation and P5 junction
+
+The published Methods specify ND607 v3 for end repair and dA tailing.
+The Vazyme manual, Figure 2 and “End Preparation,” depicts the
+product as a duplex bearing a 5′ phosphate and a single 3′ dA on each
+strand. Combining this evidence with the two custom P5 orders in
+published Table S1 gives a selected compatible dA:dT contact. The
+diagram shows two inferred strand joins at that end and retains the
+P5 C6 amino and C3 spacer at the distal termini. The second end's
+adapter occupancy and the actual mix of complete and partial products
+remain open. Use the study's P5 ligation conditions for this custom
+adapter. The kit manual supplies the geometry of the preceding DNA
+end preparation. The exact study kit revision, subsequent PAB-adduct
+and P7 geometry, and indexing remain unresolved. No reads were
+sampled.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/)
+[Vazyme ND607 manual](https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf)

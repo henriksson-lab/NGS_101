@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
@@ -29,7 +30,7 @@ def tailed_primer(sample, side):
 
 def cleanup(graph, template, key):
     column = graph.input(key + "_column", "QIAquick spin column", K.CONDITION)
-    elution = graph.product(key + "_eluate", "Recovered DNA in column eluate", K.MOLECULAR)
+    elution = graph.product(key + "_eluate", "Recovered DNA in column eluate", K.MOLECULAR, state=template.state)
     excluded = graph.product(key + "_excluded", "Excluded column fractions", K.WASTE)
     graph.react(key, "Purify DNA on a QIAquick spin column", S.CLEANUP,
                 ((template, R.TEMPLATE), (column, R.CONDITION)), (elution, excluded))
@@ -37,16 +38,56 @@ def cleanup(graph, template, key):
     return elution
 
 
+
+def select_nested_targets(graph, sample):
+    amplicons = graph.input(sample + '_initial_amplicons',
+                            f'{sample.title()} multiplex PCR stock with dU-bearing primer ends',
+                            K.MOLECULAR, primary=True)
+    udg = graph.input(sample + '_udg', 'Heat-labile UDG', K.CATALYST)
+    endoviii = graph.input(sample + '_endoviii', 'Endonuclease VIII', K.CATALYST)
+    exoi = graph.input(sample + '_exoi', 'Exonuclease I for primer removal', K.CATALYST)
+    cleaved = graph.product(sample + '_removed_primers', 'Amplicons with internal ends exposed',
+                            K.MOLECULAR)
+    graph.react(sample + '_remove_primers', 'Cleave dU-bearing primer ends and process loose primers',
+                S.DIGESTION, ((amplicons, R.TEMPLATE), (udg, R.CATALYST),
+                              (endoviii, R.CATALYST), (exoi, R.CATALYST)), (cleaved,))
+    apyrase = graph.input(sample + '_apyrase', 'Apyrase', K.CATALYST)
+    conditioned = graph.product(sample + '_nt_treated', 'Apyrase-treated amplicon preparation',
+                                K.MOLECULAR)
+    graph.react(sample + '_remove_dntps', 'Hydrolyze residual free nucleotides', S.CHEMICAL_CONVERSION,
+                ((cleaved, R.TEMPLATE), (apyrase, R.CATALYST)), (conditioned,))
+    patches = graph.input(sample + '_patches', 'Target-specific Nested Patch splints', K.OLIGO)
+    universal_1 = graph.input(sample + '_universal_1', 'Universal primer 1', K.OLIGO)
+    universal_2 = graph.input(sample + '_universal_2',
+                             'Universal primer 2 with 5′ phosphate and 3′ C3 spacer', K.OLIGO)
+    ligase = graph.input(sample + '_ampligase', 'Ampligase', K.CATALYST)
+    patched_view = Scene()
+    universal_left = Segment('Universal 1 region', '[U1]', placeholder=True)
+    insert = Segment('Target strand', '[exon amplicon]', placeholder=True)
+    universal_right = Segment('Universal 2 region', '[U2]', placeholder=True)
+    patched_view.strand('Selected strand', (universal_left, insert, universal_right), mod3='C3 spacer')
+    patched_view.junction('Selected strand', universal_left.name, insert.name, 'Universal 1 ligation')
+    patched_view.junction('Selected strand', insert.name, universal_right.name, 'Universal 2 ligation')
+    patched = graph.product(sample + '_patched', 'Selected universal-handle product in ligation mixture',
+                            K.MOLECULAR, state=patched_view, inferred=True)
+    graph.react(sample + '_patch_ligation', 'INFERRED — attach universal handles using patch splints',
+                S.LIGATION, ((conditioned, R.TEMPLATE), (patches, R.STRUCTURAL),
+                             (universal_1, R.STRUCTURAL), (universal_2, R.STRUCTURAL),
+                             (ligase, R.CATALYST)), (patched,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The source supplies the splinted reaction class and Universal 2 end chemistry. '
+                    'Exact paired and ligating intervals require Supplemental Material 1.'))
+    exo_mix = graph.input(sample + '_selection_exos', 'Exonuclease I and III', K.CATALYST)
+    selected = graph.product(sample + '_selected', 'Exonuclease-treated patch-selection mixture',
+                             K.MOLECULAR, state=patched_view)
+    graph.react(sample + '_exo_selection', 'Digest susceptible templates, primers and off-products',
+                S.DIGESTION, ((patched, R.TEMPLATE), (exo_mix, R.CATALYST)), (selected,))
+    return selected
+
+
 def sample_library(graph, sample):
-    selected = graph.input(sample + "_selected",
-                           f"{sample.title()} exonuclease-treated patch-selection mixture",
-                           K.MOLECULAR, primary=True)
+    selected = select_nested_targets(graph, sample)
     purified = cleanup(graph, selected, sample + "_selection_cleanup")
-    template = Scene()
-    template.strand("Selected DNA", [
-        Segment("Patch-selected amplicon", "[amplicon with ligated universal handles]",
-                placeholder=True),
-    ])
     primers = tuple(graph.input(sample + "_" + side.lower(), f"Sample-specific 454 {side}-tailed primer",
                                 K.OLIGO, state=tailed_primer(sample, side))
                     for side in ("A", "B"))
@@ -57,7 +98,7 @@ def sample_library(graph, sample):
                 S.PCR, ((purified, R.TEMPLATE), (polymerase, R.CATALYST),
                         *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    template,
+                    purified.state,
                     reason="The article gives the primer architecture. Exact primer and template "
                            "sequences depend on Supplemental Material 1."))
     gel = graph.product(sample + "_gel", "PCR product aliquot checked on agarose", K.QC)
@@ -96,7 +137,7 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>Nested Patch PCR</h1>',
         '<p><a href="01_nested-patch-pcr.html">Research notes</a></p>',
-        info("Private preview of the final universal PCR and pooling. Exact oligos and "
+        info("Private preview from primer cleavage through universal PCR and pooling. Exact oligos and "
              "primer placement require the original supplement."),
         workflow_panel(workflow_from_protocol_graph(graph, "normal_product_cleanup_eluate")),
         workflow_panel(workflow_from_protocol_graph(graph, "tumor_product_cleanup_eluate")),
@@ -113,6 +154,11 @@ def selftest():
     checks("Independent sample preparations enter the pool after cleanup",
            tuple(port.material for port in graph.steps["pool"].inputs),
            ("normal_product_cleanup_eluate", "tumor_product_cleanup_eluate"))
+    for sample in ('normal', 'tumor'):
+        ligation = graph.steps[sample + '_patch_ligation']
+        digestion = graph.steps[sample + '_exo_selection']
+        checks(f'{sample.title()} selection starts from its patched product',
+               digestion.inputs[0].material, ligation.outputs[0])
     checks.report()
 
 

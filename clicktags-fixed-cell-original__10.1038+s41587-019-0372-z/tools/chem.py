@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,complement_segments,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,DetailView,AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
@@ -58,7 +58,7 @@ import nextera as nx
 TITLE='ClickTags — independent probe assay and cDNA handoff'
 NOTE='01_clicktags.html'
 SOURCE='Published SI DOI10.1038/s41587-019-0372-z; MOESM1 SupplementaryFig1c, renderedPDFp2; MOESM4 modified-oligo inventory'
-LIMIT='The probe activity assay is separate from the downstream cDNA and ClickTag workups. The short-fragment route shows a conditional tag-side primer contact. Main published Methods remain unavailable. Actual assay DNA sequence/lane identity, DNA activation workup, fixed-cell tagging, capture, library and run chemistry remain unassembled; BC21 inventory is not asserted to be an assayed lane. Its variable8base sample-tag interpretation is derived from the source oligo family, not a source-assigned assay-lane sequence.'
+LIMIT='The probe activity assay is separate from the downstream cDNA and ClickTag workups. The short-fragment route shows a conditional tag-side primer contact. The cDNA finish uses the named Chromium v2 workflow at revision-family scope. Main published Methods remain unavailable. Actual assay DNA sequence/lane identity, DNA activation workup, fixed-cell tagging, capture, library and run chemistry remain unassembled; BC21 inventory is not asserted to be an assayed lane. Its variable8base sample-tag interpretation is derived from the source oligo family, not a source-assigned assay-lane sequence.'
 SOURCE_FILE='s41587-019-0372-z_41587_2019_372_MOESM4_ESM.xlsx.txt'
 HANDLE=nx.ADAPTOR_S5[:23]
 TAG='AGCAGTTA'
@@ -69,7 +69,10 @@ TAG_REVERSE_PRIMER = ('CAAGCAGAAGACGGCATACGAGATCTAAACGGGTGACTGGAGTTCAGACGTGTGCTC
                       'ATCTATGGGATTCGTCGGCAGC')
 TAG_FORWARD_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGAT'
 TRANSCRIBED = ('/5AmMC6/' + BC21, BC41 + '/3AmMO/', TAG_FORWARD_PRIMER, TAG_REVERSE_PRIMER)
-ENDPOINTS=('assay_product', 'fragmented_cdna', 'size_selected_clicktag_kept')
+CHROMIUM_V2_GUIDE = (
+    'Chromium Single Cell 3′ Reagent Kits v2 User Guide, CG00052 Rev D, §§3.1–3.2'
+)
+ENDPOINTS=('assay_product', 'selected_cdna_kept', 'size_selected_clicktag_kept')
 @dataclass(frozen=True)
 class ProbePath:
     methyltetrazine:bool=True
@@ -109,15 +112,37 @@ def add_transcriptome_handoff(graph):
     graph.react("split_cdna_and_tags", "Separate amplified cDNA and ClickTags by SPRI size selection",
                 S.SPLIT, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (retained, supernatant))
     add_clicktag_recovery(graph, supernatant, authority)
-    condition = graph.input("cdna_fragmentation_condition", "Fragmentation method unresolved", K.CONDITION, inferred=True)
+    fragmentation_mix = graph.input("cdna_fragmentation_condition",
+                            "Chromium v2 fragmentation buffer and enzyme blend",
+                            K.CATALYST, inferred=True, source=CHROMIUM_V2_GUIDE)
     fragmented = graph.product("fragmented_cdna", "Fragmented transcriptome cDNA", K.MOLECULAR)
-    graph.react("fragment_cdna", "Fragment retained transcriptome cDNA", S.FRAGMENTATION,
-                ((retained, R.TEMPLATE), (condition, R.CONDITION)), (fragmented,))
-    graph.mark_terminal(Terminal(fragmented.id, Disposition.UNRESOLVED,
-                                 "Selected cDNA handoff; fragmentation reagent and subsequent library geometry remain open."))
-    graph.declare_reviewed_scope(("mixed_amplified_dna", "cdna_size_selection", "split_cdna_and_tags",
-                                  "fragment_cdna"), authority)
-
+    graph.react("fragment_cdna", "INFERRED — fragment retained transcriptome cDNA", S.FRAGMENTATION,
+                ((retained, R.TEMPLATE), (fragmentation_mix, R.CATALYST)), (fragmented,))
+    body = Segment('cDNA duplex interval', 'N' * 12, placeholder=True,
+                   note='Schematic span; sequence and length unresolved')
+    tail = Segment('3′ dA tail', 'A', inferred=True)
+    complement = complement_segments([body])
+    prepared_state = Scene()
+    prepared_state.strand('top', [body, tail])
+    prepared_state.anneal('bottom', [*complement, tail], to='top',
+                          pair=(complement[0].name, body.name))
+    for strand in ('top', 'bottom'):
+        prepared_state.overhang(strand, tail.name, polarity='3-prime', text='3′ dA')
+    prepared = graph.product("end_prepared_cdna", "End-prepared and A-tailed cDNA fragments",
+                             K.MOLECULAR, state=prepared_state, inferred=True,
+                             source=CHROMIUM_V2_GUIDE)
+    graph.react("prepare_cdna_ends", "INFERRED — end repair and A-tailing in the same reaction",
+                S.END_REPAIR, ((fragmented, R.TEMPLATE), (fragmentation_mix, R.CATALYST)), (prepared,))
+    selected = cleanup(graph, "selected_cdna", prepared, "Retained cDNA size interval",
+                       "Chromium v2 double-sided SPRI size selection after end preparation",
+                       state=prepared.state)
+    graph.mark_terminal(Terminal(selected.id, Disposition.UNRESOLVED,
+                                 "Selected cDNA handoff. Exact study guide revision, downstream "
+                                 "adapter and index occupancy, and physical run layout remain open."))
+    graph.declare_reviewed_scope(("mixed_amplified_dna", "cdna_size_selection", "split_cdna_and_tags"),
+                                 authority)
+    graph.declare_reviewed_scope(("fragment_cdna", "prepare_cdna_ends", "selected_cdna"),
+                                 CHROMIUM_V2_GUIDE + "; study modification and scope from " + authority)
 
 def add_clicktag_recovery(graph, supernatant, authority):
     template = Construct([

@@ -9,3 +9,16 @@ The [published paper, Figures 1–2 and Methods](https://ptacts.uspto.gov/ptacts
 ## Source scope
 
 This handoff is documented from the issue-version paper reproduced as a USPTO exhibit. The original supplementary oligo table and historical 454 loading protocol remain open for the exact reaction strands, barcode values, and library loading geometry. The authors’ 2009 detailed procedure is a later source and remains unreviewed. No reads were sampled.
+
+## Selection before universal PCR
+
+Figure 1 and the published “Nested Patch PCR” Methods describe dU-bearing
+initial amplicons, primer removal with UDG, endonuclease VIII and
+exonuclease I, then apyrase treatment before adding the patch splints,
+universal oligos and Ampligase. The private workflows now follow both
+samples through these stages. The selected strand view shows the two
+universal-handle junctions and the distal 3′ C3 spacer on Universal 2.
+Exonuclease I and III treat the resulting mixture before column recovery
+and universal PCR. The actual locus-specific sequences, paired intervals
+and native ligated products still require Supplemental Material 1. No
+reads were sampled.

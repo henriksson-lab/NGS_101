@@ -99,3 +99,22 @@ genomic junction unassigned.
 [MmeI recognition and cut positions](https://www.neb.com/en/products/r0637-mmei)
 
 The captured tag now carries the nominal 20/18 MmeI stagger into linker II ligation. The published linker II has a 3′ NN on its opposite strand, compatible with the selected two-base genomic overhang. The later DNase protocol corroborates this end class in Figure 2 and steps 29–34. Its linker I bottom-strand modifications differ, so its workup does not establish which bonds were sealed in the 2008 experiment. [Later DNase protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC3627383/)
+
+## Conditional Solexa amplicon and sequencing primer
+
+The published experimental procedures on p. 320 give both PCR primers
+and the longer linker I sequencing primer. In the conditional copy of
+the paired linker strands, PCR extension adds the one remaining C
+from linker I after the printed forward primer. The reverse primer
+accounts for the opposite linker-derived end. With the nominal MmeI
+offsets already used for the captured tag, the constructed example
+places the exact full sequencing-primer site immediately before the
+DNase-adjacent genomic tag. The private graph carries that example
+through the reported PAGE purification. Actual junctions and products
+remain conditional on the original end preparation.
+[Published Cell experimental procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
+
+The linked NIHMS106456 PDF and the publisher supplement routes still
+returned no inspectable document in this pass. The original source
+item remains open. No reads were sampled.
+[Linked NIHMS supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/2669738/bin/NIHMS106456-supplement-supplemental.pdf)

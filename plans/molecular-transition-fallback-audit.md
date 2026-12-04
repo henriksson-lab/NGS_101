@@ -1435,3 +1435,13 @@ occupancy before upgrading adapter or primer evidence from a conditional
 model to the native workflow. When a recovered original provides the
 missing component, follow it into the next reaction so that the diagram
 shows the actual handoff. Recheck publication eligibility after each repair.
+
+Checkpoint 1500 records source-version corrections, repairs to unfinished
+schematics, and bounded review of Mosaic-seq's defining-source blocker in the
+[post-1480 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1480.tsv).
+For the next batch, give priority to protocols where an accessible original
+can resolve a named publication problem. For a recently repaired protocol,
+reopen the row when a new source can establish the actual material or close a
+specific unresolved handoff. Keep broader catalogue coverage in the rolling
+queue, including notes-only records with a source-backed route to a first
+connected workflow.

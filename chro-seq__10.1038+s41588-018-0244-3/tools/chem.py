@@ -20,17 +20,20 @@ SUMMARY = ("Isolated chromatin retains engaged polymerases. ATP/GTP plus biotin-
 CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the common PRO-seq 3′ adapter "
           "in the library preparation expressly cited by the two Jurkat ChRO sample records. "
           "The selected ordered stock and 5′ adapter option remain open. Other samples include "
-          "documented six-base UMI variants. The biotin run-on label is a chemical affinity label.")
+          "documented six-base UMI variants. The Q5 library product is shown as a representative blunt duplex. "
+          "The biotin run-on label is a chemical affinity label.")
 VRA3 = "GAUCGUCGGACUGUAGAACUCUGAAC"
 VRA3_SOURCE = ("GEO GSM3309956 and GSM3309957 delegate library preparation to Kwak et al. 2013, "
                "Supporting Online Material pp. 2–3, first PRO-seq ligation; "
                "Mahat et al. 2016, Table 1 corroborates the body and terminal groups.")
+Q5_REFERENCE = ("NEB M0491 PCR protocol, Reaction Components and General Guidelines §13; "
+                "current manufacturer reference, study revision not established")
 FINAL_LIBRARY = Construct([role("Illumina-compatible left end"),
                            role("nascent-RNA-derived cDNA"),
                            role("Illumina-compatible right end")], name="ChRO-seq library")
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
-FINAL_CAPTION = "Role-level amplified ChRO library; exact study adapter arms, index architecture and primer sites are not selected."
+FINAL_CAPTION = "INFERRED — the representative Q5 product is a blunt duplex. Study adapter arms, index architecture and primer sites remain open."
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = ("The source names NextSeq 500. For ChRO-seq, the nascent RNA 3′ end is represented "
                      "by the 5′ end of the sequenced read; leChRO-seq instead represents the RNA 5′ end "
@@ -186,12 +189,33 @@ def protocol_graph():
                 ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
     forward = graph.input("pcr_forward", "study PCR forward primer", MaterialKind.OLIGO)
     reverse = graph.input("pcr_reverse", "study PCR reverse primer", MaterialKind.OLIGO)
-    pcr = graph.input("pcr_enzyme", "PCR reagent, source M0491L", MaterialKind.CATALYST)
-    final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "Amplify to an Illumina-compatible library", StepKind.PCR,
+    pcr = graph.input("pcr_enzyme", "Q5 High-Fidelity DNA Polymerase (NEB M0491L)",
+                      MaterialKind.CATALYST)
+    nucleotide_mix = graph.input("pcr_dntps", "Deoxynucleotide substrates for Q5 amplification",
+                                 MaterialKind.MOLECULAR, source=Q5_REFERENCE, inferred=True)
+    buffer = graph.input("pcr_buffer", "Q5 reaction buffer",
+                         MaterialKind.CONDITION, source=Q5_REFERENCE, inferred=True)
+    blunt_dna = Scene.duplex(
+        list(FINAL_LIBRARY), label="INFERRED — representative blunt Q5 duplex",
+        unpaired=tuple(segment.name + "'" for segment in FINAL_LIBRARY),
+    )
+    final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,
+                          state=blunt_dna, inferred=True)
+    graph.react("library_pcr", "INFERRED — amplify cDNA to a blunt Illumina-compatible duplex",
+                StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (final,),
-                geometry=PCRGeometry.unavailable(cdna.state, reason="The VRA3-complementary interval follows the inferred Jurkat adapter. The RT primer choice, other cDNA end and both PCR footprints remain open."))
+                 (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
+                 (nucleotide_mix, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (final,),
+                geometry=PCRGeometry.unavailable(
+                    cdna.state, reason="The VRA3-complementary interval follows the inferred Jurkat "
+                                       "adapter. The RT primer choice, other cDNA end and both PCR "
+                                       "footprints remain open."),
+                source=source + "; " + Q5_REFERENCE)
+    graph.declare_reviewed_scope(("pcr_dntps", "pcr_buffer"), Q5_REFERENCE)
+    graph.annotate(Highlight("library_pcr", "Manufacturer PCR reference in the published article",
+                            "The final Methods refer to NEB for Q5 PCR and name Illumina for sequencing. "
+                            "The current NEB reaction component and product descriptions support the "
+                            "representative Q5 duplex. Exact study cycling and primer orders remain open."))
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

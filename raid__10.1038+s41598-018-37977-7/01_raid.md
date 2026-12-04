@@ -52,3 +52,25 @@ The private graph consumes both oligo classes from that stock and passes
 the resulting RT mixture into the reported 12-cycle preamplification.
 The forward and reverse PCR primers are shown as source inputs. Their
 occupied sites across the mixed precursor population remain unresolved.
+
+## Indexing PCR and the sequencing handoff
+
+The published detailed preparation lists the forward library primer and a
+reverse primer with a variable six-base index on p. 8. Its pp. 11–12 place
+Exonuclease I and AMPure cleanup between the preamplification and six-cycle
+indexing PCR. The graph takes the recovered 15 µL preamplified stock into
+the indexing reaction with its forward primer from the 9 µL mix and its
+separately added indexed reverse primer. A conditional duplex reproduces
+both checked contacts on the selected preamplification product. The indexed
+example retains the known adapter arms and a variable index, with the
+intervening sequence and actual stock members open.
+[Detailed preparation](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41598-018-37977-7/MediaObjects/41598_2018_37977_MOESM1_ESM.pdf#page=12)
+
+The workflow follows the indexed mixture through the second Exonuclease I
+treatment, bead cleanup, and the final Qubit/Bioanalyzer allocation. The
+NextSeq 500 plan records 63 Read 1 bases, 14 Read 2 bases and six index
+bases from the defining Methods. Occupied sites on the native library,
+Read 2 coverage of the cell barcode and random window, historical cell
+primer repertoire, and cited SORT-seq/CEL-seq2 applicability remain open.
+No reads were sampled.
+[Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6365588/)

@@ -102,3 +102,24 @@ amplicons, and sequencing-primer/run geometry remain unresolved. The
 published 2016 main article points to Table S1 for its own validation
 oligos. Its remaining linked material has not been fully audited. No public
 reads were sampled while the source review remains open.
+
+## Conditional assembly across the two barcoding PCRs
+
+Supplementary Note 1 and the original Supplementary Figure 1b–e show
+PCR1 adding the inline well barcode and a second reverse-primer handle,
+then PCR2 adding the reverse adapter and plate index. Using the three
+independently listed examples in Supplementary Data 3, the private model
+checks the 20-base FLD0151 contact on the inferred FLD0001 duplex and the
+19-base plate25 contact on the FLD0151-derived handle. The first PCR
+product keeps its UMI, antibody barcode and added well barcode through
+pooling and purification into the second PCR aliquot. The plate product
+preserves those identifiers and adds the index in its copied orientation.
+The six-base index in Figure 1e agrees with the length of the plate25
+example. [Defining article and supplements](https://doi.org/10.1038/s41467-018-04761-0)
+
+The selected workbook product also provides an exact Read 1 primer site
+ending immediately before the spacer and an Index 1 site ending adjacent
+to the copied plate index. These are geometric checks on the assembled
+example. The actual well/plate pairing, exact modified released termini
+and sample-specific acquisition settings remain open. No reads were
+sampled.

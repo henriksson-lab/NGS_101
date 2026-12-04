@@ -4,14 +4,21 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from page import head, info
 import illumina as il
 RHP5_SEQUENCE=il.TRUSEQ_READ2[2:]
+P5_BOTTOM = "GATCGGAAGAGCACACGTCTGAACTCCAGTC"
+ND607_URL = "https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf"
+ND607_SCOPE = "Vazyme ND607 manufacturer manual, Fig. 2 and Standard Protocol step 1; study revision unverified"
+PAB_FRAGMENT = Construct([Segment("PAB-treated genomic fragment (symbolic interval)",
+                                  "X" * 24, placeholder=True)], name="Selected reworked genomic fragment")
+PAB_ENDS = repair_and_dA_tail(PAB_FRAGMENT, inferred=True)
 
 def mixture(*species):
     sc = Scene()
@@ -36,7 +43,8 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             info('Private incomplete model. ' + CAVEAT),
+             info(f'<a href="{ND607_URL}">Vazyme ND607 manual</a>. {ND607_SCOPE}.')]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
@@ -71,7 +79,7 @@ PAGE_FILE='depace-seq.html'
 TITLE='DEPACE-seq'
 NOTES='01_depace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18. Conditional cleavage chemistry from <a href="https://doi.org/10.1186/1472-6750-11-80">Dobosy et al., Figure 1</a>.'
-CAVEAT='INFERRED — the local rhP5 alignment and products after a compatible RNase H2 cut are shown. Actual occupancy and cleavage on the R-library preparation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
+CAVEAT='INFERRED — ND607 end preparation and the printed adapters support the selected P5 junction. The local rhP5 alignment and products after a compatible RNase H2 cut are shown. Actual occupancy and cleavage on the R-library preparation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
 READOUT='Main HiSeq2000 or DNBSEQ-T7 PE150. Left/right libraries are physically separate; their mapped coordinate intersection is computational. One-library putative AP calls are a separate analysis branch.'
 PREVIEWS=(("L-library route","l_library"),("Sequential residual-pellet R-library route","r_library"))
 
@@ -88,10 +96,17 @@ def protocol_graph():
     g.react('label','PAB2mM4xPBS overnight room temperature',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(label_conditions,R.CONDITION)),(product,))
     current=product
     current=cleanup(g,'label_clean_product','Source Zymo-Spin cleanup after PAB',current,molecule('recovered DNA',(role('recovered PAB-conjugated and background DNA'),)))
-    kit=g.input('end_repair_kit','Actual VAHTSND607v3 molecular end-preparation supplies; main genomic branch, internalrecipeunreviewed',K.MOLECULAR)
-    prepared=g.product('prepared','source end-repaired/dA-tailed DNA',K.MOLECULAR,state=downstream_state('PAB-associated DNA with source dA-tailed ends; exact kit transition unassembled'))
-    g.react('end_repair','Main source end repair and dA-tail',S.MAGIC,((current,R.TEMPLATE),(kit,R.STRUCTURAL)),(prepared,),reason='Source names end repair/dA-tail kit; exact proprietary operation and termini not reconstructed.')
-    current=source_ligation(g,'p5','CustomP5 ligation20C3h',prepared,p5_scene())
+    kit = g.input('end_repair_kit', 'VAHTS ND607 v3 End Prep Mix 4',
+                  K.CATALYST, source=ND607_SCOPE, inferred=True)
+    prepared = g.product('prepared', 'PAB-treated input after end repair and dA tailing',
+                         K.MOLECULAR, state=dA_tailed_scene(PAB_ENDS, label="Selected prepared fragment"),
+                         inferred=True)
+    g.react('end_repair', 'INFERRED — repair, 5′-phosphorylate, and dA-tail genomic DNA',
+            S.END_REPAIR, ((current, R.TEMPLATE), (kit, R.CATALYST)), (prepared,), source=ND607_SCOPE,
+            reason='The manual supports the selected end geometry. AP-site location, repair of actual '
+                   'individual molecules, and reaction-level product distribution remain open.')
+    current = source_ligation(g, 'p5', 'INFERRED — attach custom P5 at 20 °C for 3 h as reported',
+                             prepared, p5_scene())
     current=cleanup(g,'p5_cleanup','Main1xVAHTS DNA Clean Beads after P5 ligation',current,current.state)
     reagent=g.input('cleave_reagent','EndoIV37C30min at source PAB-labelled sites',K.CATALYST)
     product=g.product('cleave_product','EndoIV37C30min at source PAB-labelled sites',K.MOLECULAR,state=molecule('source product classes',(role('source free3′OH cleavage class and corresponding PAB-associated end fragments, complementary DNA and possible uncleaved DNA; all retained'),)))
@@ -140,7 +155,7 @@ def protocol_graph():
             limitation='Main Methods reports paired-end 150 bp on HiSeq 2000 or DNBSEQ-T7. '
                        'The platform allocation, primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(('dna','shear_reagent','shear','label_reagent','label_conditions','label','end_repair_kit','end_repair','capture_reagent','capture_blocker','capture','rhp5','r_extension_enzymes','r_extension_dntps','r_activation_extension'),SOURCE)
-    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work; vendor ND607 manual directly named but uninspected.'))
+    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work. The exact study revision of the inspected ND607 kit manual is unassigned.'))
     return g
 
 def downstream_state(label):
@@ -149,16 +164,23 @@ def downstream_state(label):
 def source_ligation(g,ident,label,template,adapter):
     donor=g.input(ident+'_adapter','Source adapter strands, fullassemblyunreviewed',K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if ident.endswith('p7') else {'scope':'SourceP5 modifiedstrandinventory; wholejunctionunassembled'})
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed'))
     if ident == "p5":
+        state = p5_joined_view()
         geometry = AdapterLigationGeometry.known(
-            "cohesive", adapter,
-            statement="The printed P5 strands form a 30-base duplex with one 3′ dT "
-                      "overhang compatible with the source dA-tailed DNA. The product "
-                      "population and downstream P7 junction remain unresolved.")
+            "cohesive", template.state, adapter,
+            statement="The prepared DNA has 5′ phosphates and 3′ dA overhangs. The printed "
+                      "P5 duplex exposes a complementary dT and has a 5′-phosphorylated partner. "
+                      "The diagram shows one compatible junction.")
     else:
-        geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'The fixed P7 adapter interval is paired from the printed strands. The occupied degenerate register, substrate end and sealed junction remain unresolved.')
-    g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
+        state = downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed')
+        geometry = AdapterLigationGeometry(
+            'unavailable', 'unavailable', (adapter,),
+            'The fixed P7 adapter interval is paired from the printed strands. The occupied '
+            'degenerate register, substrate end and sealed junction remain unresolved.')
+    out = g.product(ident + '_product', label, K.MOLECULAR, state=state,
+                    inferred=ident == "p5")
+    g.react(ident, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
+                                       (ligase, R.CATALYST)), (out,), geometry=geometry)
     return out
 
 def source_pcr(g,ident,label,template):
@@ -236,10 +258,31 @@ def p5_scene():
     sc.strand("top", [Segment("P5 paired stem", RHP5_SEQUENCE[:-1]),
                       Segment("P5 3′ dT", RHP5_SEQUENCE[-1])],
               label="P5 adapter top", mod5="C6 amino")
-    sc.anneal("bottom", [Segment("P5 bottom", "GATCGGAAGAGCACACGTCTGAACTCCAGTC")],
+    sc.anneal("bottom", [Segment("P5 bottom", P5_BOTTOM)],
               to="top", pair=("P5 bottom", "P5 paired stem"), label="P5 adapter bottom",
               mod5="phosphate", mod3="C3 spacer")
     sc.ligation_end("top", "P5 3′ dT", kind="cohesive", polarity="3-prime", owner="adapter")
+    return sc
+
+
+def p5_joined_view():
+    insert, = PAB_FRAGMENT.segments
+    opposite, = complement_segments([insert])
+    tail = Segment("genomic terminal dA", PAB_ENDS.three_prime_overhang, inferred=True)
+    unused_tail = Segment("opposite-end terminal dA", PAB_ENDS.three_prime_overhang, inferred=True)
+    top_adapter = Segment("P5 bottom continuation", P5_BOTTOM, inferred=True)
+    bottom_adapter = Segment("P5 top stem", RHP5_SEQUENCE[:-1], inferred=True)
+    adapter_tail = Segment("P5 terminal dT", RHP5_SEQUENCE[-1], inferred=True)
+    sc = Scene()
+    sc.strand("joined genomic strand", [insert, tail, top_adapter], mod5="phosphate", mod3="C3 spacer",
+              label="Selected genomic-to-P5 product at one end")
+    sc.anneal("joined complementary strand", [bottom_adapter, adapter_tail, opposite, unused_tail],
+              to="joined genomic strand", pair=(adapter_tail.name, tail.name), mod5="C6 amino",
+              label="Complementary genomic strand and P5 continuation")
+    sc.junction("joined genomic strand", tail.name, top_adapter.name, "Inferred seal")
+    sc.junction("joined complementary strand", adapter_tail.name, opposite.name, "Inferred seal")
+    sc.note("joined genomic strand", "The view tracks one compatible end; other-end occupancy, "
+            "partial ligation and PAB-adduct location are unassigned.")
     return sc
 
 

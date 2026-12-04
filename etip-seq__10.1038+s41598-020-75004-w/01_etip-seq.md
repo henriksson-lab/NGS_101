@@ -8,7 +8,7 @@ Two published originals inspected: PMC7596052 main Introduction/Results preparat
 
 🟢 Selected starting material is prepared day2 cerebellar granule neuron culture in100mm dishes. Treat with0.5mM etoposide15min, lyse with1%sarkosyl/pass23G needle, addCsCl to0.5M, microprobe-sonicate, dilute with3volumes TEST100 (Tris7.5/EDTA/100mMNaCl/Triton/protease inhibitors). Source supernatant is captured overnight4°C with anti-topoIIβ3B6 on ProteinG magnetic beads, then washed3×TEST200. Upstream animal/culture procedures remain outside the graph. Exact stock volumes, occupancy, fragmentation yield and nonselected material are unassigned.
 
-🟢 eTIPa treats the washed preparation with TEST500 at4°C: the P2 eluate separates physically from bead-associated P1. Both are independently digested with RNaseA/proteinaseK, extracted with phenol/chloroform and precipitated with ethanol plus molecular carrier glycogen, then Covaris-sheared to~200bp. FigS1p2 reports485ng DNA for each fraction's sequencing preparation; amount supplied to a kit reaction and any intermediate dilution/stock remainder are not specified. Source TruSeqDNA LT library preparation is represented as an aggregate operation without importing a current vendor recipe. TenPCRcycles, BioAnalyzerQC and HiSeq2000PE100 are explicit. P1/P2 libraries remain separate; the graph does not invent an experimental pool.
+🟢 eTIPa treats the washed preparation with TEST500 at4°C: the P2 eluate separates physically from bead-associated P1. Both are independently digested with RNaseA/proteinaseK, extracted with phenol/chloroform and precipitated with ethanol plus molecular carrier glycogen, then Covaris-sheared to~200bp. FigS1p2 reports485ng DNA for each fraction's sequencing preparation; amount supplied to a kit reaction and any intermediate dilution/stock remainder are not specified. The model represents individual steps from the period TruSeq DNA LT guide at revision-family scope. TenPCRcycles, BioAnalyzerQC and HiSeq2000PE100 are explicit. P1/P2 libraries remain separate; the graph does not invent an experimental pool.
 
 P1 is mostly covalently retained G-segment DNA, not a pure species. The source states resealed G-segments can be recovered in P2 along with T-segments; P2 is not synonymous with pure transferred-segment DNA. Source sonication was deliberately limited to preserve noncovalent association. Inter-complex chimeras and incomplete retention remain possible.
 
@@ -32,3 +32,16 @@ Main188–190 filtering removes reads starting with ligation-adaptor sequence an
 The published eTIPb Methods specify on-bead end repair, dA tailing and paired-end adapter ligation before PCR. The private model carries a representative genomic duplex with symbolic sequencing adapters at its ends into PCR. These are the later sequencing adapters. Their exact strands and the primer-cocktail binding sites remain open.
 
 The later sequencing-adapter preparation now shows the blunt repaired duplex and its two opposing 3′ dA overhangs as separate states. The Methods identify the steps without assigning the later repair and tailing enzymes or the adapter strands.
+
+## eTIPa TruSeq LT preparation
+
+The published eTIPa Methods name TruSeq DNA LT and specify ten amplification
+cycles. The period Illumina guide 15026486 Rev. C covers that kit. It
+documents blunt end repair and cleanup, opposed 3′ dA tailing, ligation
+using 3′ dT indexing adapters, and cleanup before PCR. Both P1 and P2
+now show that shared preparation order while retaining their separate
+inputs. The low- and high-sample guide branches describe the same end
+classes. The study's exact guide revision, adapter/index member, cleanup
+variant and occupied PCR contacts remain open. No public sequencing reads
+were sampled.
+[Illumina TruSeq DNA LT guide, Rev. C](https://support.illumina.com/downloads/truseq_dna_sample_preparation_guide_15026486.html)

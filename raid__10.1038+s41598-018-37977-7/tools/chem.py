@@ -3,10 +3,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
-from pcr import PCRGeometry
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
+from protocol_views import render_annotations
+from pcr import PCRGeometry,PCRPrimer
 from page import head,info
+import illumina as il
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -27,18 +29,15 @@ def aliquot(g,key,x,label,*,store_remainder=False):
     g.mark_terminal(Terminal(rest.id, disposition, reason))
     return chosen
 
-def limit(g,x):
-    g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,LIMIT))
-    g.declare_reviewed_scope(REVIEWED,SOURCE)
-    g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
-    return g
-
 def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info('Private incomplete source model. '+LIMIT),detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
+        render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),
+        info('Reported NextSeq 500 run uses 63 bases for Read 1, 14 for Read 2 and six for the Illumina index. Exact primer landing and cell-identifier coverage remain open.'),
+        '</main>'])
 
 def selftest():
     from checks import Check
@@ -67,9 +66,9 @@ def unreviewed_ligation_geometry(reason):
     sc.note('unassembled end',reason+' This is not a claim that the original source fails to report an end.')
     return AdapterLigationGeometry('unavailable','unavailable',(sc,),reason)
 
-TITLE='RAID — fixed-cell RNA reporter capture and amplified RNA preparation'
+TITLE='RAID — fixed-cell RNA reporter capture and indexed library preparation'
 NOTE='01_raid.html'
-SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and DetailedProtocol2018-05-15 pp. 8–10 through amplified RNA cleanup'
+SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and Detailed Protocol 2018-05-15 pp. 8–12'
 LIMIT='Source RNA reporter and reversible fixation/conjugation are local. The selected ARC primer contact drawings are inferred from the printed orders. Full pCp/linker geometry, the exact cell-primer repertoire, complete IVT and library products, and run-primer assignments remain unresolved.'
 SOURCE_FILE='s41598-018-37977-7_PMC6365588.xml.txt'
 COMPENSATION='GGGAGACCGACGAAACTGTTAACG'
@@ -83,7 +82,7 @@ SOURCE_OLIGO_EXCEPTIONS = {
                   "The local test compares the full order, including V, with the published supplement p. 8."
 }
 TRANSCRIBED=(COMPENSATION,ARC_MARKER,REPORTER_BEFORE_POLYA + "A" * 28)
-ENDPOINTS=('preamp_products','arc_mixture')
+ENDPOINTS=('library_for_sequencing','arc_mixture')
 
 
 def example_cell_primer(*, anchor="V"):
@@ -264,16 +263,100 @@ def protocol_graph():
                       state=Construct([Segment('Reverse preamplification primer',
                                                'GTTCAGACGTGTGCTCTTCCGATC')]))
     polymerase = g.input('preamp_herculase', 'Herculase II polymerase', K.CATALYST)
+    insert = Segment('intervening library sequence; length unknown', 'N', placeholder=True)
+    preamp_example = Construct([
+        replace(fwd, inferred=True),
+        insert,
+        Segment('copied reverse preamplification primer', revcomp(reverse.state.top()), inferred=True),
+    ], name='Conditional preamplification duplex')
     products = g.product('preamp_products', 'Library preamplification products and reaction companions',
-                         K.MOLECULAR)
-    g.react('library_preamp', 'Preamplify the library RT mixture for 12 cycles', S.PCR,
+                         K.MOLECULAR, state=preamp_example)
+    g.react('library_preamp', 'INFERRED — selected product of the 12-cycle preamplification', S.PCR,
             ((copied, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (products,),
             geometry=PCRGeometry.unavailable(
                 unknown('Library RT mixture'),
                 reason='The primer orders are reported, but the complete occupied precursor '
                        'and products for the mixed library RT are unresolved.'))
-    return limit(g, products)
+    finish_library(g, products, forward.state.top(), reverse.state.top(), insert)
+    g.declare_reviewed_scope(REVIEWED,SOURCE)
+    g.declare_reviewed_scope((
+        'second_buffer','second_cleanup','second_cleanup_selection','second_dntp',
+        'second_ligase','second_pol','second_rnaseh','second_strand','ivt','ivt_cleanup',
+        'ivt_cleanup_selection','ivt_exoi','ivt_inhibitor','ivt_input','ivt_mix',
+        'ivt_rsap','ivt_t7','ivt_treatment','library_dntp','library_maxima',
+        'library_preamp','library_rt','library_rt_components','library_rt_condition',
+        'library_rt_input','library_rt_mix','preamp_forward','preamp_herculase','preamp_reverse',
+    ), SOURCE)
+    g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
+    return g
+
+
+def finish_library(g, products, preamp_forward, preamp_reverse, insert):
+    preamp_exo = g.input('preamp_exoi', '0.5 µL Exonuclease I after preamplification', K.CATALYST)
+    treated = g.product('preamp_treated', 'Preamplified products with primer-digestion products',
+                        K.MOLECULAR, state=products.state)
+    g.react('preamp_digest', 'Treat the preamplification with Exonuclease I', S.DIGESTION,
+            ((products,R.TEMPLATE),(preamp_exo,R.CATALYST)),(treated,))
+    template = cleanup(g,'preamp_cleanup',treated,'Recover the 15 µL preamplified library aliquot',
+                       '26 µL AMPure XP and two 80% ethanol washes', state=treated.state)
+
+    stock = g.input('index_mix','One 9 µL library PCR mix',K.MOLECULAR)
+    forward = g.product('index_forward','Forward library primer from the PCR mix',K.OLIGO,
+                        state=Construct([Segment('forward library primer',il.TRUSEQ_P5_FULL)]))
+    index_enzyme = g.product('index_herculase','Herculase II from the PCR mix',K.CATALYST)
+    index_dntp = g.product('index_dntp','dNTPs from the PCR mix',K.MOLECULAR)
+    index_conditions = g.product('index_conditions','Herculase II buffer and water from the PCR mix',K.CONDITION)
+    g.react('index_mix_inventory','Identify co-present library PCR mix components',S.GENERIC,
+            ((stock,R.TEMPLATE),),(forward,index_enzyme,index_dntp,index_conditions),
+            changes_molecule=False)
+    reverse = g.input('index_reverse','Source reverse library primer with variable six-base index',
+                      K.OLIGO,state=Construct([
+        Segment('P7',il.P7),
+        Segment('variable Illumina index','N' * 6,placeholder=True,
+                feature=feature('raid.index','sample_index','unknown')),
+        Segment('reverse library primer tail',il.TRUSEQ_READ2[:-1]),
+    ]))
+    reference = PCRGeometry.exact(
+        template.state, PCRPrimer('forward library primer',forward.state.top(),len(preamp_forward)),
+        PCRPrimer('reverse indexing primer',reverse.state.top(),len(preamp_reverse)),
+        statement='Both sites are checked on the conditional preamplification product. Native precursor composition remains unresolved.')
+    g.annotate(DetailView(template.id,'INFERRED — index-PCR contacts on the selected preamplification product',
+                          reference.statement,state=reference.rows()))
+    indexed_view = Scene.duplex([
+        replace(forward.state.segments[0], inferred=True),
+        insert,
+        *[replace(s,inferred=True) for s in complement_segments(reverse.state.segments)],
+    ], label='Conditional indexed library')
+    indexed = g.product('indexed_products','Indexed library products and reaction companions',
+                        K.MOLECULAR,state=indexed_view)
+    g.react('index_pcr','INFERRED — selected product of the six-cycle indexing PCR',S.PCR,
+            ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+             (index_enzyme,R.CATALYST),(index_dntp,R.STRUCTURAL),(index_conditions,R.CONDITION)),(indexed,),
+            geometry=PCRGeometry.unavailable(template.state,reason=reference.statement))
+
+    index_exo = g.input('index_exoi','0.5 µL Exonuclease I after indexing PCR',K.CATALYST)
+    final_digest = g.product('index_treated','Indexed DNA with primer-digestion products',
+                             K.MOLECULAR,state=indexed.state)
+    g.react('index_digest','Treat indexed DNA with Exonuclease I',S.DIGESTION,
+            ((indexed,R.TEMPLATE),(index_exo,R.CATALYST)),(final_digest,))
+    clean = cleanup(g,'index_cleanup',final_digest,'Recover indexed library in 15 µL water',
+                    '20.5 µL AMPure XP and source ethanol washes',state=final_digest.state)
+    qc = g.product('library_qc','Qubit and Bioanalyzer analytical contributions; amounts unspecified',K.QC)
+    library = g.product('library_for_sequencing','Recovered library submitted for sequencing',K.LIBRARY,state=clean.state)
+    g.react('library_qc_allocation','Allocate DNA for Qubit and Bioanalyzer analyses before sequencing',S.SPLIT,
+            ((clean,R.TEMPLATE),),(qc,library))
+    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source final library quality analysis.'))
+    g.sequence(library,SequencingPlan(
+        acquired_roles=('Read 1','Read 2','Index 1'),
+        read_lengths={'Read 1':63,'Read 2':14,'Index 1':6},
+        limitation='Reported NextSeq 500 acquisition. Actual primer landings and coverage of the cell barcode and random window remain unresolved.'))
+    g.declare_reviewed_scope((
+        'preamp_exoi','preamp_digest','preamp_cleanup_selection','preamp_cleanup',
+        'index_mix','index_mix_inventory','index_reverse','index_pcr','index_exoi',
+        'index_digest','index_cleanup_selection','index_cleanup','library_qc_allocation',
+        'library_for_sequencing',
+    ), SOURCE)
 
 def detail():
     return (

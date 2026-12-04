@@ -19,15 +19,47 @@ SOURCE = "Kim, Jeong and Kim, doi:10.1016/j.molcel.2017.03.013; reported procedu
 TABLE_S5 = "https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx"
 
 
+
+def prepare_library_rna(graph, transcript):
+    current = graph.input('purified_ip_rna', 'RNA recovered from the DROSHA IP',
+                          MaterialKind.MOLECULAR, primary=True)
+    phenol = graph.input('phenol_workup', 'Phenol extraction', MaterialKind.SELECTION)
+    for key, label, enzyme_label, kind, ends in (
+        ('dnase', 'Digest residual DNA', 'Takara DNase I', StepKind.DIGESTION, ('', '')),
+        ('phosphatase', 'INFERRED — prepare a dephosphorylated RNA end class',
+         'Takara alkaline phosphatase', StepKind.CHEMICAL_CONVERSION, ('OH', 'OH')),
+        ('kinase', 'INFERRED — prepare a phosphorylated 5′ RNA end',
+         'Takara T4 polynucleotide kinase', StepKind.CHEMICAL_CONVERSION, ('p', 'OH')),
+    ):
+        enzyme = graph.input(key + '_enzyme', enzyme_label, MaterialKind.CATALYST)
+        scene = Scene()
+        scene.strand('RNA', (transcript,), mod5=ends[0], mod3=ends[1])
+        treated = graph.product(key + '_treated', label, MaterialKind.MOLECULAR, state=scene)
+        graph.react(key, label, kind,
+                    ((current, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (treated,))
+        current = graph.product(key + '_recovered', 'RNA recovered by phenol extraction',
+                                MaterialKind.MOLECULAR, state=scene)
+        waste = graph.product(key + '_extract_waste', 'Separated extraction fractions',
+                              MaterialKind.WASTE)
+        graph.react(key + '_extract', 'Recover RNA by phenol extraction', StepKind.CLEANUP,
+                    ((treated, InputRole.TEMPLATE), (phenol, InputRole.SELECTION)), (current, waste))
+        graph.discard(waste, 'Separated extraction fractions; recovery remains unquantified.')
+    gel = graph.input('initial_urea_page', '10% urea PAGE', MaterialKind.SELECTION)
+    selected = graph.product('size_selected_rna', 'End-treated 25–160 nt RNA fraction',
+                             MaterialKind.MOLECULAR, state=current.state)
+    excluded = graph.product('initial_gel_reject', 'Material outside the retained gel fraction',
+                             MaterialKind.WASTE)
+    graph.react('size_select_rna', 'Recover the 25–160 nt RNA fraction', StepKind.SELECTION,
+                ((current, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, excluded))
+    graph.discard(excluded, 'Gel material outside the retained interval.')
+    return selected
+
+
 def protocol_graph():
     graph = ProtocolGraph("fCLIP-seq HEK293T RNA-to-cDNA handoff",
                           authority=SOURCE, representation="published_instance")
-    input_rna = graph.input(
-        "size_selected_rna", "End-treated RNA recovered in the 25–160 nt urea-PAGE fraction",
-        MaterialKind.MOLECULAR, primary=True,
-        state=molecule("Selected input RNA", (role("25–160 nt RNA population"),)),
-    )
     transcript = role("Selected RNA fragment")
+    input_rna = prepare_library_rna(graph, transcript)
     random3 = Segment("3′ adapter four random bases","NNNN",placeholder=True)
     fixed3 = Segment("Published 3′ adapter body",TRUSEQ_SMALL_RNA_RA3)
     random5 = Segment("5′ adapter four random bases","NNNN",placeholder=True)
@@ -48,7 +80,7 @@ def protocol_graph():
     ends3.ligation_end("adapter", donor.name, kind="single-strand", polarity="5-prime",
                        owner="adapter")
     mixture = Scene()
-    mixture.strand("ligated RNA", [transcript,random3,fixed3],mod3="ddC")
+    mixture.strand("ligated RNA", [transcript,random3,fixed3],mod5="p",mod3="ddC")
     mixture.junction("ligated RNA", transcript.name, random3.name, "3′ adapter ligation")
     mixture.strand("free adapter", [random3,fixed3],mod5="rApp",mod3="ddC")
     ligated = graph.product("three_prime_mix", "3′ adapter ligation products",
@@ -64,6 +96,7 @@ def protocol_graph():
     gel = graph.input("urea_page", "Denaturing urea-PAGE selection", MaterialKind.SELECTION)
     recovered_view = molecule("First ligation product",(transcript,random3,fixed3),
                               junctions=((transcript.name,random3.name,"3′ adapter ligation"),))
+    recovered_view.strands["molecule"].mod5 = "p"
     recovered_view.strands["molecule"].mod3 = "ddC"
     recovered = graph.product("three_prime_eluate", "Recovered 3′-adapter-bearing RNA",
                               MaterialKind.MOLECULAR,state=recovered_view)
@@ -186,6 +219,8 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
+    check("3′ ligation consumes the size-selected RNA",
+          graph.steps["attach_three_prime"].inputs[0].material, "size_selected_rna")
     check("5′ ligation consumes the gel-recovered 3′ ligation product",
           graph.steps["attach_five_prime"].inputs[0].material, "three_prime_eluate")
     check("Reverse transcription consumes the dual-adapter RNA",

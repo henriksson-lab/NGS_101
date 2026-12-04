@@ -1,4 +1,5 @@
 """Published ID-seq two-stage reporter barcoding; incomplete source-local model."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -12,7 +13,7 @@ PAGE_FILE='chem.html'
 TITLE='ID-seq — source producer and two-stage reporter barcoding (partial)'
 SOURCE='Published DOI10.1038/s41467-018-04761-0, PMC6008431 Methods sample barcoding; published SI Note1/Fig1 and SupplementaryData3'
 PRODUCER_SOURCE = 'Cited van Buggenum et al. (2016), 10.1038/srep22675, Fig. 5 and Methods Production of TCO-PEG12-dsDNA'
-LIMIT='Private partial model: antibody conjugation, modified released-dsDNA ends, complete PCR product strands and sequencing-primer/run geometry remain unassembled. The inferred producer duplex and azide tails use the cited 2016 chemistry and the 2018 workbook FLD0001 component example.'
+LIMIT='Private partial model. The inferred producer duplex and azide tails use the cited 2016 chemistry and the 2018 workbook FLD0001 component example. The two downstream PCR diagrams combine workbook examples to check strand assembly. The study well and plate assignment, modified released ends, and complete native sequencing geometry remain open.'
 WORKBOOK='s41467-018-04761-0_supp_41467_2018_4761_MOESM6_ESM.xlsx.txt'
 FORWARD=il.P5[:19]
 ANCHOR='ATCAGTCAACAGATAAGCG'
@@ -55,6 +56,38 @@ def producer_amplicon():
     parts.append(Segment('complement of the reverse primer 5′ base', revcomp(PRODUCTION_REVERSE[:1]),
                          inferred=True))
     return Construct(parts, 'Reference FLD0001 blunt production PCR amplicon')
+
+
+def reference_barcoding():
+    """Derive compatible PCR products from representative workbook components."""
+    forward = PCRPrimer('common forward primer', FORWARD, len(FORWARD))
+    template = producer_amplicon()
+    well = well_primer()
+    well_contact = PCRGeometry.exact(
+        template, forward, PCRPrimer('FLD0151 reverse primer', well.top(), len(PRODUCTION_REVERSE)),
+        statement='Conditional on the released reporter retaining the FLD0001 production duplex binding sites.')
+    if well_contact.reverse_hit.end != len(template.top()):
+        raise ValueError('the FLD0151 primer must bind the reference duplex through its anchor end')
+    well_tail = list(well)[:-1]
+    well_product = Construct([*template, *complement_segments(well_tail)],
+                             'Conditional FLD0001/FLD0151 well product')
+    plate = plate_primer()
+    plate_contact = PCRGeometry.exact(
+        well_product, forward, PCRPrimer('plate25 reverse primer', plate.top(), len(WELL_HANDLE)),
+        statement='Conditional on PCR1 retaining the FLD0151-derived second reverse handle.')
+    if plate_contact.reverse_hit.end != len(well_product.top()):
+        raise ValueError('the plate primer must bind through the well-derived adapter end')
+    plate_prefix = plate.top()[:-len(WELL_HANDLE)]
+    adapter_extension = plate_prefix[len(il.P7) + len(PLATE_PRIMER_INDEX):]
+    plate_parts = [*list(plate)[:2], Segment('plate Read 2 extension', adapter_extension)]
+    plate_product = Construct([*well_product, *complement_segments(plate_parts)],
+                              'Conditional workbook-component plate product')
+    return well_contact, well_product, plate_contact, plate_product
+
+
+def reference_duplex(construct):
+    return Scene.duplex([replace(segment, inferred=True) for segment in construct],
+                        label=construct.name)
 
 
 def azide_reporter():
@@ -145,26 +178,33 @@ def protocol_graph():
     bsa=g.product('pcr1_bsa','Copresent actual PFU-buffer BSA0.1mg/ml; no fresh added dose',K.MOLECULAR)
     g.react('pcr1_buffer_inventory','Components of the same actual PFU-buffer allocations; no physical separation',S.GENERIC,((buffer_stock,R.TEMPLATE),),(buffer,bsa),changes_molecule=False)
     branches=[]
+    well_contact, well_example, plate_contact, plate_example = reference_barcoding()
     for key in ('a','b'):
         x=releases[key]
         rv=g.input(key+'_well_primer','Distinct well-specific reverse primer; FLD0151 inventory is an example, not assigned to this symbolic well',K.OLIGO)
         spike=g.input(key+'_spike','Source spike-in DNA barcodes; identities not assigned',K.MOLECULAR)
-        y=g.product(key+'_barcoded','Well-barcoded reporters and source spike-ins in '+key,K.MOLECULAR)
-        g.react(key+'_well_pcr','Actual25µlPCR1 per independent well class; source repeat instruction retained, exact cycle interpretation unassigned',S.PCR,
+        y=g.product(key+'_barcoded','Well-barcoded reporters and source spike-ins in '+key,
+                    K.MOLECULAR,state=reference_duplex(well_example) if key=='a' else None)
+        label = '25 µL PCR1 per independent well class, using the source repeat program'
+        if key == 'a':
+            label = 'INFERRED — conditional workbook example of well PCR1'
+        g.react(key+'_well_pcr',label,S.PCR,
             ((x,R.TEMPLATE),(spike,R.SPIKE_IN),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL)),(y,),
-            geometry=PCRGeometry.unavailable(unknown_scene(),reason='Full manufactured reporter and well-specific product strands unassembled; printed primer inventory is separate.'))
+            geometry=PCRGeometry.unavailable(unknown_scene(),reason='The released ends and actual primer members remain unassigned. A conditional workbook example is shown separately.'))
         branches.append(y)
-    pool=g.product('pool','Pooled well-barcoded products from one plate',K.MOLECULAR)
+    g.annotate(DetailView('a_pcr_input', 'INFERRED — conditional FLD0151 contact on the reporter',
+                          well_contact.statement, state=well_contact.rows()))
+    pool=g.product('pool','Pooled well products; one conditional component shown',K.MOLECULAR,state=branches[0].state)
     g.react('plate_pool','Pool well-specific PCR products per plate',S.POOL,tuple((x,R.TEMPLATE) for x in branches),(pool,))
     clean=cleanup(g,'first_column',pool,'Qiagen PCR purification column')
     exo=g.input('exoi','ExonucleaseI',K.CATALYST)
-    dig=g.product('digested','Pooled DNA with primer digestion products still present',K.MOLECULAR)
+    dig=g.product('digested','Pooled DNA with primer digestion products still present',K.MOLECULAR,state=clean.state)
     g.react('primer_digest','ExonucleaseI37C30min',S.DIGESTION,((clean,R.TEMPLATE),(exo,R.CATALYST)),(dig,))
     heat=g.input('heat','80C20min inactivation',K.CONDITION)
-    inactive=g.product('inactive','Heat-inactivated reaction; digestion products not physically discarded',K.MOLECULAR)
+    inactive=g.product('inactive','Heat-inactivated reaction; digestion products not physically discarded',K.MOLECULAR,state=dig.state)
     g.react('exo_inactivation','Heat-inactivate ExonucleaseI',S.THERMAL_TREATMENT,((dig,R.TEMPLATE),(heat,R.CONDITION)),(inactive,))
-    allocated=g.product('plate_pcr_input','Actual15–17µlpostExoIstock allocation into PCR2',K.MOLECULAR)
-    remainder=g.product('plate_pcr_stock','UntransferredpostExoIstock; initialcolumn30µl elution plus lateradditions, actualvolumeunassigned',K.MOLECULAR)
+    allocated=g.product('plate_pcr_input','Actual15–17µlpostExoIstock allocation into PCR2',K.MOLECULAR,state=inactive.state)
+    remainder=g.product('plate_pcr_stock','UntransferredpostExoIstock; initialcolumn30µl elution plus lateradditions, actualvolumeunassigned',K.MOLECULAR,state=inactive.state)
     g.react('plate_pcr_allocate','ActualPCR2template allocation; do not normalize unknown postdigestvolume',S.SPLIT,((inactive,R.TEMPLATE),),(allocated,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Actual untransferred plate stock'))
     rv=g.input('plate_reverse','Actual plate reverse-primer class; plate25 remains reference inventory, experimental index member unassigned',K.OLIGO)
     pol2=g.input('pcr2_pfu','Actual PCR2 PFU1µl source allocation; no repeated first-stage dose',K.CATALYST)
@@ -173,19 +213,22 @@ def protocol_graph():
     buf2=g.product('pcr2_buffer','Copresent actual PCR2 PFU buffer condition components',K.CONDITION)
     bsa2=g.product('pcr2_bsa','Copresent molecular BSA component of same actual PCR2 buffer, no extra dose',K.MOLECULAR)
     g.react('pcr2_buffer_inventory','Components of the same actual PCR2 buffer allocation; no physical separation',S.GENERIC,((buffer2_stock,R.TEMPLATE),),(buf2,bsa2),changes_molecule=False)
-    indexed=g.product('indexed','Plate-index PCR reaction; complete duplex unassembled',K.MOLECULAR)
-    g.react('plate_pcr','PCR2 adds plate index and second adapter',S.PCR,((allocated,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol2,R.CATALYST),(nt2,R.STRUCTURAL),(buf2,R.CONDITION),(bsa2,R.STRUCTURAL)),(indexed,),
-        geometry=PCRGeometry.unavailable(unknown_scene(),reason='Plate25 is separate source inventory only; actual historical plate-index member, full pooled product/end assembly and selected experimental well remain unassigned.'))
+    indexed=g.product('indexed','Plate-index PCR reaction with a conditional workbook example',
+                      K.MOLECULAR, state=reference_duplex(plate_example))
+    g.react('plate_pcr','INFERRED — PCR2 adds plate index and second adapter',S.PCR,((allocated,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol2,R.CATALYST),(nt2,R.STRUCTURAL),(buf2,R.CONDITION),(bsa2,R.STRUCTURAL)),(indexed,),
+        geometry=PCRGeometry.unavailable(allocated.state,reason='Plate25 is separate source inventory only; actual historical plate-index member, full pooled product/end assembly and selected experimental well remain unassigned.'))
+    g.annotate(DetailView(allocated.id, 'INFERRED — conditional plate25 contact on the PCR1 product',
+                          plate_contact.statement, state=plate_contact.rows()))
     second=cleanup(g,'second_column',indexed,'Qiagen PCR purification after PCR2')
-    finaldig=g.product('final_digest','Second ExonucleaseI reaction including digestion products',K.MOLECULAR)
+    finaldig=g.product('final_digest','Second ExonucleaseI reaction including digestion products',K.MOLECULAR,state=second.state)
     g.react('final_primer_digest','ExonucleaseI45min',S.DIGESTION,((second,R.TEMPLATE),(exo,R.CATALYST)),(finaldig,))
     selected=cleanup(g,'pkis_size_selection',finaldig,'PKIS branch only: Zymo selection for fragments greater than150bp')
     out=cleanup(g,'minelute',selected,'Final Qiagen MinElute purification')
     qa=g.product('final_qa','Actual source BioAnalyzer analytical allocation from10µl finalMinElute; amountunassigned',K.QC)
-    stock=g.product('final_stock','Actual library stock after analytical allocation; whole molecules unassembled',K.LIBRARY)
+    stock=g.product('final_stock','Actual library stock after analytical allocation; one conditional component shown',K.LIBRARY,state=out.state)
     g.react('qa_allocate','Actual selected BioAnalyzer QA branch; sourcealternativeagarose branch not merged',S.SPLIT,((out,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual analyticalallocation, no imaginedproductionreturn'))
-    loading=g.product('loading','Actual NextSeq500 loading contribution; runendnumber/cyclesunassigned',K.LIBRARY)
-    rest=g.product('library_stock','Untransferredpreparedlibrary stock; amount/fateunassigned',K.LIBRARY)
+    loading=g.product('loading','Actual NextSeq500 loading contribution; runendnumber/cyclesunassigned',K.LIBRARY,state=stock.state)
+    rest=g.product('library_stock','Untransferredpreparedlibrary stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source sequencing allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Prepared library remainder'))
     g.sequence(loading,SequencingPlan(acquisition='unspecified',limitation='SourceNextSeq500 and approximately185bp DNAproducts. Numberofacquiredreadends, cyclecounts/indexmask/fullprimerlanding unassembled; no scID-run inheritance.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)

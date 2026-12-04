@@ -60,7 +60,29 @@ representative amplification view. This assigns neither study-specific
 index member nor a native first-copy register.
 [ATAC-seq original and supplement](https://doi.org/10.1038/nmeth.2688)
 
-The Illumina Nextera DNA Library Prep Reference Guide 15027987 v01
-(January 2016) identifies TDE1 as Tagment DNA Enzyme. The revision history
-identifies a July 2012 Rev B. The study-era revision and the native
-loaded adapter strands remain open. [Illumina reference guide](https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf).
+## Study-era transposome and the H3K4me1 ChIP route
+
+The historical Illumina guide, part 15027987 Rev. B, identifies TDE1 as
+Tagment DNA Enzyme in the reagent inventory and describes the same
+transposome as the source of fragmentation and adapter transfer
+(pp. 9, 21–23). The 2016 revision history dates Rev. B to July 2012.
+The model uses one TDE1 input for its co-present catalyst and loaded
+adapter ends. The ChIPmentation paper supplies the bead-bound reaction
+conditions. The kit guide's purified-genomic-DNA protocol and its PCR
+reagents belong to the vendor workflow.
+[Historical Illumina guide](https://abcdocz.com/doc/262800/nextera-dna-sample-preparation-guide-%C2%AE)
+
+The Supplementary Note's ChIP version 2 defines the H3K4me1 capture
+route shown here. The selected material passes through RIPA, RIPA-500
+and RIPA-LiCl before the cold Tris washes and bead-bound tagmentation.
+After tagmentation it passes through two cold RIPA washes and the
+version 2 final TE washes. Elution with Proteinase K and reversal of
+crosslinks occur while the beads are present. The graph transfers the
+supernatant and retains the removed bead fraction as a separate outcome
+before DNA purification. The study gives two purification options and
+does not assign one to the selected run in the reviewed material.
+[Supplementary Note, ChIP version 2](https://pmc-oa-opendata.s3.amazonaws.com/PMC4589892.1/NIHMS64423-supplement-2.pdf)
+
+The exact native loaded oligos, nick-translation and occupied PCR
+geometry, study index and the defining paper's linked web protocol
+remain open. No reads were sampled.

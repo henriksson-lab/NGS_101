@@ -3,10 +3,11 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from restriction import RestrictionEnzyme
 from pcr import PCRGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 PAGE_FILE = 'ceu-seq.html'
@@ -16,6 +17,9 @@ BAMHI_REFERENCE = 'https://www.neb.com/en-au/products/r0136-bamhi'
 PUBLISHED_METHODS = 'https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome'
 RT_HANDLE = 'AGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC'
 CUT = 'GTTCAGGATCCACGACGCTCTTCAAAA'
+LINKER = 'UGAGAUCGGAAGAGCGGUUCAG'
+RT_CONTACT = 11
+ICLIP = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/'
 BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
 SOURCE='Li et al.2015 DOI10.1038/nchembio.1836; publisher SI FigS2(b), S3 caption, Supplementary NoteS21–S22; Online Methods, Library construction'
 
@@ -48,18 +52,95 @@ def protocol_graph():
     g.react('click','Source FigS2 DBCO–biotin conjugation; no copper catalyst inferred',S.CHEMICAL_CONVERSION,((labelled,R.TEMPLATE),(biotin,R.STRUCTURAL),(condition,R.CONDITION)),(clicked,))
     g.mark_terminal(Terminal(clicked.id,Disposition.UNRESOLVED,'The probe event and the production-library interval still require a physical RNA enrichment and cDNA preparation handoff.'))
     g.declare_reviewed_scope(['rna_probe','n3_cmc','label','dbco_biotin','click'],SOURCE)
-    add_linearization(g)
+    add_linearization(g, add_cdna_preparation(g))
     g.add_source_item(SourceItem(
         'defining_library_methods', 'Defining CeU-seq Methods and modified iCLIP assembly',
-        'The published Online Methods supply the oligo orders and cite König et al. for iCLIP. '
-        'The inherited operations, full native precursor and PCR contacts remain open.',
+        'The published Online Methods and cited iCLIP main methods support the modeled reaction order. '
+        'The cited supplement, physical enrichment handoff and native PCR contacts remain open.',
     ))
     return g
 
 
-def add_linearization(graph):
-    circle = graph.input('polished_circle', 'Circular CeU-seq cDNA after CircLigase II',
-                         K.MOLECULAR)
+def primer_prefix():
+    return (
+        role('RT primer 5′ variable bases', length_bp=2),
+        Segment('Sample barcode', 'NNNN', placeholder=True,
+                feature=feature('ceu_sample_barcode', 'inline_barcode', 'unknown')),
+        role('RT primer internal variable bases', length_bp=4),
+    )
+
+
+def add_cdna_preparation(graph):
+    linker_tail = Segment('RNA linker priming interval', LINKER[-RT_CONTACT:])
+    linker_leader = Segment('RNA linker before priming interval', LINKER[:-RT_CONTACT])
+    rna = role('Enriched RNA insert')
+    template_view = Scene()
+    template_view.strand('RNA', (rna, linker_leader, linker_tail), mod3='Puromycin',
+                         label='Selected ligated and recovered RNA')
+    template = graph.input('adapted_rna', 'Recovered linker-bearing RNA from the pulldown',
+                           K.MOLECULAR, state=template_view, primary=True)
+    paired = Segment('RT primer 3′ contact', RT_HANDLE[-RT_CONTACT:])
+    primer_parts = (*primer_prefix(), Segment('Unpaired RT handle', RT_HANDLE[:-RT_CONTACT]), paired)
+    primer_view = Scene()
+    primer_view.strand('primer', primer_parts, mod5='Phos')
+    primer = graph.input('rt_primer', 'Published phosphorylated barcode RT primer',
+                         K.OLIGO, state=primer_view)
+    hybrid_view = Scene()
+    hybrid_view.strand('RNA', (rna, linker_leader, linker_tail), mod3='Puromycin')
+    hybrid_view.anneal('primer', primer_parts, to='RNA', pair=(paired.name, linker_tail.name),
+                       mod5='Phos', unpaired=tuple(part.name for part in primer_parts[:-1]))
+    primed = graph.product('rt_primed_rna', 'Selected primer–linker hybrid',
+                           K.MOLECULAR, state=hybrid_view, inferred=True)
+    graph.react('prime_rt', 'INFERRED — pair the RT primer with the RNA linker',
+                S.HYBRIDIZATION, ((template, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed,))
+    linker_copy = Segment('Copy of the remaining linker bases',
+                          revcomp(linker_leader.top.replace('U', 'T')), inferred=True)
+    insert_copy = role('RNA-derived cDNA; stop position unassigned')
+    copied_parts = (linker_copy, insert_copy)
+    cdna_view = Scene()
+    cdna_view.strand('cDNA', (*primer_parts, *copied_parts), mod5='Phos',
+                     label='Selected first-strand cDNA')
+    rt = graph.input('superscript_iii', 'SuperScript III reverse transcriptase', K.CATALYST)
+    cdna = graph.product('first_cdna', 'First-strand cDNA preparation', K.MOLECULAR,
+                         state=cdna_view, inferred=True)
+    graph.react('reverse_transcribe', 'Reverse transcribe linker-bearing RNA',
+                S.REVERSE_TRANSCRIPTION,
+                ((primed, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+    gel = graph.input('denaturing_gel', '6% denaturing urea PAGE', K.SELECTION)
+    selected = graph.product('selected_cdna', 'Gel-recovered cDNA', K.MOLECULAR, state=cdna_view)
+    excluded = graph.product('excluded_rt_material', 'Excluded gel material including excess primer',
+                             K.WASTE)
+    graph.react('select_cdna', 'Recover cDNA and remove excess RT primer',
+                S.SELECTION, ((cdna, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded))
+    graph.discard(excluded, 'Excluded by denaturing gel purification.')
+    ligase = graph.input('circligase_ii', 'CircLigase II', K.CATALYST)
+    circle_view = circularize_ssdna(Construct([*primer_parts, *copied_parts]),
+                                    five_prime_phosphate=True)
+    circle = graph.product('polished_circle', 'Circular CeU-seq cDNA after CircLigase II',
+                           K.MOLECULAR, state=circle_view, inferred=True)
+    graph.react('circularize_cdna', 'INFERRED — close the selected cDNA strand',
+                S.CIRCULARIZATION, ((selected, R.TEMPLATE), (ligase, R.CATALYST)), (circle,),
+                geometry=CircularizationGeometry.known(
+                    'single-strand intramolecular ligation',
+                    statement='The selected strand retains the 5′ phosphate provided by the RT primer.'))
+    reagent = graph.input('circle_cleanup', 'Ethanol precipitation', K.SELECTION)
+    recovered = graph.product('recovered_circle', 'Recovered cDNA circle', K.MOLECULAR,
+                              state=circle_view)
+    waste = graph.product('circle_cleanup_waste', 'Separated precipitation workup', K.WASTE)
+    graph.react('recover_circle', 'Recover circularized cDNA by ethanol precipitation',
+                S.CLEANUP, ((circle, R.TEMPLATE), (reagent, R.SELECTION)), (recovered, waste))
+    graph.discard(waste, 'Precipitation workup fractions; recovery remains unquantified.')
+    graph.declare_reviewed_scope(
+        ('adapted_rna', 'rt_primer', 'prime_rt', 'superscript_iii', 'reverse_transcribe',
+         'denaturing_gel', 'select_cdna', 'circligase_ii', 'circularize_cdna',
+         'circle_cleanup', 'recover_circle'),
+        PUBLISHED_METHODS + ' (Library construction); ' + ICLIP + ' (iCLIP analyses)',
+    )
+    return recovered, copied_parts
+
+
+def add_linearization(graph, prepared):
+    circle, copied_parts = prepared
     cut_oligo = graph.input('cut_oligo', 'Published cut oligo', K.OLIGO,
                             state=Construct([Segment('Cut oligo', CUT)]))
     bamhi = graph.input('bamhi', 'BamHI', K.CATALYST)
@@ -79,8 +160,8 @@ def add_linearization(graph):
     linear_view = Scene()
     linear_view.strand('cDNA', (
         Segment('RT-derived handle at the new 5′ side', RT_HANDLE[cut_offset:], inferred=True),
-        role('remaining cDNA'),
-        role('RT-primer variable region', length_bp=10),
+        *copied_parts,
+        *primer_prefix(),
         Segment('RT-derived handle at the new 3′ side', RT_HANDLE[:cut_offset], inferred=True),
     ), label='Linear cDNA')
     linear = graph.product('linear_cdna', 'Opened cDNA circle, selected cut-site geometry',
@@ -108,6 +189,7 @@ def add_linearization(graph):
                 changes_molecule=False)
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     graph.sequence(retained, SequencingPlan(
+        acquired_roles=('Read 1',),
         limitation='GSM1554813 reports 50-base single-end acquisition. The full product, '
                    'sequencing primer site and index acquisition remain open.',
     ))
@@ -126,8 +208,8 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private partial preview. The inferred bases show the local BamHI '
              'recognition duplex and the two cDNA ends of the reported circular-library '
-             'opening with the published cut oligo. The preceding cDNA assembly and '
-             'complete sequencing library remain unresolved. The deposited wild-type sample has a '
+             'opening with the published cut oligo. The input is recovered linker-bearing RNA. '
+             'The upstream enrichment handoff and complete sequencing library remain open. The deposited wild-type sample has a '
              '50-base single-end read.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna')),
         '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',
@@ -143,6 +225,13 @@ def selftest():
     try:ProbeSite('Psi').click_selected();bad=False
     except ValueError:bad=True
     c('biotin is not attached before selected azido handle',bad,True)
+    graph = protocol_graph()
+    closed = graph.materials['recovered_circle'].state
+    opened = graph.materials['linear_cdna'].state
+    opened_bases = ''.join(seg.top for seg in opened.strands['cDNA'].segs)
+    cut_index = closed.sequence.index(BAMHI.site) + BAMHI.top_cut
+    c('reopening rotates the verified circle and preserves its complete selected strand',
+      opened_bases, closed.sequence[cut_index:] + closed.sequence[:cut_index])
     original=Source(sources_root()/'ceu-seq__10.1038+nchembio.1836'/'nchembio.1836_41589_2015_BFnchembio1836_MOESM157_ESM.pdf.txt','publisher FigS2 caption; image separately inspected')
     if have(c,original,label='source figure caption'):
         text=' '.join(original.path.read_text().split())

@@ -101,3 +101,18 @@ different internal arm in the published workbook and patent Table 2.
 Neither order is used by this local contact view. The version-of-record
 Methods was still inaccessible through the publisher route. No public reads
 were sampled.
+
+## Transcriptome library end preparation
+
+The source-author patent's Example 5 names Chromium Single Cell 3′ v2 and
+states that the retained full-length cDNA proceeds according to the
+manufacturer's procedure. The original CG00052 Rev D guide separates
+enzymatic fragmentation from end repair and A-tailing in the same reaction,
+then specifies double-sided SPRI selection. The private long-cDNA branch
+now shows that order and inferred opposed 3′ dA tails. Its size selection
+is downstream of the earlier cDNA/ClickTag separation. The short tag
+fraction continues on its separate amplification route. The precise
+study revision, fragment distribution, adapters and library read geometry
+remain open. No public sequencing reads were sampled.
+[Chromium v2 guide CG00052 Rev D, §§3.1–3.2](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf) ·
+[Source-author patent, Example 5](https://patents.google.com/patent/US20190276818A1/en)

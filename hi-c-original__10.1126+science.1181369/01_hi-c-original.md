@@ -87,3 +87,14 @@ substrate's opposed 3′ dA tails. An inferred local view preserves the
 end chemistry of the selected fragment. The actual sealed products,
 first-cycle PCR contacts, and run-specific cycle selection remain open.
 [Illumina Adapter Sequences #1000000002694 v16, p. 72](https://aphl.org/docs/default-source/global-health/illumina-adapter-sequences.pdf#page=80)
+
+## Selected sealed paired-end adapter junction
+
+The source places Illumina PE adapter ligation before the magnetic
+washes. A selected end view now checks the dA:dT contact and marks
+the two phosphodiester junctions from joining a compatible adapter
+to the insert. The wash, pilot aliquots and production aliquot carry
+that molecular view forward. The opposite end, actual adapter
+occupancy and PCR primer contacts remain unassigned. No reads were
+sampled.
+[Science Supporting Online Material, p. 5](https://aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf#page=5)

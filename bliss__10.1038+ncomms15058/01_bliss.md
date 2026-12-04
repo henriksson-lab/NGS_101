@@ -97,3 +97,20 @@ open. [Protocol Exchange v2](https://doi.org/10.21203/rs.2.1448/v2)
 [Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
 
 The [cited Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018) names RP1 and a selected RPI in Library indexing and amplification. A conditional diagram pairs the terminal interval of the printed [Illumina RP1 order](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq/SmallRNA.htm) to the classic A1 RA5-derived first strand. The complete custom RP1 order, occupied template and RPI member remain open.
+
+## Sequential primer contacts in the classic A1 reference
+
+The cited Protocol Exchange v1 gives the RA3 ligation and reverse
+transcription immediately before library indexing. The local graph uses
+those v1 sections for the selected RNA finishing steps. The conditional
+PCR view starts with a completed A1 first strand and extends Illumina's
+RP1 reference far enough to copy its RTP-derived end. That product
+regenerates the RA3 sequence on the opposite strand, where the vendor's
+common 21-base RPI terminus can pair. The RPI family's index window is
+separate from the eight-base sample barcode in the BLISS break adapter.
+
+The views show what pairing can follow a complete RP1 copy. Actual
+custom primer orders, the selected RPI member, site occupancy, and
+acquired cycles remain open. No reads were sampled.
+[Article-cited Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018)
+[Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

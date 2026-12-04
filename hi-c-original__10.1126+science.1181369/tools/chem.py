@@ -68,7 +68,7 @@ PAGE_FILE='hi-c-original.html'
 TITLE='Hi-C (original2009)'
 NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320; <a href="https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf">Original Supporting Online Material</a>, Hi-C methods pp. 2–5'
-CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. Occupied PCR contacts and sealed products remain open. The NcoI replication uses a separate route.'
+CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. A selected sealed end is inferred. Native junction occupancy and PCR contacts remain open. The NcoI replication uses a separate route.'
 READOUT='Illumina Genome Analyzer. The original alignment methods describe two 76-base reads per pair.'
 PREVIEWS=(("Source-qualified partial molecular route","paired_library"),)
 
@@ -131,6 +131,23 @@ def paired_end_adapter():
     return scene
 
 
+
+def sealed_pe_end(adapter):
+    """Selected one-end product compatible with the source adapter and dA tail."""
+    top_arm, top_stem, tail = adapter.strands['PE top'].segs
+    bottom_stem, bottom_arm = adapter.strands['PE bottom'].segs
+    insert = Segment('Hi-C insert interval (symbolic length)', 'N' * 8, placeholder=True)
+    opposing_insert = Segment('Complementary Hi-C insert interval', revcomp(insert.top),
+                              placeholder=True)
+    d_a = Segment('Insert 3′ dA', 'A', inferred=True)
+    scene = Scene()
+    scene.strand('top', [top_arm, top_stem, tail, insert])
+    scene.anneal('bottom', [opposing_insert, d_a, bottom_stem, bottom_arm],
+                 to='top', pair=(d_a.name, tail.name), unpaired=(bottom_arm.name,))
+    scene.junction('top', tail.name, insert.name, 'Adapter 3′ to insert 5′')
+    scene.junction('bottom', d_a.name, bottom_stem.name, 'Insert 3′ to adapter 5′')
+    return scene
+
 def finish_library(g, captured, substrate):
     adapter = paired_end_adapter()
     donor = g.input('pe_adapter', 'Historical Illumina PE adapter duplex',
@@ -138,7 +155,7 @@ def finish_library(g, captured, substrate):
     ligase = g.input('pe_ligase', 'Source T4 DNA ligase', K.CATALYST)
     atp = g.input('pe_ligation_atp', 'Source ligation ATP', K.MOLECULAR)
     adapted = g.product('adapted_capture', 'On-bead preparation after PE adapter ligation',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=sealed_pe_end(adapter), inferred=True)
     g.react('ligate_pe', 'INFERRED — attach PE adapters to dA-tailed DNA on beads', S.LIGATION,
             ((captured, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST),
              (atp, R.STRUCTURAL)), (adapted,),
@@ -146,12 +163,12 @@ def finish_library(g, captured, substrate):
                 'cohesive', substrate, adapter,
                 statement='The original supplement names Illumina Paired End adapters. '
                           'The historical adapter orders give a 3′ dT opposite the insert dA. '
-                          'Actual occupancy and sealed junctions remain unassigned.'))
+                          'The product view selects a sealed end. Native occupancy remains unassigned.'))
     washed = cleanup(g, 'adapter_wash', 'Wash away non-ligated adapters', adapted, adapted.state)
     trials = tuple(g.product(f'trial_template_{cycles}', f'Bead-bound aliquot for the {cycles}-cycle trial',
-                             K.MOLECULAR) for cycles in (9, 12, 15, 18))
+                             K.MOLECULAR, state=washed.state) for cycles in (9, 12, 15, 18))
     bulk = g.product('production_template', 'Remaining bead-bound adaptor-ligated library',
-                     K.MOLECULAR)
+                     K.MOLECULAR, state=washed.state)
     g.react('split_pcr', 'Allocate four trial PCR aliquots and retain the rest for production',
             S.SPLIT, ((washed, R.TEMPLATE),), (*trials, bulk))
     forward = g.input('pe1', 'Illumina PE PCR Primer 1.0', K.OLIGO,
@@ -160,7 +177,7 @@ def finish_library(g, captured, substrate):
                       state=Construct([Segment('PE2.0', PE_PCR_PRIMER_2)]), source=PE_SOURCE)
     pol = g.input('phusion', 'Phusion High-Fidelity master mix', K.CATALYST)
     unresolved = PCRGeometry.unavailable(
-        molecule('On-bead ligation preparation', (role('occupied PE adapter sites unassigned'),)),
+        washed.state,
         reason='The named primer orders are known. Actual occupied precursor contacts '
                'and first-cycle geometry remain open.')
     for cycles, aliquot in zip((9, 12, 15, 18), trials, strict=True):

@@ -92,8 +92,8 @@ questions. This is not a claim that they were never published.
 
 ## Remaining source obligations
 
-Reference 27 is Wuarin and Schibler's 1994 chromatin-isolation method; reference 28 is the
-2016 PRO-seq protocol. The article also directly links GSE117832 and the Danko-Lab PRO-seq
+The published references 26 and 27 are Wuarin and Schibler's 1994 chromatin-isolation
+method and the 2016 PRO-seq protocol, respectively. The article also directly links GSE117832 and the Danko-Lab PRO-seq
 processing pipeline. The review ledger records actual original-source retrieval and reading
 scope. An unspecified manufacturer protocol is an unresolved source identity, not an
 invented unavailable document. Full supplementary visual/result-table scope and relevant
@@ -128,8 +128,25 @@ predecessor’s reagent choices.
 
 The individual GEO sample records connect Jurkat ChRO-seq replicates to
 raw SRA experiments SRX4480700 and SRX4480701. The accompanying bigWigs are
-processed alignments. The defining Methods also refers to an Illumina
-manufacturer protocol without a title, kit number or revision. That source
-identity remains open before sampling the deposited reads.
+processed alignments. Public-read analysis remains open pending disposition
+of the procedural originals and run layout.
 [GSM3309956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956) ·
-[GSM3309957](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957).
+[GSM3309957](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957)
+
+## Manufacturer PCR method in the version of record
+
+The published Methods (publisher PDF extracted lines 2109–2113)
+specify Q5 High-Fidelity DNA Polymerase M0491L and refer to NEB for the
+amplification protocol. Illumina names the NextSeq sequencing platform.
+An earlier source-review entry followed the accepted JATS manuscript's
+reference to an unspecified Illumina library protocol. The final
+published wording governs the model.
+
+The current NEB M0491 PCR document lists dNTPs and reaction buffer and
+describes the amplified products as blunt-ended duplexes. The schematic
+shows that geometry for a representative complete Q5 product. Actual
+primer orders and contacts, cycle count, and historical vendor revision
+remain open. The cited Wuarin and Schibler 1994 methods body and Mahat
+2016 supplement remain unread. No public sequencing reads were examined.
+[Published article](https://doi.org/10.1038/s41588-018-0244-3)
+[NEB M0491 PCR protocol](https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491)

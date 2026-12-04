@@ -37,9 +37,11 @@ def original_sanger_linkers():
     return (OriginalLinker('three_prime','DNA','3-prime',NucleotideBlock('C','2,3-dideoxy','normal')),
             OriginalLinker('five_prime','DNA–RNA hybrid','5-prime',NucleotideBlock('T','2,3-dideoxy','reported_inverted')))
 
+LINKER_ATTRIBUTION = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2892368/'
 HISTORICAL_REFERENCE = (
     'Daniela Hahn thesis, Table 2.16 and §2.12.11, Edinburgh Research Archive; '
-    'sequence assignment to the 2009 study remains inferred.'
+    'Granneman et al. 2010 explicitly associate the two linker names with the original CRAC. '
+    'Sequence assignment to the 2009 study remains inferred.'
 )
 MIRCAT_BODY = Segment('miRCat33 DNA body', 'TGGAATTCTCGGGTGCCAAGG', inferred=True)
 SOLEXA_DNA = Segment('Solexa linker DNA', 'GTTCA', inferred=True)
@@ -87,7 +89,7 @@ def candidate_repaired_rna():
     return view
 
 
-def selected_rna(*, five_prime=False, phosphorylated=False, primed=False):
+def selected_rna(*, five_prime=False, phosphorylated=False, primed=False, copied=False):
     view = Scene()
     segments = [RNA_INSERT, MIRCAT_LEADER, MIRCAT_CONTACT]
     if five_prime:
@@ -97,9 +99,18 @@ def selected_rna(*, five_prime=False, phosphorylated=False, primed=False):
     view.junction('Candidate selected RNA', RNA_INSERT.name, MIRCAT_LEADER.name, '3′ ligation')
     if five_prime:
         view.junction('Candidate selected RNA', SOLEXA_RNA.name, RNA_INSERT.name, '5′ ligation')
-    if primed:
-        view.anneal('Candidate RT primer', [RT_PRIMER], to='Candidate selected RNA',
+    if primed or copied:
+        product = [RT_PRIMER]
+        label = 'Candidate RT primer'
+        if copied:
+            product.append(Segment('Conditional first bases added', revcomp(MIRCAT_LEADER.top),
+                                   inferred=True))
+            label = 'Candidate first-strand DNA window'
+        view.anneal(label, product, to='Candidate selected RNA',
                     pair=(RT_PRIMER.name, MIRCAT_CONTACT.name))
+        if copied:
+            view.note(label, 'Local window of the first-strand product if copying spans the '
+                      'linker leader. Extension into the RNA insert and actual occupancy are unresolved.')
     return view
 
 
@@ -186,12 +197,9 @@ def protocol_graph():
     rt_nt=g.product('rt_nts','Copresent DNA nucleotide functional component, not an extra dose',K.MOLECULAR)
     rt_buffer=g.product('rt_buffer','Copresent RT buffer functional component; exact recipe unreviewed',K.CONDITION)
     g.react('rt_inventory','Actual copying-supply bookkeeping; not physical separation or claimed premix',S.GENERIC,((rt_supplies,R.TEMPLATE),),(rt_nt,rt_buffer),changes_molecule=False)
-    rt_view = Scene()
-    rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
-    rt_view.strand("RNA template class", [Segment("original RNA", "[retained RNA template]", placeholder=True)])
-    rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
+    rt_view = selected_rna(five_prime=True, copied=True)
     hybrid=g.product('hybrid','Source cDNA with RNA template/carryover retained; observed mutation/deletion signatures are copying outcomes',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'cDNA_effect':'crosslink-associated errors inferred, no DNA mutation assigned to RNA'})
-    g.react('rt','Source linker-primed cDNA synthesis',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(hybrid,))
+    g.react('rt','INFERRED — candidate local product of linker-primed cDNA synthesis',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(hybrid,))
     f=g.input('pcr_forward','Original Solexa-compatible PCR forward primer; unreviewed TableS5',K.OLIGO);r=g.input('pcr_reverse','Original Solexa-compatible PCR reverse primer; unreviewed TableS5',K.OLIGO);poly=g.input('polymerase','Source PCR enzyme/formulation; exact SI details unreviewed',K.CATALYST)
     pcr_supplies=g.input('pcr_supplies','Actual PCR aggregate functional supplies; sourceSolexaformulation/stockpackaging remainunreviewed',K.MOLECULAR)
     pcr_nt=g.product('pcr_nts','Copresent actual PCR nucleotide functional class',K.MOLECULAR)
@@ -205,9 +213,9 @@ def protocol_graph():
     final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
-        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','rt','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
+        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
-    g.declare_reviewed_scope(('anneal_rt_primer',), HISTORICAL_REFERENCE)
+    g.declare_reviewed_scope(('anneal_rt_primer', 'rt'), SOURCE + ' ' + HISTORICAL_REFERENCE)
     g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry',SUPPLEMENT))
     return g
 
@@ -218,14 +226,14 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_crac.html">Research notes</a></p>',
-        info('Private preview of the 2009 in vivo budding yeast protocol. The '
-             'INFERRED — the displayed historical linker and RT-primer sequences are '
-             'candidate assignments from an Edinburgh thesis. The original Table S5 is '
-             'still required to verify the 2009 orders.'),
+        info('Private preview of the 2009 in vivo budding yeast protocol. The historical '
+             'linker and RT-primer sequences and local first-strand product are inferred. '
+             'The original Table S5 is required to verify the 2009 orders.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr_gel_kept')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
-        'the Solexa oligos and detailed preparation.</p>',
+        f'the Solexa oligos and detailed preparation. A <a href="{LINKER_ATTRIBUTION}">'
+        '2010 follow-up</a> attributes the candidate linker names to the 2009 method.</p>',
         '</main>',
     ))
 

@@ -49,3 +49,20 @@ The insert sequence and length remain unassigned. The exact study kit
 lot, separately supplied adapters, amplification and index acquisition
 remain open, as does the molecular distribution after PreCR treatment.
 [KAPA technical data sheet, pp. 1–2 and 11](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+
+## KK8504 adapter-ligation boundary
+
+The June 2016 KR0961 data sheet identifies the compatible adapter as a duplex
+with a 3′ dTMP overhang and shows adapter stock added separately from the kit
+ligase. Each private library branch now passes its end-prepared DNA through
+an inferred ligation step with that compatible end, while preserving the
+unknown adapter body and final junction. The data sheet makes amplification
+optional. The study's adapter stock, post-ligation cleanup, actual use of
+amplification, physical primer contacts and index acquisition remain open.
+[KAPA KR0961 v5.16, pp. 2 and 11](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+
+The NEB M0309 product record names the M0309L package and lists the enzymes
+in its repair mix. Its standard formulation and lesion-class tests leave the
+historical study's reaction conditions and the fate of its ARP-bearing DNA
+unresolved. No public sequencing reads were sampled.
+[NEB M0309, Kit Components and Product Notes](https://www.neb.com/products/m0309-precr-repair-mix)

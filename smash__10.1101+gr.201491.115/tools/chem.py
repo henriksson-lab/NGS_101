@@ -1,10 +1,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene, Segment, complement_segments, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from restriction import RestrictionEnzyme
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -25,9 +26,44 @@ class B:
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
-AUTHORITY='Published2016PMC4889966 mainMethods120/Results36–50; actualFig1PDFp2/Methodsp7. ONEoriginal; inaccessibleactualDC1landing/citedIossifov2012ordinaryunread, noSMASH2recipeinheritance.'
+AUTHORITY = ("Published PMC4889966, Methods 120 and Figure 1. The published supplement's "
+             "SMASH2 route is separate. Cited Iossifov adapter supplement remains unread.")
+NLAIII_SOURCE = "NEB NlaIII product note 2 (cleavage geometry only)"
+NLAIII = RestrictionEnzyme("NlaIII", "CATG", 4, 0)
+
+
+def restriction_views():
+    left = Segment("Unknown left genomic flank", "X" * 12, placeholder=True)
+    right = Segment("Unknown right genomic flank", "X" * 12, placeholder=True)
+    site = Segment("NlaIII recognition site", NLAIII.site, inferred=True)
+    incoming = Scene.duplex([left, site, right], label="Selected NlaIII site in sheared DNA")
+
+    left_copy, = complement_segments([left])
+    right_copy, = complement_segments([right])
+    overhang = Segment("NlaIII 3′ overhang", NLAIII.overhang, inferred=True)
+    products = Scene()
+    products.strand("fragment left top", [left, overhang], label="Left restriction fragment")
+    products.anneal("fragment left bottom", [left_copy], to="fragment left top",
+                     pair=(left_copy.name, left.name))
+    products.mark("fragment left top", overhang.name, "3′ overhang")
+    products.strand("fragment right top", [right], label="Right restriction fragment")
+    products.anneal("fragment right bottom", [right_copy, overhang], to="fragment right top",
+                     pair=(right_copy.name, right.name))
+    products.mark("fragment right bottom", overhang.name, "3′ overhang")
+    products.note("fragment right bottom", "The view follows one local cleavage by NlaIII. "
+                  "CviKI-1 products and the actual genomic cut distribution remain open.")
+    return incoming, products
+
+
 def qc(b,key,label):
-    g=b.g;y=g.product(key+'_analytical',label,K.MOLECULAR);r=g.product(key+'_stock','Actualsourcepreparationremainingafteranalyticalallocation; amountunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((b.x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id,Disposition.QC,label));b.x=r
+    g = b.g
+    analytical = g.product(key + '_analytical', label, K.QC, state=b.x.state)
+    retained = g.product(key + '_stock', 'Preparation remaining after analytical allocation',
+                         K.MOLECULAR, state=b.x.state)
+    g.react(key, label, S.SPLIT, ((b.x, R.TEMPLATE),), (analytical, retained),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(analytical.id, Disposition.QC, label))
+    b.x = retained
 
 def keep_supernatant(b,key,label,beadlabel):
     g=b.g;y=g.product(key+'_supernatant','Actualretainedsupernatant; recovery/sizeselectivityunassigned',K.MOLECULAR,state=b.x.state);w=g.product(key+'_bead_fraction','Actualremovedbead-boundfraction',K.WASTE);g.react(key,label,S.CLEANUP,((b.x,R.TEMPLATE),b.stock(key+'_beads',beadlabel,K.SELECTION,R.SELECTION),b.cond(key+'_condition','SourceRT5min; physicalfractionselectionnotperfectsizepurity')),(y,w));g.discard(w,'Actualbead-boundfractionexcludedbyselectedsourceoperation');b.x=y
@@ -45,8 +81,14 @@ def ligation_geometry():
 
 def protocol_graph():
     b=B('SMASHinitialSSC-familysonication/restrictionpartialpreparation',AUTHORITY,'Actualselected1ugwholeblood-derivedSSCgenomicDNAin75ul10mMTris8.5');g=b.g
-    b.op('shear','Shear genomic DNA with Covaris E210',S.FRAGMENTATION,(b.cond('covaris','ActualsourceCovarisprogramme delegatedmanufacturerparametersunassembled'),))
-    b.op('restriction','CviKI-1+NlaIII37C1hin90ulCutSmart',S.DIGESTION,(b.stock('cviki','ActualCviKI-1'),b.stock('nlaiii','ActualNlaIII'),b.cond('restriction_buffer','Actual1xCutSmart90ulreaction; enzymeallocationsunassigned')))
+    sheared, digested = restriction_views()
+    b.op('shear', 'Shear genomic DNA with Covaris E210', S.FRAGMENTATION,
+         (b.cond('covaris', 'Covaris parameters delegated to manufacturer'),), state=sheared)
+    b.op('restriction', 'INFERRED — representative NlaIII cut in the CviKI-1/NlaIII digest',
+         S.DIGESTION, (b.stock('cviki', 'CviKI-1'),
+                       b.stock('nlaiii', 'NlaIII', source=NLAIII_SOURCE),
+                       b.cond('restriction_buffer', 'Reported CutSmart digest at 37 °C for 1 h')),
+         state=digested)
     b.op('concentrate','SpeedVacreducesvolumetoabout30ul',S.GENERIC,product='ActualconcentrateddigestedDNAstock; volumerecoveryunassigned')
     keep_supernatant(b,'short_select','Source2.5xAMPure removeslongfragments; RETAINsupernatant','Actual2.5xAMPureallocation')
     clean(b,'short_column','QIAquicknucleotideremovalkit/elute30ulwater');qc(b,'short_qc','SourceBioanalyzerfragmentmeasurement; source40–50bpaverage, analyticalamountunassigned')
@@ -94,7 +136,9 @@ def selftest():
     c('Secondpolishusescleanedchimerastock',g.steps['polish2'].inputs[0].material,'concat_clean_kept')
     c('Phusionenzymefromactualsamepremix',g.producer_of('phusion_enzyme').id,'phusion_parts')
     c('PCRusesselectedfractionnotwholepreparedstock',g.steps['pcr'].inputs[0].material,'pcr_select_selected')
-    c('AnalysisQCexcludedfromproduction',g.terminals['library_qc_analytical'].disposition,Disposition.QC)
+    c('AnalysisQCexcludedfromproduction',
+      (g.terminals['library_qc_analytical'].disposition, g.materials['library_qc_analytical'].kind),
+      (Disposition.QC,K.QC))
     c('Onlyloadingaliquotsequenced',g.steps['load'].inputs[0].material,'loading_selected')
     c('Wholeadapterunassembled',g.materials['adapter'].state.strands['source'].segs[0].placeholder,True)
     c('PCRforwardandreversecomefromoneaggregateinventory',g.producer_of('pcr_forward').id==g.producer_of('pcr_reverse').id=='pcr_primer_parts',True)

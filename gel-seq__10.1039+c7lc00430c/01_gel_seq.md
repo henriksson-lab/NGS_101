@@ -59,3 +59,13 @@ and study-specific handling after cleanup remain unassigned.
 The 2016 Clontech SMART-Seq v4 manual 012516, Figure 2 and §V.B, identifies the shared SMART sequence introduced by the CDS and template-switch reagents as the basis for PCR with one Primer II A species. A later published SMART-Seq v4 application gives an explicit custom Primer II A sequence. The companion panel checks this reference sequence on both ends of a conditional duplex copied from Gel-seq's random-primed and template-switched cDNA class. Gel-seq's actual PCR still receives the gel-recovered hybrid preparation. Its kit primer sequence, first-copy geometry and native amplification products remain open.
 [Clontech SMART-Seq v4 manual](https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf)
 [Published custom Primer II A, long-read cDNA sequencing methods](https://doi.org/10.1371/journal.pbio.3003897)
+
+## Initial extension in each Nextera XT preparation
+
+Rev. E, “Amplify NTA,” adds both index primers and NPM before
+the 72 °C incubation that precedes the cycling program. Each
+Gel-seq branch now follows its neutralized DNA through that initial
+extension and into the 12 cycles with the same reagent inventory.
+The workflow leaves the occupied positions, exact extended ends
+and index members open. No reads were sampled.
+[Nextera XT Rev. E, pp. 12–13](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support)

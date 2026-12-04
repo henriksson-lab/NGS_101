@@ -11,3 +11,32 @@ The primary study abstract names a CRISPR-barcode/single-cell transcriptome appr
 ## Required next source
 
 Obtain the exact published main article/Methods and directly linked chemistry supplements, then compare vector placement, reporterRNA, capture/RT/barcode introduction and actual enrichment/library steps against the existing methods. Keep CRISPRi/enhancer application separate from molecular novelty. No neighbouring preparation, current vendor kit or inferred oligos are substituted while these originals are blocked. No source-missing claim has been accepted.
+
+## Deposited library method and source status
+
+The authors' record for sample GSM2544718, in the GSE81750 experiment
+under GSE81884, names Drop-seq for single-cell RNA sequencing. Its
+processing description uses an augmented reference containing a
+separate 12-base perturbation-barcode interval. This identifies the
+reference interval used to decode perturbation identity. The physical
+capture and read layout of that interval remain open. The 12-base
+perturbation interval is distinct from the original Drop-seq bead
+barcode that identifies a cell.
+[Author-deposited sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2544718)
+
+The Macosko et al. published Drop-seq article, Figure 1 and “Drop-Seq
+enables mRNA capture and barcoding in droplets,” describes a constant
+handle, cell barcode, UMI and oligo-dT on the capture oligo. That is
+the named reference architecture. Verification of which version and
+modifications were used in Mosaic-seq requires the defining Methods.
+[Published Drop-seq article](https://web.stanford.edu/class/gene211/pdfs/Macosko-2015-DropSeq.pdf#page=3)
+
+The authors' publication index points to the Cell publisher record.
+The full Methods were inaccessible on the checked Cell and ScienceDirect
+routes. The 2017 supplementary procedures and oligo orders remain
+unread. This source review establishes the named capture method and
+the distinct roles of the two barcodes. It does not certify a
+Mosaic-seq molecule or support publishing the protocol. No public
+sequencing reads were sampled.
+[Author publication index](https://www.honlab.org/about-montauk/) ·
+[Defining publisher record](https://www.sciencedirect.com/science/article/pii/S1097276517301740)

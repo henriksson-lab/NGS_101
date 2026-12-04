@@ -10,8 +10,9 @@ import seqprimers as sp
 import nextera as nx
 TITLE='ChIPmentation — bead-bound ChIP DNA tagmentation'
 NOTES='01_chipmentation.html'
-SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods2015</a>, Methods ChIPmentation/amplification and published SupplementaryTable2.'
-SUMMARY='Antibody-selected bead-bound chromatin is tagmented37°C10min. Physical washes and source ChIP recovery precede native nick-translation/indexPCR; a separate qPCR aliquot chooses enrichment cycles.'
+SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods2015</a>, ChIPmentation and amplification Methods, Supplementary Note ChIP version 2, and Supplementary Table 2.'
+TDE_GUIDE = 'https://abcdocz.com/doc/262800/nextera-dna-sample-preparation-guide-%C2%AE'
+SUMMARY='The selected K562 H3K4me1 route uses ChIP version 2. Bead-bound chromatin is tagmented for 10 minutes at 37 °C. ChIP washes and DNA recovery precede nick translation and indexed PCR. A separate qPCR aliquot determines the enrichment cycle count.'
 CAVEAT='Selected bead-bound route is distinct from55°C5min purified-ChIP-DNA tagmentation. Native Nextera loaded strands, gaps and exact customATAC primer member/width remain unassigned; The cited ATAC-seq primer table supports the two common 3′ primer-borne segments shown in the representative amplified product. Exact index members and native first-copy pairing remain open. Main Methods explicitly preactivates KAPA98°C45s for successful first-step nick translation. This establishes the operation, not a9nt gap or complete native extension geometry. The24-cycleqPCR assay is not final enrichment cycle count. Source sequencingTable2 contains differing SR/PE runs; no universal index mask inferred.'
 SAMPLE=feature('chipmentation_sample','sample_index','unknown',note='Native customNextera index count/member/width unassigned')
 # The cited ATAC table prints these common terminal primer segments.
@@ -27,7 +28,7 @@ FINAL_LIBRARY=Construct([
 ],name='representative ChIPmentation daughter library')
 SEQ_PRIMERS=()
 FINAL_CAPTION='INFERRED — representative daughter with the common regions of the cited ATAC-seq primers and unresolved study index assignments.'
-SEQUENCING_INTRO='Published SupplementaryTable2 rows25/26: the same listed K562 ChIPmentation sample has HiSeq2000 SR50 and PE100 runs; other rows remain separate study runs. Index acquisition remains unassigned.'
+SEQUENCING_INTRO='Supplementary Table 2 lists HiSeq 2000 single-read 50-cycle and paired-end 100-cycle entries for K562 H3K4me1 replicate 1. Its index acquisition remains unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec('Read 1','50 SR example;100 PE example','target-selected genomic insert; source run variants retained','include'),sp.read_spec('Read 2','100 PE example;not acquired for SR example','opposite genomic insert only in paired-end runs','include'),sp.read_spec('Index 1 (i7)','unassigned','Native acquisition allocation unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native acquisition allocation unassigned','undetermined'))
@@ -57,19 +58,29 @@ def protocol_graph():
   sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+' retained fraction',M.MOLECULAR,state=x.state);w=g.product(i+'_waste','physical nonretained fraction',M.WASTE)
   g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));g.discard(w,'Physical source fraction; no complete molecular-class depletion assumed.');return y
  x=g.input('chromatin','crosslinked chromatin',M.BIOLOGICAL,state=chromatin_scene(),primary=True)
- son=inp('sonication','source ChIP sonication');x=op('sonicate','Sonicate crosslinked chromatin',K.FRAGMENTATION,x,((son,I.CONDITION),),x.state)
- ab=inp('antibody','source antibody/capturebeads',M.SELECTION);bound=g.product('bound','bead-bound ChIP selected chromatin',M.MOLECULAR,state=x.state);flow=g.product('flowthrough','IP supernatant',M.WASTE)
+ son=inp('sonication','ChIP version 2 Covaris S220 sonication');x=op('sonicate','Sonicate version 2 crosslinked chromatin',K.FRAGMENTATION,x,((son,I.CONDITION),),x.state)
+ ab=inp('antibody','H3K4me1 antibody on magnetic Protein A or Protein G beads; bead identity unassigned',M.SELECTION);bound=g.product('bound','bead-bound ChIP selected chromatin',M.MOLECULAR,state=x.state);flow=g.product('flowthrough','IP supernatant',M.WASTE)
  g.react('chip','Immunoprecipitate target-associated chromatin',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(ab,I.SELECTION)),(bound,flow));g.discard(flow,'Removed ChIP flowthrough; no complete target/background partition assumed.')
- x=recover('pretag_wash','SourceLiClwash followed by two cold10mMTris washes',bound)
- loaded=inp('loaded_ends','native Nextera Tn5-loaded adapter ends; actual strands unassigned',M.ADAPTER);tn5=inp('tn5','Nextera TagmentDNAEnzyme',M.CATALYST)
+ x=recover('chip_ripa','Wash twice in RIPA and twice in RIPA-500',bound)
+ x=recover('pretag_wash','Wash in RIPA-LiCl, then twice in cold 10 mM Tris-Cl',x)
+ stock=g.input('tde1_stock','One 1 µL addition of Illumina Nextera Tagment DNA Enzyme',
+               M.MOLECULAR,source='ChIPmentation Methods; Illumina 15027987 Rev. B pp. 9, 21–23: '+TDE_GUIDE)
+ loaded=g.product('loaded_ends','Adapter ends loaded with the Tn5 from the same TDE1 stock; native strands unassigned',M.ADAPTER)
+ tn5=g.product('tn5','Tn5 catalyst in the same TDE1 stock',M.CATALYST)
+ g.react('tde1_components','Identify the co-present transposome components',K.GENERIC,
+         ((stock,I.TEMPLATE),),(loaded,tn5),changes_molecule=False)
  x=op('tagment',f'Bead-bound tagmentation{TAG_TEMP}°C{TAG_MINUTES}min',K.TAGMENTATION,x,((loaded,I.STRUCTURAL),(tn5,I.CATALYST)),chromatin_scene(True))
- x=recover('posttag_wash','Two150µl cold sourceWBI/RIPA/TF-WBI washes',x)
- x=recover('final_chip_wash','Chosen ChIP final beadwash; variant-specific buffer unassigned',x)
- elution=inp('chip_elution','source chosen ChIP elution conditions; variant unassigned')
- x=op('elute','Elute tagged ChIP chromatin from beads',K.EXTRACTION,x,((elution,I.CONDITION),),chromatin_scene(True))
- reversal=inp('chip_reversal','source chosen ChIP reversecrosslink/protein handling; exact variant reagents unassigned')
- x=op('reverse_crosslinks','Reverse crosslinks after bead elution',K.DEPROTEINIZATION,x,((reversal,I.CONDITION),),chromatin_scene(True))
- x=recover('dna_purification','Source chosen ChIP DNA purification; native recovery mechanism unassigned',x)
+ x=recover('posttag_wash','Wash twice in 150 µL cold RIPA',x)
+ x=recover('final_chip_wash','Resume version 2 with two TE pH 8 washes',x)
+ elution=inp('chip_elution','Version 2 elution buffer, 70 µL')
+ protease=inp('chip_protease','Version 2 Proteinase K, 2 µL',M.CATALYST)
+ recovered=g.product('reverse_crosslinks_out','Recovered tagged DNA supernatant',M.MOLECULAR,state=chromatin_scene(True))
+ spent_beads=g.product('spent_beads','Beads and material remaining after supernatant transfer',M.WASTE)
+ g.react('reverse_crosslinks','Elute and reverse crosslinks on the beads, then recover the supernatant',K.DEPROTEINIZATION,
+         ((x,I.TEMPLATE),(elution,I.CONDITION),(protease,I.CATALYST)),(recovered,spent_beads),
+         reason='Version 2 elution incubates for 1 hour at 55 °C and 8 hours at 65 °C before supernatant transfer.')
+ g.discard(spent_beads,'Source supernatant transfer separates the bead fraction; residual DNA is unassigned.')
+ x=recover('dna_purification','Purify with 2× AMPure XP or Qiagen MinElute; sample choice unassigned',recovered)
  qamount=inp('q_aliquot','1µl template for10µl qPCR; enrichment remainder separate')
  q=g.product('q_template','qPCR template aliquot',M.MOLECULAR,state=x.state);main=g.product('main_template','remaining native taggedDNA for enrichment',M.MOLECULAR,state=x.state)
  g.react('aliquot','Separate qPCR aliquot and enrichment input',K.PARTITION,((x,I.TEMPLATE),(qamount,I.CONDITION)),(q,main))
@@ -96,5 +107,5 @@ def protocol_graph():
  x=recover('size_lower','2×AMPure recovery from remaining reaction DNA',x)
  lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=x.state);g.react('retain','Retain recovered library',K.GENERIC,((x,I.TEMPLATE),),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','pretag_wash','pretag_wash_selection','loaded_ends','tn5','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','elute','chip_reversal','reverse_crosslinks','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','retain','library'),SOURCE)
+ g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','retain','library'),SOURCE)
  return g.require_publishable()

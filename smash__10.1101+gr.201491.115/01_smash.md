@@ -2,7 +2,7 @@
 
 Wang et al., [SMASH, a fragmentation and sequencing method for genomic copy number analysis](https://doi.org/10.1101/gr.201491.115), Genome Research (2016).
 
-Inspected one published defining originalPMC4889966: Results36–50/Methods112–120; actualFig1PDFp2 and originalMethodsPDFp7. Bundle scraper10hits/1file is not an absence finding. The generic source archive contains main-figure images, not an inspected chemistry supplement. The actual JATS-linked supplement landing returnedcurl47 via the standard fetcher; no guessed attachment or new fetcher replaced it.
+Inspected one published defining originalPMC4889966: Results36–50/Methods112–120; actualFig1PDFp2 and originalMethodsPDFp7. Bundle scraper10hits/1file is not an absence finding. The generic source archive contains main-figure images, not an inspected chemistry supplement. The earlier standard fetcher could not resolve the JATS-linked supplement landing. The published supplement was recovered from the publisher’s direct PDF link for the follow-up below.
 
 🟢 Selected initial SSC-family preparation uses1µg genomic DNA in75µl, CovarisE210 shearing toabout100bp, thenCviKI-1/NlaIII in90µlCutSmart37°C1h andSpeedVac concentration toabout30µl. The2.5xAMPure size-rejection step **retains the supernatant**; QIAquick nucleotide removal yields30µl short40–50bp fragments. Bioanalyzer measurement is an analytical allocation.
 
@@ -28,3 +28,22 @@ separate validation branch. The exact SMASH barcode assignment and
 polymer architecture need the supplementary original and study evidence.
 The predecessor's exome capture and post-capture amplification are outside
 the SMASH workflow. No public reads were sampled.
+
+## Initial restriction geometry and revised-route supplement
+
+The published initial procedure names NlaIII alongside CviKI-1 following
+Covaris shearing. The manufacturer's NlaIII product note specifies a
+3′ CATG overhang. The private graph shows a selected site before
+digestion and derives the staggered products from the cleavage
+geometry. Other loci, CviKI-1 cuts, and the actual fragment ensemble
+remain open. The Bioanalyzer analytical allocations are typed as QC
+outputs. The corresponding production stocks continue separately.
+[NEB NlaIII Product Notes](https://www.neb.com/en/products/r0125-nlaiii)
+
+The published supplement's “SMASH2 Protocol” describes changing the
+initial fragmentation to a fragmentase digest and moving end repair
+ahead of the first size selection. Those steps apply to SMASH2. The
+private graph continues to show the original SSC preparation. The
+Iossifov adapter supplement and native adapter, PCR and read geometry
+remain open. No reads were sampled.
+[Published supplemental material](https://genome.cshlp.org/content/suppl/2016/05/11/gr.201491.115.DC1/Supp_Material.pdf)

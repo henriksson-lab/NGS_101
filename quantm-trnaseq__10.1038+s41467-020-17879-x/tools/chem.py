@@ -26,7 +26,7 @@ class B:
 
 
 from adapter_ligation import AdapterLigationGeometry
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
 from protocol_model import role
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
@@ -40,6 +40,8 @@ AD3_STEM=revcomp(AD5_STEM)
 AD3_BODY=re.sub(r'/[^/]+/','',SOURCE_ORDERS['ad3'])
 RT_LEFT=SOURCE_ORDERS['rt'].split('/iSp18/')[0].rsplit('/',1)[-1]
 RT_BIND=SOURCE_ORDERS['rt'].split('/iSp18/')[1]
+FORWARD_CONTACT = RT_LEFT[-25:]
+INDEXED_CONTACT = RT_BIND[:15]
 AUTHORITY='PublishedPMC7428014 main59/189/193 andFig1p4; publishedData1MOESM5 actualmodifiedlibraryorders andSI1. UntreatedHEK293 branch; noYAMAT/DM/mim constructor inheritance.'
 CIRCLIGASE_REFERENCE = 'Epicentre CircLigase ssDNA Ligase, EPILIT222 Rev. A (October 2012), §§4–5.'
 SOURCE_OLIGO_EXCEPTIONS={'ad3':'Published Data1 whole order ends /3ddC/, a physical terminal dideoxy-C nucleotide. Model retains that additional C; generic source parser can remove the modification without retaining its nucleotide. Narrow raw-order extraction exception backed by whole original workbook fixture, not a chemistry or source-absence exemption.'}
@@ -73,7 +75,7 @@ def rt_parts():
 
 
 def first_pcr_contact():
-    contact = RT_LEFT[-25:]
+    contact = FORWARD_CONTACT
     primer = SOURCE_ORDERS['pcr_f']
     scene = Scene()
     scene.strand('circular cDNA region', [
@@ -87,6 +89,39 @@ def first_pcr_contact():
     ], to='circular cDNA region', pair=('primer 3′ contact', 'forward-primer site'),
         unpaired=('primer 5′ tail',))
     return scene
+
+
+def indexed_pcr_contact():
+    """Conditional indexed-primer site following the all-DNA arc of the circle."""
+    forward = SOURCE_ORDERS['pcr_f']
+    left_prefix = RT_LEFT[:-len(FORWARD_CONTACT)]
+    copied_left = revcomp(left_prefix)
+    if not (forward + copied_left[:-2]).endswith(TRUSEQ_SMALL_RNA_RA5):
+        raise ValueError('the copied RT handle must end at the small-RNA RA5 motif before NN')
+    indexed_prefix, indexed_body = SOURCE_ORDERS['pcr_r'].split('[BARCODE]')
+    if not indexed_body.endswith(INDEXED_CONTACT):
+        raise ValueError('the indexed primer must contact the complementary copy of the RT priming arm')
+    view = Scene()
+    view.strand('conditional first copy', (
+        Segment('Forward PCR primer', forward, inferred=True),
+        Segment('Retained RT-handle bases', copied_left[:-2], inferred=True),
+        Segment('Copied junction NN', copied_left[-2:], placeholder=True, inferred=True),
+        role('Copied tRNA and adapter region; extent variable', inferred=True),
+        Segment('Remaining copied RT binding arm', revcomp(RT_BIND[len(INDEXED_CONTACT):]),
+                inferred=True),
+        Segment('Copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
+    ), label='INFERRED — conditional forward product across the closure junction')
+    view.anneal('indexed primer', (
+        Segment('Indexed primer fixed 5′ leader', indexed_prefix),
+        role('sample index',
+             molecular_feature=feature('quantm.sample','sample_index','unknown')),
+        Segment('Indexed primer free tail', indexed_body[:-len(INDEXED_CONTACT)]),
+        Segment('Indexed primer 3′ contact', INDEXED_CONTACT),
+    ), to='conditional first copy', pair=('Indexed primer 3′ contact', 'Copied indexed-primer target'),
+                unpaired=('Indexed primer fixed 5′ leader', 'sample index', 'Indexed primer free tail'))
+    view.junction('conditional first copy', 'Copied junction NN',
+                  'Copied tRNA and adapter region; extent variable', 'Copied CircLigase junction')
+    return view
 
 
 def captured_trna_scene(*, with_rt_primer=False):
@@ -186,14 +221,15 @@ def protocol_graph():
     master=g.input('q5_master','ActualsourceNEBNextUltraIIQ5commercialmaster; detailedformulationunassembled',K.MOLECULAR)
     pol=g.product('q5_enzyme','SameactualcommercialmasterQ5polymerase',K.CATALYST);pnt=g.product('q5_nt','SameactualcommercialmasterdNTP inventory; doseunassigned',K.MOLECULAR);pbuf=g.product('q5_buffer','Sameactualcommercialmasterconditions',K.CONDITION)
     g.react('q5_components','Copresent actual commercial-master components, not extra independent additions',S.GENERIC,((master,R.TEMPLATE),),(pol,pnt,pbuf),changes_molecule=False)
-    forward_contact = revcomp(RT_LEFT[-25:])
-    reverse_contact = RT_BIND[:15]
+    forward_contact = revcomp(FORWARD_CONTACT)
+    reverse_contact = INDEXED_CONTACT
     if not SOURCE_ORDERS['pcr_f'].endswith(forward_contact) or not SOURCE_ORDERS['pcr_r'].endswith(reverse_contact):
         raise ValueError('QuantM PCR primers do not match the reported RT-derived handle intervals')
     pcr_contact_scope = (
         f'The forward primer has a {len(forward_contact)}-base 3′ match to the circular RT-derived '
         f'handle. The indexed primer has a {len(reverse_contact)}-base 3′ match to a complementary '
-        'copy of the other handle. Occupied registers, the spacer traversal and exact products remain open.')
+        'copy of the other handle. That copy can follow the circular DNA arc in the reference '
+        'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
     b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason=pcr_contact_scope),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
     b.op('agarose','Source2percentagarose/.05mgmlEtBr/100–250bp excision',inputs=(b.stock('etbr','ActualEtBrstain'),b.cond('agarose_condition','Actualsourcegelcut')),product='Sourceexcised100–250bpPCRlibraryfraction; fullinternalproductsunassembled')
     b.clean('final_extract','SourceQiaquickgelcleanupatRT/alloptionalsteps/ethanol/two75percentwashes/10ulwater',inputs=(b.stock('glycoblue_final','ActualGlycoBluecarrier'),))
@@ -221,6 +257,8 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product')),
         panel(first_pcr_contact().rows(), caption='Forward primer contacts the circular cDNA. '
               'The view covers the local paired interval and leaves subsequent copying open.'),
+        panel(indexed_pcr_contact().rows(), caption='INFERRED — the indexed primer can contact '
+              'a forward copy that crosses the closure junction and reaches the RT priming arm.'),
         '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
     ))
 
