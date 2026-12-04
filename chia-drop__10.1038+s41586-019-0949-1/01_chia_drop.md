@@ -131,3 +131,5 @@ with a symbolic insert. A-tailing adds one dA to each 3′ end on opposite
 strands. The ligation view checks one of those ends against an inferred
 complementary adapter dT. The exact adapter stock, sealed
 junctions, and indexing sites remain open.
+
+The indexed PCR now takes the recovered adapter-ligated DNA after a separate SPRIselect cleanup. The historical v2 guide specifies the cleanup in §4.3 and distinguishes the forward PCR primer, selected i7 stock and amplification mix in §4.4. The diagram leaves the study-selected index, occupied primer sites and actual junctions open. [10x CG00043 Rev A](https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf)

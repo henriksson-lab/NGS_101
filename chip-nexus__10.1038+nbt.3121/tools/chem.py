@@ -160,8 +160,19 @@ def protocol_graph():
         "This view checks the pairing to an inferred dA-tailed genomic end.",
     )
     g.react('adapter_ligate','SourceNexadapterligationtoA-tailedDNA',S.LIGATION,((x,R.TEMPLATE),(duplex,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geom);x=cleanup(g,'wash_ligate',y,'SourcewashA–D/TrispH8afterligation')
-    for key,label,reagent in [('fill','SourceKlenowexo-/dNTP37C30minadapteroverhangfill','Klenowexo-/dNTP'),('trim','SourceT4DNApolymerase12C5minendtrim','T4DNApolymerase/dNTP'),('lambda','Sourcelambda37C60min5primeexonucleaseresection','Lambda/DMSO/Triton'),('recj','SourceRecJf37C60minssDNAexonuclease','RecJf/DMSO/Triton')]:
-        x=op(g,key,x,label,S.EXTENSION if key=='fill' else S.DIGESTION,reagent=reagent,catalyst=True,product='SourceprocessedDNAclassesplusoriginalDNA,removedDNA/adapterproducts,proteins/beads/reagents;noinstantperfectdepletion')
+    precursor, circle, bound_window, linearized = selected_relinearization()
+    source_fill = 'Published Supplementary Protocol 1, Part C: 5′ overhang fill-in'
+    polymerase = g.input('fill_stock', 'Source exonuclease-minus Klenow', K.CATALYST)
+    bases = g.input('fill_nts', 'Source dNTP substrates for copying the adapter overhang', K.MOLECULAR)
+    buffer = g.input('fill_buffer', 'Source NEB Buffer 2 and water', K.CONDITION)
+    filled = g.product('fill_product', 'Selected filled adapter-bearing strand and reaction companions',
+                       K.MOLECULAR, state=precursor, inferred=True)
+    g.react('fill', 'INFERRED — fill the 5′ adapter overhang on the ligated preparation',
+            S.EXTENSION, ((x, R.TEMPLATE), (polymerase, R.CATALYST), (bases, R.STRUCTURAL),
+                          (buffer, R.CONDITION)), (filled,), source=source_fill)
+    x = cleanup(g, 'wash_fill', filled, 'Source A–D and Tris washes after fill-in', state=filled.state)
+    for key,label,reagent in [('trim','SourceT4DNApolymerase12C5minendtrim','T4DNApolymerase/dNTP'),('lambda','Sourcelambda37C60min5primeexonucleaseresection','Lambda/DMSO/Triton'),('recj','SourceRecJf37C60minssDNAexonuclease','RecJf/DMSO/Triton')]:
+        x=op(g,key,x,label,S.DIGESTION,reagent=reagent,catalyst=True,product='SourceprocessedDNAclassesplusoriginalDNA,removedDNA/adapterproducts,proteins/beads/reagents;noinstantperfectdepletion')
         x=cleanup(g,'wash_'+key,x,'Source'+('threeRIPAwashes' if key=='recj' else 'A–D/Triswash')+'after'+key)
     x=op(g,'elution',x,'Sourceelutionbuffer65C20min',S.EXTRACTION,product='SourceelutedDNA/protein/RNA/reagentsplusbeadsuntilsupernatantcollection')
     x=cleanup(g,'collect_supernatant',x,'Sourcespin1minandtransfer100ulsupernatantinto100ulTE')
@@ -171,7 +182,6 @@ def protocol_graph():
     x=cleanup(g,'phenol',x,'Sourcephenolthenphenol/chloroform/IAAextraction')
     x=cleanup(g,'ethanol',x,'Sourceglycogen/NaOAc/EtOHminus80C2h,pellet/70%wash,resuspend12ul')
     assay=g.product('qpcr_aliquot','Source1ulqPCRanalyticalallocation;inputcontrolreactionseparate',K.QC);keep=g.product('library_11ul','Source11ulretainedDNAlibrarypreparation',K.MOLECULAR);g.react('allocate_qpcr','Source12ulsplit1ulqPCR/11ullibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,keep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'SourceqPCRmaterialdoesnotbecomelibrarytemplate.'))
-    precursor, circle, bound_window, linearized = selected_relinearization()
     x = op(g, 'denature', keep, 'Denature the library aliquot', S.THERMAL_TREATMENT,
            state=precursor, product='Selected filled strand plus other denatured material')
     cyclase = g.input('circle_stock', 'Source CircLigase', K.CATALYST)
@@ -213,7 +223,7 @@ def protocol_graph():
         'a_tail_stock', 'a_tail', 'wash_tail_condition', 'wash_tail',
         'adapter_u', 'adapter_b', 'anneal_adapter', 'ligase', 'adapter_ligate',
         'wash_ligate_condition', 'wash_ligate',
-        'fill_stock', 'fill', 'wash_fill_condition', 'wash_fill',
+        'fill_stock', 'fill_nts', 'fill_buffer', 'fill', 'wash_fill_condition', 'wash_fill',
         'trim_stock', 'trim', 'wash_trim_condition', 'wash_trim',
         'lambda_stock', 'lambda', 'wash_lambda_condition', 'wash_lambda',
         'recj_stock', 'recj', 'wash_recj_condition', 'wash_recj',
@@ -259,6 +269,8 @@ def selftest():
     try:PSPrimer('ACGT',1);bad=False
     except ValueError:bad=True
     c('wrongPSbondplacementrejected',bad,True)
+    c('Fill-in wash preserves the inferred filled strand',
+      g.materials['wash_fill_kept'].state is g.materials['fill_product'].state, True)
     c('sourceqPCRdoesnotfeedcircle',g.steps['denature'].inputs[0].material,'library_11ul')
     c('cutdebrisreachessourceethanolcleanup',g.steps['postcut_ethanol'].inputs[0].material,'bamhi_product')
     c('noRNA-templateassumptionfromiCLIPancestry','reverse_transcription' not in g.steps,True)

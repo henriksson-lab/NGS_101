@@ -2,7 +2,8 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
 DEFINITION = SimpleNamespace(
@@ -40,7 +41,8 @@ CAVEAT = ("The preprint prints both sc-end5 RT primers. Its nearby ACATrGrGrG "
           "template-switch oligo belongs to the sc-end3-dT control, not the sc-end5 "
           "gel bead; for sc-end5 analysis the preprint prints only the 13-nt TS-oligo "
           "3′ sequence TTTCTTATATGGG (as DNA). Library steps after cDNA PCR are "
-          "delegated to the kit guide and drawn as an unresolved boundary. A later 10x CG000086 Rev K guide gives same-kit bead architecture, "
+          "delegated to the kit guide. Rev F gives a historical 5′ GEX end-preparation reference and "
+          "Rev K gives same-kit bead architecture, "
           "but the experiment's exact kit revision and chosen i7 well are unresolved. "
           "The local PCR reference matches depend on the indicated handle copies. "
           "The reported run used 75-base paired reads on a HiSeq 2500.")
@@ -154,19 +156,40 @@ def protocol_graph() -> ProtocolGraph:
                     geometry=PCRGeometry.unavailable(
                         switched.state,
                         reason="The preprint names the kit cDNA primer mix. This model has not assigned the original kit-specific primer sequences or footprints on the switched cDNA; the two end components remain inferred."))
-        library = graph.product(prefix + "_library", label + " i7-assigned sequencing library",
+        guide_scope = 'Moody et al. v2 Methods, 5′ kit continuation; 10x CG000086 Rev F, §6.1'
+        frag_mix = graph.input(prefix + "_fragmentation_mix",
+                               "Guide 5′ GEX fragmentation/end-preparation enzyme mix",
+                               MaterialKind.CATALYST)
+        prepared = graph.product(prefix + "_gex_prepared",
+                                 label + " fragmented, end-repaired and dA-tailed cDNA reference",
+                                 MaterialKind.MOLECULAR, inferred=True, source=guide_scope)
+        graph.react(prefix + "_gex_end_prep",
+                    "INFERRED — fragment and end-prepare cDNA for 5′ GEX library construction",
+                    StepKind.FRAGMENTATION,
+                    ((amplified, InputRole.TEMPLATE), (frag_mix, InputRole.CATALYST)), (prepared,),
+                    source=guide_scope)
+        indexed = graph.product(prefix + "_indexed", label + " i7-assigned sequencing library",
                                 MaterialKind.LIBRARY, state=final)
-        graph.react(prefix + "_kit_steps", "Standard 5′ kit library construction after cDNA amplification",
-                    StepKind.MAGIC, ((amplified, InputRole.TEMPLATE),), (library,),
-                    reason="Moody et al. v2 Methods lines 1441–1457 delegates all subsequent steps to the original 5′ kit and names an i7 plate assignment. "
-                           "This declaration has not mapped the experiment-specific fragmentation, adapter attachment, library PCR or cleanup states. "
-                           "The later CG000086 Rev K architecture remains a comparator; no generic endpoint PCR is added beyond this boundary.")
+        graph.react(prefix + "_kit_steps", "Standard 5′ kit adapter ligation, indexing and cleanup",
+                    StepKind.MAGIC, ((prepared, InputRole.TEMPLATE),), (indexed,),
+                    reason="Moody et al. v2 delegates the remaining 5′ GEX library steps and names an i7 plate. "
+                           "The exact study revision, adaptor/primer geometry and individual workup states remain open.")
+        qc = graph.product(prefix + "_library_qc",
+                           label + " analytical library material for Bioanalyzer and KAPA quantification",
+                           MaterialKind.QC)
+        library = graph.product(prefix + "_library", label + " retained library for sequencing",
+                                MaterialKind.LIBRARY, state=final)
+        graph.react(prefix + "_qc_allocation", "Allocate indexed library material for size QC and quantification",
+                    StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (qc, library),
+                    changes_molecule=False, source='Moody et al. v2 Methods, lines 356–359')
+        graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Bioanalyzer size and KAPA quantification.'))
+        graph.declare_reviewed_scope((prefix + "_fragmentation_mix", prefix + "_gex_end_prep"), guide_scope)
         graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 75, "Read 2": 75},
             limitation=label + ": HiSeq 2500 paired 75-base reads are source-stated; original primer sites, i7 well and acquired index cycles remain unassigned in this model."))
         reviewed.extend((prefix + "_primer_mix", prefix + "_primer_inventory",
                          prefix + "_cdna_primers", prefix + "_cdna_primers_rt_end", prefix + "_cdna_polymerase",
-                         prefix + "_cdna_pcr", prefix + "_kit_steps", prefix + "_library"))
+                         prefix + "_cdna_pcr", prefix + "_kit_steps", prefix + "_qc_allocation", prefix + "_library"))
 
     branch("dt", dt_rna, "oligo(dT) RT primer", DT_RT_PRIMER, "sc-end5-dT")
     branch("random", random_rna, "random-hexamer RT primer", RANDOM_RT_PRIMER, "sc-end5-rand")

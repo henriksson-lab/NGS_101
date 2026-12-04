@@ -1408,3 +1408,12 @@ the evidence establishes only one primer contact, retain the native
 substrate and show the contact on a qualified strand. Where a guide and
 study differ, retain the study's physical preparation and document which
 guide detail still applies.
+
+Checkpoint 1440 records additional local contacts and verified physical
+handoffs in the [post-1420 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1420.tsv).
+For the next batch, give disabled and notes-only entries priority when
+a recoverable original could settle their publication blocker. Recheck
+the graph and visible workflow after each repair. A first-copy contact
+should point to the source-qualified input strand and state what must be
+copied before the next primer can bind. Cleanup and sampling should
+preserve the retained preparation and record the other physical fractions.

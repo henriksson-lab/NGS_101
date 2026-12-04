@@ -55,3 +55,5 @@ published P5/Read 1 prefix is a 5′ tail of the DS primer. The first PCR
 precursor remains inferred from the related-work strand-release description.
 The defining Online Methods remain inaccessible, so exact first-cycle geometry
 and PCR conditions remain open. [Defining article and supplements](https://doi.org/10.1038/nmeth.3922)
+
+Published Supplementary Table 4 gives Universal Primer 2 and the complete fixed terminal arm of adapter strand 2. The diagram checks their 21-base contact on the selected released strand under the related-study release model. The actual strand-release procedure in the defining experiment and the upstream bait-primer site remain open. [Defining article, Supplementary Table 4](https://doi.org/10.1038/nmeth.3922)

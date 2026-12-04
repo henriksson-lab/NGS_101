@@ -117,3 +117,15 @@ Rev F §7.3, identifies the same catalogue part. The page shows the
 representative GEX dA/dT landing and both local bonds on each applicable
 path. The distal fragment end, actual 5′ modifications and the historical
 primer identities and landing coordinates remain unassigned.
+
+## Multiome pre-amplification stocks
+
+The published Methods, “snATAC-seq and snRNA-seq library preparation,” and
+Supplementary Methods §1.5 add the study’s 19-nt spatial-tag spike during
+[CG000338 Rev F](https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevF.pdf)
+§4.1. The guide identifies the native Pre-Amp Primers (PN 2000271) and the
+native Pre-Amp Mix (PN 2000270 or 2000274) as separate stocks. The spike is
+a third input, and the seven-cycle program is in §4.2. The resulting mixed
+material goes to §4.3 SPRI selection. The stock identifiers establish
+reagent provenance. The native primer sequences, the actual Multiome
+tag-copy precursor and first-cycle contacts remain open.

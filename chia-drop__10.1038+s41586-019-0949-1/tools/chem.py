@@ -119,10 +119,13 @@ def chia_drop_workflow():
 
 
 def _finish_pcr(graph, template, spec, prefix, reviewed, label):
-    forward = graph.input(prefix + "_forward", label + " forward primer", MaterialKind.OLIGO)
-    reverse = graph.input(prefix + "_reverse", label + " reverse primer", MaterialKind.OLIGO)
-    polymerase = graph.input(prefix + "_polymerase", label + " polymerase",
-                            MaterialKind.CATALYST)
+    guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.4"
+    forward = graph.input(prefix + "_forward", "Guide v2 Forward PCR Primer (PN-220124)",
+                          MaterialKind.OLIGO, inferred=True, source=guide)
+    reverse = graph.input(prefix + "_reverse", "Individually selected Chromium i7 Sample Index stock",
+                          MaterialKind.OLIGO, inferred=True, source=guide)
+    polymerase = graph.input(prefix + "_polymerase", "Guide v2 Amplification Master Mix (PN-220125)",
+                            MaterialKind.CATALYST, inferred=True, source=guide)
     library = graph.product(prefix + "_library", label + " sequencing library",
                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
     graph.react(prefix + "_pcr", label, StepKind.PCR,
@@ -130,7 +133,9 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
                     template.state,
-                    reason="The commercial intermediate and PCR primers are unresolved in this bounded review; the compatible inferred final primer sites are checked independently."))
+                    reason="The guide defines the separate forward and i7 stocks. "
+                           "Study-selected primer bases, occupied sites and actual junctions remain open."),
+                source=guide)
     reviewed.extend((forward.id, reverse.id, polymerase.id, prefix + "_pcr",
                      library.id))
     return library
@@ -233,7 +238,19 @@ def _chia_graph(spec):
                 (ligated,), geometry=AdapterLigationGeometry.known(
                     "cohesive", ready, statement="Supplementary Methods identifies A-tailing followed "
                     "by adapter ligation. This is a representative complementary end; the exact study stock and strands remain open."))
-    amplified = _finish_pcr(graph, ligated, spec, "library", reviewed,
+    cleanup_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.3"
+    cleanup_beads = graph.input("post_ligation_beads", "Guide SPRIselect cleanup",
+                                MaterialKind.SELECTION, inferred=True, source=cleanup_guide)
+    recovered_ligation = graph.product("post_ligation_eluate", "Recovered adapter-ligated DNA",
+                                       MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    cleanup_waste = graph.product("post_ligation_waste", "Removed SPRI fractions",
+                                  MaterialKind.WASTE)
+    graph.react("post_ligation_cleanup", "INFERRED — recover adapter-ligated DNA by SPRIselect",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+                (recovered_ligation, cleanup_waste), changes_molecule=False, source=cleanup_guide)
+    graph.discard(cleanup_waste, "Guide workup physically removes the supernatant and washes.")
+    reviewed.extend(("post_ligation_beads", "post_ligation_cleanup"))
+    amplified = _finish_pcr(graph, recovered_ligation, spec, "library", reviewed,
                             "INFERRED — Sample Index PCR; compatible final arms shown")
     size_condition = graph.input("size_condition", "post-PCR size selection around 600 bp", MaterialKind.SELECTION)
     selected = graph.product("selected", "size-selected ChIA-Drop library around 600 bp",

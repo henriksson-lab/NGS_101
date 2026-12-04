@@ -155,28 +155,38 @@ def protocol_graph():
     adapters=graph.input("adapters","barcoded P1 and P2 cohesive-end adapters",
                          MaterialKind.ADAPTER,state=tuple(adapter_geometry().rows()))
     ligase=graph.input("ligase","T4 DNA ligase",MaterialKind.CATALYST)
-    ligated=graph.product("ligated","P1/P2-ligated reduced-representation fragments",
-                          MaterialKind.MOLECULAR)
-    other=graph.product("other_ligated","same-end adapter-ligated fragment classes",
-                        MaterialKind.MOLECULAR)
+    native_template = Scene()
+    native_template.strand("ligated_strand", list(_FIRST_COPY.template),
+                           label="Representative ligated P2.1 to P1.2 strand")
+    ligated=graph.product("ligated","P1/P2-ligated fragments with possible same-end and free adapter classes",
+                          MaterialKind.MOLECULAR,state=native_template)
     graph.react("ligate","Ligate end-selective P1 and P2 adapters",StepKind.LIGATION,
                 ((compatible,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(ligated,other),geometry=adapter_geometry())
-    graph.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,
-        "Protocol S1, optional streptavidin-removal section: P1/P1 products can amplify "
-        "but do not cluster. Optional biotin-P2 capture is not selected here; "
-        "same-end products may persist through downstream size selection/PCR. "
-        "This compact graph does not reconstruct their recovery or amplification."))
-    size_rule=graph.input("size_rule","narrow gel size-selection interval",
+                 (ligase,InputRole.CATALYST)),(ligated,),geometry=adapter_geometry())
+    other=graph.input("other_ligations","Other independently ligated sample preparations",
+                      MaterialKind.MOLECULAR,primary=True)
+    pooled=graph.product("pooled","Combined independently barcoded ligation preparations",
+                         MaterialKind.MOLECULAR,state=ligated.state)
+    graph.react("pool","Pool independently barcoded ligation preparations",StepKind.POOL,
+                ((ligated,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,))
+    beads=graph.input("pool_beads","AMPure XP for the pooled ligations",MaterialKind.SELECTION)
+    cleaned=graph.product("pool_cleaned","Recovered pool containing adapter-ligated fragments",
+                          MaterialKind.MOLECULAR,state=pooled.state)
+    removed=graph.product("pool_removed","Material physically removed in bead cleanup",MaterialKind.WASTE)
+    graph.react("pool_cleanup","Clean the pool with AMPure XP before size selection",
+                StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                (cleaned,removed))
+    graph.discard(removed,"Excluded liquid and wash fractions; exact composition unresolved.")
+    size_rule=graph.input("size_rule","narrow size-selection interval",
                           MaterialKind.SELECTION)
-    selected=graph.product("selected","pooled size-selected P1/P2 fragments",
-                           MaterialKind.MOLECULAR)
-    offsize=graph.product("offsize","off-size ligation products",MaterialKind.WASTE)
-    graph.react("size_select","Pool and select the intended fragment-size window",
+    selected=graph.product("selected","Size-selected pool including representative P1/P2 fragments",
+                           MaterialKind.MOLECULAR,state=cleaned.state)
+    offsize=graph.product("offsize","Off-size ligation products",MaterialKind.WASTE)
+    graph.react("size_select","Recover the intended fragment-size window",
                 StepKind.SELECTION,
-                ((ligated,InputRole.TEMPLATE),(size_rule,InputRole.SELECTION)),
+                ((cleaned,InputRole.TEMPLATE),(size_rule,InputRole.SELECTION)),
                 (selected,offsize))
-    graph.discard(offsize,"off-size fragments are excised away")
+    graph.discard(offsize,"Material outside the retained size window.")
     forward=graph.input("pcr_forward","Published PCR1",MaterialKind.OLIGO,
                         state=Construct([Segment("PCR1", PCR1)]))
     reverse=graph.input("pcr_reverse","Published PCR2_Idx_1_ATCACG",
@@ -184,19 +194,16 @@ def protocol_graph():
     polymerase=graph.input("pcr_polymerase","Phusion DNA polymerase",MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
-    native_template = Scene()
-    native_template.strand("ligated_strand", list(_FIRST_COPY.template),
-                           label="Representative ligated P2.1-to-P1.2 strand")
     graph.react("library_pcr","Complete the outer arms and add the i7 index",
                 StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    native_template, reason="The companion views check the successive primer sites on one P1/P2 strand. The model leaves other pre-PCR strand classes unresolved."))
+                    selected.state, reason="The companion views check successive primer sites on one P1/P2 strand. Same-end species may persist through recovery and their amplification remains open."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((
         "genomic_dna","ecori","mspi","double_digest","adapters","ligase",
-        "ligate","size_rule","size_select","pcr_forward","pcr_reverse",
+        "ligate","other_ligations","pool","pool_beads","pool_cleanup","size_rule","size_select","pcr_forward","pcr_reverse",
         "pcr_polymerase","library_pcr","library"),SOURCE)
     return graph.require_publishable()

@@ -105,3 +105,15 @@ handle, and the RT-end primer matches a subsequent complementary copy
 of the shared RT-primer handle. The study guide revision, exact
 occupied contacts, and downstream library geometry remain open.
 [10x CG000086 Rev K, p. 76](https://assets.ctfassets.net/an68im79xiti/2uz9Jsci2JnTXvaG4YuFms/3fa3d26184cadc7222ff5d3122a0d60b/CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevK.pdf#page=76)
+
+## 5′ GEX end preparation and quality control
+
+The preprint’s v2 Methods delegates the steps after cDNA amplification to
+the initial 10x 5′ kit and names different i7 indexes for the reported
+libraries. The historical 10x CG000086 Rev F guide’s GEX section places
+enzymatic fragmentation and end preparation before adapter ligation.
+Both model branches show that guide-qualified handoff. They then account
+for the reported Bioanalyzer and KAPA quality-control material separately
+from the library retained for paired-end sequencing. The exact study kit
+revision, adapter and indexing geometry, and analytical volumes remain open.
+[10x CG000086 Rev F, §6.1](https://assets.ctfassets.net/an68im79xiti/26tufAiwI0KCYA0ou2gCWK/1c44cd6e4d1004ba415464aa8dfeac19/CG000086_ChromiumSingleCellV_D_J_ReagentKits__UG_RevF.pdf#page=58)

@@ -2,13 +2,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
+from protocol_views import render_annotations
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -55,7 +56,7 @@ def split(g,key,x,label,used,remaining,*,state=None,chemical_state=None):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,'Actualremainingfraction;fatenotassigned'));return a
 
 PAGE_FILE = "cp-rna-seq.html"
-ADAPTER_SOURCE = ("Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA RA3 and RA5. "
+ADAPTER_SOURCE = ("Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA RA3, RA5, RTP, RP1 and RPIX. "
                   "The 2016 manuscript names the same components in kit RS-200-0012; "
                   "the published vendor sequences are a conditional historical reconstruction.")
 
@@ -95,9 +96,10 @@ def render_page():
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         info("The preview follows the associated 2016 manuscript. The vendor RA3 and RA5 "
-             "sequences and RTP contact are inferred for this procedure. The 2015 paper "
+             "sequences and primer contacts are inferred for this procedure. The 2015 paper "
              "reports HiSeq 2000 for its own library. Full PCR and run geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 
 
@@ -150,7 +152,31 @@ def protocol_graph():
                           (rt_enzyme, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), geometry=copying)
     x = cdna
-    x=op(g,'pcr',x,'Add37.5ulPCRmixtotheRTreaction;11–15cycles',S.PCR,reagent='TruSeqPML/RP1/RPIX;RPIXissampleindex,notUMI')
+    rp1_contact = TRUSEQ_SMALL_RNA_RA5[:-3]
+    rp1 = Construct([Segment('P5',P5,inferred=True),
+                     Segment('RP1 RA5-derived arm',rp1_contact,inferred=True)],
+                    name='Illumina RP1 kit reference')
+    rpix = Construct([
+        Segment('P7',P7,inferred=True),
+        Segment('Unassigned six-base index','NNNNNN',placeholder=True,inferred=True,
+                feature=feature('cp_rna.vendor_index','sample_index','whitelist',
+                                whitelist='Illumina TruSeq Small RNA index table')),
+        Segment('RPIX common arm',TRUSEQ_SMALL_RNA_PCR_ARM,inferred=True),
+    ],name='Illumina RPIX kit reference')
+    forward = g.input('pcr_f', rp1.name, K.OLIGO, state=rp1, source=ADAPTER_SOURCE, inferred=True)
+    reverse = g.input('pcr_r', rpix.name, K.OLIGO, state=rpix, source=ADAPTER_SOURCE, inferred=True)
+    first = PrimerExtension(copied, rp1, len(rp1_contact),
+                            'RP1 can anneal on the copied RA5 interval of a fully extended RTP product.')
+    next_contact = PrimerExtension(
+        first.product('Selected RP1-origin extension'), rpix, len(ra3),
+        'A complete opposite copy exposes the common RPIX contact.')
+    x=op(g,'pcr',x,'Add37.5ulPCRmixtotheRTreaction;11–15cycles',S.PCR,
+         reagent='TruSeq PML PCR mix',structural=(forward,reverse))
+    for title, extension in (('RP1 contact on first-strand DNA',first),
+                             ('RPIX contact after a selected first copy',next_contact)):
+        g.annotate(DetailView('pcr','INFERRED — '+title,extension.statement+
+                              ' Study-specific primer occupancy and index member remain open.',
+                              state=extension.rows()))
     x=clean(g,'native_page',x,'Select the target cDNA bands from the native 8% PAGE')
     x=clean(g,'gel_recovery',x,'Recover the cDNA from crushed gel by overnight water elution')
     x=clean(g,'final_precipitation',x,'Ethanol-precipitate the gel eluate and resuspend in 10 µl water')

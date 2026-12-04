@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
-from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1
+from chemdraw import Scene,Segment,complement_segments,revcomp
+from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -69,6 +69,36 @@ def universal_primer_reference():
     reference.strand('AD2T region', [template], mod3='SpC3')
     reference.anneal('E7335 universal primer', [tail, landing], to='AD2T region',
                      pair=(landing.name, template.name), mod3='terminal PS bond')
+    return reference
+
+
+def first_pcr_copy_reference(ligated):
+    """Derive a complete conditional copy of the selected ligated strand."""
+    original = ligated.strands['Ad2-tagged extension strand']
+    start, body, target, adapter = original.segs
+    insert = Segment(body.name, 'X' * 24, placeholder=True)
+    parts = (start, insert, target, adapter)
+    copied = complement_segments(parts[:-1], ' complement')
+    contact = Segment('Universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(adapter.top):],
+                      inferred=True, note='E7335 reference terminal phosphorothioate bond')
+    tail = Segment('Universal primer 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(AD2T)],
+                   inferred=True)
+    scene = Scene()
+    scene.strand('Ligated strand', parts, mod3=original.mod3)
+    scene.anneal('Conditional first copy', (tail, contact, *copied), to='Ligated strand',
+                 pair=(contact.name, adapter.name), unpaired=(tail.name,))
+    return scene
+
+
+def index_primer_contact(first_copy):
+    copied = first_copy.strands['Conditional first copy'].segs
+    terminal = copied[-1]
+    reference = Scene()
+    reference.strand('Selected first copy', copied)
+    primer = Segment('Indexed primer terminal footprint', TRUSEQ_READ2[-len(terminal):],
+                     inferred=True, note='E7335 reference terminal phosphorothioate bond')
+    reference.anneal('Local E7335 indexed primer', (primer,), to='Selected first copy',
+                     pair=(primer.name, terminal.name))
     return reference
 
 
@@ -146,6 +176,20 @@ def protocol_graph():
         'match if E7335L was used and AD2T is retained in the ligated strand. '
         'The study kit choice, selected index and occupied PCR sites remain open.',
         universal_primer_reference(),
+    ))
+    first_copy = first_pcr_copy_reference(prod.state)
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — first copy creates an E7335 index-primer site',
+        'A complete extension from the conditional universal contact copies the source '
+        'Extension Primer region at the opposite end. The selected E7335 family can '
+        'pair there in a subsequent cycle. Actual first-copy extent and kit choice remain open.',
+        first_copy,
+    ))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — 33-base indexed-primer footprint on the first copy',
+        'The vendor reference shown is the shared terminal footprint. The remainder of '
+        'the primer and the selected index are outside this local contact.',
+        index_primer_contact(first_copy),
     ))
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)

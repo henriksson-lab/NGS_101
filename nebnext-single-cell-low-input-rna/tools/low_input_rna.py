@@ -1,7 +1,7 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
@@ -48,7 +48,7 @@ SOURCE += f' <a href="{OLIGO_GUIDE}">NEB nonindexed oligo guide, p. 3</a>, for t
 CAVEAT += (" The 3′ dT end and sealed junctions are inferred from the source dA tail "
            "and the nonindexed NEBNext hairpin architecture. Exact oligo-kit and "
            "USER-generated termini remain unassigned.")
-CAVEAT+=' The source RT/TSO bases are exact; copied TSO boundary and first-cycle strand/amplicon extent are inferred and are not validated reaction proofs.'
+CAVEAT+=' The source specifies the RT primer and TSO sequences. The first PCR contact is shown on an inferred copied TSO span. Full copying and amplicon extent remain unverified.'
 SUMMARY='Source RT/TSO oligos create ss cDNA for one-primer amplification; two successive cDNA bead recoveries precede UltraIIFS, native adapter ligation, USER and actual prepared-fragment index PCR.'
 RT_PRIMER='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'V'
 TSO='GCTAATCATTGCAAGCAGTGGTATCAACGCAGAGTACATrGrGrG'
@@ -62,6 +62,23 @@ SAMPLE=feature('library_index','sample_index','unknown',note='Separately chosen 
 FINAL_LIBRARY=Construct((role('native separately selected oligo-kit end A'),role('fragmented full-length cDNA insert'),role('native indexed end B; single/dual architecture unassigned',molecular_feature=SAMPLE)),name='native E6420 sequencing endpoint')
 FINAL_CAPTION='Unassigned separately purchased adapter/index kit. USER-dependent route selected; no canonical dual-eight-base shell substituted.'
 READ_SPECS=(sp.read_spec('Sequencing output','recommendation:2×75','Manual typical paired75-base reads are a recommendation, changeable with insert distribution; no executed run/index mask assigned.','include'),)
+
+def first_wta_contact():
+    start = TSO_DNA.index(CDNA_PCR_PRIMER)
+    end = start + len(CDNA_PCR_PRIMER)
+    site = Segment('copied TSO priming site', revcomp(TSO_DNA[start:end]), inferred=True)
+    primer = Segment('printed cDNA PCR primer', CDNA_PCR_PRIMER)
+    scene = Scene()
+    scene.strand('switched cDNA window', [
+        role('toward RNA-derived cDNA'),
+        Segment('copied TSO boundary-side span', revcomp(TSO_DNA[end:]), inferred=True),
+        site,
+        Segment('copied TSO distal span', revcomp(TSO_DNA[:start]), inferred=True),
+    ], label="Representative copied TSO region on the starting ss cDNA")
+    scene.anneal('cDNA PCR primer', [primer], to='switched cDNA window',
+                 pair=(primer.name, site.name), label="First contact in the cDNA PCR")
+    return scene
+
 
 def native_fragments(stage):
  sc=Scene()
@@ -112,6 +129,12 @@ def protocol_graph():
  g.react('switch','INFERRED copied-end geometry — template-switch using the source TSO',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
  wprimer=g.input('wta_primer','one printed23nt cDNA PCR primer',M.OLIGO,state=Construct((Segment('cDNA PCR',CDNA_PCR_PRIMER),)))
  wpol=g.input('wta_polymerase','SingleCellcDNA PCR MasterMix; source11–21cycles',M.CATALYST)
+ g.annotate(DetailView(
+     switched.id, 'INFERRED — first cDNA-PCR primer contact',
+     'The primer contacts the copied template-switch oligo in the starting strand. '
+     'The same primer sequence is already incorporated in its RT handle, where the '
+     'primer can bind only after a complementary copy exists.',
+     state=first_wta_contact()))
  amp=pcr(g,'wta',switched,WTA,'INFERRED copied-end reference — one-primer full-length cDNA amplification',wprimer,None,wpol,True)
  clean1=recover(g,'cdna_first',amp,'§1.6.2–10 first0.6X60µl beads; wash/elute50µl')
  clean2=recover(g,'cdna_rebind',clean1,'§1.6.11–20 add45µl BeadReconstitutionBuffer to elutedcDNA+samebeads; rebind/wash/final30µl')

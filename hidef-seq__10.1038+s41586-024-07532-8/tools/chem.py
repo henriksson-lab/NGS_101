@@ -83,11 +83,20 @@ def blunt_library_candidate():
     )
 
 
+PACBIO_OVERHANG_REFERENCE = (
+    "PacBio document 101-791-700 v07 (November 2021), adapter ligation sections, "
+    "and the period Multiplexed Microbial Library Prep customer-training document p. 32 "
+    "for the Barcoded Overhang Adapter 8A/8B end. Only the matching cohesive-end "
+    "class is used here. The exact study adapter member and body remain unresolved."
+)
+
+
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
-    title = "HiDEF-seq — private blunt library preview"
+    title = "HiDEF-seq — private library preview"
+    a_tailed = graph_for_mode("a_tailed").steps["adapter_ligation"].geometry
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -95,6 +104,8 @@ def render_page():
              "The inferred closed example uses the printed bcAd1001 hairpin at both ends. "
              "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        info(PACBIO_OVERHANG_REFERENCE),
+        panel(a_tailed.rows(), caption="INFERRED — matching end classes in the separate A-tailed route"),
         "</main>",
     ))
 
@@ -134,9 +145,13 @@ def graph_for_mode(mode):
       statement='Source blunt hairpin and 5′ phosphate. The reference shows a selected blunt insert.')
   closed = blunt_library_candidate()
  else:
-  adapter = g.input('hairpin_adapter', 'Source PacBio Barcoded Overhang Adapter', K.ADAPTER)
-  geometry = AdapterLigationGeometry.unavailable(
-      'The historical adapter strands remain unreviewed.', x.state)
+  geometry = reported_adapter_end(
+      'Barcoded Overhang Adapter reference', kind='cohesive', polarity='3-prime',
+      terminal_sequence='T', substrate_scenes=(x.state,), inferred=True,
+      statement=PACBIO_OVERHANG_REFERENCE)
+  adapter = g.input('hairpin_adapter', 'Source PacBio Barcoded Overhang Adapter',
+                    K.ADAPTER, state=geometry.scenes[0],
+                    source=PACBIO_OVERHANG_REFERENCE, inferred=True)
   closed = None
  ligase = g.input('ligation_stock',
                   'Source SMRTbell Express Template Prep 2.0 ligation mix, additive and enhancer',

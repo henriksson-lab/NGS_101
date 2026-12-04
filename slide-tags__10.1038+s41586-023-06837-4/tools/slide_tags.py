@@ -328,10 +328,12 @@ def protocol_graph():
  g.discard(oil,"Source physicaloil/RecoveryAgent fraction; no modality-specific moleculardiscard inferred.")
  recovered=_clean(g,"multi_dynabeads",aqueous,"CG338§3.1 Dynabeadsrecovery ofmixedGEM products")
  spike=g.input("multi_spike","spatialtagspikeGTGACTGGAGTTCAGACGT:1µl0.329µM atstep4.1",MaterialKind.OLIGO,state=Construct([Segment("STAGspike","GTGACTGGAGTTCAGACGT")],name="MultiomeSTAGspike"))
- pre=g.input("multi_preamp_primers","CG338PreAmpPrimers plusSTAGspike",MaterialKind.OLIGO)
- premix=g.input("multi_preamp_mix","CG338PreAmpMix;7cycles",MaterialKind.CATALYST)
+ # CG000338 Rev F §4.1 lists two native stocks. The published snATAC/snRNA
+ # Methods add the separately supplied spike during that preparation step.
+ pre=g.input("multi_preamp_primers","Native Pre-Amp Primers PN 2000271 (CG000338 Rev F §4.1)",MaterialKind.OLIGO)
+ premix=g.input("multi_preamp_mix","Native Pre-Amp Mix PN 2000270 or 2000274 (CG000338 Rev F §4.1)",MaterialKind.CATALYST)
  amplified=g.product("multi_preamplified","mixedcDNA+ATAC+spatialcopy preampmaterial",MaterialKind.MOLECULAR,state=mixed("multi","preamp"))
- g.react("multi_preamp","Step4.1 mixedpreamplification7cycles",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),(spike,InputRole.STRUCTURAL),(premix,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(recovered.state,reason="Actualmixedss/nativeGEMrecovery material; nativePreAmpPrimer species andfirst-cyclegeometry unassigned."))
+ g.react("multi_preamp","Supplement the mixed pre-amplification reaction in §4.1, then run seven cycles in §4.2",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),(spike,InputRole.STRUCTURAL),(premix,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(recovered.state,reason="The recovered GEM material is mixed. The native primer sequences, the Multiome tag-copy precursor and the first-cycle primer contacts remain unassigned."))
  spri=g.input("multi_spri160","CG338§4.3 160µlSPRI; recover160µleluate",MaterialKind.SELECTION)
  eluate=g.product("multi_eluate160","160µlrecovered mixedcDNA/ATAC eluate",MaterialKind.MOLECULAR,state=amplified.state)
  short=g.product("multi_tag_supernatant","retained spatialcopy-containing SPRIsupernatant§4.3",MaterialKind.MOLECULAR,state=amplified.state)

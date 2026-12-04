@@ -40,7 +40,7 @@ def antibody_scene():
         Segment('Source i5 primer-binding region and spacer; exact functional boundary unassembled','AGATCGGAAGAGCGTCGTGTACACAGAGTC')],mod5='P',mod3='biotin');return sc
 
 def tagged_dna(*, indexed=False):
-    """Regional read-facing arrangement of the two independent DNA classes."""
+    """Native pre-PCR strands or the regional indexed read view."""
     sc = Scene()
     bead_tag = feature('chipdip.bead_tag', 'molecular_complex_barcode', 'combinatorial')
     for strand, insert in (
@@ -57,6 +57,13 @@ def tagged_dna(*, indexed=False):
     ):
         tag = Segment('shared split-pool barcode region', '[split-pool barcode]',
                       placeholder=True, feature=bead_tag)
+        if not indexed and strand == 'antibody-ID DNA':
+            reporter = antibody_scene().strands['antibody_id'].segs
+            sc.strand(strand, [tag, *reporter], mod3='biotin',
+                      label='Representative tagged antibody-ID PCR precursor')
+            sc.junction(strand, tag.name, reporter[0].name,
+                        'Odd ligation at the reporter 5′ end; tag member unassigned')
+            continue
         parts = [*insert, tag]
         if indexed:
             parts = [Segment('R1-side sequencing and index arm', '[R1-side arm]', placeholder=True),
@@ -141,7 +148,8 @@ def protocol_graph():
         b.stock('pcr_i7', 'Aliquot-specific i7 primer', K.OLIGO, R.STRUCTURAL),
     ), geometry=PCRGeometry.unavailable(
         b.x.state, reason='The isolated DNA contains distinct genomic and antibody-ID classes. '
-        'Complete tag arrangements, primer sequences and binding sites remain open.'),
+        'The source assigns an i5-binding region within the antibody-ID oligo. Exact '
+        'primer contacts, full primer orders and occupied tag sequences remain open.'),
         product='Mixed indexed genomic DNA and antibody-ID amplicons', state=tagged_dna(indexed=True))
     b.clean('library_clean', 'Purify PCR products by 1.2× SPRI', state=b.x.state)
     b.clean('library_gel', 'Recover gel-purified indexed DNA', state=b.x.state)

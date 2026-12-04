@@ -13,7 +13,7 @@ SUMMARY = 'Pulse-labelled RNA contains 4sU. Periodate/TFEA chemistry creates a c
 CAVEAT = ('Published pulse discrepancy: original Supplementary Protocol step 2 prints 100 mM for the K562 four-hour pulse, while the original main article K562-mRNA section and Supplementary Note report 100 µM; the Note gives a successful 10 µM–1 mM range. This page follows the reported 100 µM experiment and leaves pulse concentration unassigned in the graph; the intended Protocol entry remains uncertain. '
           'This page represents the non-enriched K562 total-RNA route. Targeted Actb/Gapdh/MYC assays, MEF experiments and the MTS-biotin-enriched TT-TimeLapse branch are distinct source variants. '
           'INFERRED — kit stages below use the dated 2016 SMARTer Pico manual as a conditional implementation of the named kit. The study-specific revision, input-dependent fragmentation choice, exact RT/TSO/primer oligos and selected indexes remain unassigned. '
-          'RNA populations and rRNA-cleavage outcomes are separate logical classes, not claimed physical fractionations or quantitative conversion yields.')
+          'The PCR2 section carries intact and cut cDNA in the same reaction until physical recovery. Recoding and depletion yields remain unassigned.')
 I5 = feature('kit_i5','sample_index','unknown')
 I7 = feature('kit_i7','sample_index','unknown')
 # Takara manual 112216 Figure 2 identifies the P5 and P7 ends on the
@@ -109,18 +109,36 @@ def protocol_graph():
     graph.discard(kit_wash1b,'Dated manual SectionV.C explicitly repeats AMPure cleanup before ZapR.')
     zap=graph.input('zapr','conditional dated-kit ZapR cleavage enzyme',MaterialKind.CATALYST,inferred=True)
     probes=graph.input('rprobes','conditional dated-kit mammalian R-Probes',MaterialKind.OLIGO,inferred=True)
-    intact=graph.product('nonrrna_cdna','INFERRED — intact non-ribosomal cDNA outcome',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
-    cut=graph.product('rrna_fragments','INFERRED — cleaved ribosomal-cDNA fragments',MaterialKind.MOLECULAR,
-        state=molecule('cleaved ribosomal-cDNA outcome',(role('rRNA-derived cDNA cleavage fragments',inferred=True),)),inferred=True)
-    graph.react('deplete_rrna','INFERRED — dated-kit ribosomal cDNA cleavage',StepKind.FRAGMENTATION,
-        ((indexed_clean2,InputRole.TEMPLATE),(zap,InputRole.CATALYST),(probes,InputRole.STRUCTURAL)),(intact,cut))
-    graph.mark_terminal(Terminal(cut.id,Disposition.UNRESOLVED,'Logical cleavage-product class, not a claimed physical separation. Exact fragment recovery/fate through later amplification and cleanup is unassigned.'))
-    f2=graph.input('pcr2_forward','dated-kit universal PCR2 forward primer; exact sequence unassigned',MaterialKind.OLIGO,inferred=True)
-    r2=graph.input('pcr2_reverse','dated-kit universal PCR2 reverse primer; exact sequence unassigned',MaterialKind.OLIGO,inferred=True)
-    library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
-    graph.react('pcr2','INFERRED — dated-kit PCR2 amplifies remaining intact libraries',StepKind.PCR,
-        ((intact,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
-        geometry=PCRGeometry.unavailable(intact.state,reason='The incoming view represents intact indexed PCR1 cDNA after depletion. Exact universal PCR2 oligos and binding geometry are unassigned.'))
+    depleted_view = Scene()
+    depleted_view.strand('intact library cDNA', list(FINAL_LIBRARY),
+                         label='INFERRED — representative intact indexed cDNA')
+    depleted_view.strand('cleaved rRNA cDNA',
+                         [role('cleaved ribosomal cDNA fragments',inferred=True)],
+                         label='INFERRED — cleavage fragments retained in the same tube')
+    depleted = graph.product('zapr_mix','Intact and cleaved cDNA classes in the same ZapR tube',
+                             MaterialKind.MOLECULAR,state=depleted_view,inferred=True)
+    graph.react('deplete_rrna','INFERRED — dated-kit ribosomal cDNA cleavage',
+        StepKind.FRAGMENTATION,((indexed_clean2,InputRole.TEMPLATE),(zap,InputRole.CATALYST),
+                               (probes,InputRole.STRUCTURAL)),(depleted,))
+    mix=graph.input('pcr2_master_mix','Fresh dated-kit PCR2 master mix added to the ZapR tube',
+                    MaterialKind.MOLECULAR,inferred=True)
+    f2=graph.product('pcr2_forward','Universal forward primer in the PCR2 Primer Mix',
+                     MaterialKind.OLIGO,inferred=True)
+    r2=graph.product('pcr2_reverse','Universal reverse primer in the PCR2 Primer Mix',
+                     MaterialKind.OLIGO,inferred=True)
+    pol2=graph.product('pcr2_polymerase','Fresh SeqAmp polymerase contribution to PCR2',
+                       MaterialKind.CATALYST,inferred=True)
+    graph.react('pcr2_components','INFERRED — identify PCR2 components in the added mix',
+                StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(f2,r2,pol2),changes_molecule=False)
+    library=graph.product('library','PCR2 reaction with amplified DNA and carried cleavage fragments',
+                          MaterialKind.MOLECULAR,state=depleted_view,inferred=True)
+    graph.react('pcr2','INFERRED — enrich intact indexed libraries in the ZapR tube',
+        StepKind.PCR,((depleted,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),
+                      (pol2,InputRole.CATALYST)),(library,),
+        geometry=PCRGeometry.unavailable(depleted.state,
+            reason='PCR2 receives the entire ZapR tube. Intact indexed cDNA can amplify, while '
+                   'cleavage fragments remain co-present. Exact universal primer orders and '
+                   'binding geometry are unassigned.'))
     final_clean=graph.product('final_clean',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     kit_wash2=graph.product('kit_wash2','final library cleanup wash material',MaterialKind.WASTE)
     graph.react('cleanup_pcr2','INFERRED — dated-kit final cleanup after PCR2',StepKind.CLEANUP,
@@ -130,5 +148,5 @@ def protocol_graph():
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_extraction','extract_rna',
         'recoding_chemistry','recode','rnaclean','cleanup_recoding','post_recoding_reduction','reduce','cleanup_reduction',
         'kit_input_conditioning','random_primer','lnatso','rt','reverse_transcribe','pcr1_forward','pcr1_reverse','pcr_polymerase',
-        'pcr1','zapr','rprobes','deplete_rrna','pcr2_forward','pcr2_reverse','pcr2','library','kit_cleanup_beads','cleanup_pcr1','cleanup_pcr1_again','cleanup_pcr2','final_clean'),graph.authority)
+        'pcr1','zapr','rprobes','deplete_rrna','pcr2_master_mix','pcr2_components','pcr2','library','kit_cleanup_beads','cleanup_pcr1','cleanup_pcr1_again','cleanup_pcr2','final_clean'),graph.authority)
     return graph.require_publishable()

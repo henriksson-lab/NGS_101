@@ -67,3 +67,5 @@ prepares each CLAPS library locally before qualifying and pooling it. Its exact
 pool members and amounts remain unassigned; pooling does not identify another
 protocol as their producer. The independently prepared genomic-input controls
 in Methods125 remain separate from the selected CLAPS library route.
+
+Two conditional PCR diagrams now show how a complete first copy from the AD2T contact creates the opposite site. The copied terminal sequence pairs to the 33-base E7335 indexed-primer footprint. The exact study kit, selected indexed primer and occupied products remain open. [NEB E7335 Set 1 primer table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)

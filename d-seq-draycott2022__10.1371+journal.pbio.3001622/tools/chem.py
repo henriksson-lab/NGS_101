@@ -68,7 +68,24 @@ def protocol_graph():
  linker=g.input('cdna_linker','Source0.8ul80uMIDTlinkernamed5adapter;actualchemicalend/wholeorderingunassembled',K.ADAPTER);mix=g.input('linker_anneal_condition','Source1ulDMSO/75C2minthenice2min',K.CONDITION);bound=g.product('linker_preparation','Same-tubecDNAcomponentwithco-retainedlinker;fullgeometryunassembled',K.MOLECULAR,state=x.state);link=g.product('retained_linker','Co-retainedIDTlinkercomponent;noextraaddition',K.ADAPTER);g.react('linker_prepare','SourcecDNA/linkerDMSOthermalpreparation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(linker,R.STRUCTURAL),(mix,R.CONDITION)),(bound,link));x=bound
  lig=g.input('cdna_ligase','Source0.5ulT4RNAligase2;variantunassigned',K.CATALYST);buff=g.input('cdna_lig_condition','Source2ulligasebuffer/.2ul.1MATP/6.5ulPEG8000/3.6ulwater,overnight22C;statedvolumesnotnormalized',K.CONDITION);y=g.product('cdna_ligate_product','Source cDNA/linker ligation mixture with unligated and off-product classes',K.MOLECULAR,state=stop_cdna(ligated=True))
  g.react('cdna_ligate','Sourcecalled5adapterligationonRT-stopcDNA;notautomaticallyassignedcDNA5end',S.LIGATION,((x,R.TEMPLATE),(link,R.STRUCTURAL),(lig,R.CATALYST),(buff,R.CONDITION)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('SourcecDNA/linkerligationendsunassembled'),),'Actualsource5adapterterm/ligase2/ATPmixerretained;whichchemicalendandwholejunctiongeometrynotassembled,nosourceabsenceclaim.'));x=y
- clean('silane','SourceDynabeadMyOneSilane cleanupmanufacturerboundary')
+ # The study delegates to MyOne Silane instructions; the vendor original
+ # supports surface capture and release, with study buffer/dose unresolved.
+ beads = g.input('silane_beads', 'Dynabeads MyOne Silane magnetic silica-like surface', K.SELECTION)
+ bound = g.product('silane_bound', 'Bead-bound DNA fraction including ligated cDNA',
+                   K.MOLECULAR, state=x.state)
+ unbound = g.product('silane_unbound', 'Unbound supernatant from magnetic separation', K.WASTE)
+ g.react('silane_capture', 'Capture DNA on MyOne Silane and remove unbound material',
+         S.CLEANUP, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, unbound))
+ g.discard(unbound, 'Removed on the magnet; composition and DNA loss unresolved.')
+ elution = g.input('silane_elution_conditions', 'DNA release conditions; study formulation unresolved',
+                   K.CONDITION)
+ eluate = g.product('silane_kept', 'Recovered ligated cDNA-containing eluate', K.MOLECULAR,
+                    state=bound.state)
+ residual = g.product('silane_waste', 'Beads, retained material and wash fractions', K.WASTE)
+ g.react('silane', 'Wash and recover DNA from the MyOne Silane beads', S.CLEANUP,
+         ((bound, R.TEMPLATE), (elution, R.CONDITION)), (eluate, residual))
+ g.discard(residual, 'Excluded from the recovered PCR input.')
+ x = eluate
  p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR);g.react('pcr','SourcePhusionPCRfrombothlinkers;cycles/unassignedsampleindexesnotinvented',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='Figure 1D places the added linker at the RT-stop end. The oligo orders and exact primer docking remain open.'));x=y
  size_select('pcr_gel','SourcePCRproductgelpurification;exactproductionwindowunassigned');clean('pcr_precip','SourceprecipitationafterPCRgelpurification')
  other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR);g.react('pooling','SourcephysicalPCRlibrarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))

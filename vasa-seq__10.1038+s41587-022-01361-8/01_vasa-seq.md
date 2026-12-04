@@ -396,3 +396,12 @@ digestion and the PCR input view. The extra primer 5′ G and the
 adapter-pairing region are preserved. The PCR product remains a distinct
 state. The plate cDNA sequence and the terminal PCR primer assignments
 remain open, and the graph keeps two primer roles in each library PCR.
+
+## Recovered cDNA input to indexing PCR
+
+The published downstream Methods specifies RNase A treatment, a
+1× AMPure XP cleanup, and elution in 20 µL. Both workflows now follow
+this recovered stock into an explicit 10 µL PCR allocation. The VASA-drop
+aliquot carries the RTP-primed cDNA reference through both handoffs.
+Recovery of individual molecules, later use of the remaining stock and
+the occupied terminal primer sites remain open.

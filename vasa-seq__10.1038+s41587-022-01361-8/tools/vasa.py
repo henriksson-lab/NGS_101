@@ -327,6 +327,26 @@ def protocol_graph() -> ProtocolGraph:
         dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR, state=cdna_state)
         graph.react(f"{fmt}_digest_rna", "Digest excess RNA before final PCR", StepKind.DIGESTION,
                     ((second, InputRole.TEMPLATE), (rnase_a, InputRole.CATALYST)), (dna_only,))
+        recovery_source = "Published Methods, VASA-plate and VASA-drop downstream library preparation"
+        beads = graph.input(f"{fmt}_post_rnase_beads", "AMPure XP for post-RNase cDNA recovery",
+                            MaterialKind.SELECTION)
+        recovered = graph.product(f"{fmt}_pcr_stock", "cDNA recovered in 20 µL water",
+                                  MaterialKind.MOLECULAR, state=cdna_state)
+        separated = graph.product(f"{fmt}_post_rnase_waste", "Physically separated bead cleanup fractions",
+                                   MaterialKind.WASTE)
+        graph.react(f"{fmt}_recover_cdna", "Purify after RNA digestion with a 1× bead cleanup",
+                    StepKind.CLEANUP, ((dna_only, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, separated), source=recovery_source)
+        graph.discard(separated, "Physical cleanup fractions; exact molecular recovery is unassigned.")
+        aliquot = graph.product(f"{fmt}_pcr_aliquot", "10 µL of recovered cDNA for indexing PCR",
+                                 MaterialKind.MOLECULAR, state=cdna_state)
+        remainder = graph.product(f"{fmt}_pcr_remainder", "Remaining recovered cDNA",
+                                   MaterialKind.MOLECULAR, state=cdna_state)
+        graph.react(f"{fmt}_allocate_pcr", "Select half of the recovered cDNA for indexing",
+                    StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (aliquot, remainder),
+                    changes_molecule=False, source=recovery_source)
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     "Subsequent use of the other half remains open."))
         primers = graph.input(f"{fmt}_pcr_primers", f"VASA-{fmt} terminal PCR-primer set",
                               MaterialKind.MOLECULAR, inferred=True, source=unresolved)
         primer_forward = graph.product(f"{fmt}_pcr_forward", "Forward member of terminal PCR set",
@@ -339,11 +359,11 @@ def protocol_graph() -> ProtocolGraph:
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
                                 state=final, inferred=True, source=unresolved)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,
-                    ((dna_only, InputRole.TEMPLATE), (primer_forward, InputRole.STRUCTURAL),
+                    ((aliquot, InputRole.TEMPLATE), (primer_forward, InputRole.STRUCTURAL),
                      (primer_reverse, InputRole.STRUCTURAL),
                      (pcr_polymerase, InputRole.CATALYST)), (library,),
                     geometry=PCRGeometry.unavailable(
-                        cdna_state, reason=limitation), source=unresolved)
+                        aliquot.state, reason=limitation), source=unresolved)
         graph.sequence(library, SequencingPlan(
             limitation=limitation, acquired_roles=tuple(lengths),
             read_lengths=lengths, read_uses=uses))
@@ -351,7 +371,8 @@ def protocol_graph() -> ProtocolGraph:
             f"{fmt}_capture_oligo", f"{fmt}_rt", f"{fmt}_second_strand",
             f"{fmt}_ivt", f"{fmt}_depletion", f"{fmt}_ra3_ligation",
             f"{fmt}_second_rt", f"{fmt}_pcr_primers", f"{fmt}_pcr_components", f"{fmt}_pcr",
-            f"{fmt}_library"))
+            f"{fmt}_library", f"{fmt}_post_rnase_beads", f"{fmt}_recover_cdna",
+            f"{fmt}_allocate_pcr"))
     reviewed.extend(("plate_rnase_a", "plate_digest_rna", "drop_rnase_a", "drop_digest_rna"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

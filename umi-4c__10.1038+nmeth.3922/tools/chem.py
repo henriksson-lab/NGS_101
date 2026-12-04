@@ -5,7 +5,7 @@ from chromosome_capture import ThreeCLibrary
 from conformation_replication_specs import Definition, chain, molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 SAMPLE_INDEX = Segment("adapter sample index", "I" * 6, "cbc", placeholder=True,
                        feature=feature("sample_index", "sample_index", "unknown"))
@@ -150,6 +150,21 @@ def released_adapter_template() -> Scene:
     return scene
 
 
+def universal_primer_2_contact(released):
+    """Check the UP2 match on the selected released adapter-bearing strand."""
+    parts = released.strands["reporter"].segs
+    terminal = parts[-1]
+    width = len(UNIVERSAL_PRIMER_2)
+    region = Segment("Strand 2 UP2 target", terminal.top[-width:], "p7", inferred=True)
+    adjacent = Segment("Strand 2 adjacent bases", terminal.top[:-width], "p7", inferred=True)
+    primer = Segment("Universal Primer 2", UNIVERSAL_PRIMER_2)
+    view = Scene()
+    view.strand("Released reporter reference", [*parts[:-1], adjacent, region])
+    view.anneal("Universal Primer 2", [primer], to="Released reporter reference",
+                pair=(primer.name, region.name))
+    return view
+
+
 def protocol_graph() -> ProtocolGraph:
     """UMI-4C graph: supplement-printed oligos, related-study steps labelled as such."""
     definition, final, primers = DEFINITION, SPEC.FINAL_LIBRARY, SPEC.SEQ_PRIMERS
@@ -268,6 +283,13 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (nested,),
                 geometry=PCRGeometry.unavailable(
                     released.state, reason="The US bait primer is locus-specific; its use in the first round is inferred from the nested design (Supplementary Table 1 reads begin with the DS primer)."))
+    graph.annotate(DetailView(
+        "nested_pcr1", "INFERRED — Universal Primer 2 on retained adapter strand 2",
+        "Supplementary Table 4 gives a full 21-base match in the terminal arm on the retained strand "
+        "under the related-study release model. The first US primer site and actual "
+        "strand-release applicability in the defining study remain open.",
+        universal_primer_2_contact(released.state),
+    ))
     second_forward = graph.input("nested2_viewpoint_primer", "G1p1 downstream (DS) bait primer with printed P5/Read 1 prefix",
                                  MaterialKind.OLIGO,
                                  state=Segment("G1p1 DS", DS_PREFIX + G1P1_DS),

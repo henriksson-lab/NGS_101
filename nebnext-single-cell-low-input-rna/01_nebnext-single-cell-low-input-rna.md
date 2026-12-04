@@ -27,3 +27,16 @@ The manual's typical paired 75-base read length is a recommendation. Actual run/
 ## Bounded migration pass
 
 Read one original, E6420 v6.0_01/24; mandatory bundle scraper hits checked against its oligo table. No newer oligo manual substitutes for the chosen historical kit. Section 2 purified-RNA handling and native unresolved details remain deferred; no absence claim or source-status upgrade is accepted.
+
+
+## First cDNA amplification contact
+
+NEB E6420 v6.0_01/24 §1.5 adds one cDNA PCR primer species to the
+post-switch reaction from §1.4. The manual's sequence appendix places
+the printed 23-base primer sequence within both the TSO DNA block and
+the RT primer's handle. On a switched first cDNA, the copied TSO
+interval is complementary to the PCR primer. The incorporated RT
+handle has the same orientation as the primer and can serve as the
+reciprocal site only after copying. The schematic shows the initial contact
+on a representative strand. Exact extension, full product and the
+separate index PCR remain open.

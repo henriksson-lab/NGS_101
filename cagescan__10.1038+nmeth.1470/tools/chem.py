@@ -190,10 +190,13 @@ def protocol_graph():
                 ((cleaned_semi, InputRole.TEMPLATE), (sampling2, InputRole.CONDITION)), (pilot2, production2), changes_molecule=False)
     forward = graph.input("forward", "Table 8 CAGEscan final forward PCR primer", MaterialKind.OLIGO, state=oligo_state("final forward", FINAL_FORWARD))
     reverse = graph.input("reverse", "Table 8 CAGEscan final reverse PCR primer", MaterialKind.OLIGO, state=oligo_state("final reverse", FINAL_REVERSE))
-    final_geometry = PCRGeometry.unavailable(
+    final_geometry = PCRGeometry.single_contact(
         production2.state,
-        reason="The representative semi-suppressive duplex carries the RT-side reverse "
-               "footprint, but the final forward primer has competing candidate sites.",
+        PCRPrimer("Table 8 final reverse primer", FINAL_REVERSE, 18),
+        strand="top",
+        statement="The published reverse primer has one 18-base 3′ contact across the "
+                  "RT-side boundary of the representative semi-suppressive amplicon. "
+                  "The final forward register and the complete PCR product remain unresolved.",
     )
     _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
          "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry, qc=True)
@@ -217,7 +220,7 @@ def protocol_graph():
     graph.annotate(Highlight("semi_pcr", "Preferential amplification is not physical artifact removal",
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("library", "Published custom primers; unfinished molecular assembly",
-                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR pairing remains unresolved.", slot=AnnotationSlot.SEQUENCING))
+                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; the forward register remains unresolved.", slot=AnnotationSlot.SEQUENCING))
     targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))

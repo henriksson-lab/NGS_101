@@ -33,3 +33,16 @@ Main source identifies S1–S3 supplementary figures and S1tRNA/S2snRNA/S3mRNA d
 ## PCR substrate after stop-side ligation
 
 Figure 1D depicts a linker added at the RT-stop end of truncated cDNA. The private model follows the representative strand from RT through gel selection, linker addition, and silane cleanup into PCR. The two terminal regions are symbolic. Their exact oligo orders and binding sites remain open.
+
+
+## MyOne Silane cleanup before PCR
+
+🟢 Published D-seq Methods delegate cleanup of the cDNA linker-ligation
+reaction to the manufacturer’s Dynabeads MyOne Silane instructions. The
+[MyOne Silane reagent guide, Rev. 001](https://tools.thermofisher.com/content/sfs/manuals/370.02D05D%20Dynabeads%20MyOne%20SILANE%20%28rev%20001%29.pdf)
+identifies a silica-like magnetic surface that binds nucleic acid, with
+washing and elution to recover isolated material. The model now follows
+the ligated cDNA through binding, discard of unbound material, and recovery
+into the PCR input. The guide’s sample-specific recipes leave the study’s
+buffer composition, bead dose, cleanup recovery, and adapter and primer
+orders open.

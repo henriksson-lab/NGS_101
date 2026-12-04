@@ -64,3 +64,12 @@ arm of one representative ligated strand. Its extension copies the
 P2.1 arm. The terminal 23 bases of PCR2 pair to that copy, bringing the
 index in the primer's 5′ extension. The fragment body is symbolic and
 the example leaves alternative strand and same-end product classes open.
+
+
+The protocol graph now carries that strand from ligation through pooling,
+cleanup and size selection into PCR. The published Methods and Protocol S1,
+“Pooling prior to size selection,” combine independently barcoded sample
+preparations before AMPure XP cleanup of the pooled ligations. The
+optional P2-biotin depletion is outside the selected route. Same-end
+species can persist in the physical pool and the schematic leaves their
+specific recovery and amplification open.

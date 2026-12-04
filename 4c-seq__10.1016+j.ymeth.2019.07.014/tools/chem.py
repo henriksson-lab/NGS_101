@@ -4,6 +4,7 @@ import seqprimers as sp
 from chemdraw import Construct, Segment, Scene, circle_rows, feature, oligo, revcomp
 from circular import CircularizationGeometry
 from pcr import PCRGeometry, PCRPrimer
+from restriction import RestrictionEnzyme
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import Drawing, molecule, role
 
@@ -13,7 +14,7 @@ SOURCE='<a href="https://doi.org/10.1016/j.ymeth.2019.07.014">Krijger et al., Me
 SUMMARY='Primary restriction/proximity ligation creates 3C contacts. A second digest and dilute ligation make circles; outward viewpoint PCR followed by indexed universal PCR prepares sequencing libraries.'
 CAVEAT=('INFERRED — the diagram represents the published DpnII/Csp6I example combination and the Table 1 index 1–12 primer architecture. These are explicit representative choices, not a universal enzyme pair or an assigned experiment. Viewpoint genomic arms, optional spacer and selected six-base index are unassigned. '
         'Other printed reverse primers 13–27 contain two extra physical bases that are not index cycles; those variants are not silently collapsed into this endpoint. '
-        'Circle/contact assemblies are role-level representations; no genomic restriction-site positions or primer-specific circle geometry are claimed. Self-ligation and undigested products can amplify; their analytical exclusion is not physical removal.')
+        'The selected secondary digest and circle show the local Csp6I ends and restored site. Genomic restriction-site positions and inverse-PCR contacts remain open. Self-ligation and undigested products can amplify; their analytical exclusion is not physical removal.')
 READING_TAIL='TACACGACGCTCTTCCGATCT'
 NONREADING_TAIL='ACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
 FORWARD2=il.P5+il.TRUSEQ_READ1[4:]
@@ -45,6 +46,29 @@ def separate_classes(label, names):
 def contact_scene():
     return molecule('INFERRED — representative 3C contact',(role('viewpoint fragment'),role('reporter fragment')),junctions=(('viewpoint fragment','reporter fragment','primary proximity-ligation junction'),))
 
+CSP6I = RestrictionEnzyme("Csp6I", "GTAC", 1, 3)
+
+
+def secondary_digest_reference():
+    """Selected contact-bearing duplex between two Csp6I sites."""
+    def strand(insert):
+        return [
+            Segment("Csp6I 5′ cohesive end", CSP6I.overhang),
+            Segment("Paired left edge", CSP6I.site[CSP6I.bottom_cut:]),
+            insert,
+            Segment("Paired right edge", CSP6I.site[:CSP6I.top_cut]),
+        ]
+
+    scene = Scene()
+    scene.strand("top", strand(Segment("Contact DNA", "X" * 24, placeholder=True)),
+                 label="INFERRED Csp6I-trimmed contact fragment", mod5="P")
+    scene.anneal("bottom", strand(Segment("Opposite contact DNA", "x" * 24, placeholder=True)),
+                 to="top", pair=("Opposite contact DNA", "Contact DNA"), mod5="P")
+    for name in ("top", "bottom"):
+        scene.overhang(name, "Csp6I 5′ cohesive end", polarity=CSP6I.end, owner="substrate")
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Krijger original Sections 3–6/Table 1; representative DpnII/Csp6I and index 1–12 branch')
     fixed=g.input('fixed_chromatin','formaldehyde-fixed chromatin',MaterialKind.BIOLOGICAL,state=separate_classes('fixed chromatin',('viewpoint region','proximally crosslinked chromatin')),primary=True)
@@ -62,7 +86,7 @@ def protocol_graph():
     wash=g.product('template_wash','template purification wash material',MaterialKind.WASTE)
     g.react('purify_3c','Purify de-crosslinked 3C DNA',StepKind.CLEANUP,((free,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(clean,wash));g.discard(wash,'Source P-bead procedure discards washes before DNA elution.')
     re2=g.input('secondary_restriction','Csp6I, representative source example',MaterialKind.CATALYST)
-    trimmed=g.product('secondary_fragments','secondary-digested 3C DNA',MaterialKind.MOLECULAR,state=contact.state)
+    trimmed=g.product('secondary_fragments','secondary-digested 3C DNA',MaterialKind.MOLECULAR,state=secondary_digest_reference(),inferred=True)
     g.react('secondary_digest','Trim 3C DNA with chosen second enzyme',StepKind.DIGESTION,((clean,InputRole.TEMPLATE),(re2,InputRole.CATALYST)),(trimmed,))
     heat = g.input('secondary_heat_inactivation', 'Section 4.7 Csp6I heat inactivation',
                    MaterialKind.CONDITION)
@@ -71,9 +95,9 @@ def protocol_graph():
     g.react('inactivate_secondary', 'Heat-inactivate the secondary restriction enzyme',
             StepKind.THERMAL_TREATMENT, ((trimmed, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
             (inactivated,), changes_molecule=False)
-    circle_parts=Construct((role('viewpoint-side region'),role('primary contact junction'),role('reporter region'),role('secondary-ligation junction')),name='INFERRED — representative 4C circle')
+    circle_parts=Construct((role('viewpoint-side region'),role('primary contact junction'),role('reporter region'),Segment('Restored Csp6I junction',CSP6I.site,inferred=True)),name='INFERRED — representative 4C circle')
     circ=g.product('circle','INFERRED — representative recircularized 4C template',MaterialKind.MOLECULAR,state=Drawing(tuple(circle_rows(circle_parts))),inferred=True)
-    g.react('recircularize','INFERRED — representative circle after dilute ligation',StepKind.CIRCULARIZATION,((inactivated,InputRole.TEMPLATE),(lig,InputRole.CATALYST)),(circ,),geometry=CircularizationGeometry.known('double-strand intramolecular ligation',statement='Source Section 4.7 dilute-ligates secondary fragments into 4C circles; genomic strand-end bases unassigned.'))
+    g.react('recircularize','INFERRED — representative circle after dilute ligation',StepKind.CIRCULARIZATION,((inactivated,InputRole.TEMPLATE),(lig,InputRole.CATALYST)),(circ,),geometry=CircularizationGeometry.known('double-strand intramolecular ligation',statement='Section 4.7 dilute-ligates secondary fragments. For two selected Csp6I ends, the 5′ TA overhangs pair and sealing restores GTAC; genomic flanking bases remain unassigned.'))
     ready=g.product('clean_circle','purified 4C circle template',MaterialKind.MOLECULAR,state=circ.state,inferred=True)
     wash2=g.product('circle_wash','circle purification wash material',MaterialKind.WASTE)
     g.react('purify_circle','Purify 4C template',StepKind.CLEANUP,((circ,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(ready,wash2));g.discard(wash2,'Source Section 4.8 repeats template purification.')

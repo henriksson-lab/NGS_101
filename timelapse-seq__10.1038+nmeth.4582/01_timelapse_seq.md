@@ -43,7 +43,7 @@ Figure 2 on page 5 places the P5 and P7 ends on the PCR1 product. The workflow d
 
 These kit stages are conditional in the graph because the study's exact revision and input-dependent choice are unassigned. The unresolved input preparation is a warning-producing step with its reason attached. Exact RT/TSO/primer oligos, selected indexes and index widths are not assigned from a generic shared recipe. The manual's proprietary-mix labels are source statements, not a publication-wide absence claim.
 
-The cleaved ribosomal-cDNA products are shown as an inferred logical class with unresolved physical fate. They are not depicted as a separate fraction removed before PCR2. The graph does not establish complete depletion, quantitative amplification or conversion yields.
+The cleaved ribosomal-cDNA products remain a class in the same reaction as intact indexed cDNA through entry into PCR2. Species-specific recovery is unresolved. The graph does not establish complete depletion, quantitative amplification or conversion yields.
 
 ## Sequencing and other source obligations
 
@@ -52,3 +52,8 @@ The represented K562 experiment used paired-end 150-base sequencing on HiSeq 400
 The TT-TimeLapse K562 branch additionally follows [Duffy 2015 MTS-biotin enrichment](https://doi.org/10.1016/j.molcel.2015.07.023), with TimeLapse-specific wash/purification changes. It is outside this non-enriched graph. The original Duffy article, figure supplement and three previously unretrieved workbooks have now been recovered. Their tables contain alignment statistics, miRNA turnover results, synthetic RNA spikes and qPCR primers. They do not contain the separately cited Detailed Protocol; that named original remains to be located. This finding is restricted to those inspected files.
 
 The source audit remains in progress. Unassigned experimental kit choices are model questions, not invented unavailable specification documents. The remaining named original and linked-source work stays explicit; no missing-information claim is accepted.
+
+
+## ZapR-to-PCR2 handoff, 2026-12-04
+
+The original-generation SMARTer Pico manual 112216, §§V.D.8 and V.E.1–2 (pp. 15–16), directs addition of fresh PCR2 master mix to the existing ZapR tubes. The inferred kit workflow now carries intact indexed and cleaved ribosomal cDNA in the same tube, with the fresh SeqAmp and universal primer pair derived from the added stock. The first subsequent physical separation in this portion of the workflow is the final bead cleanup. The report names the kit and ribosomal-cDNA depletion for this K562 branch. Actual working revision, primer sequences, complete sites, individual fragment recovery, and study indices remain open. No reads were sampled. [Defining K562 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5831505/) · [Dated vendor manual](https://manuals.plus/m/fa0d970016b83cb070dba8c79d0f92b6efcf3bab7ff2ce4ba5361703a491b5dd.pdf)

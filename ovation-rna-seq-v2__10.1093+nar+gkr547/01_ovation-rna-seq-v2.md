@@ -89,3 +89,22 @@ missing-information claims or proof of native commercial chemistry.
 - In the defining article, Introduction and Methods identify the first-strand priming classes. The reaction view now shows a short A/T pairing window within the reported poly(dT)/poly(A) substrate class. It assigns neither the total poly(dT) tract length nor the sequence of the 5′ RNA segment, and random-hexamer-primed products remain a separate class.
 - The available NuGEN M01206 V2 guide, Appendix VI.A, describes chimeric first-strand priming and partial fragmentation of template RNA to create second-strand priming sites. It then describes copying the first strand through its 5′ chimeric-primer sequence and SPIA strand displacement. The guide's post-amplification reference to optional Ovation Ultralow library construction does not identify the NEB kit used in the paper. [Ovation V2 product and resources](https://www.takara.co.kr/web01/product/productList.asp?lcode=7102-08&menu=A)
 - Kurn et al. 2005, Figure 1 and Results and Discussion (pp. 1975–1977), distinguish the chimeric 3′ DNA and 5′ RNA portions, explain RNA-dependent copying through the primer's RNA portion during second-strand synthesis, and describe combining poly(dT) and random-hexamer primers for eukaryotic whole-transcript Ribo-SPIA. Dafforn et al. 2004, Figure 1 and Results and Discussion (pp. 854–857), describe earlier 3′ poly(A)-primed Ovation implementations for array workflows. These explain the chemistry. Commercial formulation, the historical NEB library kit, and exact oligo orders remain open. [Kurn et al.](https://doi.org/10.1373/clinchem.2005.053694) · [Dafforn et al.](https://doi.org/10.2144/04375PF01)
+
+
+## Illumina adapter contact
+
+The defining “Library preparation” section reports cDNA end repair,
+Illumina dA tailing and ligation of double-stranded bar-coded adapters
+using New England Biolabs library preparation reagents. It establishes
+the reagent vendor and leaves the adapter supplier and kit code open.
+The 2011 [NEB catalogue](https://www.yumpu.com/en/document/view/45713762/new-england-biolabs-product-list-as-of-10-1-2010-with-2011-/5)
+lists both reagent and master-mix sets. The
+[NEB E6040 protocol](https://www.neb.com/en/protocols/2012/05/30/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)
+also identifies an end-user-supplied oligo option for that kit.
+
+🟡 The conditional reference view pairs the study's dA tail with the
+3′ dT overhang described in the “A-tailing and adapter ligation” section
+of [Quail et al., Improved Protocols for Illumina Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3849550/).
+This shows how the reported dA-tailed substrate could engage a compatible
+adapter. The study's adapter ends and orders, PCR contacts and exact
+selected kit remain open.

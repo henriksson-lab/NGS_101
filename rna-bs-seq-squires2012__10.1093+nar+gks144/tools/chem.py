@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind)
@@ -12,11 +13,13 @@ from protocol_model import molecule, role
 
 SOURCE = "Squires et al. 2012, doi:10.1093/nar/gks144, Materials and Methods"
 KIT = "Applied Biosystems SOLiD Whole Transcriptome Analysis Kit, PN 4409491 Rev. F"
+P1 = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
+P2 = "CTGCCCCGGGTTCCTCATTCTCTGTGTAAGAGGCTGCTGTACGGCCAAGGCG"
 
 
-def recover(graph, name, label, material, *, selection=False):
+def recover(graph, name, label, material, *, selection=False, kind=MaterialKind.MOLECULAR):
     reagent = graph.input(name + "_method", label, MaterialKind.SELECTION)
-    kept = graph.product(name, "Retained " + material.label, MaterialKind.MOLECULAR,
+    kept = graph.product(name, "Retained " + material.label, kind,
                          state=material.state, inferred=material.inferred, source=material.source)
     waste = graph.product(name + "_waste", "Separated workup fraction", MaterialKind.WASTE)
     graph.react(name + "_step", label, StepKind.SELECTION if selection else StepKind.CLEANUP,
@@ -81,18 +84,28 @@ def protocol_graph():
     purified = recover(graph, "purified_cdna", "Reference MinElute cleanup of cDNA", cdna)
     selected = recover(graph, "selected_cdna", "PAGE-select cDNA with 50–120 nt inserts",
                        purified, selection=True)
-    p1 = graph.input("p1", "Reference SOLiD 5′ PCR primer", MaterialKind.OLIGO)
-    p2 = graph.input("p2", "Reference SOLiD 3′ PCR primer", MaterialKind.OLIGO)
+    p1 = graph.input("p1", "Rev. F SOLiD 5′ PCR primer P1", MaterialKind.OLIGO,
+                     state=Construct([Segment("P1",P1,inferred=True)]),source=KIT,inferred=True)
+    p2 = graph.input("p2", "Rev. F SOLiD 3′ PCR primer", MaterialKind.OLIGO,
+                     state=Construct([Segment("3′ PCR primer",P2,inferred=True)]),source=KIT,inferred=True)
     polymerase = graph.input("pcr_polymerase", "Reference AmpliTaq DNA polymerase",
                              MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "Amplified SOLiD cDNA library", MaterialKind.MOLECULAR)
+    reference = Scene.duplex([
+        Segment("P1-derived end",P1,inferred=True),
+        Segment("Insert and unresolved inner adapter intervals","XXXX...XXXX",placeholder=True),
+        Segment("Opposing primer-derived end",revcomp(P2),inferred=True),
+    ],label="INFERRED — product of the Rev. F kit primer pair")
+    amplified = graph.product("amplified", "Amplified SOLiD cDNA library", MaterialKind.LIBRARY,
+                              state=reference,source=KIT,inferred=True)
     graph.react("amplify", "Amplify the selected cDNA with SOLiD kit PCR primers",
                 StepKind.PCR, ((selected, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
                                (p2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    selected.state, reason="The manual specifies in-gel amplification of "
-                    "selected cDNA. Exact study primer binding sites remain unresolved."))
-    library = recover(graph, "library", "Reference cleanup of amplified cDNA", amplified)
+                    selected.state, reason="Rev. F lists the nonmultiplexed primer pair. "
+                    "The study's adapter mix, first-strand primer footprints and actual use "
+                    "of that pair remain unresolved."))
+    library = recover(graph, "library", "Reference PureLink cleanup of amplified cDNA",
+                      amplified,kind=MaterialKind.LIBRARY)
     graph.sequence(library, SequencingPlan(
         acquisition="unspecified", limitation="The study reports SOLiD v3 templated beads "
         "and 50-nt color-space reads. The exact study bead and sequencing primer "

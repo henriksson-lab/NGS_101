@@ -55,7 +55,7 @@ the separate nucleotide and buffer contributions stated in Methods. After
 MinElute, TapeStation material leaves the sequencing contribution. The
 publisher's correction confirms that the reverse-primer arm begins
 `GTGACTGG`. Both C18 spacers remain on the incoming circle, and the full
-copying path and corrected reverse-primer contact remain unassigned.
+copy endpoints remain unassigned. The conditional reverse-primer contact is shown below.
 
 The published Methods (p. 718, reverse transcription through library
 amplification) state that the RT oligo carries Illumina PCR primer sites
@@ -66,3 +66,20 @@ with the upstream primer tail unpaired. The model still retains both
 non-nucleotide spacers and leaves the complete copy path open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3988572/)
 [Published corrigendum](https://rnajournal.cshlp.org/content/25/9/1226_1.full)
+
+
+## Reverse-primer contact on a circular cDNA copy
+
+The directly cited 2012 protocol is [Ingolia, Brar et al.,
+10.1038/nprot.2012.086](https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf).
+It gives the same spacer-bearing RT order and the corrected fixed PCR
+arms in Materials (p. 1539). Figure 1 and steps 45–46 and 55–64 put
+cDNA closure before Phusion PCR. Mod-seq retains its own RNA selection,
+reaction settings and study index assignments.
+
+The universal primer extends toward the original 5′ end of the RT
+backbone and crosses the covalent circularization junction. It can reach
+the last DNA block from the other side of the circle before encountering
+a C18 spacer. The conditional diagram pairs the corrected indexed
+primer’s 3′ suffix with a copy of that block. Copy endpoints and the
+full product remain open.

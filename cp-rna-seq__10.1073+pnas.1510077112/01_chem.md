@@ -50,3 +50,7 @@ historical kit revision and full PCR primer geometry remain open.
 gel, ethanol precipitation, resuspension, and an Illumina sequencing handoff
 without a read-cycle assignment. The original paper identifies SRX1060214
 for its 2015 library. No public sequencing reads were sampled.
+
+## TruSeq RP1 and RPIX contacts, 2026-12-04
+
+The 2016 associated protocol names RS-200-0012 and adds RP1 and a selected RPIX directly to the RT reaction. Illumina’s TruSeq Small RNA oligo table supplies the primer orders. A selected fully copied first strand carries the complement of the 22-base RA5-derived part of RP1. Its extension creates the complementary target for the common RPIX 3′ arm, leaving the index outside that local binding window. The inferred panels show these contacts and preserve the six-base index interval without assigning a study member. The original RNA remains in the reaction entering PCR, and the 2016 local RT and PCR conditions take precedence over the generic vendor procedure. Actual stock edition, full occupied PCR geometry and 2015 publication scope remain open. No reads were sampled. [Associated detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4852555/) · [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

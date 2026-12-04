@@ -44,3 +44,13 @@ The checks apply to this representative species. The published PCR-primer
 product places the canonical TruSeq Read 1 landing immediately before the
 five-base UMI and CTGA. The diagram shows one illustrative insert span.
 Exact native genomic ends and other occupied species remain open.
+
+## 5′ overhang fill and wash
+
+Part C of published Supplementary Protocol 1 separates adapter ligation,
+Klenow fill-in with dNTPs, and bead washing. The workflow now shows the
+representative filled strand at that reaction and preserves its copied
+adapter region, including the UMI, into the wash output. The molecular
+view follows the same selected class that later enters circularization.
+It leaves full population occupancy and subsequent competing nuclease
+products open.

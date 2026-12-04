@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
@@ -126,11 +126,48 @@ def render_page():
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         info("The original mixed DNA/RNA capping oligo is shown at its sealed junction. "
-             "Downstream historical kit and full library geometry remain unresolved."),
+             "INFERRED — the tube-specific examples show the Table 2 amplicon and its selected NotI-cut class. Downstream historical kit and full library geometry remain unresolved."),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
+
+
+NOTI_SITE = 'GCGGCCGC'
+
+
+def matched_amplicon(key, *, cut=False):
+    """One selected biotinylated amplicon with the two Table 2 NotI sites."""
+    bio = BIO_A if key == 'a' else BIO_B
+    amp = AMP_A if key == 'a' else AMP_B
+    cap_side, bio_suffix = bio.split('[BtndT]')
+    cap_prefix, cap_inner = cap_side.split(NOTI_SITE)
+    rt_inner, rt_suffix = revcomp(amp).split(NOTI_SITE)
+    internal = [
+        Segment('Cap-side NotI retained bases', NOTI_SITE[-2:] + cap_inner, inferred=True),
+        Segment('Internal biotin-dT', 'T', inferred=True, note='Inherited from the incorporated 5BioNotI primer'),
+        Segment('Capping primer-derived interval', bio_suffix, inferred=True),
+        Segment('Transcript-derived and RT anchor intervals', 'XXXX...XXXX', placeholder=True),
+        Segment('RT-side NotI retained bases', rt_inner + NOTI_SITE[:2], inferred=True),
+    ]
+    label = f'INFERRED — Tube {key.upper()} selected amplicon'
+    if not cut:
+        return Scene.duplex([
+            Segment('Cap-side outside cut position',cap_prefix + NOTI_SITE[:6],inferred=True),
+            *internal,
+            Segment('RT-side outside cut position',NOTI_SITE[2:] + rt_suffix,inferred=True),
+        ],label=label)
+    overhang = NOTI_SITE[2:6]
+    sc = Scene()
+    sc.strand('top',[Segment('Cap-side NotI 5′ overhang',overhang,inferred=True),*internal],
+              label=label + ' after NotI',mod5='P',mod3='OH')
+    bottom = complement_segments(internal)
+    sc.anneal('bottom',[Segment('RT-side NotI 5′ overhang',revcomp(overhang),inferred=True),*bottom],
+              to='top',pair=(bottom[-1].name,internal[0].name),mod5='P',mod3='OH')
+    sc.overhang('top','Cap-side NotI 5′ overhang',polarity='5-prime')
+    sc.overhang('bottom','RT-side NotI 5′ overhang',polarity='5-prime')
+    return sc
 
 
 def branch(g, key, x):
@@ -165,7 +202,7 @@ def branch(g, key, x):
         g.annotate(DetailView(x.id, f'INFERRED — Tube {key.upper()} {label}',
                               extension.statement + ' Occupancy in the actual pool remains unresolved.',
                               state=extension.rows()))
-    x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents')
+    x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents',state=matched_amplicon(key))
     return clean(g, 'pcr_clean_' + key, x, 'Source AMPure XP recovery before aliquot pooling')
 
 def protocol_graph():
@@ -184,8 +221,19 @@ def protocol_graph():
     b = g.product('aliquot_b', 'Separate RNA aliquot for B barcode branch', K.MOLECULAR)
     g.react('split_barcodes', 'Physical RNA split before separate RT and PCR', S.SPLIT, ((x,R.TEMPLATE),),(a,b))
     a,b = branch(g,'a',a),branch(g,'b',b)
-    a=op(g,'noti_a',a,'PublishedSI NotIcohesiveendgeneration in A preparation beforepooling',S.DIGESTION,reagent='SourceNotI; exactconditions/workupnotassignedacrossmainversions',product='NotIdigestedAclassesplusfreeendpieces/uncutDNA/reagents; intermediateworkupunassembled')
-    b=op(g,'noti_b',b,'PublishedSI NotIcohesiveendgeneration in B preparation beforepooling',S.DIGESTION,reagent='SourceNotI; exactconditions/workupnotassignedacrossmainversions',product='NotIdigestedBclassesplusfreeendpieces/uncutDNA/reagents; intermediateworkupunassembled')
+    a=op(g,'noti_a',a,'PublishedSI NotIcohesiveendgeneration in A preparation beforepooling',S.DIGESTION,reagent='SourceNotI; exactconditions/workupnotassignedacrossmainversions',product='NotIdigestedAclassesplusfreeendpieces/uncutDNA/reagents; intermediateworkupunassembled',state=matched_amplicon('a',cut=True))
+    b=op(g,'noti_b',b,'PublishedSI NotIcohesiveendgeneration in B preparation beforepooling',S.DIGESTION,reagent='SourceNotI; exactconditions/workupnotassignedacrossmainversions',product='NotIdigestedBclassesplusfreeendpieces/uncutDNA/reagents; intermediateworkupunassembled',state=matched_amplicon('b',cut=True))
+    g.annotate(SourceDiscrepancy(
+        'noti_a', 'NotI recognition sequence in the published supplement', (
+            SourceClaim('Supplementary Information p. 27', 'The prose prints GCCGGCCGC.'),
+            SourceClaim('Supplementary Table 2 and NEB NotI catalogue', 'The ordered oligos contain GCGGCCGC, with cut site GC/GGCCGC.'),
+        ), 'The model uses the NotI site in the printed oligo orders.',
+        'Both ordered ends contain GCGGCCGC, which agrees with the manufacturer cut site.',
+        'The record does not reconcile the added C in the supplemental prose. The selected cut geometry leaves cleavage completion and circular product classes open.',
+    ))
+    g.annotate(DetailView('noti_b', 'INFERRED — Tube B selected NotI-cut amplicon',
+                          'The independently prepared B product carries the opposing GGCC 5′ ends.',
+                          state=b.state))
     x = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations', K.MOLECULAR)
     g.react('pool', 'PublishedSI pools sticky-ended preparations afterNotI; AMmainpool-firstorderingnotadopted', S.POOL, ((a,R.TEMPLATE),(b,R.TEMPLATE)),(x,))
     x = op(g,'circle',x,'Source dilute intramolecular T4DNA ligation16C16h',S.LIGATION,reagent='T4DNA ligase,600ul reaction',product='Circularized cDNA classes plus linear substrates/intermolecular chimeras/end pieces/reagents')

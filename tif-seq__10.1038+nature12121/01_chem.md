@@ -40,3 +40,9 @@ through the capping oligo, the 5BioNotI extension creates the complementary
 site for the 3′ end of that tube's 3AmpNotI primer. The preview checks the
 contact on the derived first PCR copy. This is a conditional full-length
 example. The actual cDNA population and occupied PCR geometry remain open.
+
+## Tube-specific amplicons and NotI cut products, 2026-12-04
+
+Published Supplementary Information p. 27 prints the NotI recognition sequence as `GCCGGCCGC`. The Table 2 primer orders instead contain `GCGGCCGC`, which agrees with the manufacturer’s `GC/GGCCGC` cut site. The private page records the discrepancy and follows the ordered oligos. [Published Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM98_ESM.pdf) · [NEB NotI cut site](https://www.neb.com/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)
+
+The selected A and B products now show their corresponding primer-derived amplicon ends, the internal biotin-dT on the incorporated 5BioNotI primer, and the two opposing 5′ GGCC overhangs after successful digestion. Each tube supplies its own cut preparation to the subsequent pool. Actual digestion completion, internal NotI sites in particular transcripts, complete circular products, final library primer geometry and study index acquisition remain open. No reads were sampled.

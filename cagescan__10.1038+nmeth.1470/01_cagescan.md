@@ -109,3 +109,5 @@ The review remains in progress for actual linked materials, including reference 
 manufacturer instructions for RNAClean XP/AMPure XP, and remaining supplement scope.
 No unavailable “instrument-context document” is invented from the unfinished model.
 No missing-information claim is accepted at this checkpoint.
+
+The final adapter-replacement PCR now shows one checked contact on the representative semi-suppressive amplicon. The Table 8 reverse primer pairs over 18 terminal bases across the RT-side boundary. The forward-primer register and whole reaction remain unresolved. [Defining paper and corrected Supplementary Table 8](https://doi.org/10.1038/nmeth.1470)

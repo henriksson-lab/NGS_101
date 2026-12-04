@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind,
+from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -50,12 +50,22 @@ def _tailed():
     return sc
 
 
+def _conditional_adapter_contact():
+    scene = _tailed()
+    adapter = Segment("representative adapter dT", "T", inferred=True)
+    body = role("adapter arm of unspecified sequence")
+    scene.anneal("reference adapter", [body, adapter], to="top",
+                 pair=(adapter.name, "top 3-prime dA"), unpaired=(body.name,),
+                 label="Conditional 3′ dT adapter contact")
+    return scene
+
+
 OVATION_LIBRARY = Construct([
-    role("native NEB barcoded adapter region: placement unassigned", inferred=True,
+    role("native barcoded adapter region: placement unassigned", inferred=True,
          molecular_feature=feature("ovation_sample_barcode", "sample_index", "unknown",
              note="Bar-coded adapter is source-positive; represented region does not assign physical side, barcode width or read.")),
     role("fragment of Ribo-SPIA amplified cDNA"),
-    role("opposite native NEB adapter end: architecture unassigned", inferred=True)
+    role("opposite native adapter end: architecture unassigned", inferred=True)
 ], name="Ovation-derived Illumina library")
 OVATION_PRIMERS = ()
 
@@ -154,10 +164,10 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                        state=_tailed())
     g.react("da_tail", "dA-tail the fragments (Illumina libraries)", StepKind.TAILING,
             ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
-    adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters (NEB kit)",
+    adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters",
                        MaterialKind.ADAPTER,
                        state=_duplex("NEB adapter stock duplex region; ends unassigned"),
-                       source=source + " (exact kit and adapter oligos unresolved)")
+                       source=source + " (kit reagents supplied by NEB; exact adapter stock unresolved)")
     ligase = g.input("adapter_ligase", "NEB library-kit ligase", MaterialKind.CATALYST,
                      source=source + " (kit and ligase not named)")
     ligated = g.product("adapter_ligated", "adapter-ligated cDNA fragments", MaterialKind.MOLECULAR,
@@ -168,8 +178,14 @@ def _ovation_graph(source: str) -> ProtocolGraph:
              (ligase, InputRole.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The study describes dA-tailed Illumina fragments and double-stranded bar-coded "
-                "NEB adapters. Kit identity, stock strands, joining ends and junctions remain open.",
+                "adapters ligated using NEB reagents. Kit and adapter stock identities remain open.",
                 tailed.state, adapters.state))
+    g.annotate(DetailView(
+        tailed.id, "INFERRED — conditional dA/dT adapter contact",
+        "This reference view illustrates the cohesive contact in Quail et al., "
+        "Improved Protocols for Illumina Sequencing. The Ovation study does not identify "
+        "its adapter stock or demonstrate this specific contact.",
+        state=_conditional_adapter_contact()))
     purification = g.input("ligation_purification", "automated post-reaction purification (method not named)",
                            MaterialKind.SELECTION)
     cleaned = g.product("purified_ligation", "purified adapter-ligated fragments", MaterialKind.MOLECULAR,
@@ -200,7 +216,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             ((gel_library, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(
-                gel_library.state, reason="Native NEB PCR primer identities and strand geometry remain unassigned in the inspected source scope."))
+                gel_library.state, reason="Library PCR primer identities and native ligation-product strands remain unresolved."))
     g.sequence(library, SequencingPlan(
         OVATION_LIBRARY, OVATION_PRIMERS,
         ("Read 1", "Read 2"),
@@ -261,7 +277,7 @@ spec = SimpleNamespace(
             "primer and the SPIA primer order remain unassigned. The currently available "
             "V2 guide describes the same general mechanism. The article does not identify "
             "its exact kit revision or NEB library kit. Native adapter strands, barcode "
-            "position and PCR/sequencing primers remain open."),
+            "position and PCR/sequencing primers remain open. The dA/dT contact is a conditional reference."),
     oligos=lambda: (), FINAL_LIBRARY=OVATION_LIBRARY,
     FINAL_CAPTION=("INFERRED native end roles — sequencing library made from sheared Ribo-SPIA cDNA. "
                    "The transcript-derived insert is source-established; exact commercial "

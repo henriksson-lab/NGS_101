@@ -164,6 +164,24 @@ def forward_circle_contact():
                  pair=(footprint.name, site.name), unpaired=(tail.name,))
     return scene
 
+def reverse_first_copy_contact():
+    """Local pairing conditional on a forward copy reaching the last DNA block."""
+    block = rt_primer().nodes[-1].sequence
+    contact_length = 20
+    site = Segment('Copied reverse-primer site', revcomp(block[:contact_length]), inferred=True)
+    footprint = Segment('Corrected reverse primer 3′ footprint',
+                        CORRECTED_REVERSE_ARM[-contact_length:])
+    primer_parts = reverse_primer().strands['corrected_reverse'].segs
+    tail = Segment('Unpaired fixed arm', CORRECTED_REVERSE_ARM[:-contact_length])
+    scene = Scene()
+    scene.strand('inferred first copy', (Segment('Adjacent copied DNA', revcomp(block[contact_length:]), inferred=True),
+                                         site), label='Conditional copied window after crossing the closure')
+    scene.anneal('indexed reverse primer', (*primer_parts[:2], tail, footprint),
+                 to='inferred first copy', pair=(footprint.name, site.name),
+                 unpaired=tuple(segment.name for segment in (*primer_parts[:2], tail)))
+    return scene
+
+
 def graph_for_control(control='dms'):
     if control not in {'dms','none','stop'}:raise ValueError('source DMS/noDMS/postquenchDMScontrol required')
     g=ProtocolGraph('Mod-seq — '+control,authority=SOURCE,representation='published_instance')
@@ -222,6 +240,12 @@ def graph_for_control(control='dms'):
     g.annotate(DetailView(pcr_input.id, 'Universal forward-primer contact on the circular cDNA',
                           'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '
                           'This local view stops before the first C18 spacer.', state=forward_circle_contact()))
+    g.annotate(DetailView(
+        pcr_input.id, 'INFERRED — indexed reverse-primer contact on a first copy',
+        'The cited Ingolia, Brar et al. protocol uses the same spacer-bearing RT primer and corrected PCR arms. '
+        'Forward copying proceeds around the circular closure toward this contact without needing to cross '
+        'a C18 spacer. The model leaves the exact first-copy endpoint and complete amplicon open.',
+        state=reverse_first_copy_contact()))
     f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
     poly=g.input('phusion','Source Phusion DNA polymerase',K.CATALYST)
@@ -232,8 +256,9 @@ def graph_for_control(control='dms'):
             ((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),
             geometry=PCRGeometry.unavailable(
-                pcr_input.state, reason='The forward contact is shown locally. The complete C18-circle copying path '
-                                        'and the corrected reverse-primer contact remain unresolved.'))
+                pcr_input.state, reason='The forward contact is shown on the circle. The corrected reverse contact '
+                                        'is conditional on a first copy reaching its site. Exact copy ends and '
+                                        'the complete amplification product remain unresolved.'))
     purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
     x=g.product('sequencing_contribution','Purified library contribution to the source pool',K.LIBRARY)
     qc=g.product('tapestation_qc','TapeStation analytical material',K.QC)
@@ -242,7 +267,7 @@ def graph_for_control(control='dms'):
     g.mark_terminal(Terminal(qc.id,Disposition.QC,'Outside the sequenced contribution.'))
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Publishedmain116HiSeq2000; acquiredcycles/primergeometryunassembled. Computational5adapterreadfilter is separate from physicalsubtraction. '+CORRECTION))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture','hydrolyze_reagent','hydrolyze_conditions','hydrolyze'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
-    g.add_source_item(SourceItem('pending','ActualSupplementalFiles, historicalvendors and specificBrar/Laupredecessors','MainSupplementalMaterial named; EuropePMCzipcontainsfigurealiasesonly. Correctionfile retrievalfailed; exactprimarypublishercorrectiontext inspectedonline. Noabsenceclaim.'))
+    g.add_source_item(SourceItem('pending','ActualSupplementalFiles, historical vendors and the cited Lau original','MainSupplementalMaterial named; EuropePMCzipcontainsfigurealiasesonly. Correctionfile retrievalfailed; exactprimarypublishercorrectiontext inspectedonline. Noabsenceclaim.'))
     return g
 
 def protocol_graph():return graph_for_control()
@@ -256,7 +281,7 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_mod_seq.html">Research notes</a></p>',
         info('Private schematic of the selected DMS preparation. The circular DNA retains both '
-             'C18 spacers. The exact amplification path remains open. See the '
+             'C18 spacers. The reverse-primer view is conditional on the inferred first copy. See the '
              '<a href="https://doi.org/10.1261/rna.072405.119">published primer correction</a>.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_contribution')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
